@@ -282,7 +282,8 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       shown = t; msg(`Downloading ${doing} · ${sizeText(done)} of ${sizeText(bytes)}${speed.says(bytes - done)}`);
     };
     const begin = (row) => { rowState(row, "downloading", 0, 0); row.scrollIntoView?.({ block: "nearest" }); };
-    const persisted = await navigator.storage?.persist?.().catch(() => false);
+    // asked, never awaited: Firefox asks the person, and the download goes on while they answer, or never do
+    navigator.storage?.persist?.().catch(() => false);
     try {
       msg("Keeping the site itself…"); await keepSite();
       if (python.length) {
@@ -325,6 +326,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
     stored();
     const soFar = images ? ` ${images === 1 ? "1 image" : images + " images"} kept so far.` : "";
+    const persisted = await navigator.storage?.persisted?.().catch(() => false);
     const keptFor = persisted ? "The browser keeps it until you delete it here." : "The browser may clear it if this device runs low on space.";
     if (error) {
       // what is kept stays kept: the popup counts again, Download offered for the rest once the network allows

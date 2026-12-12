@@ -71,7 +71,8 @@ await mustHold(await tip() === null, "Escape closes it without the pointer movin
 await page.mouse.move(2, 2); await idle(page);
 // the box hidden by another of the page's users of it (a study's own tip under the pointer) is no help showing: a
 // hover then waits its moment, as with none shown
-await page.keyboard.press("Shift");
+// the keyboard in use (Tab: Firefox takes no modifier alone for it), the focus then put on the control
+await page.keyboard.press("Tab");
 await page.focus("#zoom-in");
 await mustHold(await tip() === "Zoom in", "a control given the keyboard's focus shows its help", await tip());
 await page.evaluate(() => { document.querySelector("#tip").hidden = true; });

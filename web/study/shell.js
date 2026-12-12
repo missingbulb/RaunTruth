@@ -522,7 +522,8 @@ async function start() {
 }
 // Python's own files and the study's packages kept on this device while the page is open, those not there yet, one
 // after another and below everything else, so the first Run only starts Python (req/shell/python/on-run)
-async function keepPython() {
+function keepPython() { return work.during(keepPythonNow(), "Python's files kept"); }
+async function keepPythonNow() {
   // a study with no step to run never starts Python
   if (!manifest?.phases?.length || !("caches" in self)) return;
   const id = manifest.id, python = manifest.python;
@@ -766,7 +767,8 @@ function restudy(again = true) {
 }
 // The study mounted again, on the image open or (again false) with none, the page held on screen as it is until it is back
 // (req/shell/annotate/held): the browser keeps showing what it showed while the change is made, where it can
-function restudyHeld(again = true) {
+function restudyHeld(again = true) { return work.during(restudyHeldNow(again), "the study started over"); }
+function restudyHeldNow(again) {
   if (!document.startViewTransition) return restudy(again);
   const root = document.documentElement;
   root.dataset.held = "";

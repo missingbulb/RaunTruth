@@ -25,7 +25,8 @@ import { held as holding } from "./held.mjs";
 import { NAME } from "../web/shared/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
-import { filePicker } from "./fakes/file_picker.mjs";
+import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
+import { cdnHolds } from "./fakes/cdn.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
@@ -75,8 +76,14 @@ const problems = [];
 const done = async () => { await browser.close(); server.close(); for (const p of problems) console.error(p); process.exitCode = problems.length ? 1 : 0; };
 const device = w.device().signedInAs(tester).with({ acceptDownloads: true }), ctx = await device.context();
 ctx.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
+// Python's files kept in the background are the page's work while they come, which a test's idle() waits for
+const keeping = holding();
+cdnHolds(ctx, (href) => (href.endsWith("/pyodide-lock.json") ? keeping.hold() : null));
 try {
   const page = await device.visits("/web/index.html?study=teststudy");
+  await keeping.asked;
+  if (!(await page.evaluate(() => window.shellForTests.work.doing.includes("Python's files kept")))) problems.push("Python's files kept in the background are not counted as the page's work");
+  keeping.release();
   const seen = await page.evaluate(() => ({
     title: document.title, h1: document.querySelector("#title").textContent,
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent), accept: document.querySelector("#file").accept,
@@ -163,7 +170,7 @@ try {
     const csv = fs.readFileSync(await dl.path(), "utf8").trim().split("\n");
     console.log(dl.suggestedFilename(), csv);
     if (dl.suggestedFilename() !== path.basename(image).replace(/\.[^.]*$/, "") + "_summary.csv") problems.push("the summary's file is named " + dl.suggestedFilename());
-    if (filePicker(page.context()).saving.offered !== dl.suggestedFilename()) problems.push("Download Summary did not ask where to save, offering its name: " + JSON.stringify(filePicker(page.context()).saving));
+    if (await asksWhereToSave(page) && filePicker(page.context()).saving.offered !== dl.suggestedFilename()) problems.push("Download Summary did not ask where to save, offering its name: " + JSON.stringify(filePicker(page.context()).saving));
     if (csv[0] !== "image,study,counted_over,measurement,unit,value,n,mean,sd,median,min,max") problems.push("the summary's columns are " + csv[0]);
     const name = path.basename(image);
     if (!csv.includes(`${name},TestStudy,the whole image,Pixels above the threshold,pixels,400,,,,,,`)) problems.push("the summary holds no row for the count: " + csv.slice(1));
@@ -249,8 +256,7 @@ try {
 
   // a study's own path opens it fresh
   await device.visits("/web/teststudy", { in: page, until: "none" });
-  await page.waitForSelector("#run", { state: "attached" });
-  if (await page.title() !== "TestStudy") problems.push("TestStudy's path does not open TestStudy");
+  if (!(await orMissed(page.waitForFunction(() => document.title === "TestStudy")))) problems.push("TestStudy's path does not open TestStudy");
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
   if (new URL(page.url()).pathname !== "/web/") problems.push("index.html was not rewritten to the bare address: " + page.url());

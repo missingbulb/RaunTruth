@@ -12,11 +12,14 @@
 //   filePicker(ctx).cancelsSave() the save dialogs after it are closed unanswered
 //   filePicker(ctx).saving        how many save dialogs the page showed, and what the last offered: {shown, offered: its name}
 // A file saved lands as the browser's download of it, under the name the person gave, as Playwright tells of any download.
+// Where the engine has no save dialog (Firefox, Safari), the page downloads under the name it offers, asking nothing:
+//   await asksWhereToSave(page)   whether the browser the page runs in shows one
 import fs from "node:fs";
 import path from "node:path";
 
 const fakes = new WeakMap();
 export const filePicker = (ctx) => fakes.get(ctx);
+export const asksWhereToSave = (page) => page.evaluate(() => typeof window.showSaveFilePicker === "function");
 
 export async function fakeFilePicker(ctx) {
   let chosen = null, saveAs = null, cancelling = false;

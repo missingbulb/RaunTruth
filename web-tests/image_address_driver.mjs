@@ -14,6 +14,7 @@ import { storedDrafts } from "./device_storage.mjs";
 import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -187,24 +188,27 @@ await noImage(page);
 await check((await where(page)).hash === "", "an image loaded after that is named in an entry of its own, which Back unloads", await where(page));
 await page.context().close();
 
-// ---- the index cannot be read: the device's kept index answers, and with none the status says so
-page = await open(true, { email: OTHER, prepare: recording });
-await opened(page, second);
-await goes(page, "back", "");
-await noImage(page);
-await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 36e5; });
-await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async () => {
-  await page.context().setOffline(true);
-  await goes(page, "forward", "#2");
-  await imageIs(page, path.basename(second)); await idle(page);
-  at = await where(page);
-  await check(at.image === path.basename(second) && at.hash === "#2", "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
+// ---- the index cannot be read: the device's kept index answers, and with none the status says so. The image kept is
+// read offline, which Playwright's WebKit refuses (engine.mjs)
+if (BLOBS_READ_OFFLINE) {
+  page = await open(true, { email: OTHER, prepare: recording });
+  await opened(page, second);
   await goes(page, "back", "");
   await noImage(page);
-  await check((await where(page)).image === null, "and Back unloads it: the kept index says its number too", await where(page));
-  await page.context().setOffline(false);
-});
-await page.context().close();
+  await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 36e5; });
+  await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async () => {
+    await page.context().setOffline(true);
+    await goes(page, "forward", "#2");
+    await imageIs(page, path.basename(second)); await idle(page);
+    at = await where(page);
+    await check(at.image === path.basename(second) && at.hash === "#2", "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
+    await goes(page, "back", "");
+    await noImage(page);
+    await check((await where(page)).image === null, "and Back unloads it: the kept index says its number too", await where(page));
+    await page.context().setOffline(false);
+  });
+  await page.context().close();
+}
 
 w.driveDown();
 await expecting(/ERR_FAILED|Failed to fetch|could not|not read/i, async () => {
