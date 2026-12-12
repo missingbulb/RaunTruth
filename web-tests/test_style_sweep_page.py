@@ -5,6 +5,7 @@ written under it, the recording dev/tools/build/style_diff.py compares, each vie
 import json
 import os
 import shutil
+import sys
 
 import numpy as np
 import pytest
@@ -17,6 +18,8 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'studies', 'nor', 'algorithm-tests'))
+from synthetic_nor import nor_image  # noqa: E402  (NoR's drawn image, outside the tests' path)
 OUT = os.environ.get('STYLE_SNAPSHOT')
 SHARDS = 4
 # the somata of the Microglia Finder's drawn section, which its stand-in run finds
@@ -39,8 +42,8 @@ def test_the_hidden_check_sees_a_hidden_element_shown():
     assert r.returncode == 1 and 'div#shown.row (display: flex)' in r.stderr and '#gone' not in r.stderr and '#kept' not in r.stderr, r.stdout + r.stderr
 
 
-# about 20 s a shard, past the quick loop's bound: two dozen pages each reached by a person's steps and read at rest in
-# some ten ways, as the check is of every view a stylesheet draws, which a smaller sweep would leave unread
+# past the quick loop's bound: some thirty pages each reached by a person's steps and read at rest in some ten ways, as
+# the check is of every view a stylesheet draws, which a smaller sweep would leave unread
 @pytest.mark.parametrize('shard', range(SHARDS))
 def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
     root = tmp_path / 'drive'
@@ -53,6 +56,8 @@ def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
     said = own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json')
     a = json.loads((tmp_path / 'answers.json').read_text())
+    # a NoR image whose first area holds a candidate the finder finds, so the walk opens on a candidate's card
+    a['files']['nor']['image'] = nor_image(str(tmp_path / 'nor.tif'), side=200, n=20, seed=21)
     a['microglia'] = {'image': section(str(tmp_path / 'section.png')),
                       'cells': [{'id': f'c{k + 1}', 'x': x, 'y': y, 'r': 5, 'checked': False} for k, (x, y) in enumerate(CELLS)]}
     (tmp_path / 'answers.json').write_text(json.dumps(a))

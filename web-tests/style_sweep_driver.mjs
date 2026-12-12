@@ -1,6 +1,6 @@
 // Walks both pages in headless Chromium against the stand-in Google of stand_in_drive.mjs serving ROOT, through the views
-// whose looks a stylesheet decides: each study fresh and with its model on screen, Study Setup on each of its tabs, and
-// on two of them every dialog, menu and popover open one at a time; each in the dark theme, the light, and no theme of
+// whose looks a stylesheet decides: each study fresh, and with its model on screen both annotating and in view mode;
+// Study Setup on each of its tabs; on two views every dialog, menu and popover open one at a time; each in the dark theme, the light, and no theme of
 // its own on a light system; with the page's motion on, off, and asked down by the system; at five widths about the
 // stylesheet's breakpoints. Once each view is at rest, every element carrying hidden must compute display none (the
 // browser's own rule for it loses to any display a stylesheet sets). With OUT, each view's looks are written there, a
@@ -11,7 +11,7 @@
 //   node web-tests/style_sweep_driver.mjs fixture        the hidden check, on a page of its own showing one hidden element
 import fs from "node:fs";
 import path from "node:path";
-import { styles } from "./page_styles.mjs";
+import { styles, still } from "./page_styles.mjs";
 import { snapshot } from "./page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
@@ -21,6 +21,7 @@ import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { studyDir } from "./repo_file.mjs";
+import { finderRun } from "../studies/microglia/web-tests/finder_stand_in.mjs";
 
 // the elements carrying hidden that draw all the same: their place in the page, and the display they compute
 const shownHidden = (page) => page.evaluate(() => [...document.querySelectorAll("[hidden]")]
@@ -39,10 +40,11 @@ if (process.argv[2] === "fixture") {
 
 const { standIn } = await import("./stand_in_drive.mjs");
 const [answers, studies, rootDir, shard, out] = process.argv.slice(2);
-const { w, drive, root, ROOT, open, check, done } = await standIn({ answers, studies, rootDir });
 const REPO = path.join(import.meta.dirname, "..");
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 const MICROGLIA = JSON.parse(fs.readFileSync(answers, "utf8")).microglia;
+// the Microglia Finder's Python stood in for: its run finds the cells drawn in its image
+const { w, drive, root, ROOT, open, check, done } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
 // the images are in a data folder the study lists, which Drive lets the signed-in owner write
 moveToData({ w, drive, root, ROOT, writers: ["tester@example.com"] });
 // the model schema Study Setup's Models tab reads from the repo on GitHub
@@ -52,24 +54,16 @@ const WIDTHS = [1250, 1100, 680, 500], HEIGHT = 900;
 const shown = [];
 let views = 0;
 
-// nothing running that ends, over three frames in a row: an animation held at its end, or paused out of view, is still
-const still = (page) => page.waitForFunction(() => {
-  const moving = document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity);
-  window.stillFrames = moving ? 0 : (window.stillFrames || 0) + 1;
-  if (window.stillFrames < 3) return false;
-  window.stillFrames = 0;
-  return true;
-}, null, { polling: "raf" });
-// the page at rest: the pointer off it, its own work done, nothing moving that ends, and a frame drawn after that
-const rest = async (page) => {
-  await page.mouse.move(0, 0);
+// the page at rest: the pointer off it (unless what is read shows under it), its own work done, nothing moving that ends, and a frame drawn after that
+const rest = async (page, pointer = true) => {
+  if (pointer) await page.mouse.move(0, 0);
   await idle(page);
   await still(page).catch(async (e) => { throw new Error(`still moving: ${await motion(page)}; ${e.message}`); });
   await frames(page);
 };
 // one view read: its hidden elements held to display none, and with OUT its looks written
-const read = async (page, name) => {
-  await rest(page);
+const read = async (page, name, { pointer = true } = {}) => {
+  await rest(page, pointer);
   views++;
   for (const s of await shownHidden(page)) shown.push(`${name}: ${s}`);
   if (!out) return;
@@ -100,7 +94,41 @@ const everyWay = async (page, name) => {
   }
   await page.setViewportSize({ width: 1400, height: HEIGHT });
 };
-// every dialog, menu and popover of the view open in turn, as the page opens each, and shut again
+// the controls that open a dialog, pressed in turn, as a person opens it: what it draws inside is what its opening fills in
+const OPENERS = {
+  "remote-dlg": ["#load-remote"],
+  "history-dlg": ["#sb-version"],
+  "report-dlg": ["#sb-report"],
+  "request-dlg": ["#study-menu summary", "#study-request"],
+  "settings-dlg": ["#user-menu summary", "#open-settings"],
+  "usage-dlg": ["#user-menu summary", "#manage-storage"],
+  "batch-run-dlg": ["#user-menu summary", "#open-batch-run"],
+  "offline-dlg": ["#user-menu summary", "#manage-storage", '#storage-list .group[data-group="study:microglia"] .make-offline'],
+  "stage-change-dlg": ["#stage-menu > summary", "#stage-up"],
+};
+const visible = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
+const shut = (page) => page.evaluate(() => {
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  for (const m of document.querySelectorAll("details.menu[open]")) m.open = false;
+});
+// a dialog opened through its opener where the view offers it; one the page opens of itself alone (the memory running out,
+// the welcome on a first visit) shown as the page shows it. Gives how it was opened.
+const openDialog = async (page, id) => {
+  const steps = OPENERS[id] ?? [];
+  if (steps.length && await visible(page, steps[0])) {
+    for (const sel of steps) {
+      await page.waitForFunction((s) => !!document.querySelector(s)?.checkVisibility(), sel);
+      await page.click(sel);
+    }
+    await page.waitForFunction((d) => document.getElementById(d).open, id);
+    return "opener";
+  }
+  await page.evaluate((d) => document.getElementById(d).showModal(), id);
+  return "shown";
+};
+// every dialog, menu and popover of the view open in turn, and shut again: a dialog through openDialog, the stages'
+// popover under the pointer on a stage label, any other menu or popover opened as its control opens it
+const opens = { opener: 0, shown: 0 };
 const everyOpen = async (page, name) => {
   const all = await page.evaluate(() => [
     ...[...document.querySelectorAll("dialog:not([open])")].map((e) => ["dialog", e.id]),
@@ -108,15 +136,17 @@ const everyOpen = async (page, name) => {
     ...[...document.querySelectorAll("[popover]")].filter((e) => !e.matches(":popover-open")).map((e) => ["popover", e.id]),
   ].filter(([, id]) => id));
   for (const [kind, id] of all) {
-    await page.evaluate(([kind, id]) => {
-      const e = document.getElementById(id);
-      if (kind === "dialog") e.showModal(); else if (kind === "menu") e.open = true; else e.showPopover();
-    }, [kind, id]);
-    await read(page, `${name}~open-${id}`);
-    await page.evaluate(([kind, id]) => {
-      const e = document.getElementById(id);
-      if (kind === "dialog") e.close(); else if (kind === "menu") e.open = false; else e.hidePopover();
-    }, [kind, id]);
+    if (kind === "dialog") opens[await openDialog(page, id)]++;
+    else if (id === "stage-pop") {
+      // the stages, which a study's stage label in the switcher shows while the pointer is on it
+      await page.click("#study-menu summary");
+      await page.hover("#study-list .stage-tag[data-stage]");
+      await page.waitForFunction(() => document.querySelector("#stage-pop").matches(":popover-open") && document.querySelector("#stage-list li"));
+    } else await page.evaluate(([kind, id]) => { const e = document.getElementById(id); if (kind === "menu") e.open = true; else e.showPopover(); }, [kind, id]);
+    await read(page, `${name}~open-${id}`, { pointer: id !== "stage-pop" });
+    await page.mouse.move(0, 0);
+    await page.evaluate(([kind, id]) => { const e = document.getElementById(id); if (kind === "popover" && e.matches(":popover-open")) e.hidePopover(); }, [kind, id]);
+    await shut(page);
   }
 };
 
@@ -125,27 +155,11 @@ const opened = (id, more = {}) => open(true, { id, seed: { ...seed, ...more.seed
 const loaded = (page) => page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden)
   .catch(async (e) => { throw new Error(`no image loaded: ${await page.textContent("#status")}; ${e.message.split("\n")[0]}`); });
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")).phases.some((p) => p.action);
-// a study's model on screen, as a person makes one: its image loaded (a z-stack, for a study of stacks), Start, and the
-// study's first step run
-const withModel = async (page, study, file) => {
-  await page.setInputFiles("#file", file);
-  await loaded(page);
-  await fromScratch(page, "#run", { run: oneRun(study) });
-};
 // the study's own stand-ins for what its page reaches off the site, as its states.json names them
 const ownStandIn = async (study) => {
   const own = JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "states.json"), "utf8")).standIn;
   return own ? await import(path.join(studyDir(REPO, study), own)) : {};
 };
-// the Microglia Finder's run, standing in for its Python: the cells it is given, as the finder's answer carries them
-const microgliaWorker = (cells) => `postMessage({ type: "ready", info: {} });
-onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: {} });
-  else if (m.type === "open") postMessage({ type: "held" });
-  else if (m.type === "call" && m.action === "run")
-    postMessage({ type: "result", action: "run", meta: { format: "microglia-model/1", cells: ${JSON.stringify(cells)}, um: 0.34, level: 6, seconds: 0 }, bytes: null, echo: m.echo });
-};`;
-
 // each view: its name, and how it is reached; a fresh context each
 const VIEWS = [];
 for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "viewer"]) {
@@ -157,24 +171,50 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "vi
     return page;
   }]);
 }
-for (const [study, kind] of [["teststudy", "image"], ["nor", "image"], ["vascular", "stack"], ["shelves", "image"]]) {
-  VIEWS.push([`${study}-model`, async () => {
-    const own = await ownStandIn(study);
-    const page = await opened(study, { seed: own.seed, prepare: own.prepare });
-    await withModel(page, study, FILES_OF[study][kind]);
-    await everyWay(page, `${study}-model`);
-    return page;
-  }]);
+// what each study's model draws on the image, each mark a match, and how many at least: a model with none drawn would
+// leave its marks' rules unread with nothing to say so
+const MARKS = { nor: ["#overlay g[data-i]", 1], microglia: ["#overlay .mg-cells .cell", 4], shelves: ["#overlay .bs-book", 1], vascular: ["#vm-net-map .route", 1] };
+// and the card of the walk's step, where the study annotates candidate by candidate
+const CARD = { nor: "#task-card", microglia: "#mg-task-card" };
+const drawn = async (page, study, where) => {
+  const [sel, least] = MARKS[study] ?? [];
+  const n = sel ? await page.evaluate((s) => document.querySelectorAll(s).length, sel) : null;
+  if (sel && n < least) throw new Error(`${where}: ${n} of ${sel} drawn, ${least} at least; the status says ${await page.textContent("#status")}`);
+  if (CARD[study] && !(await visible(page, CARD[study]))) throw new Error(`${where}: no card of a step at ${CARD[study]}`);
+};
+// a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
+// its verdicts; the Edit History window shown over the first
+const MODELS = [["teststudy", "image"], ["nor", "image"], ["vascular", "stack"], ["shelves", "image"], ["microglia", "image"]];
+const microglia = { study: { files: { from: ["local"], accept: ".png" }, groundTruth: { areas: 2 } } };
+for (const [study, kind] of MODELS) {
+  for (const edit of [true, false]) {
+    const name = `${study}-${edit ? "model" : "view"}`;
+    VIEWS.push([name, async () => {
+      const own = study === "microglia" ? microglia : await ownStandIn(study);
+      const page = await opened(study, { seed: own.seed, prepare: own.prepare, study: own.study });
+      await page.setInputFiles("#file", study === "microglia" ? MICROGLIA.image : FILES_OF[study][kind]);
+      await loaded(page);
+      await fromScratch(page, "#run", { run: oneRun(study), edit });
+      if (edit) await drawn(page, study, name); else if (MARKS[study]) await page.waitForFunction((s) => document.querySelector(s), MARKS[study][0]);
+      await everyWay(page, name);
+      if (edit && await visible(page, "#history-btn")) {
+        await page.click("#history-btn");
+        await page.waitForFunction(() => document.querySelector("#eh-list").childElementCount > 0);
+        await read(page, `${name}~edit-history`);
+      }
+      // Upload Analysis, which a model made ready to save opens
+      if (edit && study === "teststudy") {
+        await page.evaluate(() => document.querySelector("#fx-done").click());
+        await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
+        await page.click("#gt-submit");
+        await page.waitForFunction(() => document.querySelector("#gt-dlg").open);
+        opens.opener++;
+        await read(page, `${name}~open-gt-dlg`);
+      }
+      return page;
+    }]);
+  }
 }
-VIEWS.push(["microglia-model", async () => {
-  const page = await opened("microglia", {
-    study: { files: { from: ["local"], accept: ".png" } },
-    prepare: (ctx) => ctx.route("**/web/worker.js", (r) => r.fulfill({ contentType: "text/javascript", body: microgliaWorker(MICROGLIA.cells) })),
-  });
-  await withModel(page, "microglia", MICROGLIA.image);
-  await everyWay(page, "microglia-model");
-  return page;
-}]);
 VIEWS.push(["viewer-image", async () => {
   const page = await opened("viewer");
   await page.setInputFiles("#file", FILES_OF.viewer?.image ?? FILES_OF.teststudy.image);
@@ -194,6 +234,17 @@ for (const tab of SETUP) {
     return page;
   }]);
 }
+// Promote to Submitted, which a study in Finalize & Analyze asks before it freezes
+VIEWS.push(["setup-analyze", async () => {
+  const page = await open(true, { setup: true, seed, study: { stage: "Analyze", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
+  await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
+  await page.click("#stage-menu > summary");
+  await page.click("#stage-up");
+  await page.waitForFunction(() => document.querySelector("#stage-freeze-dlg").open);
+  opens.opener++;
+  await read(page, "setup-analyze~open-stage-freeze-dlg");
+  return page;
+}]);
 VIEWS.push(["setup-folder", async () => {
   const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
@@ -214,5 +265,5 @@ for (const [k, [name, walk]] of VIEWS.entries()) {
   await page.context().close();
 }
 for (const s of shown) console.error("SHOWN: " + s);
-await check(!shown.length, `every element carrying hidden computes display none (${views} views, shard ${shard}, ${Math.round((Date.now() - started) / 1000)} s)`, shown.length);
+await check(!shown.length, `every element carrying hidden computes display none (${views} views, ${opens.opener} dialogs opened by their controls and ${opens.shown} by the page's own call, shard ${shard}, ${Math.round((Date.now() - started) / 1000)} s)`, shown.length);
 await done(0);
