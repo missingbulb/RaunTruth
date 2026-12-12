@@ -2,6 +2,8 @@
 // and of its ::before and ::after where they draw something, each as its sorted "property:value" lines. Custom properties
 // are left out: Chromium lists them in no stable order, and what they say shows in the properties that use them. What
 // VOLATILE of page_snapshot.mjs leaves out is left out here too, with the empty view's plug, whose size is chosen afresh.
+// An element carrying offscreen, the browser's reading of what is scrolled out of view (a class VOLATILE leaves out),
+// leaves out the pause that class sets on its animations.
 // A value equal to what the same tag computes in a page with no stylesheet is left out of its element's lines and
 // kept once in `plain`, so a reading of a whole page stays small; a value that moves from or to it still shows.
 // Read once still(page) holds: a motion under way reads differently each time.
@@ -52,10 +54,11 @@ export async function styles(page) {
     const walk = (el, at) => {
       if (["HEAD", "SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT"].includes(el.tagName) || SKIPPED.some((s) => el.matches(s))) return;
       const here = at + "/" + name(el), mine = own[el.localName] ?? new Set(), read = {};
-      read[""] = lines(getComputedStyle(el)).filter((l) => !mine.has(l));
+      const kept = el.classList.contains("offscreen") ? (l) => !mine.has(l) && !l.startsWith("animation-play-state:") : (l) => !mine.has(l);
+      read[""] = lines(getComputedStyle(el)).filter(kept);
       for (const pseudo of ["::before", "::after"]) {
         const cs = getComputedStyle(el, pseudo);
-        if (cs.content !== "none" && cs.content !== "normal") read[pseudo] = lines(cs).filter((l) => !mine.has(l));
+        if (cs.content !== "none" && cs.content !== "normal") read[pseudo] = lines(cs).filter(kept);
       }
       elements[here] = read;
       for (const c of el.children) walk(c, here);
