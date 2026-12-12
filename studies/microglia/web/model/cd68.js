@@ -1,4 +1,4 @@
-// CD68 inside and outside the microglia over the summary's region (docs/CD68.md). The finder hands the page the plane's
+// CD68 inside and outside the microglia over the summary's region (docs/research/cd68.md). The finder hands the page the plane's
 // CD68 puncta (signal: each pixel's CD68 over its background on a punctum, 0 off one) and its Iba1 foreground; the
 // cells' outlines are the model's as the tagger left them. Every pixel of the region falls in one of four places: a
 // cell (M), the 1 µm band around the cells (B), Iba1 no cell holds (U, fragments with no nucleus in the plane) and the

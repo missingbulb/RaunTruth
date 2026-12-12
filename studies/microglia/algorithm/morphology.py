@@ -1,4 +1,4 @@
-"""One microglia's shape from its mask (docs/MORPHOLOGY.md): its soma, its processes and how they spread, in numpy and
+"""One microglia's shape from its mask (docs/research/morphology.md): its soma, its processes and how they spread, in numpy and
 scipy alone, as the page's Python must.
 
     measure(mask, um, centre) -> {metric: value}       every metric of one cell, sizes in µm
@@ -16,7 +16,7 @@ from scipy.sparse.csgraph import dijkstra
 EIGHT = np.ones((3, 3), bool)
 # [scale] a process is at most this wide: the soma is what is left of the cell once everything thinner is opened away
 PROCESS_UM = 1.6
-# the rings' step and how far beyond the soma's edge the first ring lies (docs/MORPHOLOGY.md: 1 µm each)
+# the rings' step and how far beyond the soma's edge the first ring lies (docs/research/morphology.md: 1 µm each)
 STEP_UM, FIRST_UM = 1.0, 1.0
 # [scale] a branch shorter than this, from a tip to where it joins, is the outline's roughness, not a process
 SPUR_UM = 2.0
@@ -142,7 +142,7 @@ def sholl(mask, um, centre, soma):
 
 def shells(mask, um, soma, g=None):
     """[(d µm, n)]: on each shell of path distance from the soma's edge, from FIRST_UM, STEP_UM thick, the number
-    of separate pieces of the cell in it: each process counted once however it curves (docs/MORPHOLOGY.md)."""
+    of separate pieces of the cell in it: each process counted once however it curves (docs/research/morphology.md)."""
     if g is None:
         g = path_distance(mask, soma, um)
     reach = g[np.isfinite(g) & ~soma]
@@ -193,7 +193,7 @@ def hull_area(points):
 
 
 def measure(mask, um, centre, soma=None):
-    """Every metric of one cell (docs/MORPHOLOGY.md), sizes in µm and µm²; the classic and the path-distance Sholl
+    """Every metric of one cell (docs/research/morphology.md), sizes in µm and µm²; the classic and the path-distance Sholl
     profiles as [(r, n)]. soma: the soma's pixels where known (the half-maximum region, somata.py), else the cell opened
     by a disc wider than a process."""
     mask = np.asarray(mask, bool)

@@ -1,18 +1,18 @@
-"""CD68 on one widefield plane (docs/CD68.md): which pixels hold CD68 puncta, and how much, over the plane's own
+"""CD68 on one widefield plane (docs/research/cd68.md): which pixels hold CD68 puncta, and how much, over the plane's own
 haze and noise.
 
     positive(cd68, um) -> (signal, sigma)   signal: the CD68 over its local background where it is a punctum, else 0
     inside(signal, mask) -> {area_px, sum}  what of it lies in one mask
 
 The page tallies inside and outside the cells over the summary's region from `signal` (web/model/cd68.js); the
-definitions are in docs/CD68.md.
+definitions are in docs/research/cd68.md.
 """
 import numpy as np
 from scipy import ndimage as ndi
 
 EIGHT = np.ones((3, 3), bool)
 # [scale] the local background's window: wider than the largest punctum, narrow enough to follow a soma's own halo
-# (a median over ~10 µm, docs/CD68.md)
+# (a median over ~10 µm, docs/research/cd68.md)
 BACKGROUND_UM = 10.0
 # a punctum stands this many robust sigmas of the plane's noise above its background (fixed for the study)
 LEVEL = 5.0

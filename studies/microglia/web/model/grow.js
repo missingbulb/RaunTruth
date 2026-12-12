@@ -1,4 +1,4 @@
-// The Grow tool's map (docs/TAGGING.md): around a cell's soma, how bright the brightest path from the soma to each pixel
+// The Grow tool's map (docs/research/tagging.md): around a cell's soma, how bright the brightest path from the soma to each pixel
 // stays at its dimmest, in robust sigmas of the plane's noise over its local background. A cell at level t is then
 // every pixel whose path never dips below t, joined to the soma, so a click on a process sets t to that pixel's value
 // and pulls it in with what lies between, and t moved up or down grows or shrinks the cell at once. Page-free.
