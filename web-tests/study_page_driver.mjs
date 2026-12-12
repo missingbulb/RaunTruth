@@ -256,8 +256,7 @@ try {
 
   // a study's own path opens it fresh
   await device.visits("/web/teststudy", { in: page, until: "none" });
-  await page.waitForSelector("#run", { state: "attached" });
-  if (await page.title() !== "TestStudy") problems.push("TestStudy's path does not open TestStudy");
+  if (!(await orMissed(page.waitForFunction(() => document.title === "TestStudy")))) problems.push("TestStudy's path does not open TestStudy");
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
   if (new URL(page.url()).pathname !== "/web/") problems.push("index.html was not rewritten to the bare address: " + page.url());
