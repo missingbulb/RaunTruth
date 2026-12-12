@@ -184,13 +184,17 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   // the right side: from the edge, version, CPU, network, memory, disk; each but the version a grey icon and its number
   const ITEMS = ["#sb-disk", "#sb-memory", "#sb-net", "#sb-cpu", "#sb-version"];
   await page.waitForFunction(() => /\d/.test(document.querySelector("#sb-disk").textContent));
-  // an icon the page is flashing for a sharp rise has its own colour until the flash ends; the check is of the icons at rest
-  for (const id of ITEMS.slice(0, 4)) { await hasten(page, id, "spike"); await atRest(page, `${id} svg`); }
-  const right = await page.evaluate((ids) => ids.map((id) => {
-    const e = document.querySelector(id), cs = getComputedStyle(e), svg = e.querySelector("svg");
-    const grey = svg && getComputedStyle(svg).color.match(/\d+/g).slice(0, 3).map(Number);
-    return { id, right: e.getBoundingClientRect().right, box: cs.borderTopWidth + " " + cs.backgroundColor, text: e.textContent, grey: grey && Math.max(...grey) - Math.min(...grey) };
-  }), ITEMS);
+  // an icon the page is flashing for a sharp rise has its own colour until the flash ends; the check is of the icons at
+  // rest, read in a frame where none flashes: the page's numbers go on ticking, and a tick may start a flash again
+  for (const id of ITEMS.slice(0, 4)) await hasten(page, id, "spike");
+  const right = await (await page.waitForFunction((ids) => {
+    if (ids.slice(0, 4).some((id) => document.querySelector(id).classList.contains("spike"))) return false;
+    return ids.map((id) => {
+      const e = document.querySelector(id), cs = getComputedStyle(e), svg = e.querySelector("svg");
+      const grey = svg && getComputedStyle(svg).color.match(/\d+/g).slice(0, 3).map(Number);
+      return { id, right: e.getBoundingClientRect().right, box: cs.borderTopWidth + " " + cs.backgroundColor, text: e.textContent, grey: grey && Math.max(...grey) - Math.min(...grey) };
+    });
+  }, ITEMS, { polling: "raf" })).jsonValue();
   await mustHold(right.every((e, k) => k === 0 || right[k - 1].right < e.right) && right[4].right > 1300, "disk, memory, network, CPU and version sit at the right, version at the edge", right);
   await mustHold(right.every((e) => e.box === "0px rgba(0, 0, 0, 0)"), "none has a box", right);
   await mustHold(right.slice(0, 4).every((e) => e.grey !== null && e.grey <= 12), "the four before the version each have a grey icon", right);
