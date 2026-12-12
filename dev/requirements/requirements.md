@@ -1414,6 +1414,7 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**: the file's name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study
   that gives none shows a small mark that the image has a model; Update previews keeps its name while it updates both.
   Test: `web-tests/test_setup_images_page.py`, `web-tests/test_gt_drive_page.py` (a save touches no summary).
+  </details>
 
 - `req/shell/extractions/unique-names` An image's name is unique in its folder: the page refuses to save a model for an image whose name repeats there, and says why.
   <details>
@@ -4606,6 +4607,8 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
   study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
+  </details>
+
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
   <details>
 
@@ -4681,6 +4684,8 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   part listening to the log or writing to `shared`; the page module using a part other than by listing it. A
   crossing on the kept list passes, and an entry of that list that matches nothing fails. Test:
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
+  </details>
+
 - `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
   <details>
 
@@ -4708,6 +4713,7 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
   `web-tests/test_real_world_clock.py`.
   </details>
+
 - `req/checks/test-waits/motion` The page's motions play 20 times faster in a Chromium page test.
   <details>
 
