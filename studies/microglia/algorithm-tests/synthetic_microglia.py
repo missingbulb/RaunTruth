@@ -41,16 +41,12 @@ def cells(side_um=120.0, n=10, seed=0):
 
 
 def puncta(at, side_um, seed=0):
-    """The CD68 puncta's centres (µm): PUNCTA_IN in each soma, PUNCTA_OUT well clear of every cell's reach."""
+    """The CD68 puncta's centres (µm): PUNCTA_IN in each soma, up to PUNCTA_OUT well clear of every cell's reach (fewer,
+    or none, on a field too small to hold them)."""
     rng = np.random.default_rng(seed + 2)
     inside = [p + rng.uniform(-1.5, 1.5, 2) for p in at for _ in range(PUNCTA_IN)]
-    outside = []
-    while len(outside) < PUNCTA_OUT:
-        p = rng.uniform(3, side_um - 3, 2)
-        if all(np.hypot(*(p - q)) > REACH_UM + 4 for q in at) or not len(at):
-            outside.append(p)
-            if len(outside) > 1000:
-                break
+    tried = rng.uniform(3, side_um - 3, (200 * PUNCTA_OUT, 2)) if side_um > 6 else np.zeros((0, 2))
+    outside = [p for p in tried if all(np.hypot(*(p - q)) > REACH_UM + 4 for q in at)][:PUNCTA_OUT]
     return np.array(inside).reshape(-1, 2), np.array(outside).reshape(-1, 2)
 
 
