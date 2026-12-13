@@ -221,7 +221,8 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
 
 
 class Panels(HTMLParser):
-    """A study's panels: each template's slot, and each box (a section of class box) a template holds."""
+    """A study's panels: each slot template's slot, and each box (a section of class box) a template holds, a part's
+    own template (data-template, which the shell lends through shell.template) among them."""
     def __init__(self, html):
         super().__init__(); self.slot, self.slots, self.boxes = None, [], []
         self.feed(html)
@@ -229,7 +230,9 @@ class Panels(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == 'template':
-            self.slot = a.get('data-slot'); self.slots.append(self.slot)
+            self.slot = a.get('data-slot')
+            if 'data-template' not in a:
+                self.slots.append(self.slot)
         elif tag == 'section' and 'box' in (a.get('class') or '').split():
             self.boxes.append((self.slot, a.get('id')))
 
