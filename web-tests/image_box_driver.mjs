@@ -212,6 +212,7 @@ await shot("channels", "#image-box");
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
 const shared = await page.evaluate(async () => {
   const { channelRows } = await import(new URL("formats/channel_rows.js", document.baseURI).href);
+  const { el } = await import(new URL("base/dom.js", document.baseURI).href);
   const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
   const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
     fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
@@ -219,7 +220,7 @@ const shared = await page.evaluate(async () => {
   const channels = said.map((c) => ({ ...c, depth: null, base: { black: c.black, white: c.white } }));
   const host = document.createElement("div"); document.body.append(host);
   const heard = [];
-  channelRows({ host, channels, onChange: (c) => heard.push({ ...c }) });
+  channelRows({ host, channels, el, onChange: (c) => heard.push({ ...c }) });
   const strip = (e) => e.outerHTML.replace(/ id="[^"]*"/g, "").replace(/ for="[^"]*"/g, "").replace(/ (data-help-id|aria-describedby)="[^"]*"/g, "");
   const mine = [...host.querySelectorAll(".channel")];
   const out = { same: mine.map(strip).join("") === live.map(strip).join(""), n: mine.length };

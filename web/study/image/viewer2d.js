@@ -70,7 +70,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   function rows() {
     const hidden = (shell.study?.view?.hide || []).includes("channels");
     channelRows({
-      host: $("#channels"), channels: !hidden && (st.img || st.peeked) ? chans : [], added,
+      host: $("#channels"), channels: !hidden && (st.img || st.peeked) ? chans : [], el, added,
       onChange: (_, { soon }) => (soon ? later() : redraw()),
       withRow: (c, k, { row, pick }) => withRow?.(c, k, { row, pick, redraw }),
     });

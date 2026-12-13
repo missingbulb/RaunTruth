@@ -17,11 +17,12 @@ def test_each_shape_of_a_copied_helper_is_found_in_the_shell_setup_and_a_study(t
                                             'function el_(tag) { return document.createElement(tag); }\n'),
         'studies/x/web/ground-truth-tasks/tasks.js': "const el = (tag, cls, text) => { const e = document.createElement(tag); return e; };\n",
         'web/index.html': '<script>var esc = (t) => t;</script>\n',
-    }) == ['studies/x/web/ground-truth-tasks/tasks.js:1', 'web/index.html:1', 'web/study-management/sharing.js:1',
+        'web/formats/rows.js': '  const html = (tag, props) => document.createElement(tag); // made here: formats/ may not reach base/\n',
+    }) == ['studies/x/web/ground-truth-tasks/tasks.js:1', 'web/formats/rows.js:1', 'web/index.html:1', 'web/study-management/sharing.js:1',
            'web/study-management/sharing.js:2', 'web/study/actions.js:1', 'web/study/actions.js:2']
 
 
-def test_the_two_homes_a_lent_name_a_marked_copy_arithmetic_a_comment_vendor_and_tests_are_not(tmp_path):
+def test_the_two_homes_a_lent_name_arithmetic_a_comment_vendor_and_tests_are_not(tmp_path):
     assert findings(tmp_path, {
         'web/base/dom.js': 'export const el = (tag, props = {}, ...kids) => document.createElement(tag);\n',
         'web/base/text.js': 'export const esc = (t) => String(t);\n',
@@ -29,7 +30,6 @@ def test_the_two_homes_a_lent_name_a_marked_copy_arithmetic_a_comment_vendor_and
                                               'const h = (d[k] / top) * H, x = L + 8;\n'
                                               '// const esc = (t) => t would drift\n'),
         'web/study/image/load_box.js': 'const h = (Date.now() - at) / 3600000, d = h / 24;\n',
-        'web/formats/rows.js': '  const html = (tag, props) => document.createElement(tag); // made here: x\n',
         'web/vendor/lib.js': 'const h = (t) => t;\n',
         'web-tests/a_driver.mjs': 'const h = (e) => e;\n',
     }) == []

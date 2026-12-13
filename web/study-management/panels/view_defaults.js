@@ -4,6 +4,8 @@
 import { channelRows } from "../../formats/channel_rows.js";
 import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
+// el is the panel's own element, as in every panel
+import { el as el_ } from "../../base/dom.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
 
 // how long after the last change the channels are written, so that a drag is one write
@@ -72,7 +74,7 @@ export function panel(lent) {
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     started = asShown();
-    channelRows({ host, channels: chans, idPrefix: "view-", onChange: () => flush() });
+    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush() });
     fields.replaceChildren(...chans.map(fieldsOf));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
