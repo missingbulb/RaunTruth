@@ -106,7 +106,7 @@
 #minimap[hidden] { display: none; }
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
 .mm-btn[hidden] { display: none; }
-.mm-btn:not(:disabled):hover { background: var(--bg); color: var(--text); }
+.mm-btn:not(:disabled):hover { background: var(--bg); color: var(--text); border-color: var(--dim); }
 .mm-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #minimap .mm-body { position: relative; line-height: 0; background: #000; cursor: crosshair; }
 #minimap-canvas { width: 100%; height: auto; }
@@ -254,7 +254,7 @@
 .areas-what .hint { flex: none; margin: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
 .areas-row .row-act { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-chip);
   background: none; color: var(--dim); }
-.areas-row .row-act:not(:disabled):hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.areas-row .row-act:not(:disabled):hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--dim); }
 .areas-row [id$=-mark] { grid-column: 3; }
 .areas-row [id$=-clear] { grid-column: 4; }
 .areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
