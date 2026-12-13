@@ -1,10 +1,16 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["es2023", "webworker"],
+    "lib": [
+      "es2023",
+      "webworker"
+    ],
     "outDir": ".pytest_cache/types/workers",
     "tsBuildInfoFile": ".pytest_cache/types/workers.tsbuildinfo"
   },
-  "include": ["web/worker.js", "web/sw.js", "web/**/*.d.ts"],
+  "include": [
+    "web/worker.js",
+    "web/sw.js"
+  ],
   "exclude": []
 }

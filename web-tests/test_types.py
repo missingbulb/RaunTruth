@@ -141,27 +141,6 @@ def test_no_page_file_silences_the_checker_but_a_few_that_say_why():
 sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'types'))
 import remove  # noqa: E402 - found in its folder, once that is on the path
 
-# each file's tokens of code, comments and spacing skipped, by TypeScript's own scanner
-TOKENS = r'''
-const ts = require(process.argv[1]);
-const fs = require("fs");
-const out = {};
-for (const path of fs.readFileSync(0, "utf8").split("\n").filter(Boolean)) {
-  const s = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, fs.readFileSync(path, "utf8"));
-  const seen = [];
-  for (let k = s.scan(); k !== ts.SyntaxKind.EndOfFileToken; k = s.scan()) seen.push(s.getTokenText());
-  out[path] = seen;
-}
-process.stdout.write(JSON.stringify(out));
-'''
-
-
-def tokens(paths):
-    run = subprocess.run(['node', '-e', TOKENS, os.path.join(ROOT, 'web-tests', 'node_modules', 'typescript')],
-                         input='\n'.join(paths), capture_output=True, text=True, check=True)
-    return json.loads(run.stdout)
-
-
 def test_the_rollback_keeps_a_blocks_prose_and_takes_its_tags_casts_and_pragmas():
     before = ('/**\n * Draws the box.\n * @param {Box} b the box\n *   on two lines\n * @returns {void}\n */\n'
               'export function draw(b) {\n  /** @type {number[]} */\n  const xs = [];\n'
@@ -169,6 +148,11 @@ def test_the_rollback_keeps_a_blocks_prose_and_takes_its_tags_casts_and_pragmas(
               '  const s = "/** @type {X} */";\n  go(); /** @type {T} */\n}\n')
     assert remove.untyped(before) == ('/**\n * Draws the box.\n */\nexport function draw(b) {\n  const xs = [];\n'
                                       '  const e = (b.el);\n  const s = "/** @type {X} */";\n  go();\n}\n')
+
+
+def test_the_rollback_reads_past_a_quote_in_a_regex_and_into_a_templates_substitution():
+    before = ('const q = /[",\n]/g;\n/** @param {string} s */\nconst f = (s) => `${/** @type {number} */ (s.length)} chars`;\n')
+    assert remove.untyped(before) == 'const q = /[",\n]/g;\nconst f = (s) => `${(s.length)} chars`;\n'
 
 
 def test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types(tmp_path):
@@ -180,14 +164,15 @@ def test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types(tmp_pa
             shutil.copy2(os.path.join(ROOT, rel), tmp_path / rel)
     page = [rel for rel in files if remove.page_file(rel)]
     assert len(page) >= PAGE_FILES, f'{len(page)} page files swept'
-    before = tokens([os.path.join(ROOT, rel) for rel in page])
+    before = remove.scanned([open(os.path.join(ROOT, rel), encoding='utf-8').read() for rel in page])
     remove.remove(str(tmp_path), files)
-    after = tokens([str(tmp_path / rel) for rel in page])
-    changed = [rel for rel in page if before[os.path.join(ROOT, rel)] != after[str(tmp_path / rel)]]
+    texts = [(tmp_path / rel).read_text(encoding='utf-8') for rel in page]
+    after = remove.scanned(texts)
+    changed = [rel for rel, b, a in zip(page, before, after) if b['tokens'] != a['tokens']]
     assert not changed, 'the rollback changed code in:\n' + '\n'.join(changed[:SHOWN])
-    left = [f'{rel}: {m.group()}' for rel in page for m in [remove.TAG.search(
-        ' '.join(c for s, e in remove.comments(open(tmp_path / rel).read()) for c in [open(tmp_path / rel).read()[s:e]]))] if m]
-    assert not left, 'type tags left:\n' + '\n'.join(left[:SHOWN])
+    left = [f'{rel}: {text[s:e][:60]}' for rel, text, a in zip(page, texts, after) for s, e in a['comments']
+            if remove.TAG.search(text[s:e]) and text[s:e].startswith('/**') or remove.PRAGMA.match(text[s:e])]
+    assert not left, 'types left:\n' + '\n'.join(left[:SHOWN])
     assert not [p for p in tmp_path.rglob('*.d.ts')] and not (tmp_path / 'tsconfig.json').exists()
     assert not (tmp_path / 'web-tests' / 'test_types.py').exists() and not (tmp_path / 'dev' / 'tools' / 'types').exists()
     assert 'req/checks/types' not in (tmp_path / remove.REQUIREMENTS).read_text()

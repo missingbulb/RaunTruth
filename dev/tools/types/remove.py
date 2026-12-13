@@ -1,9 +1,11 @@
 """Takes the page's types out whole (req/checks/types/rollback): every JSDoc type tag and checker pragma in the page's
 files, the .d.ts files, the TypeScript configs, the types' tests and requirements, TypeScript's pin, and this folder.
-It deletes comments only, so every token of code stays as it is. Run from the repo root, then commit what it leaves:
+It deletes comments only, so every token of code stays as it is. It finds them with the TypeScript it removes, so run it
+before TypeScript's pin is gone from the setup. Run from the repo root, then commit what it leaves:
 
   python3 dev/tools/types/remove.py
 """
+import json
 import os
 import re
 import shutil
@@ -13,7 +15,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 TAG = re.compile(r'@(?:type|param|arg|argument|returns?|property|prop|typedef|template|callback|satisfies|this|'
                  r'enum|import|overload)\b')
-PRAGMA = re.compile(r'//\s*@ts-(?:ignore|nocheck|expect-error|check)\b[^\n]*')
+PRAGMA = re.compile(r'//\s*@ts-(?:ignore|nocheck|expect-error|check)\b')
 CONFIGS = ('tsconfig.json', 'tsconfig.workers.json')
 TESTS = ('web-tests/test_types.py',)
 REQUIREMENTS = 'dev/requirements/requirements.md'
@@ -29,28 +31,30 @@ def page_file(rel):
     return rel.endswith('.js') and (parts[0] == 'web' or (parts[0] == 'studies' and parts[2:3] == ['web']))
 
 
-def comments(text):
-    """(start, end) of each block comment opening /**, outside strings, template literals and line comments."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        c = text[i]
-        if c in '"\'`':
-            i += 1
-            while i < n and text[i] != c:
-                i += 2 if text[i] == '\\' else 1
-            i += 1
-        elif text.startswith('//', i):
-            i = text.find('\n', i)
-            i = n if i < 0 else i
-        elif text.startswith('/*', i):
-            end = text.find('*/', i + 2)
-            end = n if end < 0 else end + 2
-            if text.startswith('/**', i) and not text.startswith('/**/', i):
-                out.append((i, end))
-            i = end
-        else:
-            i += 1
-    return out
+# every comment and token of each text, by TypeScript's own parser, which tells a regex or a template's ${} from a string
+SCAN = r'''
+const ts = require(process.argv[1]);
+const texts = JSON.parse(require("fs").readFileSync(0, "utf8"));
+process.stdout.write(JSON.stringify(texts.map((text) => {
+  const file = ts.createSourceFile("page.js", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const comments = new Map(), tokens = [];
+  const visit = (node) => {
+    const kids = node.kind === ts.SyntaxKind.JSDoc ? [] : node.getChildren(file);
+    if (kids.length) return kids.forEach(visit);
+    for (const r of [...(ts.getLeadingCommentRanges(text, node.pos) || []), ...(ts.getTrailingCommentRanges(text, node.end) || [])]) comments.set(r.pos, r.end);
+    if (node.kind !== ts.SyntaxKind.JSDoc && node.kind !== ts.SyntaxKind.EndOfFileToken) tokens.push(node.getText(file));
+  };
+  visit(file);
+  return { comments: [...comments].sort((a, b) => a[0] - b[0]), tokens };
+})));
+'''
+TYPESCRIPT = os.path.join(ROOT, 'web-tests', 'node_modules', 'typescript')
+
+
+def scanned(texts):
+    """For each text, its comments as (start, end) and its tokens of code, comments and spacing left out."""
+    run = subprocess.run(['node', '-e', SCAN, TYPESCRIPT], input=json.dumps(texts), capture_output=True, text=True, check=True)
+    return [{'comments': [tuple(c) for c in f['comments']], 'tokens': f['tokens']} for f in json.loads(run.stdout)]
 
 
 def untyped_block(block):
@@ -71,12 +75,20 @@ def untyped_block(block):
     return '/**' + '\n'.join(kept) + '*/'
 
 
-def untyped(text):
-    """The text of a page file with its types taken out."""
+def untyped(text, comments=None):
+    """The text of a page file with its types taken out; comments, its comments' (start, end), where already scanned."""
+    if comments is None:
+        comments = scanned([text])[0]['comments']
     out, last = [], 0
-    for start, end in comments(text):
+    for start, end in comments:
+        comment = text[start:end]
+        if comment.startswith('/**') and comment != '/**/':
+            kept = untyped_block(comment)
+        elif comment.startswith('//') and PRAGMA.match(comment):
+            kept = ''
+        else:
+            continue
         out.append(text[last:start])
-        kept = untyped_block(text[start:end])
         if kept:
             out.append(kept)
         else:
@@ -95,9 +107,7 @@ def untyped(text):
                     end += 1
         last = end
     out.append(text[last:])
-    text = ''.join(out)
-    text = re.sub(r'^[ \t]*' + PRAGMA.pattern + r'\n', '', text, flags=re.M)
-    return re.sub(r'[ \t]*' + PRAGMA.pattern, '', text)
+    return ''.join(out)
 
 
 def without_requirements(text):
@@ -108,17 +118,16 @@ def without_requirements(text):
 def remove(root=ROOT, files=None):
     """Takes the types out of the repo at root; files, the repo's files, where root is not itself a checkout."""
     files = tracked(root) if files is None else files
-    for rel in files:
-        path = os.path.join(root, rel)
-        if not os.path.isfile(path):
-            continue
-        if page_file(rel):
-            text = open(path, encoding='utf-8').read()
-            new = untyped(text)
-            if new != text:
-                open(path, 'w', encoding='utf-8').write(new)
-        elif rel.endswith('.d.ts') and rel.split('/')[0] in ('web', 'studies'):
-            os.remove(path)
+    present = [rel for rel in files if os.path.isfile(os.path.join(root, rel))]
+    page = [rel for rel in present if page_file(rel)]
+    texts = [open(os.path.join(root, rel), encoding='utf-8').read() for rel in page]
+    for rel, text, scan in zip(page, texts, scanned(texts)):
+        new = untyped(text, scan['comments'])
+        if new != text:
+            open(os.path.join(root, rel), 'w', encoding='utf-8').write(new)
+    for rel in present:
+        if rel.endswith('.d.ts') and rel.split('/')[0] in ('web', 'studies'):
+            os.remove(os.path.join(root, rel))
     for rel in CONFIGS + TESTS:
         if os.path.exists(os.path.join(root, rel)):
             os.remove(os.path.join(root, rel))
