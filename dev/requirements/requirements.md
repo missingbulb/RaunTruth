@@ -1341,6 +1341,11 @@ nobody has decided: what the page does there is not a requirement yet.
   refuses for an image whose name repeats in its folder (`req/shell/extractions/unique-names`). The batch run writes
   there too (`req/shell/batch`). Test: `web-tests/test_gt_drive_page.py`, `web-tests/test_batch_run_page.py`.
 
+  Changed by the owner on 2026-12-13: whether Update Common Model is on is judged by the model loaded against the
+  store's copy, never by what was done in the page: a model loaded from the device's draft, from a file or from the store
+  carries the run it stands on, so a study's first step not done in this visit (NoR's Find Candidates) does not keep the
+  button off. Test: `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
 
   Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
