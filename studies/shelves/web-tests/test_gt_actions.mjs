@@ -177,21 +177,13 @@ const tests = {
     const back = S.load(JSON.parse(JSON.stringify(doc(log.model))));
     assert.equal(S.nextAdded(back), 5, 'above the ids the file holds');
   },
-  'a book added on the photo alone keeps its id when the finder then answers: the finder\'s books are numbered after it'() {
+  'a book added on the photo alone refuses the finder\'s run (req/shell/ground-truth/run-first)'() {
     const log = actionLog(S, { now: () => DAY });
     log.open({ name: 'shelf.png' }, 'shelves');
     log.load([...log.actions, { type: 'base', at: DAY, model: S.blank({ W: 400, H: 300 }), from: { blank: true } }]);
-    const first = S.nextAdded(log.model);
-    log.act({ type: 'add', book: first, corners: rect(330, 60, 380, 280) });
-    log.act({ type: 'approve', id: first });
-    log.ran({ algorithm: { key: 'r9' }, output: output() });
-    assert.deepEqual([first, log.model.books.map((b) => [b.id, b.source, b.verdict]), [...log.skipped], S.nextAdded(log.model)],
-      [1, [[2, 'found', null], [3, 'found', null], [4, 'found', null], [1, 'missed', 'right']], [], 5]);
-    // a log of before the numbers, made the same way: u1 is that first book, b1 the finder's first, u2 the next added
-    const old = actionLog(S, { now: () => DAY });
-    old.load([{ type: 'base', at: DAY, model: S.blank({ W: 400, H: 300 }) }, act({ type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) }),
-      { type: 'run', at: DAY, output: output() }, act({ type: 'approve', book: 'b1' }), act({ type: 'approve', book: 'u1' }), act({ type: 'add', book: 'u2', corners: rect(1, 1, 9, 90) })]);
-    assert.deepEqual([old.model.books.map((b) => [b.id, b.verdict]), [...old.skipped]], [[[2, 'right'], [3, null], [4, null], [1, 'right'], [5, null]], []]);
+    log.act({ type: 'add', book: S.nextAdded(log.model), corners: rect(330, 60, 380, 280) });
+    assert.throws(() => log.ran({ algorithm: { key: 'r9' }, output: output() }));
+    assert.deepEqual(log.model.books.map((b) => [b.id, b.source]), [[1, 'missed']]);
   },
   'a file of the model schema of before, its books checked and none missed said in it, still loads'() {
     const v1 = { format: 'shelves-model/1', image: 'shelf.png', W: 400, H: 300, reader: 'lines', none_missed: true, next: { b: 4, u: 3 }, books: [

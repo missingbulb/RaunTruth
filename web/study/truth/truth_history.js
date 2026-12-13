@@ -258,10 +258,15 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         mutated("act", action);
         return r.model;
       },
+      // a run lands only as the image's first action (req/shell/ground-truth/run-first): one that answers once something
+      // is on the image is dropped, and the status line says so
       ran(run) {
         if (!log) return;
+        if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
         log.ran({ ...run, version: run.version ?? version() }); mutated("run");
       },
+      // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked
+      runnable: () => !!log && log.runnable,
       model: () => log?.model ?? null,
       // whether the model stands on the study's empty one, no algorithm run and nothing loaded under it
       blank: () => !!log && active().findLast((a) => a.type === "run" || a.type === "base")?.from?.blank === true,

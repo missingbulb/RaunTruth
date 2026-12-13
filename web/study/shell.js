@@ -1534,7 +1534,7 @@ function showBoxes() {
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
   // the runner from Start New on, while the image carries no model or one standing on the study's empty model: before a
   // run, and while a run is under way; the tasks only where the runner is not (req/shell/processing/runner)
-  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !gtSession.api.runnable());
   $("#processing-box").hidden = !runner;
   drawRun();
   $("#tasks-box").hidden = runner || !filled("#tasks-box") || !makesTruth();
