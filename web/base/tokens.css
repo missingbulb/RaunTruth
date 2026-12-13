@@ -33,6 +33,23 @@
 :root { --ctl-h: 32px; --bar-h: 28px; --ctl-pad: 12px; --field-pad: 8px; }
 :root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
 :root { --gt-part: #e8890c; }
+/* colours the same in either theme: drawn over the image, in shadows and scrims, or on a filled control */
+:root {
+  --white: #fff; --black: #000; --on-accent: var(--white);
+  --shadow-soft: #0004; --shadow-glow: #0005; --shadow: #0006; --shadow-deep: #0007; --shadow-strong: #0008; --scrim: #0007;
+  --chip-dark: #000a; --chip-darker: #000c; --sheen: #ffffff90; --hair-light: #fff6; --hair-lighter: #fff3; --fill-faint: #ffffff14;
+  /* a colour swatch's lit frame: light from the top left, a transparent stop of each so the halves meet sharp */
+  --bevel-light: #ffffff59; --bevel-light-0: #fff0; --bevel-dark-0: #0000; --bevel-dark: #00000059;
+  /* the yellow a study's marks over an image are drawn in */
+  --mark: #ffd400;
+  /* the study's stage: the yellow light in the shell's lists, and the four steps of Setup's stage bar */
+  --light-yellow: #f5c400; --stage-setup: #cf4037; --stage-develop: #b98a06; --stage-analyze: #2a8f47; --stage-review: #2f6fe0;
+  --done-ink: #2e9e4f;
+  /* the keys legend draws its chips and thumbnails dark over the image in either theme */
+  --key-ink: #b4b9c0; --key-edge: #6b7078; --key-thumb-edge: #4a5059; --key-label-ink: #d4d8dd; --key-hint-edge: #555b63;
+  --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;
+  --key-box: #8dff98; --key-box-fill: #2fa83c33; --key-dim: #000a;
+}
 :root {
   --eye-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
   --eye-shut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 5.6A10.4 10.4 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.2 3.9M6.6 6.7C3.7 8.5 2 12 2 12s3.6 6.5 10 6.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3C/svg%3E");

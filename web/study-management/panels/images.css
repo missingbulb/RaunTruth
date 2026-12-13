@@ -33,12 +33,12 @@
 .img-row:hover, .img-row:focus-visible { border-color: var(--line); }
 .img-row[aria-expanded=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .img-row .pick { grid-column: 1; margin: 0; }
-.img-row .pic { grid-column: 2; position: relative; width: 44px; height: 44px; border-radius: 4px; background: #000; overflow: hidden; }
+.img-row .pic { grid-column: 2; position: relative; width: 44px; height: 44px; border-radius: 4px; background: var(--black); overflow: hidden; }
 .img-row .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .img-row .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 .img-row .pic svg.drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
-.img-row .pic svg.drawing circle { fill: none; stroke: #ffd400; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.img-row .pic .model-mark { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 0 1px #0008; }
+.img-row .pic svg.drawing circle { fill: none; stroke: var(--mark); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.img-row .pic .model-mark { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 1px var(--shadow-strong); }
 .img-row .name { grid-column: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .img-row .lock { grid-column: 4; display: grid; place-items: center; color: var(--dim); }
 .img-row .edited { grid-column: 5; color: var(--dim); font-size: 11.5px; white-space: nowrap; }
@@ -83,5 +83,5 @@
 .folder-rows .repeat-banner { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--warn); border-radius: var(--r-chip); color: var(--warn); font-size: 13px; }
 .folder-rows .repeat-banner p { margin: 0; overflow-wrap: anywhere; }
 .repeat-mark { color: var(--warn); font-size: 12px; line-height: 1; }
-.img-row .pic .repeat-mark { position: absolute; left: 2px; top: 2px; padding: 1px 2px; border-radius: 3px; background: #000a; }
+.img-row .pic .repeat-mark { position: absolute; left: 2px; top: 2px; padding: 1px 2px; border-radius: 3px; background: var(--chip-dark); }
 }

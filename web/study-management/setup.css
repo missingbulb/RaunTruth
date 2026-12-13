@@ -44,16 +44,16 @@
 #stage-box.busy #stage-steps { opacity: .6; }
 #stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
 #stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1 1 auto; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
-  padding: 0 26px 0 30px; margin-right: -10px; color: #fff; opacity: .7; cursor: default; }
+  padding: 0 26px 0 30px; margin-right: -10px; color: var(--white); opacity: .7; cursor: default; }
 #stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
   clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
 #stage-steps > li:first-child { padding-left: 18px; }
 #stage-steps > li:first-child::before { border-radius: var(--r-ctl) 0 0 var(--r-ctl); clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
 #stage-steps > li:last-child { margin-right: 0; }
-#stage-steps > li[data-light=red] { --c: #cf4037; } #stage-steps > li[data-light=yellow] { --c: #b98a06; } #stage-steps > li[data-light=green] { --c: #2a8f47; } #stage-steps > li[data-light=blue] { --c: #2f6fe0; }
-#stage-steps > li[data-light=all]::before { background: linear-gradient(90deg, #cf4037, #b98a06, #2a8f47, #2f6fe0); }
+#stage-steps > li[data-light=red] { --c: var(--stage-setup); } #stage-steps > li[data-light=yellow] { --c: var(--stage-develop); } #stage-steps > li[data-light=green] { --c: var(--stage-analyze); } #stage-steps > li[data-light=blue] { --c: var(--stage-review); }
+#stage-steps > li[data-light=all]::before { background: linear-gradient(90deg, var(--stage-setup), var(--stage-develop), var(--stage-analyze), var(--stage-review)); }
 #stage-steps > li[aria-current] { height: 44px; opacity: 1; z-index: 1;
-  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 4px #0005); }
+  filter: drop-shadow(1.5px 0 0 var(--white)) drop-shadow(-1.5px 0 0 var(--white)) drop-shadow(0 1.5px 0 var(--white)) drop-shadow(0 -1.5px 0 var(--white)) drop-shadow(0 2px 4px var(--shadow-glow)); }
 .stage-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-steps > li[aria-current] .stage-name { font-weight: 700; font-size: 22px; }
 /* narrow windows keep every name whole: smaller names, tighter blocks */
@@ -101,7 +101,7 @@
 #literature-box li .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #literature-box li .of { color: var(--dim); font-size: 12.5px; max-width: 45%; text-align: right; }
 #literature-box li .has { flex: none; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
-#literature-box li .has.yes { color: var(--ok, #2e9e4f); border-color: currentColor; }
+#literature-box li .has.yes { color: var(--ok, var(--done-ink)); border-color: currentColor; }
 #literature-box li .has.no { color: var(--warn); border-color: currentColor; }
 #literature-box h3 { margin: 16px 0 0; font-size: 13px; }
 /* the links to where the study is shared stand apart, each a link of its own */

@@ -23,7 +23,7 @@
 /* its ring is mint, near enough the image's green that it needs an edge: the glow under it is a dark casing here */
 #overlay g[data-layer="ring"] > :first-child { stroke: #000; stroke-opacity: .8; }
 /* NoRs the user added, in a colour the image never has; the circle glows until the user decides */
-#overlay .added-marks { --miss: #ffd400; }
+#overlay .added-marks { --miss: var(--mark); }
 #overlay .added .glow { fill: none; stroke: var(--miss); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none;
   animation: glow 1.6s ease-in-out infinite; }
 @keyframes glow { 0%, 100% { opacity: .8; } 50% { opacity: .3; } }
@@ -40,8 +40,8 @@
 #overlay.gt g.todo .lines, #overlay.gt .added .lines { display: inline; }
 /* a decided added NoR keeps its hit circle alone, still picked on the image (req/shell/ground-truth/selection) */
 #overlay.gt g.yes path, #overlay.gt g.no path, #overlay.gt .added.yes > :not(.hit), #overlay.gt .added.no > :not(.hit) { display: none; }
-#overlay.gt .ring { stroke: #ffd400; stroke-opacity: 1; stroke-width: 2; }
+#overlay.gt .ring { stroke: var(--mark); stroke-opacity: 1; stroke-width: 2; }
 /* a curated ground truth's NoRs, in the added NoRs' yellow, none of the image's own colours (req/shell/ground-truth/view) */
-#overlay .truth-marks circle { fill: none; stroke: #ffd400; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-#overlay .truth-marks text { fill: #ffd400; font-size: 11px; }
+#overlay .truth-marks circle { fill: none; stroke: var(--mark); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#overlay .truth-marks text { fill: var(--mark); font-size: 11px; }
 }

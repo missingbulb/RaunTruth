@@ -1,5 +1,5 @@
 @layer analysis {
-#analysis-dl-menu { position: absolute; top: calc(100% - 4px); right: 8px; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
+#analysis-dl-menu { position: absolute; top: calc(100% - 4px); right: 8px; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
 #analysis-dl-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #analysis-dl-menu .item:hover, #analysis-dl-menu .item:focus-visible { color: var(--accent); }
 /* how the study's analysis works, a fold in the Analysis box (req/shell/processing/algorithms) */
@@ -83,7 +83,7 @@
 #gt-tasks > li.now { border-top: 0; }
 .gt-steps { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
 .gt-steps button { padding: 2px 8px; }
-.gt-steps button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+.gt-steps button[aria-pressed="true"] { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
 .gt-steps button.done:not([aria-pressed="true"]) { color: var(--dim); }
 #gt-load-legacy { display: block; width: 100%; }
 #gt-submit { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -102,13 +102,13 @@
 /* the summary's mask (req/shell/summary/mask): its borders as a pulsing dashed line, its inside tinted only when areas
    overlap or nest, and the lasso as it is drawn; over a stack in 3D, an overlay following the view */
 #overlay .mask-marks, #mask-3d { pointer-events: none; }
-.mask-marks .edge { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke;
+.mask-marks .edge { fill: none; stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke;
   animation: mask-pulse 1.6s ease-in-out infinite alternate; }
-.mask-marks .edge.under { stroke: #000; stroke-dasharray: none; stroke-width: 2.5; stroke-opacity: .5; animation: none; }
-.mask-marks .fill { fill: #fff; fill-opacity: .07; stroke: none; }
+.mask-marks .edge.under { stroke: var(--black); stroke-dasharray: none; stroke-width: 2.5; stroke-opacity: .5; animation: none; }
+.mask-marks .fill { fill: var(--white); fill-opacity: .07; stroke: none; }
 @keyframes mask-pulse { from { stroke-opacity: 1; } to { stroke-opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .mask-marks .edge { animation-duration: 6s; } }
-.lasso-live { fill: #ffffff14; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.lasso-live { fill: var(--fill-faint); stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 #mask-3d .lasso-live { fill: none; }
 #mask-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; }
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }

@@ -29,11 +29,11 @@
 #image-pick:hover .pick-name, #image-menu[open] .pick-name { background: color-mix(in srgb, var(--text) 12%, var(--bg)); }
 #image-pick:hover .caret, #image-menu[open] .caret { background: color-mix(in srgb, var(--text) 18%, var(--bg)); }
 #image-pick.primary .pick-name { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); color: var(--text); }
-#image-pick.primary .caret { background: var(--accent); color: #fff; }
+#image-pick.primary .caret { background: var(--accent); color: var(--on-accent); }
 #image-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* the list is as wide as the selector at least, wider for long names up to a cap, past which a name is cut short */
 #image-menu .pop { left: 0; right: 0; top: calc(100% + 6px); min-width: 0; max-width: 480px; max-height: 360px; overflow-y: auto; padding: 6px 0; gap: 0;
-  border-radius: var(--r-panel); background: var(--panel); box-shadow: 0 8px 24px #0006; }
+  border-radius: var(--r-panel); background: var(--panel); box-shadow: 0 8px 24px var(--shadow); }
 #recent { display: flex; flex-direction: column; }
 #recent .hint { margin: 4px 12px; white-space: normal; }
 #recent .item { display: flex; align-items: center; gap: 8px; max-width: 100%; margin: 0 6px; padding: 4px 8px; border-radius: var(--r-chip); }
@@ -91,10 +91,10 @@
 #overlay { position: absolute; left: 0; top: 0; }
 /* the shell's views over the image (req/shell/image/views-2d): the model alone over black, or the image alone beside the
    image with the model */
-#stage[data-view=alone] { background: #000; }
+#stage[data-view=alone] { background: var(--black); }
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
 #image-view { position: relative; }
-#point-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
+#point-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
 #point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #point-menu .item:enabled:hover, #point-menu .item:focus-visible { color: var(--accent); }
 #point-menu .item:disabled { color: var(--dim); cursor: default; }
@@ -104,27 +104,27 @@
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
 .mm-btn:not(:disabled):hover { background: var(--bg); color: var(--text); border-color: var(--dim); }
 .mm-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#minimap .mm-body { position: relative; line-height: 0; background: #000; cursor: crosshair; }
+#minimap .mm-body { position: relative; line-height: 0; background: var(--black); cursor: crosshair; }
 #minimap-canvas { width: 100%; height: auto; }
 /* a ground-truth walk's areas as a map: a button each, tinted as far as it is done, the picture seen through the tint */
 .mm-areas { position: relative; display: grid; gap: 2px; }
-.mm-areas button { min-width: 0; padding: 0; border: 1px solid #fff6; border-radius: 2px; background: transparent; cursor: pointer; }
-.mm-areas button:hover { border-color: #fff; }
+.mm-areas button { min-width: 0; padding: 0; border: 1px solid var(--hair-light); border-radius: 2px; background: transparent; cursor: pointer; }
+.mm-areas button:hover { border-color: var(--white); }
 .mm-areas button.part { background: color-mix(in srgb, var(--yes) 25%, transparent); }
 .mm-areas button.done { background: color-mix(in srgb, var(--yes) 55%, transparent); border-color: var(--yes); }
-.mm-areas button.now { outline: 2px solid #fff; outline-offset: 0; z-index: 1; }
+.mm-areas button.now { outline: 2px solid var(--white); outline-offset: 0; z-index: 1; }
 #minimap .mm-areas { position: absolute; inset: 0; gap: 0; }
-#minimap .mm-areas button { border-radius: 0; border-color: #fff3; }
-#minimap-view { position: absolute; border: 1.5px solid #fff; border-radius: 2px; box-shadow: 0 0 0 1px #0008; pointer-events: none; }
+#minimap .mm-areas button { border-radius: 0; border-color: var(--hair-lighter); }
+#minimap-view { position: absolute; border: 1.5px solid var(--white); border-radius: 2px; box-shadow: 0 0 0 1px var(--shadow-strong); pointer-events: none; }
 #ruler, #v3-ruler { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 /* above a study's canvas over the stack */
 #v3-ruler { z-index: 1; }
-:is(#ruler, #v3-ruler) .halo { stroke: #000; stroke-opacity: .6; stroke-width: 4; fill: none; }
-:is(#ruler, #v3-ruler) .mark { stroke: #fff; stroke-width: 1.5; fill: none; }
+:is(#ruler, #v3-ruler) .halo { stroke: var(--black); stroke-opacity: .6; stroke-width: 4; fill: none; }
+:is(#ruler, #v3-ruler) .mark { stroke: var(--white); stroke-width: 1.5; fill: none; }
 #ruler .reach { stroke-dasharray: 5 4; }
-#v3-ruler .orb { stroke: #fff; stroke-opacity: .55; stroke-width: 1; }
-:is(#ruler, #v3-ruler) text { fill: #fff; font: 600 13px system-ui, sans-serif; paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-opacity: .7; }
-#overlay text { paint-order: stroke; stroke: #000; stroke-width: 2px; stroke-opacity: .6; font-family: system-ui, sans-serif; }
+#v3-ruler .orb { stroke: var(--white); stroke-opacity: .55; stroke-width: 1; }
+:is(#ruler, #v3-ruler) text { fill: var(--white); font: 600 13px system-ui, sans-serif; paint-order: stroke; stroke: var(--black); stroke-width: 3px; stroke-opacity: .7; }
+#overlay text { paint-order: stroke; stroke: var(--black); stroke-width: 2px; stroke-opacity: .6; font-family: system-ui, sans-serif; }
 #image-pick.working { cursor: progress; }
 #image-pick.working .pick-name::after { content: ""; display: inline-block; width: .75em; height: .75em; margin-left: .45em; vertical-align: -.1em;
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -204,12 +204,12 @@
 .channel input.v3-tick:checked::before { background: var(--accent); }
 /* framed as the colour picker is, the palette in the swatch's place */
 .channel .v3-palette { flex: none; width: 22px; height: 15px; padding: 0; border: 3px solid; border-radius: 2px; cursor: pointer;
-  border-color: color-mix(in srgb, var(--dim) 55%, #fff) color-mix(in srgb, var(--dim) 65%, #000) color-mix(in srgb, var(--dim) 65%, #000) color-mix(in srgb, var(--dim) 55%, #fff);
-  background: linear-gradient(135deg, #ffffff59, #fff0 50%, #0000 50%, #00000059), var(--scale); box-shadow: inset 0 0 0 1px #0006; }
+  border-color: color-mix(in srgb, var(--dim) 55%, var(--white)) color-mix(in srgb, var(--dim) 65%, var(--black)) color-mix(in srgb, var(--dim) 65%, var(--black)) color-mix(in srgb, var(--dim) 55%, var(--white));
+  background: linear-gradient(135deg, var(--bevel-light), var(--bevel-light-0) 50%, var(--bevel-dark-0) 50%, var(--bevel-dark)), var(--scale); box-shadow: inset 0 0 0 1px var(--shadow); }
 .channel .v3-palette:hover, .channel .v3-palette:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .channel .v3-palette:not(:disabled):hover { border-color: var(--dim); }
 .v3-palettes { position: fixed; inset: auto; margin: 0; padding: 6px; width: 160px; flex-direction: column; gap: 2px; font-size: 13px;
-  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0004; }
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
 .v3-palettes:popover-open { display: flex; }
 .v3-palettes button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px; text-align: left; }
 .v3-palettes button:not(:disabled):hover { background: var(--line); border-color: var(--dim); }
@@ -255,7 +255,7 @@
 #remote-list .gt-tag[data-state="locked"], #recent .gt-tag[data-state="locked"] { border: 0; padding: 0; font-size: 13px; display: inline-flex; }
 /* the study owner's areas: damaged ones darkened inside a dotted line, the area of interest a solid line over a dark one */
 #overlay .study-areas, #mask-3d .study-areas { pointer-events: none; }
-.study-areas .damaged { fill: #000; fill-opacity: .55; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
-.study-areas .interest { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.study-areas .interest.under { stroke: #000; stroke-width: 3; stroke-opacity: .5; }
+.study-areas .damaged { fill: var(--black); fill-opacity: .55; stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.study-areas .interest { fill: none; stroke: var(--white); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.study-areas .interest.under { stroke: var(--black); stroke-width: 3; stroke-opacity: .5; }
 }

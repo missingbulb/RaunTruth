@@ -1,5 +1,5 @@
 @layer studies {
-.bs-corner { fill: #ffd400; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; }
+.bs-corner { fill: var(--mark); stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; }
 #scroller.bs-drawing { cursor: crosshair; }
 /* a book's text edited in place, over the book (req/shelves/truth/menu) */
 .bs-text-edit { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 2px;

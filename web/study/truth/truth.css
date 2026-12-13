@@ -5,7 +5,7 @@
 /* the Edit History window: the minimap's frame at the image's bottom right, 2.5 times its height and never taller than the
    view allows, 1.4 times its width (req/shell/ground-truth/history); the 3D view keeps it */
 #edit-history { width: calc(var(--mm-width) * 1.4); height: calc(var(--mm-height) * 2.5); flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
-  border: 2px solid #fff; border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 4px 14px #0008; overflow: hidden; }
+  border: 2px solid var(--white); border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 4px 14px var(--shadow-strong); overflow: hidden; }
 #eh-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); overscroll-behavior: contain; }
 #eh-list li { display: flex; gap: 6px; align-items: center; height: 26px; padding: 0 8px; font-size: 12px; border-top: 1px solid var(--line); white-space: nowrap; }
 #eh-list li:first-child { border-top: 0; }
@@ -28,7 +28,7 @@
 .eh-foot .link:hover { text-decoration: underline; }
 .eh-foot .link:not(:disabled):hover { border-color: var(--dim); }
 .eh-foot .link:disabled { color: var(--dim); }
-.v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, #ffd400); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, #ffd400) 25%, transparent); pointer-events: none; z-index: 1; }
+.v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: 1; }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }
