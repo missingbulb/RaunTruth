@@ -138,14 +138,14 @@ export function mount(shell, shared) {
   }, (now, was) => {
     let f = $("#overlay").querySelector(".area-frame");
     if (!now.on) {
-      if (f) f.style.display = "none";
+      f?.setAttribute("hidden", "");
       if (offered != null) { offered = null; shell.area.current(null); }
       return;
     }
     if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
     const box = now.grid.box(now.area), [x, y, x1, y1] = box;
     for (const [k, v] of Object.entries({ x, y, width: x1 - x, height: y1 - y })) f.setAttribute(k, v);
-    f.style.display = "";
+    f.removeAttribute("hidden");
     const started = !was?.tagging, moved = !!was && now.went !== was.went, go = started || (moved && (now.area !== was.area || now.sel == null));
     if (go || offered !== now.area) { offered = now.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
     if (go) shell.viewer.frame(box, 0.6);
