@@ -52,7 +52,7 @@
 .stepper { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
 .stepper button { border: 0; border-radius: 0; background: transparent; width: 32px; padding: 2px 0; font-size: 16px; line-height: 1.2; }
 .stepper button + button { border-left: 1px solid var(--line); }
-.stepper button:not(:disabled):hover { background: var(--bg); }
+.stepper button:not(:disabled):hover { background: var(--bg); border-color: var(--dim); }
 #selected .crop-wrap .stepper { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: .85; box-shadow: 0 2px 8px #0008; }
 #selected .crop-wrap .stepper:hover { opacity: 1; }
 #selected-box > .stepper { display: none; }
