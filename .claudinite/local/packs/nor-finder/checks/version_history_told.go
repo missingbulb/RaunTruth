@@ -31,7 +31,7 @@ const vhMaxWords = 20
 func versionHistoryTold(repo checksdk.Repo) []checksdk.Finding {
 	// the last line is the one the squash keeps
 	var last *string
-	for _, msg := range repo.CommitMessages() {
+	for _, msg := range oldestFirst(repo) {
 		if m := vhLine.FindAllStringSubmatch(msg, -1); m != nil {
 			last = &m[len(m)-1][1]
 		}
@@ -57,4 +57,28 @@ func versionHistoryTold(repo checksdk.Repo) []checksdk.Finding {
 		}}
 	}
 	return nil
+}
+
+// the change's messages, oldest first: the engine does not say the order of its messages, only that its commits (merges
+// left out) are oldest first, so the messages are turned round when the commits they name run newest first
+func oldestFirst(repo checksdk.Repo) []string {
+	msgs := repo.CommitMessages()
+	at := map[string]int{}
+	for i, c := range repo.BranchCommits() {
+		at[c.Subject] = i
+	}
+	var seen []int
+	for _, m := range msgs {
+		if i, ok := at[strings.TrimSpace(strings.SplitN(m, "\n", 2)[0])]; ok {
+			seen = append(seen, i)
+		}
+	}
+	if len(seen) < 2 || seen[0] < seen[len(seen)-1] {
+		return msgs
+	}
+	out := make([]string, len(msgs))
+	for i, m := range msgs {
+		out[len(msgs)-1-i] = m
+	}
+	return out
 }
