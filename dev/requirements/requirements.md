@@ -2711,7 +2711,8 @@ nobody has decided: what the page does there is not a requirement yet.
   change that state, and every control showing a part of it (Load and Unload, the image's name and
   details, the channels, the view, the minimap and its toolbar button) redraws from it; no control
   reaches into another to change it. The steps (`req/shell/steps`) are a state of the same kind. Test:
-  `web-tests/test_image_box_page.py`.
+  `web-tests/test_image_box_page.py`. Set by the owner on 2026-12-13, a control watching several fields of the state
+  is redrawn once for one change of it. Test: `web-tests/test_page_state_js.py`.
   </details>
 
 - `req/shell/popups/placement` Every popup, menu and floating panel opens inside the window, whatever the place of what opened it.
