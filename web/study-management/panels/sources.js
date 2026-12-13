@@ -33,7 +33,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   /** @type {Map<string, string>} */
   const names = new Map();
   const reader = place.reader, sd = remote.writer(account);
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
   el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="sources"]')).content.cloneNode(true));

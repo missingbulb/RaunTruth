@@ -89,7 +89,7 @@ export function dataMode(ctx) {
   const { $, esc, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
-  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
+  const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
   // the study file's marks, by image SHA-256
   /** @type {Record<string, Record<string, { file: string, by: string | null }>>} */
   let marks = {};
