@@ -96,7 +96,7 @@ export function mount(shell) {
   // the menu closed, the vessel it was open on no longer lit
   let moved = false;
   function closeMenu() {
-    if (V.menuOpen) V.menu(null);
+    if (V.menuOpen) V.closeMenu();
     if (w.get().study.lit) w.set({ lit: null });
   }
   // the menu let go of the vessel it was open on: nothing under the pointer until it moves, unless it was the pointer

@@ -70,7 +70,7 @@ export function mount(shell) {
   }
   const hot = (/** @type {VascularSnapshot} */ s) => s.study.lit ?? s.ui.hover;
   function closeMenu() {
-    if (V.menuOpen) V.menu(null);
+    if (V.menuOpen) V.closeMenu();
     if (w.get().study.lit) w.set({ lit: null });
   }
   // a press let go where it was on a faded vessel asks for its verdict, on the view's menu, as a click there does

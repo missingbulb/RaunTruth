@@ -34,7 +34,7 @@ export function mount(shell) {
     return { m, cam, view: projection(m, cam), cv };
   }
   function closeMenu() {
-    if (V.menuOpen) V.menu(null);
+    if (V.menuOpen) V.closeMenu();
     if (w.get().study.lit) w.set({ lit: null });
   }
   const act = (/** @type {VascularAction} */ a) => { closeMenu(); return shell.gt.act(a); };

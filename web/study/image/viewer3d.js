@@ -814,8 +814,9 @@ export function viewer3d(shell, flat) {
     // drags to give way to them
     get panning() { return panning(); },
     get measuring() { return R.armed; },
-    // the study's menu opened at an event's point, as a right-click opens it; whether it is open
+    // the study's menu opened at an event's point, as a right-click opens it, or closed; whether it is open
     menu: (/** @type {MouseEvent} */ e) => flat.openMenu(e),
+    closeMenu: () => flat.closeMenu(),
     get menuOpen() { return flat.menuOpen(); },
     // a listener for every frame drawn, or every change of the slice spacing, until signal (the study's) ends it
     /**
