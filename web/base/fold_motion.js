@@ -27,17 +27,21 @@ export function foldMotion() {
     const run = runs.get(f), from = run ? getComputedStyle(f).height : last.get(f) ?? "0px";
     const fade = run ? getComputedStyle(f).opacity : "1";
     run?.cancel();
-    if (held.delete(f)) f.style.removeProperty("display");
+    if (held.delete(f)) release(f);
     const style = getComputedStyle(f), to = style.height, timing = heightTiming(style);
     if (!timing || from === to || !from.endsWith("px") || !to.endsWith("px")) return;
     const going = f.hidden;
-    if (going) { f.style.display = shown.get(f) || "block"; held.add(f); }
+    if (going) {
+      f.style.setProperty("--fold-display", shown.get(f) || "block");
+      f.dataset.foldGoing = "";
+      held.add(f);
+    }
     const a = f.animate(going ? { height: [from, to], opacity: [fade, "0"] } : { height: [from, to] }, timing);
     runs.set(f, a);
     const over = () => {
       if (runs.get(f) !== a) return;
       runs.delete(f);
-      if (held.delete(f)) f.style.removeProperty("display");
+      if (held.delete(f)) release(f);
       last.set(f, getComputedStyle(f).height);
     };
     a.onfinish = a.oncancel = over;
@@ -56,6 +60,11 @@ export function foldMotion() {
     }
     for (const f of moved) fold(f);
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"], attributeOldValue: true });
+}
+
+function release(f) {
+  delete f.dataset.foldGoing;
+  f.style.removeProperty("--fold-display");
 }
 
 // the duration, delay and easing of the height transition a computed style asks for, or null for none

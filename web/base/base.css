@@ -1,9 +1,8 @@
 @layer reset {
 * { box-sizing: border-box; }
 /* the browser's own rule reaches HTML elements only, and loses to any display an author rule sets. Where the engine
-   transitions no display, a fold being hidden is kept on show while it fades by an inline display, which this would
-   outrank */
-[hidden]:not([data-fold-going], [data-fold][style*="display"]) { display: none !important; }
+   transitions no display, a fold being hidden is kept on show while it fades, by the motion layer */
+[hidden]:not([data-fold-going]) { display: none !important; }
 }
 
 @layer base {
@@ -168,6 +167,9 @@ dialog:not([open])::backdrop { opacity: 0; }
 }
 
 @layer motion {
+/* a part being hidden kept on show while it folds away, where the engine transitions no display, in the display it
+   had: over every rule but an important one, as a style of its own would be */
+[data-fold-going] { display: var(--fold-display) !important; }
 .offscreen, .offscreen::before, .offscreen::after { animation-play-state: paused !important; }
 /* animations turned off (the CPU tab): nothing moves but a spinner, which says the page is working rather than stuck */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
