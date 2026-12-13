@@ -66,7 +66,7 @@
 #file-name::-webkit-details-marker { display: none; }
 /* its triangle centred under the eyes above it, its words where the rows' names begin */
 #file-name::before { content: ""; flex: none; width: 0; height: 0; margin: 0 12px 0 7px; border-style: solid; border-width: 5px 0 5px 7px;
-  border-color: transparent transparent transparent var(--dim); transition: transform .15s; }
+  border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
 #file-box[open] > #file-name::before { transform: rotate(90deg); }
 #file-box.empty > #file-name { cursor: default; pointer-events: none; }
 #file-box.empty > #file-name::before { display: none; }
@@ -147,7 +147,7 @@
 /* Open Image: each group's head, its name and how many images it holds, held at the top while its
    rows scroll; a click folds its rows away or back */
 #remote-list .group .chev { flex: none; align-self: center; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-#remote-list .group .chev { transition: transform .12s; }
+#remote-list .group .chev { transition: transform var(--t-fast); }
 #remote-list .group[aria-expanded="true"] .chev { transform: rotate(90deg); }
 #remote-list .group:hover { background: var(--bg); }
 #remote-list .group { display: flex; gap: 6px; align-items: baseline; flex: none; width: 100%; text-align: left; color: inherit; border: 0; border-radius: 0; cursor: pointer; position: sticky; top: 0; z-index: var(--z-over); padding: 6px 10px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-6); font-weight: 600; }

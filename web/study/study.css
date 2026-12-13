@@ -1,14 +1,14 @@
 @layer study {
 /* three columns of panels; the gutters between them are the handles that resize the side bars */
 #layout { --lw: 320px; --tw: 0px; display: grid; grid-template-columns: var(--tw) var(--lw) var(--pad) minmax(0, 1fr) var(--pad);
-  transition: grid-template-columns .35s cubic-bezier(.25, .8, .25, 1);
+  transition: grid-template-columns var(--t-slow) var(--ease-drawer);
   grid-template-rows: minmax(0, 1fr); min-height: 0; }
 /* the scrollbar's room is kept even when nothing scrolls, so folding a box never changes the bar's width */
 aside { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding: var(--pad); }
 #left { scroll-padding-bottom: calc(var(--foot, 0px) + 4px); }
 #left { padding-right: 0; }
 .gutter { cursor: col-resize; position: relative; }
-.gutter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 36px; margin: -18px 0 0 -1.5px; border-radius: 2px; background: var(--line); opacity: 0; transition: opacity .15s; }
+.gutter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 36px; margin: -18px 0 0 -1.5px; border-radius: 2px; background: var(--line); opacity: 0; transition: opacity var(--t-quick); }
 .gutter:hover::after, body.resizing .gutter::after { opacity: 1; }
 body.resizing { cursor: col-resize; user-select: none; }
 /* a drag follows the pointer; the columns' motion is for the data tree opening and folding */
@@ -36,11 +36,11 @@ body.resizing #layout { transition: none; }
 /* the icon's own room for its border is the block's */
 #statusbar #sb-res { margin-right: -5px; }
 #statusbar #sb-res-icon { margin-right: 0; }
-#sb-res-items { display: flex; align-items: center; overflow: hidden; max-width: 0; opacity: 0; transition: max-width .35s ease, opacity .35s ease; }
+#sb-res-items { display: flex; align-items: center; overflow: hidden; max-width: 0; opacity: 0; transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease; }
 #sb-res-items > .sb-item:not(:last-child) { margin-right: 9px; }
 #sb-res-items > .sb-item:last-child { margin-right: 0; }
 /* the gauge goes away as the four come, and comes back as they fold */
-#statusbar #sb-res-icon { overflow: hidden; max-width: 40px; transition: max-width .35s ease, opacity .35s ease, padding .35s ease, border-width .35s ease; }
+#statusbar #sb-res-icon { overflow: hidden; max-width: 40px; transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease, padding var(--t-slow) ease, border-width var(--t-slow) ease; }
 #sb-res[data-mode=open] #sb-res-items, #sb-res[data-mode=auto]:is(.raised, :hover) #sb-res-items { max-width: 480px; opacity: 1; }
 /* the four on show and their icon are one group, with no bar between them */
 #statusbar #sb-res:is([data-mode=open], [data-mode=auto]:is(.raised, :hover)) #sb-res-icon { --sep: 6px; padding-left: 11px; border-left-width: 0; }
@@ -142,7 +142,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; padding: 4px 0; }
 #storage-list .group > summary::-webkit-details-marker { display: none; }
 #storage-list .group > summary::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
-  border-color: transparent transparent transparent var(--dim); transition: transform .15s; }
+  border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
 #storage-list .group[open] > summary::before { transform: rotate(90deg); }
 #storage-list .group > summary .count { flex: 1; color: var(--dim); font-weight: 400; font-size: var(--fs-6); }
 #storage-list .group > p { margin: 0 0 4px 15px; }
@@ -191,8 +191,8 @@ kbd.key-on { display: none; }
 :root[data-drawers] #left { view-transition-name: left-bar; view-transition-group: contain; }
 :root[data-drawers]::view-transition-group-children(left-bar) { overflow: clip; }
 :root[data-drawers]::view-transition-old(root), :root[data-drawers]::view-transition-new(root) { animation: none; }
-:root[data-drawers]::view-transition-group(*) { animation-duration: .3s; animation-timing-function: cubic-bezier(.25, .8, .25, 1); overflow: clip; }
-:root[data-drawers]::view-transition-old(*), :root[data-drawers]::view-transition-new(*) { height: auto; animation-duration: .3s; }
+:root[data-drawers]::view-transition-group(*) { animation-duration: var(--t-drawer); animation-timing-function: var(--ease-drawer); overflow: clip; }
+:root[data-drawers]::view-transition-old(*), :root[data-drawers]::view-transition-new(*) { height: auto; animation-duration: var(--t-drawer); }
 #offline-dlg { width: min(560px, calc(100vw - 32px)); }
 #offline-dlg h2 { margin: 0 0 6px; }
 #offline-dlg p { margin: 4px 0; }

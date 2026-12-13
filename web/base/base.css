@@ -46,7 +46,7 @@ details.fold > summary { display: flex; align-items: center; gap: 7px; cursor: p
 details.fold > summary::-webkit-details-marker { display: none; }
 /* every fold's arrow: a small triangle pointing right when folded and down when open, centred on its text */
 details.fold > summary::before, .box.foldable > .sec-head h2::before { content: ""; flex: none; width: 0; height: 0;
-  border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--dim); transition: transform .15s; }
+  border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
 details.fold[open] > summary::before, .box.foldable:not(.folded) > .sec-head h2::before { transform: rotate(90deg); }
 .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sec-head h2, .sec-head button { margin: 0; white-space: nowrap; }
