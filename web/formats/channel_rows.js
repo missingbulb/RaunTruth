@@ -6,6 +6,19 @@
 // helper, handed in because this folder reaches nothing outside itself. withRow(channel, k, {row, pick}) may return rows
 // to put under that channel's row; added are elements to put after the last row. idPrefix goes before each checkbox's id, so that
 // two mounts on one page keep their labels apart.
+/** @import { Channel } from "./channels.js" */
+/**
+ * @typedef {Channel & { on: boolean, base: { black: number, white: number } }} RowChannel
+ * @typedef {<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Record<string, unknown>) => HTMLElementTagNameMap[K]} MakeElement
+ * @typedef {{ k: number, shown: boolean, black: number, white: number, colour: string, depth: string | true | null }} RowChange
+ */
+/**
+ * @template {RowChannel} R
+ * @param {{
+ *   host: Element, channels: R[], el: MakeElement,
+ *   onChange?: (change: RowChange, how: { soon: boolean }) => void, withRow?: ((channel: R, k: number, parts: { row: HTMLDivElement, pick: HTMLInputElement }) => Node[] | null | undefined) | null, added?: Node[], idPrefix?: string,
+ * }} options
+ */
 export function channelRows({ host, channels, el, onChange = () => {}, withRow = null, added = [], idPrefix = "" }) {
   host.replaceChildren(...channels.flatMap((c, k) => {
     const row = el("div", { className: "channel" + (c.on ? "" : " off") });
@@ -24,18 +37,18 @@ export function channelRows({ host, channels, el, onChange = () => {}, withRow =
     const bubble = el("span", { className: "bubble", hidden: true });
     levels.append(black, white, bubble);
     // the value of the point being dragged, or holding the keyboard's focus, above it
-    const tell = (i) => { bubble.textContent = i.value; bubble.style.setProperty("--v", i.value / 255); bubble.hidden = false; };
+    const tell = (/** @type {HTMLInputElement} */ i) => { bubble.textContent = i.value; bubble.style.setProperty("--v", String(+i.value / 255)); bubble.hidden = false; };
     for (const i of [black, white]) {
       i.addEventListener("pointerdown", () => { tell(i); addEventListener("pointerup", () => { bubble.hidden = true; }, { once: true }); });
       i.addEventListener("focus", () => { if (i.matches(":focus-visible")) tell(i); });
       i.addEventListener("blur", () => { bubble.hidden = true; });
     }
-    const changed = (soon) => onChange({ k, shown: c.on, black: c.black, white: c.white, colour: c.colour, depth: c.depth ?? null }, { soon });
+    const changed = (/** @type {boolean} */ soon) => onChange({ k, shown: c.on, black: c.black, white: c.white, colour: c.colour, depth: c.depth ?? null }, { soon });
     pick.oninput = () => { c.colour = pick.value; row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour); changed(true); };
     box.onchange = () => { c.on = box.checked; row.classList.toggle("off", !c.on); changed(false); };
-    black.oninput = () => { c.black = Math.min(+black.value, c.white - 1); black.value = c.black; tell(black); changed(true); };
-    white.oninput = () => { c.white = Math.max(+white.value, c.black + 1); white.value = c.white; tell(white); changed(true); };
-    levels.ondblclick = () => { c.black = black.value = c.base.black; c.white = white.value = c.base.white; changed(false); };
+    black.oninput = () => { c.black = Math.min(+black.value, c.white - 1); black.value = String(c.black); tell(black); changed(true); };
+    white.oninput = () => { c.white = Math.max(+white.value, c.black + 1); white.value = String(c.white); tell(white); changed(true); };
+    levels.ondblclick = () => { c.black = c.base.black; black.value = String(c.black); c.white = c.base.white; white.value = String(c.white); changed(false); };
     row.append(box, name, levels, pick);
     return [row, ...(withRow?.(c, k, { row, pick }) || [])];
   }), ...added);

@@ -4,14 +4,28 @@
 // its text, and a list of more than MOST values with how many it holds.
 "use strict";
 import { ifdAt } from "./tiff_file.js";
+/** @import { Ifd, Rational, TagValue } from "./tiff_file.js" */
 
 const MOST = 16, LONGEST = 500;
 // what stands for a value that is bytes
 export const BLOB = "base64…";
 
 // {format: "tiff" | "heic" | "jpeg" | "png" | "image", fields, facts: {camera?, taken?, bits?}}
+/**
+ * @typedef {[label: string, text: string]} Field
+ * @typedef {{ camera?: string, taken?: string, bits?: number }} PhotoFacts
+ * @typedef {"tiff" | "heic" | "jpeg" | "png" | "image"} FileFormat
+ * @typedef {{ format: FileFormat, fields: Field[], facts: PhotoFacts }} FileFields
+ * @typedef {{ fields?: Field[], facts?: PhotoFacts }} FormatFields
+ * @typedef {{ type: string, at: number, end: number }} Box
+ */
+/**
+ * @param {Uint8Array} b
+ * @returns {FileFields}
+ */
 export function fileFields(b) {
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), four = (at) => String.fromCharCode(...b.subarray(at, at + 4));
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), four = (/** @type {number} */ at) => String.fromCharCode(...b.subarray(at, at + 4));
+  /** @type {FileFields} */
   const out = { format: "image", fields: [], facts: {} };
   try {
     if ((b[0] === 0x49 && b[1] === 0x49) || (b[0] === 0x4d && b[1] === 0x4d)) Object.assign(out, { format: "tiff" }, tiff(b, v));
@@ -23,6 +37,7 @@ export function fileFields(b) {
 }
 
 // ---------- EXIF and TIFF tags ----------
+/** @type {Record<number, string>} */
 const TAGS = {
   0x00fe: "NewSubfileType", 0x0100: "ImageWidth", 0x0101: "ImageLength", 0x0102: "BitsPerSample", 0x0103: "Compression",
   0x0106: "PhotometricInterpretation", 0x010d: "DocumentName", 0x010e: "ImageDescription", 0x010f: "Make", 0x0110: "Model",
@@ -54,6 +69,7 @@ const GPS_TAGS = ["GPSVersionID", "GPSLatitudeRef", "GPSLatitude", "GPSLongitude
   "GPSTrackRef", "GPSTrack", "GPSImgDirectionRef", "GPSImgDirection", "GPSMapDatum", "GPSDestLatitudeRef", "GPSDestLatitude",
   "GPSDestLongitudeRef", "GPSDestLongitude", "GPSDestBearingRef", "GPSDestBearing", "GPSDestDistanceRef", "GPSDestDistance",
   "GPSProcessingMethod", "GPSAreaInformation", "GPSDateStamp", "GPSDifferential", "GPSHPositioningError"];
+/** @type {Record<number, string>} */
 const INTEROP_TAGS = { 1: "InteroperabilityIndex", 2: "InteroperabilityVersion" };
 // tags that hold only where other data lies: the pixels' offsets and sizes, a thumbnail's, the IFDs under this one
 const SKIP = new Set([0x0111, 0x0117, 0x0144, 0x0145, 0x0201, 0x0202, 50838, 0x014a, 0x8769, 0x8825, 0xa005]);
@@ -61,10 +77,15 @@ const SKIP = new Set([0x0111, 0x0117, 0x0144, 0x0145, 0x0201, 0x0202, 50838, 0x0
 const BYTES = new Set([0x927c, 0x8773, 0x02bc, 0x83bb, 50839]);
 
 // a rational as its fraction where that is how it is read (1/8 s), else as a short decimal
-const ratio = ([n, d], fraction) => (!d ? String(n) : d === 1 ? String(n) : fraction && n > 0 && n < d && d % n === 0 ? `1/${d / n}` : String(+(n / d).toPrecision(6)));
-const printable = (u) => u.every((c) => c === 0 || (c >= 32 && c < 127));
+const ratio = (/** @type {Rational} */ [n, d], /** @type {boolean} */ fraction) => (!d ? String(n) : d === 1 ? String(n) : fraction && n > 0 && n < d && d % n === 0 ? `1/${d / n}` : String(+(n / d).toPrecision(6)));
+const printable = (/** @type {number[]} */ u) => u.every((c) => c === 0 || (c >= 32 && c < 127));
 
 // a tag's text
+/**
+ * @param {number} tag
+ * @param {TagValue} val
+ * @returns {string}
+ */
 function text(tag, val) {
   if (BYTES.has(tag)) return BLOB;
   if (typeof val === "string") { const t = val.trim(); return t.length > LONGEST ? t.slice(0, LONGEST) + "…" : t; }
@@ -80,10 +101,18 @@ function text(tag, val) {
 }
 
 // the fields of an IFD and the EXIF, GPS and interoperability IFDs it points at, offsets counted from v's start
+/**
+ * @param {DataView} v
+ * @param {number} at
+ * @param {boolean} little
+ * @param {Set<number>} [skip]
+ * @returns {{ fields: Field[], all: Record<string, string> }}
+ */
 function exifFields(v, at, little, skip = new Set()) {
-  const fields = [], all = {};
-  const take = (ifd, names) => {
-    for (const [k, val] of Object.entries(ifd)) {
+  /** @type {Field[]} */
+  const fields = [], all = /** @type {Record<string, string>} */ ({});
+  const take = (/** @type {Ifd} */ ifd, /** @type {Record<number, string> | string[]} */ names) => {
+    for (const [k, val] of Object.entries(/** @type {Record<number, TagValue>} */ (ifd))) {
       const tag = +k;
       if (SKIP.has(tag) || skip.has(tag)) continue;
       const t = text(tag, val), name = names[tag];
@@ -92,19 +121,29 @@ function exifFields(v, at, little, skip = new Set()) {
   };
   const ifd0 = ifdAt(v, at, little);
   take(ifd0, TAGS);
-  const sub = (tag) => ifd0[tag]?.[0] ?? null;
+  const sub = (/** @type {number} */ tag) => ifd0[tag]?.[0] ?? null;
+  /** @type {Ifd} */
   let exif = {};
-  if (sub(0x8769) !== null) take((exif = ifdAt(v, sub(0x8769), little)), TAGS);
-  if (sub(0x8825) !== null) take(ifdAt(v, sub(0x8825), little), GPS_TAGS);
+  if (sub(0x8769) !== null) take((exif = ifdAt(v, /** @type {number} */ (sub(0x8769)), little)), TAGS);
+  if (sub(0x8825) !== null) take(ifdAt(v, /** @type {number} */ (sub(0x8825)), little), GPS_TAGS);
   if (exif[0xa005]?.[0] != null) take(ifdAt(v, exif[0xa005][0], little), INTEROP_TAGS);
   return { fields, all };
 }
 // the EXIF block that starts at a TIFF header (MM or II), as fields and the camera and when it was taken
+/**
+ * @param {Uint8Array} b
+ * @param {number} start
+ * @returns {{ fields: Field[], facts: PhotoFacts }}
+ */
 function exifAt(b, start) {
   const v = new DataView(b.buffer, b.byteOffset + start, b.byteLength - start), little = v.getUint16(0) === 0x4949;
   const { fields, all } = exifFields(v, v.getUint32(4, little), little);
   return { fields, facts: photoFacts(all) };
 }
+/**
+ * @param {Record<string, string>} all
+ * @returns {PhotoFacts}
+ */
 function photoFacts(all) {
   const make = all.Make || "", model = all.Model || "";
   const camera = model.toLowerCase().startsWith(make.toLowerCase()) ? model : [make, model].filter(Boolean).join(" ");
@@ -113,6 +152,11 @@ function photoFacts(all) {
   return { ...(camera ? { camera } : {}), ...(taken ? { taken } : {}) };
 }
 
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @returns {FormatFields}
+ */
 function tiff(b, v) {
   const little = b[0] === 0x49;
   if (v.getUint16(2, little) !== 42) return {};
@@ -124,11 +168,18 @@ function tiff(b, v) {
 }
 
 // ---------- JPEG ----------
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @returns {FormatFields}
+ */
 function jpeg(b, v) {
-  const fields = [], icc = [];
+  /** @type {Field[]} */
+  const fields = [], icc = /** @type {Uint8Array[]} */ ([]);
+  /** @type {PhotoFacts} */
   let facts = {};
   for (let at = 2; at + 4 <= b.length && b[at] === 0xff;) {
-    const kind = b[at + 1], n = v.getUint16(at + 2), body = b.subarray(at + 4, at + 2 + n), tag = (s) => String.fromCharCode(...body.subarray(0, s.length)) === s;
+    const kind = b[at + 1], n = v.getUint16(at + 2), body = b.subarray(at + 4, at + 2 + n), tag = (/** @type {string} */ s) => String.fromCharCode(...body.subarray(0, s.length)) === s;
     if (kind === 0xda || kind === 0xd9) break;
     if (kind === 0xe0 && tag("JFIF\0")) {
       fields.push(["JFIF version", `${body[5]}.${body[6]}`]);
@@ -149,17 +200,25 @@ function jpeg(b, v) {
   if (icc.length) { const p = iccName(concat(icc)); if (p) fields.push(["Colour profile", p]); }
   return { fields, facts };
 }
-const concat = (parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+const concat = (/** @type {Uint8Array[]} */ parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 
 // an XMP packet's simple properties, attributes and leaf elements alike
+/**
+ * @param {Uint8Array} u
+ * @returns {Field[]}
+ */
 function xmp(u) {
-  const s = new TextDecoder().decode(u), out = [], seen = new Set();
-  const add = (k, val) => { val = val.trim(); if (!val || seen.has(k) || /^(xmlns|rdf|x):/.test(k)) return; seen.add(k); out.push([`XMP ${k}`, val.slice(0, LONGEST)]); };
+  const s = new TextDecoder().decode(u), out = /** @type {Field[]} */ ([]), seen = new Set();
+  const add = (/** @type {string} */ k, /** @type {string} */ val) => { val = val.trim(); if (!val || seen.has(k) || /^(xmlns|rdf|x):/.test(k)) return; seen.add(k); out.push([`XMP ${k}`, val.slice(0, LONGEST)]); };
   for (const m of s.matchAll(/\s([\w-]+:[\w-]+)="([^"]*)"/g)) add(m[1], m[2]);
   for (const m of s.matchAll(/<([\w-]+:[\w-]+)>([^<]+)<\/\1>/g)) add(m[1], m[2]);
   return out;
 }
 // an ICC profile's description: its desc tag, as v2 ('desc') or v4 ('mluc') writes it
+/**
+ * @param {Uint8Array} p
+ * @returns {string | null}
+ */
 function iccName(p) {
   if (p.length < 132) return null;
   const v = new DataView(p.buffer, p.byteOffset, p.byteLength), n = v.getUint32(128);
@@ -174,9 +233,17 @@ function iccName(p) {
 }
 
 // ---------- PNG ----------
+/** @type {Record<number, string>} */
 const PNG_COLOUR = { 0: "grey", 2: "RGB", 3: "palette", 4: "grey and alpha", 6: "RGBA" };
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @returns {FormatFields}
+ */
 function png(b, v) {
-  const fields = [], latin = (u) => new TextDecoder("latin1").decode(u);
+  /** @type {Field[]} */
+  const fields = [], latin = (/** @type {Uint8Array} */ u) => new TextDecoder("latin1").decode(u);
+  /** @type {PhotoFacts} */
   let facts = {};
   for (let at = 8; at + 12 <= b.length;) {
     const n = v.getUint32(at), kind = latin(b.subarray(at + 4, at + 8)), d = b.subarray(at + 8, at + 8 + n), dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
@@ -201,7 +268,15 @@ function png(b, v) {
 
 // ---------- HEIC ----------
 // the boxes in b from start to end: [{type, at (its contents), end}]
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @param {number} start
+ * @param {number} end
+ * @returns {Box[]}
+ */
 function boxes(b, v, start, end) {
+  /** @type {Box[]} */
   const out = [];
   for (let at = start; at + 8 <= end;) {
     let size = v.getUint32(at), head = 8;
@@ -213,18 +288,25 @@ function boxes(b, v, start, end) {
   }
   return out;
 }
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @returns {FormatFields}
+ */
 function heif(b, v) {
-  const fields = [], facts = {}, top = boxes(b, v, 0, b.length), ftyp = top.find((x) => x.type === "ftyp");
-  const four = (at) => String.fromCharCode(...b.subarray(at, at + 4));
+  /** @type {Field[]} */
+  const fields = [], facts = /** @type {PhotoFacts} */ ({}), top = boxes(b, v, 0, b.length), ftyp = top.find((x) => x.type === "ftyp");
+  const four = (/** @type {number} */ at) => String.fromCharCode(...b.subarray(at, at + 4));
   if (ftyp) {
     const brands = []; for (let at = ftyp.at + 8; at + 4 <= ftyp.end; at += 4) brands.push(four(at));
     fields.push(["Brand", four(ftyp.at)], ["Compatible brands", brands.join(", ")]);
   }
   const meta = top.find((x) => x.type === "meta");
   if (!meta) return { fields, facts };
-  const kids = boxes(b, v, meta.at + 4, meta.end), get = (t) => kids.find((x) => x.type === t);
-  const primary = get("pitm") ? (b[get("pitm").at] ? v.getUint32(get("pitm").at + 4) : v.getUint16(get("pitm").at + 4)) : null;
+  const kids = boxes(b, v, meta.at + 4, meta.end), get = (/** @type {string} */ t) => kids.find((x) => x.type === t);
+  const primary = get("pitm") ? (b[/** @type {Box} */ (get("pitm")).at] ? v.getUint32(/** @type {Box} */ (get("pitm")).at + 4) : v.getUint16(/** @type {Box} */ (get("pitm")).at + 4)) : null;
   // the items: id → type
+  /** @type {Map<number, string>} */
   const items = new Map(), iinf = get("iinf");
   if (iinf) {
     const ver = b[iinf.at];
@@ -234,6 +316,7 @@ function heif(b, v) {
     }
   }
   // references: thmb, auxl, dimg, cdsc from an item to the ones it names
+  /** @type {{ type: string, from: number, to: number[] }[]} */
   const refs = [], iref = get("iref");
   if (iref) {
     const wide = b[iref.at] === 1;
@@ -244,7 +327,8 @@ function heif(b, v) {
     }
   }
   // the item properties, and which item has which
-  const props = [], assoc = new Map(), iprp = get("iprp");
+  /** @type {Box[]} */
+  const props = [], assoc = /** @type {Map<number, Box[]>} */ (new Map()), iprp = get("iprp");
   if (iprp) {
     const parts = boxes(b, v, iprp.at, iprp.end), ipco = parts.find((x) => x.type === "ipco"), ipma = parts.find((x) => x.type === "ipma");
     if (ipco) props.push(...boxes(b, v, ipco.at, ipco.end));
@@ -259,15 +343,15 @@ function heif(b, v) {
       }
     }
   }
-  const prop = (id, t) => (assoc.get(id) || []).find((p) => p.type === t);
+  const prop = (/** @type {number} */ id, /** @type {string} */ t) => (assoc.get(id) || []).find((p) => p.type === t);
   const derived = new Set(refs.filter((r) => ["thmb", "auxl", "cdsc"].includes(r.type)).map((r) => r.from));
   const tiles = new Set(refs.filter((r) => r.type === "dimg").flatMap((r) => r.to));
   const images = [...items].filter(([id, t]) => t !== "Exif" && t !== "mime" && !derived.has(id) && !tiles.has(id));
   fields.push(["Images", String(images.length)]);
-  const size = (id) => { const p = prop(id, "ispe"); return p ? `${v.getUint32(p.at + 4)} × ${v.getUint32(p.at + 8)} px` : null; };
-  const thumbs = refs.filter((r) => r.type === "thmb" && r.to.includes(primary)).map((r) => size(r.from)).filter(Boolean);
+  const size = (/** @type {number} */ id) => { const p = prop(id, "ispe"); return p ? `${v.getUint32(p.at + 4)} × ${v.getUint32(p.at + 8)} px` : null; };
+  const thumbs = refs.filter((r) => r.type === "thmb" && r.to.includes(/** @type {number} */ (primary))).map((r) => size(r.from)).filter(Boolean);
   if (thumbs.length) fields.push(["Thumbnails", thumbs.join(", ")]);
-  const aux = refs.filter((r) => r.type === "auxl" && r.to.includes(primary)).map((r) => {
+  const aux = refs.filter((r) => r.type === "auxl" && r.to.includes(/** @type {number} */ (primary))).map((r) => {
     const c = prop(r.from, "auxC"); return c ? new TextDecoder().decode(b.subarray(c.at + 4, c.end)).replace(/\0[\s\S]*$/, "") : "auxiliary";
   });
   if (aux.length) fields.push(["Auxiliary images", aux.join(", ")]);
@@ -285,9 +369,9 @@ function heif(b, v) {
     }
   }
   // the EXIF item the primary image carries, where iloc says it lies
-  const exifId = [...items].find(([id, t]) => t === "Exif" && refs.some((r) => r.type === "cdsc" && r.from === id && r.to.includes(primary)))?.[0]
+  const exifId = [...items].find(([id, t]) => t === "Exif" && refs.some((r) => r.type === "cdsc" && r.from === id && r.to.includes(/** @type {number} */ (primary))))?.[0]
     ?? [...items].find(([, t]) => t === "Exif")?.[0];
-  const at = exifId != null && get("iloc") ? itemAt(b, v, get("iloc"), exifId) : null;
+  const at = exifId != null && get("iloc") ? itemAt(b, v, /** @type {Box} */ (get("iloc")), exifId) : null;
   if (at !== null && at + 4 <= b.length) {
     const e = exifAt(b, at + 4 + v.getUint32(at));
     fields.push(...e.fields); Object.assign(facts, e.facts);
@@ -295,10 +379,17 @@ function heif(b, v) {
   return { fields, facts };
 }
 // where an item's data starts in the file, from the iloc box (its first extent; data in the file itself)
+/**
+ * @param {Uint8Array} b
+ * @param {DataView} v
+ * @param {Box} iloc
+ * @param {number} want
+ * @returns {number | null}
+ */
 function itemAt(b, v, iloc, want) {
   const ver = b[iloc.at], sizes = (b[iloc.at + 4] << 8) | b[iloc.at + 5];
   const offSize = sizes >> 12, lenSize = (sizes >> 8) & 15, baseSize = (sizes >> 4) & 15, idxSize = ver ? sizes & 15 : 0;
-  const num = (o, n) => (n === 8 ? Number(v.getBigUint64(o)) : n === 4 ? v.getUint32(o) : n === 2 ? v.getUint16(o) : 0);
+  const num = (/** @type {number} */ o, /** @type {number} */ n) => (n === 8 ? Number(v.getBigUint64(o)) : n === 4 ? v.getUint32(o) : n === 2 ? v.getUint16(o) : 0);
   let o = iloc.at + 6;
   const count = ver < 2 ? v.getUint16(o) : v.getUint32(o); o += ver < 2 ? 2 : 4;
   for (let i = 0; i < count; i++) {
@@ -307,6 +398,7 @@ function itemAt(b, v, iloc, want) {
     o += 2;
     const base = num(o, baseSize); o += baseSize;
     const n = v.getUint16(o); o += 2;
+    /** @type {number | null} */
     let first = null;
     for (let j = 0; j < n; j++) { o += idxSize; const off = num(o, offSize); o += offSize + lenSize; if (j === 0) first = base + off; }
     if (id === want) return method === 0 ? first : null;
