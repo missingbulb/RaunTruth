@@ -4800,15 +4800,6 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   whatever it takes (`req/checks/quick-loop`), with no time bound of its own. Test: `web-tests/test_types.py`.
   </details>
 
-- `req/checks/types/signatures` A function's types say enough to use it without reading its body: no exported signature holds `any`.
-  <details>
-
-  Set by the owner on 2026-12-13: the measure that the types are worth their bytes is that a reader needs only the
-  signatures, so the bytes they add carry no budget. The signatures-only view is what TypeScript declares from the
-  page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
-  Test: `web-tests/test_types.py`.
-  </details>
-
 - `req/checks/types/no-escape` No page file silences the checker: `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and a cast through `unknown` each need a reason on their own line, and there are at most a fixed few.
   <details>
 
@@ -4824,4 +4815,13 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   files, the TypeScript configs and pin, these requirements and their tests. It deletes comments only, so the code
   the page runs is what it was, token for token, by TypeScript's own scanner; what the migration changed in the code
   to satisfy the checker stays. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/signatures` A function's types say enough to use it without reading its body: no exported signature holds `any`.
+  <details>
+
+  Set by the owner on 2026-12-13: the measure that the types are worth their bytes is that a reader needs only the
+  signatures, so the bytes they add carry no budget. The signatures-only view is what TypeScript declares from the
+  page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
+  Test: `web-tests/test_types.py`.
   </details>
