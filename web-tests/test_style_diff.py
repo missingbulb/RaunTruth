@@ -56,6 +56,18 @@ def test_an_address_on_the_test_server_is_the_same_whatever_its_port(tmp_path):
     assert [d[2] for d in style_diff.differences(tmp_path / 'a', moved)] == ['background-image']
 
 
+def test_a_time_taken_said_in_the_page_is_the_same_whatever_it_took(tmp_path):
+    status = '/html[0]/body[0]/footer#statusbar/span#status text='
+    a = recording(tmp_path / 'a', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
+    b = recording(tmp_path / 'b', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 12.3 s.', '/html[0] @data-help=took 7 ms'))
+    assert style_diff.differences(a, b) == []
+    # a count, or a number of another unit, is no time taken
+    c = recording(tmp_path / 'c', 'nor', {}, dom=(status + 'Drawn: 7 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
+    d = recording(tmp_path / 'd', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 px'))
+    assert [x[2] for x in style_diff.differences(a, c)] == ['dom text']
+    assert [x[2] for x in style_diff.differences(a, d)] == ['dom @data-help']
+
+
 def test_what_is_drawn_or_recorded_in_one_alone_is_a_difference(tmp_path):
     b = recording(tmp_path / 'b', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)']},
                                           '/html[0]/body[0]/p[0]': {'': []}}, dom=('/html[0] @lang=he',))

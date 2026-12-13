@@ -1,7 +1,8 @@
 """Compares two recordings of how the pages look, exactly: each view's computed styles (styles.json, web-tests/page_styles.mjs)
 and DOM (dom.txt, web-tests/page_snapshot.mjs), as web-tests/test_style_sweep_page.py and test_shell_states_page.py write
 them under STYLE_SNAPSHOT and SHELL_STATES_STYLES. A difference is printed as the view, the element's path, the property,
-before and after; the run exits 1 on any. What differs between two recordings of the same code is noise, the mask.
+before and after; the run exits 1 on any. A time the page says something took reads the same whatever it took. What
+differs between two recordings of the same code is noise, the mask.
 
   python3 dev/tools/build/style_diff.py BEFORE AFTER                       every difference
   python3 dev/tools/build/style_diff.py A B --write-mask MASK              the differences of two runs of the same code, kept as
@@ -19,6 +20,8 @@ from collections import Counter
 MISSING = '(none)'
 # the test's own server, on a port of its run's: an address on it is the same address whatever the port
 SERVER = re.compile(r'http://127\.0\.0\.1:\d+')
+# a time the page says something took, which the machine's load decides: the same time whatever it was
+TAKEN = re.compile(r'(?<![\w.])\d+(?:\.\d+)?(?= ?(?:ms|s|min)\b)')
 
 
 def views(top):
@@ -51,7 +54,7 @@ def dom(folder):
     """{(element, what): [values]} of the DOM recording: an attribute, the text, a value, each by the element's path."""
     out = {}
     with open(os.path.join(folder, 'dom.txt'), encoding='utf-8') as f:
-        for line in SERVER.sub('http://127.0.0.1', f.read()).splitlines():
+        for line in TAKEN.sub('#', SERVER.sub('http://127.0.0.1', f.read())).splitlines():
             path, _, rest = line.partition(' ')
             what = rest.split('=', 1)[0] if '=' in rest else rest
             out.setdefault((path, what), []).append(rest)
