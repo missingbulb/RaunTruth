@@ -1,3 +1,4 @@
+@layer studies {
 /* The vascular study's panels: its part of Processing, Summary and the ground-truth tasks, the toolbar's view controls, the
    model's right-click menu and the item cards. */
 .col { display: flex; flex-direction: column; gap: 8px; }
@@ -12,3 +13,4 @@
 .views button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 .check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .key-row:has(.held) > .key-hint { opacity: 1; color: #fff; }
+}

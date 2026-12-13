@@ -1,4 +1,5 @@
-/* The NoR Finder study's own styles, after the shell's (web/base/style.css): the candidates on the image, the cards, the
+@layer studies {
+/* The NoR Finder study's own styles, after the shell's in the cascade: the candidates on the image, the cards, the
    summary, the mask and the ground-truth button. */
 #overlay { --pass-c: var(--pink); --fail-c: var(--blue); --pass-w: 1px; --fail-w: 1px; }
 #overlay path { fill: none; vector-effect: non-scaling-stroke; stroke-opacity: .6; }
@@ -44,3 +45,4 @@
 #overlay .truth-marks circle { fill: none; stroke: #ffd400; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #overlay .truth-marks text { fill: #ffd400; font-size: 11px; }
 #show-menu [hidden] { display: none; }
+}

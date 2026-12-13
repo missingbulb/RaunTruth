@@ -30,7 +30,7 @@ Its production review is #1238. Evidence for "today" was read in the repo on 202
   - **Shelves:** nothing outside the task card. Its spine text is never drawn on the image.
 - "Back to image / Back to task" is Vascular's own button (`#vm-focus`), which switches between the focused area
   and the whole image.
-- The left bar's three boxes are drawn as one joined panel (style.css `#left > .box.foldable`). An open box carries
+- The left bar's three boxes are drawn as one joined panel (`web/study/study.css`, `#left > .box.foldable`). An open box carries
   a blue inner edge that says only "open".
 
 ## 1. The viewer's layers and the page's analysis states

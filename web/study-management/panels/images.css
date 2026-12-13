@@ -1,3 +1,4 @@
+@layer setup {
 /* Study Setup's Images & Models panel (data-panel=images): one column, the list of images under the study's own settings */
 #data-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; }
 #data-col[hidden] { display: none; }
@@ -85,3 +86,4 @@
 .folder-rows .repeat-banner p { margin: 0; overflow-wrap: anywhere; }
 .repeat-mark { color: var(--warn); font-size: 12px; line-height: 1; }
 .img-row .pic .repeat-mark { position: absolute; left: 2px; top: 2px; padding: 1px 2px; border-radius: 3px; background: #000a; }
+}

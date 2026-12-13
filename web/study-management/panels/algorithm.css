@@ -1,3 +1,4 @@
+@layer setup {
 /* Study Setup's Algorithm panel (data-panel=algorithm): its own rules */
 [data-panel=algorithm] { max-width: 980px; }
 [data-panel=algorithm] .table-scroll { overflow-x: auto; }
@@ -15,3 +16,4 @@
 [data-panel=algorithm] .pseudo-part h3 { font-size: 13px; margin: 8px 0 4px; }
 [data-panel=algorithm] pre.pseudo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 [data-panel=algorithm] .box > .dim { margin: 6px 0 0; font-size: 12px; }
+}

@@ -1,3 +1,4 @@
+@layer studies {
 #summary .hists { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 #summary .hist { font-size: 12px; color: var(--dim); width: 100%; }
 #summary .hist svg { display: block; width: 100%; height: auto; }
@@ -9,3 +10,4 @@
 #summary .hist .sd { fill: var(--text); opacity: .1; }
 #summary .hist .mean { stroke: var(--text); stroke-width: 1.5; }
 #summary .density { margin-top: 6px; font-variant-numeric: tabular-nums; }
+}

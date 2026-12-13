@@ -3493,7 +3493,9 @@ nobody has decided: what the page does there is not a requirement yet.
   index's list, `req/shell/drive/dialog`; set by the owner on 2026-12-09).
   The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
   folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
-  (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
+  (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). Each
+  such stylesheet is one `@layer studies { … }` block, a layer the shell's declared order puts after its own, so a
+  study's rule beats the shell's as it did when it loaded last (owner, 2026-12-12; `web-tests/test_study_contract.py`). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
   layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which

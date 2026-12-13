@@ -1,3 +1,4 @@
+@layer studies {
 .bs-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .bs-row select { flex: 1; }
 .bs-tools { display: flex; gap: 12px; font-size: 0.9em; margin: 4px 0; }
@@ -24,3 +25,4 @@
 .bs-add { display: flex; gap: 12px; font-size: 0.8em; margin: 2px 0 4px; }
 .bs-add:empty { display: none; }
 .bs-add a { cursor: pointer; opacity: 0.75; }
+}

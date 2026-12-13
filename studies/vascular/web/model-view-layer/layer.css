@@ -1,2 +1,4 @@
+@layer studies {
 #mcv { cursor: grab; touch-action: none; }
 #mcv.over-point { cursor: move; }
+}

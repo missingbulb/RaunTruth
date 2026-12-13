@@ -1,3 +1,4 @@
+@layer studies {
 /* a book drawn on the photo: two strokes, dark under light, so it shows over any colour a cover carries, each its
    width on the screen at any zoom (vector-effect is not inherited, so it is set on the strokes themselves) */
 .bs-book { fill: none; }
@@ -16,3 +17,4 @@
 .bs-label { pointer-events: none; }
 .bs-label text { font-family: system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
 .bs-label text.first { font-weight: 700; }
+}

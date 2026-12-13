@@ -1,0 +1,117 @@
+@layer setup {
+#setup-note { margin: var(--pad); font-size: 14px; }
+/* ---------- Study Setup's own layout (req/setup/aspects): the stages across the top, a rail of tabs, the chosen panel beside it ---------- */
+:root[data-page=setup] body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr) 1cm; }
+:root[data-page=setup] #statusbar { grid-row: 3; }
+/* a phone: the header's controls wrap onto a second row, so every control stays inside the window */
+@media (max-width: 520px) {
+  :root[data-page=setup] body { grid-template-rows: auto minmax(0, 1fr) 1cm; }
+  :root[data-page=setup] header { flex-wrap: wrap; height: auto; min-height: 64px; padding: 8px 16px; }
+}
+#setup-note { grid-row: 2; margin: var(--pad) 16px; }
+#setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }
+#setup[hidden], #setup-note[hidden] { display: none; }
+#setup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: var(--pad); padding-bottom: var(--pad); }
+#setup-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+#setup-rail button { text-align: left; padding: 9px 12px; border: 1px solid transparent; background: transparent; border-radius: var(--r-ctl); color: var(--dim); font-weight: 600; }
+#setup-rail button:hover { color: var(--text); border-color: var(--line); }
+#setup-rail button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); }
+/* Study Settings' sub-tabs, nested in the rail under it: indented, smaller, in the rail's own column */
+#setup-rail [role=group] { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 14px; }
+#setup-rail [role=group] button { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+/* the panel on show: each of the tab's panels is a child of the aspect, the others hidden */
+#setup-aspect { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--pad); }
+#setup-aspect > [data-panel] { min-height: 0; min-width: 0; overflow-y: auto; }
+#setup-aspect > [data-panel][hidden] { display: none; }
+#sharing-box, #results-box, #literature-box { max-width: 880px; }
+/* a narrow window: the rail across the top, the panel one column under it, each of its sections under the one before */
+@media (max-width: 700px) {
+  #setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; }
+  #setup-rail { flex-direction: row; flex-wrap: wrap; overflow-y: visible; }
+  #setup-rail [role=group] { flex-direction: row; flex-wrap: wrap; margin: 0; flex-basis: 100%; }
+}
+/* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
+/* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
+   menu at their left. The block's shape is its ::before, so the outline, a shadow of the whole block, follows the chevron */
+#stage-box { flex: none; }
+#stage-box[hidden] { display: none; }
+#stage-box > .stage-row { display: flex; align-items: center; gap: 8px; }
+#stage-menu { flex: none; }
+#stage-menu > summary { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; color: var(--dim); }
+#stage-menu > summary::after { content: none; }
+#stage-menu > summary:hover, #stage-menu[open] > summary { color: var(--text); border-color: var(--dim); }
+#stage-menu > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#stage-menu > summary svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#stage-menu .pop { gap: 0; padding: 6px; min-width: 210px; }
+#stage-menu .pop .item { padding: 8px 10px; border-radius: var(--r-chip); }
+#stage-menu .pop .item[hidden] { display: none; }
+#stage-box.busy #stage-steps { opacity: .6; }
+#stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
+#stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1 1 auto; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  padding: 0 26px 0 30px; margin-right: -10px; color: #fff; opacity: .7; cursor: default; }
+#stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
+#stage-steps > li:first-child { padding-left: 18px; }
+#stage-steps > li:first-child::before { border-radius: var(--r-ctl) 0 0 var(--r-ctl); clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
+#stage-steps > li:last-child { margin-right: 0; }
+#stage-steps > li[data-light=red] { --c: #cf4037; } #stage-steps > li[data-light=yellow] { --c: #b98a06; } #stage-steps > li[data-light=green] { --c: #2a8f47; } #stage-steps > li[data-light=blue] { --c: #2f6fe0; }
+#stage-steps > li[data-light=all]::before { background: linear-gradient(90deg, #cf4037, #b98a06, #2a8f47, #2f6fe0); }
+#stage-steps > li[aria-current] { height: 44px; opacity: 1; z-index: 1;
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 4px #0005); }
+.stage-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage-steps > li[aria-current] .stage-name { font-weight: 700; font-size: 22px; }
+/* narrow windows keep every name whole: smaller names, tighter blocks */
+@media (max-width: 1180px) {
+  #stage-steps > li { --notch: 14px; padding: 0 18px 0 22px; }
+  #stage-steps > li:first-child { padding-left: 14px; }
+  .stage-name { font-size: 14px; }
+  #stage-steps > li[aria-current] .stage-name { font-size: 18px; }
+}
+#stage-msg { margin: 6px 2px 0; }
+#study-hide-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+#study-set { padding: 8px 4px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; }
+#study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
+.study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+/* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
+:root[data-frozen] #study-set { display: none !important; }
+/* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
+#sharing-box { font-size: 13px; }
+.sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#sharing-box h2 { font-size: 14px; margin: 0; }
+#sharing-corrections, #people-list { list-style: none; margin: 4px 0; padding: 0; }
+.sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
+.sharing-correction p { margin: 2px 0; }
+.sharing-correction img { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: var(--r-chip); }
+.sharing-confirm button { margin: 2px 6px 2px 0; }
+#people-list li { padding: 2px 0; overflow-wrap: anywhere; }
+.holds { font-size: 10.5px; padding: 1px 5px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+#batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
+#batch-select[hidden], #batch-bar[hidden] { display: none; }
+#batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+.tag-chip.inherited .from { color: var(--dim); font-size: 11px; }
+#batch-msg { overflow-wrap: anywhere; }
+/* Study Setup's Results (req/setup/results) */
+#results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#results-csv[hidden], #results-scroll[hidden] { display: none; }
+#results-scroll { overflow-x: auto; margin: 4px 0; }
+#results-scroll table { border-collapse: collapse; font-size: 12px; width: 100%; }
+#results-scroll table th, #results-scroll table td { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#results-scroll table td:nth-child(n+3), #results-scroll table th:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+#results-scroll table tfoot td { font-weight: 600; }
+#results-box.busy { opacity: .6; }
+#results-msg { overflow-wrap: anywhere; }
+::view-transition-old(folder-items), ::view-transition-new(folder-items) { animation-duration: .2s; height: auto; width: 100%; object-fit: none; object-position: 0 0; }
+/* the study's papers (req/setup/literature): the name takes the room left, what is known of it at the row's end */
+#literature-box ul { list-style: none; margin: 8px 0; padding: 0; }
+#literature-box li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#literature-box li .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#literature-box li .of { color: var(--dim); font-size: 12.5px; max-width: 45%; text-align: right; }
+#literature-box li .has { flex: none; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+#literature-box li .has.yes { color: var(--ok, #2e9e4f); border-color: currentColor; }
+#literature-box li .has.no { color: var(--warn); border-color: currentColor; }
+#literature-box h3 { margin: 16px 0 0; font-size: 13px; }
+/* the links to where the study is shared stand apart, each a link of its own */
+.people-where { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* the places that fill as something is chosen keep their room from the start */
+#stage-msg { min-height: 1.4em; }
+}
