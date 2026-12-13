@@ -57,9 +57,10 @@ export function dataMode(ctx) {
   const root = document.documentElement;
   // the study's folders, by id: {id, name, parent, files, folders (ids), access, error}; roots their ids
   let nodes = new Map(), roots = [], manifest = null, who = null, epoch = 0, loaded = null;
-  // each image's number in the study index (req/shell/image/address), by its id in the store, which only an index written gives
-  let numbered = new Map();
-  const numbersOf = (ix) => new Map((ix?.images ?? []).filter((i) => Number.isInteger(i.n)).map((i) => [i.id, i.n]));
+  // each image's SHA-256 in the study index, which its address names (req/shell/image/address), by its id in the store; only an
+  // index written gives it
+  let indexed = new Map();
+  const shasOf = (ix) => new Map((ix?.images ?? []).filter((i) => i.sha).map((i) => [i.id, i.sha]));
   // the tags file (req/shell/data/tags) and the study file's grouping and hiding (req/shell/data/hidden), as last read
   let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [], spacing: null };
   // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
@@ -100,7 +101,7 @@ export function dataMode(ctx) {
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
       marks = s?.marks || {};
-      numbered = numbersOf(s?.index);
+      indexed = shasOf(s?.index);
       summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
       // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
@@ -181,16 +182,16 @@ export function dataMode(ctx) {
   // what writing the index came to, as the Study index line says it
   function indexSaid(done, ix) {
     place.forgetIndex(); drawStudySet(ix); ctx.setup?.indexed();
-    if (done === "written" && ix.images.some((i) => !numbered.has(i.id))) work.during(learnNumbers(epoch), "the images' numbers");
+    if (done === "written" && ix.images.some((i) => !indexed.has(i.id))) work.during(learnShas(epoch), "the images' addresses");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
     msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
       : `Study index: ${n}, ${done === "same" ? "up to date" : "written now"}.`, done === "not ours");
   }
-  // the numbers a written index gave its images, which the rows then take their addresses from
-  async function learnNumbers(of) {
+  // the images a written index holds, which the rows then take their addresses from
+  async function learnShas(of) {
     const ix = await place.index().catch(() => null);
     if (of !== epoch || !ix) return;
-    numbered = numbersOf(ix);
+    indexed = shasOf(ix);
     draw();
   }
   // the index written when it differs from the one there
@@ -377,7 +378,7 @@ export function dataMode(ctx) {
   const rowOf = (n, s, pv, shared) => {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[first?.key];
     return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
-      picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ n: numbered.get(f.id) }), modelAddress: ctx.imageAddress({ n: numbered.get(f.id) }, { model: true }),
+      picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
       tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
   const kinds = (row) => lockState(row);

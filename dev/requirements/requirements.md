@@ -1942,28 +1942,35 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_help_page.py`, and every page test.
   </details>
 
-- `req/shell/image/address` The study page's address names what is open: `/app/<study>#<n>` with an image loaded, `/app/<study>#<n>+model` once its common model is loaded too; Back unloads them, and opening such an address loads them.
+- `req/shell/image/address` The study page's address names what is open: `/app/<study>#<sha>` with an image loaded, `/app/<study>#<sha>+model` once its common model is loaded too; Back unloads them, and opening such an address loads them.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). `<n>` is the image's number in the study
-  index (`req/shell/data/index`): a short whole number given once and never reused, so an address survives the image's
-  rename and its move. No id of the store is ever in an address: other stores will come, and where an image is kept is
+  Changed by the owner on 2026-12-13: `<sha>` is the first seven hex digits of the image's SHA-256 as the study index
+  holds it, in place of its number, which read as arbitrary: the address follows the image's content, so it survives the
+  image's rename, its move, its upload again under a new id and the index written anew; it changes when the image's
+  pixels do. A longer start of the SHA-256 names it too. Two copies of the same image share one address, which opens the
+  first the index holds, and names a copy already open as open. An address of before, `#<n>` with the image's number in
+  the index, still opens its image, and is replaced by the image's own address with no entry added. An address naming a
+  SHA-256 the index does not hold says "This study has no image <sha>." (tentative), and one naming a number it does
+  not hold says "This study has no image numbered <n>." as before.
+
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370), the address then naming the image by its number in the
+  study index (`req/shell/data/index`). No id of the store is ever in an address: other stores will come, and where an image is kept is
   the page's own matter; this replaces `#image=<Drive id>` (`req/setup/image`). The part after `#` is the page's
   alone, so the site and its offline copy are served as before. Loading an image of the study, other than by a batch run
-  (`req/shell/batch`), pushes one browser history entry, `#<n>`, without reloading the page; loading its common model pushes another, `#<n>+model`. Back then
+  (`req/shell/batch`), pushes one browser history entry, `#<sha>`, without reloading the page; loading its common model pushes another, `#<sha>+model`. Back then
   unloads the model, and Back again the image, each exactly as the page's own Unload does: unsaved edits stay on this
   device and are offered again. Opening an address that names an image loads it as choosing it in Load study images
   would, and with `+model` loads its common model as Load Common Model would; someone the store does not let read the
   study's images is told so as for any image, as today. Unloading
-  by the page's own controls leaves the address naming what is still open. An address naming a number the index does
-  not hold says on the status line "This study has no image numbered <n>." (approved by the owner, 2026-12-09). **Tentative**: Forward loads again what Back unloaded; an image the index has not numbered yet
+  by the page's own controls leaves the address naming what is still open. **Tentative**: Forward loads again what Back unloaded; an image the index does not hold yet
   (one from this computer, the Image Viewer's, or one added since the index was last written) has no address of its
-  own, the address staying `/app/<study>`; an address naming a
-  number the index does not hold loads nothing: an image already open stays open, and the address is replaced by what
+  own, the address staying `/app/<study>`; an address naming an
+  image the index does not hold loads nothing: an image already open stays open, and the address is replaced by what
   is open, as it is by one whose image could not be loaded; `+model` on an image with no
   common model loads the image alone and the address drops `+model`; entering Edit Mode on the model loaded keeps
-  `#<n>+model`, and Back unloads the model as Unload analysis does; with the study's index unreadable the index kept on
-  this device answers, and with none the status line says "Could not read the study's images to find image <n>." Test: `web-tests/test_image_address_page.py`.
+  `#<sha>+model`, and Back unloads the model as Unload analysis does; with the study's index unreadable the index kept on
+  this device answers, and with none the status line says "Could not read the study's images to find image <sha>." Test: `web-tests/test_image_address_page.py`.
   </details>
 
 - `req/shell/image/cellsens` An Olympus cellSens image, a `.vsi` and its `_<name>_` folder, is one image: one row in the Drive dialog, opened in 2D or 3D like any other.
@@ -4132,11 +4139,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Open ↗ on an image's row of Images &
-  Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
+  Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<sha>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
-  model (`#<n>+model`). Each is copied by a click, the status line saying "Link copied." (approved by the owner, 2026-12-09).
-  A refused copy says "Could not copy the link." (tentative). **Tentative**: each is a link-shaped control showing its address; an image the index has not numbered yet has no Open ↗ and no links until the
+  model (`#<sha>+model`). Each is copied by a click, the status line saying "Link copied." (approved by the owner, 2026-12-09).
+  A refused copy says "Could not copy the link." (tentative). **Tentative**: each is a link-shaped control showing its address; an image the index does not hold yet has no Open ↗ and no links until the
   index is written, which the page does as it lists the folder.
 
   Set by the owner on 2026-11-24 and 2026-11-25, and changed on 2026-12-08 (missingbulb/RaunTruth#1320, step 2): the image dialog is
