@@ -2,7 +2,7 @@
 // last edit and count, and Open ↗; the chips that filter them by model state; the rail's folders with their progress; and a row opened
 // in place with the image's facts and its model's. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
-import { lockIcon } from "../shared/lock.js";
+import { lockIcon } from "../models/lock.js";
 
 const NONE = "—";
 const dash = (v) => (v == null || v === "" ? NONE : String(v));

@@ -1,5 +1,5 @@
 """req/shell/data/hidden-files, req/shell/extractions/unique-names, req/shell/extractions/model: the name rules of a study's data
-folders (web/shared/image_names.js, under Node by image_names_driver.mjs): which files the page keeps beside the images, a model's
+folders (web/formats/image_names.js, under Node by image_names_driver.mjs): which files the page keeps beside the images, a model's
 name, and which names repeat once the extension is dropped."""
 import json
 import os

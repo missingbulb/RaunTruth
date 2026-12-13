@@ -10,7 +10,7 @@ import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { atRest } from "../../../web-tests/page_motions.mjs";
 import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/page_counts.mjs";
-import { studyTag } from "../../../web/shared/model_file.js";
+import { studyTag } from "../../../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
 export const id = "nor";

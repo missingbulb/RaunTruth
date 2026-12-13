@@ -3,11 +3,11 @@
 // stage is one key of the study file (study_root.js setStudy), and promoting is always the owner's act, however the page measures the
 // gate. Promoting to Review asks to confirm, since that freezes locking and data (stages.js).
 "use strict";
-import { setStudy } from "../shared/study_root.js";
-import { work } from "../shared/pending.js";
-import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../shared/connection.js";
-import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../shared/stages.js";
+import { setStudy } from "../storage/study_root.js";
+import { work } from "../base/pending.js";
+import { asLoaded } from "../base/as_loaded.js";
+import { holdOwns } from "../base/connection.js";
+import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../shell/stages.js";
 
 // $: the page's selector; reader, writer, place: the store's reads and writes and the study's place in it; changed(stage): told once the
 // stage is written, for what follows from it to be drawn again

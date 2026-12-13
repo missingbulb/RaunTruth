@@ -11,7 +11,7 @@ import { openFromDrive } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 import { storedDrafts } from "./device_storage.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";

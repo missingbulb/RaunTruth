@@ -2,7 +2,7 @@
 // an id from 1,000,000 up, given again once its point was gone, and a segment a person made as u1, u2, …; now each has
 // one more than the largest id its model has had. So the old actions are followed one at a time on the model, each new
 // point and segment paired with the id the old page gave it there, and each action said again with the ids of now.
-import { replay } from "../../../web/shared/truth_actions.js";
+import { replay } from "../../../web/models/truth_actions.js";
 
 const OLD_POINTS = 1e6;
 const isSkip = (r) => !!r && typeof r === "object" && "skip" in r;

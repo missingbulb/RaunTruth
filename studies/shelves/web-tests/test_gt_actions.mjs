@@ -2,7 +2,7 @@
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as S from '../web/model/gt_actions.js';
-import { actionLog, check, readHistory, writeHistory, withWork } from '../../../web/shared/truth_actions.js';
+import { actionLog, check, readHistory, writeHistory, withWork } from '../../../web/models/truth_actions.js';
 import { straighten } from '../web/model/straighten.js';
 import { rotate } from '../web/model/rotate.js';
 

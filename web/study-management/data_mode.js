@@ -5,21 +5,21 @@
 // and keeps the tags, the hide rules, the grouping and what is done to the images selected; images_list.js draws it. It writes only
 // files it creates.
 "use strict";
-import { PREVIEWS } from "../shared/previews.js";
+import { PREVIEWS } from "../storage/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
-import { writeTiff } from "../shared/tiff_file.js";
-import { readImage } from "../shared/image_open.js";
-import { CONNECTION } from "../shared/connection.js";
-import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../shared/connection.js";
-import { work } from "../shared/pending.js";
-import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
-import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
-import { lockedFile } from "../shared/lock.js";
-import { modelName, repeated, stemOf } from "../shared/image_names.js";
-import * as tf from "../shared/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../shared/study_root.js";
-import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
+import { writeTiff } from "../formats/tiff_file.js";
+import { readImage } from "../formats/image_open.js";
+import { CONNECTION } from "../base/connection.js";
+import { asLoaded } from "../base/as_loaded.js";
+import { holdOwns } from "../base/connection.js";
+import { work } from "../base/pending.js";
+import { accepts, previewedHere, keptByPage } from "../formats/accepts.js";
+import { etsPath, isVsi, isVsiAlone, storedPart } from "../formats/vsi.js";
+import { lockedFile } from "../models/lock.js";
+import { modelName, repeated, stemOf } from "../formats/image_names.js";
+import * as tf from "../models/truth_folders.js";
+import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../storage/study_root.js";
+import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../formats/tags.js";
 import { imagesList, lockState } from "./images_list.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing } from "./model_summary.js";
 

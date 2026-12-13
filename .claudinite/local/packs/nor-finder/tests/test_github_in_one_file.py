@@ -19,8 +19,8 @@ def test_a_github_host_in_page_code_is_found_in_the_shell_a_study_and_a_page(tmp
 
 def test_the_github_module_a_comment_vendor_and_tests_are_not(tmp_path):
     assert findings(tmp_path, {
-        'web/shared/github.js': 'const RAW = "https://raw.githubusercontent.com/x/y/HEAD";\n',
-        'web/study/shell.js': '// raw.githubusercontent.com is read by shared/github.js alone\nconst ok = 1;\n',
+        'web/storage/github.js': 'const RAW = "https://raw.githubusercontent.com/x/y/HEAD";\n',
+        'web/study/shell.js': '// raw.githubusercontent.com is read by storage/github.js alone\nconst ok = 1;\n',
         'web/vendor/lib.js': 'fetch("https://api.github.com/x");\n',
         'web-tests/fakes/github_repo.mjs': 'const RAW = /^https:\\/\\/raw\\.githubusercontent\\.com/;\n',
     }) == []

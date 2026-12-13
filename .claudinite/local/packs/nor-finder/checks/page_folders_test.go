@@ -80,12 +80,12 @@ func TestAnImportUpTheLayersIsFound(t *testing.T) {
 
 func TestAScriptInAFolderTheLayeringDoesNotNameIsFound(t *testing.T) {
 	got := pageFolderFindings(t, map[string]string{
-		"web/shared/drive.js":    "export const d = 1;\n",
+		"web/helpers/drive.js":   "export const d = 1;\n",
 		"web/sw.js":              "self.addEventListener(\"fetch\", () => {});\n",
 		"web/guide-shots/a.json": "{}\n",
-		"studies/x/web/x.js":     "import { d } from \"../../../web/shared/drive.js\";\n",
+		"studies/x/web/x.js":     "import { d } from \"../../../web/helpers/drive.js\";\n",
 	})
-	want(t, got, `^web/shared/drive\.js:0 .*sits in a folder under web/ the layering does not name`)
+	want(t, got, `^web/helpers/drive\.js:0 .*sits in a folder under web/ the layering does not name`)
 }
 
 func TestAListedCrossingPassesAndOneNoLongerMadeIsFound(t *testing.T) {

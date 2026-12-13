@@ -6,7 +6,7 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-WRAPPER = os.path.join(ROOT, 'web', 'study', 'drag.js')
+WRAPPER = os.path.join(ROOT, 'web', 'base', 'drag.js')
 sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
 import build
 
@@ -25,4 +25,4 @@ def test_only_the_wrapper_captures_a_pointer():
     paths = served()
     assert len(paths) > 20, "the page's scripts are no longer where this looks"
     bypass = [os.path.relpath(p, ROOT) for p in paths if p != WRAPPER and 'setPointerCapture' in code(p)]
-    assert not bypass, f'a drag outside the wrapper (web/study/drag.js), which Escape would not cancel: {bypass}'
+    assert not bypass, f'a drag outside the wrapper (web/base/drag.js), which Escape would not cancel: {bypass}'

@@ -1,11 +1,11 @@
-// Runs a study's root (web/shared/study_root.js) under Node against an in-memory store, case by case, and prints each
+// Runs a study's root (web/storage/study_root.js) under Node against an in-memory store, case by case, and prints each
 // case's outcome as one JSON object for test_study_root.py to judge.
 //   node web-tests/study_root_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const sr = await import(path.join(repo, "web", "shared", "study_root.js"));
+const sr = await import(path.join(repo, "web", "storage", "study_root.js"));
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
 function memory({ publicly = false } = {}) {
@@ -250,7 +250,7 @@ await attempt("reads", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
   const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
   const { drive } = driveUnderNode({ apiKey: "stand-in-key" });
-  const { remote } = await import(path.join(repo, "web", "shared", "drive.js"));
+  const { remote } = await import(path.join(repo, "web", "storage", "drive.js"));
   const folders = foldersOn(drive), root = folders.studyFolder("teststudy");
   const one = root.folder("One").public(), two = root.folder("Two").public();
   const put = (f, name, text) => f.holds({ name, bytes: Buffer.from(text) }).id;
@@ -335,7 +335,7 @@ await attempt("rolesAsked", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
   const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
   const { drive, signIn: google } = driveUnderNode({ apiKey: "stand-in-key" });
-  const { remote } = await import(path.join(repo, "web", "shared", "drive.js"));
+  const { remote } = await import(path.join(repo, "web", "storage", "drive.js"));
   const folders = foldersOn(drive), who = google.signedIn({ email: "tagger@acme.example" });
   remote.use({ signedIn: () => true, forRead: async () => who.token, refused() {} });
   const asked = async (writable) => {

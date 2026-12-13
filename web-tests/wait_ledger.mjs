@@ -24,9 +24,9 @@ export const stepped = (page, reason, fn) => ((depth.get(page) || 0) ? fn() : ti
 // the page's own evaluate, under whatever a test wrapped it in: the ledger's calls are none of the driver's steps
 const evaluate = (page, ...a) => Object.getPrototypeOf(page).evaluate.call(page, ...a);
 
-// In each page, before the page's own code: the page's work (web/shared/pending.js, reached as shellForTests.work)
+// In each page, before the page's own code: the page's work (web/base/pending.js, reached as shellForTests.work)
 // remembered as spans, each by the file that began it, read off the stack; a span begun in the page's pacing
-// (web/shared/pacing.js) is a debounce. The page's clock is taken before a test can install Playwright's.
+// (web/base/pacing.js) is a debounce. The page's clock is taken before a test can install Playwright's.
 export const PAGE_LEDGER = () => {
   const now = performance.now.bind(performance), spans = [];
   const origin = () => {

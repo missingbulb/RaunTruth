@@ -139,6 +139,6 @@ export async function presses(page, key, n = 1) {
 }
 // a study's GT actions module, wherever the study layout puts it
 export function truthActionsOf(id) {
-  const layout = JSON.parse(fs.readFileSync(path.join(REPO, "web", "shared", "study_layout.json"), "utf8"));
+  const layout = JSON.parse(fs.readFileSync(path.join(REPO, "web", "storage", "study_layout.json"), "utf8"));
   return import(pathToFileURL(path.join(studyDir(REPO, id), layout.truthActions)).href);
 }

@@ -18,8 +18,8 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { parseModel } from "../../../web/shared/model_file.js";
-import { readHistory } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/models/model_file.js";
+import { readHistory } from "../../../web/models/truth_actions.js";
 import { COLUMNS } from "../web/model/gt_actions.js";
 import { image } from "../../../web-tests/images.mjs";
 

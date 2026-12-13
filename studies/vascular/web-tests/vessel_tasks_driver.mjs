@@ -20,8 +20,8 @@ import { idle } from "../../../web-tests/page_until.mjs";
 import { record, scripted, animated } from "../../../web-tests/page_motions.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { parseModel } from "../../../web/shared/model_file.js";
-import { readHistory } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/models/model_file.js";
+import { readHistory } from "../../../web/models/truth_actions.js";
 import { COLUMNS } from "../web/model/gt_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");

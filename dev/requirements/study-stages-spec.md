@@ -11,7 +11,7 @@ and official marks merge into one lock the study's owner puts on an image's mode
 Update Common Model on the study's own page. The study file's marks are `{<image's SHA-256>: {locked: {file, by}}}`;
 the `gt` and `official` keys of before are ignored. A locked model can't be updated, and only locked models count: the
 lab scores them and Study Setup's Results read them. The batch run moves from Study Setup to the study's own page, an
-item of the avatar's menu for whoever may save a model, open in Setup, Develop and Analyze (`web/shared/stages.js`); it saves
+item of the avatar's menu for whoever may save a model, open in Setup, Develop and Analyze (`web/shell/stages.js`); it saves
 each result as the image's model where it has none, with no run record and no marking. Study Setup loses Run analysis,
 Replace models, Mark official, the GT and Official buttons, the run's results and the list of images newer than their
 GT. Below, where an entry still says GT mark, official or marked, the lock replaces it, as the entries marked
@@ -178,7 +178,7 @@ Depends on WP1.
     `rauntruth-study.json` (format `rauntruth-study/2`) gives folders, index, tags and stage; a root still holding
     the three old files is read once and written back as one file the next time a manager saves (migration), the old
     two trashed only if the page made them (`writer.ours`); `test_data_mode_page.py` asserts one write per tag edit.
-  - **Build:** `web/shared/study_root.js`: `SETTINGS`, `INDEX`, `TAGS` collapse into one document with sections; `read()`,
+  - **Build:** `web/storage/study_root.js`: `SETTINGS`, `INDEX`, `TAGS` collapse into one document with sections; `read()`,
     `readTags`/`writeTags`, `readIndex`/`writeIndex` become views on it (a single cached read per root). Writes
     re-read and merge before replacing, as concurrent managers may edit it.
 - `shell/study/members` Signed in, the study list holds the studies whose root the user can read, asked of
@@ -188,9 +188,9 @@ Depends on WP1.
     the fake's request log shows exactly one `/batch` call and no per-study metadata call. Signed in as y: B and C.
     Signed out: C only, and no `/batch` call. Token expired (the token expiring (as `account_driver.mjs` ages it)): the last list, and the line
     "as Drive last said" under it. Sign out then in as y: x's list is gone.
-  - **Build:** `web/study/shell.js` `studyMenu()`/`drawStudies()` take the list from a new `web/shared/members.js`
+  - **Build:** `web/study/shell.js` `studyMenu()`/`drawStudies()` take the list from a new `web/shell/members.js`
     (`members(remote, studies)` returning ids, cached per account through `signIn.learn("members")`).
-    `web/shared/drive.js` gains `batch(calls)`.
+    `web/storage/drive.js` gains `batch(calls)`.
 - `req/shell/study/visibility` (rewritten) A study's address opened by someone who may not see it says so: signed
   in, naming the account; signed out, "not open right now".
   - **Test:** in `test_study_members_page.py`: open `app/A` as y: the message names y and offers Sign out; signed
@@ -222,7 +222,7 @@ Depends on WP2.
     first only on the image with a draft; the Processing box (algorithm runner) is absent until "from scratch";
     "Load annotation from Drive" shows the list, choosing one draws its model with no annotation tool, "Edit this
     annotation" enters `html[data-annotating]`; loading the second image clears the mode and asks again.
-  - **Build:** delete the role menu module and its uses in `web/study/shell.js`; a new `web/study/annotate_choice.js` draws
+  - **Build:** delete the role menu module and its uses in `web/study/shell.js`; a new `web/study/analysis/annotate_choice.js` draws
     the choice in the left bar; `makesTruth()` becomes `stageAnnotates() && annotating`; CSS `[data-role=…]` rules
     become `[data-annotating]`; `truth_tasks.js` `#gt-start`/Stop goes. The Processing box's visibility follows the
     "from scratch" route.
@@ -261,14 +261,14 @@ Depends on WP3.
   - **Test:** `web-tests/test_truth_actions.py` (unit, under Node): a `run` action records `version` (the site
     version string and the study's algorithm code hash); a file without it still loads (old files) and shows
     version unknown, never a guessed one.
-  - **Build:** `web/shared/truth_actions.js` `run` entries; the studies' `run` calls (`nor.js`, `vascular.js`,
+  - **Build:** `web/models/truth_actions.js` `run` entries; the studies' `run` calls (`nor.js`, `vascular.js`,
     `shelves`) pass the version the shell hands them.
 - `shell/extractions/save` Save writes the person's one extraction for the image to the study's extractions
   folder, replacing their own and keeping Drive's old revision; a count says how many images wait to upload.
   - **Test:** `web-tests/test_extractions_page.py` with `extractions_driver.mjs`: Save twice on one image: one
     file `<stem>__<sha8>/x_<key>.json` (key: a hash of the email), two revisions; two images saved offline: "2 waiting"; online and a click:
     0. `test_truth_folders.py` (Node) covers naming and replace.
-  - **Build:** `web/shared/truth_folders.js` loses `accept`/`reject`/`status`'s curated branch; `submit` becomes `save`
+  - **Build:** `web/models/truth_folders.js` loses `accept`/`reject`/`status`'s curated branch; `submit` becomes `save`
     into one `extractions` folder; the `submitTruth` dialog in `web/study/shell.js` (around 1943) becomes Save.
 - `shell/extractions/list` Loading an image lists every extraction of it, labelled: mine, then marked (GT,
   official), then others folded; another's opens read-only with "Edit this annotation".
@@ -308,17 +308,17 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
   and the mark follows that file's latest content; one GT mark and one official mark per image; "mark all of this
   batch official". (Changed 2026-12-07: Study Setup's box lists the image's Analysis Files, the locked one carrying
   the lock, and marks nothing; the owner locks the model on the study's own page, `shell/extractions/lock`, its build
-  `web/shared/lock.js` and the lock button in `web/study/analysis_box.js`.)
+  `web/models/lock.js` and the lock button in `web/study/analysis/analysis_box.js`.)
   - **Test:** `test_setup_page.py` with `setup_marks_driver.mjs`: mark y's extraction GT: the study file (read from
     the fake) holds `marks[<image sha256>] = {gt: {file, by}}`, the format the main app already reads (`marksOf`);
     y saves again: the mark still names the file and the main app shows y's new model as GT; marking another GT for
     the image replaces the first. "Mark all of this batch" is tested with the batch (`setup_batch_driver.mjs`).
-  - **Build:** `web/shared/study_root.js` `writeMarks` (one write, merged into the marks the root holds now).
+  - **Build:** `web/storage/study_root.js` `writeMarks` (one write, merged into the marks the root holds now).
     (Retired 2026-12-09 with `req/setup/marks`: Study Setup no longer has an extractions box.)
 - `setup/batch` The owner runs a chosen algorithm over chosen images; each image gets an extraction at that
   version and parameters; images already done are skipped; a token running out holds it until the next click.
   (Changed 2026-12-07: Study Setup's bar keeps Hide and Request GT; the batch run is `shell/batch`, the avatar's
-  menu's Batch run… on the study's own page, built in `web/study/batch_run.js`, still pressing the shell's `batchRunner`.)
+  menu's Batch run… on the study's own page, built in `web/study/analysis/batch_run.js`, still pressing the shell's `batchRunner`.)
   - **Test:** stand-in Python worker answering from `answers.json`; batch over 3 images writes 3 files; rerun
     writes none; expire after 1, click, the other 2 follow.
   - **Build:** the shell's `batchRunner` (`web/study/shell.js`) opens each image and presses the study's first step, as the
@@ -345,7 +345,7 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
     Then press Fix on "Share the root by link" and confirm: the log holds exactly one permission write, on the
     root, and the correction clears; Fix then Cancel writes nothing.
   - **Build:** a rules table in `web/study-management/setup_sharing.js` (stage, item, expected), checked against the permissions read
-    of `setup/people`; the corrections list renders above People. Fix calls `web/shared/drive.js` `share(id)` (exists)
+    of `setup/people`; the corrections list renders above People. Fix calls `web/storage/drive.js` `share(id)` (exists)
     or a new `unshare(id, permissionId)`. Verify first, with a real run, that the owner's sign-in scope may change
     sharing on a folder the page did not make; where it may not, the correction keeps its pictures and link and
     shows no Fix button.
@@ -361,7 +361,7 @@ Depends on WP5.
     stand-in study in each stage and asserts each action's control is present or absent, so the table and the page
     cannot drift. A drift guard (`sharedConstants` or a test) ties `stage_table.json` to the map's table rows.
   - **Build:** `web/study/shell.js` `STAGES` and `stageTruth()`/`takesTaggers()` (454-504) are replaced by one
-    `stageAllows(action)` reading a table module `web/shared/stages.js`; `data_mode` reads the same.
+    `stageAllows(action)` reading a table module `web/shell/stages.js`; `data_mode` reads the same.
 - `shell/study/stage-popup` The stage label's popup lists the five stages, this one's gate conditions as the
   page measures them, and one line per action open to this user. (Changed 2026-12-07: the gate's line is "N of M
   images have a locked model.")

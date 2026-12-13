@@ -44,8 +44,8 @@ import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
 import { install as installCounts } from "./page_counts.mjs";
-import { modelText } from "../web/shared/model_file.js";
-import { modelName } from "../web/shared/image_names.js";
+import { modelText } from "../web/models/model_file.js";
+import { modelName } from "../web/formats/image_names.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,7 +127,7 @@ export function foldersOn(drive) {
       // the study file's record in the fake, or null; and what it says now, as the page left it
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },
-      // an image and, beside it, its common model, a model's document as the page holds one (web/shared/model_file.js),
+      // an image and, beside it, its common model, a model's document as the page holds one (web/models/model_file.js),
       // in the file Save names for the image; the image's record
       async holdsWithModel(image, doc) {
         const held = f.holds(image);

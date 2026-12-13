@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as MoModule from '../web/model/model.js';
 import * as SModule from '../web/model/gt_actions.js';
 import { build } from '../web/model/model_items.js';
-import { actionLog, replay, readHistory, writeHistory } from '../../../web/shared/truth_actions.js';
+import { actionLog, replay, readHistory, writeHistory } from '../../../web/models/truth_actions.js';
 import { freezing } from './frozen.mjs';
 // every model handed to an edit frozen, so one written in place throws
 const Mo = freezing(MoModule);

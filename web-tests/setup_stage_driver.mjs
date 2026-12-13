@@ -12,7 +12,7 @@ import { pressDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
-import { WHAT, NEXT } from "../web/shared/stages.js";
+import { WHAT, NEXT } from "../web/shell/stages.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

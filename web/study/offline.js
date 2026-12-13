@@ -8,11 +8,11 @@
 // keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled() and throttle(), the store's wait (req/shell/drive/throttle); stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
-import { complete } from "../shared/study_layout.js";
-import { keptByPage } from "../shared/accepts.js";
-import { every, within } from "../shared/pacing.js";
-import { studyPlace } from "../shared/study_root.js";
-import { connection, CONNECTION } from "../shared/connection.js";
+import { complete } from "../storage/study_layout.js";
+import { keptByPage } from "../formats/accepts.js";
+import { every, within } from "../base/pacing.js";
+import { studyPlace } from "../storage/study_root.js";
+import { connection, CONNECTION } from "../base/connection.js";
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
 export const APP_ASKED = "nor-app-asked";

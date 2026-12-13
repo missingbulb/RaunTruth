@@ -1,0 +1,168 @@
+// The header's study selector, on both pages (req/shell/study/members): the studies the build lists that the signed-in
+// user may see, why one may not be opened here, and the menu that finds one by typing. What it needs of the page it is
+// handed: where studies live and how one is opened, the open study, whether the store is not to be asked now (storeUnasked), its
+// stage's tag, and, on a page that keeps studies for offline,
+// the offline marks (offlineCopy, markOffline, markOf). Each study is shown as the settings file its owner keeps names it, as this
+// device last read it (req/shell/study/directory), the list the release wrote standing in until it has.
+import { members, memberCalls, readable, offers, released } from "./members.js";
+import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
+import { work } from "../base/pending.js";
+import { throttled } from "../storage/drive_throttle.js";
+
+export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
+  stagePop, offlineCopy, markOffline, markOf }) {
+  // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
+  // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
+  // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
+  let listed = [], memberIds = null, memberStale = false, asking = null;
+  async function readMembers() {
+    if (storeUnasked()) return;
+    if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; if (wanted()) readDirectory(); return; }
+    const last = signIn.learned("members");
+    if (!signIn.token()) { memberIds = last; memberStale = true; return; }
+    if (!listed.some((s) => s.root)) return;
+    const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
+    if (asking?.key !== key) {
+      const asked = listed.filter((s) => s.root), got = (ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; };
+      const failed = (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; };
+      if (wanted() && !reading && mayRead()) {
+        // the settings files' listings go in the same batch request; opening a study waits for who may open it, not for the files
+        let known, broke, heard = false;
+        const told = new Promise((ok, no) => { known = ok; broke = no; });
+        readDirectory({ calls: memberCalls(asked), took: (answers) => { got(readable(asked, answers.map((a) => a?.status ?? null))); heard = true; known(); } })
+          .catch((e) => { broke(e); if (heard) console.warn("the study list was not read:", e); });
+        asking = { key, done: told.catch(failed) };
+      } else asking = { key, done: members(remote, listed).then(got).catch(failed) };
+    }
+    await asking.done;
+  }
+  // The settings files of the studies with a root read for the list (req/shell/study/directory): each root listed for its file, in
+  // one batch request (with joined.calls, asked of the same request, their answers handed to joined.took), then each file;
+  // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
+  let reading = null;
+  const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()), signIn.signedIn());
+  // whether the settings files may be asked for now: who may open each study is asked whether or not they are
+  const mayRead = () => remote.ready && !storeUnasked() && !throttled() && (!signIn.signedIn() || !!signIn.token());
+  function readDirectory(joined = null) {
+    if (reading && !joined) return reading;
+    const asked = listed.filter((s) => s.root);
+    if (!asked.length || !mayRead()) return Promise.resolve();
+    const signedIn = signIn.signedIn(), n = joined?.calls.length ?? 0;
+    const doing = work.during((async () => {
+      const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]);
+      joined?.took(answers.slice(0, n));
+      keep(await refreshed({ remote, studies: asked, answers: answers.slice(n), copy: usable(kept(), signedIn), signedIn }));
+      drawStudies();
+    })(), "the study list's settings files").finally(() => { reading = null; });
+    if (joined) reading = doing; else reading = doing.catch((e) => console.warn("the study list was not read:", e));
+    return doing;
+  }
+  // The study on show's settings file as the page has read it: where it says otherwise than the copy, the copy has it at once and
+  // every study is read again; where the copy lacks a study, the read the load makes follows and keeps it
+  function settingsRead(id, doc) {
+    const values = valuesOf(doc), copy = usable(kept(), signIn.signedIn());
+    if (!listed.some((s) => s.id === id && s.root) || wanted() || !differs(copy, id, values)) return;
+    keep({ ...kept(), [id]: { ...values, signedIn: signIn.signedIn() } });
+    drawStudies();
+    readDirectory().catch((e) => console.warn("the study list was not read:", e));
+  }
+  // The header's switcher, after GitHub's repository switcher: every study the build lists that the user may see, each a
+  // link to its address, found by typing; the arrow keys mark one, Enter opens it. A plain click swaps it in place.
+  let listFetched = Promise.resolve(), listedReady = Promise.resolve();
+  function load() {
+    listFetched = (async () => {
+      try { listed = await (await calls.during("site", "the list of studies", () => fetch(HOME + "studies.json", { cache: "no-cache" }))).json(); } catch (e) { console.warn("no list of studies:", e); }
+    })();
+    listedReady = (async () => { await listFetched; await readMembers(); drawStudies(); })().catch((e) => console.warn("the study list was not drawn:", e));
+  }
+  // why a study may not be opened here, or null: signed in, its root is not one the account can read; signed out, its root is members-only
+  async function refusal(m) {
+    await listFetched;
+    if (storeUnasked()) return null;
+    const root = listed.find((x) => x.id === m.id)?.root;
+    if (!root || released(m.stage)) return null;
+    if (signIn.signedIn()) {
+      await listedReady;
+      if (!memberIds) return null;
+      return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${remote.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
+    }
+    try { return (await remote.publicly(root)) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
+  }
+  function drawStudies() {
+    // the study on show is listed by its name and stage as the page reads them from its own settings file, the others by the copy this
+    // device keeps of theirs, the release's list standing in for one it lacks (req/shell/study/directory)
+    const shownId = current()?.id;
+    const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(current().stage ? { stage: current().stage } : {}), ...(current().title ? { title: current().title } : {}) } : s));
+    $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
+    $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
+    $("#study-list").replaceChildren(...drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
+      const a = document.createElement("a");
+      a.href = addressOf(s.id); a.dataset.id = s.id;
+      a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
+      a.querySelector(".name").textContent = s.title;
+      a.prepend(...studyIcon(s.id, s.icon));
+      const tag = a.querySelector(".stage-tag");
+      stageTag(tag, s.stage); stageHover(tag);
+      a.onclick = (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); goTo(s.id);
+      };
+      a.onmouseenter = () => mark(a);
+      return a;
+    }));
+    markCurrent();
+    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
+    if ($("#study-menu").open) { filterStudies(); markOfflineRows(); }
+    if (current()) showStage();
+  }
+  const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
+  // a study's own icon (its study.json's, relative to its folder), the generic one standing while it is missing or fails to load
+  function studyIcon(id, icon) {
+    const generic = Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild;
+    if (!icon) return [generic];
+    const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
+    img.onload = () => { img.hidden = false; generic.setAttribute("hidden", ""); };
+    img.onerror = () => img.remove();
+    img.src = new URL(`../studies/${id}/${icon}`, location.origin + HOME).href;
+    return [generic, img];
+  }
+  const rows = () => [...$("#study-list").children].filter((a) => !a.hidden);
+  function mark(a) { for (const r of $("#study-list").children) r.classList.toggle("active", r === a); }
+  function markCurrent() {
+    for (const a of $("#study-list").children) {
+      if (a.dataset.id === current()?.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+  }
+  function filterStudies() {
+    const q = $("#study-search").value.trim().toLowerCase();
+    for (const a of $("#study-list").children) a.hidden = !!q && !a.querySelector(".name").textContent.toLowerCase().includes(q);
+    $("#study-none").hidden = rows().length > 0;
+    mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
+  }
+  function markOfflineRows() {
+    if (offlineCopy) Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
+      for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
+    }, () => {});
+  }
+  $("#study-menu").addEventListener("toggle", () => {
+    // the marks say what is available offline as the menu opens, so a closed menu holds none
+    if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+    markOfflineRows();
+    $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
+  });
+  $("#study-search").oninput = filterStudies;
+  $("#study-search").onkeydown = (e) => {
+    const list = rows(), at = list.findIndex((a) => a.classList.contains("active"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.length) mark(list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]);
+    } else if (e.key === "Enter") {
+      e.preventDefault(); const a = list[at] || list[0]; if (a) goTo(a.dataset.id);
+    } else if (e.key === "Escape") {
+      $("#study-menu").open = false; $("#study-menu summary").focus();
+    }
+  };
+
+  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, markCurrent,
+    get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
+}

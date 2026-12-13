@@ -1,5 +1,5 @@
 ## 2026-11-26 · born · the settings save was work idle() could not see
-- **Source:** web/shared/account.js's debounced save and its sync, counted nowhere until #1140; idle()
+- **Source:** web/shell/account.js's debounced save and its sync, counted nowhere until #1140; idle()
   returned with the file still holding the old value (the failing check in
   web-tests/account_driver.mjs).
 - **Reason:** idle() is only as true as what the page counts; the harness fails an idle page with an
@@ -7,9 +7,9 @@
 - **Actor:** @missingbulb (owner), in the session of pull request #1140.
 - **Model:** claude-fable-5-2
 - **Landed:** #1140
-- **Mechanism:** prose for the author of page code; web/shared/pacing.js counts every debounce, and idle()
+- **Mechanism:** prose for the author of page code; web/base/pacing.js counts every debounce, and idle()
   names an uncounted outside call.
-- **Retire when:** no page work can start outside web/shared/pending.js.
+- **Retire when:** no page work can start outside web/base/pending.js.
 
 ## 2026-12-08 · scope-changed · the page's files moved into web/shared/, web/study/ and web/study-management/ (#1320 step 3)
 - **Reason:** the paths it names followed the move; earlier entries name the new paths too, since a

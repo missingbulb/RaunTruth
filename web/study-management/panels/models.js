@@ -1,9 +1,9 @@
 // Study Setup's Models panel (req/setup/settings/models): how many images have a model and how many a locked one, and the areas per
 // image, the ring colour and each measure's label, the last three kept in the settings file.
 "use strict";
-import { COUNTS, countLabel } from "../../shared/area_counts.js";
-import { lockedFile } from "../../shared/lock.js";
-import { work } from "../../shared/pending.js";
+import { COUNTS, countLabel } from "../../models/area_counts.js";
+import { lockedFile } from "../../models/lock.js";
+import { work } from "../../base/pending.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
 import { entriesOf } from "../model_summary.js";
 

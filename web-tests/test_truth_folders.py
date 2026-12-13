@@ -1,6 +1,6 @@
 """req/shell/extractions/save, req/shell/extractions/list,
 req/shell/extractions/model, req/shell/extractions/layout, req/shell/extractions/save-safe, req/shell/batch (its model):
-the study's models (web/shared/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
+the study's models (web/models/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
 in-memory Drive stands in for Google's, so these cases cannot catch Drive refusing a write the page sends; the page tests against
 the stand-in Drive do."""
 import json

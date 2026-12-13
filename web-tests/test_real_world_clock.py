@@ -12,7 +12,7 @@ from drivers import run_driver
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHARED = os.path.join(HERE, '..', 'web', 'shared')
+PACING_DIR = os.path.join(HERE, '..', 'web', 'base')
 FAKE = os.path.join(HERE, 'fakes', 'real_world_clock.mjs')
 
 SCRIPT = """
@@ -56,8 +56,8 @@ console.log(JSON.stringify({ exported, served: [...HELD, ...REAL].sort(), before
 @pytest.fixture(scope='module')
 def out(tmp_path_factory):
     d = tmp_path_factory.mktemp('pacing')
-    shutil.copy(os.path.join(SHARED, 'pending.js'), d / 'pending.js')
-    r = run_driver(None, FAKE, os.path.join(SHARED, 'pacing.js'), d / 'pacing.js', node_args=['--input-type=module', '-e', SCRIPT], check=False)
+    shutil.copy(os.path.join(PACING_DIR, 'pending.js'), d / 'pending.js')
+    r = run_driver(None, FAKE, os.path.join(PACING_DIR, 'pacing.js'), d / 'pacing.js', node_args=['--input-type=module', '-e', SCRIPT], check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

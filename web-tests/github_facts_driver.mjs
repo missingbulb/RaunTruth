@@ -23,8 +23,8 @@ const device = w.device(), ctx = await device.context(), repo = githubRepo(ctx);
 for (const s of ["alpha", "beta", "gamma", "delta"]) repo.serves(s, { schema: SCHEMA });
 const page = await device.opensSetup("teststudy", { until: "title" });
 await page.evaluate(async () => {
-  const gh = await import(location.origin + "/web/shared/github.js");
-  const { networkCalls } = await import(location.origin + "/web/shared/network_calls.js");
+  const gh = await import(location.origin + "/web/storage/github.js");
+  const { networkCalls } = await import(location.origin + "/web/shell/network_calls.js");
   document.querySelector("#logos").insertAdjacentHTML("afterbegin", gh.logo.symbol);
   const calls = networkCalls({ bar: document.querySelector("#sb-calls"), servers: { github: { name: gh.label, logo: `<svg viewBox="0 0 16 16"><use href="#${gh.logo.id}"/></svg>` } } });
   window.gh = gh; window.githubCalls = calls;

@@ -22,7 +22,7 @@ import path from "node:path";
 import { ENGINE } from "./engine.mjs";
 import { cutShort } from "./page_errors.mjs";
 import { held as holding } from "./held.mjs";
-import { NAME } from "../web/shared/stages.js";
+import { NAME } from "../web/shell/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";

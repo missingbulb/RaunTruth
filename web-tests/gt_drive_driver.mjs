@@ -8,9 +8,9 @@ import { createHash } from "node:crypto";
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
-import { readHistory, lastBy } from "../web/shared/truth_actions.js";
-import { parseModel } from "../web/shared/model_file.js";
-import { modelName } from "../web/shared/image_names.js";
+import { readHistory, lastBy } from "../web/models/truth_actions.js";
+import { parseModel } from "../web/models/model_file.js";
+import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

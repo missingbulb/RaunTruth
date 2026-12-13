@@ -229,7 +229,7 @@ await page.setViewportSize({ width: 1400, height: 900 });
   w.github.holds(() => read.hold());
   await page.evaluate(async () => {
     const base = document.querySelector('script[type=module][src*="setup.js"]').src;
-    window.reading = (await import(new URL("../shared/github.js", base).href)).facts("elsewhere", { calls: shellForTests.calls });
+    window.reading = (await import(new URL("../storage/github.js", base).href)).facts("elsewhere", { calls: shellForTests.calls });
   });
   await read.asked;
   const gh = await page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="github"]'); return c && { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg use") }; });
@@ -243,7 +243,7 @@ await page.setViewportSize({ width: 1400, height: 900 });
 // the channel rows lay themselves out in any host (req/shell/channels/rows): one line a row, four tracks, as in the study's own list
 {
   const rows = await page.evaluate(async () => {
-    const { channelRows } = await import(new URL("../shared/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const host = Object.assign(document.createElement("div"), { id: "bare-host" });
     document.body.append(host);
     const channels = ["DAPI", "CD31"].map((name, k) => ({ name, colour: ["#4c8dff", "#ff4c4c"][k], on: true, black: 0, white: 255, base: { black: 0, white: 255 } }));

@@ -24,7 +24,7 @@ import { unsettled } from "./page_acts.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });

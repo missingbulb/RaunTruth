@@ -2,7 +2,7 @@
 // pseudocode, and the development history as a timeline. Everything is the site's own, read the first time the panel is shown for a study
 // in a visit (req/setup/algorithm/history), and never before.
 "use strict";
-import { work } from "../../shared/pending.js";
+import { work } from "../../base/pending.js";
 
 const DASH = "—";
 const COUNTS = ["cycles", "tokens", "owner_prompts", "options", "images_tagged"];

@@ -18,7 +18,7 @@ import { fromScratch } from "./annotating.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
 import { personFile } from "./old_extractions.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);

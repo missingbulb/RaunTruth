@@ -1,9 +1,9 @@
 // Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step): the study page's own channel control,
 // setting how each channel first shows, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
-import { channelRows } from "../../shared/channel_rows.js";
-import { resolve } from "../../shared/channels.js";
-import { settle } from "../../shared/pacing.js";
+import { channelRows } from "../../formats/channel_rows.js";
+import { resolve } from "../../formats/channels.js";
+import { settle } from "../../base/pacing.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
 
 // how long after the last change the channels are written, so that a drag is one write

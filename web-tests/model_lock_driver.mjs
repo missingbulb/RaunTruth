@@ -12,7 +12,7 @@ import { openFromDrive } from "./drive_open.mjs";
 import { until, idle, orMissed } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { STEP } from "./deadlines.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);

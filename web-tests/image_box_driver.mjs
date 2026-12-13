@@ -21,7 +21,7 @@ import { studyDir } from "./repo_file.mjs";
 import { orMissed, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
-import { areaAt } from "../web/study/gt_areas.js";
+import { areaAt } from "../web/study/analysis/gt_areas.js";
 
 const [answers, image, studies, three, shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -211,7 +211,7 @@ await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in 
 await shot("channels", "#image-box");
 // ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
 const shared = await page.evaluate(async () => {
-  const { channelRows } = await import(new URL("shared/channel_rows.js", document.baseURI).href);
+  const { channelRows } = await import(new URL("formats/channel_rows.js", document.baseURI).href);
   const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
   const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
     fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
