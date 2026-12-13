@@ -1,13 +1,13 @@
 @layer studies {
 /* The vascular study's panels: its part of Processing, Summary and the ground-truth tasks, the toolbar's view controls, the
    model's right-click menu and the item cards. */
-.col { display: flex; flex-direction: column; gap: 8px; }
+.col:not(.menu .col) { display: flex; flex-direction: column; gap: 8px; }
 .note { font-size: 12px; color: var(--dim); margin: 0; }
 .note.err { color: var(--err); }
-.seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
-.seg button { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 4px; font-size: 13px; }
-.seg button:last-child { border-right: 0; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.seg:not(.menu .seg) { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.seg button:not(.menu .seg button) { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 4px; font-size: 13px; }
+.seg button:last-child:not(.menu .seg button) { border-right: 0; }
+.seg button[aria-pressed="true"]:not(.menu .seg button) { background: var(--accent); color: #fff; }
 .views { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .views button { padding: 4px 10px; font-size: 13px; }
 .views button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }

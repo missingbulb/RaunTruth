@@ -3,7 +3,7 @@
 #vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden] { display: none; }
 #vm-tasks { display: flex; flex-direction: column; gap: 8px; }
 #task-now { display: flex; flex-direction: column; gap: 8px; }
-#task-now .hint, #task-now .note { margin: 0; }
+#task-now .hint:not(#gt-tasks .task-body .hint), #task-now .note { margin: 0; }
 #task-now .note:empty { display: none; }
 #area-ok { width: 100%; }
 #area-ok:disabled { opacity: .5; }
