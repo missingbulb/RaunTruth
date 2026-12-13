@@ -97,29 +97,26 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     return svg;
   }
 
-  // thumbs up and down (paths from Lucide, ISC licence): the user's own verdict on a candidate
-  const THUMB = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
-  // user-plus (Lucide, ISC licence): a NoR the user added
-  const ADD_ICON = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>`;
   // settings (Lucide, ISC licence)
   const COG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`;
-  const GOTO = `<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" class="dot"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>`;
   // after a verdict on a task's card, the walk's next step not done
   const moveOn = () => { const { s, w: steps, p } = walked(); w.set(W.moveOn(steps, p, s.study)); };
   // thumbing an added NoR down removes it, as its card's Remove does
   const removeAdded = (id) => { if (w.get().ui.selected === id) w.set({ selected: null }); shell.gt.act({ type: "delete", cand: id }); };
   const focusOn = (c) => shell.viewer.focus(c.cx, c.cy);
+  // a fixed part of a card, from the part's templates
+  const part = (name) => shell.template(name).firstElementChild;
   function card(c, where, s) {
-    const m = s.model, run = s.study.run, r = C.result(m, c.i), f = C.verdictOf(m, c), d = document.createElement("div"), no = C.numOf(run, c);
+    const m = s.model, run = s.study.run, r = C.result(m, c.i), f = C.verdictOf(m, c), d = part("nor-card"), no = C.numOf(run, c);
     d.className = "card " + (r === null ? "pass" : "fail") + (f === "in" ? " approved" : f === "out" ? " byyou" : "") + (c.added ? " added" : "");
     d.dataset.i = c.i;
-    const state = r === null ? "Finalist" : "Rejected by you";
-    const num = c.added ? `<span class="num added" data-help="Added by you" aria-label="Added by you, #${no}">${ADD_ICON}#${no}</span>` : `<span class="num">#${no}</span>`;
-    d.innerHTML = `<div class="head">${num}<span class="state">${state}</span>
-      <span class="verdict" role="group" aria-label="Your verdict"></span></div>`;
+    const num = d.querySelector(".num");
+    num.textContent = `#${no}`;
+    if (c.added) { num.classList.add("added"); num.dataset.help = "Added by you"; num.setAttribute("aria-label", `Added by you, #${no}`); num.prepend(part("nor-added")); }
+    d.querySelector(".state").textContent = r === null ? "Finalist" : "Rejected by you";
     const acts = d.querySelector(".verdict");
     const btn = (cls, on, title, d_) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = cls + (on ? " on" : ""); b.innerHTML = THUMB;
+      const b = part("nor-thumb"); b.className = cls + (on ? " on" : "");
       b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
       // on a task's card, a verdict moves on to the task's next candidate
       b.onclick = (e) => {
@@ -135,14 +132,14 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     btn("down", f === "out", f === "out" ? "You said this is not a NoR. Click to undo" : c.added ? "Not a NoR: remove it" : "Not a NoR: reject it (saved as ground truth)",
       f === "out" ? null : "reject");
     if (c.added) {
-      acts.insertAdjacentHTML("beforeend", `<button type="button" class="remove" data-help="Remove this NoR you added" aria-label="Remove this NoR you added">×</button>`);
+      acts.append(part("nor-remove"));
       acts.lastChild.onclick = (e) => { e.stopPropagation(); removeAdded(c.id); };
     }
     const wrap = document.createElement("div"); wrap.className = "crop-wrap";
     // a task's crop takes the box's whole width
     wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320, s));
     if (where !== "task") {
-      wrap.insertAdjacentHTML("beforeend", `<button class="goto" data-help="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
+      wrap.append(part("nor-goto"));
       wrap.querySelector(".goto").onclick = () => { w.set({ selected: c.i }); focusOn(c); };
     }
     d.append(wrap);
