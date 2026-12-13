@@ -3498,8 +3498,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-21. `rauntruth-study.json` (format `rauntruth-study/2`) holds what the settings, index and
   tags files held (`req/shell/ground-truth/setup`, `req/shell/data/folders`, `req/shell/data/index`,
   `req/shell/data/tags`, `req/shell/data/hidden`), and the marks and the stage as they arrive; the separate index and
-  tags files go. A root still holding the three files of before is read as it was and written back as one file the next
-  time a study owner's page saves, the two old files trashed only where `writer.ours` says the page made them. A study
+  tags files go. The index and tags files of before (`rauntruth-index.json`, `rauntruth-tags.json`) are not read, and a
+  save leaves them where they are (set by the owner on 2026-12-13, no root holding them since). A study
   file is read once per root a visit, as the storage layer keeps it (`req/shell/drive/storage`); each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,

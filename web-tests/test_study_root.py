@@ -58,14 +58,10 @@ def test_a_root_holding_only_the_study_file_gives_its_folders_index_tags_marks_a
     assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': 1, 'group': 'group', 'hide': ['x'], 'tags': ['group:sick'], 'marks': 'E1', 'calls': 1}
 
 
-def test_a_root_still_holding_the_three_files_of_before_is_read_and_written_back_as_one_file_trashing_the_old_two_only_where_the_page_made_them(out):
-    m = out['migration']
-    assert m['before'] == {'index': 1, 'tags': ['I1'], 'old': True}
-    assert m['writes'] == [['create', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json'],
-                           ['trash', 'rauntruth-index.json'], ['trash', 'rauntruth-tags.json']]
-    assert m['one'] == {'format': 'rauntruth-study/3', 'inline': [], 'index': 1, 'tags': ['I1'], 'stage': 'Develop', 'group': 'group'}
-    assert m['after'] == {'old': {'index': None, 'tags': None}, 'index': 1, 'tags': ['I1']}
-    assert m['hand'] == {'trashes': 0, 'files': ['Data', 'RaunTruth-images.json', 'rauntruth-index.json', 'rauntruth-study.json', 'rauntruth-tags.json']}
+def test_the_index_and_tags_files_of_before_the_study_file_are_not_read_and_a_save_leaves_them_alone(out):
+    """req/shell/study/one-file"""
+    assert out['unread'] == {'read': {'index': None, 'tags': [], 'legacy': False}, 'touched': 0,
+                             'files': ['Data', 'rauntruth-index.json', 'rauntruth-study.json', 'rauntruth-tags.json']}
 
 
 def test_a_study_keeps_two_files_the_settings_with_no_index_or_tags_naming_the_index_file(out):

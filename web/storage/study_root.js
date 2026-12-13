@@ -5,11 +5,10 @@
 // holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
 // (req/shell/extractions/lock) by its id in the store, and the owner's email; keys of before (gt, official) are kept as they
 // are and read by nothing. A root with no settings file has its folders found by name; one whose settings file holds its
-// index and tags, or that still holds the index and tags files of before, is read as it was and written back as the two
-// files by the next save. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// index and tags is read as it was and written back as the two files by the next save. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
-// the link may view), ours(id), trash(id).
+// the link may view), ours(id).
 "use strict";
 
 export const SETTINGS = "rauntruth-study.json";
@@ -17,9 +16,7 @@ export const FORMAT = "rauntruth-study/3";
 export const IMAGES = "RaunTruth-images.json";
 export const IMAGES_FORMAT = "rauntruth-images/1";
 export const PREVIEWS = "RaunTruth-previews.tiff";
-// the files the settings file replaced, read while a root still holds them
-const OLD_INDEX = "rauntruth-index.json", OLD_INDEX_FORMAT = "rauntruth-index/1";
-const OLD_TAGS = "rauntruth-tags.json", OLD_TAGS_FORMAT = "rauntruth-tags/1";
+const TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
 const NAMES = { data: ["data"] };
 const known = new Map();
@@ -84,14 +81,13 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
   return { data, folders: listed || [data || root] };
 }
 
-// {root, data, file, doc, folders, group, hide, stage, tags, marks, index, old,
+// {root, data, file, doc, folders, group, hide, stage, tags, marks, index,
 // indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
-// null; legacy whether the index or tags still sit in the settings file or in the files of before; old the ids of those
-// files, {index, tags}, whose contents stand in for sections the settings file lacks. The settings of
+// null; legacy whether the index or tags still sit in the settings file. The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
@@ -103,22 +99,17 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
   const { items, file, doc } = await readHead(reader, root, fresh);
   reader = past(reader, fresh);
-  const oldIndex = items.find((f) => !f.folder && f.name === OLD_INDEX) || null, oldTags = items.find((f) => !f.folder && f.name === OLD_TAGS) || null;
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   const inlineIndex = indexOf(doc?.index), inlineTags = !!doc?.tags;
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
   // every file the settings file names is asked for at once, none waiting on another's contents
-  const [held, formerIndex, formerTags, previewData, summaryData] = await Promise.all([
+  const [held, previewData, summaryData] = await Promise.all([
     indexFile ? parsed(reader, indexFile) : null,
-    !inlineIndex && !indexFile && oldIndex ? parsed(reader, oldIndex.id) : null,
-    !inlineTags && !indexFile && oldTags ? parsed(reader, oldTags.id) : null,
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
     summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await parsed(reader, id)])).then(Object.fromEntries) : null,
   ]);
-  let index = indexOf(held) || inlineIndex, tags = held?.tags ? tagsOf(held.tags) : doc?.tags ? tagsOf(doc.tags) : null;
-  if (!index && formerIndex?.format === OLD_INDEX_FORMAT) index = indexOf(formerIndex);
-  if (!tags && formerTags?.format === OLD_TAGS_FORMAT) tags = tagsOf(formerTags);
+  const index = indexOf(held) || inlineIndex, tags = held?.tags ? tagsOf(held.tags) : doc?.tags ? tagsOf(doc.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
@@ -126,8 +117,8 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const text = (v) => (typeof v === "string" ? v : null);
   const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
-    stage: typeof doc?.stage === "string" ? doc.stage : null, old: { index: oldIndex?.id ?? null, tags: oldTags?.id ?? null }, indexFile,
-    legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags || oldIndex || oldTags),
+    stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
+    legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags),
     group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
@@ -164,8 +155,7 @@ const shared = async (writer, root, id) => { try { await writer.share(id); share
 // per root, the index file known this visit to be shared by link, so that it is asked of once
 const sharedIndex = new Map();
 
-// The document a save changes: the settings file's, the index and tags it keeps, the index and tags files of before folded in,
-// in the one format.
+// The document a save changes: the settings file's and the index and tags it keeps, in the one format.
 const whole = (was) => {
   const doc = { ...was.doc, format: FORMAT };
   delete doc.index_file; delete doc.index; delete doc.tags;
@@ -181,8 +171,7 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
 
 // The settings file written once from what the changes asked for make of what the root holds now: read afresh, each change(doc,
 // was) returning the document to write (or changing it in place), in the order asked, whose index and tags go to the index file,
-// written first where it changed, a new file when the root has none. The index and tags files of before are trashed where the page
-// made them. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
+// written first where it changed, a new file when the root has none. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
 // Each save reads the files and writes them whole, so two at once would each undo the other's change: one runs at a time per root,
 // and the saves asked for while it runs go out together, as one more write (req/shell/drive/storage).
 const NOT_OURS = `The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`;
@@ -259,15 +248,10 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
     madeBy(writer).set(file.id, true); items.push(file);
   }
   learned.delete(root);
-  const gone = [];
-  for (const id of [was.old.index, was.old.tags]) {
-    if (!id) continue;
-    try { if (await madeHere(writer, id)) { await writer.trash(id); gone.push(id); } } catch (e) { console.warn("a file of before the two study files was not trashed:", e); }
-  }
   // the root as the writes left it, read from nothing: its listing, the settings file and the index file as written
-  const listing = items.filter((f) => !gone.includes(f.id)), fileEntry = listing.find((f) => f.id === file.id) ?? null;
+  const fileEntry = items.find((f) => f.id === file.id) ?? null;
   forget(root);
-  heads.set(root, { value: Promise.resolve({ items: listing, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
+  heads.set(root, { value: Promise.resolve({ items, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
   const written = { ...reader, text: async (id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
   return read(written, root);
 }
@@ -318,7 +302,7 @@ export function writeMarks({ reader, writer, root, changes }) {
 // empty while there are none, from the read of the visit
 export async function readTags(reader, root) {
   const t = (await read(reader, root)).tags;
-  return { format: OLD_TAGS_FORMAT, images: t.images, folders: t.folders };
+  return { format: TAGS_FORMAT, images: t.images, folders: t.folders };
 }
 
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild

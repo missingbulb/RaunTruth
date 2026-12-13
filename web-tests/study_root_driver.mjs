@@ -145,31 +145,19 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   out.oneFile = { stage: s.stage, folders: s.folders.length, index: ix.images.length, group: ix.group, hide: ix.hide, tags: tg.images.I1.tags, marks: s.marks.I1.locked.file, calls: m.calls.filter(([k]) => k === "text").length };
 }
 
-// a root still holding the three files of before is read once and written back as one file by the next manager save, the
-// old two trashed only where the page made them
+// the index and tags files of before 2026-11-21 are not read, and a save leaves them as they are, written by no one
 {
-  const make = (oursOld) => {
-    const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
-    m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/1", data: data.id, group: "group" }) });
-    m.add({ parent: "ROOT", name: "rauntruth-index.json", ours: oursOld, body: JSON.stringify({ format: "rauntruth-index/1", built_by: "dm@acme.example", built_at: AT.toISOString(),
-      folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] }) });
-    m.add({ parent: "ROOT", name: "rauntruth-tags.json", ours: oursOld, body: JSON.stringify({ format: "rauntruth-tags/1", images: { I1: { tags: ["group:sick"] } }, folders: {} }) });
-    return m;
-  };
-  const m = make(true);
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id], group: "group" }) });
+  m.add({ parent: "ROOT", name: "rauntruth-index.json", ours: true, body: JSON.stringify({ format: "rauntruth-index/1", built_by: "dm@acme.example", built_at: AT.toISOString(),
+    folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] }) });
+  m.add({ parent: "ROOT", name: "rauntruth-tags.json", ours: true, body: JSON.stringify({ format: "rauntruth-tags/1", images: { I1: { tags: ["group:sick"] } }, folders: {} }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  const before = { index: (await sr.readIndex(m.reader, "ROOT")).images.length, tags: Object.keys((await sr.readTags(m.reader, "ROOT")).images), old: !!s.old.index && !!s.old.tags };
+  const read = { index: s.index, tags: Object.keys(s.tags.images), legacy: s.legacy };
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
-  const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
-  const after = await sr.read(m.reader, "ROOT", { fresh: true });
-  const hand = make(false);
-  await sr.setStudy({ reader: hand.reader, writer: hand.writer, root: "ROOT", changes: { stage: "Develop" } });
-  const held = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
-  out.migration = { before, writes: m.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)),
-    one: { format: doc.format, inline: ["index", "tags"].filter((k) => k in doc), index: (held.images?.length ?? 0), tags: Object.keys((held.tags?.images ?? {})), stage: doc.stage, group: doc.group },
-    after: { old: after.old, index: after.index.images.length, tags: Object.keys(after.tags.images) },
-    hand: { trashes: hand.calls.filter(([k]) => k === "trash").length, files: hand.files.filter((f) => !f.trashed).map((f) => f.name).sort() } };
+  const touched = m.calls.filter(([k, name]) => ["create", "replace", "trash"].includes(k) && /^rauntruth-(index|tags)\.json$/.test(name ?? "")).length;
+  out.unread = { read, touched, files: m.files.filter((f) => !f.trashed).map((f) => f.name).sort() };
 }
 
 // the settings file's own keys (req/shell/study/settings), each null where the file holds none; a fallback given to read
