@@ -25,11 +25,13 @@ body.resizing #layout { transition: none; }
 .toolbar .group { display: flex; gap: 10px; align-items: center; }
 .toolbar .grow { flex: 1; }
 button.big { padding: 6px 18px; font-size: 14px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: #fff; }
+button.big:not(:disabled):hover { border-color: var(--dim); }
 #image-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* zoom: one rounded segmented control */
 .zoom { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
 .zoom button { border: 0; border-radius: 0; background: transparent; width: 32px; font-size: 16px; line-height: 1; padding: 5px 0; }
 .zoom button:hover { background: var(--bg); }
+.zoom button:not(:disabled):hover { border-color: var(--dim); }
 #zoom-label { min-width: 44px; text-align: center; align-self: center; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 0; }
 /* the disk, memory, network and CPU, folded into one icon (req/shell/status-bar/resources): unfolded always open,
    or auto-hiding while hovered or raised by what needs watching; the icon goes only always open */
@@ -170,6 +172,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .key-tiles > .key-row[data-number="3"]:not([hidden]) ~ [data-number="4"] { margin-left: 0; }
 .key-tile { position: relative; }
 .key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 0; background: none; border: 0; cursor: pointer; }
+.key-tile > .key-chip:not(:disabled):hover { border-color: var(--dim); }
 .key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid #4a5059; background: #000; overflow: hidden;
   box-shadow: 0 1px 4px #0008; }
 .key-thumb svg { display: block; width: 100%; height: 100%; }
