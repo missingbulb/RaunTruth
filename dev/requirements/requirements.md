@@ -2432,8 +2432,10 @@ nobody has decided: what the page does there is not a requirement yet.
   Asked by the owner on 2026-12-13. One piece of the page keeps a list's rows from one redraw to the next
   (`web/base/kept_children.js`), lent to a study as `shell.kept`: a row whose item stays is the same row, one whose item
   is gone is removed, a new one is made. Open Image's tag chips filter the listing in place: the chip clicked keeps the
-  focus, an image chosen stays chosen while it passes the filter, and the thumbnails are not read again. Test:
-  `web-tests/test_kept_children_page.py`, `web-tests/test_image_dialog_page.py`.
+  focus, an image chosen stays chosen while it passes the filter, and the thumbnails are not read again. The area's
+  step buttons in the Ground Truth Tasks stay the same buttons as they are redrawn, so the keyboard stays on a step
+  whose count or done mark changes. Test: `web-tests/test_kept_children_page.py`, `web-tests/test_image_dialog_page.py`,
+  `studies/vascular/web-tests/test_vessel_steps_page.py`.
   </details>
 
 - `req/shell/left-bar/edges` Each box's left edge is coloured by its state, folded or open: green, orange, red, or none where it has nothing to say.
