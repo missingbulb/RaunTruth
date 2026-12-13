@@ -59,23 +59,24 @@
 #gt-bar:has(> :nth-child(17)) > span { min-width: 1px; border-radius: 1px; }
 #gt-bar > span { flex: 1 1 0; min-width: 6px; border-radius: 4px; --done: 0;
   background: linear-gradient(to right, var(--yes) calc(var(--done) * 100%), var(--line) calc(var(--done) * 100%)); }
-#gt-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-#gt-tasks > li + li { border-top: 1px solid var(--line); }
-#gt-tasks .task-head { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: var(--fs-8); }
-#gt-tasks .task-head .t { order: 0; flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px 0; font-size: var(--fs-8); color: var(--text); white-space: nowrap; }
-#gt-tasks .task-head .t:hover { color: var(--accent); }
-#gt-tasks .task-head .n { font-weight: 600; font-variant-numeric: tabular-nums; }
-#gt-tasks li.now .t { font-weight: 600; }
-#gt-tasks .tick { order: -1; display: none; color: var(--yes); font-weight: 700; border: 0; background: none; padding: 0; font-size: inherit; }
-#gt-tasks li.done .tick { display: inline; }
-#gt-tasks .tick::after { content: "✓"; }
-#gt-tasks li.done .t { color: var(--dim); }
-#gt-tasks .task-head > :not(.t):not(.tick) { order: 2; }
-/* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three, with
-   no gap below an empty one; the buttons sit as far under the line above them as the box's padding below them */
-#gt-tasks li[data-task="submit"] .task-head { padding: 12px 0 0; min-height: 0; flex-wrap: wrap; row-gap: 0; }
-/* Update Common Model stays in reach while the task above them is taller than the bar: they rest at its foot */
-#gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: var(--z-over); }
+#gt-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  & > li + li { border-top: 1px solid var(--line); }
+  & .task-head { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: var(--fs-8); }
+  & .task-head .t { order: 0; flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px 0; font-size: var(--fs-8); color: var(--text); white-space: nowrap; }
+  & .task-head .t:hover { color: var(--accent); }
+  & .task-head .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+  & li.now .t { font-weight: 600; }
+  & .tick { order: -1; display: none; color: var(--yes); font-weight: 700; border: 0; background: none; padding: 0; font-size: inherit; }
+  & li.done .tick { display: inline; }
+  & .tick::after { content: "✓"; }
+  & li.done .t { color: var(--dim); }
+  & .task-head > :not(.t):not(.tick) { order: 2; }
+  /* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three, with
+     no gap below an empty one; the buttons sit as far under the line above them as the box's padding below them */
+  & li[data-task="submit"] .task-head { padding: 12px 0 0; min-height: 0; flex-wrap: wrap; row-gap: 0; }
+  /* Update Common Model stays in reach while the task above them is taller than the bar: they rest at its foot */
+  & > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: var(--z-over); }
+}
 #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
 #gt-offers { margin: 0 0 10px; }
 #gt-tasks > li:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
