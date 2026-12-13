@@ -8,6 +8,7 @@ import { store as remote } from "../../storage/storage.js";
 import { STUDY_INDEX } from "./image_dialog.js";
 import { markOffline } from "../offline.js";
 import { CONNECTION } from "../../base/connection.js";
+import { el } from "../../base/dom.js";
 import { RECENT } from "../../base/follows.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
@@ -22,9 +23,8 @@ export function loadBox(shell) {
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   function fileInfo(rows, more = []) {
-    const item = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
     const unsaid = (dd) => { dd.className = "unsaid"; dd.dataset.help = "Binary data, which the file holds and the page does not spell out"; return dd; };
-    const list = (r) => r.flatMap(([k, v]) => [item("dt", k), v === BLOB ? unsaid(item("dd", v)) : item("dd", v)]);
+    const list = (r) => r.flatMap(([k, v]) => [el("dt", { textContent: k }), v === BLOB ? unsaid(el("dd", { textContent: v })) : el("dd", { textContent: v })]);
     $("#file-info").replaceChildren(...list(rows || []));
     $("#file-more-list").replaceChildren(...list(rows ? more : []));
     $("#file-more-n").textContent = rows ? String(more.length) : "";
