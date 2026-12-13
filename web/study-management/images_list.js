@@ -4,28 +4,64 @@
 "use strict";
 import { lockIcon } from "../models/lock.js";
 import { el } from "../base/dom.js";
+/** @import { Lent } from "./setup_parts.js" */
+/** @import { SummaryEntry } from "./model_summary.js" */
+
+/**
+ * The chips, by what each lists
+ * @typedef {"all" | "locked" | "unlocked" | "none"} Chip
+ * An image's model as its folder lists it; lock is the owner's
+ * @typedef {{ id: string, modified: string | null, lock: "locked" | "unlocked", by: string | null }} RowModel
+ * A tag the folders holding an image or folder give it, and the folder it comes from
+ * @typedef {{ tag: string, from: string }} GivenTag
+ * What is said beside a folder or an image's facts
+ * @typedef {{ text: string, err: boolean }} Said
+ * What a tag is added to or taken off
+ * @typedef {{ kind: "image", id: string, folder?: string } | { kind: "folder", id: string }} TagTarget
+ * An image's row: its preview ok, out of date or none; its picture read on demand, keyed by what it is a picture of; its model's
+ * summary entry and the count it shows; the study page's addresses of it, null while the index has not numbered it
+ * @typedef {{ id: string, name: string, sha: string | null, repeated: boolean, size: number | null, preview: "ok" | "stale" | "none", pictureKey: string,
+ *   picture: () => Promise<string | null>, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined, address: string | null,
+ *   modelAddress: string | null, tags: string[], inherited: GivenTag[], description: string, msg: Said | null, locked: boolean }} ImageRow
+ * A folder's section: the names its images share, its access, Update previews, its tags and its rows
+ * @typedef {{ id: string, name: string, shared: { name: string, count: number }[], storeLink: string, storeName: string, repeatHelp: string,
+ *   access: { key: string, text: string, help: string }, rows: ImageRow[], updatable: boolean, updateHelp: string, tags: string[],
+ *   inherited: GivenTag[], msg: Said | null }} FolderSection
+ * A folder in the rail, with its progress
+ * @typedef {{ id: string, name: string, images: number, locked: number, repeated: boolean, repeatHelp: string }} RailFolder
+ * What the person did in the list
+ * @typedef {{ open(id: string): void, tag(target: TagTarget, text: string, input: HTMLInputElement): void, untag(target: TagTarget, tag: string): void,
+ *   describe(id: string, text: string): void, update(folderId: string, button: HTMLButtonElement): void, folder(id: string): void, chip(name: Chip): void }} ListActions
+ */
 
 const NONE = "—";
-const dash = (v) => (v == null || v === "" ? NONE : String(v));
+const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : String(v));
 // the chips, in the order they show: what each lists
+/** @type {[Chip, string][]} */
 export const CHIPS = [["all", "All"], ["locked", "Locked"], ["unlocked", "Unlocked"], ["none", "No model"]];
+/** @type {(row: Pick<ImageRow, "model">) => Chip} */
 export const lockState = (row) => (row.model ? row.model.lock : "none");
 
 // ctx: $, esc, sizeText; on: {open(id), tag(target, text), untag(target, tag), describe(id, text), update(folderId, button), folder(id), chip(name)}
+/**
+ * @param {Pick<Lent, "$" | "esc" | "sizeText" | "status"> & { on: ListActions }} ctx
+ */
 export function imagesList({ $, esc, sizeText, status, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
+  /** @type {Map<string, string | null>} */
   const pictures = new Map();
-  const day = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
+  const day = (/** @type {string | null} */ iso) => { const d = new Date(/** @type {string} */ (iso)); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
 
   // the thumbnail: the picture, once it is read, and over it the model's drawing, or the mark that it has one
+  /** @param {ImageRow} row */
   function pic(row) {
     const box = el("span", { className: "pic" + (row.preview === "none" || pictures.get(row.pictureKey) === null ? " none" : "") });
-    const show = (src) => {
+    const show = (/** @type {string | null} */ src) => {
       const here = rowsEl.querySelector(`.img-row[data-id="${CSS.escape(row.id)}"] .pic`);
       if (!here) return;
       if (src) { if (!here.querySelector("img")) here.prepend(Object.assign(new Image(), { alt: "", src })); return; }
-      here.classList.add("none"); const line = here.closest(".img-row"); if (line.dataset.preview === "ok") line.dataset.preview = "none";
+      here.classList.add("none"); const line = /** @type {HTMLElement} */ (here.closest(".img-row")); if (line.dataset.preview === "ok") line.dataset.preview = "none";
     };
     if (pictures.get(row.pictureKey)) box.append(Object.assign(new Image(), { alt: "", src: pictures.get(row.pictureKey) }));
     else if (!pictures.has(row.pictureKey) && row.picture) row.picture().then((src) => { pictures.set(row.pictureKey, src || null); show(src); }, () => { pictures.set(row.pictureKey, null); show(null); });
@@ -36,7 +72,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
       svg.setAttribute("class", "drawing"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-hidden", "true");
       for (const [x, y] of drawing.dots || []) {
         const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r.toFixed(2)); svg.append(c);
+        c.setAttribute("cx", String(x)); c.setAttribute("cy", String(y)); c.setAttribute("r", r.toFixed(2)); svg.append(c);
       }
       box.append(svg);
     } else if (row.entry) {
@@ -46,12 +82,14 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return box;
   }
 
+  /** @param {string} tag @param {string} [from] */
   const chipEl = (tag, from) => {
     const c = el("span", { className: "tag-chip" + (from ? " inherited" : "") }); c.textContent = tag; c.dataset.tag = tag;
     if (from) c.append(el("small", { className: "from", textContent: ` from folder ${from}` }));
     return c;
   };
   // a tag's chip with its button to take it off
+  /** @param {string} tag @param {(tag: string) => void} untag */
   const ownChip = (tag, untag) => {
     const c = chipEl(tag), x = el("button", { className: "untag", type: "button" }, "×");
     x.dataset.help = `Take ${tag} off`; x.dataset.needsNetwork = ""; x.onclick = (e) => { e.stopPropagation(); untag(tag); };
@@ -59,6 +97,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return c;
   };
   // the field a tag is typed in, and its button
+  /** @param {(text: string, input: HTMLInputElement) => void} add */
   function tagAdder(add) {
     const wrap = el("div", { className: "tags-add-row" }), input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder: "Add a tag" });
     input.setAttribute("aria-label", "A tag to add"); input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
@@ -70,6 +109,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
   }
 
   // a link to the image, or to the image with its model, copied by a click (req/setup/image)
+  /** @param {string} href @param {boolean} withModel */
   function copyLink(href, withModel) {
     const a = el("a", { className: "copy-link", href, textContent: new URL(href, location.href).pathname + new URL(href, location.href).hash });
     a.dataset.logAs = withModel ? "the link to an image and its model" : "the link to an image";
@@ -81,9 +121,10 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return a;
   }
 
+  /** @param {ImageRow} row @param {FolderSection} section */
   function facts(row, section) {
     const box = el("div", { className: "img-open" });
-    const dl = (items) => {
+    const dl = (/** @type {[label: string, key: string, text: string | null][]} */ items) => {
       const d = el("dl");
       for (const [label, key, text] of items) { const dd = el("dd", {}, text); dd.dataset.fact = key; d.append(el("dt", {}, label), dd); }
       return d;
@@ -92,6 +133,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     image.append(dl([["Folder", "folder", section.name], ["Size", "size", row.size == null ? NONE : sizeText(row.size)]]));
     const list = el("div", { className: "tags-list" }); list.dataset.logAs = "a tag of the image";
     list.append(...row.tags.map((t) => ownChip(t, (x) => on.untag({ kind: "image", id: row.id, folder: section.id }, x))), ...row.inherited.map((g) => chipEl(g.tag, g.from)));
+    /** @type {TagTarget} */
     const target = { kind: "image", id: row.id, folder: section.id };
     const adder = tagAdder((text, input) => on.tag(target, text, input));
     const desc = el("textarea", { className: "desc", rows: 3, value: row.description || "" });
@@ -110,15 +152,16 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     ]));
     if (row.address) {
       if (m) model.append(el("a", { className: "lock-link", href: row.modelAddress, target: "_blank", rel: "noopener" }, "Lock on the study page ↗"));
-      image.append(copyLink(row.address, false), ...(m ? [copyLink(row.modelAddress, true)] : []));
+      image.append(copyLink(row.address, false), ...(m ? [copyLink(/** @type {string} */ (row.modelAddress), true)] : []));
     }
     box.append(image, model);
     return box;
   }
 
   // the ⚠ on an image, or a folder, that holds a name twice (req/setup/images-models/repeated-names)
-  const repeatMark = (help) => { const m = el("span", { className: "repeat-mark" }, "⚠"); m.dataset.help = help; return m; };
+  const repeatMark = (/** @type {string} */ help) => { const m = el("span", { className: "repeat-mark" }, "⚠"); m.dataset.help = help; return m; };
   // a folder's banner for a name it holds twice or more: what it says, and the way to the folder in the store
+  /** @param {FolderSection} section @param {{ name: string, count: number }} shared */
   function banner(section, { name, count }) {
     const b = el("div", { className: "repeat-banner" });
     b.setAttribute("role", "status");
@@ -127,6 +170,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return b;
   }
 
+  /** @param {ImageRow} row @param {FolderSection} section @param {boolean} opened */
   function rowEl(row, section, opened) {
     const r = el("div", { className: "img-row" }); r.dataset.id = row.id; r.dataset.preview = row.preview === "ok" && pictures.get(row.pictureKey) === null ? "none" : row.preview; r.setAttribute("role", "row"); r.tabIndex = 0;
     r.setAttribute("aria-expanded", String(opened));
@@ -151,12 +195,13 @@ export function imagesList({ $, esc, sizeText, status, on }) {
       open.dataset.logAs = "an image's link to the study page";
       r.append(open);
     }
-    r.onclick = (e) => { if (!e.target.closest(".pick, a, button")) on.open(row.id); };
+    r.onclick = (e) => { if (!/** @type {Element} */ (e.target).closest(".pick, a, button")) on.open(row.id); };
     r.onkeydown = (e) => { if (e.key === "Enter" && e.target === r) on.open(row.id); };
     return r;
   }
   
   // a folder's head: its name, its access, Update previews, its tags and what it says of its work
+  /** @param {FolderSection} section */
   function head(section) {
     const h = el("header"), name = el("h3", { className: "folder-name" }, section.name);
     const access = el("span", { className: "access" }, section.access.text); access.dataset.access = section.access.key; access.dataset.help = section.access.help;
@@ -164,6 +209,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     update.dataset.needsNetwork = ""; update.dataset.help = section.updateHelp;
     update.onclick = () => on.update(section.id, update);
     const tags = el("div", { className: "folder-tags" }), list = el("div", { className: "tags-list" });
+    /** @type {TagTarget} */
     const target = { kind: "folder", id: section.id };
     list.append(...section.tags.map((t) => ownChip(t, (x) => on.untag(target, x))), ...section.inherited.map((g) => chipEl(g.tag, g.from)));
     tags.append(list, tagAdder((text, input) => on.tag(target, text, input)));
@@ -173,11 +219,13 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return h;
   }
 
+  /** @type {string | null} */
   let shownOpen = null;
-  const kept = () => [...rowsEl.querySelectorAll(".tags-add")].map((i) => [i.closest("section").dataset.id, i.closest(".img-open") ? "image" : "folder", i.value, i === document.activeElement]);
+  const kept = () => [.../** @type {NodeListOf<HTMLInputElement>} */ (rowsEl.querySelectorAll(".tags-add"))].map(/** @returns {[id: string, kind: "image" | "folder", value: string, focus: boolean]} */ (i) => [/** @type {string} */ (/** @type {HTMLElement} */ (i.closest("section")).dataset.id), i.closest(".img-open") ? "image" : "folder", i.value, i === document.activeElement]);
 
   return {
     // sections: [{id, name, access, updatable, updateHelp, tags, inherited, msg, rows}]; opened the image id open, or null
+    /** @param {{ sections: FolderSection[], opened: string | null, chip: Chip, counts: Record<Chip, number> }} shown */
     draw({ sections, opened, chip, counts }) {
       const was = kept(), coming = opened && opened !== shownOpen;
       shownOpen = opened;
@@ -193,17 +241,18 @@ export function imagesList({ $, esc, sizeText, status, on }) {
       }));
       for (const [id, kind, value, focus] of was) {
         if (!value) continue;
-        const scope = kind === "folder" ? rowsEl.querySelector(`section[data-id="${CSS.escape(id)}"] > header .tags-add`) : rowsEl.querySelector(".img-open .tags-add");
+        const scope = /** @type {HTMLInputElement | null} */ (kind === "folder" ? rowsEl.querySelector(`section[data-id="${CSS.escape(id)}"] > header .tags-add`) : rowsEl.querySelector(".img-open .tags-add"));
         if (scope) { scope.value = value; if (focus) scope.focus(); }
       }
       // what the row opened first, then the row, which stays in view where both do not fit
-      if (coming) for (const shown of [rowsEl.querySelector(".img-open"), rowsEl.querySelector(`.img-row[data-id="${CSS.escape(opened)}"]`)]) shown?.scrollIntoView({ block: "nearest" });
+      if (coming) for (const shown of [rowsEl.querySelector(".img-open"), rowsEl.querySelector(`.img-row[data-id="${CSS.escape(/** @type {string} */ (opened))}"]`)]) shown?.scrollIntoView({ block: "nearest" });
       for (const [name] of CHIPS) {
-        const b = chipsEl.querySelector(`[data-chip="${name}"]`);
-        b.querySelector(".n").textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));
+        const b = /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`));
+        /** @type {HTMLElement} */ (b.querySelector(".n")).textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));
       }
     },
     // the rail's folders under Images & Models: [{id, name, locked, images}], the one chosen pressed
+    /** @param {RailFolder[]} folders @param {string | null} chosen */
     drawRail(folders, chosen) {
       rail.hidden = !folders.length;
       rail.replaceChildren(...folders.map((f) => {
@@ -218,12 +267,12 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     },
     // the chips' own clicks
     wire() {
-      for (const [name] of CHIPS) chipsEl.querySelector(`[data-chip="${name}"]`).onclick = () => on.chip(name);
-      rail.onclick = (e) => { const b = e.target.closest("[data-folder]"); if (b) on.folder(b.dataset.folder); };
+      for (const [name] of CHIPS) /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`)).onclick = () => on.chip(name);
+      rail.onclick = (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-folder]")); if (b) on.folder(/** @type {string} */ (b.dataset.folder)); };
     },
     clear() {
       rowsEl.replaceChildren(); rail.replaceChildren(); rail.hidden = true;
-      for (const [name] of CHIPS) { const b = chipsEl.querySelector(`[data-chip="${name}"]`); b.querySelector(".n").textContent = "0"; b.setAttribute("aria-pressed", String(name === "all")); }
+      for (const [name] of CHIPS) { const b = /** @type {HTMLElement} */ (chipsEl.querySelector(`[data-chip="${name}"]`)); /** @type {HTMLElement} */ (b.querySelector(".n")).textContent = "0"; b.setAttribute("aria-pressed", String(name === "all")); }
     },
     forget() { pictures.clear(); },
     esc,

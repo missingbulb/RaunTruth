@@ -3,13 +3,30 @@
 // summaries are the site's own list of them.
 "use strict";
 import { el } from "../base/dom.js";
+/** @import { Query } from "../shell/page.js" */
+/** @import { NetworkCalls } from "../shell/network_calls.js" */
+/** @import { StudyPlace } from "../shell/study_stage.js" */
+/** @import { RootReader } from "../storage/study_root.js" */
 
-const stem = (name) => String(name).replace(/\.[^.]*$/, "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-const same = (a, b) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
+/**
+ * The repo's summary of a paper, as the site lists it: its file, its heading and the paper it names
+ * @typedef {{ file: string, title: string, paper?: string | null }} LiteratureSummary
+ * A paper in the Literature folder, beside its summary
+ * @typedef {{ id: string, name: string, summary: LiteratureSummary | null }} Paper
+ */
+
+const stem = (/** @type {string} */ name) => String(name).replace(/\.[^.]*$/, "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const same = (/** @type {string} */ a, /** @type {string} */ b) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
 
 // files: [{id, name}] of the folder; summaries: [{file, title, paper}]. {papers: [{id, name, summary | null}] by name, orphans: the
 // summaries no file pairs with}: a summary's named paper first, else the two file names alike once reduced to letters and digits
+/**
+ * @param {readonly { id: string, name: string }[]} files
+ * @param {readonly LiteratureSummary[]} summaries
+ * @returns {{ papers: Paper[], orphans: LiteratureSummary[] }}
+ */
 export function paired(files, summaries) {
+  /** @type {Set<LiteratureSummary>} */
   const taken = new Set();
   const papers = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((f) => {
     const summary = summaries.find((s) => s.paper && same(s.paper, f.name)) || summaries.find((s) => stem(s.file) === stem(f.name)) || null;
@@ -21,15 +38,20 @@ export function paired(files, summaries) {
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; calls: the page's calls shown; study(): the id of
 // the study on show; summariesAt: the address of the site's list of summaries; linkOf(id): a file's address in the store
+/**
+ * @param {{ $: Query, reader: RootReader, place: StudyPlace, calls: NetworkCalls, study: () => string | null, summariesAt: URL, linkOf: (id: string) => string }} deps
+ */
 export function setupLiterature({ $, reader, place, calls, study, summariesAt, linkOf }) {
   const list = $("#literature-papers"), orphans = $("#literature-orphans"), msg = $("#literature-msg");
-  const say = (t) => { msg.textContent = t; };
+  const say = (/** @type {string} */ t) => { msg.textContent = t; };
+  /** @type {Record<string, LiteratureSummary[]> | null} */
   let listed = null;
+  /** @returns {Promise<LiteratureSummary[]>} */
   const summaries = async () => {
     if (!listed) {
       try { const r = await fetch(summariesAt, { cache: "no-cache" }); listed = r.ok ? await r.json() : {}; } catch { listed = {}; }
     }
-    return listed[study()] || [];
+    return /** @type {Record<string, LiteratureSummary[]>} */ (listed)[/** @type {string} */ (study())] || [];
   };
 
   async function show() {
@@ -52,7 +74,7 @@ export function setupLiterature({ $, reader, place, calls, study, summariesAt, l
       say(!folder ? "The study's root has no Literature folder." : !n ? "The Literature folder holds no file."
         : `${n} paper${n === 1 ? "" : "s"}, ${with_} with a summary.${known.length ? "" : " The site lists no summary for this study."}`);
     } catch (e) {
-      if (slot.failed(e)) say(`The Literature folder could not be read: ${e.message}`);
+      if (slot.failed(e)) say(`The Literature folder could not be read: ${/** @type {Error} */ (e).message}`);
     }
   }
   return { show };

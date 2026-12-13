@@ -49,8 +49,18 @@ import { panel as sourcesPanel } from "./panels/sources.js";
 import { panel as permissionsPanel } from "./panels/permissions.js";
 import { panel as imagesPanel } from "./panels/images.js";
 import { imageAddress } from "../shell/image_address.js";
+/** @import { Query } from "../shell/page.js" */
+/** @import { Stage, Action } from "../shell/stages.js" */
+/** @import { StudyJson, Json } from "../study/study_contract.js" */
+/** @import { SetupStudy, Lent, Part, Panel } from "./setup_parts.js" */
+/** @import { DataContext } from "./data_mode.js" */
+/** @import { Picked } from "./setup_batch.js" */
+/**
+ * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
+ * @typedef {{ work: typeof work, calls: typeof calls }} SetupForTests
+ */
 
-const $ = (s) => document.querySelector(s);
+const $ = /** @type {Query} */ ((s) => document.querySelector(s));
 const DEFAULT_STUDY = "viewer";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
@@ -59,6 +69,10 @@ const log = actionLog();
 log.watch();
 
 // ---------- the status line and the calls in flight ----------
+/**
+ * @param {string} text
+ * @param {boolean} [err]
+ */
 function status(text, err) {
   const s = $("#status");
   s.textContent = text; s.classList.toggle("err", !!err);
@@ -72,9 +86,19 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol + githubLogo.symbol);
 
 // ---------- settings: the user's, as the account keeps them ----------
-function readJSON(key, fallback = {}) {
-  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+/**
+ * @template [T=Json]
+ * @param {string} key
+ * @param {T} [fallback]
+ * @returns {Json | T}
+ */
+function readJSON(key, fallback = /** @type {T} */ ({})) {
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
 }
+/**
+ * @param {string} key
+ * @param {unknown} v
+ */
 function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
@@ -92,8 +116,8 @@ const signIn = account({
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
-  guide: guide($("#guide-dlg")),
-  menu: $("#user-menu"),
+  guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
+  menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
@@ -119,6 +143,10 @@ const VERSION = siteVersion({ $, calls, readJSON, writeJSON });
 const net = connection({ online: $("#sb-online"), says: { online: "Online.", offline: "Offline: no internet. Study Setup needs the internet." } });
 
 // ---------- notices: a short message, at the top of the page ----------
+/**
+ * @param {string} text
+ * @param {{ signOut?: boolean }} [options]
+ */
 function notice(text, { signOut = false } = {}) {
   $("#notice-text").textContent = text; $("#notice").hidden = false;
   $("#notice-sign-out").hidden = !signOut;
@@ -128,10 +156,12 @@ $("#notice-ok").onclick = () => { $("#notice").hidden = true; };
 $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out").click(); };
 
 // ---------- the study, and what the store lets this user do in it ----------
+/** @type {SetupStudy | null} */
 let manifest = null;
 const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study (req/shell/data/roles), read as the study comes in; while the sign-in's
 // token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed
+/** @type {StoreRoles} */
 let storeRoles = { manager: false, tagger: false };
 // Study Setup works online only: opened offline it says so and asks the store nothing; once its folders were on show, the network
 // going leaves them as they are, their controls waiting for it as the page's do everywhere
@@ -139,9 +169,10 @@ let live = false;
 const offlineNow = () => !live && net.isOffline();
 const maySave = () => signIn.signedIn() && storeRoles.tagger;
 const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
+/** @returns {Promise<StoreRoles>} */
 async function readRoles() {
   if (offlineNow()) return { manager: false, tagger: false };
-  const name = "roles:" + manifest.id, last = () => signIn.learned(name) || { manager: false, tagger: false };
+  const name = "roles:" + /** @type {SetupStudy} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
   // while the store is asked, the note is the page's waiting control, saying what is checked
   const slot = !live && signIn.signedIn()
@@ -159,13 +190,15 @@ async function readRoles() {
   }
 }
 // a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
+/** @param {MouseEvent} e */
 function renewSignIn(e) {
-  const b = e.currentTarget; b.disabled = true; b.classList.add("working");
+  const b = /** @type {HTMLButtonElement} */ (e.currentTarget); b.disabled = true; b.classList.add("working");
   signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
 }
-const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
+const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
 const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
 // the study's stage changed, by a promotion here or a read: what follows from it is drawn again
+/** @param {Stage | null} stage */
 function setStage(stage) {
   if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;
   manifest.stage = stage;
@@ -182,6 +215,7 @@ function showAccess() {
   live ||= manage; data.open(manage); note(manage);
 }
 // what the page says in place of its folders, to whom it is not for or while it cannot reach the store
+/** @param {boolean} manage */
 function note(manage) {
   const n = $("#setup-note");
   // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
@@ -200,9 +234,9 @@ function note(manage) {
 // is renewed there
 $("#open-setup").onclick = (e) => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  $("#user-menu").open = false;
+  /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false;
   e.preventDefault();
-  const go = () => location.assign($("#open-setup").href);
+  const go = () => location.assign(/** @type {HTMLAnchorElement} */ ($("#open-setup")).href);
   signIn.forRead().then(go, go);
 };
 
@@ -215,19 +249,20 @@ problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
 // ---------- the study's address, and the switcher ----------
 // the site's own folder: the study page's address is a study's id there, the default study's the folder itself
 const HOME = new URL("../", import.meta.url).pathname;
-const studyOf = (loc) => new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
-const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
+const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
+const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where the switcher takes this page: the other study's setup
-const addressOf = (id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
+const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
 const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
-  stageHover: stages.hover, showStage: () => showStage($, manifest), stagePop: stages.pop });
+  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop });
 studyRequest({ $, remote, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();
+/** @param {string} id */
 function goTo(id) {
-  $("#study-menu").open = false;
+  /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = false;
   if (studyOf(location) === id) return;
   history.pushState(null, "", addressOf(id));
   swap();
@@ -242,11 +277,11 @@ function swap() {
     if (was) {
       try { if (!/^[\w-]+$/.test(id) || !(read = await calls.during("site", "the study", () => fetch(`../studies/${id}/study.json`))).ok) throw new Error(`no study "${id}"`); } catch (e) {
         history.replaceState(null, "", addressOf(was));
-        return status("Error: " + (e.message || e), true);
+        return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
     }
     manifest = null; $("#notice").hidden = true; $("#tip").hidden = true;
-    try { await mountStudy(id, read); } catch (e) { return status("Error: " + (e.message || e), true); }
+    try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
   });
 }
@@ -255,13 +290,18 @@ addEventListener(CONNECTION, (e) => {
   if (e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
 });
 // the study comes in, counted as the page's work until it is in
+/** @type {(id: string, read?: Response) => Promise<void>} */
 const mountStudy = (id, read) => work.during(mountNow(id, read), `study ${id} coming in`);
+/**
+ * @param {string} id
+ * @param {Response} [read]
+ */
 async function mountNow(id, read) {
   if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
   const base = `../studies/${id}/`;
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
   if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = complete(await r.json(), id);
+  manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
@@ -274,43 +314,51 @@ async function mountNow(id, read) {
   selector.draw();
   document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
+  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
-  $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
+  /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   showStage($, manifest);
   showAccess();
 }
 
 // ---------- what the page holds: the study's data, its sharing, stage, results and papers ----------
 // what each part is told, in the order they were made: the user signed in or out, the page shown or not, a study in, its stage changed
+/** @type {Part[]} */
 const parts = [];
 const data = {
-  signedIn: () => parts.forEach((d) => d.signedIn?.()), open: (on) => parts.forEach((d) => d.open?.(on)),
-  mount: (m) => parts.forEach((d) => d.mount?.(m)), stageChanged: () => parts.forEach((d) => d.stageChanged?.()),
+  signedIn: () => parts.forEach((d) => d.signedIn?.()), open: (/** @type {boolean} */ on) => parts.forEach((d) => d.open?.(on)),
+  mount: (/** @type {SetupStudy} */ m) => parts.forEach((d) => d.mount?.(m)), stageChanged: () => parts.forEach((d) => d.stageChanged?.()),
 };
-const attach = (d) => { parts.push(d); };
+const attach = (/** @type {Part} */ d) => { parts.push(d); };
 // a button's action, counted as the page's work from the press until it is done, the button held meanwhile
+/** @type {Lent["working"]} */
 function working(btn, action) {
   if (btn.classList.contains("working")) return;
   return work.during(holding(btn, action), `${btn.id ? "#" + btn.id : "." + btn.className.split(" ")[0]} at work`);
 }
+/**
+ * @param {HTMLButtonElement} btn
+ * @param {() => Promise<unknown>} action
+ */
 async function holding(btn, action) {
   btn.classList.add("working"); btn.disabled = true;
   // whatever the page redraws meanwhile, the button stays held until the action is done
   const hold = new MutationObserver(() => { if (!btn.disabled) btn.disabled = true; });
   hold.observe(btn, { attributes: true, attributeFilter: ["disabled"] });
   try {
-    await new Promise((ok) => requestAnimationFrame(() => after(0, ok)));
+    await /** @type {Promise<void>} */ (new Promise((ok) => requestAnimationFrame(() => after(0, ok))));
     await action();
   } catch (e) { console.warn(e); } finally {
     hold.disconnect(); btn.classList.remove("working"); btn.disabled = false;
   }
 }
+/** @param {BufferSource} bytes */
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
 remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, throttle: () => throttle() });
+/** @type {Lent} */
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
@@ -318,15 +366,16 @@ const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, 
   foldersChanged: (names) => dm.foldersChanged(names),
   // the study page's address opening the image numbered n in the study index, with its common model where model is set
   // (req/setup/image); null for an image the index has not numbered
-  imageAddress: ({ n }, { model = false } = {}) => (Number.isInteger(n) ? studyAddress(manifest.id) + imageAddress.format({ n, model }) : null) };
+  imageAddress: ({ n }, { model = false } = {}) => (Number.isInteger(n) ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ n, model }) : null) };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
+/** @type {ReturnType<typeof setupStage> | null} */
 let stage = null;
 const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), request: (images) => dm.requestModels(images) }, allows: stageAllows });
 const setup = {
   // the images listed now: those of the folders and the chip chosen
-  listed: (info) => batch.chose("folder", info),
+  listed: (/** @type {{ images: Picked[] }} */ info) => batch.chose("folder", info),
   // a folder chosen in the rail shows the Images & Models panel
   folderChosen: () => showPanel("images"),
   // the study file's index or marks were written: what the stage box lists of them is read again
@@ -346,6 +395,11 @@ attach(sharing);
 stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), calls });
 attach(stage);
 // the results (req/setup/results): the locked models' numbers, read on a press
+/**
+ * @param {string} name
+ * @param {string} text
+ * @param {string} type
+ */
 const saveFile = (name, text, type) => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
@@ -362,11 +416,12 @@ const literature = setupLiterature({ $, reader, place, calls, study: () => manif
 // the tabs (req/setup/aspects): one panel on show at a time, Images & Models as the page opens. Study Settings' sub-tabs are nested in
 // the rail under it, and choosing Study Settings chooses its first
 const SUBS = ["study", "view_defaults", "models", "algorithm", "permissions", "sources"];
-const shown = (name) => { const el = $(`#setup-aspect > [data-panel="${name}"]`); return { show(on) { el.hidden = !on; } }; };
+/** @returns {Part & { show(on: boolean): void }} */
+const shown = (/** @type {string} */ name) => { const el = $(`#setup-aspect > [data-panel="${name}"]`); return { show(on) { el.hidden = !on; } }; };
 const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), models: modelsPanel(lent), algorithm: algorithmPanel(lent),
   sources: sourcesPanel(lent), permissions: permissionsPanel(lent), images: imagesPanel(lent), literature: shown("literature"), results: shown("results") };
 for (const p of Object.values(panels)) attach(p);
-const showPanel = (word) => {
+const showPanel = (/** @type {string} */ word) => {
   const tab = SUBS.includes(word) ? "settings" : word;
   $("#setup-aspect").dataset.aspect = tab;
   for (const [name, p] of Object.entries(panels)) p.show(name === word);
@@ -377,23 +432,23 @@ const showPanel = (word) => {
   if (word === "literature") literature.show();
 };
 $("#setup-rail").onclick = (e) => {
-  const b = e.target.closest("button");
+  const b = /** @type {Element} */ (e.target).closest("button");
   if (!b || b.dataset.folder !== undefined) return;
   const word = b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect);
   // the Images & Models tab lists every folder's images
   if (word === "images") dm.choose(null);
-  showPanel(word);
+  showPanel(/** @type {string} */ (word));
 };
 // the page's own layout shows to those the store lets write the root
 attach({ open(on) { $("#setup").hidden = !on; } });
 
 // ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too ----------
-const welcomed = welcome({ dialog: $("#welcome-dlg"), account: signIn, avatar: $("#user-menu summary"), tip });
+const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
 $("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign-in"); });
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
-$("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) closeTip("sign-in"); });
+$("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
 window.$ = $; window.shellForTests = { work, calls };
 
 selector.load();
-mountStudy(studyOf(location)).then(() => status(READY)).catch((e) => status("Error: " + (e.message || e), true));
+mountStudy(studyOf(location)).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
