@@ -1,5 +1,5 @@
 // The Microglia Finder's model view layer (req/shell/study/parts): each cell its outline over the image, the pixels of
-// its soma and every process it reaches (a thin ring at its soma where it has none), and its nucleus, numbered by its
+// its soma and every process it reaches (a thin ring at its soma where it has none), and its centre point, numbered by its
 // place in the model and drawn alone as it enters, changes or leaves; the walk's cell's outline in magenta; the Model
 // menu's look of these; a click on a cell; and a curated ground truth's cells.
 import * as G from "../model/gt_actions.js";
@@ -24,12 +24,14 @@ export function mount(shell) {
   // an outline's colour, which its image is drawn in: white, grey once rejected, magenta for a cell the tagger added
   const colourOf = (c) => (G.isAdded(c.id) ? "#ff00ff" : c.verdict === "no" ? "#9aa0a6" : "#ffffff");
   const outline = (c) => (c.mask ? outlineImage(el, decode(c.mask), colourOf(c)) : null);
-  const dot = (c) => (c.nucleus ? el("circle", { class: "mg-nucleus", cx: c.nucleus[0] + 0.5, cy: c.nucleus[1] + 0.5, r: 1.2 }) : null);
-  // a cell's outline (a ring where it has none), its nucleus and its number, the number its place in the model
+  // a cell's centre point: its nucleus, else its soma's centre
+  const centreOf = (c) => (c.nucleus ? [c.nucleus[0] + 0.5, c.nucleus[1] + 0.5] : [c.x, c.y]);
+  const dot = (c) => { const [cx, cy] = centreOf(c); return el("circle", { class: "mg-centre", cx, cy, r: 1.2 }); };
+  // a cell's outline (a ring where it has none), its centre point and its number, the number its place in the model
   const make = (c) => {
     const g = el("g", { class: kind(c), "data-cell": c.id }), ring = el("circle", { cx: c.x, cy: c.y, r: radius(c) }), t = el("text", { x: c.x + radius(c) + 1, y: c.y - radius(c) });
     const shape = outline(c), n = dot(c);
-    g.append(...[shape, n, ring, t].filter(Boolean));
+    g.append(...[shape, ring, n, t].filter(Boolean));
     return { g, ring, t, n: 0, shape, nucleus: n };
   };
   const number = (d, n) => { if (d.n !== n) { d.t.textContent = n; d.n = n; } };
@@ -49,8 +51,10 @@ export function mount(shell) {
         if (next) d.g.prepend(next);
         d.shape = next;
       }
-      if (c.x !== was.x || c.y !== was.y || radius(c) !== radius(was)) {
+      if (c.x !== was.x || c.y !== was.y || c.nucleus !== was.nucleus || radius(c) !== radius(was)) {
         for (const [k, v] of Object.entries({ cx: c.x, cy: c.y, r: radius(c) })) d.ring.setAttribute(k, v);
+        const [cx, cy] = centreOf(c);
+        d.nucleus.setAttribute("cx", cx); d.nucleus.setAttribute("cy", cy);
         d.t.setAttribute("x", c.x + radius(c) + 1); d.t.setAttribute("y", c.y - radius(c));
       }
     },
@@ -96,7 +100,7 @@ export function mount(shell) {
       m.cells.forEach((c, k) => {
         const t = el("text", { x: c.x + radius(c) + 1, y: c.y - radius(c) });
         t.textContent = k + 1;
-        g.append(c.mask ? outlineImage(el, decode(c.mask), "#ff00ff") : el("circle", { cx: c.x, cy: c.y, r: radius(c) }), t);
+        g.append(c.mask ? outlineImage(el, decode(c.mask), "#ff00ff") : el("circle", { cx: c.x, cy: c.y, r: radius(c) }), dot(c), t);
       });
       drawing().append(g);
       const added = m.cells.filter((c) => G.isAdded(c.id)).length;
