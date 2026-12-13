@@ -143,7 +143,7 @@ input.eye-check:disabled { opacity: .3; cursor: default; }
 .mask-btns { display: flex; gap: 6px; margin-bottom: 10px; }
 .mask-btns button { padding: 3px 10px; font-size: 12px; }
 /* req/shell/controls/one-look: in a bar or a row among other things */
-.toolbar button:not(.big, .tool):not(.zoom *), .sec-head button:not(.link, .head-icon), .mask-btns button {
+.toolbar button:not(.tool):not(.zoom *), .sec-head button:not(.link, .head-icon), .mask-btns button {
   font-size: 12px; line-height: 1.4; padding: calc((var(--bar-h) - 2px - 1.4em) / 2) 10px; }
 /* a button of an icon alone: a square of its place's height, with the controls' corners */
 button.icon { width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-ctl); }
