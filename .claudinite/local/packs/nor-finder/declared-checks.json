@@ -476,5 +476,20 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "watch-keys-in-one-call",
+    "on_fail": "block",
+    "since": "2026-12-13",
+    "failureMessage": "a watcher registered once per key is a registration of its own each time, so one change of the page state draws it once per key",
+    "fix": "watch the keys in one call, page.watch([keys], fn); two different watchers go on two lines",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
+    "matchLines": [
+      {
+        "match": "/\\bfor\\s*\\([^)]*\\)\\s*\\{?\\s*page\\.watch\\(|\\bpage\\.watch\\([^;]*;\\s*page\\.watch\\(/",
+        "what": "watches one key per call: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
