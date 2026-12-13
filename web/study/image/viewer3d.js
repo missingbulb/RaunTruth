@@ -186,21 +186,16 @@ export function viewer3d(shell, flat) {
 
   // ---------- the page's parts: Reset view to top in the toolbar beside Zoom, the slices' row and Colour by depth
   // under the channels' rows, the stage in the 2D one's place ----------
-  const tools = el("div", { id: "v3-tools", className: "group", hidden: true });
-  // a cube seen from above its lit top face, an arrow coming down onto it
-  tools.innerHTML = `<button id="v3-reset" class="tool" type="button" data-help="Reset view to top" aria-label="Reset view to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
-    ><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 9.5 19 13 12 16.5 5 13Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13v5.5L12 22l7-3.5V13M12 16.5V22M12 1.5v5.5M9.5 4.5 12 7l2.5-2.5"/></g></svg></button>`;
+  const part = (name) => $(`template[data-template="${name}"]`).content.firstElementChild.cloneNode(true);
+  const tools = part("v3-tools");
   const bar = $("#view .toolbar"), zoom = $("#zoom-out").parentElement;
   // the slices shown, from the first to the last, as a channel's row holds its points, and in the colour picker's
   // place the spacing between slices, read with its unit and stepped by
   // the keys and its arrows
   const ZS = { min: 0.05, max: 50, step: 0.05 }, umText = (v) => `${+v.toFixed(2)} µm`;
-  const slicesRow = el("div", { className: "channel v3-slices" });
-  slicesRow.innerHTML = `<span></span><span class="ch-name"><label>Slices</label><span class="help" tabindex="0" data-help="The part of the stack's depth shown, from its first slice to its last, and the spacing between slices in µm."
-    >?</span></span>
-    <div class="levels" data-help="The first and the last slice shown"><input type="range" class="black" id="v3-z0" min="0" step="1" aria-label="First slice shown"><input type="range" class="white" id="v3-z1" min="0" step="1" aria-label="Last slice shown"><span class="bubble" hidden></span></div>
-    <span class="v3-spin"><input id="v3-zs" type="text" inputmode="decimal" role="spinbutton" aria-valuemin="${ZS.min}" aria-valuemax="${ZS.max}" data-help="Spacing between slices, µm" aria-label="Spacing between slices, µm"
-    ><span class="v3-steps"><button type="button" id="v3-zs-up" tabindex="-1" aria-label="More spacing">▴</button><button type="button" id="v3-zs-down" tabindex="-1" aria-label="Less spacing">▾</button></span></span>`;
+  const slicesRow = part("v3-slices");
+  slicesRow.querySelector("#v3-zs").setAttribute("aria-valuemin", ZS.min);
+  slicesRow.querySelector("#v3-zs").setAttribute("aria-valuemax", ZS.max);
   // colour by depth, each channel's own: an icon tick beside its colour picker and, ticked, a palette picker in the
   // colour picker's place; the palettes in one popup the picker opens
   const palettes = el("div", { className: "v3-palettes", popover: "auto" });

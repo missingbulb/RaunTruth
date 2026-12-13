@@ -160,7 +160,14 @@
       </div>
       <slot-here data-slot-for="docked"></slot-here>
     </div>
-
+    <!-- the 3D viewer's parts: Reset view to top beside Zoom, a cube seen from above its lit top face with an arrow coming down onto it; and the slices' row under the channels' -->
+    <template data-template="v3-tools"><div id="v3-tools" class="group" hidden><button id="v3-reset" class="tool" type="button" data-help="Reset view to top" aria-label="Reset view to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+    ><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 9.5 19 13 12 16.5 5 13Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13v5.5L12 22l7-3.5V13M12 16.5V22M12 1.5v5.5M9.5 4.5 12 7l2.5-2.5"/></g></svg></button></div></template>
+    <template data-template="v3-slices"><div class="channel v3-slices"><span></span><span class="ch-name"><label>Slices</label><span class="help" tabindex="0" data-help="The part of the stack's depth shown, from its first slice to its last, and the spacing between slices in µm."
+    >?</span></span>
+    <div class="levels" data-help="The first and the last slice shown"><input type="range" class="black" id="v3-z0" min="0" step="1" aria-label="First slice shown"><input type="range" class="white" id="v3-z1" min="0" step="1" aria-label="Last slice shown"><span class="bubble" hidden></span></div>
+    <span class="v3-spin"><input id="v3-zs" type="text" inputmode="decimal" role="spinbutton" data-help="Spacing between slices, µm" aria-label="Spacing between slices, µm"
+    ><span class="v3-steps"><button type="button" id="v3-zs-up" tabindex="-1" aria-label="More spacing">▴</button><button type="button" id="v3-zs-down" tabindex="-1" aria-label="Less spacing">▾</button></span></span></div></template>
   </main>
 </div>
 
