@@ -448,5 +448,19 @@
         "unlessLineMatches": "/^\\s*(\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "display-set-in-script",
+    "on_fail": "block",
+    "failureMessage": "a display or pointer-events set from script outranks every rule, so the stylesheet can no longer say how the part looks, and the base rule hiding what carries hidden cannot reach it",
+    "fix": "toggle the hidden attribute, or a class or data attribute the part's own stylesheet styles; a study's rule goes in its own stylesheet",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/\\.style\\.(display|pointerEvents)\\s*=(?!=)/",
+        "what": "sets a style from script: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
