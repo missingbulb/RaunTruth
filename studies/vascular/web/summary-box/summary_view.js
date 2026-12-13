@@ -65,18 +65,8 @@ function read() {
 let frame = null;
 function framed(box) {
   if (frame) return frame;
-  box.innerHTML = `<p class="note"></p>
-    <h4>Whole image</h4>
-    <div class="vm-tiles"></div>
-    <h4>Sub-networks <span class="dim">connected inside the imaged volume</span></h4>
-    <div data-s="nets"><svg id="vm-net-map" class="vm-map" role="img" aria-label="The sub-networks from above" data-help="Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it">
-      <rect class="field" x="0" y="0"/><path class="route" d=""/></svg><div data-s="shares"></div>
-      <div class="vm-table-wrap"><table id="vm-net-table" class="vm-table"><thead></thead><tbody></tbody></table></div><div data-s="paths"></div></div>
-    <div data-s="none"></div>
-    <div data-s="rest"></div>
-    <p class="vm-far">Tissue farther than <input id="vm-far" type="number" min="0" step="5" value="${farUm}"> µm from a vessel: <b id="vm-far-out"></b></p>
-    <div data-s="heat"></div>
-    <p class="vm-downloads">Download <button type="button" class="link" data-dl="networks">Sub-networks CSV</button> · <button type="button" class="link" data-dl="branches">Branches CSV</button></p>`;
+  box.replaceChildren(shell.template('vm-frame'));
+  box.querySelector('#vm-far').setAttribute('value', farUm);
   const q = (sel) => box.querySelector(sel), svg = q('#vm-net-map'), route = q('.route');
   // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
   const groups = kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, () => route,
