@@ -18,7 +18,7 @@ import { folderImages } from "../../../web-tests/folder_index.mjs";
 
 import { studies as studiesOf } from "../../../web-tests/fakes/studies.mjs";
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
-import { world, DRIVE_WRITE } from "../../../web-tests/world.mjs";
+import { world, DRIVE_FILE } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
 import { readHistory } from "../../../web/models/truth_actions.js";
@@ -61,7 +61,7 @@ w.studyFolder("nor").indexes(folderImages(w.drive.files, DATA));
 // stage: the study's as served, in place of the committed one
 async function open(drive, stage) {
   // Google's window answers as the tagger, the per-file box left unticked
-  if (drive) tagger.without(DRIVE_WRITE);
+  if (drive) tagger.without(DRIVE_FILE);
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).with({ acceptDownloads: true });
   const studies = studiesOf(await device.context());

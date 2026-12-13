@@ -15,6 +15,7 @@ SHOTS = "https://d33v4339jhl8k0.cloudfront.net/docs/assets/5cae054c2c7d3a392f9cd
 SOURCES = {
     "advanced": (SHOTS + "6878928452724d3c54de8f0b/file-7UpDXjzXPW.png", "scannerapphelp.ifunplay.com/article/293"),
     "unsafe": (SHOTS + "687897421fd2e3184b5c2ebb/file-cjUxtSl8Yn.png", "scannerapphelp.ifunplay.com/article/293"),
+    "consent-file": (SHOTS + "6878b8ac13d950405eff6db5/file-i6GC5VNiSO.png", "scannerapphelp.ifunplay.com/article/293"),
     # CC BY 4.0, Google
     "consent-read": ("https://developers.google.com/static/identity/protocols/oauth2/images/examples/identity-and-nonidentity.png",
                      "developers.google.com/identity/protocols/oauth2/resources/granular-permissions"),
@@ -47,6 +48,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     phone("advanced", 270, 870)
     phone("unsafe", 270, 1070)
+    # the account's email and its initials are a private person's
+    phone("consent-file", 400, 1130, blank=(30, 585, 460, 640))
     im = fetch(SOURCES["consent-read"][0])
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((378, 266, 424, 310), 8, outline=FRAME, width=4)

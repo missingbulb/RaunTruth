@@ -4,8 +4,8 @@
 // carries one credential (req/shell/drive/credentials): signed in, the user's own token alone, reaching whatever their
 // account can see; signed out, the site's API key (NOR_CONFIG.google.apiKey, written into config.js at deploy),
 // reaching what is shared as "Anyone with the link". Writes (req/shell/data/drive-access) go only to a study's own
-// folders, with Google's permission to change the user's Drive: the page only creates files, each marked as its own, and
-// changes or trashes only the files so marked, whoever's page made them; the one other write is an item's link sharing, on the owner's press of Fix in Study
+// folders, with Google's per-file permission: the page only creates files, each marked as its own, and changes or
+// trashes only the files so marked; the one other write is an item's link sharing, on the owner's press of Fix in Study
 // Setup's sharing check (req/setup/sharing-check). Reading keeps nothing: a file goes to the study
 // like one loaded from the computer.
 "use strict";
@@ -353,8 +353,8 @@ export const remote = (() => {
       throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status });
     }
     return work.counted({
-      // "write", "view" (Drive gives the user no more than a view), "unpermitted" (the sign-in holds no permission
-      // to change Drive, its box unticked), or null when it cannot tell now (no live token)
+      // "write", "view" (Drive gives the user no more than a view), "unpermitted" (the sign-in holds no per-file
+      // permission, its box unticked), or null when it cannot tell now (no live token)
       async access(id) {
         if (!account.writes()) return "unpermitted";
         if (!account.token()) return null;

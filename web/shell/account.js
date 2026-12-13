@@ -4,8 +4,8 @@
 // keeps under it}, for the keys whose settings follow the user. The services it reaches: Google's sign-in script
 // and window, Google's account details (name, email, picture), and the Drive API for that one file. The token also
 // reads the user's Drive (DRIVE_READ), the only credential the page's Drive reads carry while they are signed in
-// (req/shell/drive/credentials), and holds Google's permission to change the user's Drive (DRIVE_WRITE), with which the
-// page writes the site's files in a study's folders, whoever's page made them (req/shell/data/drive-access).
+// (req/shell/drive/credentials), and holds Google's per-file Drive permission (DRIVE_FILE), with which the page adds
+// files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
 import { multipart } from "../storage/drive.js";
@@ -14,8 +14,8 @@ import { work } from "../base/pending.js";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 export const DRIVE_READ = "https://www.googleapis.com/auth/drive.readonly";
-const DRIVE_WRITE = "https://www.googleapis.com/auth/drive";
-const SCOPES = `openid email profile https://www.googleapis.com/auth/drive.appdata ${DRIVE_READ} ${DRIVE_WRITE}`;
+const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
+const SCOPES = `openid email profile https://www.googleapis.com/auth/drive.appdata ${DRIVE_READ} ${DRIVE_FILE}`;
 const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 const FILES = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -40,7 +40,8 @@ const SIGN_IN_GUIDE = {
     ...UNVERIFIED,
     { text: "Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.",
       shot: shot("consent-read"), from: "Google's example screen, from developers.google.com, CC BY 4.0" },
-    { text: "One of them lets the site <b>see, edit, create and delete all of your Google Drive files</b>: it changes only the site's own files in a study's folders." },
+    { text: "One of them lets the site <b>see, edit, create and delete only the specific Google Drive files you use with this app</b>.",
+      shot: shot("consent-file"), from: IFUNPLAY },
   ],
 };
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
@@ -206,7 +207,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   // who then leaves that box unticked is not asked again), and one in its last minutes. Google is asked once until
   // it answers. Offline, it is not asked: its window could show only the browser's offline page
   const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && holds(DRIVE_READ)
-    && (holds(DRIVE_WRITE) || (me.asked || "").split(" ").includes(DRIVE_WRITE));
+    && (holds(DRIVE_FILE) || (me.asked || "").split(" ").includes(DRIVE_FILE));
   const renew = () => {
     if (renewal) return true;
     if (!me || fresh() || !client || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
@@ -306,6 +307,6 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     learned: (name) => me?.learned?.[name] ?? null,
     learn(name, value) { if (me) { me.learned = { ...me.learned, [name]: value }; keep(); } },
     // whether the token Google gave lets the page add files to Drive, as far as the last one said
-    writes: () => holds(DRIVE_WRITE),
+    writes: () => holds(DRIVE_FILE),
   };
 }

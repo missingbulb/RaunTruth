@@ -8,7 +8,7 @@
 //   w.studies.atStage("nor", "Analyze");                  the studies as served (fakes/studies.mjs)
 //   w.github.serves("nor", { schema });                   the repo's public file GitHub answers with (fakes/github_repo.mjs);
 //     .down(true) makes it fail as a server error, .holds((call) => promise) keeps an answer back, .calls are the requests it got
-//   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_WRITE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
+//   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
 //   w.studyFolder("nor").readableBy(ada)                  a study's members, Drive's readers of its root
 //   const tagger = w.tagger("nor");                       someone who may save the study's ground truth
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
@@ -52,7 +52,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export const DRIVE_WRITE = "https://www.googleapis.com/auth/drive";
+export const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 export const TAGGER = "tagger@acme.example";
 const STUDY_FILE = "rauntruth-study.json", IMAGES_FILE = "RaunTruth-images.json";
 // what a page waits on before a test goes on: the study's Python ready, the page's title drawn, or nothing
