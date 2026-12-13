@@ -23,7 +23,7 @@
  * @typedef {number[]} Shape [x1, y1, x2, y2, rx1, ry1, rx2, ry2]
  * @typedef {number[]} NodeRow [node's number, ...its Shape]
  * @typedef {{ length: number, red_length: number, width: number, red_over_length?: number, length_over_width?: number }} Measures
- * @typedef {{ source: string, drive_id?: string, url?: string }} ImageLocation
+ * @typedef {{ source: string, [field: string]: string }} ImageLocation
  * @typedef {{ name: string, sha256: string, width: number, height: number, um_per_px: number | null, location: ImageLocation }} NorImage
  * @typedef {{ readonly [name: string]: unknown }} Settings
  */
