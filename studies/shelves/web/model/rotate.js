@@ -1,6 +1,13 @@
 // A picture, RGBA as ImageData holds it ({width, height, data}), turned in quarter turns.
 
+/** @typedef {{ readonly width: number, readonly height: number, readonly data: Uint8ClampedArray<ArrayBuffer> }} Picture */
+
 // k quarter turns clockwise
+/**
+ * @param {Picture} im
+ * @param {number} k
+ * @returns {Picture}
+ */
 export function rotate(im, k) {
   k = ((k % 4) + 4) % 4;
   if (!k) return im;
