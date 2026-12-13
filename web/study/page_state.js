@@ -6,8 +6,8 @@ export function pageState(initial, { changed } = {}) {
   let frozen = null;
   return {
     get: (key) => value[key],
-    // the fields that changed, each one's watchers in the order they came; a watcher runs once in a set, however many
-    // of its fields changed
+    // the fields that changed, each one's watchers in the order they came; a watch of several fields runs once in a set,
+    // however many of them changed
     set(patch) {
       const keys = Object.keys(patch).filter((k) => value[k] !== patch[k]);
       Object.assign(value, patch);
@@ -16,8 +16,8 @@ export function pageState(initial, { changed } = {}) {
       const ran = new Set();
       for (const k of keys) {
         for (const w of [...(watchers[k] || [])]) {
-          if (ran.has(w.fn)) continue;
-          ran.add(w.fn);
+          if (ran.has(w)) continue;
+          ran.add(w);
           w.many ? w.fn() : w.fn(value[k]);
         }
       }
