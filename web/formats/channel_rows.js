@@ -7,7 +7,7 @@
 // to put under that channel's row; added are elements to put after the last row. idPrefix goes before each checkbox's id, so that
 // two mounts on one page keep their labels apart.
 export function channelRows({ host, channels, onChange = () => {}, help = (e, text) => { e.dataset.help = text; }, withRow = null, added = [], idPrefix = "" }) {
-  const html = (tag, { help: tip, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (tip) help(e, tip); return e; };
+  const html = (tag, { help: tip, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (tip) help(e, tip); return e; }; // made here: formats/ imports nothing from base/, and help goes through the caller's help()
   host.replaceChildren(...channels.flatMap((c, k) => {
     const row = html("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);

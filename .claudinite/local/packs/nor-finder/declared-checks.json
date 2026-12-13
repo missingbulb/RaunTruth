@@ -406,5 +406,19 @@
         "fix": "find why the test failed and fix it, then show the test stable under load before the pull request merges (rule merge-not-flaky)"
       }
     ]
+  },
+  {
+    "id": "element-helper-in-one-file",
+    "on_fail": "block",
+    "failureMessage": "an element helper or esc copied into each file drifts: one assigns properties, the next sets attributes, one escapes a quote the next leaves, and nobody can say which the page means",
+    "fix": "import el from web/base/dom.js and esc from web/base/text.js; a study takes shell.el and shell.esc; where a folder may not reach web/base/, end the line `// made here: <reason>`",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/(dom|text)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/(\\b(const|let|var)\\s+|,\\s*)(el_?|h|html|esc)\\s*=\\s*(\\([^()]*\\)|\\w+)\\s*=>|\\bfunction\\s+(el_?|h|html|esc)\\s*\\(/",
+        "what": "makes its own element helper or esc: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\/\\/\\s*made here:/"
+      }
+    ]
   }
 ]
