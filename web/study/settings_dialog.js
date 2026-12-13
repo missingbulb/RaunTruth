@@ -7,7 +7,7 @@
 // raw: the browser keeps the value as it is, not as JSON. get(key) is what the browser keeps under a key, null for
 // nothing; set(key, value) keeps it, null forgetting it.
 "use strict";
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+import { esc } from "../base/text.js";
 
 export function settingsDialog({ dialog, fields, get, set, where, saved, cleared }) {
   const $ = (s) => dialog.querySelector(s);

@@ -2,6 +2,7 @@
 // the shell's, holding the controls a study declares as data in its study.json (`modelMenu`). A study declaring none has
 // no Model menu. Each control keeps the id its key names, which the study's code listens on.
 "use strict";
+import { el } from "../../base/dom.js";
 
 // the viewers' own items: first the markings over the image, on or off, key 2's (req/shell/image/markings-key); then the
 // model alone, on 1, greyed out until there is a model to show; then the
@@ -18,7 +19,6 @@ const SHOW = [
     { value: "2d", label: "2D", title: "The stack in the 2D viewer, its slices flattened (3)" }] },
 ];
 
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // one declared control, as the menu draws it
 function control(x) {

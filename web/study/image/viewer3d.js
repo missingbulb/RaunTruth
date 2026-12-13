@@ -20,6 +20,7 @@ import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 import { popup } from "../../base/placement.js";
+import { el } from "../../base/dom.js";
 import { PAN_ICONS } from "./view_key_icons.js";
 
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
@@ -170,7 +171,6 @@ function binned(planes, at, C, Z, W, H, bin) {
 
 export function viewer3d(shell, flat) {
   const { $, page } = shell;
-  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
   let active = false, gl = null, U = {}, tex = [], frame = 0, vol = null, mode3d = false, can3d = false;
   // clip: [x0, y0, x1, y1] in world units, the part of the stack shown, or null for all; spot: {x, y, r}, the part of the
   // screen kept clear while the rest dims (x and y fractions of the width and height, r of the height), or null;
@@ -186,7 +186,7 @@ export function viewer3d(shell, flat) {
 
   // ---------- the page's parts: Reset view to top in the toolbar beside Zoom, the slices' row and Colour by depth
   // under the channels' rows, the stage in the 2D one's place ----------
-  const tools = html("div", { id: "v3-tools", className: "group", hidden: true });
+  const tools = el("div", { id: "v3-tools", className: "group", hidden: true });
   // a cube seen from above its lit top face, an arrow coming down onto it
   tools.innerHTML = `<button id="v3-reset" class="tool" type="button" data-help="Reset view to top" aria-label="Reset view to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
     ><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 9.5 19 13 12 16.5 5 13Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13v5.5L12 22l7-3.5V13M12 16.5V22M12 1.5v5.5M9.5 4.5 12 7l2.5-2.5"/></g></svg></button>`;
@@ -195,7 +195,7 @@ export function viewer3d(shell, flat) {
   // place the spacing between slices, read with its unit and stepped by
   // the keys and its arrows
   const ZS = { min: 0.05, max: 50, step: 0.05 }, umText = (v) => `${+v.toFixed(2)} µm`;
-  const slicesRow = html("div", { className: "channel v3-slices" });
+  const slicesRow = el("div", { className: "channel v3-slices" });
   slicesRow.innerHTML = `<span></span><span class="ch-name"><label>Slices</label><span class="help" tabindex="0" data-help="The part of the stack's depth shown, from its first slice to its last, and the spacing between slices in µm."
     >?</span></span>
     <div class="levels" data-help="The first and the last slice shown"><input type="range" class="black" id="v3-z0" min="0" step="1" aria-label="First slice shown"><input type="range" class="white" id="v3-z1" min="0" step="1" aria-label="Last slice shown"><span class="bubble" hidden></span></div>
@@ -203,7 +203,7 @@ export function viewer3d(shell, flat) {
     ><span class="v3-steps"><button type="button" id="v3-zs-up" tabindex="-1" aria-label="More spacing">▴</button><button type="button" id="v3-zs-down" tabindex="-1" aria-label="Less spacing">▾</button></span></span>`;
   // colour by depth, each channel's own: an icon tick beside its colour picker and, ticked, a palette picker in the
   // colour picker's place; the palettes in one popup the picker opens
-  const palettes = html("div", { className: "v3-palettes", popover: "auto" });
+  const palettes = el("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
   const palettesAt = popup(palettes, { align: "end", gap: 4 });
   palettes.innerHTML = Object.entries(PALETTES).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join("");
@@ -214,12 +214,12 @@ export function viewer3d(shell, flat) {
     return Object.keys(PALETTES).find((p) => !used.includes(p)) || Object.keys(PALETTES)[k % Object.keys(PALETTES).length]; };
   function depthRow(c, k, { pick }) {
     if (c.depth && !PALETTES[c.depth]) c.depth = freePalette(k);
-    const tick = html("input", { type: "checkbox", id: `depth-${k}`, className: "v3-tick", help: "Colour by depth", checked: !!c.depth });
+    const tick = el("input", { type: "checkbox", id: `depth-${k}`, className: "v3-tick", help: "Colour by depth", checked: !!c.depth });
     tick.setAttribute("aria-label", `${c.name}: colour by depth`);
     tick.onchange = () => { c.depth = tick.checked ? freePalette(k) : null; depthRows(); };
     let picker = pick;
     if (c.depth) {
-      picker = html("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[c.depth].name}: choose its palette` });
+      picker = el("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[c.depth].name}: choose its palette` });
       picker.dataset.palette = c.depth; picker.style.setProperty("--scale", gradient(c.depth)); picker.setAttribute("aria-label", `${c.name} depth palette`);
       picker.onclick = () => {
         // a palette another channel coloured by depth has is not offered, so the two read apart
@@ -227,13 +227,13 @@ export function viewer3d(shell, flat) {
         for (const o of palettes.querySelectorAll("[data-palette]")) o.disabled = others.includes(o.dataset.palette);
         choosing = c; palettes.showPopover(); palettesAt.at(picker); };
     }
-    const end = html("span", { className: "v3-pickers" });
+    const end = el("span", { className: "v3-pickers" });
     pick.replaceWith(end); end.append(tick, picker);
     return [];
   }
   const depthRows = () => { flat.rowsWith(mode3d ? depthRow : null); redraw(); };
-  const stage = html("div", { id: "v3-stage", hidden: true });
-  const cv = html("canvas", { id: "v3-gl" }), hudCv = html("canvas", { id: "v3-hud" });
+  const stage = el("div", { id: "v3-stage", hidden: true });
+  const cv = el("canvas", { id: "v3-gl" }), hudCv = el("canvas", { id: "v3-hud" });
   // whether a plain drag pans rather than turns: its row's state in the keys legend, and shift held; kept only while
   // the page is open. Shift is heard here, wherever the focus is, its row only lit by it
   let panOn = false, shiftHeld = false;
@@ -251,7 +251,7 @@ export function viewer3d(shell, flat) {
   const rulerSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   rulerSvg.id = "v3-ruler";
   // the ring the Edit History window hovers, over the stage: a box of the image, [x0, y0, x1, y1], at the stack's middle depth
-  const ringEl = html("div", { className: "v3-ring", hidden: true });
+  const ringEl = el("div", { className: "v3-ring", hidden: true });
   let ringBox = null;
   stage.append(cv, hudCv, rulerSvg, ringEl);
 

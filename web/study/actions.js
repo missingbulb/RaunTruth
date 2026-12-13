@@ -1,6 +1,7 @@
 // The keyboard's actions (req/shell/image/keys): what a study declares in its study.json's `actions`, and what a
 // viewer adds of its own, wired to the keys here, each listed in the keys legend at the image's bottom left while it
 // acts. A study hands over only its handlers and the states its actions wait on.
+import { el } from "../base/dom.js";
 
 // how the legend writes a key the declaration names by its place
 const NAMES = { Space: "Space", Backspace: "⌫", Enter: "Enter", NumpadEnter: "Enter", Escape: "Esc", Minus: "−", Equal: "=",
@@ -28,8 +29,7 @@ const shown = (el) => !!el && !el.disabled && el.checkVisibility() && !el.closes
 // legend: the element the rows go into: the numbered views as tiles in a tray, an icon of the view over each label, the
 // other rows above it as chips
 export function actions(legend) {
-  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
-  const tray = html("div", { className: "key-tiles" });
+  const tray = el("div", { className: "key-tiles" });
   legend.append(tray);
   // every action now: {spec, keys, codes, order, row, label, hint, active(), on(), control(), held: its key went down
   // and it acted}; down: the codes held now, typed in no field
@@ -56,18 +56,18 @@ export function actions(legend) {
     a.tile = a.number != null && spec.legend;
     // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a small tile of no words
     a.mini = !a.tile && !!spec.icons;
-    a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
+    a.label = el("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the icon the shell draws of the view, and the label on its lower edge
-      a.label.append(html("span", { className: "key-thumb" }), html("span", { className: "key-label", textContent: spec.label }));
+      a.label.append(el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label }));
     } else if (a.mini) {
-      a.label.append(html("span", { className: "key-thumb" }));
+      a.label.append(el("span", { className: "key-thumb" }));
       a.label.setAttribute("aria-label", spec.label);
     } else a.label.textContent = spec.label;
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };
-    a.hint = html(a.tile || a.mini ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
-    a.row = html("div", { className: a.tile ? "key-row key-tile" : a.mini ? "key-row key-tile key-mini" : "key-row" }); a.row.append(a.label, a.hint);
+    a.hint = el(a.tile || a.mini ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
+    a.row = el("div", { className: a.tile ? "key-row key-tile" : a.mini ? "key-row key-tile key-mini" : "key-row" }); a.row.append(a.label, a.hint);
     if (a.tile) a.row.dataset.number = a.number;
     list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
     const listed = list.filter((x) => x.spec.legend);
@@ -97,7 +97,7 @@ export function actions(legend) {
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
       const c = a.control();
       if (c && !c.querySelector(":scope > kbd.key-on")) {
-        const k = html("kbd", { className: "key-on", textContent: a.spec.hint || hintOf(a.spec.keys) });
+        const k = el("kbd", { className: "key-on", textContent: a.spec.hint || hintOf(a.spec.keys) });
         k.setAttribute("aria-hidden", "true"); c.append(" ", k); c.setAttribute("aria-keyshortcuts", a.spec.keys[0].replace(/(^|\+)(Key|Digit)/g, "$1"));
       }
     }

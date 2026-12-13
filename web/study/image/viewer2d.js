@@ -25,6 +25,7 @@ import { drag } from "../../base/drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "../../base/svg.js";
 import { popup } from "../../base/placement.js";
+import { el } from "../../base/dom.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
 // the viewer's tools a study may hide, by the names its study.json's view.hide gives them; "channels" there hides the
@@ -55,7 +56,6 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   // what an image changes on the page, as it loaded: put back when none is open
   const asBuilt = asLoaded(["#stage", "#minimap .mm-body", "#zoom-label"].map((s) => $(s)));
   let hooks = {}, declared = [], chans = [], ringAt = null;
-  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
 
 
   // ---------- the channels ----------
@@ -386,8 +386,8 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     const items = hooks.menuAt?.(e) || [];
     if (!items.length) return false;
     menu.replaceChildren(...items.map(({ label, run, why, note }) => {
-      if (note != null) return html("div", { className: "note", textContent: note });
-      const b = html("button", { type: "button", className: "item", textContent: label });
+      if (note != null) return el("div", { className: "note", textContent: note });
+      const b = el("button", { type: "button", className: "item", textContent: label });
       b.setAttribute("role", "menuitem");
       if (run) b.onclick = () => { closeMenu(); run(); };
       else { b.disabled = true; if (why) b.dataset.help = why; }
