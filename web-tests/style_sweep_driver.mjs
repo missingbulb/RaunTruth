@@ -44,7 +44,7 @@ const REPO = path.join(import.meta.dirname, "..");
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 const MICROGLIA = JSON.parse(fs.readFileSync(answers, "utf8")).microglia;
 // the Microglia Finder's Python stood in for: its run finds the cells drawn in its image
-const { w, drive, root, ROOT, open, check, done } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+const { w, drive, root, ROOT, open, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
 // the images are in a data folder the study lists, which Drive lets the signed-in owner write
 moveToData({ w, drive, root, ROOT, writers: ["tester@example.com"] });
 // the model schema Study Setup's Models tab reads from the repo on GitHub
@@ -111,6 +111,8 @@ const shut = (page) => page.evaluate(() => {
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   for (const m of document.querySelectorAll("details.menu[open]")) m.open = false;
 });
+// what a dialog opened lists, from what the view keeps: an empty list would leave its rows' rules unread
+const HOLDS = { "usage-dlg": "#storage-list .entry" };
 // a dialog opened through its opener where the view offers it; one the page opens of itself alone (the memory running out,
 // the welcome on a first visit) shown as the page shows it. Gives how it was opened.
 const openDialog = async (page, id) => {
@@ -121,6 +123,7 @@ const openDialog = async (page, id) => {
       await page.click(sel);
     }
     await page.waitForFunction((d) => document.getElementById(d).open, id);
+    if (HOLDS[id]) await page.waitForFunction((s) => document.querySelector(s), HOLDS[id]).catch(() => { throw new Error(`${id} opened without ${HOLDS[id]}`); });
     return "opener";
   }
   await page.evaluate((d) => document.getElementById(d).showModal(), id);
@@ -151,7 +154,10 @@ const everyOpen = async (page, name) => {
 };
 
 const seed = { "nor-theme": "dark" };
-const opened = (id, more = {}) => open(true, { id, seed: { ...seed, ...more.seed }, study: { stage: "Develop", ...more.study }, prepare: more.prepare });
+const opened = (id, more = {}) => open(true, { id, seed: { ...seed, ...more.seed }, study: { stage: "Develop", ...more.study }, prepare: more.prepare, cached: more.cached });
+// an image this device keeps, so the storage list holds a row; its date fixed, so its age reads the same each run
+const KEPT = (id) => [{ cache: "nor-images-v1", url: `${origin}/web/drive-image/kept`, bytes: fs.readFileSync(FILES_OF[id].image),
+  headers: { "x-nor-name": "kept.png", "x-nor-saved-at": String(Date.UTC(2026, 0, 1)), "x-nor-path": encodeURIComponent("[]"), "x-nor-study": id } }];
 const loaded = (page) => page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden)
   .catch(async (e) => { throw new Error(`no image loaded: ${await page.textContent("#status")}; ${e.message.split("\n")[0]}`); });
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")).phases.some((p) => p.action);
@@ -165,7 +171,7 @@ const VIEWS = [];
 for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "viewer"]) {
   VIEWS.push([`${study}`, async () => {
     const own = await ownStandIn(study);
-    const page = await opened(study, { seed: own.seed, prepare: own.prepare });
+    const page = await opened(study, { seed: own.seed, prepare: own.prepare, cached: study === "teststudy" ? KEPT(study) : [] });
     await everyWay(page, study);
     if (study === "teststudy") await everyOpen(page, study);
     return page;
