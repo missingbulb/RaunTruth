@@ -420,5 +420,19 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "hidden-rule-in-one-place",
+    "on_fail": "block",
+    "failureMessage": "a part's own rule hiding it when hidden repeats the base rule part by part, and a part left without one shows while hidden as soon as any rule gives it a display",
+    "fix": "delete the rule: the base stylesheet's reset layer hides every element carrying hidden; a rule that also sets other properties keeps them and drops its display",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.css$/",
+    "matchLines": [
+      {
+        "match": "/\\[hidden\\]\\s*(,[^{)]*)?\\{\\s*display:\\s*none\\s*;?\\s*\\}/",
+        "what": "hides a hidden part with a rule of its own: {match}",
+        "unlessLineMatches": "/^\\s*(\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
