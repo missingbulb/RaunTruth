@@ -51,3 +51,80 @@ def test_no_signature_the_page_declares_holds_any(checked, program):
              for n, line in enumerate(COMMENT.sub(lambda m: '\n' * m.group().count('\n'), text).splitlines(), 1)
              if ANY.search(line)]
     assert not found, f'{len(found)} declared lines hold any:\n' + '\n'.join(found[:SHOWN])
+
+
+# req/checks/types/no-escape: what silences the checker. A pragma; any, or JSDoc's * for it, in a type; the untyped
+# Function and Object; a cast through unknown, which drops what the checker knew
+PRAGMA = re.compile(r'@ts-(?:ignore|nocheck|expect-error)\b')
+JSDOC_TYPE = re.compile(r'@(?:type|param|returns?|property|prop|typedef|template|satisfies|this|callback|enum)\s*\{')
+LOOSE = re.compile(r'\bany\b|(?<![\w.$])\*(?![\w*])|\bFunction\b|\bObject\b')
+THROUGH_UNKNOWN = re.compile(r'@type\s*\{[^}]*\}\s*\*/\s*\(\s*/\*\*\s*@type\s*\{\s*unknown\s*\}')
+# an escape kept on purpose names why on its line: "types: <why>"
+REASON = re.compile(r'types:\s*\S')
+# the most escapes the page may keep, each with its reason
+ESCAPES_ALLOWED = 20
+
+
+def _braced(text, start):
+    """The text inside the braces opening at start, nested braces and all."""
+    depth, i = 0, start
+    while i < len(text):
+        depth += {'{': 1, '}': -1}.get(text[i], 0)
+        if depth == 0:
+            return text[start + 1:i]
+        i += 1
+    return text[start + 1:]
+
+
+def escapes(text, declaration=False):
+    """Each escape in a file's text: (line, what, kept), kept where its line names why."""
+    found = []
+    lines = text.splitlines()
+
+    def note(at, what):
+        n = text.count('\n', 0, at)
+        found.append((n + 1, what, bool(REASON.search(lines[n]))))
+    for m in PRAGMA.finditer(text):
+        note(m.start(), m.group())
+    for m in JSDOC_TYPE.finditer(text):
+        inner = _braced(text, m.end() - 1)
+        loose = LOOSE.search(inner)
+        if loose:
+            note(m.end(), f'{{{inner.strip()}}}')
+    for m in THROUGH_UNKNOWN.finditer(text):
+        note(m.start(), 'a cast through unknown')
+    if declaration:
+        code = COMMENT.sub(lambda c: '\n' * c.group().count('\n'), text)
+        for m in LOOSE.finditer(code):
+            note(m.start(), m.group())
+    return found
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('// @ts-ignore\nx()', [(1, '@ts-ignore', False)]),
+    ('/** @param {any} a */', [(1, '{any}', False)]),
+    ('/** @param {*} a */', [(1, '{*}', False)]),
+    ('/** @type {Record<string, {a: any}>} */', [(1, '{Record<string, {a: any}>}', False)]),
+    ('/** @returns {Function} */', [(1, '{Function}', False)]),
+    ('const v = /** @type {unknown} */ (x);', []),
+    ('const v = /** @type {Box} */ (/** @type {unknown} */ (x));', [(1, 'a cast through unknown', False)]),
+    ('/** @param {any} a types: Pyodide hands back whatever Python made */', [(1, '{any}', True)]),
+    ('/** @param {Many} many  @param {number} n of any kind */', []),
+    ('/** @param {Promise<number>} p */ // matches * in 2 * 3', []),
+])
+def test_an_escape_is_found_and_a_close_miss_is_not(text, expected):
+    assert escapes(text) == expected
+
+
+def test_a_declaration_file_using_any_in_code_escapes_and_in_prose_does_not():
+    assert escapes('/** any study */\nexport type A = { a: any };', declaration=True) == [(2, 'any', False)]
+
+
+def test_no_page_file_silences_the_checker_but_a_few_that_say_why():
+    tracked = subprocess.run(['git', 'ls-files', 'web', 'studies'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    page = [f for f in tracked if f.endswith('.js') and (f.startswith('web/') or f.split('/')[2:3] == ['web'])]
+    page += [f for f in tracked if f.endswith('.d.ts')]
+    found = [(f, *e) for f in page for e in escapes(open(os.path.join(ROOT, f), encoding='utf-8').read(), f.endswith('.d.ts'))]
+    unsaid = [f'{f}:{n}: {what}' for f, n, what, kept in found if not kept]
+    assert not unsaid, 'escapes with no "types: <why>" on their line:\n' + '\n'.join(unsaid[:SHOWN])
+    assert len(found) <= ESCAPES_ALLOWED, f'{len(found)} escapes kept, past {ESCAPES_ALLOWED}:\n' + '\n'.join(f'{f}:{n}' for f, n, _, _ in found)

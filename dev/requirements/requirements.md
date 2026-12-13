@@ -4809,10 +4809,11 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   Test: `web-tests/test_types.py`.
   </details>
 
-- `req/checks/types/no-escape` No page file silences the checker: `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and a cast to a type the value was not checked against each need a reason on their own line, and there are at most a fixed few.
+- `req/checks/types/no-escape` No page file silences the checker: `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and a cast through `unknown` each need a reason on their own line, and there are at most a fixed few.
   <details>
 
-  Set by the owner on 2026-12-13. Test: the `types-no-escape` check (`.claudinite/local/packs/nor-finder/declared-checks.json`).
+  Set by the owner on 2026-12-13. JSDoc's `*`, `Function` and `Object` count as `any`. An escape kept on purpose
+  names why on its line, `types: <why>`, and the page keeps at most 20 of them. Test: `web-tests/test_types.py`.
   </details>
 
 - `req/checks/types/rollback` One committed script takes the types out whole, and the page's tests pass after it.
