@@ -56,6 +56,8 @@ def test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ(tmp
     assert active['button#b']['color'] == 'rgb(0, 128, 0)'
     assert focus['button#b']['outline-style'] == 'solid'
     assert disabled['button#b']['opacity'] == '0.5' and 'p#still' not in disabled
+    # the browser's own focus ring draws on every element focus is forced on, the meter too
+    assert all('span#meter' not in looks for looks in (hover, active, disabled)), 'what changes on its own is no state\'s look'
 
 
 # past the quick loop's bound: some thirty pages each reached by a person's steps and read at rest in some ten ways, as

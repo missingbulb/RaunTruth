@@ -45,8 +45,13 @@ if (process.argv[2] === "forced") {
   const browser = await launch(pw), page = await browser.newPage();
   await page.setContent(`<style>@layer base { button { border: 1px solid gray; transition: border-color 1s; }
     button:not(:disabled):hover { border-color: red; } button:active { color: green; } button:focus-visible { outline: 2px solid blue; }
-    button:disabled { opacity: .5; } }
-    @layer motion { :root[data-motion="off"] * { transition: none !important; } }</style><button id="b">a</button><p id="still">b</p>`);
+    button:disabled { opacity: .5; } #meter { display: inline-block; } #meter:hover { color: inherit; } }
+    @layer motion { :root[data-motion="off"] * { transition: none !important; } }</style><button id="b">a</button><p id="still">b</p><span id="meter">c</span>
+    <script>
+      // a live figure, as the status bar's resources are: it widens on its own between any two readings
+      const read = getComputedStyle, meter = document.querySelector("#meter");
+      window.getComputedStyle = (el, pseudo) => { if (el === meter && !pseudo) meter.style.width = meter.offsetWidth + 1 + "px"; return read(el, pseudo); };
+    </script>`);
   await writeForced(page, path.join(process.argv[3], "fixture"));
   console.log(JSON.stringify(await page.evaluate(() => ({ motion: document.documentElement.dataset.motion ?? null, disabled: document.querySelector("#b").disabled,
     border: getComputedStyle(document.querySelector("#b")).borderTopColor }))));
