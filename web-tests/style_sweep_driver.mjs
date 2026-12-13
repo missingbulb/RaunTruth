@@ -1,5 +1,5 @@
 // Walks both pages in headless Chromium against the stand-in Google of stand_in_drive.mjs serving ROOT, through the views
-// whose looks a stylesheet decides: each study fresh, and with its model on screen both annotating and in view mode;
+// whose looks a stylesheet decides: each study fresh, and with its model on screen both annotating, a verdict given each way, and in view mode;
 // Study Setup on each of its tabs; on two views every dialog, menu and popover open one at a time; each in the dark theme, the light, and no theme of
 // its own on a light system; with the page's motion on, off, and asked down by the system; at five widths about the
 // stylesheet's breakpoints. Once each view is at rest, every element carrying hidden must compute display none (the
@@ -182,6 +182,34 @@ const drawn = async (page, study, where) => {
   if (sel && n < least) throw new Error(`${where}: ${n} of ${sel} drawn, ${least} at least; the status says ${await page.textContent("#status")}`);
   if (CARD[study] && !(await visible(page, CARD[study]))) throw new Error(`${where}: no card of a step at ${CARD[study]}`);
 };
+// the verdicts of a study whose walk goes candidate by candidate: the card's buttons to approve and reject, Back, and
+// what must then be drawn, each a match, so a verdict's rules cannot go unread unnoticed
+const VERDICTS = {
+  nor: { yes: "#task-card .verdict .up", no: "#task-card .verdict .down", back: "#task-back", drawn: ["#overlay.gt g.yes", "#overlay.gt g.no", "#task-card .card.approved"] },
+  microglia: { yes: "#mg-task-card .verdict .up", no: "#mg-task-card .verdict .down", back: "#mg-task-back", drawn: ["#overlay .mg-cells .found.yes", "#overlay .mg-cells .found.no"] },
+  // the stack's model holds one junction to judge: its card is read with its verdicts offered, none pressed
+  vascular: { drawn: ["#task-card .verdict button.yes", "#task-card .verdict button.no", "#task-card .verdict button.neutral"] },
+};
+// one candidate approved and the next rejected, then Back twice to the approved one's card; with no buttons named,
+// the card as it first shows
+const verdicts = async (page, study, where) => {
+  const v = VERDICTS[study];
+  // the whole field one area, so the first area holds two candidates to decide
+  if (await visible(page, "#gt-areas")) {
+    await page.evaluate(() => { const s = document.querySelector("#gt-areas"); s.value = String(Math.min(...[...s.options].map((o) => +o.value))); s.dispatchEvent(new Event("change")); });
+    await idle(page);
+  }
+  for (const sel of v.yes ? [v.yes, v.no] : []) {
+    await page.waitForFunction((s) => !!document.querySelector(s)?.checkVisibility(), sel)
+      .catch(async () => { throw new Error(`${where}: no ${sel} to press; the walk shows ${await page.evaluate(() => document.querySelector("#gt-tasks li.now")?.outerHTML.slice(0, 1500))}`); });
+    await page.click(sel);
+    await idle(page);
+  }
+  for (let k = 0; v.back && k < 2; k++) { await page.click(v.back); await idle(page); }
+  if (!v.yes) await page.waitForFunction((all) => all.every((s) => document.querySelector(s)?.checkVisibility()), v.drawn).catch(() => {});
+  const missing = await page.evaluate((all) => all.filter((s) => !document.querySelector(s)), v.drawn);
+  if (missing.length) throw new Error(`${where}: after the verdicts, nothing drawn at ${missing.join(", ")}`);
+};
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
 // its verdicts; the Edit History window shown over the first
 const MODELS = [["teststudy", "image"], ["nor", "image"], ["vascular", "stack"], ["shelves", "image"], ["microglia", "image"]];
@@ -201,6 +229,11 @@ for (const [study, kind] of MODELS) {
         await page.click("#history-btn");
         await page.waitForFunction(() => document.querySelector("#eh-list").childElementCount > 0);
         await read(page, `${name}~edit-history`);
+      }
+      if (edit && VERDICTS[study]) {
+        await page.evaluate(() => document.querySelector("#eh-close")?.click());
+        await verdicts(page, study, name);
+        await read(page, `${name}~verdicts`);
       }
       // Upload Analysis, which a model made ready to save opens
       if (edit && study === "teststudy") {
