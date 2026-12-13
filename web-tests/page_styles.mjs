@@ -6,7 +6,8 @@
 // leaves out the pause that class sets on its animations.
 // A value equal to what the same tag computes in a page with no stylesheet is left out of its element's lines and
 // kept once in `plain`, so a reading of a whole page stays small; a value that moves from or to it still shows.
-// Read once still(page) holds: a motion under way reads differently each time.
+// Read once still(page) holds: a motion under way reads differently each time. A motion that never ends, a pulse or a
+// spinner, is taken back to the start of its run as it is read, where every reading meets it.
 //   await still(page); const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
 import { VOLATILE } from "./page_snapshot.mjs";
 
@@ -41,6 +42,7 @@ export async function styles(page) {
   await plainOf(page, tags);
   const plain = Object.fromEntries(tags.map((t) => [t, PLAIN[t]]));
   const elements = await page.evaluate(([SKIPPED, plain]) => {
+    for (const a of document.getAnimations()) if (a.playState === "running" && a.effect?.getComputedTiming().endTime === Infinity) a.currentTime = 0;
     const lines = (cs) => {
       const out = [];
       for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (!p.startsWith("--")) out.push(`${p}:${cs.getPropertyValue(p)}`); }
