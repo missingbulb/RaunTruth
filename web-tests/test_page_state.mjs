@@ -18,14 +18,15 @@ test("a watch over several fields runs once now, with no value, and once per set
   assert.equal(calls.length, 3);
 });
 
-test("one function watched under two fields by two calls runs once for a set of both", () => {
+test("one function watched under two fields by two calls is two watches, each handed its own field's value", () => {
   const page = pageState({ a: 0, b: 0 });
-  let n = 0;
-  const fn = () => n++;
-  page.watch("a", fn); page.watch("b", fn);
-  n = 0;
+  const got = [];
+  const fn = (v) => got.push(v);
+  page.watch("a", fn);
+  page.watch("b", fn);
+  got.length = 0;
   page.set({ a: 1, b: 2 });
-  assert.equal(n, 1);
+  assert.deepEqual(got, [1, 2]);
 });
 
 test("the watchers of one set run in their first order: by field as patched, each field's as registered", () => {
