@@ -27,9 +27,6 @@
 // curve passes through or bends towards moves, or a point at its end changes width.
 
 export const FORMAT = 'vessel-model/2';
-// the model as a file held it before the graph: the vessels that are there, each checked once a person accepted it
-export const MODEL_FORMAT = 'vessel-model/3';
-const FORMATS = ['vessel-model/1', FORMAT, MODEL_FORMAT];
 
 export const STATES = ['vessel', 'candidate', 'accepted', 'rejected'];
 const CONFIRMED = new Set(['vessel', 'accepted']);
@@ -137,20 +134,18 @@ const nextId = (m, key, taken, floor = () => 0) => {
 // the nearest thousandth: of a pixel, a slice or a width, as a file and an action keep them
 export const milli = (v) => Math.round(v * 1000) / 1000 + 0;
 
-// Checks a parsed JSON file and returns the model with ids made consistent: every segment names two
-// existing, different points, no segment is listed twice, and no point is left unconnected. Reads
-// the straight-segment vessel-model/1 files and the model files of vessel-model/3 too.
+// Checks a parsed JSON file, the graph or the algorithm's vessel-model/2, and returns the model with ids made
+// consistent: every segment names two existing, different points, no segment is listed twice, and no point is left
+// unconnected.
 export function parse(j) {
   if (isGraph(j)) return fromGraph(j);
-  if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${MODEL_FORMAT}")`);
+  if (j?.format !== FORMAT) throw new ModelError(`it is not a vessel model (expected the graph, or format "${FORMAT}")`);
   for (const k of ['slices', 'um_per_px']) if (!(j[k] > 0)) throw new ModelError(`it has no "${k}"`);
   if (!Array.isArray(j.size_px) || j.size_px.length !== 2) throw new ModelError('it has no "size_px"');
-  const v3 = j.format === MODEL_FORMAT, v2 = j.format === FORMAT || v3, list = v2 ? j.edges : j.segments;
-  if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError(`it has no "nodes" or "${v2 ? 'edges' : 'segments'}"`);
+  const list = j.edges;
+  if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError('it has no "nodes" or "edges"');
   const { nodes: _n, segments: _s, edges: _e, work: _w, ...rest } = j;
   const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };
-  // a model file's boxes are areas done, and it is a model saved, so corrected
-  if (v3) Object.assign(m, { status: 'corrected', reviewed_regions: (j.reviewed_regions || []).map((g) => ({ ...g, step: 'area' })) });
   for (const n of j.nodes) {
     if (![n.x, n.y, n.z].every(Number.isFinite)) throw new ModelError(`point ${n.id} has no position`);
     m.nodes.set(n.id, pt(n.id, n));
@@ -161,8 +156,8 @@ export function parse(j) {
   // when it names one segment of its edge each and none another edge has
   const reserved = new Set(), claimed = new Set(), given = new Map();
   list.forEach((e, k) => {
-    for (const p of (v2 && e.via) || []) if (Number.isInteger(p?.id) && !m.nodes.has(p.id) && !reserved.has(p.id)) reserved.add(p.id);
-    const want = ((v2 && e.via) || []).length + 1, own = e.segment_ids;
+    for (const p of e.via || []) if (Number.isInteger(p?.id) && !m.nodes.has(p.id) && !reserved.has(p.id)) reserved.add(p.id);
+    const want = (e.via || []).length + 1, own = e.segment_ids;
     if (Array.isArray(own) && own.length === want && own.every((x) => Number.isInteger(x) && x > 0) && new Set(own).size === want && own.every((x) => !claimed.has(x))) {
       own.forEach((x) => claimed.add(x)); given.set(k, own);
     }
@@ -173,19 +168,16 @@ export function parse(j) {
   const taken = new Set();
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
-    if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} names a point that does not exist (${s.a}–${s.b})`);
-    // a file written before segments had a state holds only the extractor's confident vessels; a model file's checked
-    // vessel reads as accepted, one a person drew among them, and an unchecked one as open to a verdict
-    const state = v3 ? (s.checked ? 'accepted' : 'vessel') : s.state ?? 'vessel';
-    if (!STATES.includes(state)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} has the unknown state "${state}" (${s.a}–${s.b})`);
+    if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`an edge names a point that does not exist (${s.a}–${s.b})`);
+    // an edge with no state is one of the extractor's confident vessels
+    const state = s.state ?? 'vessel';
+    if (!STATES.includes(state)) throw new ModelError(`an edge has the unknown state "${state}" (${s.a}–${s.b})`);
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
     // a verdict in a file written before "proposed": only a candidate could take one
-    const proposed = v3 ? 'vessel' : ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, checked: _ch, ...rest } = s;
+    const proposed = ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
-    // a model file's edge stays the edge it is: its ends are where the file put them, whatever met there before
-    const part = v3 ? ei + 1 : null;
-    for (const p of (v2 && s.via) || []) {
+    for (const p of s.via || []) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
       if (p.width != null) readWidth(p.width, `(a curve point on edge ${s.a}–${s.b})`);
       const id = Number.isInteger(p.id) && reserved.has(p.id) && !taken.has(p.id) ? p.id : freshPoint();
@@ -196,7 +188,7 @@ export function parse(j) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
         seen.add(k);
-        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra, part }));
+        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra }));
       }
     }
   }
@@ -295,9 +287,9 @@ const pt = (id, p) => ({ id, x: p.x, y: p.y, z: p.z, ...(Number.isFinite(p.r) &&
 // confidence is the extractor's score and vessel its guess at which branch continues a trunk; a
 // segment the owner drew has neither, and stays without them
 // extra holds the edge's fields this viewer has no use for, written back as they came
-const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra, part }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
-  ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }), ...(part != null && { part }) });
-const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra && p.part === q.part;
+const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+  ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }) });
+const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra;
 
 // The segments at each point, rejected ones included, since a recorded "no" keeps its own ends.
 function incidence(m) {
