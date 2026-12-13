@@ -59,6 +59,50 @@ def test_no_signature_the_page_declares_holds_any(checked, program):
     assert not found, f'{len(found)} declared lines hold any:\n' + '\n'.join(found[:SHOWN])
 
 
+
+# req/checks/types/signatures: a type's words reach its declaration only from a block of its own: TypeScript hands the
+# prose among several @typedefs of one block to the wrong ones
+BLOCK = re.compile(r'/\*\*.*?\*/', re.S)
+TYPEDEF = re.compile(r'@typedef\s*(\{)?')
+
+
+def crowded(text):
+    """The line of each JSDoc block holding several @typedefs with words of its own among them."""
+    found = []
+    for m in BLOCK.finditer(text):
+        block = m.group()
+        if len(TYPEDEF.findall(block)) < 2:
+            continue
+        rest, i = '', 0
+        for t in TYPEDEF.finditer(block):
+            if t.group(1):
+                rest += block[i:t.start()]
+                i = t.end() + len(_braced(block, t.end() - 1)) + 1
+                i = block.find('\n', i) % (len(block) + 1)  # the type's name, on the line its braces close
+        rest += block[i:]
+        words = [ln for ln in (re.sub(r'^\s*(/\*\*|\*/|\*)?\s*', '', ln).removesuffix('*/').strip() for ln in rest.splitlines())
+                 if ln and not ln.startswith('@')]
+        if words:
+            found.append(text.count('\n', 0, m.start()) + 1)
+    return found
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('/**\n * A cat\n * @typedef {{ name: string }} Cat\n * A dog\n * @typedef {{ bark(): void }} Dog\n */', [1]),
+    ('/**\n * A cat\n * @typedef {{ name: string }} Cat\n */\n/**\n * A dog\n * @typedef {{ bark(): void }} Dog\n */', []),
+    ('/**\n * @typedef {{\n *   name: string,\n * }} Cat\n * @typedef {{ bark(): void }} Dog\n */', []),
+])
+def test_words_among_several_typedefs_of_one_block_are_found_and_a_block_each_is_not(text, expected):
+    assert crowded(text) == expected
+
+
+def test_each_described_type_has_a_block_of_its_own():
+    tracked = subprocess.run(['git', 'ls-files', 'web', 'studies'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    page = [f for f in tracked if f.endswith('.js') and (f.startswith('web/') or f.split('/')[2:3] == ['web']) and '/vendor/' not in f]
+    assert len(page) >= PAGE_FILES, f'{len(page)} page files swept'
+    found = [f'{f}:{n}' for f in page for n in crowded(open(os.path.join(ROOT, f), encoding='utf-8').read())]
+    assert not found, 'blocks whose words TypeScript gives to the wrong @typedef:\n' + '\n'.join(found[:SHOWN])
+
 # req/checks/types/no-escape: what silences the checker. A pragma; any, or JSDoc's * for it, in a type; the untyped
 # Function and Object; a cast through unknown, which drops what the checker knew
 PRAGMA = re.compile(r'@ts-(?:ignore|nocheck|expect-error)\b')

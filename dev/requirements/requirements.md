@@ -4823,5 +4823,6 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   Set by the owner on 2026-12-13: the measure that the types are worth their bytes is that a reader needs only the
   signatures, so the bytes they add carry no budget. The signatures-only view is what TypeScript declares from the
   page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
-  Test: `web-tests/test_types.py`.
+  A type's words reach its declaration only from a JSDoc block of its own: TypeScript hands the words among several
+  `@typedef`s of one block to the wrong ones, so a block that holds several holds no words. Test: `web-tests/test_types.py`.
   </details>
