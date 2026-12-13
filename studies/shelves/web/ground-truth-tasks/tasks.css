@@ -12,7 +12,7 @@
 .bs-verdicts button { flex: 1; padding: 8px; }
 /* each button's key, in small type (req/shelves/truth/keys) */
 .bs-item kbd.key-on { font-size: 10px; padding: 0 4px; margin-left: 4px; opacity: 0.75; vertical-align: 1px; }
-.bs-confirm { margin: 2px 0; }
+.bs-confirm:not(#gt-tasks .task-body .hint) { margin: 2px 0; }
 /* a book's fields (req/shelves/truth/fields): each box led by its letter in its colour, the colour also outlining
    where the reader read it on the picture; the letter, not the colour alone, says which field it is */
 .bs-fields { display: flex; flex-direction: column; }
