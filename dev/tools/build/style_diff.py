@@ -55,7 +55,10 @@ def dom(folder):
             path, _, rest = line.partition(' ')
             what = rest.split('=', 1)[0] if '=' in rest else rest
             out.setdefault((path, what), []).append(rest)
-    return out
+    # which sheets a page links, and in what order, is what the shared-markup and study-contract guards check; the
+    # looks those sheets give are what this compares, so a sheet split or moved differs only where it draws
+    sheets = {path for path, what in out if what == '@rel' and out[(path, what)] == ['@rel=stylesheet']}
+    return {k: v for k, v in out.items() if k[0] not in sheets}
 
 
 def differences(a, b):
@@ -146,6 +149,7 @@ def main(argv):
         found = [d for d in found if not masked(d, mask)]
     for view, element, prop, before, after in found:
         print(f'{view} {element} {prop}: {before} -> {after}')
+    print('stylesheet links are not compared')
     print(f'{len(found)} differences')
     return 1 if found else 0
 

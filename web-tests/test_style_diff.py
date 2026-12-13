@@ -73,7 +73,7 @@ def test_the_mask_hides_the_noise_of_two_runs_and_nothing_else(tmp_path, capsys)
     assert style_diff.main([str(a), str(b), '--write-mask', str(mask)]) == 0
     assert 'mask nor: 1 of 1 elements (100.00%)' in capsys.readouterr().out
     assert style_diff.main([str(a), str(now), '--mask', str(mask)]) == 1
-    assert capsys.readouterr().out.splitlines() == ['nor /html[0]/body[0]/div#a opacity: 1 -> 0.5', '1 differences']
+    assert capsys.readouterr().out.splitlines() == ['nor /html[0]/body[0]/div#a opacity: 1 -> 0.5', 'stylesheet links are not compared', '1 differences']
 
 
 def test_pictures_are_compared_pixel_for_pixel(tmp_path):
@@ -86,3 +86,16 @@ def test_pictures_are_compared_pixel_for_pixel(tmp_path):
     moved.putpixel((2, 1), (255, 255, 254))
     moved.save(tmp_path / 'b' / 'two.png')
     assert style_diff.pixels(str(tmp_path / 'a'), str(tmp_path / 'b')) == [('two.png', 'pixels differ within (2, 1, 3, 2)')]
+
+
+def test_the_stylesheets_a_page_links_are_left_to_the_guards_of_its_link_lines(tmp_path, capsys):
+    linked = lambda name, *sheets: recording(tmp_path / name, 'nor', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
+        '/html[0]/head[0]/link#favicon @href=icon.svg', '/html[0]/head[0]/link#favicon @rel=icon',
+        *(line for i, s in enumerate(sheets) for line in (f'/html[0]/head[0]/link[{i}] @href={s}', f'/html[0]/head[0]/link[{i}] @rel=stylesheet'))))
+    assert style_diff.differences(linked('a', 'shared/style.css', 'study.css'), linked('b', 'base/tokens.css', 'base/base.css', 'study.css')) == []
+    assert style_diff.main([str(tmp_path / 'a'), str(tmp_path / 'b')]) == 0
+    assert 'stylesheet links are not compared' in capsys.readouterr().out
+    icon = recording(tmp_path / 'c', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
+        '/html[0]/head[0]/link#favicon @href=other.svg', '/html[0]/head[0]/link#favicon @rel=icon',
+        '/html[0]/head[0]/link[0] @href=shared/style.css', '/html[0]/head[0]/link[0] @rel=stylesheet'))
+    assert [d[1:3] for d in style_diff.differences(tmp_path / 'a', icon)] == [('/html[0]/head[0]/link#favicon', 'dom @href')]
