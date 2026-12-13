@@ -2426,6 +2426,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
+- `req/shell/kept-lists` A list the page redraws keeps each row whose item stays, so the focus, the choice and the list's place survive the redraw.
+  <details>
+
+  Asked by the owner on 2026-12-13. One piece of the page keeps a list's rows from one redraw to the next
+  (`web/base/kept_children.js`), lent to a study as `shell.kept`: a row whose item stays is the same row, one whose item
+  is gone is removed, a new one is made. Open Image's tag chips filter the listing in place: the chip clicked keeps the
+  focus, an image chosen stays chosen while it passes the filter, and the thumbnails are not read again. Test:
+  `web-tests/test_kept_children_page.py`, `web-tests/test_image_dialog_page.py`.
+  </details>
+
 - `req/shell/left-bar/edges` Each box's left edge is coloured by its state, folded or open: green, orange, red, or none where it has nothing to say.
   <details>
 
