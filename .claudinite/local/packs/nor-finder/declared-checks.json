@@ -462,5 +462,19 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "motion-timing-in-script",
+    "on_fail": "advise",
+    "failureMessage": "a motion's duration and easing written in script is one more copy of a pace the stylesheet's tokens name, and drifts from it when the page's pace moves",
+    "fix": "take the timing from the tokens with timing(name) from web/base/motion.js, which a study reaches as shell.timing; a pace with no token gets one beside the page's others",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/\\bduration\\s*:\\s*\\d[^\\n]*cubic-bezier|cubic-bezier[^\\n]*\\bduration\\s*:\\s*\\d/",
+        "what": "writes a motion's timing as literals: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
