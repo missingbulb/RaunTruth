@@ -7,10 +7,12 @@ differs between two recordings of the same code is noise, the mask.
   python3 dev/tools/build/style_diff.py BEFORE AFTER                       every difference
   python3 dev/tools/build/style_diff.py A B --write-mask MASK              the differences of two runs of the same code, kept as
                                                                            the mask; its size per view is printed
-  python3 dev/tools/build/style_diff.py BEFORE AFTER --mask MASK           every difference the mask does not hold
+  python3 dev/tools/build/style_diff.py BEFORE AFTER --mask MASK           every difference the mask does not hold; a mask's
+                                                                           view may be a pattern, `*~hover`
   python3 dev/tools/build/style_diff.py --pixels BEFORE AFTER              the pictures of two folders, pixel for pixel
 """
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -92,8 +94,10 @@ def differences(a, b):
 
 
 def masked(d, mask):
+    """Whether the mask holds d, under its view's name or under a pattern of view names (`*~hover`): noise a forced state
+    brings can show in any view that forces it, not only those two runs happened to catch it in."""
     view, element, prop = d[:3]
-    return prop in mask.get(view, {}).get(element, [])
+    return any(prop in elements.get(element, []) for pattern, elements in mask.items() if fnmatch.fnmatchcase(view, pattern))
 
 
 def pixels(a, b):

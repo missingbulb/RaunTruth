@@ -111,3 +111,15 @@ def test_the_stylesheets_a_page_links_are_left_to_the_guards_of_its_link_lines(t
         '/html[0]/head[0]/link#favicon @href=other.svg', '/html[0]/head[0]/link#favicon @rel=icon',
         '/html[0]/head[0]/link[0] @href=shared/style.css', '/html[0]/head[0]/link[0] @rel=stylesheet'))
     assert [d[1:3] for d in style_diff.differences(tmp_path / 'a', icon)] == [('/html[0]/head[0]/link#favicon', 'dom @href')]
+
+
+def test_a_mask_naming_views_by_a_pattern_hides_that_noise_in_every_view_it_matches_and_no_other(tmp_path, capsys):
+    bar = '/html[0]/body[0]/footer#statusbar/span#sb-res'
+    width = lambda name, view, w: recording(tmp_path / name, view, {bar: {'': [f'width:{w}px', 'color:red']}})
+    for view in ('nor~hover', 'nor-view~edit-history~hover', 'nor~focus'):
+        width('a', view, 40), width('b', view, 52)
+    width('b', 'nor~active', 41), width('a', 'nor~active', 40)
+    mask = tmp_path / 'mask.json'
+    mask.write_text(json.dumps({'*~hover': {bar: ['width']}, '*~active': {bar: ['width']}}))
+    assert style_diff.main([str(tmp_path / 'a'), str(tmp_path / 'b'), '--mask', str(mask)]) == 1
+    assert capsys.readouterr().out.splitlines() == [f'nor~focus {bar} width: 40px -> 52px', 'stylesheet links are not compared', '1 differences']
