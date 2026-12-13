@@ -102,12 +102,11 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (all.length) root.indexes(all);
   }
   const settings = root.studyFile();
-  // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
-  // (an index written into it is the one the page reads, the index file gone)
-  const studyFile = (changes) => {
-    const file = "index" in changes && FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json");
-    if (file) w.removeFile(file);
-    return root.saysStudy("index" in changes ? { ...changes, index_file: undefined } : changes);
+  // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept;
+  // an index or tags given go to the index file it names
+  const studyFile = ({ index, tags, ...changes }) => {
+    if (index || tags) root.holdsIndex(index, tags);
+    return root.saysStudy(changes);
   };
   // the folders Drive lets the user only view
   const viewOnly = drive.viewOnly;

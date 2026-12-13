@@ -6,7 +6,7 @@ which git never holds; the repository keeps no list of the images: the study fil
 The study file (rauntruth-study.json, format rauntruth-study/3) is the lab's one interface to a study's Drive store
 (lab/study-file): its id is the environment variable RAUNTRUTH_STUDY_<STUDY>'s where that is set, else the one the study's root
 holds by that name (the root its study.json names, listed by link), and never kept in the repo or printed. It names the marks and the stage, and the index file (`index_file`) that names the images (id, SHA-256) and
-holds the damaged areas; a file of the format before holds that index itself. The lab lists no folder: it
+holds the damaged areas. The lab lists no folder: it
 downloads the files the study file names by id. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
@@ -147,7 +147,7 @@ class StudyFile:
         self.index_doc = self._index_file(os.path.join(raw, 'index-file.json'))
 
     def _index_file(self, out):
-        """The index file the study file names under `index_file`, or None where it names none (the format before holds its index itself)."""
+        """The index file the study file names under `index_file`, or None where it names none."""
         fid = self.doc.get('index_file')
         if not isinstance(fid, str) or not fid:
             return None
@@ -179,9 +179,8 @@ class StudyFile:
 
     @property
     def index(self):
-        """The study index, {folders, images, ...}: the index file's where the study file names one, else the study file's own."""
-        held = self.index_doc if self.index_doc is not None else self.doc.get('index')
-        return held if isinstance(held, dict) else {}
+        """The study index, {folders, images, ...}: the index file's, empty where the study file names none."""
+        return self.index_doc if isinstance(self.index_doc, dict) else {}
 
     def index_images(self):
         index = self.index
@@ -192,8 +191,8 @@ class StudyFile:
         return {i['sha']: i['id'] for i in self.index_images() if i.get('sha')}
 
     def damaged(self):
-        """{image SHA-256: damaged areas, [[[x, y], ...], ...] in its pixels}: the study file's tags, by Drive id."""
-        held = self.index_doc.get('tags') if self.index_doc is not None else self.doc.get('tags')
+        """{image SHA-256: damaged areas, [[[x, y], ...], ...] in its pixels}: the index file's tags, by Drive id."""
+        held = self.index.get('tags')
         tags = held if isinstance(held, dict) else {}
         by_id = tags.get('images') if isinstance(tags.get('images'), dict) else {}
         shas = {v: k for k, v in self.image_ids().items()}

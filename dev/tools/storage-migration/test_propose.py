@@ -220,13 +220,6 @@ def test_a_settings_file_that_cannot_be_read_is_named_and_the_rest_go_on(tmp_pat
     assert lines_with(text, 'rename a_model.json')
 
 
-def test_a_study_whose_settings_file_still_holds_its_index_is_proposed_from_that_index(tmp_path):
-    w = world()
-    w['settings'].update(format='rauntruth-study/2', index=w['index'])
-    del w['settings']['index_file']
-    assert lines_with(build(tmp_path, w), 'rename a_model.json')
-
-
 def test_the_list_holds_no_email_address_and_no_drive_id(tmp_path):
     text = build(tmp_path)
     assert 'example.org' not in text and '@' not in text

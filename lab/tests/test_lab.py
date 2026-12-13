@@ -63,15 +63,23 @@ def extraction(img, count, created='2026-11-01T00:00:00Z', tagger='a@x'):
                            history=dict(actions=[dict(type='run', by=tagger)]), labels=[dict(count=count)])).encode()
 
 
-def put_study_file(drive, **changes):
-    doc = dict(format='rauntruth-study/2', stage='Develop',
-               index=dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
-                                              dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))]),
+INDEX_FILE_ID = 'indexdrive-private'
+
+
+def put_study_file(drive, index_file=INDEX_FILE_ID, tags=None, **changes):
+    """The study file, naming its index file, which holds the index and the tags."""
+    doc = dict(format='rauntruth-study/3', stage='Develop', index_file=index_file,
                marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x')),
                       sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'), gt=dict(file='oldgtdrive-twenty', by='b@x'),
                                         official=dict(file='officialdrive-twenty', by='a@x'))})
     doc.update(changes)
     drive.files[STUDY_FILE_ID] = json.dumps({k: v for k, v in doc.items() if v is not None}).encode()
+    if index_file is None:
+        return
+    drive.files[index_file] = json.dumps(dict(format='rauntruth-images/1', folders=[],
+                                              images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
+                                                      dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))],
+                                              tags=tags or dict(images={}, folders={}))).encode()
 
 
 @pytest.fixture
@@ -100,7 +108,7 @@ def test_the_images_are_the_study_file_s_by_name_and_hash_and_the_repo_records_n
     assert not os.path.exists(os.path.join(s.dir, 'data', 'sources.json'))
     drive.downloads.clear()
     fetch.images('acme', drive)
-    assert drive.downloads == [STUDY_FILE_ID], 'an image fetched before is verified, not fetched again'
+    assert drive.downloads == [STUDY_FILE_ID, INDEX_FILE_ID], 'an image fetched before is verified, not fetched again'
 
 
 def test_an_image_changed_on_drive_is_refused(acme):
@@ -116,9 +124,9 @@ def test_fetch_downloads_exactly_the_files_the_study_file_names_and_prints_no_dr
     shutil.rmtree(s.data)
     drive.downloads.clear()
     fetch.main(['acme'], drive)
-    assert sorted(drive.downloads) == sorted([STUDY_FILE_ID, 'imgdrive-ten', 'imgdrive-twenty', 'gtdrive-ten', 'gtdrive-twenty'])
+    assert sorted(drive.downloads) == sorted([STUDY_FILE_ID, INDEX_FILE_ID, 'imgdrive-ten', 'imgdrive-twenty', 'gtdrive-ten', 'gtdrive-twenty'])
     seen = capsys.readouterr()
-    assert not any(i in seen.out + seen.err for i in ('unique', 'imgdrive', 'gtdrive'))
+    assert not any(i in seen.out + seen.err for i in ('unique', 'imgdrive', 'gtdrive', 'indexdrive'))
     assert 'stage: develop' in seen.out
 
 
@@ -581,49 +589,36 @@ def test_a_frozen_nor_file_is_its_model_alone():
     assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'
 
 
-def put_split_study_file(drive, index_file='indexdrive-private', **changes):
-    """The settings file of the format after (rauntruth-study/3): it names an index file, which holds the index and the tags."""
-    put_study_file(drive, format='rauntruth-study/3', index=None, index_file=index_file, **changes)
-    inline = dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
-                                     dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))])
-    drive.files[index_file] = json.dumps(dict(format='rauntruth-images/1', **inline,
-                                              tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))).encode()
-
-
-def test_a_settings_file_naming_an_index_file_gives_the_same_images_and_corpus_as_one_holding_its_index(acme):
-    s, drive = acme
-    before = (fetch.images('acme', drive), fetch.corpus('acme', drive))
-    put_split_study_file(drive)
-    assert fetch.images('acme', drive) == before[0]
-    assert fetch.corpus('acme', drive) == before[1]
-
-
 def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive, tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))
     sf = fetch.study_file('acme', drive)
     assert sf.damaged() == {sha(TEN): [[[0, 0], [1, 0], [1, 1]]]}
 
 
-def test_a_settings_file_of_the_format_before_holding_its_index_is_read_as_it_was(acme):
+def test_an_index_and_tags_held_in_the_study_file_itself_are_not_read(acme):
+    """lab/study-file: a study file of before 2026-12-10 held them; none does now"""
     s, drive = acme
-    drive.downloads.clear()
+    held = json.loads(drive.files[INDEX_FILE_ID])
+    put_study_file(drive, index_file=None, format='rauntruth-study/2', index=dict(folders=[], images=held['images']),
+                   tags=None)
+    doc = json.loads(drive.files[STUDY_FILE_ID]); doc['tags'] = dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={})
+    drive.files[STUDY_FILE_ID] = json.dumps(doc).encode()
     sf = fetch.study_file('acme', drive)
-    assert sf.doc['format'] == 'rauntruth-study/2' and len(sf.index_images()) == 2
-    assert drive.downloads == [STUDY_FILE_ID], 'no index file is asked for where the settings file names none'
+    assert sf.index_images() == [] and sf.damaged() == {}
 
 
 def test_the_index_file_is_asked_for_by_the_id_the_settings_file_names_and_only_once(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive)
     drive.downloads.clear()
     fetch.study_file('acme', drive)
-    assert drive.downloads == [STUDY_FILE_ID, 'indexdrive-private']
+    assert drive.downloads == [STUDY_FILE_ID, INDEX_FILE_ID]
 
 
 def test_an_index_file_the_transport_cannot_fetch_stops_the_lab_naming_the_settings_key_and_no_id(acme, capsys):
     s, drive = acme
-    put_split_study_file(drive, index_file='gone-private')
+    put_study_file(drive, index_file='gone-private')
     del drive.files['gone-private']
     with pytest.raises(SystemExit) as stop:
         fetch.study_file('acme', drive)
@@ -635,7 +630,7 @@ def test_an_index_file_the_transport_cannot_fetch_stops_the_lab_naming_the_setti
 
 def test_an_index_file_that_is_not_json_stops_the_lab_naming_the_settings_key(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive)
     drive.files['indexdrive-private'] = b'<html>sign in</html>'
     with pytest.raises(SystemExit) as stop:
         fetch.study_file('acme', drive)

@@ -54,13 +54,14 @@ def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_stud
                            'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': 'group', 'readHide': ['damaged-slide']}}
 
 
-def test_a_root_holding_only_the_study_file_gives_its_folders_index_tags_marks_and_stage_from_one_download(out):
-    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': 1, 'group': 'group', 'hide': ['x'], 'tags': ['group:sick'], 'marks': 'E1', 'calls': 1}
+def test_a_root_holding_only_the_study_file_gives_its_folders_marks_and_stage_from_one_download_and_not_an_index_held_in_it(out):
+    """req/shell/study/one-file"""
+    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': None, 'group': 'group', 'hide': ['x'], 'tags': [], 'marks': 'E1', 'calls': 1}
 
 
 def test_the_index_and_tags_files_of_before_the_study_file_are_not_read_and_a_save_leaves_them_alone(out):
     """req/shell/study/one-file"""
-    assert out['unread'] == {'read': {'index': None, 'tags': [], 'legacy': False}, 'touched': 0,
+    assert out['unread'] == {'read': {'index': None, 'tags': []}, 'touched': 0,
                              'files': ['Data', 'rauntruth-index.json', 'rauntruth-study.json', 'rauntruth-tags.json']}
 
 
@@ -73,15 +74,6 @@ def test_a_study_keeps_two_files_the_settings_with_no_index_or_tags_naming_the_i
 def test_read_gives_the_same_shapes_from_two_file_reads(out):
     """req/shell/study/one-file: the settings file and the index file, nothing else downloaded"""
     assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
-
-
-def test_a_settings_file_of_the_format_before_is_read_as_it_was_and_split_by_the_next_write(out):
-    """req/shell/study/one-file"""
-    assert out['formerFormat'] == {
-        'before': {'index': 1, 'tags': ['I1'], 'stage': 'Review'},
-        'writes': [['create', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
-        'settings': {'format': 'rauntruth-study/3', 'inline': [], 'stage': 'Review', 'group': 'g', 'named': True},
-        'images': {'count': 1, 'tags': ['I1']}}
 
 
 def test_images_are_numbered_once_by_their_id_and_a_number_is_never_reused(out):

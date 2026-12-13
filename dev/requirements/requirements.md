@@ -678,9 +678,8 @@ nobody has decided: what the page does there is not a requirement yet.
   stay in the settings file. Each image also carries its number, a short whole number the index gives it the first
   time it is indexed and never gives to another, which the image keeps through a rename and a move since it goes with
   the image's id in the store (`req/shell/image/address`); the index file keeps the next number to give. Only a study
-  owner's page writes it. The files the page keeps beside the images are not in it (`req/shell/data/hidden-files`). A
-  settings file still holding an index of before is read as it was, and the next save by a study owner's page writes
-  the index file, numbers its images and takes the index out of the settings file.
+  owner's page writes it. The files the page keeps beside the images are not in it (`req/shell/data/hidden-files`). An
+  index held in the settings file itself is not read (`req/shell/study/one-file`).
 
   Set by the owner on 2026-11-17; moved into the one study file on 2026-11-21 (`req/shell/study/one-file`). The study
   file keeps, under `index`, a generated copy of the study's images, the study index: the listed folders
@@ -3491,9 +3490,8 @@ nobody has decided: what the page does there is not a requirement yet.
   index and the tags (`req/shell/data/index`). A study is stored as its data folder or folders, its Literature folder
   and these two files: no Analysis folder and no Previews folder (`req/shell/extractions/layout`,
   `req/shell/drive/previews`). Both files are readable by link on top of the root's own sharing, since the lab and
-  a visitor read them by id. A settings file of the format before,
-  holding its index and tags, is read as it was and written back as the two files by the next save of a study owner's
-  page.
+  a visitor read them by id. An index or tags held in the settings
+  file itself are not read (set by the owner on 2026-12-13, no study's file holding them since).
 
   Set by the owner on 2026-11-21. `rauntruth-study.json` (format `rauntruth-study/2`) holds what the settings, index and
   tags files held (`req/shell/ground-truth/setup`, `req/shell/data/folders`, `req/shell/data/index`,

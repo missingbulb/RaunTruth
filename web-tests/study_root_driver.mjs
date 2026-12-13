@@ -134,15 +134,15 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
     study: { group: file.group, hide: file.hide, folders: file.folders.length, readGroup: after.group, readHide: after.hide } };
 }
 
-// one study file (shell/study/one-file): a root holding only it gives the folders, index, tags, marks and stage
+// one study file (shell/study/one-file): a root holding only it gives the folders, marks and stage from one download; an
+// index and tags held in it, as a study file of before 2026-12-10 held them, are not read
 {
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id], stage: "Review", group: "group", hide: ["x"],
     index: { built_by: "dm@acme.example", built_at: AT.toISOString(), folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] },
     tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, marks: { I1: { locked: { file: "E1", by: "owner@lab.example" } } } }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  const ix = await sr.readIndex(m.reader, "ROOT"), tg = await sr.readTags(m.reader, "ROOT");
-  out.oneFile = { stage: s.stage, folders: s.folders.length, index: ix.images.length, group: ix.group, hide: ix.hide, tags: tg.images.I1.tags, marks: s.marks.I1.locked.file, calls: m.calls.filter(([k]) => k === "text").length };
+  out.oneFile = { stage: s.stage, folders: s.folders.length, index: s.index, group: s.group, hide: s.hide, tags: Object.keys(s.tags.images), marks: s.marks.I1.locked.file, calls: m.calls.filter(([k]) => k === "text").length };
 }
 
 // the index and tags files of before 2026-11-21 are not read, and a save leaves them as they are, written by no one
@@ -153,7 +153,7 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
     folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] }) });
   m.add({ parent: "ROOT", name: "rauntruth-tags.json", ours: true, body: JSON.stringify({ format: "rauntruth-tags/1", images: { I1: { tags: ["group:sick"] } }, folders: {} }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  const read = { index: s.index, tags: Object.keys(s.tags.images), legacy: s.legacy };
+  const read = { index: s.index, tags: Object.keys(s.tags.images) };
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
   const touched = m.calls.filter(([k, name]) => ["create", "replace", "trash"].includes(k) && /^rauntruth-(index|tags)\.json$/.test(name ?? "")).length;
@@ -198,22 +198,6 @@ await attempt("twoFiles", async () => {
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
   out.splitRead = { index: s.index.images.length, folders: s.index.folders.length, tags: s.tags.images.I1.tags, marks: s.marks, group: s.group, hide: s.hide, spacing: s.spacing, stage: s.stage,
     texts: m.calls.filter(([k]) => k === "text").length };
-});
-
-// a study file of the format before, holding its index and tags inside, is read as it was and split on the next write
-await attempt("formerFormat", async () => {
-  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
-  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/2", data: data.id, folders: [data.id], stage: "Review",
-    index: { built_by: "dm@acme.example", built_at: AT.toISOString(), folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] },
-    tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} } }) });
-  const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  const before = { index: s.index.images.length, tags: Object.keys(s.tags.images), stage: s.stage };
-  m.calls.length = 0;
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { group: "g" } });
-  const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body), held = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
-  out.formerFormat = { before, writes: m.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)),
-    settings: { format: doc.format, inline: ["index", "tags"].filter((k) => k in doc), stage: doc.stage, group: doc.group, named: doc.index_file === m.files.find((f) => f.name === IMAGES).id },
-    images: { count: (held.images?.length ?? 0), tags: Object.keys((held.tags?.images ?? {})) } };
 });
 
 // the images' numbers: given once by the image's id in the store, never reused, kept through a rename and a move

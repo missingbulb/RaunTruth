@@ -14,7 +14,8 @@
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
-//     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it; .namesPreviews(folder, file) and
+//     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
+//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
@@ -107,6 +108,14 @@ export function foldersOn(drive) {
           folders: folders ?? [...new Set(images.map((i) => i.folder))].map((id) => ({ id, name: images.find((i) => i.folder === id).path?.at(-1) ?? id })),
           images: images.map((i, k) => ({ n: k + 1, ...i })), next: images.length + 1, tags: { images: {}, folders: {} } };
         const bytes = Buffer.from(JSON.stringify(doc)), had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE);
+        if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
+        return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
+      },
+      // the index file holding this study index ({built_by, built_at, folders, images, next}) and these tags as given, each
+      // over what it held where given, named in the study file (req/shell/data/index)
+      holdsIndex(index, tags) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = had ? JSON.parse(had.bytes.toString()) : { tags: { images: {}, folders: {} } };
+        const bytes = Buffer.from(JSON.stringify({ ...doc, format: "rauntruth-images/1", ...(index ?? {}), ...(tags ? { tags } : {}) }));
         if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
         return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
       },

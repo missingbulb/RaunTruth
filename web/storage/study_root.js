@@ -4,8 +4,7 @@
 // study: the index file and, per data folder, its previews file and model summary (req/shell/study/reads). The index file
 // holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
 // (req/shell/extractions/lock) by its id in the store, and the owner's email; keys of before (gt, official) are kept as they
-// are and read by nothing. A root with no settings file has its folders found by name; one whose settings file holds its
-// index and tags is read as it was and written back as the two files by the next save. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// are and read by nothing. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id).
@@ -82,12 +81,12 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
 }
 
 // {root, data, file, doc, folders, group, hide, stage, tags, marks, index,
-// indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
+// indexFile, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
-// null; legacy whether the index or tags still sit in the settings file. The settings of
+// null. The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
@@ -101,7 +100,6 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   reader = past(reader, fresh);
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
-  const inlineIndex = indexOf(doc?.index), inlineTags = !!doc?.tags;
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
   // every file the settings file names is asked for at once, none waiting on another's contents
   const [held, previewData, summaryData] = await Promise.all([
@@ -109,7 +107,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
     summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await parsed(reader, id)])).then(Object.fromEntries) : null,
   ]);
-  const index = indexOf(held) || inlineIndex, tags = held?.tags ? tagsOf(held.tags) : doc?.tags ? tagsOf(doc.tags) : null;
+  const index = indexOf(held), tags = held?.tags ? tagsOf(held.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
@@ -118,7 +116,6 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
-    legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags),
     group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
@@ -227,7 +224,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   const index = numbered(changed, was.index);
   let indexFile = was.indexFile, indexBody = null;
   const items = [...(await readHead(reader, root, false)).items];
-  if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
+  if ((index || hasTags(tags) || indexFile) && (!indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);
     const body = new Blob([indexBody], { type: "application/json" });
     if (indexFile) await writer.replace(indexFile, body);
@@ -319,7 +316,7 @@ export function writeStudyData({ reader, writer, root, tags, index: computed, by
     const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), group: x.group ?? null, hide: x.hide ?? [] });
     const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, group: d.group, hide: d.hide }) === held(index));
     const sameTags = !tags || (d.tags && JSON.stringify(tagsOf(d.tags)) === JSON.stringify(tagsOf(tags)));
-    if (sameIndex && sameTags && !was.legacy && was.doc?.format === FORMAT) return null;
+    if (sameIndex && sameTags && was.doc?.format === FORMAT) return null;
     return { ...d,
       ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
       ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };
