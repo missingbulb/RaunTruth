@@ -111,27 +111,29 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/marks` Each cell is drawn as its outline and its nucleus; while annotating, a candidate waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
+- `req/microglia/truth/marks` Each cell is drawn as its outline and its centre point, its nucleus or else its soma's centre; while annotating, a candidate waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
   <details>
 
   **Tentative**. Magenta because the image's own colours, the file's Iba1 green and CD68 yellow, sit farthest from it: on a
   section's brightest 5% of pixels (as shown, DAPI hidden) its median cosine similarity in RGB is 0.33, against 0.63 for
   cyan and 0.78 for white (measured 2026-12-09 on `112-3_current_3667.vsi`, once the study left the channels' colours to
   the file). It is also the ring of Edit
-  History (`groundTruth.ring`). The Model menu switches Candidates and Added cells while annotating, and Cells,
+  History (`groundTruth.ring`). The centre point stays on an approved cell and goes with a rejected one while annotating,
+  asked by the owner on 2026-12-13. The Model menu switches Candidates and Added cells while annotating, and Cells,
   Rejected by you and cell numbers while viewing. Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with three tools: Grow, Brush and Erase.
+- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with two tools, Brush and Erase, each shown as its icon, a paintbrush and an eraser.
   <details>
 
-  Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Grow: a click
-  on a process takes in what the cell's own Iba1 reaches there from its soma, the bottleneck path from the nucleus
-  no darker than the clicked pixel; Brush paints, Erase cuts and keeps the part joined to the nucleus; the slider
-  and [ ] set the brush's radius in µm, G, B and E pick a tool. Each change is one GT action, `outline`, undone as
-  any other; a cell added by a click is outlined by Grow at once. The tools' hover help approved by the owner on
+  Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Brush paints,
+  Erase cuts and keeps the part joined to the nucleus; the slider and [ ] set the brush's radius in µm, B and E pick
+  a tool. Each change is one GT action, `outline`, undone as any other; a cell added by a click is outlined at once
+  by the brightest paths from where it was clicked (`web/model/grow.js`). A third tool, Grow (a click on a process
+  taking in what the soma's brightest path reaches there), was dropped by the owner on 2026-12-13 as not useful, and
+  the two left became icons then; the history still names an old Grow action as such. The tools' hover help approved by the owner on
   2026-12-12, the slider's in µm.
-  Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`.
+  Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`, `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
 - `req/microglia/truth/summary` The Summary box counts the cells inside the summary's mask, those rejected left out, and the share of the CD68 inside them; Download Summary adds CD68 inside against outside and the cells' morphology.

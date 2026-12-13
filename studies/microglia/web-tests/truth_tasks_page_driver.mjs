@@ -55,6 +55,18 @@ try {
   check(JSON.stringify(await ring()) === "[40,30]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its cell is ringed on the image, its area framed", [await ring(), await frame()]);
   check(await page.$eval("#mg-task-back", (b) => b.disabled), "Back waits for a step before this one");
   check(await page.$$eval("#overlay .mg-cells .found.todo", (g) => g.length) === 4, "every candidate waiting is drawn on the image");
+  // req/microglia/truth/marks: each cell's centre point, at its soma's centre where it has no nucleus, in every state but rejected
+  const centres = () => page.$$eval("#overlay .mg-cells .cell", (g) => Object.fromEntries(g.map((x) => {
+    const d = x.querySelector("circle.mg-centre");
+    return [x.dataset.cell, d && d.checkVisibility() ? [+d.getAttribute("cx"), +d.getAttribute("cy")] : null];
+  })));
+  check(JSON.stringify(await centres()) === JSON.stringify({ c1: [40, 30], c2: [90, 60], c3: [200, 40], c4: [180, 120] }),
+    "every candidate's centre point is drawn, at its soma's centre where it has no nucleus", await centres());
+  // req/microglia/truth/outline-tools: two tools, Brush and Erase, each its icon
+  check(JSON.stringify(await page.$$eval("#mg-outline-tools [data-tool]", (b) => b.map((x) => [x.dataset.tool, !!x.querySelector("svg"), x.getAttribute("aria-label")])))
+    === JSON.stringify([["brush", true, "Brush"], ["erase", true, "Erase"]]), "the outline tools are Brush and Erase, each a paintbrush or an eraser icon",
+    await page.$eval("#mg-outline-tools", (e) => e.innerHTML));
+  check(!(await page.$("#mg-tool-grow")), "Grow is gone");
   await shot("1-candidate.png");
 
   // a verdict moves the walk on by itself; a key does as its button does
@@ -69,8 +81,10 @@ try {
   at = await now();
   check((await verdicts()).c2 === "no" && at.cur === "a:0", "J says not a microglia, and the walk goes on to the area's check for missed cells", [await verdicts(), at]);
   check(await page.$eval("#mg-area-check", (e) => !e.hidden) && await page.$eval("#mg-task-now", (e) => e.hidden), "the check shows its button, no cell");
-  check(await page.$$eval("#overlay .mg-cells .found.no circle, #overlay .mg-cells .found.yes circle", (c) => c.filter((x) => getComputedStyle(x).display !== "none").length) === 0,
+  check(await page.$$eval("#overlay .mg-cells .found.no circle:not(.mg-centre), #overlay .mg-cells .found.yes circle:not(.mg-centre)", (c) => c.filter((x) => getComputedStyle(x).display !== "none").length) === 0,
     "a decided candidate's ring goes from the image");
+  const kept = await centres();
+  check(JSON.stringify(kept.c1) === "[40,30]" && kept.c2 === null, "an approved candidate keeps its centre point, a rejected one's goes", kept);
   await press("Backspace");
   at = await now();
   check(at.cur === "c:c2" && await page.$eval("#mg-task-card .verdict .down", (b) => b.classList.contains("on")), "Backspace goes back to the cell before, its verdict shown", at);
@@ -82,7 +96,8 @@ try {
   const added = await page.evaluate(() => window.microglia.model().cells.filter((c) => c.id.startsWith("u")));
   check(added.length === 1 && added[0].verdict === "yes" && Math.abs(added[0].x - 100) < 1.5 && Math.abs(added[0].y - 70) < 1.5,
     "a click on no cell in the walk's area adds a cell there, approved", added);
-  check(await page.$$eval("#overlay .mg-cells .added circle", (c) => c.length) === 1, "and draws it as a ring at its soma");
+  check(await page.$$eval("#overlay .mg-cells .added circle:not(.mg-centre)", (c) => c.length) === 1, "and draws it as a ring at its soma");
+  check(!!(await centres())[added[0].id], "with its centre point", await centres());
   await press("Control+KeyZ");
   check(!(await page.evaluate(() => window.microglia.model().cells.some((c) => c.id.startsWith("u")))), "Ctrl+Z takes the added cell back");
   await press("Space");
