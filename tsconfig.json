@@ -6,14 +6,32 @@
     "target": "es2023",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
     "skipLibCheck": true,
     "declaration": true,
     "emitDeclarationOnly": true,
     "incremental": true,
     "outDir": ".pytest_cache/types/page",
-    "tsBuildInfoFile": ".pytest_cache/types/page.tsbuildinfo"
+    "tsBuildInfoFile": ".pytest_cache/types/page.tsbuildinfo",
+    "paths": {
+      "pyodide": [
+        "./web-tests/node_modules/pyodide/pyodide.d.ts"
+      ]
+    }
   },
-  "include": ["web/**/*.js", "web/**/*.d.ts", "studies/*/web/**/*.js", "studies/*/web/**/*.d.ts"],
-  "exclude": ["web/worker.js", "web/sw.js", "web/vendor"]
+  "include": [
+    "web/**/*.js",
+    "web/**/*.d.ts",
+    "studies/*/web/**/*.js",
+    "studies/*/web/**/*.d.ts"
+  ],
+  "exclude": [
+    "web/worker.js",
+    "web/sw.js",
+    "web/vendor"
+  ]
 }
