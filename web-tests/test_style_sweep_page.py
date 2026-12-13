@@ -42,6 +42,8 @@ def test_the_hidden_check_sees_a_hidden_element_shown():
     assert r.returncode == 1 and 'div#shown.row (display: flex)' in r.stderr and '#gone' not in r.stderr and '#kept' not in r.stderr, r.stdout + r.stderr
 
 
+# the states are forced through Chromium's own devtools, which another engine has none of
+@pytest.mark.chromium_only
 def test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ(tmp_path):
     r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'forced', str(tmp_path), check=False, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
