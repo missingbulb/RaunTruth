@@ -22,7 +22,7 @@ const three = [entry(c, ["folder:Data", "group:sick"]), entry(a, ["folder:Data",
 root.saysStudy({ folders: [data.id] }).indexes(three);
 
 const device = w.device(), page = await device.opens("teststudy", { until: "title" });
-const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].filter((e) => e.checkVisibility() || e.classList.contains("group"))
+const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].filter((e) => e.checkVisibility() || (e.classList.contains("group") && !e.hidden))
   .map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
 const chips = () => page.evaluate(() => [...document.querySelectorAll("#remote-chips .chip")].map((c) => (c.getAttribute("aria-pressed") === "true" ? `[${c.textContent}]` : c.textContent)));
 const chip = (t) => page.click(`#remote-chips .chip:text-is("${t}")`);
@@ -34,6 +34,24 @@ await check(!(await page.evaluate(() => document.querySelector("#remote-link")?.
   "the dialog has no link to paste and no folder rows");
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "with no grouping tag, one flat list by name, no group heads", await rows());
 await check(JSON.stringify(await chips()) === '["damaged-slide","group:sick","group:wild-type"]', "a chip for each tag the images carry, folder's apart", await chips());
+// a chip filters the listing in place (req/shell/kept-lists): the chip clicked keeps the focus, an image chosen stays chosen
+// while it passes, and goes once it does not
+await page.evaluate(() => { window.__chip = [...document.querySelectorAll("#remote-chips .chip")].find((c) => c.textContent === "group:wild-type"); });
+await chip("group:wild-type");
+const focus = await page.evaluate(() => ({ same: document.activeElement === window.__chip, on: window.__chip.getAttribute("aria-pressed"),
+  active: document.activeElement?.outerHTML.slice(0, 80) }));
+await check(focus.same && focus.on === "true", "the chip clicked is the same chip, on and focused", focus);
+await page.evaluate(() => { window.__row = [...document.querySelectorAll("#remote-list .item")].find((r) => r.querySelector(".name").textContent === "b.tif"); });
+await page.click('#remote-list .item[data-id] >> text="b.tif"');
+await chip("group:sick"); await chip("group:sick");
+const kept = await page.evaluate(() => ({ same: window.__row.isConnected, selected: window.__row.getAttribute("aria-selected"),
+  open: !document.querySelector("#remote-open").disabled }));
+await check(kept.same && kept.selected === "true" && kept.open, "an image chosen stays the same row, chosen, Open on, while it passes the chips", kept);
+await chip("damaged-slide");
+const gone = await page.evaluate(() => ({ open: !document.querySelector("#remote-open").disabled,
+  selected: [...document.querySelectorAll("#remote-list .item")].filter((r) => r.getAttribute("aria-selected") === "true").length }));
+await check(!gone.open && gone.selected === 0, "an image chosen that a chip filters out is no longer chosen, Open off", gone);
+await chip("damaged-slide"); await chip("group:wild-type");
 await chip("damaged-slide");
 await check(JSON.stringify(await rows()) === '["a.tif"]', "a chip on lets through only the images carrying its tag", await rows());
 await chip("damaged-slide"); await chip("group:sick"); await chip("group:wild-type");
@@ -64,6 +82,11 @@ await opened();
 await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .group").length === 2, null, { timeout: 10000 }));
 const heads = await page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].map((g) => ({ name: g.querySelector(".group-name").textContent, folder: !!g.querySelector(".folder-icon") })));
 await check(JSON.stringify(heads) === '[{"name":"group: sick","folder":false},{"name":"group: wild-type","folder":false}]', "grouped by a tag, a head per value and no folder icon", heads);
+await chip("group:sick");
+const sick = await page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].filter((g) => !g.hidden)
+  .map((g) => g.querySelector(".group-name").textContent + " " + g.querySelector(".group-count").textContent));
+await check(JSON.stringify(sick) === '["group: sick (2)"]', "a chip emptying a group hides its head, and the other's count is of the images passing", sick);
+await chip("group:sick");
 await close();
 
 // a root with no index yet: nothing listed, and the dialog says so
