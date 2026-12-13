@@ -106,13 +106,13 @@ function framed(box) {
   /** @type {Element} */ (box.querySelector('#vm-far')).setAttribute('value', String(farUm));
   const q = (/** @type {string} */ sel) => /** @type {Element} */ (box.querySelector(sel)), svg = q('#vm-net-map'), route = q('.route');
   // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
-  const groups = shell.kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, { anchor: () => route,
+  const groups = shell.kept(svg, (/** @type {GroupItem} */ g) => /** @type {Element} */ (parsed(`<svg>${group(g)}</svg>`).firstChild), { anchor: () => route,
     refresh: (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); } });
   frame = {
     note: q('.note'), tiles: q('.vm-tiles'), nets: /** @type {HTMLElement} */ (q('[data-s="nets"]')), svg, field: q('.field'), route, shares: q('[data-s="shares"]'),
     head: q('thead'), paths: q('[data-s="paths"]'), none: q('[data-s="none"]'), rest: q('[data-s="rest"]'), heat: q('[data-s="heat"]'),
-    groups, rows: shell.kept(q('tbody'), (h) => parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr')),
-    masks: shell.kept(svg, (h) => parsed(`<svg>${h}</svg>`).firstChild, { anchor: () => groups.first() ?? route }),
+    groups, rows: shell.kept(q('tbody'), (/** @type {string} */ h) => /** @type {Element} */ (parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr'))),
+    masks: shell.kept(svg, (/** @type {string} */ h) => /** @type {Element} */ (parsed(`<svg>${h}</svg>`).firstChild), { anchor: () => groups.first() ?? route }),
   };
   return frame;
 }

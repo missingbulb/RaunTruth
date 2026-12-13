@@ -217,6 +217,12 @@ function draft(m) {
 // Every point and every segment has an id, a whole number that stays its own through edits: a run's are numbered in the
 // order its output lists them, and a new one's is one more than the largest the model has had (`last` for points,
 // `lastSeg` for segments), so none is given twice.
+/**
+ * @param {{ last?: number, lastSeg?: number }} m
+ * @param {'last' | 'lastSeg'} key
+ * @param {(id: number) => boolean} taken
+ * @param {() => number} [floor]
+ */
 const nextId = (m, key, taken, floor = () => 0) => {
   let id = (m[key] ?? floor()) + 1;
   while (taken(id)) id++;
@@ -677,7 +683,7 @@ export const sampleSegment = (m, i, n) => Array.from({ length: n + 1 }, (_, k) =
 export function identify(m) {
   if (identified(m.segments)) return m;
   const seen = new Set(), taken = new Set(m.segments.map((s) => s.id));
-  const o = { lastSeg: m.lastSeg ?? Math.max(0, ...m.segments.map((s) => s.id).filter(Number.isInteger)) };
+  const o = { lastSeg: m.lastSeg ?? Math.max(0, .../** @type {number[]} */ (m.segments.map((s) => s.id).filter(Number.isInteger))) };
   let changed = false;
   const segments = m.segments.map((s) => {
     if (Number.isInteger(s.id) && !seen.has(s.id)) { seen.add(s.id); return s; }

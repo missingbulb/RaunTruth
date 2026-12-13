@@ -246,6 +246,10 @@ const withFields = (b, fields, typedFields = /** @type {Book["typedFields"]} */ 
 
 // ---------- a run's model ----------
 // The finder's and the reader's output as a model, its books numbered from 1 in the order the finder gives them
+/**
+ * @param {Output} output
+ * @returns {Model}
+ */
 export function start(output) {
   const pre = 0;
   const books = output.books.map((b, i) => {

@@ -216,13 +216,15 @@ export function identify(output) {
 // The algorithm's output as a model. An output whose candidates have ids keeps them (the page stamps them as the run is
 // recorded, so that the history the lab reads has them); one without is given them. A candidate's lines are a node's:
 // to the tenth of a pixel, the red and the width along and across its length.
+/** @param {RunOutput} output @returns {NorModel} */
 export function start(output) {
   const given = output.cands.length > 0 && output.cands.every((c) => c.id != null);
   const { cands } = /** @type {IdentifiedOutput} */ (given ? output : identify(output));
   const { cands: _, ...rest } = output;
   /** @type {Meta} */
   const meta = { ...rest, size: [rest.image.width, rest.image.height] };
-  const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: { ...m } } : {}), fail: fail ?? null }));
+  /** @type {ModelCand[]} */
+  const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: /** @type {Measures} */ ({ ...m }) } : {}), fail: fail ?? null }));
   return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1, pre: 0, found: largest(cands, "c") };
 }
 

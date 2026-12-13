@@ -82,6 +82,10 @@ const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // ---------- a run's model ----------
 // The algorithm's output as a model, its points and segments numbered from 1 in the order it lists them
+/**
+ * @param {ModelFile} output
+ * @returns {Model}
+ */
 export const start = (output) => Mo.identify(Mo.parse(output));
 
 // ---------- the model and its file ----------
