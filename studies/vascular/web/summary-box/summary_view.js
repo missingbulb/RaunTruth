@@ -69,13 +69,13 @@ function framed(box) {
   box.querySelector('#vm-far').setAttribute('value', farUm);
   const q = (sel) => box.querySelector(sel), svg = q('#vm-net-map'), route = q('.route');
   // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
-  const groups = kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, () => route,
-    (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); });
+  const groups = shell.kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, { anchor: () => route,
+    refresh: (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); } });
   frame = {
     note: q('.note'), tiles: q('.vm-tiles'), nets: q('[data-s="nets"]'), svg, field: q('.field'), route, shares: q('[data-s="shares"]'),
     head: q('thead'), paths: q('[data-s="paths"]'), none: q('[data-s="none"]'), rest: q('[data-s="rest"]'), heat: q('[data-s="heat"]'),
-    groups, rows: kept(q('tbody'), (h) => parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr'), () => null),
-    masks: kept(svg, (h) => parsed(`<svg>${h}</svg>`).firstChild, () => groups.first() ?? route),
+    groups, rows: shell.kept(q('tbody'), (h) => parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr')),
+    masks: shell.kept(svg, (h) => parsed(`<svg>${h}</svg>`).firstChild, { anchor: () => groups.first() ?? route }),
   };
   return frame;
 }
@@ -85,37 +85,6 @@ const parsed = (html) => { (tpl ||= document.createElement('template')).innerHTM
 const wrote = new WeakMap();
 const write = (el, html) => { if (wrote.get(el) !== html) { wrote.set(el, html); el.innerHTML = html; } };
 const attr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
-
-// The children of parent made from a list of items, one each, in its order, before anchor(): an item is its markup, or
-// {key, ...} where refresh(node, item, was) brings a child up to the item held under the same key. A child whose item is
-// in the new list stays, one whose item is not is removed, and an item new to the list is made into a child, so a
-// change to one item rewrites that item alone.
-function kept(parent, make, anchor, refresh) {
-  let order = [], byKey = new Map();
-  const keyOf = (it) => (typeof it === 'string' ? it : it.key);
-  return {
-    first: () => order[0]?.node,
-    set(items) {
-      const next = new Map(), want = items.map((it) => {
-        const k = keyOf(it), had = byKey.get(k);
-        let node = had?.node;
-        if (!node) node = make(it);
-        else if (refresh && had.it !== it) refresh(node, it, had.it);
-        const e = { node, it }; next.set(k, e); return e;
-      });
-      for (const [k, e] of byKey) if (next.get(k)?.node !== e.node) e.node.remove();
-      const live = order.map((e) => e.node).filter((n) => n.isConnected), placed = new Set();
-      let j = 0;
-      for (const { node } of want) {
-        while (j < live.length && placed.has(live[j])) j++;
-        if (live[j] === node) j++;
-        else parent.insertBefore(node, live[j] ?? anchor());
-        placed.add(node);
-      }
-      order = want; byKey = next;
-    },
-  };
-}
 
 function render() {
   read();
