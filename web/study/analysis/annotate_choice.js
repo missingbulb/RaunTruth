@@ -3,32 +3,59 @@
 // in one line. It draws what the shell hands it and tells the shell what was chosen; the shell owns the mode.
 "use strict";
 import { lockIcon } from "../../models/lock.js";
+/** @import { Query } from "../../shell/page.js" */
+/**
+ * @typedef {object} ChoiceView
+ * @property {boolean} shown
+ * @property {boolean} annotating
+ * @property {boolean} loads
+ * @property {{saved: string, count: number, common: string | null} | null} draft
+ * @property {{id?: string, sha?: string | null, locked: boolean, ask?: boolean} | null} common
+ * @property {string | null} viewing
+ * @property {string} say
+ * @property {boolean} model
+ */
 
 // a moment as the Analysis box says it: the time alone for one of today, else the date too
+/**
+ * @param {string | number | Date} when
+ * @returns {string}
+ */
 export function savedAt(when) {
   const d = new Date(when), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
   return d.toDateString() === new Date().toDateString() ? `today ${time}` : `${d.toLocaleDateString()} ${time}`;
 }
 
 // $: the page's selector; the handlers: start(), local(), common() the image's model loaded, clear()
+/**
+ * @param {object} deps
+ * @param {Query} deps.$
+ * @param {{short: string}} deps.remote
+ * @param {() => void} deps.start
+ * @param {() => void} deps.local
+ * @param {() => void} deps.common
+ * @param {() => void} deps.clear
+ */
 export function annotateChoice({ $, remote, start, local, common, clear }) {
   $("#annotate-scratch").onclick = () => start();
   $("#annotate-local").onclick = () => local();
   $("#annotate-load").onclick = () => common();
   $("#annotate-clear").onclick = () => clear();
   // a title an offline hold may be keeping in its place
+  /** @type {(el: HTMLElement, t: string) => void} */
   const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.dataset.help = t; else el.dataset.onlineTitle = t; };
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
     // store's model of the image, {sha, locked}, or null where there is none or it is not known, viewing: the
     // line saying which analysis is shown read-only, or null, say: a line of the mode, or "", model: a model on view}
+    /** @param {ChoiceView} v */
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
       $("#annotate-choices").hidden = v.annotating || v.model;
       const local = $("#annotate-local");
       local.hidden = !v.draft;
       local.dataset.help = v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work";
-      const load = $("#annotate-load"), badge = load.querySelector(".badge");
+      const load = $("#annotate-load"), badge = /** @type {HTMLElement} */ (load.querySelector(".badge"));
       load.hidden = !v.loads || !v.common;
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common
       // model, else the common model, else Start New; Load from File never (req/shell/annotate/choice)

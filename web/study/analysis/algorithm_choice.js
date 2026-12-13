@@ -2,18 +2,34 @@
 // is the one the page runs, with no choice of it on the page. A (?) beside Run algorithm opens a popup saying how it works,
 // how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
 // one it is; whoever runs each of them in turn (a batch, req/setup/batch) chooses through the same reading.
+/** @import { StudyAlgorithm, StudyManifest } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
+/** @typedef {{precision?: number, recall?: number, note?: string, stamp?: StudyAlgorithm["stamp"]}} MeasuredVersion */
+/** @typedef {{measured?: string, versions?: {[key: string]: MeasuredVersion | undefined}, scoring?: string}} Metrics */
+/**
+ * @param {StudyAlgorithm} a
+ * @returns {a is StudyAlgorithm & {precision: number, recall: number}}
+ */
 const measured = (a) => typeof a.precision === "number" && typeof a.recall === "number";
 
 // the score's stamp from Review on (req/shell/processing/stamp), {version, dataset_sha256, frozen, commit}: what the numbers were measured on
 // and when it was frozen, with a link to the commit that holds the ground truth; null where the metrics carry none
+/** @type {(v: MeasuredVersion | null | undefined) => StudyAlgorithm["stamp"]} */
 const stampOf = (v) => {
   const t = v?.stamp;
   return t && typeof t.dataset_sha256 === "string" && typeof t.frozen === "string" ? t : null;
 };
 
+/**
+ * @param {object} deps
+ * @param {Query} deps.$
+ * @param {(text: string) => DocumentFragment} deps.outline
+ * @param {(text: string, err?: boolean) => void} deps.status
+ * @param {string} deps.repo
+ */
 export function algorithmChoice({ $, outline, status, repo }) {
-  const box = $("#algorithm-help"), scoring = $("#scoring-note"), heard = [];
-  let list = [], doc = null, ready = Promise.resolve([]), key = null;
+  const box = $("#algorithm-help"), scoring = $("#scoring-note"), heard = /** @type {((key: string) => void)[]} */ ([]);
+  let list = /** @type {StudyAlgorithm[]} */ ([]), doc = /** @type {{measured?: string} | null} */ (null), ready = /** @type {Promise<StudyAlgorithm[]>} */ (Promise.resolve([])), key = /** @type {string | null} */ (null);
   const chosen = () => list.find((a) => a.key === key);
   function about() {
     stamped(); const a = chosen(), note = $("#algorithm-note");
@@ -22,7 +38,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
     note.append(outline(a.about));
     if (!measured(a)) return;
     const p = document.createElement("p"), b = document.createElement("strong");
-    b.textContent = `It shows precision of ${a.precision.toFixed(2)} and recall of ${a.recall.toFixed(2)}${doc.measured ? " " + doc.measured : ""}`;
+    b.textContent = `It shows precision of ${a.precision.toFixed(2)} and recall of ${a.recall.toFixed(2)}${/** @type {{measured?: string}} */ (doc).measured ? " " + /** @type {{measured?: string}} */ (doc).measured : ""}`;
     p.append(b); if (a.note) p.append(` (${a.note})`);
     note.append(p);
   }
@@ -31,12 +47,13 @@ export function algorithmChoice({ $, outline, status, repo }) {
     const el = $("#algorithm-stamp"), t = chosen()?.stamp;
     el.hidden = !t; el.replaceChildren();
     if (!t) return;
-    el.append(`Frozen ${t.frozen} · algorithm version ${t.version ?? chosen().key} · data set ${t.dataset_sha256.slice(0, 8)}`);
+    el.append(`Frozen ${t.frozen} · algorithm version ${t.version ?? /** @type {StudyAlgorithm} */ (chosen()).key} · data set ${t.dataset_sha256.slice(0, 8)}`);
     if (typeof t.commit === "string" && t.commit) {
       const link = Object.assign(document.createElement("a"), { href: `https://github.com/${repo}/commit/${t.commit}`, target: "_blank", rel: "noopener", textContent: `ground truth ${t.commit.slice(0, 8)}` });
       el.append(" · ", link);
     }
   }
+  /** @param {string} k */
   function choose(k) {
     if (key === k || !list.some((a) => a.key === k)) return;
     key = k; about();
@@ -45,13 +62,19 @@ export function algorithmChoice({ $, outline, status, repo }) {
   return {
     // the study coming in: its list and their numbers fetched, the page never waiting on them; an algorithm the
     // numbers leave out shows none. A list that marks no one algorithm default, or several, is the study's error, said.
+    /**
+     * @param {StudyManifest} manifest
+     * @param {string} base
+     * @param {AbortSignal} signal
+     */
     mount(manifest, base, signal) {
       const named = manifest.algorithms;
       box.hidden = !named;
       if (!named) { ready = Promise.resolve([]); return; }
+      /** @param {string} rel */
       const json = (rel) => fetch(base + rel).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); });
       ready = Promise.all([json(named.list), named.metrics ? json(named.metrics) : {}])
-        .then(([own, m]) => {
+        .then(/** @type {(got: [StudyAlgorithm[], Metrics]) => StudyAlgorithm[] | Promise<never>} */ ([own, m]) => {
           if (signal.aborted) return new Promise(() => {});
           const defaults = own.filter((a) => a.default === true);
           if (defaults.length !== 1) throw new Error(`${named.list} marks ${defaults.length} algorithms default, where it must mark one`);
@@ -78,6 +101,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
       // the list's default
       get default() { return list.find((a) => a.default === true)?.key; },
       choose,
+      /** @param {(key: string) => void} fn */
       on(fn) { heard.push(fn); },
     },
   };
