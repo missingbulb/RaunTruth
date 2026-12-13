@@ -37,6 +37,26 @@ def panels_html(m, base):
     return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(base, 'panels'))
 
 
+def test_a_studys_stylesheet_is_one_block_of_the_studies_layer():
+    """req/shell/study/parts: each stylesheet under a study's web/ is one @layer studies block, nothing outside it but
+    comments, so the shell's declared layer order puts the study's rules after its own."""
+    sheets = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '**', '*.css'), recursive=True)]
+    assert len(sheets) >= 10, f'read only {len(sheets)} study stylesheets'
+    wrong = []
+    for f in sheets:
+        text = re.sub(r'/\*.*?\*/', '', open(f, encoding='utf8').read(), flags=re.S).strip()
+        head = re.match(r'@layer\s+studies\s*\{', text)
+        depth, end = 0, None
+        for i, c in enumerate(text):
+            depth += {'{': 1, '}': -1}.get(c, 0)
+            if c == '}' and depth == 0:
+                end = i
+                break
+        if not head or end != len(text) - 1:
+            wrong.append(os.path.relpath(f, ROOT))
+    assert not wrong, 'not one @layer studies block:\n' + '\n'.join(wrong)
+
+
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
     assert {'viewer', 'nor', 'teststudy'} <= set(ids), ids
