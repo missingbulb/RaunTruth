@@ -215,18 +215,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       if (taken) { storeSigs = null; if (fromStore) asStore(); paint(); }
       return taken;
     },
-    // a newer model of the store taken as the image's, the replay checked, and the actions of this session it lacks replayed
-    // on it (req/shell/extractions/save-safe): those whose target is gone are skipped, as a replay skips them, and only they
-    // are unsaved. {replayed, skipped}: how many of them there were, and how many were skipped
-    async replayOnto(doc, tail) {
-      if (!module || !log) return null;
-      const { replay, actions } = await check(module, doc?.history, doc);
-      try { log.load([...actions, ...tail]); } catch (e) { notice(`The newer model could not be loaded: ${e?.message || e}`); return null; }
-      replayState = replay; lastSaved = await savedAt(doc); savedSigs = actions.map(sig); storeSigs = actions.map(sig); oldTaken = false;
-      const skipped = tail.filter((_, k) => log.skipped.has(actions.length + k)).length;
-      mutated("load");
-      return { replayed: tail.length, skipped };
-    },
     // the device's draft of the image open let go, as Clear all annotations does
     async discard() {
       const img = image();

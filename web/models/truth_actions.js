@@ -202,12 +202,6 @@ export async function extendsHistory(theirs, ours, { columns } = {}) {
   const a = await linesOf(theirs, columns), b = await linesOf(ours, columns);
   return a.length > 0 && a.length <= b.length && a.every((line, k) => canonical(line) === canonical(b[k]));
 }
-// the actions of history `ours` that history `theirs` lacks, to replay on theirs: the image's opening and any base set aside,
-// for theirs holds the model they stood for
-export async function unsavedOver(theirs, ours, { columns } = {}) {
-  const held = new Set((await readHistory(theirs, { columns })).map(canonical));
-  return (await readHistory(ours, { columns })).filter((a) => a.type !== "open" && a.type !== "base" && !held.has(canonical(a)));
-}
 // who made the last action of a stored history, and when: {by, at}, by null where it names nobody
 export async function lastBy(h) {
   const a = (await readHistory(h)).at(-1);

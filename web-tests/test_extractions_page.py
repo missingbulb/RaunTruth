@@ -2,8 +2,8 @@
 req/shell/extractions/save-safe, req/shell/analysis/others-model: the one store of extractions, on TestStudy in headless Chromium against a stand-in
 Google (extractions_driver.mjs): Save writing the image's one model and replacing it keeping the old revision, the list of an
 image's extractions in its order with its labels, the model first once there is one, Edit this annotation saving the model
-with its base and the other's file untouched, a save that finds the model moved ahead replaying its edits on it and writing
-nothing over it, entering edit mode on a model another person saved last asked first and its edge red, and someone who is not a member listed the model and the marked alone with no name. The count of images waiting to upload is test_annotate_mode_page.py's, against this Save."""
+with its base and the other's file untouched, a save that finds the model moved ahead asking before writing over it and
+merging nothing, entering edit mode on a model another person saved last asked first and its edge red, and someone who is not a member listed the model and the marked alone with no name. The count of images waiting to upload is test_annotate_mode_page.py's, against this Save."""
 import numpy as np
 import pytest
 from PIL import Image

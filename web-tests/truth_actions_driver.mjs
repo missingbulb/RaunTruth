@@ -319,8 +319,8 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   out.final = { before, after: fx.final(log.model), loaded: fx.final(fx.load({ labels: [{ threshold: 5, count: 2 }], marks: [], checked: true })) };
 }
 
-// 21. a save adds to the model and never replaces newer work (req/shell/extractions/save-safe): whether the history on the store
-// is held by the one being saved, its lines the first of ours; what of ours it lacks, to replay on it; who saved last
+// 21. a save writes at once only over the history it holds (req/shell/extractions/save-safe): whether the history on the store
+// is held by the one being saved, its lines the first of ours; who saved last
 {
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1000).toISOString(), author = () => who;
@@ -338,12 +338,9 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   // a undoes what it had saved: nothing of the store is held any more
   const c = ta.actionLog(fx, { now, author }); c.load(await ta.readHistory(saved)); c.undo();
   const undone = await ta.writeHistory(c.actions);
-  const tail = await ta.unsavedOver(theirs, grown);
   out.safeSave = {
     grown: await ta.extendsHistory(saved, grown), same: await ta.extendsHistory(saved, saved), other: await ta.extendsHistory(theirs, grown),
     onTheirs: await ta.extendsHistory(saved, theirs), undone: await ta.extendsHistory(saved, undone), empty: await ta.extendsHistory(await ta.writeHistory([]), grown),
-    tail: tail.map((x) => [x.type, x.mark ?? null, x.by]), none: (await ta.unsavedOver(grown, grown)).length,
-    replayed: ta.replay(fx, [...await ta.readHistory(theirs), ...tail]).model.marks.map((m) => [m.id, m.x]),
     last: await ta.lastBy(theirs), nobody: await ta.lastBy(await ta.writeHistory(a.actions, { named: false })), blank: await ta.lastBy(null),
   };
 }
@@ -379,7 +376,6 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     check: (await ta.check(tupled, saved, stored)).replay, checkBefore: (await ta.check(tupled, asBefore, stored)).replay,
     differ: !same(asBefore.lines, saved.lines),
     extends: await ta.extendsHistory(saved, grown), extendsBefore: await ta.extendsHistory(asBefore, grown, { columns }),
-    tail: (await ta.unsavedOver(asBefore, grown, { columns })).map((a) => [a.type, a.mark]),
     last: (await ta.lastBy(h)).at,
   };
 }
