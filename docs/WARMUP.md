@@ -172,8 +172,10 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 
 ```
 web/              the shell's two pages and their entry points (index.html, setup.html, sw.js, worker.js), in folders
-                  by layer, each importing only folders listed above it, the two pages never each other:
-  base/           domain-free primitives both pages use: pending work, pacing, motion, dialogs, help, the stylesheet
+                  by layer, each importing only folders listed above it, the two pages never each other; each
+                  area folder holds its own stylesheet, one CSS layer, in the order base/tokens.css declares:
+  base/           domain-free primitives both pages use: pending work, pacing, motion, dialogs, help; the CSS layer
+                  order and the tokens (tokens.css) and the base rules (base.css)
   formats/        what an image is as data: TIFF, VSI, stacks, channels, names, tags
   storage/        the page's ways to files outside it: Drive, the device's copy, the study root, GitHub
   models/         a study's model as a file: its envelope, the ground-truth action log, folders, lock, counts
