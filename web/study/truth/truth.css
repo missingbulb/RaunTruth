@@ -15,7 +15,7 @@
 #eh-list .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #eh-list .when { color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
 #eh-list li.undone .what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line); }
-#eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: 1; box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
+#eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: var(--z-over); box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
 #eh-list li.floor:not(.here), #eh-list li.dead, #eh-list li.skipped { color: var(--dim); }
 #eh-list li.dead .what, #eh-list li.skipped .what { color: var(--dim); opacity: .7; }
 #eh-list li.member { padding-left: 22px; }
@@ -28,7 +28,7 @@
 .eh-foot .link:hover { text-decoration: underline; }
 .eh-foot .link:not(:disabled):hover { border-color: var(--dim); }
 .eh-foot .link:disabled { color: var(--dim); }
-.v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: 1; }
+.v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: var(--z-over); }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }

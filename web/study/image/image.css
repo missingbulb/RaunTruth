@@ -94,7 +94,7 @@
 #stage[data-view=alone] { background: var(--black); }
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
 #image-view { position: relative; }
-#point-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
+#point-menu { position: fixed; z-index: var(--z-menu); display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
 #point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #point-menu .item:enabled:hover, #point-menu .item:focus-visible { color: var(--accent); }
 #point-menu .item:disabled { color: var(--dim); cursor: default; }
@@ -112,13 +112,13 @@
 .mm-areas button:hover { border-color: var(--white); }
 .mm-areas button.part { background: color-mix(in srgb, var(--yes) 25%, transparent); }
 .mm-areas button.done { background: color-mix(in srgb, var(--yes) 55%, transparent); border-color: var(--yes); }
-.mm-areas button.now { outline: 2px solid var(--white); outline-offset: 0; z-index: 1; }
+.mm-areas button.now { outline: 2px solid var(--white); outline-offset: 0; z-index: var(--z-over); }
 #minimap .mm-areas { position: absolute; inset: 0; gap: 0; }
 #minimap .mm-areas button { border-radius: 0; border-color: var(--hair-lighter); }
 #minimap-view { position: absolute; border: 1.5px solid var(--white); border-radius: 2px; box-shadow: 0 0 0 1px var(--shadow-strong); pointer-events: none; }
 #ruler, #v3-ruler { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 /* above a study's canvas over the stack */
-#v3-ruler { z-index: 1; }
+#v3-ruler { z-index: var(--z-over); }
 :is(#ruler, #v3-ruler) .halo { stroke: var(--black); stroke-opacity: .6; stroke-width: 4; fill: none; }
 :is(#ruler, #v3-ruler) .mark { stroke: var(--white); stroke-width: 1.5; fill: none; }
 #ruler .reach { stroke-dasharray: 5 4; }
@@ -150,7 +150,7 @@
 #remote-list .group .chev { transition: transform .12s; }
 #remote-list .group[aria-expanded="true"] .chev { transform: rotate(90deg); }
 #remote-list .group:hover { background: var(--bg); }
-#remote-list .group { display: flex; gap: 6px; align-items: baseline; flex: none; width: 100%; text-align: left; color: inherit; border: 0; border-radius: 0; cursor: pointer; position: sticky; top: 0; z-index: 1; padding: 6px 10px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-6); font-weight: 600; }
+#remote-list .group { display: flex; gap: 6px; align-items: baseline; flex: none; width: 100%; text-align: left; color: inherit; border: 0; border-radius: 0; cursor: pointer; position: sticky; top: 0; z-index: var(--z-over); padding: 6px 10px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-6); font-weight: 600; }
 #remote-list .group .group-name { min-width: 0; overflow-wrap: anywhere; }
 #remote-list .group .group-count { color: var(--dim); font-weight: 400; font-size: var(--fs-4); }
 #remote-list .item .shape { color: var(--dim); font-size: var(--fs-4); white-space: nowrap; padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r-chip); }

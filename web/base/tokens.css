@@ -35,6 +35,9 @@
 /* near sizes stay apart: folding 10px into 10.5px is a visible change */
 :root { --fs-1: 9.5px; --fs-2: 10px; --fs-3: 10.5px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 12px; --fs-7: 12.5px; --fs-8: 13px;
   --fs-9: 14px; --fs-10: 15px; --fs-11: 16px; --fs-12: 18px; --fs-13: 22px; --fs-14: 24px; --fs-15: 64px; }
+/* the stacking ladder: a part's own back and front, then what floats over the image, then over the page, lowest first */
+:root { --z-under: -1; --z-over: 1; --z-image-draw: 3; --z-float: 5; --z-float-top: 6; --z-tip: 10; --z-pop: 20; --z-menu: 30;
+  --z-bubble: 35; --z-notice: 40; }
 :root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
 :root { --gt-part: #e8890c; }
 /* colours the same in either theme: drawn over the image, in shadows and scrims, or on a filled control */

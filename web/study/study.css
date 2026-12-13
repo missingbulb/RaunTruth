@@ -54,7 +54,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 @media (max-width: 1300px) {
   #layout { --lw: 260px; }
 }
-#busy { position: absolute; inset: 52px 0 0 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--shade); color: var(--text); }
+#busy { position: absolute; inset: 52px 0 0 0; z-index: var(--z-float); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--shade); color: var(--text); }
 #busy-time { color: var(--dim); font-variant-numeric: tabular-nums; }
 /* the seconds the page has been busy, counted while #busy shows: hiding it starts the count over */
 @property --busy-s { syntax: "<integer>"; inherits: false; initial-value: 0; }
@@ -65,7 +65,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #scan-light { display: none; }
 #busy.scan, #busy.peek { background: none; justify-content: flex-end; padding-bottom: 28px; pointer-events: none; overflow: hidden; }
 #busy.scan .spin.big, #busy.peek .spin.big { display: none; }
-#busy.scan #busy-text, #busy.scan #busy-time, #busy.peek #busy-text, #busy.peek #busy-time { position: relative; z-index: 1; }
+#busy.scan #busy-text, #busy.scan #busy-time, #busy.peek #busy-text, #busy.peek #busy-time { position: relative; z-index: var(--z-over); }
 #busy.scan #busy-text, #busy.peek #busy-text { padding: 5px 14px; border-radius: 999px; background: var(--shade); font-weight: 600; font-variant-numeric: tabular-nums; }
 #busy.scan #busy-time, #busy.peek #busy-time { margin-top: -6px; padding: 1px 10px; border-radius: 999px; background: var(--shade); color: var(--text); }
 #busy.scan #scan-light { display: block; position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; mix-blend-mode: screen;
@@ -87,7 +87,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 /* an orange or red edge's mark, a round "!" on the box's top-left corner: hovered, it says why */
 #left > .box.foldable .edge-why { position: absolute; top: -5px; left: -5px; width: 14px; height: 14px; border-radius: 50%;
   display: grid; place-items: center; background: var(--edge); color: var(--white); font: 700 var(--fs-2)/1 system-ui, sans-serif;
-  box-shadow: 0 0 0 2px var(--panel); cursor: help; z-index: 1; }
+  box-shadow: 0 0 0 2px var(--panel); cursor: help; z-index: var(--z-over); }
 #left > .box.foldable .edge-why::before { content: "!"; }
 #left > .box.foldable[data-edge=orange] .edge-why { --edge: var(--orange); }
 #left > .box.foldable[data-edge=red] .edge-why { --edge: var(--no); }
@@ -222,14 +222,14 @@ kbd.key-on { display: none; }
 :root[data-held]::view-transition-group(*), :root[data-held]::view-transition-old(*), :root[data-held]::view-transition-new(*) { animation: none; }
 :root[data-held]::view-transition-old(*) { display: none; }
 /* while a drag is held, the reminder that Escape cancels it (req/shell/drag/hint): bottom center, above the status bar */
-#drag-hint { position: fixed; left: 50%; bottom: calc(1cm + 12px); transform: translateX(-50%); z-index: 20; pointer-events: none;
+#drag-hint { position: fixed; left: 50%; bottom: calc(1cm + 12px); transform: translateX(-50%); z-index: var(--z-pop); pointer-events: none;
   padding: 4px 12px; font-size: var(--fs-6); color: var(--text); background: var(--tipbg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 /* the image area's screen-space layers (req/shell/image/screen-layers): the hint line at the top middle, and a dock down
    each side whose bottom corner shrinks first, so a side's panels never meet */
-#image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 5px 14px; border-radius: 999px;
+#image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: var(--z-float-top); margin: 0; padding: 5px 14px; border-radius: 999px;
   display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 24px); background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: var(--fs-8); }
 #image-hint-esc { font-weight: 400; white-space: nowrap; }
-#image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
+#image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: var(--z-float); display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
 #image-view > .dock[data-side="left"] { left: 12px; align-items: flex-start; }
 /* the right dock spans what the left one leaves, so a panel there can size itself by the image area */
 #image-view > .dock[data-side="right"] { right: 12px; left: calc(var(--mm-width) + 36px); max-width: none; align-items: flex-end; }
