@@ -206,7 +206,7 @@
     "id": "motion-end-with-animations-off",
     "on_fail": "block",
     "failureMessage": "the page's animations-off setting stops every CSS transition and animation, so code waiting on one's end never runs: a popup stays open, a class is never cleared",
-    "fix": "keep the motion ending under :root[data-motion=\"off\"] in web/base/style.css, or show it never starts then; test it so, and end the line `// ends with animations off: <how>`",
+    "fix": "keep the motion ending under :root[data-motion=\"off\"] in web/base/base.css, or show it never starts then; test it so, and end the line `// ends with animations off: <how>`",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {

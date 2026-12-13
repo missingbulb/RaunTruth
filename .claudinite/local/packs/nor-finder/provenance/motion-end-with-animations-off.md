@@ -34,3 +34,9 @@
 - **Mechanism:** unchanged, the paths repointed.
 - **Actor:** @missingbulb (owner), in the web/ restructure plan.
 - **Model:** claude-opus-5-5
+
+## 2026-12-13 · scope-changed · the page's stylesheet split into layered files
+- **Reason:** the animations-off rules the fix names moved into the base stylesheet's motion layer; the fix names it.
+- **Mechanism:** unchanged, the fix's path repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5
