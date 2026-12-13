@@ -44,5 +44,4 @@
 /* a curated ground truth's NoRs, in the added NoRs' yellow, none of the image's own colours (req/shell/ground-truth/view) */
 #overlay .truth-marks circle { fill: none; stroke: #ffd400; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #overlay .truth-marks text { fill: #ffd400; font-size: 11px; }
-#show-menu [hidden] { display: none; }
 }

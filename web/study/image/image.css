@@ -59,7 +59,6 @@
 #image-foot { display: flex; gap: 8px; align-items: stretch; margin-top: 12px; }
 /* the image's tags in the study, over its details; a value the details name without spelling its bytes out */
 #file-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 10px; }
-#file-tags[hidden] { display: none; }
 #file-tags .tag-chip { font-size: 12.5px; padding: 2px 9px; }
 #file-box dd.unsaid { color: var(--dim); font-style: italic; }
 #file-box { margin: 10px 0 0; }
@@ -100,19 +99,15 @@
 #point-menu .item:enabled:hover, #point-menu .item:focus-visible { color: var(--accent); }
 #point-menu .item:disabled { color: var(--dim); cursor: default; }
 #point-menu .note { padding: 4px; }
-#point-menu[hidden] { display: none; }
 /* the minimap of the walk's areas, in the Analysis Tasks under their strip's head, the tasks' width */
 #minimap { margin: 6px 0; border-radius: var(--r-ctl); overflow: hidden; }
-#minimap[hidden] { display: none; }
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
-.mm-btn[hidden] { display: none; }
 .mm-btn:not(:disabled):hover { background: var(--bg); color: var(--text); border-color: var(--dim); }
 .mm-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #minimap .mm-body { position: relative; line-height: 0; background: #000; cursor: crosshair; }
 #minimap-canvas { width: 100%; height: auto; }
 /* a ground-truth walk's areas as a map: a button each, tinted as far as it is done, the picture seen through the tint */
 .mm-areas { position: relative; display: grid; gap: 2px; }
-.mm-areas[hidden] { display: none; }
 .mm-areas button { min-width: 0; padding: 0; border: 1px solid #fff6; border-radius: 2px; background: transparent; cursor: pointer; }
 .mm-areas button:hover { border-color: #fff; }
 .mm-areas button.part { background: color-mix(in srgb, var(--yes) 25%, transparent); }
@@ -151,7 +146,6 @@
 #remote-list .item .hidden-mark { color: var(--err); border-color: currentColor; }
 /* Open Image: each group's head, its name and how many images it holds, held at the top while its
    rows scroll; a click folds its rows away or back */
-#remote-list .item[hidden] { display: none; }
 #remote-list .group .chev { flex: none; align-self: center; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #remote-list .group .chev { transition: transform .12s; }
 #remote-list .group[aria-expanded="true"] .chev { transform: rotate(90deg); }
@@ -166,7 +160,6 @@
 #remote-list .item .meta { flex: none; color: var(--dim); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #remote-throttle { height: 300px; margin-top: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px;
   text-align: center; font-size: 18px; font-weight: 600; border: 2px solid var(--no); border-radius: var(--r-ctl); }
-#remote-throttle[hidden] { display: none; }
 #remote-throttle p { margin: 0; max-width: 32ch; }
 #remote-clock { font-size: 64px; line-height: 1; color: var(--no); font-variant-numeric: tabular-nums; }
 #remote-dlg.throttled #remote-list, #remote-dlg.throttled #remote-chips { display: none; }
@@ -183,12 +176,10 @@
 #remote-msg { margin: 0; }
 /* the 3D view (viewer3d.js): the stage in place of the 2D one, its tools on a panel over it */
 #v3-stage { flex: 1; min-height: 0; position: relative; background: var(--bg); overflow: hidden; }
-#v3-stage[hidden], #scroller[hidden] { display: none; }
 #v3-gl, #v3-hud { position: absolute; inset: 0; width: 100%; height: 100%; }
 #v3-gl { cursor: grab; touch-action: none; }
 #v3-stage.measuring > canvas { cursor: crosshair; }
 #v3-hud { pointer-events: none; }
-#v3-tools[hidden] { display: none; }
 /* the slices' row: the channels' row with the depth's start and end on a plain track, and the spacing in the colour's place */
 .channel.v3-slices .levels::before { background: var(--line); }
 .channel.v3-slices .v3-spin { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); overflow: hidden; }
@@ -233,11 +224,9 @@
 #areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 6px; align-items: center;
   margin: -2px 0 10px; font-size: 13px; }
 #areas > :not(.areas-row) { grid-column: 1 / -1; }
-#areas[hidden] { display: none; }
 .tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
   border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
 .tag-field:focus-within { border-color: var(--accent); }
-.tag-field[hidden] { display: none; }
 #areas-tags { display: contents; }
 .tag-field .tag-chip { font-size: 12.5px; padding: 2px 3px 2px 9px; background: var(--panel); }
 .tag-field .tag-chip { margin: 3px 0; }
@@ -247,7 +236,6 @@
 #file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
 .areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 2px 0; }
 .areas-row > * { grid-row: 1; }
-.areas-row[hidden] { display: none; }
 .areas-row .eye-check { grid-column: 1; }
 .areas-what { grid-column: 2; display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
 .areas-name { overflow: hidden; text-overflow: ellipsis; }
@@ -258,7 +246,6 @@
 .areas-row [id$=-mark] { grid-column: 3; }
 .areas-row [id$=-clear] { grid-column: 4; }
 .areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
-.areas-row .row-act[hidden] { display: none; }
 #areas-hint { margin: 6px 0 0; }
 /* an image's extractions in the remote files dialog's rows (shell/extractions/marks-shown) */
 #remote-list .gt-tag:empty, #recent .gt-tag:empty { display: none; }

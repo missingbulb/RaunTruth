@@ -1,7 +1,6 @@
 @layer setup {
 /* Study Setup's Images & Models panel (data-panel=images): one column, the list of images under the study's own settings */
 #data-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; }
-#data-col[hidden] { display: none; }
 #data-index { min-height: 1.4em; }
 #study-set[data-waiting] { display: none; }
 #study-set[data-waiting] ~ #images-head { visibility: hidden; }
@@ -75,7 +74,6 @@
 :root[data-frozen] :is(.folder-rows .update-previews, .folder-rows .tags-add-row, .folder-rows .untag, .img-open .tags-add-row, .img-open .untag, .img-open .desc-row) { display: none !important; }
 
 /* the rail's folders: indented under Images & Models, each with its progress */
-#setup-rail #rail-folders[hidden] { display: none; }
 #setup-rail #rail-folders button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 4px; }
 #setup-rail #rail-folders .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #setup-rail #rail-folders .bar { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }

@@ -17,7 +17,6 @@ body.resizing #layout { transition: none; }
 .box.foldable > .sec-head h2 { margin-right: auto; }
 .box.foldable.folded, .box.foldable > .sec-head { cursor: pointer; }
 .box.foldable.waits > .sec-head { cursor: default; }
-.study-box[hidden] { display: none; }
 #view { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: var(--pad) 0;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; }
 /* a study's options and the viewer's tools wrap to a second row, the viewer's still at the right, rather than overflow */
@@ -56,7 +55,6 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   #layout { --lw: 260px; }
 }
 #busy { position: absolute; inset: 52px 0 0 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--shade); color: var(--text); }
-#busy[hidden] { display: none; }
 #busy-time { color: var(--dim); font-variant-numeric: tabular-nums; }
 /* the seconds the page has been busy, counted while #busy shows: hiding it starts the count over */
 @property --busy-s { syntax: "<integer>"; inherits: false; initial-value: 0; }
@@ -157,7 +155,6 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
    in the corner, rimmed blue while on, ringed dashed while its key is held, faded while its key does not act */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
-.key-row[hidden] { display: none; }
 /* a chip is dark in either theme, so its words are light in either */
 .key-row:not(.key-tile) > .key-chip { padding: 2px 10px; font-size: 12px;
   color: #b4b9c0; background: #000a; border: 1px solid #6b7078; border-radius: var(--r-chip); cursor: pointer; }
@@ -200,7 +197,6 @@ kbd.key-on { display: none; }
 #offline-dlg h2 { margin: 0 0 6px; }
 #offline-dlg p { margin: 4px 0; }
 #offline-dlg .file-row, #offline-dlg .all-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
-#offline-dlg .file-row[hidden] { display: none; }
 #offline-dlg .size, #offline-dlg .where { color: var(--dim); font-size: 12px; white-space: nowrap; }
 #offline-dlg .file-row .size { margin-left: auto; display: inline-flex; align-items: center; }
 #offline-dlg .files { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 2px 0 4px 22px; }
@@ -228,12 +224,10 @@ kbd.key-on { display: none; }
 /* while a drag is held, the reminder that Escape cancels it (req/shell/drag/hint): bottom center, above the status bar */
 #drag-hint { position: fixed; left: 50%; bottom: calc(1cm + 12px); transform: translateX(-50%); z-index: 20; pointer-events: none;
   padding: 4px 12px; font-size: 12px; color: var(--text); background: var(--tipbg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
-#drag-hint[hidden] { display: none; }
 /* the image area's screen-space layers (req/shell/image/screen-layers): the hint line at the top middle, and a dock down
    each side whose bottom corner shrinks first, so a side's panels never meet */
 #image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 5px 14px; border-radius: 999px;
   display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 24px); background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
-#image-hint[hidden], #image-hint-esc[hidden] { display: none; }
 #image-hint-esc { font-weight: 400; white-space: nowrap; }
 #image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
 #image-view > .dock[data-side="left"] { left: 12px; align-items: flex-start; }

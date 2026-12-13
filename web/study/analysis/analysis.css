@@ -2,7 +2,6 @@
 #analysis-dl-menu { position: absolute; top: calc(100% - 4px); right: 8px; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
 #analysis-dl-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #analysis-dl-menu .item:hover, #analysis-dl-menu .item:focus-visible { color: var(--accent); }
-#analysis-dl-menu[hidden] { display: none; }
 /* how the study's analysis works, a fold in the Analysis box (req/shell/processing/algorithms) */
 #scoring-note { margin: 8px 0 0; }
 #scoring-note p { margin: 0 0 4px; font-weight: 600; }
@@ -12,7 +11,6 @@
 .run-row { display: flex; align-items: center; gap: 6px; }
 #algorithm-pop { width: min(360px, calc(100vw - 16px)); padding: 10px 12px; }
 #algorithm-pop h3 { font-size: 13px; margin: 10px 0 0; }
-#algorithm-help[hidden], #scoring-part[hidden] { display: none; }
 #algorithm-note { margin: 8px 0 0; }
 #algorithm-note p { margin: 6px 0 0; }
 #algorithm-note ul, #algorithm-note ol { margin: 4px 0 0; padding-left: 16px; }
@@ -31,7 +29,6 @@
 #gt-counters { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 #gt-counters > button { border: 0; background: none; padding: 1px 0; font-size: 12px; color: var(--text); white-space: nowrap; }
 #gt-counters > button:hover { color: var(--accent); }
-#gt-counters > button[hidden] { display: none; }
 #gt-counters:not(:has(> button:not([hidden]))) { display: none; }
 #gt-bar > span { cursor: pointer; }
 #gt-counters .n { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -39,7 +36,6 @@
 #gt-counters > .done { color: var(--dim); }
 #gt-counters > .done .tick::after { content: " ✓"; color: var(--yes); font-weight: 700; }
 .toolbar .tool > kbd.key-on, #mode-row > .tool > kbd.key-on, #task-tools > button > kbd.key-on { display: none; }
-#processing-box[hidden], #tasks-box[hidden] { display: none; }
 /* the runner (req/shell/processing/runner): Run algorithm across the box */
 #run { width: 100%; font-weight: 600; }
 /* the batch run's images, in the groups Load study images shows, each with what the run came to */
@@ -54,9 +50,7 @@
 #batch-run-msg.err { color: var(--err); }
 /* the study's ground-truth tasks (req/shell/ground-truth/tasks): a bar of a part per task, then a row per task, the
    open one bold, a done one checked, and Submit Ground Truth last */
-#gt-list[hidden] { display: none; }
 #gt-areas-row { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 0; }
-#gt-areas-row[hidden] { display: none; }
 #gt-areas { font-size: 12px; min-width: 0; flex: 0 1 auto; }
 #gt-bar { display: flex; gap: 3px; height: 8px; margin-bottom: 6px; }
 #gt-bar > span.now { outline: 1.5px solid var(--text); outline-offset: 1px; }
@@ -84,17 +78,14 @@
 #gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: 1; }
 #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
 #gt-offers { margin: 0 0 10px; }
-#gt-offers[hidden] { display: none; }
 #gt-tasks > li:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
 #gt-tasks li.now .task-head .n, #gt-tasks li.now .tick { display: none; }
 #gt-tasks > li.now { border-top: 0; }
-#gt-tasks > li[hidden] { display: none; }
 .gt-steps { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
 .gt-steps button { padding: 2px 8px; }
 .gt-steps button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
 .gt-steps button.done:not([aria-pressed="true"]) { color: var(--dim); }
 #gt-load-legacy { display: block; width: 100%; }
-#gt-load-legacy[hidden] { display: none; }
 #gt-submit { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #gt-tasks li:not(.now) .task-body { display: none; }
 #gt-tasks .task-body { padding: 0 0 10px; }
@@ -123,23 +114,17 @@
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }
 /* a mask of the viewer's own, warned of on top of the summary (req/shell/data/area-of-interest) */
 #mask-warning { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--warn); font-size: 12px; color: var(--text); }
-#mask-warning[hidden] { display: none; }
 /* the Analysis box's ways to an analysis, Resume work, Start New, Load Common Model and Load from File, icons with a
    word each in one line, each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
-#annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; gap: 6px; }
 #annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; }
-#annotate-choices > button[hidden] { display: none; }
 /* the common model's mark, GT or Official, a chip on its corner */
 #annotate-load .badge { position: absolute; top: -6px; right: -8px; padding: 0 4px; border-radius: var(--r-chip); font-size: 9.5px; font-weight: 700; line-height: 14px; color: var(--bg); background: var(--yes); pointer-events: none; }
-#annotate-load .badge[hidden] { display: none; }
 #annotate-say { margin: 8px 0 0; }
 #gt-waiting { margin: 6px 0 0; }
-#gt-submit[hidden] { display: none; }
 /* the owner's lock beside Update Common Model: open while unlocked, closed and accented while locked */
 #gt-lock { flex: none; width: 30px; height: 30px; font-size: 16px; color: var(--dim); }
 #gt-lock[aria-pressed=true] { color: var(--accent); }
-#gt-lock[hidden], #gt-lock-help[hidden] { display: none; }
 #gt-lock-help { align-self: center; }
 /* Upload with tasks still open is not ready, which is no failure: a plain ring in the quiet colour */
 #gt-submit[data-state=todo] .gt-ico { color: var(--dim); animation: none; }

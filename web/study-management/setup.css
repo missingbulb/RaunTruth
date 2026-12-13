@@ -10,7 +10,6 @@
 }
 #setup-note { grid-row: 2; margin: var(--pad) 16px; }
 #setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }
-#setup[hidden], #setup-note[hidden] { display: none; }
 #setup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: var(--pad); padding-bottom: var(--pad); }
 #setup-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
 #setup-rail button { text-align: left; padding: 9px 12px; border: 1px solid transparent; background: transparent; border-radius: var(--r-ctl); color: var(--dim); font-weight: 600; }
@@ -22,7 +21,6 @@
 /* the panel on show: each of the tab's panels is a child of the aspect, the others hidden */
 #setup-aspect { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--pad); }
 #setup-aspect > [data-panel] { min-height: 0; min-width: 0; overflow-y: auto; }
-#setup-aspect > [data-panel][hidden] { display: none; }
 #sharing-box, #results-box, #literature-box { max-width: 880px; }
 /* a narrow window: the rail across the top, the panel one column under it, each of its sections under the one before */
 @media (max-width: 700px) {
@@ -34,7 +32,6 @@
 /* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
    menu at their left. The block's shape is its ::before, so the outline, a shadow of the whole block, follows the chevron */
 #stage-box { flex: none; }
-#stage-box[hidden] { display: none; }
 #stage-box > .stage-row { display: flex; align-items: center; gap: 8px; }
 #stage-menu { flex: none; }
 #stage-menu > summary { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; color: var(--dim); }
@@ -44,7 +41,6 @@
 #stage-menu > summary svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #stage-menu .pop { gap: 0; padding: 6px; min-width: 210px; }
 #stage-menu .pop .item { padding: 8px 10px; border-radius: var(--r-chip); }
-#stage-menu .pop .item[hidden] { display: none; }
 #stage-box.busy #stage-steps { opacity: .6; }
 #stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
 #stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1 1 auto; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
@@ -86,13 +82,11 @@
 #people-list li { padding: 2px 0; overflow-wrap: anywhere; }
 .holds { font-size: 10.5px; padding: 1px 5px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
-#batch-select[hidden], #batch-bar[hidden] { display: none; }
 #batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
 .tag-chip.inherited .from { color: var(--dim); font-size: 11px; }
 #batch-msg { overflow-wrap: anywhere; }
 /* Study Setup's Results (req/setup/results) */
 #results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-#results-csv[hidden], #results-scroll[hidden] { display: none; }
 #results-scroll { overflow-x: auto; margin: 4px 0; }
 #results-scroll table { border-collapse: collapse; font-size: 12px; width: 100%; }
 #results-scroll table th, #results-scroll table td { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
