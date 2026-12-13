@@ -34,7 +34,7 @@ export function mount(shell, { FIELD }) {
   let line = null;
   w.watch("drawing", (s) => s.study.drawing, (pts, was) => {
     line?.remove(); line = null;
-    if (pts?.length) glyphs().append(line = el("polyline", { class: "bs-book current", points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
+    if (pts?.length) glyphs().append(line = el("polyline", { class: "bs-book current", points: pts.map((p) => p.join(",")).join(" "), fill: "none" }));
     if (pts && !was) { $("#scroller").classList.add("bs-drawing"); shell.hint("Click the book's four corners", () => w.set({ drawing: null })); }
     else if (!pts && was) { $("#scroller").classList.remove("bs-drawing"); shell.hint(null); }
   });

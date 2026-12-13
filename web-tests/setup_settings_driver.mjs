@@ -104,11 +104,12 @@ await section("Image View Defaults", async () => {
   const rows = await page.evaluate(() => document.querySelectorAll("[data-panel=view_defaults] .channel").length);
   await check(rows === 2, "Image View Defaults holds one row per channel the study names", rows);
   const same = await page.evaluate(async () => {
-    const { channelRows } = await import(new URL("../shared/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
-    const { resolve } = await import(new URL("../shared/channels.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { resolve } = await import(new URL("../formats/channels.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const defs = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
     const bare = document.createElement("div"); document.body.append(bare);
-    channelRows({ host: bare, channels: resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } })) });
+    channelRows({ host: bare, el, channels: resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } })) });
     const strip = (h) => h.replace(/ (id|for|data-help-id|aria-describedby)="[^"]*"/g, "");
     const mine = [...document.querySelectorAll("[data-panel=view_defaults] .channel")].map((r) => strip(r.outerHTML)).join("");
     const theirs = [...bare.querySelectorAll(".channel")].map((r) => strip(r.outerHTML)).join("");
@@ -117,11 +118,12 @@ await section("Image View Defaults", async () => {
   });
   await check(same.equal, "its rows are the channel control's own markup, drawn by channel_rows.js", same);
   const clash = await page.evaluate(async () => {
-    const { channelRows } = await import(new URL("../shared/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const a = document.createElement("div"), b = document.createElement("div"); document.body.append(a, b);
     const one = [{ name: "One", colour: "#ff0000", on: false, black: 0, white: 255, base: { black: 0, white: 255 } }];
-    channelRows({ host: a, channels: one.map((c) => ({ ...c })) });
-    channelRows({ host: b, channels: one.map((c) => ({ ...c })), idPrefix: "second-" });
+    channelRows({ host: a, el, channels: one.map((c) => ({ ...c })) });
+    channelRows({ host: b, el, channels: one.map((c) => ({ ...c })), idPrefix: "second-" });
     b.querySelector("label").click();
     const out = { first: a.querySelector("input[type=checkbox]").checked, second: b.querySelector("input[type=checkbox]").checked };
     a.remove(); b.remove();

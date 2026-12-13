@@ -4,14 +4,17 @@
 // the rules expect; after its last state, the first path of each study and root goes to another study and back, each
 // page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
 // every state, arrows pointing at the elements that changed there, and an index.html of them all (req/checks/shell-states/renders).
+// Optional STYLES: a directory for each state's looks, a folder each holding styles.json (page_styles.mjs) and dom.txt
+// (page_snapshot.mjs), which dev/tools/build/style_diff.py compares between two walks.
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
-//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS]
+//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS] [STYLES]
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { snapshot, differ } from "./page_snapshot.mjs";
+import { styles, still } from "./page_styles.mjs";
 import { frames } from "./page_frames.mjs";
 import { fallsTo } from "./shards.mjs";
 import { idle, orMissed } from "./page_until.mjs";
@@ -21,9 +24,9 @@ import { unsettled } from "./page_acts.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 
-const [answers, studies, rootDir, image, stack, expectFile, shard, renders] = process.argv.slice(2);
+const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
@@ -300,6 +303,13 @@ const walk = async (k, p) => {
       const want = s.expect[e.name];
       if (want !== null && now[e.name].seen !== want) { wrong.add(e.name); differences.push(`${p.study} · ${p.root} → ${s.label}: ${e.name} is ${now[e.name].seen}, the rules say ${want}`); }
     }
+    const file = `${String(k + 1).padStart(2, "0")}-${i}-${s.label.replace(/[^A-Za-z]+/g, "-").toLowerCase().replace(/^-|-$/g, "")}`;
+    if (looks) {
+      await still(page);
+      fs.mkdirSync(path.join(looks, file), { recursive: true });
+      fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
+      fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
+    }
     if (renders) {
       // what changed here; on the first state, with nothing before it, what shows folded or disabled
       const marks = [];
@@ -313,10 +323,9 @@ const walk = async (k, p) => {
         else if (before?.[e.name].box) marks.push({ box: before[e.name].box, wrong: wrong.has(e.name), was: true });
       }
       await arrows(page, marks);
-      const file = `${String(k + 1).padStart(2, "0")}-${i}-${s.label.replace(/[^A-Za-z]+/g, "-").toLowerCase().replace(/^-|-$/g, "")}.png`;
-      await page.screenshot({ path: path.join(renders, file) });
+      await page.screenshot({ path: path.join(renders, file + ".png") });
       await unarrow(page);
-      shots.push({ file, label: s.label, wrong: [...wrong] });
+      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong] });
     }
     before = now;
   }

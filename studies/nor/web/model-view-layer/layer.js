@@ -27,7 +27,7 @@ export function mount(shell, { SHOW }) {
   const drawn = new Map();
   w.watch("overlay", (s) => s.study.run, () => {
     const svg = drawing(); svg.replaceChildren(); drawn.clear();
-    ring = el("circle", { class: "ring" }); ring.style.display = "none";
+    ring = el("circle", { class: "ring", hidden: "" });
     svg.append(ring); into = svg;
   });
   // a run's candidate as drawn: itself, the model's own of it (its verdict and lines), and the mode
@@ -91,7 +91,7 @@ export function mount(shell, { SHOW }) {
     return { c: C.candOf(s.model, s.study.run, p.sel), zoom: s.ui.zoom, run: s.study.run };
   }, ({ c, zoom }) => {
     if (!ring) return;
-    ring.style.display = c ? "" : "none";
+    ring.toggleAttribute("hidden", !c);
     if (!c) return;
     const [a, b, cc, d] = c.bb;
     ring.setAttribute("cx", (a + cc) / 2); ring.setAttribute("cy", (b + d) / 2);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as G from "../web/model/gt_actions.js";
 import { fieldOf } from "../web/model/cells.js";
 import { walk, nextOpen, goTo, moveOn, skip, back, goArea, goAreaStep, settle, areas, restart } from "../web/model/walk.js";
-import * as Areas from "../../../web/study/gt_areas.js";
+import * as Areas from "../../../web/study/analysis/gt_areas.js";
 
 const frozen = (v) => { if (v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(frozen); } return v; };
 const IMAGE = { name: "acme.png", sha256: "ab".repeat(32), width: 200, height: 100 };

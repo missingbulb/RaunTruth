@@ -26,7 +26,6 @@ export function mount(shell) {
   const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
-  const MISSING_COLOUR = "#ffd400"; // yellow, the added NoRs': none of the image's own colours
   // the gt keys switch the markings of the ground-truth tasks (req/nor/truth/marks)
   const SHOW_DEFAULTS = { pass: true, fails: true, nums: true, lines: true, passW: 1, passC: "#ff69c8", failW: 1, failC: "#008cff",
     gtPass: true, gtAdded: true, gtFrame: true };
@@ -171,7 +170,7 @@ export function mount(shell) {
       if (running) await until("result:run");
     },
     idle: updateFind,
-    shared: { SHOW, CARDS, CARD_DEFAULTS, MISSING_COLOUR },
+    shared: { SHOW, CARDS, CARD_DEFAULTS },
     stored,
     memory: () => { const run = w.get().study.run; return run?.seg ? [{ name: "The candidates", what: `${run.meta.cands.length} candidates' outlines`, size: run.seg.byteLength }] : []; },
   };

@@ -1,0 +1,401 @@
+// The Open Image dialog (req/shell/drive/dialog, req/shell/load/study-images): the study index's images by their tags, grouped
+// by the study's grouping tag or in one flat list, filtered by chips; each row's thumbnail, tags and standing; the index as last
+// read and the images kept here, offline; and the wait once the store throttles the site's downloads (req/shell/drive/throttle).
+// A study bringing its own image browser (the image-browser part, req/shell/study/parts) shows that instead, drawing its rows and
+// opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
+// storage, what opens an image's bytes, the recent images and the viewer.
+"use strict";
+import { store as remote } from "../../storage/storage.js";
+import { every } from "../../base/pacing.js";
+import { work } from "../../base/pending.js";
+import { asLoaded } from "../../base/as_loaded.js";
+import { markOffline } from "../offline.js";
+import { holdOwns, CONNECTION } from "../../base/connection.js";
+import { isVsi } from "../../formats/vsi.js";
+import { HOLDS } from "./image_keeping.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_images.js";
+import { isPreviews } from "../../storage/previews.js";
+import { isHidden, groupsOf, chipTags, passes } from "../../formats/tags.js";
+import { shape, holds } from "../../formats/stack.js";
+import { isTiff, keptByPage } from "../../formats/accepts.js";
+import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
+import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
+
+// {study root id: {at, index}}: each study's index as the dialog last read it, for working offline (req/shell/load/study-images)
+export const STUDY_INDEX = "nor-study-index";
+
+export function imageDialog(shell) {
+  const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
+  // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
+  const browser = () => (shell.study?.browserOpened ? shell.study : null);
+  let remoteOpened = () => {}, remoteLeft = () => {};
+  function openRemote() {
+    $("#image-menu").open = false;
+    $("#remote-dlg").classList.toggle("own-browser", !!browser());
+    $("#remote-dlg").showModal();
+    holdRemote();
+    remoteOpened();
+  }
+
+  let openRecent = () => {}, openStored = () => {}, showKept = () => {};
+  const UNREACHED = "The internet cannot be reached, and this image is not kept on this device.";
+
+  // while the store asks to wait (req/shell/drive/throttle) the dialog shows a notice and a countdown, and calls the remote store
+  // for nothing. waitEnded is the dialog's, which lists again.
+  let ticker = 0, waitEnded = () => {};
+  function holdRemote() {
+    const on = throttled(), left = Math.max(0, throttledUntil() - Date.now()), two = (n) => String(n).padStart(2, "0");
+    $("#remote-throttle").hidden = !on; $("#remote-dlg").classList.toggle("throttled", on);
+    if (on) $("#remote-open").disabled = true;
+    browser()?.browserHeld?.(on);
+    $("#remote-clock").textContent = `${two(Math.floor(left / 60000))}:${two(Math.floor(left / 1000) % 60)}`;
+    if (on && !ticker) ticker = every(1000, holdRemote, { whenHidden: true });
+    if (!on && ticker) {
+      ticker(); ticker = 0;
+      try { localStorage.removeItem(THROTTLE); } catch { /* nothing kept */ }
+      waitEnded();
+    }
+  }
+  function throttle() { throttleNow(); holdRemote(); }
+
+  // what a study's own image browser draws and opens through (req/shell/study/parts)
+  const imageBrowser = {};
+
+  function remoteDialog() {
+    const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
+    let chosen = null, listing = 0;
+    // the chips on, by tag, while the page lives in the study (req/shell/load/study-images)
+    const chipsOn = new Set();
+    // what listing changes in the dialog, as the page loaded; its choices (thumbnails, auto-save) are the user's and stay
+    const asStarted = asLoaded(["#remote-chips", "#remote-list", "#remote-msg", "#remote-open"].map((s) => $(s)), holdOwns);
+    // the study leaving: what the dialog was listing goes with it
+    remoteLeft = () => {
+      groupsSeen?.disconnect(); thumbs.stop(); chosen = null; listing++; chipsOn.clear(); asStarted();
+      browser()?.browserLeft?.(); $("#remote-dlg").classList.remove("own-browser");
+    };
+    // path: the folders the image is in; sha: its SHA-256 as the listing gave it (null when the store gave none), undefined when
+    // not yet asked; recent: whether it was chosen from the recents. A recent image opens from its kept copy; one chosen from the
+    // remote store does only once its SHA-256 matches the store's. A link that names a folder goes to the study's own browser.
+    const take = work.counting("an image opening from the store", async (id, name, path, sha, recent) => {
+      thumbs.stop();
+      if (throttled() && !(await remote.kept(id))) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
+      // the study index names the folder a .vsi's pixels are found beside, which the store tells no visitor not signed in
+      if (isVsi(name || "")) await place.index().catch(() => null);
+      msg("Downloading " + (name || "the image") + "…");
+      const mb = (n) => (n / 1048576).toFixed(1);
+      let push, what;
+      try {
+        // the copy kept here where the storage layer finds it current, else downloaded (req/shell/drive/kept-images)
+        const f = await remote.image(id, name, { sha, trusted: recent, path, onStart: (n) => {
+          what = n; $("#remote-dlg").close(); msg(""); push = peek(); busy(true, `Downloading ${n}…`, "peek");
+        }, onChunk: (buf, got, total) => {
+          push(buf, got);
+          $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
+        } });
+        if (f.folder) { msg(""); return browser()?.browserOpened?.(f); }
+        if (f.kept) {
+          $("#remote-dlg").close(); msg("");
+          peek()(f.bytes, f.bytes.byteLength); remember(id, f.name, path); picture(id, f.name, f.bytes);
+          if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
+          return openBytes(f.name, f.bytes, remote.source(id));
+        }
+        remember(id, f.name, path); picture(id, f.name, f.bytes);
+        return openBytes(f.name, f.bytes, remote.source(id));
+      } catch (err) {
+        busy(false); if (!$("#remote-dlg").open) $("#remote-dlg").showModal();
+        // what the download had painted goes: the image open before, or none
+        if (push) page.get("image") ? showImage() : shell.view.clear();
+        if (err.throttled) { msg(""); return throttle(); }
+        msg(err instanceof TypeError || shell.offlineCopy.offline() ? UNREACHED : err.message || String(err), true);
+      }
+    });
+    const choose = (f, b) => {
+      chosen = f; $("#remote-open").disabled = !f;
+      $("#remote-list").querySelectorAll(".item").forEach((e) => e.setAttribute("aria-selected", e === b));
+    };
+    // a row opened: an image opens, a folder the study's own browser lists
+    const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : f.kept ? take(f.id, f.name, f.path, undefined, true) : take(f.id, f.name, f.path || [], f.sha));
+    const clear = () => { groupsSeen?.disconnect(); thumbs.stop(); listing++; $("#remote-list").replaceChildren(); $("#remote-chips").replaceChildren(); choose(null); msg(""); };
+    // offline: the images kept on this device, the study's own first (req/shell/offline/default)
+    showKept = work.counting("the images dialog's listing", async () => {
+      clear();
+      const asked = listing, kept = [];
+      try {
+        const c = await caches.open(IMAGES);
+        for (const q of await c.keys()) {
+          const r = await c.match(q), path = r.headers.get(IMAGE_PATH);
+          kept.push({ id: idOf(q.url), name: decodeURIComponent(r.headers.get(IMAGE_NAME) || ""),
+            path: path ? JSON.parse(decodeURIComponent(path)) : [], study: r.headers.get(IMAGE_STUDY), size: (await r.blob()).size, kept: true });
+        }
+      } catch (e) { console.warn("cannot read the images kept here:", e); }
+      if (asked !== listing) return;
+      kept.sort((a, b) => (b.study === shell.manifest.id) - (a.study === shell.manifest.id) || a.name.localeCompare(b.name));
+      msg(kept.length ? "You are offline: the images kept on this device" : "No image is kept here: Make Available Offline, in Manage storage, keeps a study's.");
+      for (const f of kept) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "item"; b.setAttribute("aria-selected", "false");
+        const meta = [sizeText(f.size), [remote.label, ...f.path].join(" / ")].join(" · ");
+        b.innerHTML = `<span class="pic"></span><span class="name">${esc(f.name)}</span><span class="kept"></span><span class="shape">${esc(readJSON(HOLDS)[f.id] || "")}</span><span class="meta">${esc(meta)}</span>`;
+        markOffline(b.querySelector(".kept"), "image", true);
+        const pic = await thumbUrl(f.id);
+        if (pic) b.querySelector(".pic").append(Object.assign(new Image(), { alt: "", src: pic, onload: () => URL.revokeObjectURL(pic), onerror: () => URL.revokeObjectURL(pic) }));
+        b.onclick = () => choose(f, b);
+        b.ondblclick = () => enter(f);
+        b.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); enter(f); } };
+        $("#remote-list").append(b);
+      }
+    });
+    openRecent = (r) => take(r.id, r.name, r.path || [], undefined, true);
+    // an image of the store by its id, as a link to it opens it (req/setup/image): path, its folders under the study's root
+    openStored = (id, path, name = "") => take(id, name, path || [], undefined, false);
+    // the studies whose index is kept on this device, the latest read first
+    const KEEP_INDEXES = 5;
+    // one row of the list, appended: a folder or an image; offline, an image not kept here and a folder are greyed and open nothing
+    const row = (f, { kept, opened, off }) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "item" + (f.folder ? " folder" : "");
+      b.setAttribute("aria-selected", "false");
+      const meta = f.size == null ? "" : sizeText(f.size);
+      // what only some rows show sits inward, what every image shows at the row's edge
+      // an index row's description under its name, its tags and whether it is hidden inward (req/shell/load/study-images)
+      const label = `<span class="label"><span class="name">${esc(f.name)}</span>${f.description ? `<span class="desc">${esc(f.description)}</span>` : ""}</span>`;
+      const tags = (f.hidden ? '<span class="tag-chip hidden-mark" data-help="Hidden from viewers and taggers by the study\'s hiding rules">hidden</span>' : "")
+        + (f.tags || []).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("");
+      b.innerHTML = `<span class="pic"></span>${label}${f.folder ? "" : agoTag(opened[f.id])}${tags ? `<span class="tags">${tags}</span>` : ""}<span class="gt-tag"></span><span class="kept"></span><span class="shape">${esc(readJSON(HOLDS)[f.id] || "")}</span><span class="meta">${esc(meta)}</span>`;
+      if (!f.folder) { b.dataset.id = f.id; markOffline(b.querySelector(".kept"), "image", kept.has(f.id)); }
+      if (off && (f.folder || !kept.has(f.id))) {
+        b.disabled = true; b.dataset.help = f.folder ? "A folder is listed only with the internet." : "Not kept on this device: it needs the internet.";
+      }
+      b.onclick = () => choose(f, b);
+      b.ondblclick = () => enter(f);
+      b.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); enter(f); } };
+      const list = $("#remote-list");
+      list.append(b);
+      if (!f.folder) thumbs.watch(b.querySelector(".pic"), f, list.childElementCount - 1);
+    };
+    // the chips over the list, one per tag the images carry, a click turning one on or off and listing again
+    const drawChips = (images, again) => {
+      const all = chipTags(images);
+      for (const t of [...chipsOn]) if (!all.includes(t)) chipsOn.delete(t);
+      $("#remote-chips").replaceChildren(...all.map((t) => {
+        const c = Object.assign(document.createElement("button"), { type: "button", className: "chip tag-chip", textContent: t });
+        c.setAttribute("aria-pressed", String(chipsOn.has(t)));
+        c.onclick = () => { if (chipsOn.has(t)) chipsOn.delete(t); else chipsOn.add(t); again(); };
+        return c;
+      }));
+    };
+    // the study index's images (req/shell/load/study-images), less those its rules hide, through the chips on, in groups by the
+    // multi-value tag the study names or in one flat list; each folder's previews file read once one of its images scrolls into view
+    let groupsSeen = null;
+    const unfolded = new Set();
+    const showIndex = work.counting("the images dialog's listing", async (ix, off) => {
+      clear();
+      const asked = listing, kept = await keptIds();
+      if (asked !== listing) return;
+      thumbs.reset();
+      const hide = ix.hide || [];
+      const all = ix.images.map((im) => ({ ...im, hidden: isHidden(im.tags || [], hide) })).filter((im) => !im.hidden);
+      drawChips(all, () => showIndex(ix, off));
+      const images = all.filter((im) => passes(im.tags || [], [...chipsOn]));
+      const groups = groupsOf(images, ix.group);
+      // a folder's previews read once one of its images is in view
+      const covers = new Map(), starts = new Map(), dirOf = new Map();
+      const coverOf = (dir) => {
+        if (!covers.has(dir)) covers.set(dir, new Promise((ok) => starts.set(dir, ok)).then(async () => {
+          const at = { id: dir }, file = off ? undefined : await place.previewsOf(dir);
+          return remote.previews(at, file);
+        }).catch(() => null));
+        return covers.get(dir);
+      };
+      groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(dirOf.get(e.target))?.(); groupsSeen.unobserve(e.target); } }, { root: $("#remote-list") });
+      thumbs.cover((f) => coverOf(f.dir));
+      const opened = Object.fromEntries(recentHere(readJSON(RECENT, [])).map((r) => [r.id, r.at])), items = [];
+      msg(all.length ? (groups.length ? "" : "No image carries these tags.") : "No images in the study's index.");
+      for (const g of groups) {
+        // a group folded until its head is clicked, and as it was left while the page lives; a lone group open; a flat list has no head
+        const rows = [];
+        let head = null;
+        if (!g.flat) {
+          head = Object.assign(document.createElement("button"), { type: "button", className: "group" });
+          head.innerHTML = `<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg><span class="group-name">${esc(g.label)}</span><span class="group-count">(${g.items.length})</span>`;
+          head.onclick = () => { const on = head.getAttribute("aria-expanded") !== "true"; if (on) unfolded.add(g.label); else unfolded.delete(g.label); unfold(on); thumbs.later(); };
+          $("#remote-list").append(head);
+        }
+        const unfold = (on) => { head?.setAttribute("aria-expanded", String(on)); for (const r of rows) r.hidden = !on; };
+        for (const im of g.items) {
+          const f = { id: im.id, name: im.name, folder: false, size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path,
+            tags: im.tags || [], description: im.description || "", hidden: im.hidden };
+          coverOf(f.dir);
+          row(f, { kept, opened, off }); items.push(f);
+          const el = $("#remote-list").lastElementChild;
+          dirOf.set(el, f.dir); groupsSeen.observe(el); rows.push(el);
+        }
+        unfold(g.flat || groups.length === 1 || unfolded.has(g.label));
+      }
+      if (!off) markTruth(items, asked);
+    });
+    // each image's standing: its model locked, saved from here, or ground truth wanted
+    const markTruth = async (items, asked) => {
+      let map, marks;
+      try { [map, marks] = await Promise.all([truth.status(), truth.marks()]); } catch (e) { console.warn("extractions not read:", e); return; }
+      if (asked !== listing) return;
+      for (const f of items) {
+        const g = !f.folder && f.sha && standing(map, marks, f.name, f.sha), tag = $("#remote-list").querySelector(`.item[data-id="${f.id}"] .gt-tag`);
+        if (g && tag) putTruthTag(tag, g);
+      }
+    };
+    // what a study's own browser draws and opens through: a folder's rows as the store listed them (at, the folder, whose previews
+    // file sits beside its images), the message line, the list emptied, an image opened by its id (name and path where known,
+    // sha as the listing gave it), the images kept here, the store's wait, whether the page is offline and someone signed in, and
+    // the link last pasted, which follows a signed-in user (req/viewer/image-browser)
+    Object.assign(imageBrowser, {
+      list: work.counting("the images dialog's listing", async (at, all) => {
+        clear();
+        const asked = listing, off = shell.offlineCopy.offline(), kept = await keptIds();
+        if (asked !== listing) return;
+        thumbs.reset();
+        const beside = all.find((f) => !f.folder && isPreviews(f.name)), items = all.filter((f) => f.folder || !keptByPage(f.name));
+        const opened = Object.fromEntries(recentHere(readJSON(RECENT, [])).map((r) => [r.id, r.at]));
+        thumbs.cover(beside ? remote.previews(at, beside).catch(() => null) : null);
+        msg(items.length ? "" : "No images here.");
+        for (const f of items) row(f, { kept, opened, off });
+        if (!off) markTruth(items, asked);
+      }),
+      msg, clear,
+      open: (id, { name, path = [], sha } = {}) => take(id, name, path, sha),
+      kept: () => showKept(),
+      throttled, throttle,
+      // the kinds of file the study opens (its files.accept)
+      accept: () => shell.manifest.files.accept,
+      offline: () => shell.offlineCopy.offline(),
+      signedIn: () => signIn.signedIn(),
+      lastLink: () => readJSON(REMOTE_LINK, ""),
+      keepLink: (link) => writeJSON(REMOTE_LINK, link),
+    });
+    // each image's thumbnail: the one saved when it was last opened here, else the study's ready-made one,
+    // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the remote store,
+    // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. A TIFF's
+    // row also says what the file holds, read once from the file's first HEAD bytes for the same rows. Progress
+    // shows beside the checkbox and in the status bar.
+    const thumbs = (() => {
+      const made = new Map(), AT_ONCE = 4, AHEAD = 10, HEAD = 65536;
+      // rows: the listing's image rows that await a ready-made thumbnail or what the file holds, in the list's
+      // order, each {at, row, f, thumb, holds, asked, done}, at its place in the list; epoch: which listing they
+      // belong to; dir: the study on show's ready-made thumbnails
+      // asked, done and bytes count the thumbnails, which the note beside the checkbox reports; a header read for
+      // what a file holds is not one
+      let ctl = new AbortController(), running = 0, rows = [], epoch = 0, ready, frame = 0, asked = 0, done = 0, bytes = 0, dir = null;
+      const put = (pic, url, own) => {
+        const i = new Image(); i.alt = "";
+        if (own) i.addEventListener("load", () => URL.revokeObjectURL(url), { once: true }), i.addEventListener("error", () => URL.revokeObjectURL(url), { once: true });
+        i.src = url; pic.replaceChildren(i);
+      };
+      const tell = () => {
+        const t = asked ? `${done} of ${asked} · ${sizeText(bytes)}` : "";
+        shell.loading = running && t ? "Thumbnails " + t : ""; say();
+      };
+      // the rows from the first in view to AHEAD past the last, that no fetch has been started for
+      const wanted = () => {
+        const list = $("#remote-list"), items = [...list.children].filter((e) => !e.hidden);
+        if (!$("#remote-dlg").open || readJSON(THUMBS, "on") === "off" || throttled() || !items.length) return [];
+        const box = list.getBoundingClientRect();
+        let first = 0, last = items.length - 1;
+        for (let hi = last; first < hi; ) { const m = (first + hi) >> 1; if (items[m].getBoundingClientRect().bottom > box.top) hi = m; else first = m + 1; }
+        for (last = first; last + 1 < items.length && items[last + 1].getBoundingClientRect().top < box.bottom; ) last++;
+        const near = new Set(items.slice(first, last + AHEAD + 1));
+        return rows.filter((r) => !r.asked && near.has(r.row));
+      };
+      const next = () => {
+        frame = 0;
+        for (const want = wanted(); running < AT_ONCE && want.length; ) {
+          const r = want.shift(), signal = ctl.signal;
+          r.asked = true; running++; if (r.thumb) asked++;
+          job(r, signal).catch((e) => { if (e.throttled) throttle(); })
+            .finally(() => { if (signal.aborted) return; r.done = true; running--; if (r.thumb) done++; tell(); next(); });
+        }
+        tell();
+      };
+      const job = async (r, signal) => {
+        if (r.thumb) {
+          const res = await fetch(`${dir}${r.f.id}.jpg`, { signal }), b = res.ok ? await res.blob() : null;
+          if (b && !signal.aborted) { bytes += b.size; made.set(r.f.id, URL.createObjectURL(b)); put(r.row.querySelector(".pic"), made.get(r.f.id)); }
+        }
+        if (r.holds) {
+          const buf = await remote.head(r.f.id, HEAD, signal);
+          if (signal.aborted) return;
+          r.row.querySelector(".shape").textContent = know(r.f.id, shape(buf));
+        }
+      };
+      const later = () => { frame = frame || requestAnimationFrame(next); };
+      // fetches in flight are dropped, and their rows fetched again when next wanted
+      const stop = () => {
+        ctl.abort(); ctl = new AbortController(); running = asked = done = bytes = 0;
+        for (const r of rows) if (!r.done) r.asked = false;
+        tell();
+      };
+      const reset = () => {
+        stop(); rows = []; epoch++; covered = Promise.resolve(null);
+        const own = remote.study(shell.manifest).thumbs ? shell.base + remote.study(shell.manifest).thumbs : null;
+        if (own !== dir) { dir = own; ready = null; }
+        ready = ready || (dir ? fetch(dir + "index.json").then((r) => r.json()).then((ids) => new Set(ids)).catch(() => new Set()) : Promise.resolve(new Set()));
+      };
+      // the folder's previews file, once read, or for a list of several folders the image's folder's, by a function of
+      // the image; an image it covers is shown from it with no read of its own
+      let covered = Promise.resolve(null);
+      const cover = (p) => { covered = p || Promise.resolve(null); };
+      const fromPreviews = async (pic, e, pv) => {
+        const row = pic.closest(".item");
+        if (isTiff(e.name)) row.querySelector(".shape").textContent = holds({ images: 1, slices: e.slices, channels: e.channels });
+        put(pic, await pv.picture(e));
+        if (e.kind === "stack") turning(row, pic, pv.volume(e));
+      };
+      const watch = async (pic, f, at) => {
+        const of = epoch, pv = await (typeof covered === "function" ? covered(f) : covered), e = pv?.entry(f.name, f.sha);
+        if (of !== epoch) return;
+        if (e) return fromPreviews(pic, e, pv);
+        const saved = made.get(f.id) ? "" : await thumbUrl(f.id);
+        if (of !== epoch) { if (saved) URL.revokeObjectURL(saved); return; }
+        const url = made.get(f.id) || saved || f.preview;
+        if (url) put(pic, url, !!saved);
+        const holds = isTiff(f.name) && remote.ready && !shell.offlineCopy.offline() && !(f.id in readJSON(HOLDS)), thumb = !url && (await ready).has(f.id);
+        if (of !== epoch || !(thumb || holds)) return;
+        rows.push({ at, row: pic.closest(".item"), f, thumb, holds, asked: false, done: false }); later();
+      };
+      $("#remote-list").addEventListener("scroll", later, { passive: true });
+      $("#remote-dlg").addEventListener("close", stop);
+      return { reset, watch, stop, later, cover };
+    })();
+    $("#remote-open").onclick = () => chosen && enter(chosen);
+    if (!remote.ready) {
+      const d = $("#load-remote");
+      d.disabled = true; d.dataset.help = remote.words.unready;
+    }
+    // the study index read afresh and kept for working offline; offline, the one kept; with none, the images kept here
+    const open = work.counting("the images dialog's listing", async () => {
+      if (browser()) return browser().browserOpened();
+      const off = shell.offlineCopy.offline(), top = place.root();
+      if (!top) { clear(); return msg(`This study names no ${remote.label} folder.`); }
+      let ix = readJSON(STUDY_INDEX)[top]?.index || null;
+      if (!off) {
+        try {
+          ix = await place.index({ fresh: true });
+          const rest = Object.entries(readJSON(STUDY_INDEX)).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
+          // the folders and images alone: who built it stays in the store
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, group: ix.group ?? null, hide: ix.hide ?? [] }, signedIn: signIn.signedIn() }], ...rest] : rest));
+        } catch (e) { if (e?.throttled) return throttle(); if (!e?.noAccess) console.warn("the study index was not read:", e); }
+      }
+      if (ix) return showIndex(ix, off);
+      if (off) return showKept();
+      clear(); msg("This study has no image index yet: a study owner builds it in Study Setup.");
+    });
+    waitEnded = () => { if ($("#remote-dlg").open) open(); };
+    remoteOpened = () => { if (!throttled() || shell.offlineCopy.offline()) open(); };
+    // the open dialog follows the network: listed again from what is kept here, or read afresh once it is back
+    addEventListener(CONNECTION, (e) => {
+      if (!$("#remote-dlg").open) return;
+      if (browser()) return browser().browserOnline?.(e.detail.online);
+      open();
+    });
+    holdRemote();
+  }
+  return { throttle, throttled, openRemote, openRecent: (...a) => openRecent(...a), openStored: (...a) => openStored(...a), remoteLeft: (...a) => remoteLeft(...a), remoteDialog, imageBrowser };
+}

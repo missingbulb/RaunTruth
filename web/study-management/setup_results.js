@@ -3,13 +3,13 @@
 // made it or "by hand", and the study's measures, which its study.json names under `results.measures`), the totals last, and Download CSV
 // saves the same rows from the page, asking the network for nothing.
 "use strict";
-import { cell } from "../shared/summary_download.js";
-import { work } from "../shared/pending.js";
-import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../shared/connection.js";
-import { readHistory } from "../shared/truth_actions.js";
-import { lockedFile } from "../shared/lock.js";
-import { parseModel } from "../shared/model_file.js";
+import { cell } from "../models/summary_download.js";
+import { work } from "../base/pending.js";
+import { asLoaded } from "../base/as_loaded.js";
+import { holdOwns } from "../base/connection.js";
+import { readHistory } from "../models/truth_actions.js";
+import { lockedFile } from "../models/lock.js";
+import { parseModel } from "../models/model_file.js";
 
 const READ_AT_ONCE = 6;
 

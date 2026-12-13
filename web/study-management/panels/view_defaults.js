@@ -1,10 +1,12 @@
 // Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step): the study page's own channel control,
 // setting how each channel first shows, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
-import { channelRows } from "../../shared/channel_rows.js";
-import { resolve } from "../../shared/channels.js";
-import { settle } from "../../shared/pacing.js";
-import { row, refusal, settingsWriter } from "../settings_rows.js";
+import { channelRows } from "../../formats/channel_rows.js";
+import { resolve } from "../../formats/channels.js";
+import { settle } from "../../base/pacing.js";
+// el is the panel's own element, as in every panel
+import { el as el_ } from "../../base/dom.js";
+import { refusal, settingsWriter } from "../settings_rows.js";
 
 // how long after the last change the channels are written, so that a drag is one write
 const SAVE_AFTER = 600;
@@ -16,16 +18,9 @@ export function panel(lent) {
   const { $, stageAllows, account } = lent;
   const el = $('#setup-aspect > [data-panel="view_defaults"]');
   const write = settingsWriter(lent);
-  const section = Object.assign(document.createElement("section"), { className: "set-section" });
-  const host = Object.assign(document.createElement("div"), { className: "view-channels" });
-  const fields = Object.assign(document.createElement("div"), { className: "view-fields" });
-  const step = Object.assign(document.createElement("input"), { id: "view-zstep", type: "text", inputMode: "decimal", autocomplete: "off", spellcheck: false });
-  step.dataset.needsNetwork = ""; step.dataset.logAs = "the study's z-step";
-  const msg = Object.assign(document.createElement("p"), { className: "set-msg err", hidden: true, id: "view-msg" });
-  msg.setAttribute("role", "alert");
-  const say = refusal(msg);
-  section.append(host, fields, row("Z-distance (µm)", step), msg);
-  el.replaceChildren(section);
+  el.replaceChildren($('template[data-panel-template="view_defaults"]').content.cloneNode(true));
+  const host = el.querySelector(".view-channels"), fields = el.querySelector(".view-fields"), step = el.querySelector("#view-zstep");
+  const say = refusal(el.querySelector("#view-msg"));
   let manifest = null, declared = [], chans = [], started = [], spacing = null;
 
   const editable = () => stageAllows("setup-data");
@@ -72,7 +67,7 @@ export function panel(lent) {
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     started = asShown();
-    channelRows({ host, channels: chans, idPrefix: "view-", onChange: () => flush() });
+    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush() });
     fields.replaceChildren(...chans.map(fieldsOf));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";

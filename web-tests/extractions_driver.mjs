@@ -16,10 +16,10 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { personFile } from "./old_extractions.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
-import * as ta from "../web/shared/truth_actions.js";
-import { modelText, parseModel } from "../web/shared/model_file.js";
+import * as ta from "../web/models/truth_actions.js";
+import { modelText, parseModel } from "../web/models/model_file.js";
 import * as fx from "./studies/teststudy/web/model/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);

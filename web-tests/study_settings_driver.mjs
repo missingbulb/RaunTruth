@@ -7,7 +7,7 @@
 import { standIn } from "./stand_in_drive.mjs";
 import { idle, until } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
-import { NAME } from "../web/shared/stages.js";
+import { NAME } from "../web/shell/stages.js";
 import { stageAct } from "./setup_page.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 

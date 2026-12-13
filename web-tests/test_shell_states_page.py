@@ -2,7 +2,10 @@
 each opens against a stand-in Google (shell_states_driver.mjs), each element what the rules say there. A stand-in
 worker answers for each study what its own Python answers on loading and on opening the image. The pictures of the
 states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. The paths are walked in
-shards side by side, one browser each; with SHELL_STATES_RENDERS set, in one, so its index.html shows every path."""
+shards side by side, one browser each; with SHELL_STATES_RENDERS set, in one, so its index.html shows every path. With
+SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py,
+in one shard too: a path's page differs with the paths its browser walked before it, so only the whole walk in one
+order records the same each time."""
 import importlib
 import importlib.util
 import json
@@ -22,7 +25,7 @@ import study_layout  # noqa: E402  (the lab's, which knows where a study keeps i
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
-SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else 6
+SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES') else 6
 
 
 def samples(i, d, out):
@@ -97,4 +100,6 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, shard):
     stack = root / 'stack.tif'
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
     renders = os.environ.get('SHELL_STATES_RENDERS') or str(tmp_path / 'renders')
-    run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json'), answers[1], str(root), png, str(stack), EXPECT, f'{shard}/{SHARDS}', renders, timeout=600)
+    looks = os.environ.get('SHELL_STATES_STYLES')
+    run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json'), answers[1], str(root), png, str(stack), EXPECT, f'{shard}/{SHARDS}', renders,
+        *([looks] if looks else []), timeout=600)

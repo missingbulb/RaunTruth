@@ -15,68 +15,69 @@
 // study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
 "use strict";
-import { storedPart } from "../shared/vsi.js";
-import { drag, dragging } from "./drag.js";
-import { svgEl } from "./svg.js";
-import { viewer as viewer2d } from "./viewer2d.js";
-import { within, after, settle as settling } from "../shared/pacing.js";
-import { work } from "../shared/pending.js";
-import { complete } from "../shared/study_layout.js";
-import { popup, menusIn } from "../shared/placement.js";
+import { storedPart } from "../formats/vsi.js";
+import { drag, dragging } from "../base/drag.js";
+import { svgEl } from "../base/svg.js";
+import { el } from "../base/dom.js";
+import { viewer as viewer2d } from "./image/viewer2d.js";
+import { within, after, settle as settling } from "../base/pacing.js";
+import { work } from "../base/pending.js";
+import { complete } from "../storage/study_layout.js";
+import { popup, menusIn } from "../base/placement.js";
 import { screenLayers } from "./screen_layers.js";
-import { imageMenus } from "./image_menus.js";
-import { viewer3d } from "./viewer3d.js";
+import { imageMenus } from "./image/image_menus.js";
+import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
-import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
-import { store as remote } from "../shared/storage.js";
-import { networkCalls } from "../shared/network_calls.js";
-import { studyMenu } from "../shared/study_menu.js";
-import { studyRequest } from "../shared/study_request.js";
-import { STAGES, stageAllows as allows } from "../shared/stages.js";
-import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shared/study_stage.js";
-import { helps } from "../shared/help.js";
+import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
+import { store as remote } from "../storage/storage.js";
+import { networkCalls } from "../shell/network_calls.js";
+import { studyMenu } from "../shell/study_menu.js";
+import { studyRequest } from "../shell/study_request.js";
+import { STAGES, stageAllows as allows } from "../shell/stages.js";
+import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shell/study_stage.js";
+import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
-import { CONNECTION, holdOwns } from "../shared/connection.js";
-import { welcome, WELCOME } from "../shared/welcome.js";
-import { guide } from "../shared/guide.js";
-import { actionLog, ACTIONS } from "../shared/action_log.js";
-import { problemReport } from "../shared/problem_report.js";
-import { dialogMotion } from "../shared/dialog_motion.js";
-import { foldMotion } from "../shared/fold_motion.js";
-import { focusReturn } from "../shared/focus_return.js";
-import { truthTagger, LOCAL_GT } from "./truth_tagger.js";
-import { truthHistory } from "./truth_history.js";
-import { truthDrafts } from "./truth_drafts.js";
-import { analysisName, marksOf } from "../shared/truth_folders.js";
-import { lockedFile, lockIcon } from "../shared/lock.js";
-import { studyPlace } from "../shared/study_root.js";
-import { imageStudyData } from "./image_study_data.js";
-import { openImage, inOrder } from "../shared/image_open.js";
+import { CONNECTION, holdOwns } from "../base/connection.js";
+import { welcome, WELCOME } from "../shell/welcome.js";
+import { guide } from "../shell/guide.js";
+import { actionLog, ACTIONS } from "../base/action_log.js";
+import { problemReport } from "../shell/problem_report.js";
+import { dialogMotion } from "../base/dialog_motion.js";
+import { foldMotion } from "../base/fold_motion.js";
+import { focusReturn } from "../base/focus_return.js";
+import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
+import { truthHistory } from "./truth/truth_history.js";
+import { truthDrafts } from "./truth/truth_drafts.js";
+import { analysisName, marksOf } from "../models/truth_folders.js";
+import { lockedFile, lockIcon } from "../models/lock.js";
+import { studyPlace } from "../storage/study_root.js";
+import { imageStudyData } from "./image/image_study_data.js";
+import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
-import { asLoaded } from "../shared/as_loaded.js";
+import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
-import { viewToggles } from "./image_layers.js";
-import { drawViewIcon } from "./view_key_icons.js";
-import { summaryBox } from "./summary_box.js";
-import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image_keeping.js";
-import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../shared/kept_images.js";
-import { imageDialog, STUDY_INDEX } from "./image_dialog.js";
-import { THROTTLE } from "../shared/drive_throttle.js";
-import { DIRECTORY } from "../shared/study_directory.js";
-import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../shared/follows.js";
-import { motionOn, showMotion, still, pauseOffscreen } from "../shared/motion.js";
-import { tips } from "../shared/tips.js";
-import { siteVersion } from "../shared/site_version.js";
-import { header, headerPopups } from "../shared/header.js";
-import { esc, sizeText } from "../shared/text.js";
-import { analysisBox, OUTBOX } from "./analysis_box.js";
-import { batchRun } from "./batch_run.js";
+import { viewToggles } from "./image/image_layers.js";
+import { drawViewIcon } from "./image/view_key_icons.js";
+import { summaryBox } from "./analysis/summary_box.js";
+import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image/image_keeping.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
+import { imageDialog, STUDY_INDEX } from "./image/image_dialog.js";
+import { THROTTLE } from "../storage/drive_throttle.js";
+import { DIRECTORY } from "../shell/study_directory.js";
+import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
+import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
+import { tips } from "../base/tips.js";
+import { siteVersion } from "../shell/site_version.js";
+import { header, headerPopups } from "../shell/header.js";
+import { esc, sizeText } from "../base/text.js";
+import { analysisBox, OUTBOX } from "./analysis/analysis_box.js";
+import { batchRun } from "./analysis/batch_run.js";
 import { statusResources } from "./status_resources.js";
-import { REPO } from "../shared/github.js";
-import { imageAddress } from "../shared/image_address.js";
+import { REPO } from "../storage/github.js";
+import { imageAddress } from "../shell/image_address.js";
 
 const $ = (s) => document.querySelector(s);
 // the status line with nothing under way
@@ -1343,8 +1344,8 @@ function swap() {
   });
 }
 
-// the study's panels, put into the shell's slots, and its stylesheet: what leaves with it
-let lifetime = new AbortController(), mounted = [], css = null;
+// the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
+let lifetime = new AbortController(), mounted = [], templates = new Map(), css = null;
 // its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
@@ -1397,6 +1398,10 @@ async function mountNow(id, read) {
       if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(n, n.dataset.dock); }
       else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
       mounted.push(...nodes);
+    }
+    for (const t of panels.querySelectorAll("template[data-template]")) {
+      if (templates.has(t.dataset.template)) console.warn(`the study names two templates "${t.dataset.template}"; the first is kept`);
+      else templates.set(t.dataset.template, t);
     }
   }
   if (panelsOf.length) menusIn(document);
@@ -1615,6 +1620,7 @@ function leaveStudy() {
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); imageData.left();
   for (const n of mounted.splice(0)) n.remove();
+  templates.clear();
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
@@ -1632,7 +1638,13 @@ function leaveStudy() {
 
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
-  showImage, outline, svg: svgEl,
+  showImage, outline, svg: svgEl, el, timing,
+  // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
+  template(name) {
+    const t = templates.get(name);
+    if (!t) throw new Error(`the study has no template "${name}"`);
+    return document.importNode(t.content, true);
+  },
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
   imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where

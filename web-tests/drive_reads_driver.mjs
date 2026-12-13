@@ -1,4 +1,4 @@
-// Runs the page's own Drive code (web/shared/drive.js) under Node, with no browser, against the Drive fake holding a public
+// Runs the page's own Drive code (web/storage/drive.js) under Node, with no browser, against the Drive fake holding a public
 // folder, which the site's API key reaches, and a private one, which only the signed-in user's token reaches. Checks
 // req/shell/drive/credentials: signed in, every Drive read carries the token and never the key, the private folder
 // lists and its image downloads; signed out, reads carry the key alone and the private folder is refused; signed in
@@ -20,7 +20,7 @@ const KEY = "stand-in-key", TOKEN = "stand-in-token";
 const BYTES = Buffer.from("not a picture, which no read here opens");
 
 const { drive, signIn: google } = driveUnderNode({ apiKey: KEY });
-const { remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "shared", "drive.js")).href);
+const { remote } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive.js")).href);
 
 const folders = foldersOn(drive), png = { name: "private.png", mimeType: "image/png", bytes: BYTES };
 const shared = folders.folder("Public folder").public(), own = folders.folder("Private folder").sharedWithUserAlone();
@@ -76,7 +76,7 @@ const names = (got) => got.value?.map((f) => f.name);
 // req/checks/clean-console: every read of the store is counted as the page's work while it is under way, so a test's idle() waits for it
 {
   session(null);
-  const { work } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "shared", "pending.js")).href);
+  const { work } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "base", "pending.js")).href);
   const during = {};
   for (const [read, ask] of Object.entries({ all: () => remote.all(shared.id), named: () => remote.named(shared.id, ["private.png"]) })) {
     const asked = ask();

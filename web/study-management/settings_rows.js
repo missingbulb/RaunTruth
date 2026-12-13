@@ -1,8 +1,8 @@
 // What Study Settings' sub-tabs share (req/setup/settings): a row of a label and its control, a refusal said beside the field, and the
 // one write of the settings file that keeps every other key, said on the status line once it is in.
 "use strict";
-import { work } from "../shared/pending.js";
-import { setStudy } from "../shared/study_root.js";
+import { work } from "../base/pending.js";
+import { setStudy } from "../storage/study_root.js";
 
 // <div class="set-row"> holding the label, for the control `control` when it has an id, and the control
 export function row(label, control) {

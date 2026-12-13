@@ -3,8 +3,8 @@
 import * as N from '../web/model/gt_actions.js';
 import * as how from '../../../dev/tools/model-migration/nor.mjs';
 import { migrate } from '../../../dev/tools/model-migration/migrate.mjs';
-import { check, readHistory, replay, withWork, writeHistory, modelOf } from '../../../web/shared/truth_actions.js';
-import { parseModel } from '../../../web/shared/model_file.js';
+import { check, readHistory, replay, withWork, writeHistory, modelOf } from '../../../web/models/truth_actions.js';
+import { parseModel } from '../../../web/models/model_file.js';
 
 const AT = '2026-11-20T08:00:00.000Z', WHO = { by: 'b@y.org', session: AT };
 const seg = (x, y, a) => [[x - a / 2, y], [x + a / 2, y]];

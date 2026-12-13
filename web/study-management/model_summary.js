@@ -3,8 +3,8 @@
 // the model file whose last-saved time it holds; a model saved since has no entry that counts.
 "use strict";
 import { measureOf, howOf } from "./setup_results.js";
-import { parseModel } from "../shared/model_file.js";
-import { readHistory } from "../shared/truth_actions.js";
+import { parseModel } from "../models/model_file.js";
+import { readHistory } from "../models/truth_actions.js";
 
 export const SUMMARY = "RaunTruth-models.json";
 export const SUMMARY_FORMAT = "rauntruth-models/1";

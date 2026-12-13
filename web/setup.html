@@ -14,7 +14,11 @@
 <meta property="og:image" content="poster.jpg">
 <meta property="og:url" content="./">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="shared/style.css">
+<link rel="stylesheet" href="base/tokens.css">
+<link rel="stylesheet" href="base/base.css">
+<link rel="stylesheet" href="shell/shell.css">
+<link rel="stylesheet" href="formats/channels.css">
+<link rel="stylesheet" href="study-management/setup.css">
 <link rel="stylesheet" href="study-management/panels/study.css">
 <link rel="stylesheet" href="study-management/panels/view_defaults.css">
 <link rel="stylesheet" href="study-management/panels/models.css">
@@ -96,11 +100,11 @@
       <button type="button" data-aspect="results" aria-pressed="false">Results</button>
     </nav>
     <div id="setup-aspect" data-aspect="images">
-      <div data-panel="study" hidden></div>
-      <div data-panel="view_defaults" hidden></div>
-      <div data-panel="models" hidden></div>
-      <div data-panel="algorithm" hidden></div>
-      <div data-panel="sources" hidden></div>
+      <div data-panel="study" hidden><template data-panel-template="study"><section class="set-section"><div class="set-row"><label class="set-label" for="set-name">Name</label><input id="set-name" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's name"></div><div class="set-row"><label class="set-label" for="set-description">Description</label><input id="set-description" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's description"></div><div class="set-row"><label class="set-label" for="set-article">Article</label><input id="set-article" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's article"></div><p class="set-msg err" id="set-msg" role="alert" hidden></p></section></template></div>
+      <div data-panel="view_defaults" hidden><template data-panel-template="view_defaults"><section class="set-section"><div class="view-channels"></div><div class="view-fields"></div><div class="set-row"><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's z-step"></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></section></template></div>
+      <div data-panel="models" hidden><template data-panel-template="models"><section class="set-section"><div class="set-row"><span class="set-label">Images with a model</span><span class="set-value"></span></div><div class="set-row"><span class="set-label">Locked</span><span class="set-value"></span></div><div class="set-row"><label class="set-label" for="set-areas">Areas per image</label><select id="set-areas" data-needs-network data-log-as="the areas per image"></select></div><div class="set-row"><label class="set-label" for="set-ring">Ring colour</label><input id="set-ring" type="color" data-needs-network data-log-as="the ring colour"></div><div class="set-measures"></div><p class="set-msg err" id="models-msg" role="alert" hidden></p></section></template></div>
+      <div data-panel="algorithm" hidden><template data-panel-template="algorithm"><section class="box" data-section="scores"><h2>Scores</h2><div class="table-scroll"><table class="scores"></table></div></section><section class="box" data-section="pseudocode"><h2>Pseudocode</h2><div class="pseudo-part"><h3>The algorithm</h3><pre class="pseudo" data-part="algorithm"></pre></div><div class="pseudo-part"><h3>The scorer</h3><pre class="pseudo" data-part="scorer"></pre></div></section><section class="box" data-section="history"><h2>Development history</h2><div class="table-scroll"><table class="timeline"></table></div></section></template></div>
+      <div data-panel="sources" hidden><template data-panel-template="sources"><section class="box" data-section="store"></section><section class="box" data-section="github"></section></template></div>
       <div data-panel="images">
       <div id="data-col" aria-label="The study's images" data-needs-network hidden>
       <p id="data-msg" class="hint" role="status"></p>

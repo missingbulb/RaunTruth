@@ -23,33 +23,34 @@ const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed',
 // ---------- the box's cards ----------
 const label = (b, text) => { if (b.firstChild?.nodeType === 3) { if (b.firstChild.textContent.trim() !== text) b.firstChild.textContent = text; } else b.prepend(text); };
 const button = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; };
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// the shell's el (shell.el), taken as the box mounts
+let el = null;
 const boxPx = () => Math.max(MIN_PX, Math.round($('gt-tasks').clientWidth || 280));
-function verdicts(...bs) { const acts = el('div', 'verdict'); acts.append(...bs); return acts; }
+function verdicts(...bs) { const acts = el('div', { className: 'verdict' }); acts.append(...bs); return acts; }
 
 // k: what a card's answers reach, {answered(action), zScale}
 function doubtCard(k, m, v) {
-  const card = el('div', 'task-card'), cv = document.createElement('canvas'), px = boxPx();
+  const card = el('div', { className: 'task-card' }), cv = document.createElement('canvas'), px = boxPx();
   card.dataset.key = v.key; cv.style.width = cv.style.height = px + 'px';
   requestAnimationFrame(() => vesselPicture(cv, m, v, px));
   const keep = button('Keep', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'accepted' }), 'yes');
   const reject = button('Reject', () => k.answered({ type: 'decide', segments: ids(m, v), verdict: 'rejected' }), 'no');
   keep.dataset.help = 'A vessel: keep it in the model'; reject.dataset.help = 'Not a vessel: leave it out';
-  card.append(cv, el('p', 'note', `Low confidence · ${v.length.toFixed(0)} µm`), verdicts(keep, reject));
+  card.append(cv, el('p', { className: 'note' }, `Low confidence · ${v.length.toFixed(0)} µm`), verdicts(keep, reject));
   return card;
 }
 
 function junctionCard(k, m, j) {
-  const card = el('div', 'task-card'), px = Math.floor(boxPx() / 2) - 3, pics = el('div', 'pics');
+  const card = el('div', { className: 'task-card' }), px = Math.floor(boxPx() / 2) - 3, pics = el('div', { className: 'pics' });
   card.dataset.key = j.key;
   const arms = junctionArms(m, j);
   for (const byDepth of [false, true]) {
-    const wrap = el('div', 'pic'), cv = document.createElement('canvas');
+    const wrap = el('div', { className: 'pic' }), cv = document.createElement('canvas');
     cv.style.width = cv.style.height = px + 'px';
     requestAnimationFrame(() => junctionPicture(cv, m, j, px, byDepth));
     wrap.append(cv);
     if (byDepth) for (const a of arms) {
-      const t = el('span', 'arm-z', `${a.z_um.toFixed(0)} µm`);
+      const t = el('span', { className: 'arm-z' }, `${a.z_um.toFixed(0)} µm`);
       // kept inside the picture, so no label is cut at its edge
       const clamp = (f) => Math.min(Math.max(f, .14), .86);
       t.style.left = `${(clamp(a.at[0]) * 100).toFixed(1)}%`; t.style.top = `${(clamp(a.at[1]) * 100).toFixed(1)}%`;
@@ -63,33 +64,33 @@ function junctionCard(k, m, j) {
   const unclear = button("Can't tell", () => k.answered({ type: 'unclear-junction', node: j.id, on: true }), 'unclear');
   yes.dataset.help = 'Three or more vessels really meet here'; no.dataset.help = 'The vessels only pass each other at different depths: split them';
   unclear.dataset.help = 'Neither can be told: kept apart and left out of the score';
-  card.append(pics, el('p', 'note', 'As the image shows it, and coloured by depth: red the first slice, blue the last. Each arm\'s depth where it leaves.'), verdicts(yes, no, unclear));
+  card.append(pics, el('p', { className: 'note' }, 'As the image shows it, and coloured by depth: red the first slice, blue the last. Each arm\'s depth where it leaves.'), verdicts(yes, no, unclear));
   return card;
 }
 
 function missedCard() {
-  const card = el('div', 'task-card');
+  const card = el('div', { className: 'task-card' });
   card.dataset.key = 'missed';
-  card.append(el('p', null, 'Look over the area for vessels the algorithm missed. Right-click the image where one runs to draw it.'));
+  card.append(el('p', {}, 'Look over the area for vessels the algorithm missed. Right-click the image where one runs to draw it.'));
   return card;
 }
 
 // a vessel's width card (req/vascular/model/point-widths, req/vascular/truth/widths): its points' widths at half height
 // beside the algorithm's, and the widths an answer records
 function widthCard(k, m, v, walk, on) {
-  const card = el('div', 'task-card');
+  const card = el('div', { className: 'task-card' });
   card.dataset.key = v.key;
-  if (!on.pixels) { card.append(el('p', 'note', 'The stack is not loaded yet.')); return card; }
-  const now = v.points.map((id) => pointNow(m, v, id, walk, on)), facts = el('p', 'facts');
+  if (!on.pixels) { card.append(el('p', { className: 'note' }, 'The stack is not loaded yet.')); return card; }
+  const now = v.points.map((id) => pointNow(m, v, id, walk, on)), facts = el('p', { className: 'facts' });
   const half = range(now.map((x) => x.measured)), algo = range(v.points.map((id) => algorithmUm(m, id, v)));
   const said = v.said.some(Mo.measured) ? ` · said ${range(v.said.map((w) => (Mo.measured(w) ? w.um : null)))}` : v.said.some((w) => w?.how === 'unclear') ? " · said can't tell" : '';
-  const measured = el('span', null, half ? `Half height ${half}` : 'No clear edges');
+  const measured = el('span', {}, half ? `Half height ${half}` : 'No clear edges');
   measured.id = 'w-measured'; measured.dataset.um = JSON.stringify(now.map((x) => x.measured));
-  const est = el('span', null, v.proposed && algo ? ` · algorithm ${algo}` : ' · drawn by you'); est.id = 'w-estimate';
+  const est = el('span', {}, v.proposed && algo ? ` · algorithm ${algo}` : ' · drawn by you'); est.id = 'w-estimate';
   facts.append(measured, est, said);
-  if (now.some((x, i) => x.measured != null && algorithmUm(m, v.points[i], v) != null && Math.abs(x.measured - algorithmUm(m, v.points[i], v)) / x.measured > .15)) facts.append(el('strong', null, ' · more than 15% apart'));
+  if (now.some((x, i) => x.measured != null && algorithmUm(m, v.points[i], v) != null && Math.abs(x.measured - algorithmUm(m, v.points[i], v)) / x.measured > .15)) facts.append(el('strong', {}, ' · more than 15% apart'));
   const sel = stepped(v, walk), shown = sel.map((id) => now[v.points.indexOf(id)]);
-  const width = el('p', 'w-now', shown.some((x) => x.um != null) ? `Width ${range(shown.map((x) => x.um))}` : 'Width ?'); width.id = 'w-um';
+  const width = el('p', { className: 'w-now' }, shown.some((x) => x.um != null) ? `Width ${range(shown.map((x) => x.um))}` : 'Width ?'); width.id = 'w-um';
   width.dataset.um = JSON.stringify(Object.fromEntries(v.points.map((id, i) => [id, now[i].um])));
   const agree = button('Agree', () => agreed(k.io, on, k.io.model(), v), 'yes');
   agree.disabled = !now.some((x) => x.um != null);
@@ -101,23 +102,24 @@ function widthCard(k, m, v, walk, on) {
   narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset';
   reset.disabled = !sel.some((id) => walk.adjust[id]); narrower.disabled = shown.every((x) => x.um == null || x.um <= STEP_UM); wider.disabled = shown.every((x) => x.um == null);
   narrower.dataset.help = '0.25 µm narrower'; wider.dataset.help = '0.25 µm wider'; reset.dataset.help = 'The width at half height again';
-  const steps = el('div', 'verdict steps'); steps.append(narrower, wider, reset);
+  const steps = el('div', { className: 'verdict steps' }); steps.append(narrower, wider, reset);
   card.append(facts, width, verdicts(agree, not, unclear), steps);
   return card;
 }
 // the next card slides in over the last one's, which slides out the other way; at once while the page is still
-function slideIn(was, next, dir, still) {
+function slideIn(was, next, dir, { still, timing }) {
   if (still()) return;
   $('task-stage').querySelectorAll('.leaving').forEach((e) => e.remove());
   const out = document.createElement('div'); out.className = 'leaving'; out.setAttribute('aria-hidden', 'true'); out.inert = true;
   out.append(was); $('task-stage').append(out);
-  const t = { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' };
+  const t = timing('slide');
   out.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 60}%)`, opacity: 0 }], t).finished.then(() => out.remove(), () => out.remove());
   next.animate([{ transform: `translateX(${dir * 60}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], t);
 }
 
 // The tasks on the shell's list (shell.tasks), drawn from the watched state; submit() sends them.
 export function tasksBox(shell, submit) {
+  el = shell.el;
   const T = shell.tasks, w = shell.watched, V = shell.viewer.three, io = ioOf(shell), on = () => onOf(shell);
   const tools = $('task-tools'), work = $('task-now'), HINT = work.querySelector('.hint').textContent;
   const walkNow = () => w.get().study.walk, model = () => modelOf(w.get());
@@ -243,7 +245,7 @@ export function tasksBox(shell, submit) {
     const card = !open ? null : s === 'missed' ? (stepDone(m, walk.area, 'missed', o) ? null : missedCard()) : !item ? null
       : s === 'doubts' ? doubtCard(k, m, item) : s === 'junctions' ? junctionCard(k, m, item) : widthCard(k, m, item, walk, o);
     $('task-card').replaceChildren(...(card ? [card] : []));
-    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell.still);
+    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell);
     shell.actions.report({ tagging, area: open });
   }
   w.watch('box', (s) => ({ m: modelOf(s), walk: s.study.walk, tagging: s.ui.tagging, areas: s.ui.areas, pixels: !!V.pixels() }), (now) => {

@@ -83,7 +83,6 @@ export function widthsLook(ctx) {
     if (!box || bare || !m) return ctx.layer(false)?.replaceChildren();
     k = ctx.pxPerUm(m);
     const g = ctx.layer(true);
-    g.style.pointerEvents = 'none';
     const kids = [], px = onScreen(1);
     for (const v of list(m, box)) {
       const s = shape(m, v), lines = rims(v, s), colour = { set: SET, cannot: CANNOT, estimate: ESTIMATE, none: ESTIMATE }[s.kind];

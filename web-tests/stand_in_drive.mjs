@@ -22,12 +22,14 @@ import { studies as studiesOf } from "./fakes/studies.mjs";
 // uploaded(file): each file the page creates or replaces, {name, bytes}; editHistory: its pages open with the Edit History window
 // shown; members: emails Drive's sharing lets read ROOT
 // (and what it holds, until a folder has readers of its own), which then no longer shares it with anyone with the link
-// rooted: see inList below; pageError(e): what a page's uncaught error does, in place of ending the run
-export async function standIn({ answers, studies, rootDir, uploaded = () => {}, gt = true, members, rooted: inList = false, pageError, editHistory = false }) {
+// rooted: see inList below; pageError(e): what a page's uncaught error does, in place of ending the run; runs: what a
+// study's run answers, by its id, for a study whose Python the test stands in for with an answer of its own
+export async function standIn({ answers, studies, rootDir, uploaded = () => {}, gt = true, members, rooted: inList = false, pageError, editHistory = false, runs = {} }) {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const EMAIL = "tester@example.com";
   const STAND_IN = `
   const A = await (await fetch("answers.json")).json();
+  const RUNS = ${JSON.stringify(runs)};
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   let id = new URL(self.location.href).searchParams.get("study");
   postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
@@ -45,6 +47,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
       const b = r.bytes == null ? null : bytes(r.bytes);
       postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
     } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
+    else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
     else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
   };`;
   // the studies' own Python, for the live studies' calls: one request a line, answered in turn

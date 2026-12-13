@@ -3,13 +3,14 @@
 // while the stage lets the study's data change. Everything is read the first time the panel is shown for a study in a visit: the names
 // in one request, and the Data folder's folders only for someone who may add them.
 "use strict";
-import { work } from "../../shared/pending.js";
-import { facts, link as githubLink, label as githubLabel } from "../../shared/github.js";
-import { SETTINGS, IMAGES, setFolders } from "../../shared/study_root.js";
-import { etsPath, isVsi } from "../../shared/vsi.js";
+import { work } from "../../base/pending.js";
+// el is the panel's own element, as in every panel
+import { el as el_ } from "../../base/dom.js";
+import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
+import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
+import { etsPath, isVsi } from "../../formats/vsi.js";
 
 const DASH = "—";
-const el_ = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // ctx: what the page lends its parts ($, the store, the calls in flight, the stage's rules, among them)
 export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {
@@ -21,9 +22,8 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
-  const store = el_("section", { className: "box" }), github = el_("section", { className: "box" });
-  store.dataset.section = "store"; github.dataset.section = "github";
-  el.replaceChildren(store, github);
+  el.replaceChildren($('template[data-panel-template="sources"]').content.cloneNode(true));
+  const store = el.querySelector('[data-section="store"]'), github = el.querySelector('[data-section="github"]');
 
   const open = (href) => el_("a", { href, target: "_blank", rel: "noopener noreferrer", textContent: "Open ↗", className: "open" });
   const head = (text, href) => el_("div", { className: "sec-head" }, el_("h2", { textContent: text }), ...(href ? [open(href)] : []));

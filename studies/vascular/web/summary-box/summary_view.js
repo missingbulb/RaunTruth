@@ -11,8 +11,6 @@ const fmt = (v, d = 1) => (Number.isFinite(v) ? format(d).format(v) : '–');
 const pct = (v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * v, d)}%` : '–');
 // the sub-networks drawn in a colour of their own; the rest share one
 const COLOURED = 3;
-// a sub-network's name in markup, whatever its point ids hold
-const esc = (v) => String(v).replace(/[&"<>]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const tone = (c) => (c.rank <= COLOURED ? `c${c.rank}` : 'c0');
 
 let V, shell, model = () => null, mask = [], damaged = [], last = null, net = null, near = null;
@@ -67,18 +65,8 @@ function read() {
 let frame = null;
 function framed(box) {
   if (frame) return frame;
-  box.innerHTML = `<p class="note"></p>
-    <h4>Whole image</h4>
-    <div class="vm-tiles"></div>
-    <h4>Sub-networks <span class="dim">connected inside the imaged volume</span></h4>
-    <div data-s="nets"><svg id="vm-net-map" class="vm-map" role="img" aria-label="The sub-networks from above" data-help="Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it">
-      <rect class="field" x="0" y="0"/><path class="route" d=""/></svg><div data-s="shares"></div>
-      <div class="vm-table-wrap"><table id="vm-net-table" class="vm-table"><thead></thead><tbody></tbody></table></div><div data-s="paths"></div></div>
-    <div data-s="none"></div>
-    <div data-s="rest"></div>
-    <p class="vm-far">Tissue farther than <input id="vm-far" type="number" min="0" step="5" value="${farUm}"> µm from a vessel: <b id="vm-far-out"></b></p>
-    <div data-s="heat"></div>
-    <p class="vm-downloads">Download <button type="button" class="link" data-dl="networks">Sub-networks CSV</button> · <button type="button" class="link" data-dl="branches">Branches CSV</button></p>`;
+  box.replaceChildren(shell.template('vm-frame'));
+  box.querySelector('#vm-far').setAttribute('value', farUm);
   const q = (sel) => box.querySelector(sel), svg = q('#vm-net-map'), route = q('.route');
   // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
   const groups = kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, () => route,
@@ -206,14 +194,14 @@ function map(m, f) {
   f.groups.set(net.components.slice().reverse().map((c) => ({ key: c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join(''),
     'data-c': c.id, class: tone(c), 'data-help': about(c) })));
 }
-const group = (g) => `<g data-c="${esc(g['data-c'])}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
+const group = (g) => `<g data-c="${shell.esc(g['data-c'])}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
 
 // how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest
 function shares(C) {
   const top = C.slice(0, COLOURED), rest = C.slice(COLOURED), restShare = rest.reduce((t, c) => t + c.share, 0);
   const parts = [...top.map((c) => ({ cls: tone(c), share: c.share, label: '', id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more ` }] : [])];
-  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${esc(p.id)}"` : ''} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`).join('');
-  const legend = parts.map((p) => `<span${p.id ? ` data-c="${esc(p.id)}"` : ''}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
+  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${shell.esc(p.id)}"` : ''} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`).join('');
+  const legend = parts.map((p) => `<span${p.id ? ` data-c="${shell.esc(p.id)}"` : ''}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
   return `<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
 }
 
@@ -235,7 +223,7 @@ const key = (c, k) => ({ medBranch: c.branchLength.med, medDiameter: c.diameter.
 function table(C, f) {
   const order = C.slice().sort((a, b) => { const x = key(a, sortBy), y = key(b, sortBy), u = Number.isFinite(x) ? x : -Infinity, w = Number.isFinite(y) ? y : -Infinity; return sortDown ? w - u : u - w; });
   write(f.head, C.length ? `<tr>${COLS.map(([k, t]) => `<th data-sort="${k}"${k === sortBy ? ` class="sorted ${sortDown ? 'down' : 'up'}"` : ''}>${t}</th>`).join('')}</tr>` : '');
-  f.rows.set(order.map((c) => `<tr data-c="${esc(c.id)}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
+  f.rows.set(order.map((c) => `<tr data-c="${shell.esc(c.id)}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
 }
 
 // how many confirmed vessels meet at each point: tips, points along a vessel, junctions of three and of four or more

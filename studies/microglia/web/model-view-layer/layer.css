@@ -1,3 +1,4 @@
+@layer studies {
 /* The Microglia Finder's cells over the image: each cell's outline (an image of its edge pixels, drawn pixel for pixel),
    a thin ring at a soma with none, in magenta or white, which the image's own green Iba1 and yellow CD68 never carry;
    numbers beside them while viewing. */
@@ -32,3 +33,4 @@
 /* the brush under the pointer while Brush or Erase is on */
 #overlay .mg-brush { fill: none; stroke: #ff00ff; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
 #overlay .mg-brush.erase { stroke: #fff; stroke-dasharray: 3 2; }
+}

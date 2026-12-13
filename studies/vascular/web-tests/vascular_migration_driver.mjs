@@ -4,8 +4,8 @@ import * as S from "../web/model/gt_actions.js";
 import * as Mo from "../web/model/model.js";
 import { migrate } from "../../../dev/tools/model-migration/migrate.mjs";
 import * as how from "../../../dev/tools/model-migration/vascular.mjs";
-import { canonical, check, modelOf, readHistory, replay, withWork } from "../../../web/shared/truth_actions.js";
-import { parseModel } from "../../../web/shared/model_file.js";
+import { canonical, check, modelOf, readHistory, replay, withWork } from "../../../web/models/truth_actions.js";
+import { parseModel } from "../../../web/models/model_file.js";
 
 const image = { name: "acme.tif", sha256: "ab".repeat(32), drive_id: "D1" };
 // a junction at 2 where three vessels meet (one with a curve point), a tip 8 under 3, and a faint vessel 5 - 6; a pixel is half a µm

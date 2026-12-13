@@ -85,9 +85,9 @@ func TestModelImportingAPartOrReachingThePageIsFound(t *testing.T) {
 
 func TestAnImportLeavingTheStudysWebIsFound(t *testing.T) {
 	got := studyLayerFindings(t, with(cleanStudy("studies/x/web/"), map[string]string{
-		"studies/x/web/model-view-layer/look.js": "import { s } from \"../../../../web/shared/drive.js\";\nexport const look = 1;\n",
+		"studies/x/web/model-view-layer/look.js": "import { s } from \"../../../../web/storage/drive.js\";\nexport const look = 1;\n",
 	}))
-	want(t, got, `^studies/x/web/model-view-layer/look\.js:1 .*imports \.\./\.\./\.\./\.\./web/shared/drive\.js`)
+	want(t, got, `^studies/x/web/model-view-layer/look\.js:1 .*imports \.\./\.\./\.\./\.\./web/storage/drive\.js`)
 }
 
 func TestAScriptInAnUnknownFolderOrBesideThePageModuleIsFound(t *testing.T) {

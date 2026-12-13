@@ -10,11 +10,11 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { analysisName } from "../web/shared/truth_folders.js";
+import { analysisName } from "../web/models/truth_folders.js";
 import { personFile } from "./old_extractions.mjs";
 import { aspect, aspectOf } from "./setup_page.mjs";
 import { folderImages } from "./folder_index.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { fromScratch } from "./annotating.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

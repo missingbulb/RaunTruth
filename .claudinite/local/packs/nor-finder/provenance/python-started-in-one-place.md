@@ -3,7 +3,7 @@
   the worker; the owner asked that no other entry point grow.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** a declared line check over page code (web/, studies/*/web/) for the Pyodide calls
-  that start or drive Python, outside web/worker.js, web/study/bridge.js and web/study/tiff_codecs.js. Tests and
+  that start or drive Python, outside web/worker.js, web/study/bridge.js and web/formats/tiff_codecs.js. Tests and
   benchmarks drive Pyodide on purpose and are out of scope.
 
 ## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
@@ -17,3 +17,9 @@
   deleted path fails reference-integrity.
 - **Actor:** @missingbulb (owner), in #1320's plan.
 - **Mechanism:** unchanged; only the paths it names moved.
+
+## 2026-12-13 · scope-changed · web/shared/ split into base/, formats/, storage/, models/ and shell/
+- **Reason:** the files the check names or exempts moved with the split; the paths follow them.
+- **Mechanism:** unchanged, the paths repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5

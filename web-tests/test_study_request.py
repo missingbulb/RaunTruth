@@ -1,5 +1,5 @@
 """req/shell/study/request-form: the Add my Study dialog is one dialog, written out on the study page and on Study Setup alike, as
-each page carries its own markup and the walk's code (web/shared/study_request.js) serves both."""
+each page carries its own markup and the walk's code (web/shell/study_request.js) serves both."""
 import os
 import re
 

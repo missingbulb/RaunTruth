@@ -9,7 +9,7 @@ import { openFromDrive } from "./drive_open.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";
 import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./page_counts.mjs";
-import { studyTag } from "../web/shared/model_file.js";
+import { studyTag } from "../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
 export const id = "teststudy";

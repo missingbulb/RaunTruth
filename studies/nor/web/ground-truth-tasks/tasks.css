@@ -1,3 +1,4 @@
+@layer studies {
 .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 10px; font-size: 12px; }
 .card .crop { position: relative; width: max-content; max-width: 100%; margin: 0 auto 8px; line-height: 0; }
 /* a crop narrower than its box shrinks as a whole: its height follows its width */
@@ -46,12 +47,11 @@
 /* the selected candidate: its card alone, over the image's top right corner, with previous and next hovering
    over the bottom of its crop */
 #selected-box { position: relative; max-width: 100%; box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
-#selected-box[hidden] { display: none; }
 #selected .card { background: var(--panel); margin: 0; }
 .stepper { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
 .stepper button { border: 0; border-radius: 0; background: transparent; width: 32px; padding: 2px 0; font-size: 16px; line-height: 1.2; }
 .stepper button + button { border-left: 1px solid var(--line); }
-.stepper button:not(:disabled):hover { background: var(--bg); }
+.stepper button:not(:disabled):hover { background: var(--bg); border-color: var(--dim); }
 #selected .crop-wrap .stepper { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: .85; box-shadow: 0 2px 8px #0008; }
 #selected .crop-wrap .stepper:hover { opacity: 1; }
 #selected-box > .stepper { display: none; }
@@ -60,9 +60,7 @@
 .card .num.added svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .card .verdict .remove { font-size: 18px; line-height: 1; color: var(--dim); }
 .card .verdict .remove:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }
-#card-menu[hidden] { display: none; }
 /* the open ground-truth task's tools on its row, and its item's card under it */
-#task-now[hidden], #card-menu[hidden], #task-tools[hidden], #area-check[hidden] { display: none; }
 #area-ok { width: 100%; margin-top: 6px; }
 #task-tools { display: inline-flex; align-items: center; gap: 6px; }
 #task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
@@ -89,4 +87,5 @@
 /* the Show menu's rows for the tasks' markings */
 #overlay.gt.no-gt-pass g.pass.todo, #overlay.gt.no-gt-added .added-marks,
 #overlay.gt.no-gt-frame .area-frame { display: none; }
-#overlay .area-frame { fill: none; stroke: #ffd400; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay .area-frame { fill: none; stroke: var(--mark); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+}

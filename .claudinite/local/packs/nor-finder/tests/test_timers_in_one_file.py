@@ -21,7 +21,7 @@ def test_each_raw_timer_in_page_code_is_found_in_the_shell_and_a_study(tmp_path)
 
 def test_the_pacing_module_a_timer_saying_why_a_comment_vendor_and_tests_are_not(tmp_path):
     assert findings(tmp_path, {
-        'web/shared/pacing.js': 'export const after = (ms, fn) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };\n',
+        'web/base/pacing.js': 'export const after = (ms, fn) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };\n',
         'web/sw.js': 'fetch(LIST, { signal: AbortSignal.timeout(REACH_MS) }); // timed here: a worker loads no module\n',
         'web/study/shell.js': ('// setTimeout(go, 50) would guess\n'
                          'clearTimeout(saving);\n'

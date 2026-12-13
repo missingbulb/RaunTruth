@@ -59,7 +59,7 @@ OFFLINE_TREES = (APP, 'studies')
 # the files at the site's top the app's pages load, kept with them
 OFFLINE_FILES = ('analytics.js',)
 # what only Study Setup (req/setup/page) loads, which works online only: left out of that list
-OFFLINE_NOT = ('setup.html', 'study-management/setup.js', 'study-management/data_mode.js', 'study-management/previews_writer.js')
+OFFLINE_NOT = ('setup.html', 'study-management/setup.js', 'study-management/setup.css', 'study-management/data_mode.js', 'study-management/previews_writer.js')
 # the app's own addresses, which no study may take
 RESERVED = ('setup',)
 # what only Study Setup's sharing check loads (req/setup/sharing-check): left out of that list too

@@ -37,6 +37,26 @@ def panels_html(m, base):
     return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(base, 'panels'))
 
 
+def test_a_studys_stylesheet_is_one_block_of_the_studies_layer():
+    """req/shell/study/parts: each stylesheet under a study's web/ is one @layer studies block, nothing outside it but
+    comments, so the shell's declared layer order puts the study's rules after its own."""
+    sheets = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '**', '*.css'), recursive=True)]
+    assert len(sheets) >= 10, f'read only {len(sheets)} study stylesheets'
+    wrong = []
+    for f in sheets:
+        text = re.sub(r'/\*.*?\*/', '', open(f, encoding='utf8').read(), flags=re.S).strip()
+        head = re.match(r'@layer\s+studies\s*\{', text)
+        depth, end = 0, None
+        for i, c in enumerate(text):
+            depth += {'{': 1, '}': -1}.get(c, 0)
+            if c == '}' and depth == 0:
+                end = i
+                break
+        if not head or end != len(text) - 1:
+            wrong.append(os.path.relpath(f, ROOT))
+    assert not wrong, 'not one @layer studies block:\n' + '\n'.join(wrong)
+
+
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
     assert {'viewer', 'nor', 'teststudy'} <= set(ids), ids
@@ -126,7 +146,7 @@ def test_a_study_names_files_that_exist(path):
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
-        # what the viewer can draw (web/shared/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
+        # what the viewer can draw (web/formats/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
         # not, a description short enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
         assert 'colour' not in c or re.fullmatch(r'#[0-9a-fA-F]{6}', c['colour']), c
@@ -221,7 +241,8 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
 
 
 class Panels(HTMLParser):
-    """A study's panels: each template's slot, and each box (a section of class box) a template holds."""
+    """A study's panels: each slot template's slot, and each box (a section of class box) a template holds, a part's
+    own template (data-template, which the shell lends through shell.template) among them."""
     def __init__(self, html):
         super().__init__(); self.slot, self.slots, self.boxes = None, [], []
         self.feed(html)
@@ -229,7 +250,9 @@ class Panels(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == 'template':
-            self.slot = a.get('data-slot'); self.slots.append(self.slot)
+            self.slot = a.get('data-slot')
+            if 'data-template' not in a:
+                self.slots.append(self.slot)
         elif tag == 'section' and 'box' in (a.get('class') or '').split():
             self.boxes.append((self.slot, a.get('id')))
 

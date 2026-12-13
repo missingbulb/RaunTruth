@@ -1,4 +1,4 @@
-// The real world's clock, as the page's quiet spells read it: the page's pacing (web/shared/pacing.js) as the site serves
+// The real world's clock, as the page's quiet spells read it: the page's pacing (web/base/pacing.js) as the site serves
 // it, its settle() alone running on a clock of the test's, so no test waits out a debounce (req/checks/test-waits). The
 // page's own pacing file is the one run, twice: its within and after as they are, its settle and every with the timers
 // taken from the clock below, every's on real time; both import the one pending.js, so the page counts its work as ever.
@@ -56,7 +56,7 @@ export const CLOCK = () => {
   };
 };
 
-const PACING = "**/web/shared/pacing.js*";
+const PACING = "**/web/base/pacing.js*";
 // what the page's pacing exports: settle on the test's clock, every on real time unless a test holds it still, the rest as they are
 export const HELD = ["settle", "every"], REAL = ["within", "after"];
 const WRAPPER = `export { ${REAL.join(", ")} } from "./pacing.js?real";\nexport { ${HELD.join(", ")} } from "./pacing.js?held";\n`;

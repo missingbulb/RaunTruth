@@ -681,6 +681,6 @@ def test_a_page_of_another_shape_is_refused_loudly_with_no_id_in_the_message():
 
 
 def test_the_lab_names_the_study_file_as_the_page_does():
-    """The name the lab finds the study file by in a root is the one the page writes it under (web/shared/study_root.js's SETTINGS)."""
-    page = open(os.path.join(HERE, '..', '..', 'web', 'shared', 'study_root.js'), encoding='utf-8').read()
+    """The name the lab finds the study file by in a root is the one the page writes it under (web/storage/study_root.js's SETTINGS)."""
+    page = open(os.path.join(HERE, '..', '..', 'web', 'storage', 'study_root.js'), encoding='utf-8').read()
     assert fetch.STUDY_FILE_NAME == __import__('re').search(r'export const SETTINGS = "([^"]+)"', page).group(1)

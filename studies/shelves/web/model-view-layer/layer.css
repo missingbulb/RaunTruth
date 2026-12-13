@@ -1,3 +1,4 @@
+@layer studies {
 /* a book drawn on the photo: two strokes, dark under light, so it shows over any colour a cover carries, each its
    width on the screen at any zoom (vector-effect is not inherited, so it is set on the strokes themselves) */
 .bs-book { fill: none; }
@@ -8,7 +9,7 @@
 .bs-book.done .over { stroke: #fffc; }
 .bs-book.done .under { stroke: #000a; }
 .bs-book.current .under { stroke-width: 7; }
-.bs-book.current .over { stroke: #ffd400; stroke-width: 3.5; }
+.bs-book.current .over { stroke: var(--mark); stroke-width: 3.5; }
 /* a corner may be dragged past the photo's edge, and is still drawn there */
 #overlay { overflow: visible; }
 /* a book's text over it on the photo (req/shelves/books/text): the backing and the ink are the page's, picked against
@@ -16,3 +17,4 @@
 .bs-label { pointer-events: none; }
 .bs-label text { font-family: system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
 .bs-label text.first { font-weight: 700; }
+}

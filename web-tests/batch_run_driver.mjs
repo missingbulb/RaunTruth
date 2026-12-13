@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
-import { modelName } from "../web/shared/image_names.js";
+import { modelName } from "../web/formats/image_names.js";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";

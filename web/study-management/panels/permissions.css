@@ -1,3 +1,4 @@
+@layer setup {
 /* Study Setup's Permissions panel (data-panel=permissions): its own rules */
 
 /* a correction is a card of one line, the item, what to change and its Fix or its link; unfolded, the rest */
@@ -21,3 +22,4 @@
 #people-table tbody th.who { text-align: left; overflow-wrap: anywhere; }
 #people-table tbody tr + tr > * { border-top: 1px solid var(--line); }
 #people-table .holds { color: var(--accent); }
+}

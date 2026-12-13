@@ -25,7 +25,7 @@ def test_the_worker_the_bridge_the_tiff_codecs_a_comment_tests_and_benchmarks_ar
     assert findings(tmp_path, {
         'web/worker.js': 'const py = await loadPyodide({ indexURL });\npy.runPython("1");\n',
         'web/study/bridge.js': 'py.globals.set("path", path);\npy.runPython("S = study.Session(path)");\n',
-        'web/study/tiff_codecs.js': 'py.globals.set("js_lzw", lzw);\n',
+        'web/formats/tiff_codecs.js': 'py.globals.set("js_lzw", lzw);\n',
         'web/study/python_files.js': '// Python itself: what loadPyodide( fetches before any package\n',
         'web/vendor/lib.js': 'py.runPython("1");\n',
         'web-tests/a_driver.mjs': 'py.runPython("1");\n',
