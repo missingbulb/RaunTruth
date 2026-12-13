@@ -16,10 +16,19 @@ import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../../models/lock.js";
 import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
+/** @import { ModelDoc } from "../../models/model_file.js" */
+/** @import { Moved } from "../../models/truth_folders.js" */
+/** @import { TruthSubmission } from "../study_contract.js" */
+/** @import { SeenSource } from "../truth/truth_tagger.js" */
+/** @import { AnalysisShell, Route, Viewing } from "./analysis_shell.js" */
+/** @typedef {{key: string, by: string | null, at: string | null, told?: boolean}} Known */
+/** @typedef {{id: string, sha: string | null, locked: boolean, ask?: undefined} | {ask: true, locked: false, id?: undefined, sha?: undefined}} Common */
+/** @typedef {{study: string, sha256: string, name: string, source: SeenSource | null, doc: ModelDoc, base: string | null, known?: string | null}} Waiting */
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
 export const OUTBOX = "nor-gt-outbox";
 
+/** @param {AnalysisShell} shell */
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
@@ -36,13 +45,23 @@ export function analysisBox(shell) {
 
   // the image's model on the store as this page last loaded or saved it, by the image's SHA-256: {key: its historyKey, by: who
   // made its last action, or null, at: when it was saved} (req/shell/extractions/save-safe)
+  /** @type {Map<string, Known>} */
   const known = new Map();
+  /**
+   * @param {string} sha
+   * @param {ModelDoc | null | undefined} doc
+   */
   async function knew(sha, doc) {
+    /** @type {{by: string | null, at?: string | null}} */
     const last = await lastBy(doc?.history).catch(() => ({ by: null }));
     known.set(sha, { key: historyKey(doc), by: last.by ?? doc?.tagger ?? null, at: doc?.created ?? last.at ?? null });
   }
   const knownKey = (sha = st.sha) => known.get(sha)?.key ?? null;
   // an Analysis File read for the image open, the model's remembered as the one this page loaded
+  /**
+   * @param {string} id
+   * @param {boolean} [model]
+   */
   async function readStored(id, model) {
     const doc = await truth.read(id);
     if (model ?? id === commonOf()?.id) await knew(st.sha, doc);
@@ -52,11 +71,13 @@ export function analysisBox(shell) {
   // store was not asked, the user signed out; or null where there is none or it cannot be asked
   // a model this page just saved for the image of SHA-256 sha, its file r.id, is the image's model as the store would now list it,
   // unlocked, as a save is refused where it is locked
+  /** @type {(sha: string, r: {id: string, sha: string | null}) => void} */
   const stored = (sha, r) => {
     if (sha !== st.sha) return;
     const l = shell.listedFor;
     shell.listedFor = r.id ? { sha, found: { ...(l?.sha === sha ? l.found : {}), model: { id: r.id, sha: r.sha ?? null } }, locked: false } : null;
   };
+  /** @returns {Common | null} */
   const commonOf = () => {
     const l = shell.listedFor;
     if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, sha: l.found.model.sha ?? null, locked: !!l.locked } : null;
@@ -83,7 +104,7 @@ export function analysisBox(shell) {
     let found;
     try { found = await truth.holds({ name: st.fileName, sha256: sha, source: st.source }); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
-      if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${e.message || e}` }; drawAnnotate(); }
+      if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${/** @type {Error} */ (e).message || e}` }; drawAnnotate(); }
       return false;
     }
     if (mine !== shell.listing) return false;
@@ -104,14 +125,21 @@ export function analysisBox(shell) {
     // the read held over the image, and said beside the store's logo while it is under way
     let doc;
     holdView(true, `Loading the common model from ${remote.short}…`);
-    try { doc = await calls.during("store", "the common model", () => readStored(c.id, true)); } catch (e) { return status(`The common model could not be read: ${e.message || e}`, true); } finally { holdView(false); }
+    try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return status(`The common model could not be read: ${/** @type {Error} */ (e).message || e}`, true); } finally { holdView(false); }
     doc = await shell.gtSession.withWork(doc);
     if (mine !== shell.listing || shell.annotating || !st.img) return;
-    showRead(doc, `the common model${c.locked ? ", locked" : ""}`, c.id, "stored");
+    showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored");
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
   // store or null, from: where it came from, "stored" | "file"
+  /** @type {(doc: ModelDoc) => ModelDoc} */
   const withoutHistory = ({ history: _, ...plain }) => plain;
+  /**
+   * @param {ModelDoc} doc
+   * @param {string} label
+   * @param {string | null} id
+   * @param {Viewing["from"]} from
+   */
   function showRead(doc, label, id, from) {
     const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
     shell.viewing = { label, doc, id, counts, from };
@@ -120,20 +148,25 @@ export function analysisBox(shell) {
     log.add(`Loaded ${label}, read-only`);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
+  /** @param {File | undefined} file */
   async function openFile(file) {
     if (!file || !st.img || shell.annotating) return;
     let doc;
-    try { doc = parseModel(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${e.message || e}`, true); }
+    try { doc = parseModel(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${/** @type {Error} */ (e).message || e}`, true); }
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
     const of = doc.image?.sha256;
-    if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${doc.image.name ? `, ${doc.image.name}` : ""}: nothing was loaded.`, true);
+    if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.`, true);
     doc = await shell.gtSession.withWork(doc);
     if (!st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file");
   }
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
-  $("#annotate-file-input").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; openFile(f); };
+  $("#annotate-file-input").onchange = (e) => { const f = /** @type {HTMLInputElement & {files: FileList}} */ (e.target).files[0]; /** @type {HTMLInputElement} */ (e.target).value = ""; openFile(f); };
   // annotation mode entered: the study mounted again on the same image, in it; then() runs once the image is open
+  /**
+   * @param {Route} how
+   * @param {() => void} then
+   */
   function enterAnnotating(how, then) {
     if (!st.img || shell.annotating) return;
     shell.annotating = true; shell.route = how; shell.resume = { then };
@@ -159,6 +192,7 @@ export function analysisBox(shell) {
   }
   // the model shown read-only taken into edit mode: what the study drew of it let go, its document the session's, and the
   // study, its panels and Python as they are; refused, the model stays on view as it was
+  /** @param {Viewing} v */
   async function editRead(v) {
     shell.study.dropTruth?.();
     if (!(await shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File", { fromStore: v.from === "stored" }))) {
@@ -179,7 +213,7 @@ export function analysisBox(shell) {
   // Entering edit mode on the store's model on view that another person saved last says so once, before going on; false where
   // the user stays in view mode. Only a member is told who it was.
   async function mayEditOver() {
-    const v = shell.viewing, k = known.get(st.sha);
+    const v = shell.viewing, k = /** @type {Known} */ (known.get(st.sha));
     if (shell.annotating || !v || v.id !== commonOf()?.id || !othersModel() || k.told) return true;
     const who = isMember() ? k.by : "Another person", on = k.at ? new Date(k.at).toLocaleDateString() : "an earlier day";
     if (!confirm(`${who} saved this model last, on ${on}. Make sure you are not working over their edits.`)) return false;
@@ -201,8 +235,8 @@ export function analysisBox(shell) {
   function beginAnalysis() {
     const run = async () => {
       if (!runsFirst()) return;
-      await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
-      pressWhenAble($("#run"));
+      await algorithms.api.ready; algorithms.api.choose(/** @type {string} */ (algorithms.api.default));
+      pressWhenAble(/** @type {HTMLButtonElement} */ ($("#run")));
     };
     shell.route = "scratch"; log.add("Started an analysis");
     showBoxes(); drawAnnotate(); run();
@@ -219,6 +253,7 @@ export function analysisBox(shell) {
     });
   }
   // a button pressed for the user as soon as it can be, while the study on show stays
+  /** @param {HTMLButtonElement} b */
   function pressWhenAble(b) {
     const press = () => { if (b.disabled) return false; b.click(); return true; };
     if (press()) return;
@@ -229,10 +264,10 @@ export function analysisBox(shell) {
   const choice = annotateChoice({ $, remote,
     start: () => startEditing(),
     local: () => enterAnnotating("local", () => shell.gtSession.loadDraft()),
-    common: () => working($("#annotate-load"), loadCommon),
+    common: () => working(/** @type {HTMLButtonElement} */ ($("#annotate-load")), loadCommon),
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
-  const lock = $("#gt-lock");
+  const lock = /** @type {HTMLButtonElement} */ ($("#gt-lock"));
   let locking = false;
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
   // the choice drawn from where things stand
@@ -242,7 +277,7 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image");
     const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
       file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
-    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
+    choice.draw({ shown, annotating: shell.annotating, loads, say: says[/** @type {keyof typeof says} */ (shell.route)] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
       common: commonOf(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
       model: shown && shell.analysisNow() === "view" });
     drawLock(); drawSteps(); shell.drawMode();
@@ -254,8 +289,8 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !!c?.id && (owner || c.locked);
     lock.hidden = $("#gt-lock-help").hidden = !shown;
     if (!shown) return;
-    lock.innerHTML = lockIcon(c.locked); lock.setAttribute("aria-pressed", String(c.locked));
-    const says = c.locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
+    lock.innerHTML = lockIcon(/** @type {Common} */ (c).locked); lock.setAttribute("aria-pressed", String(/** @type {Common} */ (c).locked));
+    const says = /** @type {Common} */ (c).locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
     lock.setAttribute("aria-label", says); lock.dataset.help = says;
     lock.disabled = locking || !owner;
     tasks.stepped();
@@ -268,7 +303,7 @@ export function analysisBox(shell) {
       await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id));
       if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
       log.add(c.locked ? "Unlocked the model" : "Locked the model");
-    } catch (e) { status(`The model's lock was not changed: ${e.message || e}`, true); }
+    } catch (e) { status(`The model's lock was not changed: ${/** @type {Error} */ (e).message || e}`, true); }
     locking = false; drawAnnotate();
   })(), "the model locked or unlocked");
   // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; the work
@@ -283,6 +318,7 @@ export function analysisBox(shell) {
 
   // Saves that could not reach the store, kept on this device until a click finds it back: [{study, sha256, name, source, doc, base}]
   // (req/shell/annotate/survives)
+  /** @returns {Waiting[]} */
   const outbox = () => { const l = readJSON(OUTBOX, []); return Array.isArray(l) ? l : []; };
   const unsentCount = () => outbox().length;
   function drawWaiting() {
@@ -290,6 +326,7 @@ export function analysisBox(shell) {
     $("#gt-waiting").hidden = !n;
     $("#gt-waiting").textContent = n ? `${n} image${n === 1 ? "" : "s"} waiting to upload: they go with your next click online.` : "";
   }
+  /** @param {Waiting} entry */
   function queueSave(entry) {
     writeJSON(OUTBOX, [...outbox().filter((w) => !(w.study === entry.study && w.sha256 === entry.sha256)), entry]);
     drawWaiting();
@@ -300,7 +337,7 @@ export function analysisBox(shell) {
     if (sending || !shell.manifest || !unsentCount() || document.documentElement.classList.contains("offline") || !signIn.signedIn()) return;
     sending = true;
     try {
-      for (const w of outbox().filter((x) => x.study === shell.manifest.id)) {
+      for (const w of outbox().filter((x) => x.study === /** @type {NonNullable<AnalysisShell["manifest"]>} */ (shell.manifest).id)) {
         let r;
         try { r = await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base, w.known ?? null, { columns: shell.gtSession.columns() }); } catch (e) { console.warn("a waiting save did not go:", e); break; }
         writeJSON(OUTBOX, outbox().filter((x) => !(x.study === w.study && x.sha256 === w.sha256)));
@@ -333,11 +370,12 @@ export function analysisBox(shell) {
   // model of the image into the image's own folder, beside it, replacing the one there. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
   const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
+  /** @param {TruthSubmission} gt */
   function submitTruth(gt) {
     if (!makesTruth()) return;
     // a locked model is never updated: Update Common Model is disabled, and nothing else opens the upload
     if (commonOf()?.locked) return status(LOCKED, true);
-    const n = gt.count, send = $("#gt-send"), why = () => truth.blocked();
+    const n = gt.count, send = /** @type {HTMLButtonElement} */ ($("#gt-send")), why = () => truth.blocked();
     $("#gt-problems").replaceChildren(...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
       li.innerHTML = icon(t.ok ? "done" : t.level === "error" ? "todo" : "part") + `<span>${esc(t.text)}</span>`;
@@ -349,10 +387,12 @@ export function analysisBox(shell) {
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.dataset.help = why();
+    /** @param {boolean} is */
     const done = (is) => { $("#gt-close").textContent = is ? "Close" : "Cancel"; $("#gt-close").classList.toggle("primary", is); send.hidden = is; };
     done(false);
     // a study with GT actions saves the model's document with its history
-    const docOf = () => (shell.gtSession.on() ? shell.gtSession.fileDoc() : gt.doc);
+    /** @returns {Promise<ModelDoc> | ModelDoc} */
+    const docOf = () => (shell.gtSession.on() ? shell.gtSession.fileDoc() : /** @type {ModelDoc} */ (gt.doc));
     send.onclick = work.counting("analysis upload", async () => {
       send.disabled = true; $("#gt-msg").textContent = "Uploading…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
@@ -376,20 +416,21 @@ export function analysisBox(shell) {
         done(true);
       } catch (e) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click
-        if (!e.status) {
-          queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase, known: knownKey(image.sha256) });
+        if (!/** @type {{status?: number}} */ (e).status) {
+          queueSave({ study: /** @type {NonNullable<AnalysisShell["manifest"]>} */ (shell.manifest).id, ...image, doc, base: shell.editBase, known: knownKey(image.sha256) });
           if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.flush(); }
           $("#gt-msg").textContent = `${remote.label} could not be reached, so the analysis of ${st.fileName} waits on this device and goes with your next click online.`;
           step("submit", true);
           log.add("The analysis waits to be uploaded");
           return done(true);
         }
-        $("#gt-msg").textContent = `It was not uploaded: ${e.message || e}. Download Analysis, on the Analysis box, keeps a copy.`;
+        $("#gt-msg").textContent = `It was not uploaded: ${/** @type {Error} */ (e).message || e}. Download Analysis, on the Analysis box, keeps a copy.`;
         send.disabled = false;
       }
     });
     // The store holds a model of the image this page did not load or save (req/shell/extractions/save-safe): the person is
     // asked whether theirs replaces it, the one replaced kept as a past version on the store
+    /** @param {Moved["moved"]} moved */
     async function mayReplace(moved) {
       const { by, at } = await lastBy(moved.doc?.history).catch(() => ({ by: null, at: null }));
       const who = by && isMember() ? by : "Someone", on = at ? new Date(at).toLocaleDateString() : "an earlier day";
@@ -402,14 +443,14 @@ export function analysisBox(shell) {
       $("#gt-msg").textContent = "Nothing was uploaded. Your analysis was downloaded as a file.";
       send.disabled = false;
     }
-    $("#gt-dlg").showModal();
+    /** @type {HTMLDialogElement} */ ($("#gt-dlg")).showModal();
   }
   // Download Analysis, on the Analysis box's header: the model's document with its history, as a file; where nothing can be
   // uploaded, by this user or of this image, that is the last step
   const imageStem = () => st.fileName.replace(/\.[^.]*$/, "");
 
   const downloadsNow = () => [
-    ...(shell.gtSession.on() && !!shell.gtSession.api.model() && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working($("#analysis-dl"), saveAnalysis) }] : []),
+    ...(shell.gtSession.on() && !!shell.gtSession.api.model() && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
     ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save() {
       saveFile(imageStem() + t.suffix, [t.head(), ...t.rows()].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
       log.add(`Downloaded ${t.label}`);
@@ -433,9 +474,9 @@ export function analysisBox(shell) {
       return b;
     }));
     dlMenu.hidden = false; $("#analysis-dl").setAttribute("aria-expanded", "true");
-    dlMenu.firstElementChild.focus();
+    /** @type {HTMLElement} */ (dlMenu.firstElementChild).focus();
   };
-  document.addEventListener("pointerdown", (e) => { if (!dlMenu.hidden && !e.target.closest("#analysis-dl-menu, #analysis-dl")) shutDownloads(); });
+  document.addEventListener("pointerdown", (e) => { if (!dlMenu.hidden && !/** @type {Element} */ (e.target).closest("#analysis-dl-menu, #analysis-dl")) shutDownloads(); });
   dlMenu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shutDownloads(); $("#analysis-dl").focus(); } });
   async function saveAnalysis() {
     if (!shell.gtSession.on() || !st.img) return;
@@ -443,7 +484,7 @@ export function analysisBox(shell) {
     log.add("Downloaded the analysis");
     if (makesTruth() && (!maySave() || truth.blocked())) step("submit", true);
   }
-  $("#gt-close").onclick = () => $("#gt-dlg").close();
+  $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
   return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };

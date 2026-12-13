@@ -11,6 +11,19 @@ import { readTiff, fromPlanes } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
 import { MICRONS } from "./stack.js";
+/** @import { FileChannel } from "./channels.js" */
+/** @import { Field, FileFormat } from "./file_fields.js" */
+/** @import { ImagePlanes, Rational } from "./tiff_file.js" */
+/** @import { VsiImage } from "./vsi.js" */
+/**
+ * @typedef {Uint8Array | Int8Array | Uint16Array | Int16Array | Uint32Array | Int32Array | Float32Array | Float64Array} Samples
+ * @typedef {"quantile" | "triangle" | "background" | "flattened"} BlackPoint
+ * @typedef {{ stretch?: boolean, upper?: number, blackPoint?: BlackPoint, details?: Partial<Record<FileFormat | "vsi", string[]>> }} ImageView
+ * @typedef {{ um: number | null, umY: number | null, spacing: number | null, info: Field[] }} ImageScale
+ * @typedef {ImageScale & { W: number, H: number, Z: number, channels: FileChannel[], raw: Samples[][], images: Uint8Array<ArrayBuffer>, planes: Uint8Array<ArrayBuffer>, volume: Uint8Array<ArrayBuffer> | null }} ShownImage
+ * @typedef {ShownImage & { more: Field[] }} OpenedImage
+ * @typedef {{ W: number, H: number, rgba: Uint8ClampedArray }} Rgba
+ */
 
 const LOWER = 0.005, UPPER = 0.998;
 // a robust standard deviation in median absolute deviations, for normal noise, and how many of them a
@@ -20,18 +33,33 @@ const SIGMA_PER_MAD = 1.4826, ABOVE = 2.5;
 const FLAT_DARK = 0.01, FLAT_LIGHT = 0.987;
 // the channels shown at most: each is a plane of the image's size in the page's memory
 export const MOST = 8;
+/** @type {{ name: string, colour: string }[]} */
 const RGB = [{ name: "Red", colour: "#ff0000" }, { name: "Green", colour: "#00ff00" }, { name: "Blue", colour: "#0000ff" }];
 
 // libheif's WebAssembly build, fetched the first time a HEIC is opened
 const LIBHEIF = "https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/libheif-wasm/libheif-bundle.mjs";
 const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
-const isHeif = (b) => b.length >= 12 && String.fromCharCode(...b.subarray(4, 8)) === "ftyp" && HEIF_BRANDS.has(String.fromCharCode(...b.subarray(8, 12)));
+const isHeif = (/** @type {Uint8Array} */ b) => b.length >= 12 && String.fromCharCode(...b.subarray(4, 8)) === "ftyp" && HEIF_BRANDS.has(String.fromCharCode(...b.subarray(8, 12)));
+/**
+ * @typedef {{
+ *   get_width(): number, get_height(): number,
+ *   free?: () => void, display(into: { data: Uint8ClampedArray, width: number, height: number },
+ *   done: (d: { data: Uint8ClampedArray } | null) => void): void,
+ * }} HeifImage
+ * @typedef {{ HeifDecoder: new () => { decode(b: Uint8Array): HeifImage[] } }} Libheif
+ */
+/** @type {Promise<Libheif> | null} */
 let libheif = null;
 
-const isTiff = (b) => b.length >= 4 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 42) ||
+const isTiff = (/** @type {Uint8Array} */ b) => b.length >= 4 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 42) ||
   (b[0] === 0x49 && b[1] === 0x49 && b[2] === 43) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 43));
 
 // the image in bytes (an ArrayBuffer or Uint8Array) as the viewers show it; view: the study's study.json view
+/**
+ * @param {ArrayBuffer | Uint8Array} bytes
+ * @param {ImageView} [view]
+ * @returns {Promise<OpenedImage>}
+ */
 export async function openImage(bytes, view = {}) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (isVsiAlone(b)) throw new Error("A cellSens .vsi opens only together with its _name_ folder, which holds its pixels.");
@@ -50,36 +78,58 @@ const PINS = {
 };
 // the opened image with its details split (req/shell/image/file-info): info, the fields pinned, in the pins' order;
 // more, every other field the file carries, in the file's order; as: the format, where the bytes alone do not say it
+/**
+ * @param {Uint8Array} b
+ * @param {ShownImage} im
+ * @param {ImageView} [view]
+ * @param {"vsi" | null} [as]
+ * @returns {OpenedImage}
+ */
 export function withDetails(b, im, view = {}, as = null) {
   const { format, fields, facts } = as ? { format: as, fields: [], facts: {} } : fileFields(b);
+  /** @type {Field[]} */
   const rows = im.info.map(([k, val]) => [k, k === "Depth" && format !== "tiff" && facts.bits ? val.replace(/^\d+-bit/, `${facts.bits}-bit`) : val]);
-  if (format !== "tiff") rows.push(...[["Camera", facts.camera], ["Taken", facts.taken]].filter(([, val]) => val));
+  if (format !== "tiff") rows.push(.../** @type {Field[]} */ ([["Camera", facts.camera], ["Taken", facts.taken]].filter(([, val]) => val)));
+  /** @type {Field[]} */
   const all = [], seen = new Set();
   for (const [k, val] of [...rows, ...fields]) if (!seen.has(k)) { seen.add(k); all.push([k, val]); }
   const pins = view.details?.[format] || PINS[format];
-  const info = pins.map((k) => all.find(([l]) => l === k)).filter(Boolean);
+  const info = /** @type {Field[]} */ (pins.map((k) => all.find(([l]) => l === k)).filter(Boolean));
   return { ...im, info, more: all.filter(([k]) => !pins.includes(k)) };
 }
 
+/**
+ * @param {Uint8Array} b
+ * @param {ImageView} view
+ */
 async function openHeif(b, view) {
   const { W, H, rgba } = await heifPixels(b);
   return fromPixels(W, H, rgba, view, greyFile(b));
 }
 // a HEIC's primary image, turned as the file says it was held, as RGBA
+/**
+ * @param {Uint8Array} b
+ * @returns {Promise<Rgba>}
+ */
 async function heifPixels(b) {
   libheif ||= import(LIBHEIF).then((m) => m.default());
   const [im] = new (await libheif).HeifDecoder().decode(b);
   if (!im) throw new Error("This HEIC file holds no image.");
   const W = im.get_width(), H = im.get_height();
+  /** @type {Uint8ClampedArray} */
   const rgba = await new Promise((ok, no) => im.display({ data: new Uint8ClampedArray(W * H * 4), width: W, height: H },
     (d) => (d ? ok(d.data) : no(new Error("This HEIC file could not be decoded.")))));
   im.free?.();
   return { W, H, rgba };
 }
 // any other image as the browser decodes it, RGBA
+/**
+ * @param {Uint8Array} b
+ * @returns {Promise<Rgba>}
+ */
 async function browserPixels(b) {
-  const bitmap = await createImageBitmap(new Blob([b])), W = bitmap.width, H = bitmap.height;
-  const cv = new OffscreenCanvas(W, H), ctx = cv.getContext("2d", { willReadFrequently: true });
+  const bitmap = await createImageBitmap(new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (b)])), W = bitmap.width, H = bitmap.height;
+  const cv = new OffscreenCanvas(W, H), ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (cv.getContext("2d", { willReadFrequently: true }));
   ctx.drawImage(bitmap, 0, 0);
   const rgba = ctx.getImageData(0, 0, W, H).data;
   bitmap.close?.();
@@ -88,6 +138,10 @@ async function browserPixels(b) {
 
 // the image in bytes as the TIFF reader gives it, read by the decoder the viewers use for it: a TIFF's own
 // planes, a photo's red, green and blue
+/**
+ * @param {ArrayBuffer | Uint8Array} bytes
+ * @returns {Promise<ImagePlanes>}
+ */
 export async function readImage(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (isTiff(b)) return readTiff(b);
@@ -99,9 +153,13 @@ export async function readImage(bytes) {
 
 // a cellSens pair as the TIFF reader gives an image: its channels' display colours as ImageJ's lookup tables, its
 // pixel width in µm as a TIFF's resolution
+/**
+ * @param {VsiImage} p
+ * @returns {ImagePlanes}
+ */
 function pairPlanes(p) {
-  const lut = (hex) => { const l = new Array(768).fill(0), [r, g, bl] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)); l[255] = r; l[511] = g; l[767] = bl; return l; };
-  const luts = p.channels.every((c) => c.colour) ? p.channels.map((c) => lut(c.colour)) : [];
+  const lut = (/** @type {string} */ hex) => { const l = new Array(768).fill(0), [r, g, bl] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)); l[255] = r; l[511] = g; l[767] = bl; return l; };
+  const luts = p.channels.every((c) => c.colour) ? p.channels.map((c) => lut(/** @type {string} */ (c.colour))) : [];
   return { W: p.W, H: p.H, bps: p.bps, sampleFormat: 1, C: p.C, Z: p.Z, T: 1, names: p.channels.map((c) => c.name || ""),
     ij: p.um ? { unit: MICRONS[0] } : null, meta: { luts }, xres: p.um ? [1, p.um] : null, yres: p.um ? [1, p.um] : null, resUnit: null,
     plane: async (c, z) => p.planes[c][z] };
@@ -111,6 +169,7 @@ function pairPlanes(p) {
 // quantiles that a method measures on the channel's histograms there, the whole stack's (h) and its flattened
 // image's (flat); [0, 255] leaves them at the quantiles. The method is a preference, the first set of the image's,
 // the user's, the study's (view.blackPoint) and its format's; the shell has the last two.
+/** @type {Record<BlackPoint, (h: Float64Array, flat: Float64Array) => [number, number]>} */
 const BLACK_POINT = {
   quantile: () => [0, 255],
   triangle: (h) => [triangle(h), 255],
@@ -119,6 +178,10 @@ const BLACK_POINT = {
   flattened: (h, flat) => [stepAt(flat, FLAT_DARK), stepAt(flat, FLAT_LIGHT)],
 };
 // the step of a 256-step histogram at quantile q, the lower of the two ranks it falls between
+/**
+ * @param {Float64Array} h
+ * @param {number} q
+ */
 function stepAt(h, q) {
   const k = Math.floor(q * (h.reduce((a, v) => a + v, 0) - 1));
   let seen = 0;
@@ -128,6 +191,7 @@ function stepAt(h, q) {
 
 // Zack's triangle: the step farthest below the line from the histogram's peak to its brightest filled step, where
 // the background's fall meets the signal's tail; none for a peak in the bright half, a light background
+/** @param {Float64Array} h */
 function triangle(h) {
   let p = 0, e = 255;
   for (let b = 1; b < 256; b++) if (h[b] > h[p]) p = b;
@@ -138,16 +202,22 @@ function triangle(h) {
   return t;
 }
 // the background's median step and ABOVE robust standard deviations over it
+/** @param {Float64Array} h */
 function background(h) {
   const m = stepAt(h, 0.5), d = new Float64Array(256);
   for (let b = 0; b < 256; b++) d[Math.abs(b - m)] += h[b];
   return Math.min(254, m + ABOVE * SIGMA_PER_MAD * stepAt(d, 0.5));
 }
 // a format's own black-point method: a fluorescence TIFF's background is most of its pixels, a photo's is not
+/** @type {Record<"tiff" | "photo", BlackPoint>} */
 const FORMAT_BLACK = { tiff: "triangle", photo: "quantile" };
 
 // whether a PNG or a JPEG says it is grey (true) or in colour (false), a HEIC always shown in colour; null for a file
 // that does not say
+/**
+ * @param {Uint8Array} b
+ * @returns {boolean | null}
+ */
 export function greyFile(b) {
   if (isHeif(b)) return false;
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b.length > 25) return b[25] === 0 || b[25] === 4;
@@ -163,22 +233,36 @@ export function greyFile(b) {
 
 // an image the browser decoded, RGBA: one grey channel where the file says it is grey, or, where it does not say,
 // when red, green and blue agree everywhere; else the three
+/**
+ * @param {number} W
+ * @param {number} H
+ * @param {Uint8ClampedArray} rgba
+ * @param {ImageView} [view]
+ * @param {boolean | null} [said]
+ * @returns {ShownImage}
+ */
 export function fromPixels(W, H, rgba, view = {}, said = null) {
   const n = W * H, ch = [0, 1, 2].map((k) => { const p = new Uint8Array(n); for (let i = 0; i < n; i++) p[i] = rgba[4 * i + k]; return p; });
   let grey = said ?? true;
   if (said === null) for (let i = 0; i < n && grey; i++) grey = ch[0][i] === ch[1][i] && ch[1][i] === ch[2][i];
   const chans = grey ? [ch[0]] : ch, names = grey ? [{ name: "Grey", colour: "#ffffff" }] : RGB;
+  /** @type {Field[]} */
   const info = [["Field", `${W} × ${H} px`], ["Depth", grey ? "8-bit grey" : "8-bit RGB"]];
   return shown(W, H, 1, chans.map((p) => [p]), names, view, "photo", { um: null, umY: null, spacing: null, info });
 }
 
 // a TIFF read whole, its first time point
+/**
+ * @param {Uint8Array} b
+ * @param {ImageView} [view]
+ * @returns {Promise<ShownImage>}
+ */
 export async function openTiff(b, view = {}) {
   const t = readTiff(b), tags = t.tags, ij = t.ij || {};
   const unit = String(ij.unit || "").toLowerCase(), microns = MICRONS.includes(unit);
-  const side = (r) => (microns && r && r[0] ? r[1] / r[0] : null);
+  const side = (/** @type {Rational | null} */ r) => (microns && r && r[0] ? r[1] / r[0] : null);
   const um = side(t.xres), umY = side(t.yres);
-  const rgb = tags[277]?.[0] >= 3;
+  const rgb = /** @type {number} */ (tags[277]?.[0]) >= 3;
   const n = rgb ? Math.min(3, t.C) : Math.min(t.C, MOST);
   const luts = t.meta.luts || [];
   const said = rgb ? RGB.slice(0, n) : Array.from({ length: n }, (_, k) => {
@@ -191,8 +275,8 @@ export async function openTiff(b, view = {}) {
     for (let z = 0; z < t.Z; z++) slices.push(samples(await t.plane(c, z, 0), t.bps, t.sampleFormat));
     raw.push(slices);
   }
-  const text = (k) => (typeof tags[k] === "string" ? tags[k].trim() : "");
-  const x = um, y = umY, W = t.W, H = t.H, info = [];
+  const text = (/** @type {number} */ k) => (typeof tags[k] === "string" ? tags[k].trim() : "");
+  const x = um, y = umY, W = t.W, H = t.H, info = /** @type {Field[]} */ ([]);
   info.push(["Field", x && y ? `${(W * x).toFixed(1)} × ${(H * y).toFixed(1)} µm (${W} × ${H} px)` : `${W} × ${H} px`]);
   if (x && y) info.push(["Pixel", x === y ? `${x.toFixed(4)} µm` : `${x.toFixed(4)} × ${y.toFixed(4)} µm`]);
   info.push(["Depth", `${t.bps * 8}-bit`]);
@@ -211,8 +295,12 @@ export async function openTiff(b, view = {}) {
 
 // an Olympus cellSens image, its .vsi and .ets kept as one file (req/shell/image/cellsens), shown as a fluorescence
 // TIFF of the same channels is
+/**
+ * @param {Uint8Array} b
+ * @param {ImageView} view
+ */
 async function openVsi(b, view) {
-  const p = await readPair(b), n = Math.min(p.C, MOST), x = p.um, info = [];
+  const p = await readPair(b), n = Math.min(p.C, MOST), x = p.um, info = /** @type {Field[]} */ ([]);
   const raw = p.planes.slice(0, n).map((slices) => slices.map((s) => samples(s, p.bps, 1)));
   info.push(["Field", x ? `${(p.W * x).toFixed(1)} × ${(p.H * x).toFixed(1)} µm (${p.W} × ${p.H} px)` : `${p.W} × ${p.H} px`]);
   if (x) info.push(["Pixel", `${x.toFixed(4)} µm`]);
@@ -225,6 +313,12 @@ async function openVsi(b, view) {
 }
 
 // a plane's little-endian bytes as numbers
+/**
+ * @param {Uint8Array} bytes
+ * @param {number} bps
+ * @param {number} format
+ * @returns {Samples}
+ */
 function samples(bytes, bps, format) {
   const buf = bytes.byteOffset % bps ? bytes.slice().buffer : bytes.buffer, at = bytes.byteOffset % bps ? 0 : bytes.byteOffset, n = bytes.length / bps;
   if (format === 3) return bps === 8 ? new Float64Array(buf, at, n) : new Float32Array(buf, at, n);
@@ -233,12 +327,27 @@ function samples(bytes, bps, format) {
 }
 
 // the colour an ImageJ LUT (256 reds, greens, blues) lights at its top, as #rrggbb at full brightness; null for a dark one
+/**
+ * @param {ArrayLike<number>} lut
+ * @returns {string | null}
+ */
 export function lutColour(lut) {
   const top = [lut[255], lut[511], lut[767]], most = Math.max(...top);
   if (!(most > 0)) return null;
   return "#" + top.map((v) => Math.round((v / most) * 255).toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * @param {number} W
+ * @param {number} H
+ * @param {number} Z
+ * @param {Samples[][]} raw
+ * @param {FileChannel[]} said
+ * @param {ImageView} view
+ * @param {"tiff" | "photo"} format
+ * @param {ImageScale} rest
+ * @returns {ShownImage}
+ */
 function shown(W, H, Z, raw, said, view, format, rest) {
   const n = W * H, C = raw.length, keep = view.stretch === false;
   const upper = view.upper ?? UPPER, black = BLACK_POINT[view.blackPoint ?? FORMAT_BLACK[format]];
@@ -278,6 +387,10 @@ function shown(W, H, Z, raw, said, view, format, rest) {
   return { W, H, Z, channels: said, raw, images, planes, volume: Z > 1 ? volume : null, ...rest };
 }
 
+/**
+ * @param {Samples[]} slices
+ * @returns {[number, number]}
+ */
 function extremes(slices) {
   let lo = Infinity, hi = -Infinity;
   for (const s of slices) for (let i = 0; i < s.length; i++) { const v = s[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -285,6 +398,11 @@ function extremes(slices) {
 }
 
 // numpy's quantile (its linear method, to the last bit) of every sample of every slice, at each of qs
+/**
+ * @param {Samples[]} slices
+ * @param {number[]} qs
+ * @returns {number[]}
+ */
 export function quantiles(slices, qs) {
   const count = slices.reduce((a, s) => a + s.length, 0), at = order(slices, count);
   return qs.map((q) => {
@@ -296,6 +414,11 @@ export function quantiles(slices, qs) {
 }
 
 // the k-th smallest sample (from 0): by counting for 8- and 16-bit samples, else by sorting
+/**
+ * @param {Samples[]} slices
+ * @param {number} count
+ * @returns {(k: number) => number}
+ */
 function order(slices, count) {
   const s0 = slices[0], small = s0 instanceof Uint8Array || s0 instanceof Int8Array || s0 instanceof Uint16Array || s0 instanceof Int16Array;
   if (small) {
@@ -313,6 +436,11 @@ function order(slices, count) {
 
 // the image's channels in a study's own order, where its rule (order(im) -> the file's channel for each of the study's
 // channels) says which holds what (req/shell/image/open); the ones it leaves out after them, as the file has them
+/**
+ * @param {OpenedImage} im
+ * @param {((im: OpenedImage) => number[] | null | undefined) | null} [rule]
+ * @returns {OpenedImage}
+ */
 export function inOrder(im, rule) {
   const C = im.channels.length, want = rule?.(im) || [];
   const order = [...want.filter((k) => k >= 0 && k < C), ...Array.from({ length: C }, (_, k) => k).filter((k) => !want.includes(k))];
@@ -321,7 +449,7 @@ export function inOrder(im, rule) {
   const volume = im.volume && images.subarray(im.planes.length);
   order.forEach((k, i) => {
     planes.set(im.planes.subarray(k * n, (k + 1) * n), i * n);
-    volume?.set(im.volume.subarray(k * per, (k + 1) * per), i * per);
+    volume?.set(/** @type {Uint8Array} */ (im.volume).subarray(k * per, (k + 1) * per), i * per);
   });
   return { ...im, channels: order.map((k) => im.channels[k]), raw: order.map((k) => im.raw[k]), images, planes, volume };
 }

@@ -2,23 +2,36 @@
 // when its field is left or Enter is pressed, and refused, saying why, when it is no name or no link.
 "use strict";
 import { refusal, settingsWriter } from "../settings_rows.js";
+/** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
+
+/**
+ * A field of the panel: the settings file's key, its input's id, its name in what is said, and why a value is refused, or null
+ * @typedef {{ key: "title" | "description" | "article", id: string, said: string, check: (v: string) => string | null }} StudyField
+ */
 
 const NO_NAME = "A study needs a name.", NO_LINK = "An article is a link, starting https://.";
+/** @type {StudyField[]} */
 const FIELDS = [
   { key: "title", id: "set-name", said: "name", check: (v) => (v ? null : NO_NAME) },
   { key: "description", id: "set-description", said: "description", check: () => null },
   { key: "article", id: "set-article", said: "article", check: (v) => (!v || /^https:\/\/\S+$/i.test(v) ? null : NO_LINK) },
 ];
 
+/**
+ * @param {Lent} lent
+ * @returns {Panel}
+ */
 export function panel(lent) {
   const { $, stageAllows } = lent;
   const el = $('#setup-aspect > [data-panel="study"]');
   const write = settingsWriter(lent);
-  el.replaceChildren($('template[data-panel-template="study"]').content.cloneNode(true));
-  const say = refusal(el.querySelector("#set-msg"));
-  const inputs = Object.fromEntries(FIELDS.map((f) => [f.key, el.querySelector(`#${f.id}`)]));
+  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="study"]')).content.cloneNode(true));
+  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#set-msg")));
+  const inputs = /** @type {Record<StudyField["key"], HTMLInputElement>} */ (Object.fromEntries(FIELDS.map((f) => [f.key, el.querySelector(`#${f.id}`)])));
+  /** @type {SetupStudy | null} */
   let manifest = null;
-  const held = {};
+  // filled as a study is drawn, before any field is committed
+  const held = /** @type {Record<StudyField["key"], string>} */ ({});
 
   const draw = () => {
     for (const f of FIELDS) {
@@ -29,15 +42,17 @@ export function panel(lent) {
     say.clear();
   };
   // the page takes the value at once: its header, the switcher's row and the article's link
+  /** @param {StudyField["key"]} key @param {string} value */
   const taken = (key, value) => {
-    manifest[key] = value;
+    /** @type {SetupStudy} */ (manifest)[key] = value;
     if (key === "title") {
       $("#title").textContent = value; document.title = `Study Setup · ${value}`;
-      const name = $(`#study-list a[data-id="${manifest.id}"] .name`);
+      const name = $(`#study-list a[data-id="${/** @type {SetupStudy} */ (manifest).id}"] .name`);
       if (name) name.textContent = value;
     }
-    if (key === "article") { $("#article-link").hidden = !value; if (value) $("#article-link").href = value; else $("#article-link").removeAttribute("href"); }
+    if (key === "article") { $("#article-link").hidden = !value; if (value) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = value; else $("#article-link").removeAttribute("href"); }
   };
+  /** @param {StudyField} f */
   async function commit(f) {
     const input = inputs[f.key], value = input.value.trim();
     if (value === held[f.key] || input.disabled) { input.value = held[f.key]; return say.clear(input); }

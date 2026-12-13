@@ -6,21 +6,29 @@ import { lockedFile } from "../../models/lock.js";
 import { work } from "../../base/pending.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
 import { entriesOf } from "../model_summary.js";
+/** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
+/** @import { SettingsDoc, Truth, Measures } from "../../storage/study_root.js" */
+/** @import { StudyMeasure } from "../../study/study_contract.js" */
+/** @import { SummaryFile } from "../model_summary.js" */
 
 const NO_LABEL = "A measure needs a label.";
 const UNKNOWN = "—";
 
+/**
+ * @param {Lent} lent
+ * @returns {Panel}
+ */
 export function panel(lent) {
   const { $, stageAllows, place, calls } = lent;
   const el = $('#setup-aspect > [data-panel="models"]');
   const write = settingsWriter(lent);
-  el.replaceChildren($('template[data-panel-template="models"]').content.cloneNode(true));
+  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="models"]')).content.cloneNode(true));
   const [modelled, locked] = el.querySelectorAll(".set-value");
   modelled.textContent = locked.textContent = UNKNOWN;
-  const areas = el.querySelector("#set-areas"), ring = el.querySelector("#set-ring"), measures = el.querySelector(".set-measures");
+  const areas = /** @type {HTMLSelectElement} */ (el.querySelector("#set-areas")), ring = /** @type {HTMLInputElement} */ (el.querySelector("#set-ring")), measures = /** @type {HTMLElement} */ (el.querySelector(".set-measures"));
   areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
-  const say = refusal(el.querySelector("#models-msg"));
-  let manifest = null, truth = {}, labels = {}, drawn = 0, counting = 0, uncounted = false;
+  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#models-msg")));
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, /** @type {Measures} */ labels = {}, drawn = 0, counting = 0, uncounted = false;
 
   const editable = () => stageAllows("setup-data");
   // the settings the study holds now, as the file says them where it does
@@ -43,6 +51,7 @@ export function panel(lent) {
   }
   // a change is held as made from the moment it is asked for, so that the next one, asked for before it is saved, is made over it; one
   // that is not saved is drawn again as the file has it
+  /** @param {SettingsDoc} changes @param {string} said */
   async function change(changes, said) {
     truth = changes.truth ?? truth; labels = changes.measures ?? labels;
     const saved = await write(changes, said);
@@ -51,12 +60,13 @@ export function panel(lent) {
   }
   areas.onchange = async () => {
     const n = +areas.value;
-    if (await change({ truth: { ...truth, areas: n } }, "Saved the areas per image to the study.")) manifest.groundTruth = { ...manifest.groundTruth, areas: n };
+    if (await change({ truth: { ...truth, areas: n } }, "Saved the areas per image to the study.")) /** @type {SetupStudy} */ (manifest).groundTruth = { .../** @type {SetupStudy} */ (manifest).groundTruth, areas: n };
   };
   ring.onchange = async () => {
     const colour = ring.value;
-    if (await change({ truth: { ...truth, ring: colour } }, "Saved the ring colour to the study.")) manifest.groundTruth = { ...manifest.groundTruth, ring: colour };
+    if (await change({ truth: { ...truth, ring: colour } }, "Saved the ring colour to the study.")) /** @type {SetupStudy} */ (manifest).groundTruth = { .../** @type {SetupStudy} */ (manifest).groundTruth, ring: colour };
   };
+  /** @param {StudyMeasure} measure @param {HTMLInputElement} input */
   function relabel(measure, input) {
     const label = input.value.trim(), was = labels[measure.key] ?? measure.title ?? "";
     if (label === was) { input.value = was; return say.clear(input); }
@@ -74,7 +84,7 @@ export function panel(lent) {
       if (!index || mine !== counting) return;
       const images = index.images ?? [];
       // an image has a model where its folder's model summary holds an entry for it
-      const entries = new Map(Object.entries(s?.summaryData ?? {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
+      const entries = new Map(Object.entries(s?.summaryData ?? {}).map(([folder, doc]) => [folder, entriesOf(/** @type {SummaryFile | null | undefined} */ (doc))]));
       modelled.textContent = `${images.filter((i) => entries.get(i.folder)?.[i.id]).length} of ${images.length}`;
       locked.textContent = String(images.filter((i) => i.sha && lockedFile(s?.marks?.[i.sha])).length);
     } catch (e) { console.warn("the models were not counted:", e); }

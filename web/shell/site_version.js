@@ -6,7 +6,16 @@ import { every } from "../base/pacing.js";
 import { popup } from "../base/placement.js";
 import { CONNECTION } from "../base/connection.js";
 import { SEEN_VERSION } from "../base/follows.js";
+/** @import { Query } from "./page.js" */
+/** @import { NetworkCalls } from "./network_calls.js" */
 
+// a release the version history names, newest first in its file
+/** @typedef {{ version: string, changes: string[] }} Release */
+
+/**
+ * @param {{ $: Query, calls: NetworkCalls, readJSON: (key: string, fallback: null) => unknown, writeJSON: (key: string, value: unknown) => void }} deps
+ * @returns {string} the page's version
+ */
 export function siteVersion({ $, calls, readJSON, writeJSON }) {
   const VERSION = $("#site-version").title.replace(/^version /, "");
   $("#sb-version").textContent = "v" + VERSION;
@@ -28,18 +37,23 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
   }
 
   // Version history: the version box opens it; after an update, a bubble points at the box
+  /** @param {string} version */
   const build = (version) => Number(String(version).split(".").pop());
+  /** @param {string} version */
   const releaseDay = (version) => { // the middle part is years since 2025, then month and day
     const m = String(version).split(".")[1]?.match(/^(\d+)(\d\d)(\d\d)$/);
     return m ? new Date(Date.UTC(2025 + Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
   };
+  /** @type {Promise<Release[]> | null} */
   let historyLoad = null;
+  /** @returns {Promise<Release[]>} */
   const loadHistory = () => historyLoad ||= calls.during("site", "the version history", () => fetch("version_history.json", { cache: "no-cache" }))
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+  /** @param {string | null} since */
   async function showHistory(since) {
     const list = $("#history-list");
     list.textContent = "Loading…";
-    $("#history-dlg").showModal();
+    /** @type {HTMLDialogElement} */ ($("#history-dlg")).showModal();
     let releases;
     try { releases = await loadHistory(); } catch { historyLoad = null; list.textContent = "The version history could not be loaded. Please try again later."; return; }
     list.replaceChildren();
@@ -57,7 +71,7 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
   {
     const v = $("#sb-version"), bubble = $("#whats-new");
     popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
-    const seen = readJSON(SEEN_VERSION, null);
+    const seen = /** @type {string | null} */ (readJSON(SEEN_VERSION, null));
     const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
     v.onclick = () => {
       if (v.classList.contains("stale")) return location.reload();

@@ -2,25 +2,30 @@
 // store pasted, a folder's subfolders and images listed, down into a subfolder, back by the trail, and Up to the folder holding the
 // one listed. It draws its rows and opens an image through the shell's imageBrowser.
 export const panels = "browser.html", style = "browser.css";
+/** @import { PartShell, PartHooks } from "../../../../web/study/study_contract.js" */
+/** @import { StoreError } from "../../../../web/storage/drive.js" */
+/** @typedef {{id: string, name: string}} Crumb */
+/** @param {PartShell} shell @returns {PartHooks["image-browser"]} */
 export function mount(shell) {
   const { $, remote } = shell, ib = shell.imageBrowser;
   // the folders from the one the link gave, or the highest Up reached, down to the one listed: {id, name}
+  /** @type {Crumb[]} */
   let trail = [], asked = 0;
-  const link = () => $("#viewer-link");
+  const link = () => /** @type {HTMLInputElement} */ ($("#viewer-link"));
   const drawTrail = () => {
-    $("#viewer-path").hidden = !trail.length;
-    $("#viewer-trail").replaceChildren(...trail.map((t, k) => {
+    /** @type {HTMLElement} */ ($("#viewer-path")).hidden = !trail.length;
+    /** @type {HTMLElement} */ ($("#viewer-trail")).replaceChildren(...trail.map((t, k) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: t.name });
       b.onclick = () => { trail = trail.slice(0, k + 1); show(); };
       return b;
     }));
-    $("#viewer-trail").scrollLeft = $("#viewer-trail").scrollWidth;
+    /** @type {HTMLElement} */ ($("#viewer-trail")).scrollLeft = /** @type {HTMLElement} */ ($("#viewer-trail")).scrollWidth;
   };
   // the folder at the trail's end listed; a listing the user has moved on from by the time it arrives is dropped
   async function show() {
     drawTrail();
     if (ib.offline()) return ib.kept();
-    const at = trail.at(-1), now = ++asked;
+    const at = /** @type {Crumb} */ (trail.at(-1)), now = ++asked;
     ib.clear(); ib.msg("Reading the folder…");
     try {
       const all = await remote.list(at.id, ib.accept());
@@ -29,7 +34,7 @@ export function mount(shell) {
       await ib.list(at, all.map((f) => ({ ...f, path })));
     } catch (err) {
       if (now !== asked) return;
-      if (err.throttled) ib.throttle(); else ib.msg(err.message || String(err), true);
+      if (/** @type {StoreError} */ (err).throttled) ib.throttle(); else ib.msg(/** @type {StoreError} */ (err).message || String(err), true);
     }
   }
   // the link in the box: an image's opens it, a folder's lists it; kept as the last pasted where it is new
@@ -53,11 +58,11 @@ export function mount(shell) {
       if (!parent) return ib.msg(`${remote.label} does not say which folder holds this folder.`, true);
       trail = [{ id: parent, name: "Folder" }]; show();
     } catch (err) {
-      if (err.throttled) ib.throttle(); else ib.msg(err.message || String(err), true);
+      if (/** @type {StoreError} */ (err).throttled) ib.throttle(); else ib.msg(/** @type {StoreError} */ (err).message || String(err), true);
     }
   }
-  $("#viewer-go").onclick = go;
-  $("#viewer-up").onclick = up;
+  /** @type {HTMLElement} */ ($("#viewer-go")).onclick = go;
+  /** @type {HTMLElement} */ ($("#viewer-up")).onclick = up;
   link().placeholder = remote.words.placeholder;
   link().setAttribute("aria-label", `A ${remote.label} link`);
   link().addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
@@ -76,7 +81,7 @@ export function mount(shell) {
     // the network gone or back: what is kept here, or the folder listed again
     browserOnline(online) { if (!online) return ib.kept(); if (trail.length) show(); },
     // while the store asks the site to wait, nothing here calls it
-    browserHeld(on) { link().disabled = $("#viewer-go").disabled = $("#viewer-up").disabled = on; },
+    browserHeld(on) { link().disabled = /** @type {HTMLButtonElement} */ ($("#viewer-go")).disabled = /** @type {HTMLButtonElement} */ ($("#viewer-up")).disabled = on; },
     browserLeft() { trail = []; asked++; },
   };
 }

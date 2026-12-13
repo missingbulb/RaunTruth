@@ -5,6 +5,26 @@
 import { readPreviews } from "./previews.js";
 import { store as remote } from "./storage.js";
 import { throttled } from "./drive_throttle.js";
+/** @import { Previews } from "./previews.js" */
+/** @import { StoreError } from "./drive.js" */
+
+/**
+ * An image kept on this device
+ * @typedef {{ name: string, bytes: ArrayBuffer }} KeptImage
+ */
+/**
+ * Where an image kept is: its folders under the study's link, and the study it was kept in
+ * @typedef {{ path?: string[], study?: string }} KeptWhere
+ */
+/**
+ * A folder in the remote store, as its previews are kept by
+ * @typedef {{ id: string }} PreviewsFolder
+ */
+/**
+ * A folder's previews file, as a listing or the settings file gives it
+ * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
+ */
+/** @typedef {{ spacing?: number | null, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions */
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
 // in the headers
@@ -18,33 +38,59 @@ const PREVIEWS_PATH = "drive-previews/";
 const CACHED_IMAGE_PATH = "drive-image/";
 
 // images downloaded from the remote store, kept on this device while Auto-save images is on
+/** @param {string} id */
 export const imageUrl = (id) => new URL(CACHED_IMAGE_PATH + encodeURIComponent(id), location.href).href;
+/**
+ * @param {string} id
+ * @returns {Promise<KeptImage | null>}
+ */
 export async function savedImage(id) {
   try {
     const r = await (await caches.open(IMAGES)).match(imageUrl(id));
-    return r ? { name: decodeURIComponent(r.headers.get(IMAGE_NAME)), bytes: await r.arrayBuffer() } : null;
+    return r ? { name: decodeURIComponent(/** @type {string} */ (r.headers.get(IMAGE_NAME))), bytes: await r.arrayBuffer() } : null;
   } catch { return null; }
 }
 
 // an image downloaded, kept: its bytes copied at once, before the caller hands them on; where: {path, study}, the folders it is in under
 // the study's link and the study it was kept in
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {ArrayBuffer} bytes
+ * @param {KeptWhere} [where]
+ * @returns {Promise<void>}
+ */
 export function keepImage(id, name, bytes, where = {}) {
   const body = new Blob([bytes]);
   const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "" };
   return caches.open(IMAGES).then((c) => c.put(imageUrl(id), new Response(body, { headers }))).catch((e) => console.warn("image not saved:", e));
 }
 
+/** @param {{ id: string }} folder */
 const keptPreviewsUrl = (folder) => new URL(PREVIEWS_PATH + encodeURIComponent(folder.id), location.href).href;
 // a folder's previews file, read: the copy kept on this device while the store gives the file the same SHA-256, else downloaded and
 // kept; null when there is none to read. spacing: the µm between a stack's slices the study states; study: the study it is read in;
 // throttle() and stored(): told the store throttled the download, and that the device keeps more
 // the same file asked for again while it is read shares the one read
+/** @type {Map<string, Promise<Previews | null>>} */
 const reading = new Map();
+/**
+ * @param {PreviewsFolder} folder
+ * @param {PreviewsFile} f
+ * @param {PreviewsOptions} [options]
+ * @returns {Promise<Previews | null>}
+ */
 export function folderPreviews(folder, f, options = {}) {
   const k = `${folder.id}\0${f.id}\0${f.sha || ""}`;
   if (!reading.has(k)) reading.set(k, readFolderPreviews(folder, f, options).finally(() => reading.delete(k)));
-  return reading.get(k);
+  return /** @type {Promise<Previews | null>} */ (reading.get(k));
 }
+/**
+ * @param {PreviewsFolder} folder
+ * @param {PreviewsFile} f
+ * @param {PreviewsOptions} [options]
+ * @returns {Promise<Previews | null>}
+ */
 async function readFolderPreviews(folder, f, { spacing = null, study = "", throttle = () => {}, stored = () => {} } = {}) {
   const url = keptPreviewsUrl(folder);
   try {
@@ -52,17 +98,22 @@ async function readFolderPreviews(folder, f, { spacing = null, study = "", throt
     if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing);
     if (throttled()) return null;
     const got = await remote.file(f.id, f.name);
-    await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_NAME]: encodeURIComponent(folder.name), [IMAGE_STUDY]: study || "" } }));
+    await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "" } }));
     stored();
     return readPreviews(got.bytes, spacing);
   } catch (e) {
-    if (e.throttled) throttle();
+    if (/** @type {StoreError} */ (e).throttled) throttle();
     // a file the settings file names and the store holds no longer is no previews, not a failure
-    else if (e.status !== 404) console.warn("no previews for this folder:", e);
+    else if (/** @type {StoreError} */ (e).status !== 404) console.warn("no previews for this folder:", e);
     return null;
   }
 }
 // the copy of a folder's previews kept on this device, while the store cannot say which file is current (offline)
+/**
+ * @param {{ id: string }} folder
+ * @param {number | null} [spacing]
+ * @returns {Promise<Previews | null>}
+ */
 export async function keptPreviews(folder, spacing = null) {
   try { const kept = await (await caches.open(FOLDER_PREVIEWS)).match(keptPreviewsUrl(folder)); return kept ? readPreviews(await kept.arrayBuffer(), spacing) : null; } catch { return null; }
 }

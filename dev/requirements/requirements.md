@@ -3091,7 +3091,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   The published site is the shell's page and, from each study, only what its standard layout says
-  the page loads: `study.json`, the study's page part under `web/` (never its Python), and the
+  the page loads: `study.json`, the study's page part under `web/` (never its Python, nor a type
+  declaration, `req/checks/types`), and the
   modules directly in the folder its Python is imported from (`req/shell/study/layout`), which is all the
   page's importer can reach; the build runs none of a study's code (owner, 2026-11-14: a study contributes data).
   A study's docs, data, tests and lab notes stay in the repo, and nothing
@@ -4807,4 +4808,45 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   Chromium page test's page plays at 20 times a person's pace (`web-tests/fakes/motion_pace.mjs`), so no action waits
   for a moving target to come to rest at a person's pace. Each motion still starts, runs and ends, with its events;
   Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
+  </details>
+
+- `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.
+  <details>
+
+  Set by the owner on 2026-12-13, in one change rather than a pilot, so that it is either wholly in place or wholly
+  gone. The files stay `.js` and are served as they are; `tsconfig.json` checks them with `checkJs` under `strict`,
+  and the shapes more than one file shares (a study's records, `study.json`, what the page keeps, a worker's messages)
+  are declared once, in `.d.ts` files. TypeScript is pinned beside the page's libraries (`web-tests/page_libraries.py`),
+  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
+  (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
+  `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
+  (`req/shell/site/published-files`). The check is incremental and runs in every quick loop, marked `every_loop`,
+  whatever it takes (`req/checks/quick-loop`), with no time bound of its own. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/no-escape` No page file silences the checker: `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and a cast through `unknown` each need a reason on their own line, and there are at most a fixed few.
+  <details>
+
+  Set by the owner on 2026-12-13. JSDoc's `*`, `Function` and `Object` count as `any`. An escape kept on purpose
+  names why on its line, `types: <why>`, and the page keeps at most 20 of them. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/rollback` One committed script takes the types out whole and changes no token of code.
+  <details>
+
+  Set by the owner on 2026-12-13: if the types cost more than they give, everything rolls back at once, with nothing
+  to decide. The script (`dev/tools/types/remove.py`) deletes the JSDoc type tags and checker pragmas, the `.d.ts`
+  files, the TypeScript configs and pin, these requirements and their tests. It deletes comments only, so the code
+  the page runs is what it was, token for token, by TypeScript's own scanner; what the migration changed in the code
+  to satisfy the checker stays. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/signatures` A function's types say enough to use it without reading its body: no exported signature holds `any`.
+  <details>
+
+  Set by the owner on 2026-12-13: the measure that the types are worth their bytes is that a reader needs only the
+  signatures, so the bytes they add carry no budget. The signatures-only view is what TypeScript declares from the
+  page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
+  A type's words reach its declaration only from a JSDoc block of its own: TypeScript hands the words among several
+  `@typedef`s of one block to the wrong ones, so a block that holds several holds no words. Test: `web-tests/test_types.py`.
   </details>

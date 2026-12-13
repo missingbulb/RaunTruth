@@ -6,24 +6,47 @@
 //   nor-missing-v1:<file name>         [[x, y]]: what an older page kept in place of the added NoRs
 //   nor-areas-v1:<file name>           [area]: the areas checked for missed NoRs
 import * as N from "../model/gt_actions.js";
+/** @import { LineKey, Lines, NorAction, NorModel, IdentifiedOutput, Point } from "../model/gt_actions.js" */
+/** @import { Json } from "../../../../web/study/study_contract.js" */
+/**
+ * What the older keys hold, as the older page wrote them.
+ * @typedef {object} OldKept
+ * @property {{ [place: string]: "in" | "out" } | null} [marks]
+ * @property {{ [place: string]: Partial<Lines> & { approved?: boolean } } | null} [edits]
+ * @property {{ lines: Lines, verdict: "in" | "out" | null }[] | null} [added]
+ * @property {Point[] | null} [missing]
+ * @property {number[] | null} [areas]
+ */
 
 const MARKS = "nor-marks-v1:", EDITS = "nor-edits-v1:", ADDED = "nor-added-v1:", MISSING = "nor-missing-v1:", AREAS = "nor-areas-v1:";
 // each kind of key: its prefix, what it holds in a few words, and whether a finder's name ends it
+/** @type {[prefix: string, what: string, byFinder?: boolean][]} */
 export const OLD_KEYS = [[MARKS, "keepers and removals", true], [EDITS, "measurements", true], [ADDED, "added NoRs"], [MISSING, "added NoRs"], [AREAS, "areas checked for missed NoRs"]];
+/** @type {LineKey[]} */
 const LINES = ["length", "red", "width"];
+/** @param {unknown} s @returns {s is [Point, Point]} */
 const isSegment = (s) => Array.isArray(s) && s.length === 2 && s.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
-const isLines = (L) => !!L && LINES.every((k) => isSegment(L[k]));
+/** @param {unknown} L @returns {L is Lines} */
+const isLines = (L) => !!L && LINES.every((k) => isSegment(/** @type {{ [k: string]: unknown }} */ (L)[k]));
+/** @param {{ x: number, y: number }} c */
 const place = (c) => `${Math.round(c.x)},${Math.round(c.y)}`;
 
 // {actions, from, forget} for shell.gt.legacy: the GT actions those keys imply on the run's candidates (the model of `output`,
 // whose candidates have ids), the old decisions found again by place, a thumbs down a delete; null when they imply none.
 // `typical(x, y)` makes the lines of an added NoR the older page kept as a place alone.
+/**
+ * @param {(key: string, fallback: null) => Json} readJSON
+ * @param {{ name: string, finder: string, output: IdentifiedOutput, typical: (x: number, y: number) => Lines }} of
+ * @returns {{ actions: NorAction[], from: string, forget: () => void } | null}
+ */
 export function oldMarks(readJSON, { name, finder, output, typical }) {
   const keys = { marks: MARKS + name + "|" + finder, edits: EDITS + name + "|" + finder, added: ADDED + name, missing: MISSING + name, areas: AREAS + name };
-  const got = Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, readJSON(key, null)]));
+  const got = /** @type {OldKept & { [key: string]: unknown }} */ (Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, readJSON(key, null)])));
   const kept = Object.entries(keys).filter(([k]) => got[k] != null).map(([, key]) => key);
   let m = N.start(output);
+  /** @type {NorAction[]} */
   const actions = [];
+  /** @param {NorAction} action */
   const did = (action) => { const r = N.run(m, action); if (!("skip" in r)) { m = r; actions.push(action); } };
   const at = new Map(m.cands.map((c) => [place(c), c.id]));
   const marks = got.marks && !Array.isArray(got.marks) ? got.marks : {}, edits = got.edits && !Array.isArray(got.edits) ? got.edits : {};

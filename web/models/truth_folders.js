@@ -7,31 +7,80 @@
 import { canonical, extendsHistory } from "./truth_actions.js";
 import { modelText, parseModel } from "./model_file.js";
 import { modelName, repeated } from "../formats/image_names.js";
+/** @import { ModelDoc } from "./model_file.js" */
+/** @import { Columns } from "./truth_actions.js" */
+/** @import { ImageMarks, Marks } from "./lock.js" */
 
+/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
+/** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
+/** @typedef {{id: string, sha256Checksum?: string | null}} Written */
+/** @typedef {{create(parent: string, name: string, blob: Blob): Promise<Written>, replace(id: string, blob: Blob, options: {keepForever?: boolean}): Promise<Written>}} ModelWriter */
+/** @typedef {{name: string, [key: string]: unknown}} NamedImage */
+/** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
+/** @typedef {{refused: "repeated"}} Refused */
+/** @typedef {{moved: {doc: ModelDoc | null, id: string | null, modified: string | null | undefined}}} Moved */
+
+/** @param {string} name */
 const stem = (name) => name.replace(/\.[^.]*$/, "");
 
 // what the image's files are named for: its stem and the first 8 hex of its SHA-256
+/**
+ * @param {string} name
+ * @param {string} sha
+ * @returns {string}
+ */
 export const analysisName = (name, sha) => `${stem(name)}__${sha.slice(0, 8)}`;
 // the image's model, beside it
+/**
+ * @param {NamedImage} image
+ * @returns {string}
+ */
 export const modelFile = (image) => modelName(image.name);
 // What the image's own folder holds of its model, {model}: one request asking for its name alone; model {id, name, modified, sha, by,
 // run, model: true} as files() gives it, or null where there is none
+/**
+ * @param {ModelReader} reader
+ * @param {string} folder
+ * @param {NamedImage} image
+ * @returns {Promise<{model: ModelEntry | null}>}
+ */
 export async function lookup(reader, folder, image) {
   const got = await reader.named(folder, [modelFile(image)]), model = got.find((f) => !f.folder && f.name === modelFile(image));
   return { model: model ? { id: model.id, name: model.name, modified: model.modified, sha: model.sha ?? null, by: null, run: null, model: true } : null };
 }
 // the study file's marks for one image, by its SHA-256, {locked: {file, by}} where it is locked (lock.js)
+/**
+ * @param {Marks | null | undefined} marks
+ * @param {string | null | undefined} sha
+ * @returns {ImageMarks}
+ */
 export const marksOf = (marks, sha) => (sha && marks && typeof marks[sha] === "object" ? marks[sha] : {});
 
+/** @param {ModelDoc} doc */
 const json = async (doc) => new Blob([await modelText(doc)], { type: "application/json" });
 // the entry of that name in folder, or null: one request
+/** @type {(reader: ModelReader, folder: string, name: string, isFolder?: boolean) => Promise<FolderEntry | null>} */
 const one = async (reader, folder, name, isFolder = false) => (await reader.named(folder, [name])).find((f) => f.name === name && !!f.folder === isFolder) || null;
+/** @type {(reader: ModelReader, folder: string, image: NamedImage) => Promise<FolderEntry | null>} */
 const modelIn = (reader, folder, image) => one(reader, folder, modelFile(image));
 // whether another image among names, those of the image's folder, shares its name once the extension is dropped (req/shell/extractions/unique-names)
+/**
+ * @param {string[]} names
+ * @param {NamedImage} image
+ * @returns {boolean}
+ */
 export const sharesName = (names, image) => repeated(names).includes(image.name);
 // remote: the store, named in the line
+/**
+ * @param {{short: string}} remote
+ * @returns {string}
+ */
 export const REPEATED = (remote) => `Another image in this folder has this name. Rename one in ${remote.short} so each can have its own model.`;
 // what a document's history is, to tell whether the model on the store is still the one a page last loaded or saved
+/**
+ * @param {ModelDoc | null | undefined} doc
+ * @returns {string}
+ */
 export const historyKey = (doc) => canonical(doc?.history ?? null);
 // how many times the model's listing may move between the read and the write before the save gives way to it
 const TRIES = 3;
@@ -44,6 +93,19 @@ const TRIES = 3;
 // null; {moved: {doc, id, modified}}, the model there, where it is not; {refused: "repeated"}, with nothing asked or written, where
 // another of names, the file names of the image's folder, shares the image's name. columns: those the study writes its actions by.
 // over: the person chose to replace the model there, whatever it holds; the store keeps the one replaced as a past version.
+/**
+ * @param {object} save
+ * @param {ModelReader} save.reader
+ * @param {ModelWriter} save.writer
+ * @param {string} save.folder
+ * @param {NamedImage} save.image
+ * @param {string[]} save.names
+ * @param {ModelDoc} save.doc
+ * @param {string | null} [save.known]
+ * @param {Columns} [save.columns]
+ * @param {boolean} [save.over]
+ * @returns {Promise<Refused | Moved | {id: string, key: string, sha: string | null}>}
+ */
 export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
   const file = await json(doc);
@@ -67,6 +129,17 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
 // A batch run's document written as the image's model in its folder where it has none, or over the one there where over is set
 // (req/setup/batch), keeping the store's old revision: {id, kept}, kept true where a model was there and left alone; {refused:
 // "repeated"}, with nothing asked or written, as saveModel says it.
+/**
+ * @param {object} put
+ * @param {ModelReader} put.reader
+ * @param {ModelWriter} put.writer
+ * @param {string} put.folder
+ * @param {NamedImage} put.image
+ * @param {string[]} put.names
+ * @param {ModelDoc} put.doc
+ * @param {boolean} [put.over]
+ * @returns {Promise<Refused | {id: string, kept: boolean}>}
+ */
 export async function putModel({ reader, writer, folder, image, names, doc, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
   const there = (await lookup(reader.fresh ?? reader, folder, image)).model?.id ?? null;

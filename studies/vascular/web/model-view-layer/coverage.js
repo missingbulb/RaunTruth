@@ -4,31 +4,42 @@
 // signal no vessel in the model explains. Plain data in, data out, so it can be tested without a
 // browser.
 import { sampleSegment } from '../model/model.js';
+/** @import { CurvePoint, Model, Point, Segment } from "../model/model.js" */
 
 // Paints a mask over a [Z, Y, X] volume: 255 inside the tubes, 0 outside. The model's x, y and r are
 // µm and z is slices; zStepUm is how many µm one slice stands for, which sets how far the tube reaches
 // in depth. reachOfWidth is the reach as a share of the vessel's own width at each point, so a narrow
 // vessel allows less room for error than a thick one. A point the file gives no radius is drawn with
 // the model's median radius.
+/**
+ * @param {Model} m
+ * @param {readonly number[]} shape
+ * @param {{ zStepUm: number, reachOfWidth: number, which(s: Segment): boolean }} options
+ * @returns {Uint8Array}
+ */
 export function coverage(m, shape, { zStepUm, reachOfWidth, which }) {
   const [Z, Y, X] = shape, [W, H] = m.size_px, um = m.um_per_px;
   const vx = (W * um) / X, vy = (H * um) / Y, vz = zStepUm;
   const mask = new Uint8Array(Z * Y * X);
-  const rs = [...m.nodes.values()].map((n) => n.r).filter(Number.isFinite).sort((a, b) => a - b);
+  const rs = /** @type {number[]} */ ([...m.nodes.values()].map((n) => n.r).filter(Number.isFinite)).sort((a, b) => a - b);
   const fallback = rs.length ? rs[rs.length >> 1] : 0;
   m.segments.forEach((s, i) => {
     if (!which(s)) return;
-    const a = m.nodes.get(s.a), b = m.nodes.get(s.b);
+    const a = /** @type {Point} */ (m.nodes.get(s.a)), b = /** @type {Point} */ (m.nodes.get(s.b));
     const len = Math.hypot((b.x - a.x) / vx, (b.y - a.y) / vy, b.z - a.z);
     // samples a third of a voxel apart along the chord, so a curve bending away from it still leaves no gaps
     for (const p of sampleSegment(m, i, Math.max(1, Math.ceil(len * 3)))) {
-      const r = Number.isFinite(p.r) ? p.r : fallback;
+      const r = Number.isFinite(p.r) ? /** @type {number} */ (p.r) : fallback;
       ball(p, r + reachOfWidth * 2 * r);
     }
   });
   return mask;
 
   // an ellipsoid of radius R µm around p, at least the voxel p is in, however thin
+  /**
+   * @param {CurvePoint} p
+   * @param {number} R
+   */
   function ball(p, R) {
     const rx = Math.max(R / vx, .5), ry = Math.max(R / vy, .5), rz = Math.max(R / vz, .5);
     const cx = p.x / vx - .5, cy = p.y / vy - .5, cz = p.z;
