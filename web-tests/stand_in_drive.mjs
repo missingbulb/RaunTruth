@@ -163,6 +163,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     device.welcomed(welcome || "nor-welcome" in seed ? null : signedIn ? "google" : "anonymous");
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));
+    // the stage given is the study's, which its settings file names once a page has saved it, as an earlier page of this world may have
+    if (study && "stage" in study) root.saysStudy({ stage: study.stage });
     if (prepare) await prepare(ctx);
     const page = await ctx.newPage();
     page.on("pageerror", async (e) => { if (cutShort(e)) return; if (pageError) return pageError(e); console.error("page error: " + e.message); await done(1); });
