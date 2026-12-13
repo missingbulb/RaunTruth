@@ -14,15 +14,21 @@ import { complete } from "./storage/study_layout.js";
 /**
  * The running Python, with the Emscripten module whose memory the page is told of
  * @typedef {PyodideAPI & { _module: { HEAPU8: Uint8Array } }} Python
+ */
+/**
  * The parts of a study.json this worker reads, and the study once its folder's places are filled in
  * @typedef {{ python: PythonNeeds & { entry: string }, progress?: { readonly [action: string]: string } }} PythonStudyJson
- * @typedef {CompletedStudy<PythonStudyJson> & { python: PythonStudyJson["python"] & PythonPlaces }} LoadedStudy
+ */
+/** @typedef {CompletedStudy<PythonStudyJson> & { python: PythonStudyJson["python"] & PythonPlaces }} LoadedStudy */
+/**
  * A message to the page: progress, ready, error, busy, or the bridge's
  * @typedef {{ type: string, [key: string]: unknown }} WorkerMessage
+ */
+/**
  * A message from the page: a study to load, or one for the bridge
  * @typedef {{ type: "study", id: string }} StudyRequest
- * @typedef {ReturnType<typeof bridge>} Answer
  */
+/** @typedef {ReturnType<typeof bridge>} Answer */
 
 const say = (/** @type {string} */ text) => post({ type: "progress", text });
 let /** @type {Python | undefined} */ py, /** @type {LoadedStudy | undefined} */ manifest, /** @type {string | null | undefined} */ current;
@@ -181,7 +187,7 @@ try { new PerformanceObserver((l) => { for (const e of l.getEntries()) downloade
  * @param {WorkerMessage} m
  * @param {Transferable[]} [transfer]
  */
-const post = (m, transfer) => postMessage({ ...m, study: current, busy, net: downloaded, ...(py && { heap: py._module.HEAPU8.byteLength, files }) }, /** @type {Transferable[]} */ (transfer));
+const post = (m, transfer) => postMessage({ ...m, study: current, busy, net: downloaded, ...(py && { heap: py._module.HEAPU8.byteLength, files }) }, { transfer });
 // Python's work holds this thread, so the page hears when it starts and when it ends
 /**
  * @template T
