@@ -2,8 +2,8 @@
 // that shows it wherever the page shows a locked file.
 "use strict";
 
-// the study file's kind of mark: marks: {<image's SHA-256>: {locked: {file, by}}}
-export const LOCKED = "locked";
+import { LOCKED } from "../formats/marks.js";
+export { LOCKED };
 
 // the file id the lock names in an image's marks (marksOf), or null
 export const lockedFile = (marks) => (typeof marks?.[LOCKED]?.file === "string" ? marks[LOCKED].file : null);

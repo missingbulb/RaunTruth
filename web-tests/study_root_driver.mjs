@@ -200,6 +200,16 @@ await attempt("twoFiles", async () => {
     texts: m.calls.filter(([k]) => k === "text").length };
 });
 
+// the marks of before the lock (gt, official) are read by nothing and gone from the file after the next save; the lock stays
+await attempt("oldMarks", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
+    marks: { S1: { locked: { file: "E1", by: "owner@lab.example" }, gt: { file: "G1", by: "t@lab.example" } }, S2: { official: { file: "O2", by: "owner@lab.example" } } } }) });
+  const s = await sr.read(m.reader, "ROOT", { fresh: true });
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
+  out.oldMarks = { read: s.marks, written: JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks };
+});
+
 // the images' numbers: given once by the image's id in the store, never reused, kept through a rename and a move
 await attempt("numbers", async () => {
   const m = memory();

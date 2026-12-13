@@ -76,6 +76,12 @@ def test_read_gives_the_same_shapes_from_two_file_reads(out):
     assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
 
 
+def test_only_the_lock_is_read_of_an_image_s_marks_and_a_save_keeps_no_other(out):
+    """req/shell/extractions/lock"""
+    locked = {'S1': {'locked': {'file': 'E1', 'by': 'owner@lab.example'}}}
+    assert out['oldMarks'] == {'read': locked, 'written': locked}
+
+
 def test_images_are_numbered_once_by_their_id_and_a_number_is_never_reused(out):
     """req/shell/data/index"""
     n = out['numbers']

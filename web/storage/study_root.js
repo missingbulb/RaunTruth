@@ -3,12 +3,12 @@
 // marks, the stage, the settings the owner changes (req/shell/study/settings) and the id of every other file kept for the
 // study: the index file and, per data folder, its previews file and model summary (req/shell/study/reads). The index file
 // holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
-// (req/shell/extractions/lock) by its id in the store, and the owner's email; keys of before (gt, official) are kept as they
-// are and read by nothing. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// (req/shell/extractions/lock) by its id in the store, and the owner's email; a save keeps no other key. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id).
 "use strict";
+import { locksOf } from "../formats/marks.js";
 
 export const SETTINGS = "rauntruth-study.json";
 export const FORMAT = "rauntruth-study/3";
@@ -114,7 +114,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   literatureIn.set(root, byName(items, ["literature"]));
   const text = (v) => (typeof v === "string" ? v : null);
   const value = { root, data, file: file?.id ?? null,
-    doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
+    doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
@@ -155,7 +155,8 @@ const sharedIndex = new Map();
 // The document a save changes: the settings file's and the index and tags it keeps, in the one format.
 const whole = (was) => {
   const doc = { ...was.doc, format: FORMAT };
-  delete doc.index_file; delete doc.index; delete doc.tags;
+  delete doc.index_file; delete doc.index; delete doc.tags; delete doc.marks;
+  if (Object.keys(was.marks).length) doc.marks = was.marks;
   if (was.index) doc.index = was.index;
   if (was.tagsHeld) doc.tags = was.tags;
   return doc;

@@ -70,8 +70,7 @@ def put_study_file(drive, index_file=INDEX_FILE_ID, tags=None, **changes):
     """The study file, naming its index file, which holds the index and the tags."""
     doc = dict(format='rauntruth-study/3', stage='Develop', index_file=index_file,
                marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x')),
-                      sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'), gt=dict(file='oldgtdrive-twenty', by='b@x'),
-                                        official=dict(file='officialdrive-twenty', by='a@x'))})
+                      sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'))})
     doc.update(changes)
     drive.files[STUDY_FILE_ID] = json.dumps({k: v for k, v in doc.items() if v is not None}).encode()
     if index_file is None:
@@ -85,8 +84,7 @@ def put_study_file(drive, index_file=INDEX_FILE_ID, tags=None, **changes):
 @pytest.fixture
 def acme(tmp_path, monkeypatch):
     """TestStudy copied as `acme` under a scratch studies/, with two images and their marks on a stand-in Drive
-    that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18, its
-    marks of before (GT and official) files of 7 and 99 that are never scored."""
+    that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18."""
     studies = tmp_path / 'studies'
     shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'teststudy'), studies / 'acme')
     monkeypatch.setattr(lab_study, 'STUDIES', str(studies))
@@ -94,8 +92,7 @@ def acme(tmp_path, monkeypatch):
     monkeypatch.setenv('RAUNTRUTH_STUDY_ACME', STUDY_FILE_ID)
     drive = StandInDrive({'imgdrive-ten': TEN, 'imgdrive-twenty': TWENTY,
                           'gtdrive-ten': extraction(TEN, 10),
-                          'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x'),
-                          'oldgtdrive-twenty': extraction(TWENTY, 7), 'officialdrive-twenty': extraction(TWENTY, 99)})
+                          'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x')})
     put_study_file(drive)
     fetch.images('acme', drive)
     return lab_study.Study('acme'), drive
@@ -166,7 +163,6 @@ def test_the_ground_truth_is_the_locked_models_alone_and_a_lock_naming_another_i
     s, drive = acme
     kept, refused = fetch.truth('acme', drive)
     assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18] and refused == {}
-    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
     drive.files['gtdrive-ten'] = extraction(TWENTY, 10)
     kept, refused = fetch.truth('acme', drive)
     assert [t['doc']['labels'][0]['count'] for t in kept] == [18]
@@ -473,7 +469,6 @@ def test_the_freeze_commits_one_model_only_file_per_locked_model_and_none_of_bef
         text = open(os.path.join(gt_dir(s), name)).read()
         assert not any(w in text for w in ('history', 'tagger', 'created', 'a@x', 'b@x', 'imgid-private', 'drive_id')), name
         assert json.loads(text)['image']['sha256'] == name[:-5]
-    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
 
 
 def test_the_freeze_publishes_the_scores_with_their_stamp_measured_on_the_committed_files(reviewing):

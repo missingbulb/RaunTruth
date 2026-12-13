@@ -6,7 +6,7 @@ the sums written as the precision and recall the page shows.
     python3 lab/run.py STUDY --write         # also record them in the study's metrics file, with how they were scored
     python3 lab/run.py STUDY --truth lab     # only the study's own lab/truth/ (drive: only the locked models)
 
-The ground truth is the model file each lock of the study file names (fetch.py; marks of before, GT and official, are never scored)
+The ground truth is the model file each lock of the study file names (fetch.py)
 and the files in the study's own lab/truth/, each naming its image by SHA-256. From Review on the study is frozen and
 --write stops. A version scored at several settings (the study's SETTINGS: {version: {name: params}})
 reports each beside its default. Precision is tp / (tp + fp) and recall tp / (tp + fn), over the counts every image's

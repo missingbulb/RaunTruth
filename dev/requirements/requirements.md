@@ -1183,8 +1183,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-07, merging the GT and official marks (`req/setup/marks`) into one lock. The study file's
   marks are `marks: {<image's SHA-256>: {locked: {file, by}}}`: the model's Drive id and the email of the owner who
-  locked it (`req/shell/study/one-file`). The `gt` and `official` keys of before are ignored, by the page and the lab
-  alike: every study starts fresh. Locking is not a setting; every study works this way. Beside Update Common Model, on
+  locked it (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
+  the page nor the lab, and the next save drops it (set by the owner on 2026-12-13). Locking is not a setting; every study works this way. Beside Update Common Model, on
   the study's own page, a lock icon button locks the image's common model (`req/shell/extractions/model`) or unlocks it,
   for the study's owner (whoever Drive lets write the root), one write merged into the study file as it is now; the
   owner may lock a model whose ground-truth tasks are not all done. Anyone else sees the closed lock, disabled, where the
