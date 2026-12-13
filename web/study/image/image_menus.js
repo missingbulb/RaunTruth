@@ -19,7 +19,6 @@ const SHOW = [
     { value: "2d", label: "2D", title: "The stack in the 2D viewer, its slices flattened (3)" }] },
 ];
 
-
 // one declared control, as the menu draws it
 function control(x) {
   if (x.kind === "group") {
