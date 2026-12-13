@@ -17,9 +17,10 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a grey square, as a file a person picks
 const PNG = { name: "acme.png", mimeType: "image/png", buffer: greyPng(8, 8, () => 128) };
 // the Image Viewer, which opens a file of this computer, with one open
-async function open({ motion = true, reducedMotion = "no-preference", sizeKeywords = true } = {}) {
+async function open({ motion = true, reducedMotion = "no-preference", sizeKeywords = true, displayMotion = true } = {}) {
   let device = w.device().with({ reducedMotion }).keeps({ "nor-motion": JSON.stringify(motion) });
   if (!sizeKeywords) device = device.withoutSizeKeywordMotion();
+  if (!displayMotion) device = device.withoutDisplayMotion();
   const ctx = await device.context();
   await record(ctx);
   const page = await device.opens(null, { until: "none" });
@@ -85,9 +86,10 @@ for (const [how, opts] of [["animations off", { motion: false }], ["reduced moti
   await ctx.close();
 }
 // ---- on an engine that cannot move a height to a part's own, as Firefox and Safari: the part still draws out and in ----
-for (const [how, opts] of [["animations on", {}], ["animations off", { motion: false }], ["reduced motion asked for", { reducedMotion: "reduce" }]]) {
+for (const [how, opts] of [["animations on", {}], ["animations on, moving no display, as Firefox", { displayMotion: false }],
+  ["animations off", { motion: false }], ["reduced motion asked for", { reducedMotion: "reduce" }]]) {
   const { ctx, page } = await open({ ...opts, sizeKeywords: false });
-  const moves = how === "animations on";
+  const moves = how.startsWith("animations on");
   // the Image box kept open, so that its parts fold with motions of their own
   await page.evaluate(() => { new MutationObserver(() => $("#image-box").classList.remove("folded")).observe($("#image-box"), { attributeFilter: ["class"] }); });
   let n = await scripted(page);
@@ -118,7 +120,7 @@ for (const [how, opts] of [["animations on", {}], ["animations off", { motion: f
     const closed = await animated(page, n, "#file-box", "height");
     await page.waitForFunction(() => !$("#file-box").checkVisibility());
     const going = await page.evaluate(() => window.foldGoing);
-    await mustHold(!closed.missing && going, "and it closes with a height motion, on show as it goes and hidden at its end", { closed, going });
+    await mustHold(!closed.missing && going, `with ${how}, it closes with a height motion, on show as it goes and hidden at its end`, { closed, going });
   } else {
     await page.waitForFunction(() => !$("#file-box").checkVisibility());
     const closing = await page.evaluate((n) => window.scriptMotions.slice(n).filter((m) => m.target.matches("#file-box")).length, n);

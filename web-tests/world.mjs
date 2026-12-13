@@ -232,7 +232,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, counted = false;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -265,6 +265,9 @@ export function world(browser, origin) {
         // an engine that cannot move a height to a part's own (auto), as Firefox and Safari: CSS.supports says so of
         // interpolate-size, and the stylesheet's asking for it is undone
         withoutSizeKeywordMotion() { sizeKeywords = false; return device; },
+        // an engine that moves no display, as Firefox: what the stylesheet asks to keep on show through a transition
+        // goes at once
+        withoutDisplayMotion() { displayMotion = false; return device; },
         kept() { profile = true; return device; },
         // study id's study.json as this device alone is served it, with these keys (its stage, say)
         withStudy(id, keys) { served.push([id, keys]); return device; },
@@ -281,6 +284,11 @@ export function world(browser, origin) {
             CSS.supports = (...a) => !/interpolate-size/.test(a[0]) && supports.apply(CSS, a);
             const sheet = new CSSStyleSheet();
             sheet.replaceSync(":root { interpolate-size: numeric-only !important; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
+          if (!displayMotion) await ctx.addInitScript(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync("*, *::before, *::after { transition-behavior: normal !important; }");
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (counted) await ctx.addInitScript(installCounts);
