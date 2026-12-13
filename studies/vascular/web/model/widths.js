@@ -1,8 +1,16 @@
 // A vessel's width, as the tasks and the views write it and step it, and as read from the stack's own pixels at one of
 // its points (req/vascular/truth/widths): the brightness across the vessel there, read in the slices at its depth, between
 // slices, averaged over a short stretch about the point; and the width where that brightness crosses half its height.
+/** @import { CurvePoint, Model, Place } from "./model.js" */
+
+/** @typedef {{ readonly X: number, readonly Y: number, readonly Z: number, readonly data: ArrayLike<number> }} Pixels */
+/**
+ * @typedef {{ offsets: number[], profile: number[], half: number, floor: number, top: number, edges: [number, number] | null,
+ *   measured: number | null, secondPeak: boolean, estimate: number | null }} Across
+ */
 
 // a width as the step and the box write it: to the hundredth, a whole tenth with one place
+/** @param {number} um */
 export const umText = (um) => `${um.toFixed(2).replace(/0$/, '')} µm`;
 // a step narrower or wider, in µm
 export const STEP_UM = .25;
@@ -16,10 +24,14 @@ const NEAR_UM = 1.5, SLAB = 1;
 const SECOND = .5;
 
 // the path's points every step µm, x, y and z (slices) between them
+/**
+ * @param {readonly Place[]} path
+ * @param {number} step
+ */
 function resample(path, step) {
   const s = [0];
   for (let k = 1; k < path.length; k++) s.push(s[k - 1] + Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y));
-  const L = s.at(-1), n = Math.max(2, Math.round(L / step) + 1), out = [];
+  const L = /** @type {number} */ (s.at(-1)), n = Math.max(2, Math.round(L / step) + 1), out = [];
   for (let i = 0; i < n; i++) {
     const t = (L * i) / (n - 1);
     let k = 1; while (k < s.length - 1 && s[k] < t) k++;
@@ -30,21 +42,34 @@ function resample(path, step) {
 }
 
 // the stack P ({X, Y, Z, data}) at µm (x, y) and fractional slice z, read between pixels and between slices
+/**
+ * @param {Pixels} P
+ * @param {readonly number[]} k
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ */
 function read(P, k, x, y, z) {
   const fx = x * k[0] - .5, fy = y * k[1] - .5, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, w = fy - j, n = P.X * P.Y;
-  const at = (a, b, c) => (a < 0 || b < 0 || a >= P.X || b >= P.Y ? 0 : P.data[c * n + b * P.X + a]);
-  const plane = (c) => at(i, j, c) * (1 - u) * (1 - w) + at(i + 1, j, c) * u * (1 - w) + at(i, j + 1, c) * (1 - u) * w + at(i + 1, j + 1, c) * u * w;
+  const at = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => (a < 0 || b < 0 || a >= P.X || b >= P.Y ? 0 : P.data[c * n + b * P.X + a]);
+  const plane = (/** @type {number} */ c) => at(i, j, c) * (1 - u) * (1 - w) + at(i + 1, j, c) * u * (1 - w) + at(i, j + 1, c) * (1 - u) * w + at(i + 1, j + 1, c) * u * w;
   const zc = Math.min(Math.max(z, 0), P.Z - 1), z0 = Math.floor(zc), z1 = Math.min(z0 + 1, P.Z - 1), f = zc - z0;
   return plane(z0) * (1 - f) + plane(z1) * f;
 }
 
 // the stretch path ({x, y, z, r} µm and slices) in stack P of model m, read across: {offsets (µm across), profile, half,
 // edges [left, right] µm or null, measured µm or null, secondPeak, estimate µm or null}
+/**
+ * @param {Pixels} P
+ * @param {Model} m
+ * @param {readonly CurvePoint[]} path
+ * @returns {Across}
+ */
 function across(P, m, path) {
   const k = [P.X / (m.size_px[0] * m.um_per_px), P.Y / (m.size_px[1] * m.um_per_px)];
-  const rs = path.map((p) => p.r).filter(Number.isFinite), estimate = rs.length ? 2 * rs.reduce((a, b) => a + b) / rs.length : null;
+  const rs = /** @type {number[]} */ (path.map((p) => p.r).filter(Number.isFinite)), estimate = rs.length ? 2 * rs.reduce((a, b) => a + b) / rs.length : null;
   const half = Math.max(HALF_UM, WIDTHS * (estimate ?? 0) / 2);
-  const { pts } = resample(path, ALONG_UM), offsets = [];
+  const { pts } = resample(path, ALONG_UM), offsets = /** @type {number[]} */ ([]);
   for (let d = -half; d <= half + 1e-9; d += ACROSS_UM) offsets.push(d);
   const values = new Float32Array(offsets.length * pts.length);
   pts.forEach((p, c) => {
@@ -64,8 +89,8 @@ function across(P, m, path) {
   const top = profile[peak], hm = floor + (top - floor) / 2;
   let l = peak; while (l > 0 && profile[l] >= hm) l--;
   let r = peak; while (r < profile.length - 1 && profile[r] >= hm) r++;
-  const cross = (a, b) => offsets[a] + (hm - profile[a]) / ((profile[b] - profile[a]) || 1e-9) * (offsets[b] - offsets[a]);
-  const edges = profile[l] < hm && profile[r] < hm ? [cross(l, l + 1), cross(r, r - 1)] : null;
+  const cross = (/** @type {number} */ a, /** @type {number} */ b) => offsets[a] + (hm - profile[a]) / ((profile[b] - profile[a]) || 1e-9) * (offsets[b] - offsets[a]);
+  const edges = profile[l] < hm && profile[r] < hm ? /** @type {[number, number]} */ ([cross(l, l + 1), cross(r, r - 1)]) : null;
   // a second peak: beyond the main one's half-height edges, rising most of the way back up and falling again
   const rise = floor + (top - floor) * SECOND;
   const secondPeak = profile.some((x, q) => (q < l || q > r) && x >= rise && q > 0 && q < profile.length - 1 && x >= profile[q - 1] && x >= profile[q + 1]);
@@ -74,6 +99,13 @@ function across(P, m, path) {
 
 // vessel v ({path: [{x, y, z, r}]}, µm and slices) at its point p ({x, y}) in stack P of model m: what across() reads
 // over the stretch of its path within NEAR_UM of the point
+/**
+ * @param {Pixels} P
+ * @param {Model} m
+ * @param {{ readonly path: readonly CurvePoint[] }} v
+ * @param {{ readonly x: number, readonly y: number }} p
+ * @returns {Across}
+ */
 export function widthAt(P, m, v, p) {
   const s = [0];
   for (let k = 1; k < v.path.length; k++) s.push(s[k - 1] + Math.hypot(v.path[k].x - v.path[k - 1].x, v.path[k].y - v.path[k - 1].y));
