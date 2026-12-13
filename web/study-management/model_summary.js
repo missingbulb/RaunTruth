@@ -12,17 +12,25 @@ import { readHistory } from "../models/truth_actions.js";
 /**
  * A model's drawing as the summary keeps it: the image's extent and the dots
  * @typedef {{ size: [number, number], dots: [number, number][] }} Drawing
+ */
+/**
  * An image's entry: modified the model file's last-saved time it was made from, measures the study's by key
  * @typedef {{ modified: string | null, measures: Record<string, number | null>, started: string, made_by: string | null, edits: number, reviewed: boolean | null, drawing?: Drawing }} SummaryEntry
+ */
+/**
  * A summary file's document, as read
  * @typedef {{ format?: unknown, images?: unknown }} SummaryFile
+ */
+/**
  * A model file as its folder lists it
  * @typedef {{ modified: string | null | undefined }} ListedModel
+ */
+/**
  * The study's drawing of a model's document
  * A drawing as a study's module makes it, kept once it is checked
  * @typedef {{ size?: unknown, dots?: unknown } | null | undefined} MadeDrawing
- * @typedef {(doc: ModelDoc) => MadeDrawing} StudyDraw
  */
+/** @typedef {(doc: ModelDoc) => MadeDrawing} StudyDraw */
 
 export const SUMMARY = "RaunTruth-models.json";
 export const SUMMARY_FORMAT = "rauntruth-models/1";

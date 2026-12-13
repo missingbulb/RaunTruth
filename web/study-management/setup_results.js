@@ -22,10 +22,16 @@ import { parseModel } from "../models/model_file.js";
 /**
  * Where a measure is in a model's document: a dotted path to a number, or the paths of lists whose lengths are added
  * @typedef {Pick<StudyMeasure, "count" | "path">} MeasureAt
+ */
+/**
  * A run as the history records it: its algorithm by key, or by name alone in an older history
  * @typedef {GtAction & { algorithm: AlgorithmRef | (string & { key?: undefined }), version?: RunVersion | null }} RecordedRun
+ */
+/**
  * A locked model's row: the image's name, how it was made, the measures' values
  * @typedef {{ name: string, how: string, values: (number | null)[] }} ResultRow
+ */
+/**
  * A line of the table and the CSV: the image and how its model was made, then the values
  * @typedef {[string, string, ...(string | number | null)[]]} ResultLine
  */

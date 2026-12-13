@@ -17,66 +17,120 @@
 /**
  * Any other keys, which the page carries as they are
  * @typedef {Record<string, unknown>} OtherKeys
+ */
+/**
  * An entry of a folder's listing, as a root is read by
  * @typedef {{ id: string, name: string, folder: boolean }} ListedItem
+ */
+/**
  * What reads a study's root
  * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null> }} RootReads
+ */
+/**
  * fresh: the same reads past what the storage layer keeps
  * @typedef {RootReads & { fresh?: RootReads }} RootReader
+ */
+/**
  * What writes into a study's root: the storage layer's writer
  * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void> }} RootWriter
+ */
+/**
  * An area marked on an image (damaged, or of interest), as the image's annotations keep it
  * @typedef {[x: number, y: number][]} Area
+ */
+/**
  * An image in the study index; n its number, which no other image of the study is ever given
  * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean } & OtherKeys} IndexImage
+ */
+/**
  * @typedef {{ id: string, name: string }} IndexFolder
  * @typedef {{ built_by: string | null, built_at: string | null, folders: IndexFolder[], images: IndexImage[], next: number | null }} StudyIndex
+ */
+/**
  * The study index as the page builds it, to be written
  * @typedef {{ folders: IndexFolder[], images: IndexImage[], group?: string | null, hide?: string[] }} BuiltIndex
+ */
+/**
  * The study index as read, with the settings file's grouping tag and hide rules
  * @typedef {StudyIndex & { group: string | null, hide: string[] }} ReadIndex
+ */
+/**
  * An image's own record in the tags, each key there only while it holds something
  * @typedef {{ tags?: string[], description?: string, damaged?: Area[], interest?: Area[] }} ImageRecord
+ */
+/**
  * @typedef {{ tags?: string[] }} FolderRecord
  * @typedef {{ images: Record<string, ImageRecord>, folders: Record<string, FolderRecord> }} StudyTags
  * @typedef {StudyTags & { format: string }} TagsDocument
+ */
+/**
  * A mark on an image: the model file the owner locked, by its id in the store, and the owner's email
  * @typedef {{ file: string, by: string | null }} Mark
+ */
+/**
  * Marks by the image's SHA-256, then by kind
  * @typedef {Record<string, Record<string, Mark>>} Marks
- * @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null } | null }} MarkChange
+ */
+/** @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null } | null }} MarkChange */
+/**
  * The µm between a stack's slices the study file states, and who set it
  * @typedef {{ um: number, by: string | null }} Spacing
- * @typedef {{ areas: number | null, ring: string | null }} Truth
+ */
+/** @typedef {{ areas: number | null, ring: string | null }} Truth */
+/**
  * The study's measures, their titles by key
  * @typedef {Record<string, string>} Measures
+ */
+/**
  * The settings file's document as the page writes it; a key it does not know is kept as it is
  * The index section a document holds; next the number the next image is given
  * @typedef {{ built_by?: string | null, built_at?: string | null, folders: IndexFolder[], images: IndexImage[], next?: number | null }} IndexSection
- * @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc
+ */
+/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
+/**
  * The index file's document, and the index and tags files' of before
  * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
+ */
+/**
  * The values the page selects where the settings file holds none
  * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys } & OtherKeys} Fallback
+ */
+/**
  * The study as its root holds it (read())
  * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, old: { index: string | null, tags: string | null }, indexFile: string | null, legacy: boolean, group: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
- * @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions
+ */
+/** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
+/**
  * The root's listing and its settings file's document
  * @typedef {{ items: ListedItem[], file: ListedItem | null, doc: SettingsDoc | null }} Head
+ */
+/**
  * What a save reads and writes with
  * @typedef {{ reader: RootReader, writer: RootWriter, root: string }} Place
+ */
+/**
  * A change a save makes of the settings file's document: the document to write, or null for nothing to change
  * @typedef {(doc: SettingsDoc, was: StudySettings) => SettingsDoc | null | undefined} Change
- * @typedef {"written" | "same" | "not ours"} Written
+ */
+/** @typedef {"written" | "same" | "not ours"} Written */
+/**
  * A folder's previews file as a listing gives it
  * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null }} ListedPreviews
+ */
+/**
  * A save asked for: guard false for one that answers "not ours" rather than fail where the page did not make the settings file;
  * result what it answers once written, else read()'s answer
  * @typedef {Place & { change: Change, guard?: boolean, result?: Written }} Save
+ */
+/**
  * @typedef {Save & { ok: (answer: StudySettings | Written) => void, fail: (error: unknown) => void }} Waiting
  * @typedef {{ error?: Error, value?: Written, written?: boolean }} Settled
+ */
+/**
  * The store's reads a root is read through (the storage layer)
  * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
+ */
+/**
  * The store a study's place is in (the storage layer)
  * @typedef {ReadingStore & { fresh?: ReadingStore, study(m: StoreManifest | null): StoreStudy, indexed(images: IndexImage[] | undefined): void, signedIn(): boolean, canWrite(ids: readonly string[]): Promise<(boolean | null)[]> }} PlaceStore
  */

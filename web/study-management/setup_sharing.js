@@ -16,13 +16,21 @@ import { STAGES, NAME, stageOf } from "../shell/stages.js";
  * An item whose sharing the stage rules: the root, a data folder, the settings file or the index file; data true on a root that is
  * itself a listed data folder; perms what the store lists on it, null where it could not be read
  * @typedef {"root" | "data" | "file" | "index"} ItemKind
- * @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, perms: Permission[] | null }} SharedItem
+ */
+/** @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, perms: Permission[] | null }} SharedItem */
+/**
  * What the store says of changing sharing there
  * @typedef {typeof store.sharing} StoreSharing
+ */
+/**
  * How a correction is made: by the site, or asked of a person
  * @typedef {"share" | "unshare" | "ask"} How
+ */
+/**
  * A correction the stage asks: then the item whose link goes with this one's
  * @typedef {{ key: string, kind: ItemKind, id: string, label: string, link: string, how: How, change: string, why: string, picture: keyof StoreSharing["pictures"] | null, permission?: string, edit?: boolean, then?: SharedItem | null }} Correction
+ */
+/**
  * A person named on the root or the data folders, and which levels they hold
  * @typedef {{ email: string, name: string | null, sees: boolean, hands: { of: number, holds: number } | null, manages: boolean }} Holder
  */

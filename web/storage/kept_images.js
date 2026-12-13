@@ -11,14 +11,20 @@ import { throttled } from "./drive_throttle.js";
 /**
  * An image kept on this device
  * @typedef {{ name: string, bytes: ArrayBuffer }} KeptImage
+ */
+/**
  * Where an image kept is: its folders under the study's link, and the study it was kept in
  * @typedef {{ path?: string[], study?: string }} KeptWhere
+ */
+/**
  * A folder in the remote store, as its previews are kept by
  * @typedef {{ id: string }} PreviewsFolder
+ */
+/**
  * A folder's previews file, as a listing or the settings file gives it
  * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
- * @typedef {{ spacing?: number | null, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions
  */
+/** @typedef {{ spacing?: number | null, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions */
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
 // in the headers

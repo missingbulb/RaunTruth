@@ -10,6 +10,8 @@ import { holdOwns } from "../base/connection.js";
 /**
  * An image listed, as Data Management hands it: locked whether its model is
  * @typedef {{ id: string, name: string, sha: string | null, folder: string, locked: boolean }} Picked
+ */
+/**
  * Data Management's own writes for the selection
  * @typedef {{ hide(images: Picked[]): Promise<unknown>, request(images: Picked[]): Promise<unknown> }} BatchWrites
  */

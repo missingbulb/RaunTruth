@@ -5,8 +5,12 @@ import layout from "./study_layout.json" with { type: "json" };
 /**
  * What a study's folder fixes of its study.json
  * @typedef {{ id: string, icon: string, poster: string, page: string }} StudyPlaces
+ */
+/**
  * Where a study that runs Python keeps it, its algorithms and its ground truth's actions
  * @typedef {typeof layout.python} PythonPlaces
+ */
+/**
  * @typedef {typeof layout.algorithms} AlgorithmFiles
  * @typedef {{ python?: object, groundTruth?: object }} StudyJsonParts
  */

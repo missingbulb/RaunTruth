@@ -10,25 +10,41 @@ import { el } from "../base/dom.js";
 /**
  * The chips, by what each lists
  * @typedef {"all" | "locked" | "unlocked" | "none"} Chip
+ */
+/**
  * An image's model as its folder lists it; lock is the owner's
  * @typedef {{ id: string, modified: string | null, lock: "locked" | "unlocked", by: string | null }} RowModel
+ */
+/**
  * A tag the folders holding an image or folder give it, and the folder it comes from
  * @typedef {{ tag: string, from: string }} GivenTag
+ */
+/**
  * What is said beside a folder or an image's facts
  * @typedef {{ text: string, err: boolean }} Said
+ */
+/**
  * What a tag is added to or taken off
  * @typedef {{ kind: "image", id: string, folder?: string } | { kind: "folder", id: string }} TagTarget
+ */
+/**
  * An image's row: its preview ok, out of date or none; its picture read on demand, keyed by what it is a picture of; its model's
  * summary entry and the count it shows; the study page's addresses of it, null while the index has not numbered it
  * @typedef {{ id: string, name: string, sha: string | null, repeated: boolean, size: number | null, preview: "ok" | "stale" | "none", pictureKey: string,
  *   picture: () => Promise<string | null>, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined, address: string | null,
  *   modelAddress: string | null, tags: string[], inherited: GivenTag[], description: string, msg: Said | null, locked: boolean }} ImageRow
+ */
+/**
  * A folder's section: the names its images share, its access, Update previews, its tags and its rows
  * @typedef {{ id: string, name: string, shared: { name: string, count: number }[], storeLink: string, storeName: string, repeatHelp: string,
  *   access: { key: string, text: string, help: string }, rows: ImageRow[], updatable: boolean, updateHelp: string, tags: string[],
  *   inherited: GivenTag[], msg: Said | null }} FolderSection
+ */
+/**
  * A folder in the rail, with its progress
  * @typedef {{ id: string, name: string, images: number, locked: number, repeated: boolean, repeatHelp: string }} RailFolder
+ */
+/**
  * What the person did in the list
  * @typedef {{ open(id: string): void, tag(target: TagTarget, text: string, input: HTMLInputElement): void, untag(target: TagTarget, tag: string): void,
  *   describe(id: string, text: string): void, update(folderId: string, button: HTMLButtonElement): void, folder(id: string): void, chip(name: Chip): void }} ListActions

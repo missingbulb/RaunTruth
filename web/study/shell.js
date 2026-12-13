@@ -94,31 +94,55 @@ import { imageAddress } from "../shell/image_address.js";
 /**
  * The shell's own fields, as the page's tests read them
  * @typedef {ShellFields} ShellState
+ */
+/**
  * Every hook the study hands over: its page module's and those its parts gave
  * @typedef {PartHooks<unknown, ModelDoc>} Hooks
+ */
+/**
  * @typedef {StudyHooks & Hooks["channel-display"] & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
  *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
+ */
+/**
  * What the worker says beside each message: whose study, how busy Python is, what it downloaded and holds
  * @typedef {{ study?: string, busy?: { ms: number, since: number | null }, net?: number, heap?: number, files?: number }} WorkerNews
+ */
+/**
  * @typedef {{ type: "ready", info: Json, code?: string | null, secs?: number }} ReadyMessage
  * @typedef {{ type: "error", text: string, offline?: boolean }} ErrorMessage
  * @typedef {{ type: "busy" }} BusyMessage
  * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
+ */
+/**
  * A step of the study's, in order (req/shell/steps)
  * @typedef {{ key: string, name: string, button?: string, done: boolean, action?: string }} Step
+ */
+/**
  * What the store lets the signed-in user do in the study, and how sure that is
  * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
+ */
+/**
  * The study indexes kept on this device, by the root they were read from
  * @typedef {{ [root: string]: { index?: StudyIndex | null, signedIn?: boolean } | undefined }} KeptIndexes
+ */
+/**
  * A call of Python's on its way
  * @typedef {{ end: () => void, left: boolean }} PyCall
+ */
+/**
  * A wait on the worker's next message of a kind
  * @typedef {{ ok: (m: WorkerMessage) => void, bad: (e: Error) => void }} Waiter
+ */
+/**
  * What the site keeps on this device, an entry of the Storage tab
  * @typedef {{ kind: string, name: string, what?: string, size: number, del?: (() => unknown) | null, held?: boolean, ask?: boolean }} StoredEntry
- * @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, folders?: boolean, kind?: "site" | "study" }} StoredSection
+ */
+/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, folders?: boolean, kind?: "site" | "study" }} StoredSection */
+/**
  * A button whose action takes a while
  * @typedef {HTMLButtonElement & { onclick: (((e: MouseEvent) => unknown) & { slow?: boolean }) | null }} SlowButton
+ */
+/**
  * What the page's tests drive it through
  * @typedef {{ saveThumb: typeof saveThumb, page: typeof page, work: typeof work, calls: typeof calls, tasks: typeof tasks, mask: typeof summaryMasks.api,
  *   readonly viewer: StudyViewer | null, readonly watched: Watched<object, unknown> | null, readonly steps: { key: string, name: string, done: boolean }[] }} ShellForTests

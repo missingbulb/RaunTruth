@@ -6,7 +6,9 @@ import { work } from "../base/pending.js";
 /**
  * A study's model format as its schema names it
  * @typedef {{ title: string | null, version: number | null, link: string }} ModelFormat
- * @typedef {{ format: ModelFormat | null }} GithubFacts
+ */
+/** @typedef {{ format: ModelFormat | null }} GithubFacts */
+/**
  * The page's network calls (network_calls.js), of what a read here needs
  * @typedef {{ during<T>(key: string, what: string, run: () => Promise<T>): Promise<T> }} ShownCalls
  */

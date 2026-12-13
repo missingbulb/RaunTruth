@@ -17,8 +17,12 @@ import { work } from "../base/pending.js";
 /**
  * The sign-in the store reads as (account.js)
  * @typedef {{ signedIn(): boolean, forRead(): Promise<string | null>, refused(): void }} StoreSignIn
+ */
+/**
  * The sign-in a writer writes as (account.js)
  * @typedef {{ forRead(): Promise<string | null>, writes(): boolean, token(): string | null }} StoreAccount
+ */
+/**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
  * @typedef {(sending: boolean, what?: string) => CallEnd} StoreWatch
  * @typedef {Error & { status?: number, noAccess?: boolean, throttled?: boolean, offline?: boolean }} StoreError
@@ -36,9 +40,13 @@ import { work } from "../base/pending.js";
  * @typedef {"write" | "view" | "unpermitted" | null} Access
  * @typedef {{ kind: string, id: string, name?: string, folder?: string | null }} StoreSource
  * @typedef {{ opens: boolean, root: string | null, thumbs: string | null }} StoreStudy
+ */
+/**
  * The parts of a study's study.json that name the store
  * @typedef {{ root?: string, files?: { from?: string[] }, driveThumbs?: string }} StoreManifest
- * @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair
+ */
+/** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
+/**
  * A file as Drive's API answers it, of the fields asked
  * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string> }} DriveFile
  */

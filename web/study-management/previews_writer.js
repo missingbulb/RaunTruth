@@ -10,8 +10,12 @@ import { MICRONS } from "../formats/stack.js";
 /**
  * What the index says of an image's previews beyond its name, its SHA-256 and where its pages are
  * @typedef {Omit<FlatPreview, "name" | "sha256" | "page" | "pages"> | Omit<StackPreview, "name" | "sha256" | "page" | "pages">} PreviewMeta
+ */
+/**
  * One image's previews: what the index says of them, and their pages
  * @typedef {{ meta: PreviewMeta, pages: PreviewPage[] }} MadePreview
+ */
+/**
  * A plane shrunk, and its size
  * @typedef {{ a: Float32Array, W: number, H: number }} Shrunk
  */

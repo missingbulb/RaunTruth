@@ -8,10 +8,14 @@ import { work } from "../../base/pending.js";
 /**
  * A version in the study's development history: its counts by name among the rest
  * @typedef {{ key: string, date?: string, idea?: string, lab_grade?: { f1?: number | null, judged_by?: string }, [count: string]: unknown }} HistoryVersion
- * @typedef {{ versions?: HistoryVersion[], pseudocode?: { algorithm?: string, scorer?: string } }} DevelopmentHistory
+ */
+/** @typedef {{ versions?: HistoryVersion[], pseudocode?: { algorithm?: string, scorer?: string } }} DevelopmentHistory */
+/**
  * The versions' scores against the owner's models, and what they were measured on
  * @typedef {{ measured?: unknown, versions?: Record<string, { precision?: unknown, recall?: unknown }> }} AlgorithmMetrics
- * @typedef {{ key: string, title?: string, default?: boolean }} ListedAlgorithm
+ */
+/** @typedef {{ key: string, title?: string, default?: boolean }} ListedAlgorithm */
+/**
  * What the panel draws, each null or absent where the study publishes none
  * @typedef {{ history?: DevelopmentHistory | null, metrics?: AlgorithmMetrics | null, list?: ListedAlgorithm[] | null }} AlgorithmPages
  */

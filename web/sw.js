@@ -14,6 +14,8 @@ const LIST = new URL("offline.json", self.location.href).href;
 /**
  * This worker's global scope, which the checker knows only as a worker's
  * @typedef {ServiceWorkerGlobalScope & typeof globalThis} ServiceWorkerScope
+ */
+/**
  * What bringing the site's copy up to date answers
  * @typedef {{ files: number, unreached?: true }} Kept
  */

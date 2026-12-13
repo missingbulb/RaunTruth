@@ -12,15 +12,21 @@ export { PREVIEWS };
 /**
  * One image's entry in a previews file's index: its pages in the file, and what its preview needs to be drawn
  * @typedef {{ name: string, sha256: string, page: number, pages: number, channels?: number, colours?: number[][] }} PreviewPages
- * @typedef {PreviewPages & { kind: "flat" }} FlatPreview
+ */
+/** @typedef {PreviewPages & { kind: "flat" }} FlatPreview */
+/**
  * volume: [slices, channels, height, width] of the mini-volume; width: the image's own, in pixels
  * @typedef {PreviewPages & { kind: "stack", slices: number, volume: [number, number, number, number], width: number, um?: number | null, spacing?: number }} StackPreview
+ */
+/**
  * @typedef {FlatPreview | StackPreview} PreviewEntry
  * @typedef {{ version?: number, images: PreviewEntry[] }} PreviewIndex
+ */
+/**
  * A page's pixels, samples interleaved
  * @typedef {{ W: number, H: number, spp: number, data: Uint8Array }} PreviewPage
- * @typedef {{ index: PreviewIndex, entry(name: string, sha: string | null | undefined): PreviewEntry | null, picture(e: PreviewEntry): Promise<string>, pages(e: PreviewEntry): Promise<PreviewPage[]>, volume(e: StackPreview): Promise<Volume> }} Previews
  */
+/** @typedef {{ index: PreviewIndex, entry(name: string, sha: string | null | undefined): PreviewEntry | null, picture(e: PreviewEntry): Promise<string>, pages(e: PreviewEntry): Promise<PreviewPage[]>, volume(e: StackPreview): Promise<Volume> }} Previews */
 // whether a file is a folder's previews file, whatever the letter case of its name
 /** @param {string} name */
 export const isPreviews = (name) => name.toLowerCase() === PREVIEWS.toLowerCase();

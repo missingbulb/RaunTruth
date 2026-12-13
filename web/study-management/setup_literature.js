@@ -11,6 +11,8 @@ import { el } from "../base/dom.js";
 /**
  * The repo's summary of a paper, as the site lists it: its file, its heading and the paper it names
  * @typedef {{ file: string, title: string, paper?: string | null }} LiteratureSummary
+ */
+/**
  * A paper in the Literature folder, beside its summary
  * @typedef {{ id: string, name: string, summary: LiteratureSummary | null }} Paper
  */

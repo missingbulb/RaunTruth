@@ -21,10 +21,16 @@ import { CONNECTION } from "../base/connection.js";
 /**
  * The sign-in the layer keeps its answers per (account.js)
  * @typedef {StoreSignIn & { email?(): string | null }} LayerSignIn
+ */
+/**
  * What the page tells the layer of this device
  * @typedef {{ offline(): boolean, keeps(): boolean, study(): string, spacing(): number | null, stored(): void, throttle(): void }} StoreDevice
+ */
+/**
  * An image of the store, with whether it came from this device's copy
  * @typedef {(StoreFile | StoreFolderLink) & { kept: boolean }} StoreImage
+ */
+/**
  * sha: its SHA-256 as a listing gave it, null for none, undefined to ask the store; trusted: picked from what this device keeps;
  * path: its folders under the study's link
  * @typedef {{ sha?: string | null, trusted?: boolean, onStart?: OnStart, onChunk?: OnChunk, path?: string[] }} ImageOptions

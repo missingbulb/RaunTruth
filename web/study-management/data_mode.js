@@ -34,23 +34,41 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing
 /**
  * What Study Setup does with what Data Management lists and chooses
  * @typedef {{ listed(info: { images: Picked[] }): void, folderChosen(id: string): void, indexed(): void, leave(): void }} SetupHooks
+ */
+/**
  * What the page lends Data Management
  * @typedef {Lent & { setup?: SetupHooks, modeChanged(open: boolean): void, relabel(): void }} DataContext
+ */
+/**
  * A file of a folder's listing; a cellSens image's carries its .ets and the pair's size
  * @typedef {StoreItem & { ets?: string }} FolderFile
+ */
+/**
  * A folder of the study: its parent, its files, its subfolders' ids, the access the store gives this site, why it was not listed
  * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "unknown" | null }} FolderNode
+ */
+/**
  * What the study file says of how its images are grouped and hidden, and its z-step
  * @typedef {{ group: string | null, hide: string[], spacing: Spacing | null }} Look
+ */
+/**
  * Where something said goes: an image's facts, a folder by its target or its id, or the folders' rows at large
  * @typedef {TagTarget | (string & { kind?: undefined, id?: undefined }) | null} SaidAt
+ */
+/**
  * A name a folder's images share, and the files holding it
  * @typedef {{ name: string, count: number, files: string[] }} SharedName
+ */
+/**
  * A folder waiting to be listed, and why it could not be
  * @typedef {{ id: string, parent: string | null, name: string | null, error?: string }} QueuedFolder
+ */
+/**
  * An image of a folder with what its row shows: its preview's entry, whether something pictures it, whether its preview is out of
  * date, its model, and the model summary's entry that counts for it
  * @typedef {{ f: FolderFile, entry: PreviewEntry | null, shown: boolean, stale: boolean, model: RowModel | null, made: SummaryEntry | null }} ImageState
+ */
+/**
  * What a press has to do for the summary: the models to read, and the ids of images whose entries go
  * @typedef {{ read: (ImageState & { model: RowModel })[], orphans: string[] }} SummaryWork
  */
