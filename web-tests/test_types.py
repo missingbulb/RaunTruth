@@ -94,7 +94,8 @@ def escapes(text, declaration=False):
         note(m.start(), m.group())
     for m in JSDOC_TYPE.finditer(text):
         inner = _braced(text, m.end() - 1)
-        loose = LOOSE.search(inner)
+        # a type running over several lines carries each line's leading * of the comment, which is no type
+        loose = LOOSE.search(re.sub(r'\n[ \t]*\*', '\n', inner))
         if loose:
             note(m.end(), f'{{{inner.strip()}}}')
     for m in THROUGH_UNKNOWN.finditer(text):
@@ -117,6 +118,8 @@ def escapes(text, declaration=False):
     ('/** @param {any} a types: Pyodide hands back whatever Python made */', [(1, '{any}', True)]),
     ('/** @param {Many} many  @param {number} n of any kind */', []),
     ('/** @param {Promise<number>} p */ // matches * in 2 * 3', []),
+    ('/**\n * @typedef {{\n *   a: number,\n *   b: string[]\n * }} AB\n */', []),
+    ('/**\n * @typedef {{\n *   a: *\n * }} AB\n */', [(2, '{{\n *   a: *\n * }}', False)]),
 ])
 def test_an_escape_is_found_and_a_close_miss_is_not(text, expected):
     assert escapes(text) == expected
