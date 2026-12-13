@@ -1,7 +1,7 @@
 """The quick loop (req/checks/quick-loop): the tests to run while working on a change, about a minute of them. Every
-test that took at most 3 s by long_test_durations.json runs, a test that file does not name among them; of the longer
-ones, those the change reaches narrowly, by the files each test read when the map was recorded (reads.py). Run from
-the repo root:
+test that took at most 3 s by long_test_durations.json runs, a test that file does not name among them, and one marked
+every_loop whatever it took; of the longer ones, those the change reaches narrowly, by the files each test read when
+the map was recorded (reads.py). Run from the repo root:
 
   python3 dev/tools/test-image/quick.py                 the quick tier for the change
   python3 dev/tools/test-image/quick.py --with PATTERN  the same, and the long tests whose name holds PATTERN (may repeat)
@@ -229,7 +229,8 @@ def pytest_collection_modifyitems(config, items):
     if not os.environ.get('QUICK_PLAN'):
         return
     took, run = took_here(), _plan()['run']
-    keep = [item for item in items if took.get(timed_as(item.nodeid, took), 0) <= QUICK or timed_as(item.nodeid, took) in run]
+    keep = [item for item in items if took.get(timed_as(item.nodeid, took), 0) <= QUICK or timed_as(item.nodeid, took) in run
+            or item.get_closest_marker('every_loop')]
     config.hook.pytest_deselected(items=[item for item in items if item not in keep])
     order = {i: n for n, i in enumerate(shard.longest_first([item.nodeid for item in keep], took))}
     items[:] = sorted(keep, key=lambda item: order[item.nodeid])
