@@ -434,5 +434,19 @@
         "unlessLineMatches": "/^\\s*(\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "raw-design-value",
+    "on_fail": "advise",
+    "failureMessage": "a colour, a type size or a stacking rung written as a literal is one more copy to find by hand when the page's palette, type scale or layering moves",
+    "fix": "use the custom property web/base/tokens.css names for that value, or add one there named by its role; a value used by one study stays in that study",
+    "scanFiles": "/^web\\/(?!base\\/tokens\\.css$)(?!vendor\\/)[^]*\\.css$/",
+    "matchLines": [
+      {
+        "match": "/(?<![\\w%&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\\w-])(?![^{};]*(\\{|,\\s*$))|\\bfont(-size)?\\s*:[^;{}]*?(?<![\\w.-])[\\d.]+px\\b|\\bz-index\\s*:\\s*-?\\d/",
+        "what": "writes a design value as a literal: {match}",
+        "unlessLineMatches": "/^\\s*(\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
