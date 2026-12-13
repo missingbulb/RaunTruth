@@ -961,8 +961,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `RaunTruth-previews.tiff` in each data folder that holds images, beside them, and the settings file names it by id,
   per data folder, so it is read at once with everything else the settings file names (`req/shell/study/reads`); a
   file named `rauntruth-previews.tiff` is the same thing, the name compared without regard to letter case. The root's
-  Previews folder and its `<folder id>.tiff` files are no longer read; they stay in Drive untouched until the owner
-  moves them (`req/shell/extractions/migration`). The previews file is never listed as an image
+  Previews folder and its `<folder id>.tiff` files are no longer read; the owner has removed them. The previews file is never listed as an image
   (`req/shell/data/hidden-files`). Beside the file's id the settings file holds its SHA-256 (`preview_shas`, by the
   file's id), written by Update previews in the same act and, for a file a listing showed, by the next ordinary write,
   so a page that lists no folder knows its kept copy without downloading the file again; a named file Drive holds no
@@ -1208,26 +1207,10 @@ nobody has decided: what the page does there is not a requirement yet.
   marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
-- `req/shell/extractions/migration` The move to models beside their images is proposed file by file by Claude, from its own read of the study's storage, and made by the owner by hand, never by the page or the proposal itself.
+- `req/shell/extractions/migration` Retired: the move to models beside their images is made, and no tool proposes it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The move to the storage of
-  2026-12-09 is made by the owner, by hand, in Drive, from a list Claude builds by reading the study's storage itself;
-  neither the page nor the list's builder changes anything in Drive, and the owner is asked to run nothing.
-  `dev/tools/storage-migration/propose.py` reads each study's settings file by link, by the id the environment holds
-  for it (`RAUNTRUTH_STUDY_<STUDY>`, as the lab does, `req/lab/study-file`; no id is written into the repo or into the
-  list), then the listing of the study's root, the one its `study.json` names, and the listings of the folders the file
-  names or, where it names none, the root holds by name, all shared by link (the data folders, the Analysis folder, the
-  Previews folder, which the file never names), and prints, by name and path and in the order to do it: each model to move from the
-  Analysis folder to its image's folder and its new name, `<stem>_model.json`; each previews file to move from the
-  Previews folder to its data folder as `RaunTruth-previews.tiff`, in place of a `rauntruth-previews.tiff` of before
-  where the folder still holds one (one with no file in Previews to replace it is listed apart); the data folders taggers must be given write access
-  to; the images whose names repeat in a folder, to rename first (`req/shell/extractions/unique-names`); and what is
-  left behind unread (`Runs`, `Earlier`, the subfolders of before, the Needs GT markers). A folder it cannot list is
-  named, with what could not be proposed for want of it. Drive keeps a file's id through a move and a rename, so a
-  lock, which names its model by id, survives, and so does the page's right to replace a file it made. A model whose
-  image the listing does not hold, or whose image's name repeats, is listed apart, with why, and proposed no move.
-  Test: `dev/tools/storage-migration/test_propose.py`.
+  Retired by the owner on 2026-12-13, every study's storage having moved: the tool that listed what to move by hand is gone.
   </details>
 
 - `req/shell/extractions/model` Each image has one model, `<stem>_model.json` beside the image in its folder, the same file for everyone, which every Upload adds to.
