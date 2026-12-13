@@ -92,9 +92,12 @@ try {
     "the legend lists the actions that act, in the study's order, at the image's bottom left, each key faded beside its label", rows);
   const spacing = await page.evaluate(() => {
     const [a, b] = [...document.querySelectorAll(".keys-legend > .key-row")].filter((r) => r.checkVisibility());
-    return b.getBoundingClientRect().top - a.getBoundingClientRect().bottom;
+    const at = (e) => { const r = e.getBoundingClientRect(); return [e.id || e.className, r.top, r.bottom]; }, around = [];
+    for (let e = a.parentElement; e; e = e.parentElement) around.push(at(e));
+    return { gap: b.getBoundingClientRect().top - a.getBoundingClientRect().bottom, rows: [at(a), at(b)], around,
+      view: [...$("#view").children].filter((c) => c.checkVisibility()).map(at), window: innerHeight };
   });
-  check(spacing === 6, "the legend's rows stand 6px apart", spacing);
+  check(spacing.gap === 6, "the legend's rows stand 6px apart", spacing);
   const hint = await page.evaluate(() => ({ text: $("#ruler-btn kbd")?.textContent, keys: $("#ruler-btn").getAttribute("aria-keyshortcuts") }));
   check(hint.text === "R" && hint.keys === "R", "the Ruler button carries its key", hint);
   const z0 = await page.textContent("#zoom-label");
