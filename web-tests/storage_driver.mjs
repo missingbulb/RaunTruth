@@ -69,18 +69,12 @@ const sub = nor.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
 nor.indexes([...folderImages(w.drive.files, nor.id, "NoR"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
 // a device of its own with what a browser that has used the page keeps, opened at NoR Finder; seed: more browser keys
-// kept before the page opens; refusing: the thumbnails' cache takes nothing, as a full one, each refusal counted in
-// window.thumbsRefused
-async function start({ seed = {}, refusing = false } = {}) {
+// kept before the page opens
+async function start({ seed = {} } = {}) {
   const device = w.visitorWithLink(nor).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
-  if (refusing) await ctx.addInitScript(() => {
-    const open = CacheStorage.prototype.open;
-    window.thumbsRefused = 0;
-    CacheStorage.prototype.open = function (name) { return name === "nor-thumbs-v1" ? (window.thumbsRefused++, Promise.reject(new Error("no room"))) : open.call(this, name); };
-  });
   return { device, page: await device.opens("nor", { until: "title" }) };
 }
 const { device, page } = await start();
@@ -341,40 +335,23 @@ try {
   const back = await inStudy("nor");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
 
-  // thumbnails kept in the settings' storage by an earlier page move to the cache when a page opens; while the cache
-  // takes none, they stay where they were
+  // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache
   const LEGACY = ["L1", "L2", "L3"];
   const legacy = {
     ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
-    "nor-drive-thumb:L4": JSON.stringify("not a picture"),
     "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
     "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
   };
-  const legacyKeys = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs").sort().map((k) => [k, localStorage.getItem(k)])));
-  // the page says each thumbnail the cache would not take, and that what it keeps cannot be counted meanwhile; its
-  // context closes before the case ends, so a count it was still making is said within it
-  let stayed;
-  await expecting(/no room/, async () => {
-    const refused = await start({ seed: legacy, refusing: true });
-    await until(refused.page, (n) => window.thumbsRefused >= n, LEGACY.length);
-    stayed = await legacyKeys(refused.page);
-    check(LEGACY.every((id) => ("nor-drive-thumb:" + id) in stayed) && "nor-drive-thumb-names" in stayed, `thumbnails the cache would not take stay in the settings' storage: ${Object.keys(stayed)}`);
-    await refused.device.close();
-  });
-  const taken = await start({ seed: stayed });
-  await orMissed(until(taken.page, async (ids) => {
+  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs"));
+  const dropped = await start({ seed: legacy });
+  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs")));
+  const cached = await dropped.page.evaluate(async (ids) => {
     const c = await caches.open("nor-thumbs-v1");
-    for (const id of ids) if (!(await c.match(new URL("drive-thumb/" + id, location.href).href))) return false;
-    return !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs");
-  }, LEGACY));
-  const moved = await taken.page.evaluate(async () => {
-    const c = await caches.open("nor-thumbs-v1"), of = (id) => c.match(new URL("drive-thumb/" + id, location.href).href);
-    return { name: decodeURIComponent((await of("L1"))?.headers.get("x-nor-name") || ""), type: (await of("L2"))?.headers.get("content-type"), junk: !!(await of("L4")) };
-  });
-  const legacyLeft = Object.keys(await legacyKeys(taken.page));
-  await taken.device.close();
-  check(!legacyLeft.length && moved.name === "legacy 1.tif" && /jpeg/.test(moved.type), `thumbnails kept in the settings' storage move to the cache, their keys gone: ${JSON.stringify(moved)}, left ${legacyLeft}`);
-  check(!moved.junk, "what was kept there and is no picture is dropped, never moved");
+    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
+  }, LEGACY);
+  const legacyLeft = await legacyKeys(dropped.page);
+  await dropped.device.close();
+  check(!legacyLeft.length && cached === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cached}`);
 } finally {
   await device.close(); await browser.close(); server.close();
 }

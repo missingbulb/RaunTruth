@@ -6,11 +6,10 @@
 import { holds, shape, stackPicture, drawVolume, TURN } from "../../formats/stack.js";
 import { IMAGES, IMAGE_NAME, IMAGE_AT, imageUrl, keepImage } from "../../storage/kept_images.js";
 
-// where thumbnails were kept before they moved to cache storage, which moves each found here over (req/shell/storage/manage):
-// + remote id: a JPEG data URL of the image; [remote id], oldest first; {remote id: file name}
-const LEGACY_THUMB = "nor-drive-thumb:";
-const LEGACY_THUMBS = "nor-drive-thumbs-saved";
-const LEGACY_THUMB_NAMES = "nor-drive-thumb-names";
+// the keys a page before 2026-11-17 kept thumbnails under in the settings' storage, dropped (req/shell/storage/manage)
+const OLD_THUMB = "nor-drive-thumb:";
+const OLD_THUMBS = "nor-drive-thumbs-saved";
+const OLD_THUMB_NAMES = "nor-drive-thumb-names";
 // {remote id: what the file holds, "3D · 8 slices" or "" when it cannot tell}, oldest first
 export const HOLDS = "nor-drive-holds";
 // the path its thumbnails are kept under, + remote id
@@ -62,22 +61,11 @@ export function imageKeeping(shell) {
     diskBar();
     return kept;
   }
-  // thumbnails an earlier page kept in the settings' storage move to the cache: each key goes once its picture is kept
-  // there or holds none, and the two lists once no picture is left behind
-  async function moveThumbs() {
-    let keys = [];
-    try { keys = Object.keys(localStorage).filter((k) => k.startsWith(LEGACY_THUMB)); } catch { return; }
-    const names = readJSON(LEGACY_THUMB_NAMES), saved = readJSON(LEGACY_THUMBS, []), order = Array.isArray(saved) ? saved : [];
-    const rank = (k) => order.indexOf(k.slice(LEGACY_THUMB.length));
-    const done = [LEGACY_THUMBS, LEGACY_THUMB_NAMES];
-    let behind = 0;
-    for (const k of keys.sort((a, b) => rank(a) - rank(b))) {
-      const id = k.slice(LEGACY_THUMB.length), url = readJSON(k, "");
-      const picture = typeof url === "string" && url.startsWith("data:image/");
-      if (picture && !(await keepThumb(id, names[id] || "", url))) behind++;
-      else done.unshift(k);
-    }
-    for (const k of behind ? done.slice(0, -2) : done) try { localStorage.removeItem(k); } catch { /* nothing kept */ }
+  // what a page before 2026-11-17 kept of the thumbnails in the settings' storage, a few MB a browser may still hold
+  function dropOldThumbs() {
+    try {
+      for (const k of [...Object.keys(localStorage).filter((k) => k.startsWith(OLD_THUMB)), OLD_THUMBS, OLD_THUMB_NAMES]) localStorage.removeItem(k);
+    } catch { /* nothing kept */ }
   }
 
   // what each remote file holds, remembered so it is read once; the latest KEEP. Returns its words for the row.
@@ -127,5 +115,5 @@ export function imageKeeping(shell) {
     await keepImage(id, name, bytes, where);
     diskBar();
   }
-  return { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl };
+  return { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl };
 }

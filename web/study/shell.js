@@ -218,7 +218,7 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
+const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
 let study = {}, view = null, manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 let studyCode = null;
@@ -518,7 +518,7 @@ async function start() {
     offlineCopy.keepSite().then(diskBar, (e) => console.warn("no copy of the site for offline:", e));
   }
   status(READY); statusBar(); diskBar();
-  moveThumbs().catch((e) => console.warn("the thumbnails kept before could not be moved:", e));
+  dropOldThumbs();
   keepPython();
   if (navigator.deviceMemory <= LOW_GB) memoryTip();
 }
