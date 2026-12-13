@@ -83,7 +83,7 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   try { await sr.setFolders({ reader: hand.reader, writer: hand.writer, root: "R4", folders: ["x"] }); } catch (e) { refused = /not made by this page/.test(e.message); }
   out.folders = { implicit: implicit.length === 1 && implicit[0] === data.id, rootOnly: rootOnly.length === 1 && rootOnly[0] === "BARE",
     writes: m.calls.filter(([k]) => k !== "all" && k !== "text").slice(0, 1), listed: s.folders.length === 2 && s.folders[1] === other.id,
-    keysKept: !!doc.extractions && doc.set_by === "dm@acme.example", afterSetup: kept.length === 2,
+    keysKept: !("extractions" in doc) && doc.set_by === "dm@acme.example", afterSetup: kept.length === 2,
     made: { format: made.format, folders: made.folders.length }, refused, handWrites: hand.calls.filter(([k]) => k !== "all" && k !== "text").length };
 }
 
@@ -208,6 +208,16 @@ await attempt("oldMarks", async () => {
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
   out.oldMarks = { read: s.marks, written: JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks };
+});
+
+// the keys no page reads any more are dropped by a save; a key this page does not know is kept as it is
+await attempt("deadKeys", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
+    extractions: "A1", curated: {}, submissions: {}, review: {}, set_by: "owner@lab.example", later: { kept: true } }) });
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Develop" } });
+  const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
+  out.deadKeys = ["extractions", "curated", "submissions", "review", "set_by", "later"].filter((k) => k in doc);
 });
 
 // the images' numbers: given once by the image's id in the store, never reused, kept through a rename and a move

@@ -82,6 +82,11 @@ def test_only_the_lock_is_read_of_an_image_s_marks_and_a_save_keeps_no_other(out
     assert out['oldMarks'] == {'read': locked, 'written': locked}
 
 
+def test_a_save_drops_the_keys_no_page_reads_and_keeps_one_it_does_not_know(out):
+    """req/shell/study/one-file"""
+    assert out['deadKeys'] == ['set_by', 'later']
+
+
 def test_images_are_numbered_once_by_their_id_and_a_number_is_never_reused(out):
     """req/shell/data/index"""
     n = out['numbers']

@@ -3553,7 +3553,7 @@ nobody has decided: what the page does there is not a requirement yet.
   place, and writes that value into the storage with the next ordinary write of that file, by whoever makes it; it
   never makes a write of its own to fill it in. So a study whose settings file lacks one of these is shown with the
   fallback, and the next save of the settings file by a study owner's page (a setting changed, a stage change, a lock)
-  carries every such value with it, every other key kept. The fallback is what the study's `study.json` holds while
+  carries every such value with it, every other key kept, unknown ones included, but for the keys no page reads any more, which the owner listed on 2026-12-13 to be dropped on that save: `extractions`, `curated`, `submissions` and `review`. The fallback is what the study's `study.json` holds while
   it still holds the key, which the studies of today do until each one's settings file is seen to hold them all, the
   keys then leaving `study.json`; after that, and for a study set up from then on: its id as its name, no
   description, no article, the channels its files name, 4 areas, a green ring, and each measure labelled by its key. **Tentative**: a study with

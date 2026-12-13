@@ -152,10 +152,13 @@ const shared = async (writer, root, id) => { try { await writer.share(id); share
 // per root, the index file known this visit to be shared by link, so that it is asked of once
 const sharedIndex = new Map();
 
+// the settings file's keys no page reads any more, which a save drops; any other key it does not know is kept as it is
+const DROPPED = ["extractions", "curated", "submissions", "review"];
+
 // The document a save changes: the settings file's and the index and tags it keeps, in the one format.
 const whole = (was) => {
   const doc = { ...was.doc, format: FORMAT };
-  delete doc.index_file; delete doc.index; delete doc.tags; delete doc.marks;
+  for (const k of ["index_file", "index", "tags", "marks", ...DROPPED]) delete doc[k];
   if (Object.keys(was.marks).length) doc.marks = was.marks;
   if (was.index) doc.index = was.index;
   if (was.tagsHeld) doc.tags = was.tags;
