@@ -3,7 +3,7 @@
    for it, one slider holding its black and white points over a ramp from black to white, and its colour
    picker, the one part in the channel's colour */
 /* ruled off from what the image is, above them: its name, tags and areas */
-#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
+#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: var(--fs-8); border-top: 1px solid var(--line); padding-top: 10px; }
 #channels:empty { display: none; }
 .channel { display: grid; grid-column: 1 / -1; grid-template-columns: var(--channel-tracks); column-gap: 6px; align-items: center; }
 #channels > .channel { grid-template-columns: subgrid; }
@@ -23,7 +23,7 @@
 .channel input[type=color]::-moz-color-swatch { border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--shadow);
   background-image: linear-gradient(135deg, var(--bevel-light), var(--bevel-light-0) 50%, var(--bevel-dark-0) 50%, var(--bevel-dark)), linear-gradient(currentColor, currentColor);
   background-size: 100% 100%; background-repeat: no-repeat; }
-.channel .from-file { flex: 0 2 auto; min-width: 0; color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel .from-file { flex: 0 2 auto; min-width: 0; color: var(--dim); font-size: var(--fs-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel.off .levels { opacity: .4; }
 /* a slider of two points: the track and its thumbs, each thumb a triangle drawn by the channel's own rules */
 .levels { position: relative; height: 16px; margin: 4px 0 0 21px; }
@@ -51,7 +51,7 @@
 /* the value of the point in hand, above where it points */
 .channel .levels .bubble { position: absolute; bottom: calc(100% + 3px); left: calc(var(--t) + var(--v) * (100% - 2 * var(--t)));
   transform: translateX(-50%); z-index: 5; padding: 1px 5px; border-radius: 4px; background: var(--tipbg); color: var(--text);
-  border: 1px solid var(--line); font-size: 11px; line-height: 1.3; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+  border: 1px solid var(--line); font-size: var(--fs-4); line-height: 1.3; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 /* each point flat, with a soft edge, in the accent colour while it has the keyboard's focus */
 .channel .levels input.black::-webkit-slider-thumb { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M9.5,0.8 L9.5,12.4 L0.9,12.4Z' fill='%23141414' stroke='%239aa0a8' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .channel .levels input.black::-moz-range-thumb { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M9.5,0.8 L9.5,12.4 L0.9,12.4Z' fill='%23141414' stroke='%239aa0a8' stroke-linejoin='round'/%3E%3C/svg%3E"); }

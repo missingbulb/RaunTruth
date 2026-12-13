@@ -31,6 +31,10 @@
 /* req/shell/controls/one-look: a control's sizes are named once. A button with words is --ctl-h tall wherever it stands,
    whatever the type around it; in a bar or a row among other things it is --bar-h */
 :root { --ctl-h: 32px; --bar-h: 28px; --ctl-pad: 12px; --field-pad: 8px; }
+/* every type size in use, numbered smallest first rather than named for a role, so none is moved by renaming it */
+/* near sizes stay apart: folding 10px into 10.5px is a visible change */
+:root { --fs-1: 9.5px; --fs-2: 10px; --fs-3: 10.5px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 12px; --fs-7: 12.5px; --fs-8: 13px;
+  --fs-9: 14px; --fs-10: 15px; --fs-11: 16px; --fs-12: 18px; --fs-13: 22px; --fs-14: 24px; --fs-15: 64px; }
 :root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
 :root { --gt-part: #e8890c; }
 /* colours the same in either theme: drawn over the image, in shadows and scrims, or on a filled control */
