@@ -5,9 +5,10 @@
 //   const drive = googleDrive(ctx);
 //   drive.folder({ id, name, parent, access: "public" | "private" });   access: who reads it, the site's key or
 //     the signed-in user's token alone; a file or folder takes its folder's unless it says
-//   drive.file({ id, name, parent, bytes, mimeType, createdTime, also });   also: other folders it is in, as Drive has
-//     let a file sit in several; drive.files: every item, a test may change it
-//     ({id, name, parent, folder, bytes, mine, props, modified}); drive.get(id)
+//   drive.file({ id, name, parent, bytes, mimeType, createdTime, also, by });   also: other folders it is in, as Drive has
+//     let a file sit in several; by: whose page made it, which the per-file permission (drive.file) lets change it
+//     alone, as Drive does; with none, anyone's may; drive.files: every item, a test may change it
+//     ({id, name, parent, folder, bytes, mine, by, props, modified}); drive.get(id)
 //   drive.viewOnly                                     the folders Drive's sharing lets the user only view
 //   drive.writers                                      per folder, who Drive's sharing lets add to it (a Set of
 //     emails), its subfolders too; a folder no writers reach lets anyone add; drive.hidden: folders shared with
@@ -87,8 +88,8 @@ function makeDrive() {
       drive.files.push(f);
       return f;
     },
-    file({ id = `fakefile${String(++n).padStart(12, "0")}`, name, parent = null, bytes = Buffer.alloc(0), mimeType, access, mine = false, createdTime, also } = {}) {
-      const f = { id, name, parent, also, folder: false, mimeType, bytes: Buffer.from(bytes), access, mine, props: {}, revisions: [], createdTime: createdTime || tick(), modified: tick() };
+    file({ id = `fakefile${String(++n).padStart(12, "0")}`, name, parent = null, bytes = Buffer.alloc(0), mimeType, access, mine = false, createdTime, also, by } = {}) {
+      const f = { id, name, parent, also, folder: false, mimeType, bytes: Buffer.from(bytes), access, mine, by, props: {}, revisions: [], createdTime: createdTime || tick(), modified: tick() };
       drive.files.push(f);
       return f;
     },
@@ -162,8 +163,12 @@ export function driveAnswers(drive, google) {
     return true;
   };
   // the per-file permission (drive.file) lets the site create in any folder the user may add to, as real Drive does
-  // (missingbulb/RaunTruth#1042)
-  const writable = (id, who) => /\bdrive\.file\b/.test(who?.scopes || "") && adds(id, who);
+  // (missingbulb/RaunTruth#1042), and change only what that user's own page made; the permission to change the whole
+  // Drive (drive) lets it change any file the user's sharing lets them write
+  const holdsScope = (who, s) => (who?.scopes || "").split(" ").includes(`https://www.googleapis.com/auth/${s}`);
+  const writable = (id, who) => (holdsScope(who, "drive.file") || holdsScope(who, "drive")) && adds(id, who);
+  const changes = (f, who) => (holdsScope(who, "drive") ? adds(f.parent, who) : holdsScope(who, "drive.file") && (!f.by || f.by === who.email));
+  const NOT_GRANTED = (f) => json(403, { error: { code: 403, message: `The user has not granted the app 1082436143300 write access to the file ${f.id}.`, errors: [{ reason: "appNotAuthorizedToFile" }] } });
   const type = (f) => f.folder ? FOLDER : f.mimeType || TYPES[path.extname(f.name).toLowerCase()] || "application/octet-stream";
   const meta = (f, fields) => ({
     id: f.id, name: f.name, mimeType: type(f), createdTime: f.createdTime || f.modified, modifiedTime: f.modified, properties: { ...f.props },
@@ -192,11 +197,12 @@ export function driveAnswers(drive, google) {
       if (method === "POST") {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
-        const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made" });
+        const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made", by: who.email });
         drive.writes.push(["create", g.name]); drive.uploaded(g);
         return json(200, written(g));
       }
       if (!f?.mine) return notFound();
+      if (!changes(f, who)) return NOT_GRANTED(f);
       f.revisions.push({ id: String(f.revisions.length + 1), bytes: f.bytes, modifiedTime: f.modified, keepForever: !!f.keepsHead });
       f.keepsHead = u.searchParams.get("keepRevisionForever") === "true";
       f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); drive.writes.push(["replace", f.name]); drive.uploaded(f);
@@ -239,6 +245,7 @@ export function driveAnswers(drive, google) {
     }
     if (method === "PATCH") {
       if (!who || !f?.mine) return notFound();
+      if (!changes(f, who)) return NOT_GRANTED(f);
       const body = JSON.parse(req.body?.toString() || "{}");
       if (body.properties) { Object.assign(f.props, body.properties); drive.writes.push(["mark", f.name]); }
       else if (body.trashed) { drive.files.splice(drive.files.indexOf(f), 1); drive.writes.push(["trash", f.name]); }
