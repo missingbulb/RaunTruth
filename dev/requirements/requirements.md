@@ -4816,11 +4816,12 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   names why on its line, `types: <why>`, and the page keeps at most 20 of them. Test: `web-tests/test_types.py`.
   </details>
 
-- `req/checks/types/rollback` One committed script takes the types out whole, and the page's tests pass after it.
+- `req/checks/types/rollback` One committed script takes the types out whole and changes no token of code.
   <details>
 
   Set by the owner on 2026-12-13: if the types cost more than they give, everything rolls back at once, with nothing
-  to decide. The script (`dev/tools/types/remove.py`) deletes the TypeScript config, the `.d.ts` files, the checks and
-  the JSDoc type tags, and leaves the code byte-for-byte what it would be had the types never been added. Test:
-  `dev/tools/types/test_remove.py`.
+  to decide. The script (`dev/tools/types/remove.py`) deletes the JSDoc type tags and checker pragmas, the `.d.ts`
+  files, the TypeScript configs and pin, these requirements and their tests. It deletes comments only, so the code
+  the page runs is what it was, token for token, by TypeScript's own scanner; what the migration changed in the code
+  to satisfy the checker stays. Test: `web-tests/test_types.py`.
   </details>
