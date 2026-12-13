@@ -97,7 +97,12 @@ export async function forced(page) {
     const { root } = await cdp.send("DOM.getDocument", { depth: -1 }), nodes = [];
     const walk = (n) => { if (n.nodeType === 1) nodes.push(n.nodeId); for (const c of n.children ?? []) walk(c); };
     walk(root);
-    const force = (classes) => Promise.all(nodes.map((nodeId) => cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: classes })));
+    // a node the page has dropped since the walk is not there to read
+    const force = async (classes) => {
+      const gone = (await Promise.all(nodes.map((nodeId) => cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: classes }).then(() => 0, () => 1))))
+        .reduce((a, b) => a + b, 0);
+      if (gone === nodes.length) throw new Error(`no element took the forced state ${classes}`);
+    };
     for (const [state, classes] of Object.entries(FORCED)) {
       await force(classes);
       out[state] = apart(await styles(page), rest);
