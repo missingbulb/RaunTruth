@@ -111,6 +111,8 @@ def test_a_fallback_is_returned_causes_no_write_and_is_folded_into_the_next_ordi
     assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None} and f['readWrites'] == 0
     assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1}
     assert f['again'] is True
+    # a stage the file holds is its own, whatever the fallback says
+    assert f['ownStage'] == 'Analyze'
 
 
 def test_every_read_after_the_settings_file_goes_out_at_once(out):

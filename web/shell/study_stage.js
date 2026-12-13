@@ -13,7 +13,7 @@ import { popup, closesOnLeave } from "../base/placement.js";
 const asStarted = new WeakMap();
 const settingsOf = (m) => {
   if (!asStarted.has(m)) {
-    asStarted.set(m, { title: m.title ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
+    asStarted.set(m, { title: m.title ?? null, stage: m.stage ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
       truth: { areas: m.groundTruth?.areas ?? null, ring: m.groundTruth?.ring ?? null },
       measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])) });
   }

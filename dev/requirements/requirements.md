@@ -3547,7 +3547,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback. `study.json` names no stage: the
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback; the next ordinary write of a settings file that names no stage writes that fallback into it, the owner having chosen on 2026-12-13 to let each study's stage move so, with its next edit, and no tool checking it. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
   five, is in Setup. The switcher's list shows each study's stage as the device last read its settings file, the Study Directory's
   standing in until then (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,

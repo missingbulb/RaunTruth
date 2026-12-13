@@ -173,8 +173,8 @@ await attempt("keys", async () => {
     absent: { title: b.title, description: b.description, article: b.article, channels: b.channels, truth: b.truth, measures: b.measures } };
 
   const f = memory(); const d = f.add({ parent: "F", name: "Data", folder: true });
-  f.add({ parent: "F", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: d.id, folders: [d.id], stage: "Develop" }) });
-  const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", truth: { ring: "#0f0" } } });
+  f.add({ parent: "F", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: d.id, folders: [d.id] }) });
+  const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", stage: "Develop", truth: { ring: "#0f0" } } });
   const readWrites = f.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)).length;
   await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
   const first = f.files.find((x) => x.name === sr.SETTINGS).body;
@@ -183,6 +183,11 @@ await attempt("keys", async () => {
   const doc = JSON.parse(first);
   out.fallback = { value: { title: got.title, ring: got.truth.ring, areas: got.truth.areas }, readWrites,
     doc: { title: doc.title, ring: doc.truth?.ring, group: doc.group, stage: doc.stage, folders: doc.folders.length }, again: first === second };
+  const own = memory(); const od = own.add({ parent: "O", name: "Data", folder: true });
+  own.add({ parent: "O", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: od.id, folders: [od.id], stage: "Analyze" }) });
+  await sr.read(own.reader, "O", { fresh: true, fallback: { stage: "Develop" } });
+  await sr.setStudy({ reader: own.reader, writer: own.writer, root: "O", changes: { group: "g" } });
+  out.fallback.ownStage = JSON.parse(own.files.find((x) => x.name === sr.SETTINGS).body).stage;
 });
 
 // two files (req/shell/study/one-file): the settings file with no index or tags in it, naming the index file, which holds the images

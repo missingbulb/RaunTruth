@@ -140,7 +140,7 @@ const spacingOf = (s) => (s && Number.isFinite(s.um) && s.um > 0 ? { um: s.um, b
 // the file lacks them and the ids it learned of files the file does not name
 function settled(doc, root) {
   const out = { ...doc }, fallback = fallbacks.get(root), names = learned.get(root);
-  for (const k of ["title", "description", "article", "channels", "measures"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
+  for (const k of ["title", "description", "article", "channels", "measures", "stage"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth?.[k] == null && fallback?.truth?.[k] != null) out.truth = { ...out.truth, [k]: fallback.truth[k] };
   for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { ...out[key], ...ids };
   return out;
