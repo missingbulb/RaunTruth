@@ -1,15 +1,28 @@
-// The study page's address names what is open (req/shell/image/address): #<n> for the image numbered n in the study
-// index, #<n>+model once its common model is loaded too. No id of the store is ever in it.
-const ADDRESS = /^#(\d+)(\+model)?$/;
+// The study page's address names what is open (req/shell/image/address): #<sha> for the study index's image whose SHA-256
+// starts with those hex digits, #<sha>+model once its common model is loaded too. No id of the store is ever in it.
+const BY_SHA = /^#([0-9a-f]{7,64})(\+model)?$/i;
+// an address of before, by the image's number in the index: a SHA-256's seven digits or more are never read as one
+const BY_NUMBER = /^#(\d{1,6})(\+model)?$/;
+// how many hex digits of the SHA-256 an address the page writes holds
+const SHORT = 7;
 
 export const imageAddress = {
-  // {n, model} for a hash that names an image by its number, else null
+  // {sha, model} for a hash naming an image by its SHA-256's start, {n, model} for one naming it by its number, else null
   parse(hash) {
-    const m = ADDRESS.exec(hash);
-    return m ? { n: Number(m[1]), model: !!m[2] } : null;
+    const old = BY_NUMBER.exec(hash);
+    if (old) return { n: Number(old[1]), model: !!old[2] };
+    const m = BY_SHA.exec(hash);
+    return m ? { sha: m[1].toLowerCase(), model: !!m[2] } : null;
   },
-  // the hash naming image n, with its model; "" for an image with no number
-  format({ n, model = false }) {
-    return Number.isInteger(n) ? `#${n}${model ? "+model" : ""}` : "";
+  // the hash naming the image of that SHA-256, with its model; "" for an image with none
+  format({ sha, model = false }) {
+    return sha ? `#${sha.slice(0, SHORT)}${model ? "+model" : ""}` : "";
   },
+  // whether an address names the study index's image entry
+  names(at, entry) {
+    if (!at || !entry) return false;
+    return at.sha ? !!entry.sha?.startsWith(at.sha) : entry.n === at.n;
+  },
+  // what the status line calls the image an address asks for
+  label: (at) => (at.sha ? at.sha : `numbered ${at.n}`),
 };
