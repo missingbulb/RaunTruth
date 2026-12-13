@@ -8,6 +8,7 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 pytestmark = pytest.mark.full
 
 
+# long: two people's visits, each signing in, opening the image and writing Drive, are the case itself
 def test_a_second_manager_changes_the_files_the_first_made(answers, png, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()

@@ -24,7 +24,7 @@ const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 const APP = "appDataFolder";
 export const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, range",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE" };
-export const SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file";
+export const SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive";
 
 // when a token issued now runs out, as Google's do
 const anHourOn = () => Date.now() + 3599e3;
