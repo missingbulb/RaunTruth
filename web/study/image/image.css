@@ -124,6 +124,8 @@
 #ruler .reach { stroke-dasharray: 5 4; }
 #v3-ruler .orb { stroke: var(--white); stroke-opacity: .55; stroke-width: 1; }
 :is(#ruler, #v3-ruler) text { fill: var(--white); font: 600 var(--fs-8) system-ui, sans-serif; paint-order: stroke; stroke: var(--black); stroke-width: 3px; stroke-opacity: .7; }
+/* the ring round a box of the image, in the study's ground-truth colour, never in the way of a click */
+#overlay g[data-layer="ring"] { stroke: var(--gt-ring, var(--mark)); pointer-events: none; }
 #overlay text { paint-order: stroke; stroke: var(--black); stroke-width: 2px; stroke-opacity: .6; font-family: system-ui, sans-serif; }
 #image-pick.working { cursor: progress; }
 #image-pick.working .pick-name::after { content: ""; display: inline-block; width: .75em; height: .75em; margin-left: .45em; vertical-align: -.1em;

@@ -284,9 +284,8 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     const svg = $("#overlay");
     if (!ringAt) { svg.querySelector('g[data-layer="ring"]')?.remove(); return; }
     const g = layer("ring", "tools"),[x0, y0, x1, y1] = ringAt, pad = 8 / st.zoom;
-    g.dataset.box = ringAt.join(","); g.style.pointerEvents = "none";
+    g.dataset.box = ringAt.join(",");
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
-    g.style.stroke = "var(--gt-ring, #ffd400)";
     g.replaceChildren(one({ "stroke-opacity": 0.3, "stroke-width": 7 }), one({ "stroke-width": 2 }));
   }
   // whether the middle of a box of the image is in view
@@ -318,7 +317,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   // each kind shown or hidden, as the shell says
   function showKinds() {
     const on = kindsShown(page);
-    for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.style.display = on[g.dataset.kind] ? "" : "none";
+    for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.toggleAttribute("hidden", !on[g.dataset.kind]);
   }
   for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
   // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it
