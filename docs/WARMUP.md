@@ -57,8 +57,10 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   module the page imports), `packages` (from Pyodide's own set) and `wheels` (from PyPI, vendored
   by `dev/tools/build/build.py`).
 - `web` — `module`, an ES module exporting `mount(shell)`; optionally `panels`, an HTML file of
-  `<template data-slot="…">` elements the shell puts into its slots before mounting, and `style`, its
-  stylesheet. The left bar is the shell's (`req/shell/left-bar/shells`): a study adds no box, and fills the
+  `<template data-slot="…">` elements the shell puts into its slots before mounting, and
+  `<template data-template="…">` elements a part clones with `shell.template(name)`, and `style`, its
+  stylesheet, one `@layer studies` block. Studies import nothing from `web/`: the shell lends them `el`, `esc`,
+  `svg`, `popup`, `template` and `timing` (a motion's pace from the tokens). The left bar is the shell's (`req/shell/left-bar/shells`): a study adds no box, and fills the
   shell's boxes through `processing` (Processing: the algorithm's choice, settings, button and the tools correcting
   its result), `tasks` (Ground Truth Tasks, shown while the study makes ground truth) and `summary` (Summary,
   shown otherwise); a box it leaves empty is not shown. The page's other slots: `toolbar` (the toolbar's left, how
@@ -172,8 +174,8 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 
 ```
 web/              the shell's two pages and their entry points (index.html, setup.html, sw.js, worker.js), in folders
-                  by layer, each importing only folders listed above it, the two pages never each other; each
-                  area folder holds its own stylesheet, one CSS layer, in the order base/tokens.css declares:
+                  by layer, each importing only folders listed above it, the two pages never each other; an area
+                  folder's stylesheet sits beside its code, in a CSS layer of the order base/tokens.css declares:
   base/           domain-free primitives both pages use: pending work, pacing, motion, dialogs, help; the CSS layer
                   order and the tokens (tokens.css) and the base rules (base.css)
   formats/        what an image is as data: TIFF, VSI, stacks, channels, names, tags
