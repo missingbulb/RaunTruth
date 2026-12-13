@@ -6,7 +6,7 @@ import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel
 import { el as el_ } from "../../base/dom.js";
-import { row, refusal, settingsWriter } from "../settings_rows.js";
+import { refusal, settingsWriter } from "../settings_rows.js";
 
 // how long after the last change the channels are written, so that a drag is one write
 const SAVE_AFTER = 600;
@@ -18,16 +18,9 @@ export function panel(lent) {
   const { $, stageAllows, account } = lent;
   const el = $('#setup-aspect > [data-panel="view_defaults"]');
   const write = settingsWriter(lent);
-  const section = Object.assign(document.createElement("section"), { className: "set-section" });
-  const host = Object.assign(document.createElement("div"), { className: "view-channels" });
-  const fields = Object.assign(document.createElement("div"), { className: "view-fields" });
-  const step = Object.assign(document.createElement("input"), { id: "view-zstep", type: "text", inputMode: "decimal", autocomplete: "off", spellcheck: false });
-  step.dataset.needsNetwork = ""; step.dataset.logAs = "the study's z-step";
-  const msg = Object.assign(document.createElement("p"), { className: "set-msg err", hidden: true, id: "view-msg" });
-  msg.setAttribute("role", "alert");
-  const say = refusal(msg);
-  section.append(host, fields, row("Z-distance (µm)", step), msg);
-  el.replaceChildren(section);
+  el.replaceChildren($('template[data-panel-template="view_defaults"]').content.cloneNode(true));
+  const host = el.querySelector(".view-channels"), fields = el.querySelector(".view-fields"), step = el.querySelector("#view-zstep");
+  const say = refusal(el.querySelector("#view-msg"));
   let manifest = null, declared = [], chans = [], started = [], spacing = null;
 
   const editable = () => stageAllows("setup-data");

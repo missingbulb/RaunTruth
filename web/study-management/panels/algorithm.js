@@ -22,21 +22,10 @@ export function panel({ $, calls, status }) {
   const el = $('#setup-aspect > [data-panel="algorithm"]');
   let manifest = null, started = false, epoch = 0;
 
-  const scores = document.createElement("table"), timeline = document.createElement("table");
-  scores.className = "scores"; timeline.className = "timeline";
-  const pre = { algorithm: Object.assign(document.createElement("pre"), { className: "pseudo" }), scorer: Object.assign(document.createElement("pre"), { className: "pseudo" }) };
-  pre.algorithm.dataset.part = "algorithm"; pre.scorer.dataset.part = "scorer";
+  el.replaceChildren($('template[data-panel-template="algorithm"]').content.cloneNode(true));
+  const scores = el.querySelector("table.scores"), timeline = el.querySelector("table.timeline");
+  const pre = { algorithm: el.querySelector('pre[data-part="algorithm"]'), scorer: el.querySelector('pre[data-part="scorer"]') };
   const note = dimLine(COUNTS_NOTE);
-  const section = (name, head, ...body) => {
-    const s = document.createElement("section");
-    s.className = "box"; s.dataset.section = name;
-    s.append(Object.assign(document.createElement("h2"), { textContent: head }), ...body);
-    return s;
-  };
-  const wide = (table) => { const d = document.createElement("div"); d.className = "table-scroll"; d.append(table); return d; };
-  const part = (head, key) => { const d = document.createElement("div"); d.className = "pseudo-part"; d.append(Object.assign(document.createElement("h3"), { textContent: head }), pre[key]); return d; };
-  el.replaceChildren(section("scores", "Scores", wide(scores)), section("pseudocode", "Pseudocode", part("The algorithm", "algorithm"), part("The scorer", "scorer")),
-    section("history", "Development history", wide(timeline)));
   const historyBox = el.querySelector('[data-section="history"]');
 
   const heads = (...rows) => { const h = document.createElement("thead"); h.append(...rows); return h; };

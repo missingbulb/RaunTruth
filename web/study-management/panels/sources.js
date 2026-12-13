@@ -22,9 +22,8 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
-  const store = el_("section", { className: "box" }), github = el_("section", { className: "box" });
-  store.dataset.section = "store"; github.dataset.section = "github";
-  el.replaceChildren(store, github);
+  el.replaceChildren($('template[data-panel-template="sources"]').content.cloneNode(true));
+  const store = el.querySelector('[data-section="store"]'), github = el.querySelector('[data-section="github"]');
 
   const open = (href) => el_("a", { href, target: "_blank", rel: "noopener noreferrer", textContent: "Open ↗", className: "open" });
   const head = (text, href) => el_("div", { className: "sec-head" }, el_("h2", { textContent: text }), ...(href ? [open(href)] : []));

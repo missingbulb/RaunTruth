@@ -14,20 +14,12 @@ export function panel(lent) {
   const { $, stageAllows, place, calls } = lent;
   const el = $('#setup-aspect > [data-panel="models"]');
   const write = settingsWriter(lent);
-  const section = Object.assign(document.createElement("section"), { className: "set-section" });
-  const value = () => Object.assign(document.createElement("span"), { className: "set-value", textContent: UNKNOWN });
-  const modelled = value(), locked = value();
-  const areas = Object.assign(document.createElement("select"), { id: "set-areas" });
+  el.replaceChildren($('template[data-panel-template="models"]').content.cloneNode(true));
+  const [modelled, locked] = el.querySelectorAll(".set-value");
+  modelled.textContent = locked.textContent = UNKNOWN;
+  const areas = el.querySelector("#set-areas"), ring = el.querySelector("#set-ring"), measures = el.querySelector(".set-measures");
   areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
-  const ring = Object.assign(document.createElement("input"), { id: "set-ring", type: "color" });
-  const measures = Object.assign(document.createElement("div"), { className: "set-measures" });
-  const msg = Object.assign(document.createElement("p"), { className: "set-msg err", hidden: true, id: "models-msg" });
-  msg.setAttribute("role", "alert");
-  const say = refusal(msg);
-  for (const i of [areas, ring]) i.dataset.needsNetwork = "";
-  areas.dataset.logAs = "the areas per image"; ring.dataset.logAs = "the ring colour";
-  section.append(row("Images with a model", modelled), row("Locked", locked), row("Areas per image", areas), row("Ring colour", ring), measures, msg);
-  el.replaceChildren(section);
+  const say = refusal(el.querySelector("#models-msg"));
   let manifest = null, truth = {}, labels = {}, drawn = 0, counting = 0, uncounted = false;
 
   const editable = () => stageAllows("setup-data");
