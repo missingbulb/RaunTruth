@@ -4784,3 +4784,39 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   for a moving target to come to rest at a person's pace. Each motion still starts, runs and ends, with its events;
   Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
   </details>
+
+- `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.
+  <details>
+
+  Set by the owner on 2026-12-13, in one change rather than a pilot, so that it is either wholly in place or wholly
+  gone. The files stay `.js` and are served as they are; `tsconfig.json` checks them with `checkJs` under `strict`,
+  and the shapes more than one file shares (a study's records, `study.json`, what the page keeps, a worker's messages)
+  are declared once, in `.d.ts` files. TypeScript is pinned beside the page's libraries (`web-tests/page_libraries.py`),
+  so the cloud VM's setup and the test image install it and a test run fetches nothing. The check is an ordinary test,
+  incremental, under the quick loop's time rules like any other (`req/checks/quick-loop`), with no time bound of its
+  own. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/signatures` A function's types say enough to use it without reading its body: no exported signature holds `any`.
+  <details>
+
+  Set by the owner on 2026-12-13: the measure that the types are worth their bytes is that a reader needs only the
+  signatures, so the bytes they add carry no budget. The signatures-only view is what TypeScript declares from the
+  page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
+  Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/types/no-escape` No page file silences the checker: `any`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and a cast to a type the value was not checked against each need a reason on their own line, and there are at most a fixed few.
+  <details>
+
+  Set by the owner on 2026-12-13. Test: the `types-no-escape` check (`.claudinite/local/packs/nor-finder/declared-checks.json`).
+  </details>
+
+- `req/checks/types/rollback` One committed script takes the types out whole, and the page's tests pass after it.
+  <details>
+
+  Set by the owner on 2026-12-13: if the types cost more than they give, everything rolls back at once, with nothing
+  to decide. The script (`dev/tools/types/remove.py`) deletes the TypeScript config, the `.d.ts` files, the checks and
+  the JSDoc type tags, and leaves the code byte-for-byte what it would be had the types never been added. Test:
+  `dev/tools/types/test_remove.py`.
+  </details>
