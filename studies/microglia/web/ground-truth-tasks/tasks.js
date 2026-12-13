@@ -175,17 +175,12 @@ export function mount(shell) {
   }, ({ image, state, title }) => shell.tasks.ready(image, image ? state : undefined, title), { same: w.shallow });
   w.watch("report", (s) => ({ tagging: s.ui.tagging, step: !!s.ui.task }), (r) => shell.actions.report(r), { same: w.shallow });
 
-  // the outline tools: one on at a time, its button pressed again turning it off; the brush's size, its slider and keys
+  // the outline tools: one on at a time, its button pressed again turning it off
   const toolButtons = [...document.querySelectorAll("#mg-outline-tools [data-tool]")];
   for (const b of toolButtons) b.onclick = () => { const t = b.dataset.tool; w.set({ tool: w.get().study.tool === t ? null : t }); };
-  const size = $("#mg-brush");
-  size.oninput = () => w.set({ brush: +size.value });
-  const sized = (d) => () => { const v = Math.round(10 * Math.min(+size.max, Math.max(+size.min, w.get().study.brush + d))) / 10; w.set({ brush: v }); };
-  shell.actions.handle({ "brush-smaller": sized(-0.1), "brush-larger": sized(0.1) });
-  w.watch("tools", (s) => ({ tool: s.study.tool, brush: s.study.brush }), ({ tool, brush }) => {
+  w.watch("tools", (s) => s.study.tool, (tool) => {
     for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
-    if (+size.value !== brush) size.value = brush;
-  }, { same: w.shallow });
+  });
 
   $("#mg-task-skip").onclick = () => move(skip);
   $("#mg-task-back").onclick = () => move(back);

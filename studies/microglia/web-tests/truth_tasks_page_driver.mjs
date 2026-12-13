@@ -67,6 +67,7 @@ try {
     === JSON.stringify([["brush", true, "Brush"], ["erase", true, "Erase"]]), "the outline tools are Brush and Erase, each a paintbrush or an eraser icon",
     await page.$eval("#mg-outline-tools", (e) => e.innerHTML));
   check(!(await page.$("#mg-tool-grow")), "Grow is gone");
+  check(!(await page.$("#mg-outline-tools input")) && !(await page.$("#mg-brush")), "the brush has one size, no slider for it");
   await shot("1-candidate.png");
 
   // a verdict moves the walk on by itself; a key does as its button does

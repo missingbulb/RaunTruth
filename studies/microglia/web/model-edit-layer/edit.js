@@ -12,6 +12,8 @@ export const on3d = false;
 
 // the image's Iba1, by place among the study's channels (study.json)
 const IBA1 = 1;
+// [scale] Brush's and Erase's radius, in µm
+const BRUSH_UM = 0.7;
 // the level a cell added by a click is first outlined at, in robust sigmas over the local background (model/grow.js)
 export const ADDED_LEVEL = 3;
 
@@ -44,7 +46,7 @@ export function mount(shell) {
   };
 
   function paint(e, c, tool) {
-    const s = w.get(), r = Math.max(0.5, s.study.brush / um()), reach = REACH_UM / um(), [cx, cy] = centre(c);
+    const s = w.get(), r = Math.max(0.5, BRUSH_UM / um()), reach = REACH_UM / um(), [cx, cy] = centre(c);
     const box = [Math.max(0, Math.floor(cx - reach)), Math.max(0, Math.floor(cy - reach)), Math.min(st.W, Math.ceil(cx + reach)), Math.min(st.H, Math.ceil(cy + reach))];
     const o = within(c.mask ? decode(c.mask) : null, box), points = [shell.viewer.toImage(e)], taken = takenBy(s.model, c.id), v = tool === "brush" ? 1 : 0;
     stroke(o, points, r, v, taken); show(c, o);
@@ -81,14 +83,14 @@ export function mount(shell) {
     shell.gt.act(a);
   }, { signal: shell.signal });
 
-  // the brush's size drawn under the pointer while a painting tool is on
+  // the brush drawn under the pointer while a tool is on
   let cursor = null;
   $("#scroller").addEventListener("pointermove", (e) => {
     const s = w.get(), on = !!target();
     if (!on) { if (cursor) { cursor.remove(); cursor = null; } return; }
     const [x, y] = shell.viewer.toImage(e);
     if (!cursor?.isConnected) { cursor = shell.svg("circle", { class: "mg-brush" }); shell.viewer.layer("mg-cursor", "tools").replaceChildren(cursor); }
-    cursor.setAttribute("cx", x); cursor.setAttribute("cy", y); cursor.setAttribute("r", Math.max(0.5, s.study.brush / um()));
+    cursor.setAttribute("cx", x); cursor.setAttribute("cy", y); cursor.setAttribute("r", Math.max(0.5, BRUSH_UM / um()));
     cursor.classList.toggle("erase", s.study.tool === "erase");
   }, { signal: shell.signal });
 

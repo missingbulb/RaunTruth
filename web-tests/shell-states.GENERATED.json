@@ -2230,13 +2230,6 @@
     "parent": "The outline tools"
    },
    {
-    "name": "Brush size",
-    "select": "#mg-brush",
-    "control": true,
-    "box": false,
-    "parent": "The outline tools"
-   },
-   {
     "name": "Drafts offered",
     "select": "#gt-offers",
     "control": false,
@@ -30780,7 +30773,6 @@
       "The outline tools": "gone",
       "Outline Brush": "gone",
       "Outline Erase": "gone",
-      "Brush size": "gone",
       "Drafts offered": "gone",
       "Load earlier edits": "gone",
       "Tasks' list": "gone",
@@ -31014,7 +31006,6 @@
       "The outline tools": "gone",
       "Outline Brush": "gone",
       "Outline Erase": "gone",
-      "Brush size": "gone",
       "Drafts offered": "gone",
       "Load earlier edits": "gone",
       "Tasks' list": "gone",

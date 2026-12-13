@@ -123,16 +123,16 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Rejected by you and cell numbers while viewing. Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with two tools, Brush and Erase, each shown as its icon, a paintbrush and an eraser.
+- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with two tools, Brush and Erase, each shown as its icon, a paintbrush and an eraser, both one fixed size.
   <details>
 
   Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Brush paints,
-  Erase cuts and keeps the part joined to the nucleus; the slider and [ ] set the brush's radius in µm, B and E pick
-  a tool. Each change is one GT action, `outline`, undone as any other; a cell added by a click is outlined at once
+  Erase cuts and keeps the part joined to the nucleus; B and E pick a tool. Each change is one GT action, `outline`, undone as any other; a cell added by a click is outlined at once
   by the brightest paths from where it was clicked (`web/model/grow.js`). A third tool, Grow (a click on a process
   taking in what the soma's brightest path reaches there), was dropped by the owner on 2026-12-13 as not useful, and
-  the two left became icons then; the history still names an old Grow action as such. The tools' hover help approved by the owner on
-  2026-12-12, the slider's in µm.
+  the two left became icons then, with one brush radius, 0.7 µm, and no slider or [ ] keys to change it; the history
+  still names an old Grow action as such. The tools' hover help approved by the owner on
+  2026-12-12.
   Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`, `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
