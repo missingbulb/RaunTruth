@@ -3,6 +3,14 @@
 "use strict";
 import { work } from "../base/pending.js";
 
+/**
+ * A study's model format as its schema names it
+ * @typedef {{ title: string | null, version: number | null, link: string }} ModelFormat
+ * @typedef {{ format: ModelFormat | null }} GithubFacts
+ * The page's network calls (network_calls.js), of what a read here needs
+ * @typedef {{ during<T>(key: string, what: string, run: () => Promise<T>): Promise<T> }} ShownCalls
+ */
+
 export const REPO = "missingbulb/RaunTruth";
 const RAW = `https://raw.githubusercontent.com/${REPO}/HEAD`;
 const PAGES = `https://github.com/${REPO}`;
@@ -14,9 +22,11 @@ export const logo = {
 };
 
 // the address on GitHub of a file of the study's folder, or of the folder itself
+/** @type {(study: string, path: string) => string} */
 export const link = (study, path) => `${PAGES}/${path ? "blob" : "tree"}/HEAD/studies/${study}${path ? "/" + path : ""}`;
 
 // the file's text, or null where the repo has no such file; a failure of GitHub's own throws
+/** @param {string} study @param {string} file @returns {Promise<string | null>} */
 async function text(study, file) {
   const r = await fetch(`${RAW}/studies/${study}/${file}`);
   if (r.status === 404) return null;
@@ -24,6 +34,7 @@ async function text(study, file) {
   return r.text();
 }
 
+/** @param {string | null} schemaText @param {string} study @returns {ModelFormat | null} */
 function formatOf(schemaText, study) {
   if (schemaText == null) return null;
   let schema;
@@ -32,13 +43,19 @@ function formatOf(schemaText, study) {
   return { title: schema.title ?? null, version: version ? +version[1] : null, link: link(study, "model.schema.json") };
 }
 
+/** @type {Map<string, Promise<GithubFacts>>} */
 const known = new Map();
 
 // {format: {title, version, link} | null} of the study, once per study in a visit; calls: the page's network calls, which show the read
 // (a read with none to show it is refused); unknown is null, never a guess. The scorer is a link (see link()), never read.
+/**
+ * @param {string} study
+ * @param {{ calls?: ShownCalls }} [options]
+ * @returns {Promise<GithubFacts>}
+ */
 export function facts(study, { calls } = {}) {
   if (!calls) throw new Error("facts() needs the page's network calls, which show the read");
-  if (known.has(study)) return known.get(study);
+  if (known.has(study)) return /** @type {Promise<GithubFacts>} */ (known.get(study));
   const read = () => text(study, "model.schema.json").then((schema) => ({ format: formatOf(schema, study) }));
   const shown = calls.during("github", "the model format", read);
   const counted = work.during(shown, "GitHub facts");
