@@ -245,15 +245,9 @@ const withFields = (b, fields, typedFields = /** @type {Book["typedFields"]} */ 
   typedFields, typed: !empty(typedFields), regions: boxes(regions) });
 
 // ---------- a run's model ----------
-// The finder's and the reader's output as a model, its books numbered in the order the finder gives them: from 1, or
-// after the ids of the books added before the run answered (carried, the actions the log replays on this model)
-/**
- * @param {Output} output
- * @param {readonly Action[]} [carried]
- * @returns {Model}
- */
-export function start(output, carried = []) {
-  const pre = carried.reduce((n, a) => (a.type === "add" ? Math.max(n, typeof a.book === "string" ? +(OLD_ID.exec(a.book)?.[2] ?? 0) : a.book) : n), 0);
+// The finder's and the reader's output as a model, its books numbered from 1 in the order the finder gives them
+export function start(output) {
+  const pre = 0;
   const books = output.books.map((b, i) => {
     const { corners, turn, regions } = pictured(b);
     return withFields({

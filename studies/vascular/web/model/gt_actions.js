@@ -81,27 +81,8 @@ const isSkip = (r) => !!r && typeof r === 'object' && 'skip' in r;
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // ---------- a run's model ----------
-// the stack of an output with no vessel on it
-/**
- * @param {ModelFile} output
- * @returns {ModelFile}
- */
-const bare = (output) => (Array.isArray(output.links) ? { image: /** @type {Graph} */ (output).image, nodes: [], links: [] }
-  : { format: Mo.FORMAT, slices: /** @type {LegacyFile} */ (output).slices, size_px: /** @type {LegacyFile} */ (output).size_px, um_per_px: /** @type {LegacyFile} */ (output).um_per_px, z_step_um: /** @type {LegacyFile} */ (output).z_step_um, nodes: [], edges: [] });
-// The algorithm's output as a model, its points and segments numbered in the order it lists them: from 1, or after the
-// ids of what a person made before the run answered (carried, the actions the log replays on this model)
-/**
- * @param {ModelFile} output
- * @param {readonly VascularAction[]} [carried]
- * @returns {Model}
- */
-export function start(output, carried = []) {
-  const m = Mo.identify(Mo.parse(output));
-  if (!carried.length) return m;
-  let own = Mo.parse(bare(output));
-  for (const a of carried) { const r = run(own, a); if (!isSkip(r)) own = r; }
-  return Mo.after(m, own.last ?? 0, own.lastSeg ?? 0);
-}
+// The algorithm's output as a model, its points and segments numbered from 1 in the order it lists them
+export const start = (output) => Mo.identify(Mo.parse(output));
 
 // ---------- the model and its file ----------
 // the file is a model of the study's schema (model.schema.json): the graph of the vessels there, and nothing a person did

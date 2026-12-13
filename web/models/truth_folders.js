@@ -92,25 +92,14 @@ const TRIES = 3;
 // close it. {id, key, sha} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
 // null; {moved: {doc, id, modified}}, the model there, where it is not; {refused: "repeated"}, with nothing asked or written, where
 // another of names, the file names of the image's folder, shares the image's name. columns: those the study writes its actions by.
-/**
- * @param {object} save
- * @param {ModelReader} save.reader
- * @param {ModelWriter} save.writer
- * @param {string} save.folder
- * @param {NamedImage} save.image
- * @param {string[]} save.names
- * @param {ModelDoc} save.doc
- * @param {string | null} [save.known]
- * @param {Columns} [save.columns]
- * @returns {Promise<Refused | Moved | {id: string, key: string, sha: string | null}>}
- */
-export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns }) {
+// over: the person chose to replace the model there, whatever it holds; the store keeps the one replaced as a past version.
+export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
   const file = await json(doc);
   // what is there now, past what the storage layer keeps (req/shell/drive/storage)
   reader = reader.fresh ?? reader;
   let there = await modelIn(reader, folder, image);
-  for (let k = 0; ; k++) {
+  for (let k = 0; !over; k++) {
     if (there) {
       const theirs = parseModel(await reader.text(there.id));
       if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history, { columns }))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };

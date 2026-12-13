@@ -278,23 +278,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       if (taken) { storeSigs = null; if (fromStore) asStore(); paint(); }
       return taken;
     },
-    // a newer model of the store taken as the image's, the replay checked, and the actions of this session it lacks replayed
-    // on it (req/shell/extractions/save-safe): those whose target is gone are skipped, as a replay skips them, and only they
-    // are unsaved. {replayed, skipped}: how many of them there were, and how many were skipped
-    /**
-     * @param {ModelDoc} doc
-     * @param {GtAction[]} tail
-     * @returns {Promise<{replayed: number, skipped: number} | null>}
-     */
-    async replayOnto(doc, tail) {
-      if (!module || !log) return null;
-      const { replay, actions } = await check(module, doc?.history, doc);
-      try { log.load([...actions, ...tail]); } catch (e) { notice(`The newer model could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return null; }
-      replayState = replay; lastSaved = await savedAt(doc); savedSigs = actions.map(sig); storeSigs = actions.map(sig); oldTaken = false;
-      const skipped = tail.filter((_, k) => /** @type {ActionLog} */ (log).skipped.has(actions.length + k)).length;
-      mutated("load");
-      return { replayed: tail.length, skipped };
-    },
     // the device's draft of the image open let go, as Clear all annotations does
     async discard() {
       const img = image();
@@ -348,11 +331,15 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         mutated("act", action);
         return /** @type {object} */ (r.model);
       },
-      /** @param {GtRun} run */
+      // a run lands only as the image's first action (req/shell/ground-truth/run-first): one that answers once something
+      // is on the image is dropped, and the status line says so
       ran(run) {
         if (!log) return;
+        if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
         log.ran({ ...run, version: run.version ?? version() }); mutated("run");
       },
+      // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked
+      runnable: () => !!log && log.runnable,
       model: () => log?.model ?? null,
       // whether the model stands on the study's empty one, no algorithm run and nothing loaded under it
       blank: () => !!log && /** @type {RootAction | undefined} */ (active().findLast((a) => a.type === "run" || a.type === "base"))?.from?.blank === true,

@@ -14,7 +14,7 @@ import { centreOf, screenOf, drag, presses, tap, truthActionsOf } from "../../..
 export const id = "microglia";
 const actions = await truthActionsOf(id);
 // the section: 1000 × 800 pixels, each of its four areas 500 × 400; the first 200 cells ten by five in each area, 50
-// and 80 pixels apart, and each further 200 shifted by 10 pixels across or 40 down, so no two meet
+// and 80 pixels apart, and each further 200 shifted by 8 pixels across or 40 down, so no two meet and none leaves its area
 const W = 1000, H = 800;
 export const items = (times) => 200 * times;
 const value = (x, y) => ((x >> 5) + (y >> 5)) % 2 ? 30 : 45;
@@ -22,7 +22,7 @@ const value = (x, y) => ((x >> 5) + (y >> 5)) % 2 ? 30 : 45;
 export function cellsOf(times) {
   const cells = [];
   for (let t = 0; t < times; t++) {
-    const [dx, dy] = [(t % 5) * 10, Math.floor(t / 5) * 40];
+    const [dx, dy] = [(t % 5) * 8, Math.floor(t / 5) * 40];
     for (let a = 0; a < 4; a++) for (let k = 0; k < 50; k++) {
       const [ax, ay] = [(a % 2) * 500, Math.floor(a / 2) * 400];
       cells.push({ id: `c${cells.length + 1}`, x: ax + 10 + (k % 10) * 50 + dx, y: ay + 10 + Math.floor(k / 10) * 80 + dy, r: 4 });

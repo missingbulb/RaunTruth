@@ -121,7 +121,7 @@ export function loadBox(shell) {
     $("#load-main").classList.toggle("primary", !remoteOn || (!im && !listed));
     $("#load-original").hidden = im?.source?.kind !== "preview";
   }
-  page.watch("image", imageBox); page.watch("opening", imageBox);
+  page.watch(["image", "opening"], imageBox);
 
   // a cellSens .vsi chosen from this computer alone, {name, vsi, handle}, waiting for its .ets, which the browser lets the
   // page read only once chosen too (req/shell/image/cellsens): the next Load chooses it, among .ets files, from the .vsi's folder

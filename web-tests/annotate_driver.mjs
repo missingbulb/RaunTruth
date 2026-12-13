@@ -190,6 +190,29 @@ const afterAdd = await update();
 await check(asLoaded.text === "Update Common Model" && asLoaded.off && !afterAdd.off, "Update Common Model is off on a model as the store has it, and on once it is changed", { asLoaded, afterAdd });
 await page.click("#gt-undo");
 await check((await update()).off, "and off again once the change is undone, the model as the store has it", await update());
+// a file of this computer whose model differs from the store's, loaded after the store's: Update Common Model is on, by what
+// is loaded against what the store holds, never by what was done in the page before
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), file = path.join(dir, "edited_analysis.json");
+  fs.writeFileSync(file, JSON.stringify({ created: "2026-11-03T10:00:00Z", image: { name: path.basename(image), sha256: sha },
+    labels: [{ threshold: 100, count: 9 }], marks: [{ id: "m1", x: 30, y: 30 }, { id: "m2", x: 40, y: 40 }, { id: "m3", x: 50, y: 20 }], checked: false }));
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating"));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.setInputFiles("#annotate-file-input", file);
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  await inPlace(page);
+  await check(!(await update()).off && (await model(page))?.marks.length === 3, "a file's model that differs from the store's, taken into edit mode after the store's: Update Common Model is on", { update: await update(), marks: (await model(page))?.marks });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating"));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.click("#annotate-load");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  page.once("dialog", (d) => d.accept());
+  await inPlace(page);
+}
 await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
   "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
   changed);
@@ -278,8 +301,8 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 // a mark made with no run: TestStudy's tool sits in its task, hidden while Run algorithm is offered, where a real
 // study marks on the image
 await page.evaluate(() => $("#fx-add").click());
-await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run") && !(await shown(page, "#tasks-box")),
-  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered, the tasks not", { model: await model(page), run: await shown(page, "#run") });
+await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
+  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image
@@ -302,6 +325,17 @@ const lead = await page.evaluate(() => ({ local: $("#annotate-local").classList.
 await check(lead.local && !lead.start && lead.shine === "annotate-local", "Resume work is the primary button and the one that shines, Start New plain", lead);
 await page.click("#annotate-local");
 await check(await page.evaluate(() => window.teststudy?.model()?.marks.length === 4) && await annotating(page) && !(await shown(page, "#run")), "continuing enters annotation mode with the draft loaded and no runner", { marks: (await model(page))?.marks.length });
+await check(!(await update()).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update());
+await page.context().close();
+// a study whose first step is done only by its own run in the page: the draft's model, which carries its run, still has
+// something to update, by what was loaded against what the store holds
+page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDrafts(ctx, drafts); await ctx.addInitScript(() => localStorage.setItem("teststudy-step-by-run", "1")); } });
+await opened(page);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && document.querySelector("#annotate-local").checkVisibility());
+await page.click("#annotate-local");
+await page.waitForFunction(() => window.teststudy?.model()?.marks.length === 4);
+await check(!(await update()).off, "with the study's first step not done in this visit, the draft's model loaded: Update Common Model is on",
+  { update: await update(), steps: await page.evaluate(() => window.shellForTests.steps) });
 await opened(page, second);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
 await check(JSON.stringify(await choices(page)) === NO_MODEL, "the other image, with no draft and no model, offers neither", await choices(page));

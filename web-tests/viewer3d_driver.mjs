@@ -91,7 +91,7 @@ try {
       const r = $(".toolbar #v3-reset"), zoom = $("#zoom-out").parentElement;
       const z = zoom.getBoundingClientRect(), g = r?.getBoundingClientRect();
       return {
-        title: r?.dataset.help, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: r?.textContent.trim(),
+        title: r?.dataset.help, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: [...(r?.childNodes || [])].filter((n) => !n.matches?.("kbd.key-on")).map((n) => n.textContent).join("").trim(),
         menu: !!document.querySelector("#v3-look, #v3-look-menu, [data-look]"),
         beside: !!g && g.right <= z.left && z.left - g.right < 24 && Math.abs((g.top + g.bottom) / 2 - (z.top + z.bottom) / 2) < 4,
         gone: ["#v3-render-btn", "#v3-depth", "#vm-depth", "#v3-slices-btn"].filter((s) => document.querySelector(s)),
@@ -265,6 +265,13 @@ try {
     const dragged = await rot();
     await page.click("#v3-reset");
     check(dragged !== topRot && await rot() === topRot, "after a drag, Reset view to top puts the view back to looking straight down");
+    // the key R presses it, and the button carries its key
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] - 40, at[1] + 50, { steps: 5 }); await page.mouse.up();
+    const draggedAgain = await rot();
+    await page.keyboard.press("r");
+    const rKey = await page.evaluate(() => ({ kbd: $("#v3-reset > kbd.key-on")?.textContent, shortcut: $("#v3-reset").getAttribute("aria-keyshortcuts") }));
+    check(draggedAgain !== topRot && await rot() === topRot && rKey.kbd === "R" && rKey.shortcut === "R",
+      `the key R resets the view to top as the button does, the button carrying its key: ${JSON.stringify(rKey)}`);
     // and the zoom back to the stack's as it loaded, from zoomed in or out
     const loadedZoom = await page.textContent("#zoom-label");
     const glAt = await page.locator("#v3-gl").boundingBox();

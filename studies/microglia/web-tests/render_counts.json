@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "claude/trusting-bohr-33racp 7c9a00a7",
+ "recorded": "claude/funny-hawking-xj38md 3c1794e5",
  "scenarios": {
   "area": {
    "10x": {
@@ -43,15 +43,15 @@
      }
     },
     "layouts": 6,
-    "listeners": 0,
+    "listeners": 2,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
      "summary": 10,
-     "tasks": 36
+     "tasks": 38
     },
-    "nodes": 14,
+    "nodes": 22,
     "recalcs": 11,
     "webgl": {
      "draws": 0,
@@ -96,15 +96,15 @@
      }
     },
     "layouts": 6,
-    "listeners": 0,
+    "listeners": 2,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
      "summary": 10,
-     "tasks": 36
+     "tasks": 38
     },
-    "nodes": 14,
+    "nodes": 22,
     "recalcs": 11,
     "webgl": {
      "draws": 0,
@@ -267,7 +267,7 @@
      "layer": 19,
      "menu": 0,
      "summary": 120,
-     "tasks": 221
+     "tasks": 211
     },
     "nodes": 0,
     "recalcs": 77,
@@ -320,7 +320,7 @@
      "layer": 19,
      "menu": 0,
      "summary": 120,
-     "tasks": 221
+     "tasks": 211
     },
     "nodes": 0,
     "recalcs": 77,
@@ -703,7 +703,7 @@
      "layer": 40,
      "menu": 0,
      "summary": 240,
-     "tasks": 460
+     "tasks": 440
     },
     "nodes": 17,
     "recalcs": 160,
@@ -756,7 +756,7 @@
      "layer": 40,
      "menu": 0,
      "summary": 240,
-     "tasks": 460
+     "tasks": 440
     },
     "nodes": 17,
     "recalcs": 160,
@@ -812,7 +812,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 12,
-     "tasks": 14
+     "tasks": 13
     },
     "nodes": -17,
     "recalcs": 4,
@@ -865,7 +865,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 12,
-     "tasks": 14
+     "tasks": 13
     },
     "nodes": -17,
     "recalcs": 4,
@@ -921,7 +921,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 12,
-     "tasks": 24
+     "tasks": 23
     },
     "nodes": 17,
     "recalcs": 9,
@@ -974,7 +974,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 12,
-     "tasks": 24
+     "tasks": 23
     },
     "nodes": 17,
     "recalcs": 9,

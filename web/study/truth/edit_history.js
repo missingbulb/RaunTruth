@@ -70,14 +70,12 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   // the rows, newest first: [{kind: "row" | "rule" | "mark", cls, what, when, title, go, at, dot, fold}]; go is the number of
   // actions in force when the row is clicked, at the action whose item hover rings
   function rows() {
-    const lg = /** @type {ActionLog} */ (log());
-    const acts = lg.actions, undone = lg.undone, skipped = lg.skipped, floor = lg.floor, dead = lg.dead, cur = acts.length - 1;
+    const lg = log();
+    const acts = lg.actions, undone = lg.undone, floor = lg.floor, dead = lg.dead, cur = acts.length - 1;
     const seq = [...acts, ...undone];
     /** @type {Row[]} */
     const out = [];
-    /** @param {number} i */
-    const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : "", skipped.has(i) ? "skipped" : ""].filter(Boolean);
-    /** @type {(i: number, extra?: Partial<RowItem>) => RowItem} */
+    const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : ""].filter(Boolean);
     const one = (i, extra = {}) => {
       const a = seq[i];
       const row = /** @type {RowItem} */ ({ kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, by: a.by, go: i + 1 > floor ? i + 1 : null, dot: i === cur });
@@ -93,15 +91,12 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
         row.title = row.what;
       } else {
         row.what = text(a, 1);
-        if (skipped.has(i)) { row.title = `didn't carry over: ${skipped.get(i)}`; row.what += " (didn't carry over)"; }
       }
       if (i < dead) { row.go = null; if (a.type !== "open") row.title = "earlier history, not replayable in this version"; }
       return Object.assign(row, extra);
     };
     // the actions in force that fold: consecutive, of one type, taken whole by the current run's replay
-    /** @param {number} i */
-    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && isUser(seq[i]) && !skipped.has(i);
-    /** @type {({i: number, group?: undefined} | {group: [number, number], i?: undefined})[]} */
+    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && isUser(seq[i]);
     const items = []; // in time order
     for (let i = 0; i < seq.length; i++) {
       if (foldable(i)) {

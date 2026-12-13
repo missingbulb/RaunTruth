@@ -73,36 +73,29 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   out.stops.opened = { can, undo, types: types(opened) };
 }
 
-// 5. a second run replays the actions after the first by id
+// 5. a run lands only as the image's first action (req/shell/ground-truth/run-first): refused once anything else is there,
+// and in a stored history of before, a later run replays from its output alone, nothing before it carried onto it
 {
-  const log = fresh();
-  log.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  log.act({ type: "move-mark", mark: "m2", to: [52, 52] });
-  const onRun1 = log.model;
-  log.ran(runOf([[51, 50]]));
-  const m = log.model;
-  const skippedBefore = [...log.skipped];
-  log.undo();
-  out.second = { marks: m.marks, next: m.next, skipped: skippedBefore, types: types(log).length,
-    undoneToRun1: same(log.model, onRun1), undoneMarks: log.model.marks };
+  const refused = (log, run = runOf([[51, 50]])) => { const n = log.actions.length; try { log.ran(run); return false; } catch { return log.actions.length === n; } };
+  const edited = fresh(); edited.act({ type: "move-mark", mark: "m1", to: [11, 11] });
+  const runnable = { opened: (() => { const l = ta.actionLog(fx); l.open({ name: "a.png" }, "teststudy"); return l.runnable; })(), ran: fresh().runnable, edited: edited.runnable };
+  const old = [{ type: "open", at: "t" }, { type: "run", at: "t", ...runOf(TWO) }, { type: "move-mark", at: "t", mark: "m1", to: [11, 11] },
+    { type: "move-mark", at: "t", mark: "m2", to: [52, 52] }, { type: "run", at: "t", ...runOf([[51, 50]]) }];
+  const r = ta.replay(fx, old);
+  out.second = { refusedAfterEdit: refused(edited), refusedAfterRun: refused(fresh()), runnable,
+    oldMarks: r.model.marks, oldSkipped: [...r.skipped.keys()] };
 }
 
-// 6. two runs with nothing between are one
-{
-  const log = fresh();
-  log.ran(runOf([[1, 1]], 9));
-  out.twoRuns = { types: types(log), threshold: log.model.threshold, marks: log.model.marks.length, undone: log.undone.length };
-}
-
-// 6b. a run on the study's empty model with nothing marked takes its place; with a mark on it, it follows it
+// 6b. a run on the study's empty model with nothing marked takes its place; with a mark on it, or on another base, it is refused
 {
   const blank = () => { const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
     log.load([...log.actions, { type: "base", at: "t", from: { blank: true }, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); return log; };
-  const bare = blank(); bare.ran(runOf(TWO));
-  const marked = blank(); marked.act({ type: "add-mark", mark: "m1", to: [5, 5] }); marked.ran(runOf(TWO));
+  const tryRun = (log) => { try { log.ran(runOf(TWO)); } catch { /* refused */ } return types(log); };
+  const bare = blank();
+  const marked = blank(); marked.act({ type: "add-mark", mark: "m1", to: [5, 5] });
   const other = ta.actionLog(fx); other.open({ name: "a.png" }, "teststudy");
-  other.load([...other.actions, { type: "base", at: "t", from: {}, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); other.ran(runOf(TWO));
-  out.runOnBlank = { bare: types(bare), marked: types(marked), other: types(other) };
+  other.load([...other.actions, { type: "base", at: "t", from: {}, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]);
+  out.runOnBlank = { bare: tryRun(bare), marked: tryRun(marked), other: tryRun(other) };
 }
 
 // 7. no action before a run, none for a missing item
@@ -203,7 +196,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 // 14. no model is changed in place
 {
   const seen = [];
-  const study = { ...fx, start: (o, p) => deepFreeze(fx.start(o, p)), run: (m, a) => { seen.push(Object.isFrozen(m)); return deepFreeze(fx.run(deepFreeze(m), deepFreeze(a))); }, load: (d) => deepFreeze(fx.load(d)) };
+  const study = { ...fx, start: (o) => deepFreeze(fx.start(o)), run: (m, a) => { seen.push(Object.isFrozen(m)); return deepFreeze(fx.run(deepFreeze(m), deepFreeze(a))); }, load: (d) => deepFreeze(fx.load(d)) };
   let error = null;
   try {
     const log = fresh(TWO, study);
@@ -211,7 +204,6 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     log.act({ type: "add-mark", mark: "m3", to: [9, 9] });
     log.act({ type: "delete-mark", mark: "m2" });
     log.act({ type: "check", on: true });
-    log.ran(runOf([[10, 10]]));
     log.undo(); log.undo(); log.redo(); log.goto(3);
     ta.replay(study, log.actions);
   } catch (e) { error = String(e); }
@@ -319,8 +311,8 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   out.final = { before, after: fx.final(log.model), loaded: fx.final(fx.load({ labels: [{ threshold: 5, count: 2 }], marks: [], checked: true })) };
 }
 
-// 21. a save adds to the model and never replaces newer work (req/shell/extractions/save-safe): whether the history on the store
-// is held by the one being saved, its lines the first of ours; what of ours it lacks, to replay on it; who saved last
+// 21. a save writes at once only over the history it holds (req/shell/extractions/save-safe): whether the history on the store
+// is held by the one being saved, its lines the first of ours; who saved last
 {
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1000).toISOString(), author = () => who;
@@ -338,12 +330,9 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   // a undoes what it had saved: nothing of the store is held any more
   const c = ta.actionLog(fx, { now, author }); c.load(await ta.readHistory(saved)); c.undo();
   const undone = await ta.writeHistory(c.actions);
-  const tail = await ta.unsavedOver(theirs, grown);
   out.safeSave = {
     grown: await ta.extendsHistory(saved, grown), same: await ta.extendsHistory(saved, saved), other: await ta.extendsHistory(theirs, grown),
     onTheirs: await ta.extendsHistory(saved, theirs), undone: await ta.extendsHistory(saved, undone), empty: await ta.extendsHistory(await ta.writeHistory([]), grown),
-    tail: tail.map((x) => [x.type, x.mark ?? null, x.by]), none: (await ta.unsavedOver(grown, grown)).length,
-    replayed: ta.replay(fx, [...await ta.readHistory(theirs), ...tail]).model.marks.map((m) => [m.id, m.x]),
     last: await ta.lastBy(theirs), nobody: await ta.lastBy(await ta.writeHistory(a.actions, { named: false })), blank: await ta.lastBy(null),
   };
 }
@@ -379,7 +368,6 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     check: (await ta.check(tupled, saved, stored)).replay, checkBefore: (await ta.check(tupled, asBefore, stored)).replay,
     differ: !same(asBefore.lines, saved.lines),
     extends: await ta.extendsHistory(saved, grown), extendsBefore: await ta.extendsHistory(asBefore, grown, { columns }),
-    tail: (await ta.unsavedOver(asBefore, grown, { columns })).map((a) => [a.type, a.mark]),
     last: (await ta.lastBy(h)).at,
   };
 }
