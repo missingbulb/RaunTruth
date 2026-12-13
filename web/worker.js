@@ -71,7 +71,7 @@ async function loading(id) {
   const bufs = await offline(wheels);
   if (bufs.length) say(m.progress?.install || "Installing Python's packages…");
   working(() => {
-    const site = /** @type {Python} */ (py).runPython("import sysconfig; sysconfig.get_path('purelib')");
+    const site = /** @type {string} */ (/** @type {Python} */ (py).runPython("import sysconfig; sysconfig.get_path('purelib')"));
     for (const { url, buf } of bufs) { /** @type {Python} */ (py).unpackArchive(buf, "wheel", { extractDir: site }); unpacked.add(url); }
     tiffCodecs(/** @type {Python} */ (py));
   });
@@ -112,10 +112,10 @@ gc.collect()
 import json
 study = importlib.import_module(entry)
 `));
-  files = py.runPython("sum(os.path.getsize(os.path.join(d, f)) for top in ('/lib', '/py') for d, _, fs in os.walk(top) for f in fs)");
+  files = /** @type {number} */ (py.runPython("sum(os.path.getsize(os.path.join(d, f)) for top in ('/lib', '/py') for d, _, fs in os.walk(top) for f in fs)"));
   // modules: how many modules the importer knew the study to have, null when it asked the site for every name
   // code: the study's Python as one hash (python_files.js codeHash), what a run records it was made by
-  post({ type: "ready", info: JSON.parse(py.runPython("study.ready() if hasattr(study, 'ready') else '{}'")), secs: (performance.now() - t0) / 1000, modules: known && Object.keys(known).length,
+  post({ type: "ready", info: JSON.parse(/** @type {string} */ (py.runPython("study.ready() if hasattr(study, 'ready') else '{}'"))), secs: (performance.now() - t0) / 1000, modules: known && Object.keys(known).length,
     code: await codeHash(await listing, bases, self.location.href) });
 }
 

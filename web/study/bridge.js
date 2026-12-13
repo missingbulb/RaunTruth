@@ -97,10 +97,9 @@ class _Held:
         return ('done', None) + _encode(answer)
 `;
 
-/** @import { PyodideAPI } from "pyodide" */
+/** @import { PyodideAPI, PyProxy } from "pyodide" */
 /** @import { Json } from "./json.js" */
 /**
- * @typedef {PyodideAPI["globals"]} PyProxy
  * @typedef {{ type: "open", name: string, bytes: ArrayBuffer }} OpenRequest
  * @typedef {{ type: "call", action: string, args?: object, echo?: unknown, damaged?: [x: number, y: number][][] }} CallRequest
  * @typedef {{ type: "close" }} CloseRequest
@@ -124,12 +123,12 @@ export function bridge(py, post, progress = {}, working = (fn) => fn()) {
   py.runPython(PYTHON);
   // a (kind, service, JSON text, bytes or None) answer from Python, its handle destroyed: a handle to a Python
   // object keeps it alive until it is destroyed, whatever JavaScript collects
-  /** @type {(r: PyProxy & { get(i: number): unknown }) => { kind: "ask" | "done", service: string | null, meta: Json, bytes: Uint8Array | null }} */
+  /** @type {(r: PyProxy) => { kind: "ask" | "done", service: string | null, meta: Json, bytes: Uint8Array | null }} */
   const out = (r) => {
-    const kind = /** @type {"ask" | "done"} */ (r.get(0)), service = /** @type {string | null} */ (r.get(1)), meta = JSON.parse(/** @type {string} */ (r.get(2))), b = /** @type {PyProxy & { toJs(): Uint8Array } | null | undefined} */ (r.get(3));
+    const kind = /** @type {"ask" | "done"} */ (r.get(0)), service = /** @type {string | null} */ (r.get(1)), meta = JSON.parse(/** @type {string} */ (r.get(2))), b = /** @type {PyProxy | null | undefined} */ (r.get(3));
     /** @type {Uint8Array | null} */
     let bytes = null;
-    if (b != null) { bytes = b.toJs(); b.destroy(); }
+    if (b != null) { bytes = /** @type {Uint8Array} */ (b.toJs()); b.destroy(); }
     r.destroy();
     return { kind, service, meta, bytes };
   };
@@ -151,7 +150,7 @@ export function bridge(py, post, progress = {}, working = (fn) => fn()) {
       py.globals.set("action", m.action);
       py.globals.set("args", JSON.stringify(m.args ?? {}));
       py.globals.set("damaged", JSON.stringify(m.damaged ?? []));
-      let r = out(working(() => py.runPython("S.start(action, json.loads(args), json.loads(damaged))")));
+      let r = out(/** @type {PyProxy} */ (working(() => py.runPython("S.start(action, json.loads(args), json.loads(damaged))"))));
       // a version asking for a service: the page answers it, and the version goes on from there
       while (r.kind === "ask") {
         const reply = new Promise(/** @type {(ok: (m: ServiceReply) => void, no: (e: Error) => void) => void} */ (ok, no) => { waiting = { ok, no }; });
@@ -159,7 +158,7 @@ export function bridge(py, post, progress = {}, working = (fn) => fn()) {
         const { value, bytes } = await reply;
         py.globals.set("reply", JSON.stringify(value ?? null));
         py.globals.set("reply_bytes", bytes ? py.toPy(new Uint8Array(bytes)) : null);
-        r = out(working(() => py.runPython("S.step(reply, reply_bytes)")));
+        r = out(/** @type {PyProxy} */ (working(() => py.runPython("S.step(reply, reply_bytes)"))));
       }
       post({ type: "result", action: m.action, meta: r.meta, bytes: r.bytes, echo: m.echo, secs: (performance.now() - t0) / 1000 }, r.bytes ? [r.bytes.buffer] : []);
     } else if (m.type === "close") {

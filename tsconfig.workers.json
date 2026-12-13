@@ -10,7 +10,8 @@
   },
   "include": [
     "web/worker.js",
-    "web/sw.js"
+    "web/sw.js",
+    "web/pyodide.d.ts"
   ],
   "exclude": []
 }
