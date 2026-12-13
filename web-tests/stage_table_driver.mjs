@@ -16,6 +16,7 @@ import { aspect, aspectOf } from "./setup_page.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { fromScratch } from "./annotating.mjs";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, FILES, ROOT, root, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -28,13 +29,13 @@ const Y = "y@lab.example";
 // there, both as the site made them
 const image = path.join(rootDir, "img1.png"), sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
 const img1 = w.of(leftover.id).folder(`img1__${sha.slice(0, 8)}`, { bySite: true });
-const extraction = (tagger) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger,
-  image: { name: "img1.png", sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }));
-img1.holds({ name: await personFile(Y), bytes: extraction(Y) }, { bySite: true });
-w.of(leftover.id).holds({ name: `${analysisName("img1.png", sha)}.json`, bytes: extraction(Y) }, { bySite: true });
+const extraction = (tagger) => modelBytes({ created: "2026-11-01T10:00:00Z", tagger,
+  image: { name: "img1.png", sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true });
+img1.holds({ name: await personFile(Y), bytes: await extraction(Y) }, { bySite: true });
+w.of(leftover.id).holds({ name: `${analysisName("img1.png", sha)}.json`, bytes: await extraction(Y) }, { bySite: true });
 // the study index names the folder each image is in, and img1's model is there beside it
 root.indexes(folderImages(drive.files, ROOT));
-w.of(ROOT).holds({ name: modelName("img1.png"), bytes: extraction(Y) }, { bySite: true });
+w.of(ROOT).holds({ name: modelName("img1.png"), bytes: await extraction(Y) }, { bySite: true });
 
 // an image of the study opened the way a person does, from the study's own list in the Drive dialog
 const openFromStudy = async (page, file) => {

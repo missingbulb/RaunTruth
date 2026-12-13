@@ -7,31 +7,48 @@ import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel
 import { el as el_ } from "../../base/dom.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
+/** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
+/** @import { RowChannel } from "../../formats/channel_rows.js" */
+/** @import { StudyChannel } from "../../formats/channels.js" */
+/** @import { Spacing } from "../../storage/study_root.js" */
+
+/**
+ * How a row shows its channel at first
+ * @typedef {Pick<RowChannel, "on" | "black" | "white" | "colour">} Shown
+ */
 
 // how long after the last change the channels are written, so that a drag is one write
 const SAVE_AFTER = 600;
 const NO_STEP = "A z-step is a number of µm above 0.";
 // what a row changes, as the settings file names it and as the row keeps it
+/** @type {[key: "shown" | "black" | "white" | "colour", own: keyof Shown][]} */
 const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colour", "colour"]];
 
+/**
+ * @param {Lent} lent
+ * @returns {Panel}
+ */
 export function panel(lent) {
   const { $, stageAllows, account } = lent;
   const el = $('#setup-aspect > [data-panel="view_defaults"]');
   const write = settingsWriter(lent);
-  el.replaceChildren($('template[data-panel-template="view_defaults"]').content.cloneNode(true));
-  const host = el.querySelector(".view-channels"), fields = el.querySelector(".view-fields"), step = el.querySelector("#view-zstep");
-  const say = refusal(el.querySelector("#view-msg"));
-  let manifest = null, declared = [], chans = [], started = [], spacing = null;
+  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
+  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
+  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#view-msg")));
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
+    /** @type {Spacing | null} */ spacing = null;
 
   const editable = () => stageAllows("setup-data");
+  /** @returns {Shown[]} */
   const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
   // The channels written as `next`, held as the study's from the moment the write is asked for, so that the next change, made before
   // this one is saved, is made over it; one that is not saved leaves the study's as they were.
+  /** @param {StudyChannel[]} next @param {string} said */
   async function keep(next, said, shown = started) {
     const was = { declared, started };
     declared = next; started = shown;
     const saved = await write({ channels: next }, said);
-    if (saved) manifest.channels = next; else if (declared === next) ({ declared, started } = was);
+    if (saved) /** @type {SetupStudy} */ (manifest).channels = next; else if (declared === next) ({ declared, started } = was);
     return saved;
   }
   const flush = settle(SAVE_AFTER, () => {
@@ -39,17 +56,18 @@ export function panel(lent) {
     // only what was changed here is written, so that a point nobody moved stays as the study says it
     const next = declared.map((d, k) => {
       const out = { ...d };
-      for (const [key, own] of POINTS) if (chans[k][own] !== started[k][own]) out[key] = chans[k][own];
+      for (const [key, own] of POINTS) if (chans[k][own] !== started[k][own]) /** @type {Record<string, unknown>} */ (out)[key] = chans[k][own];
       return out;
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
   });
+  /** @param {RowChannel} c @param {number} k */
   const fieldsOf = (c, k) => {
     const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
     const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
     name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
     name.placeholder = "Name"; about.placeholder = "Description";
-    for (const [input, key] of [[name, "name"], [about, "about"]]) {
+    for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
       input.dataset.needsNetwork = "";
       input.onchange = async () => {
         const value = input.value.trim(), was = declared[k][key] ?? "";
@@ -82,7 +100,7 @@ export function panel(lent) {
     const next = text ? { um, by: account.email() } : null;
     const saved = await write({ spacing: next }, "Saved the z-distance to the study.");
     if (!saved) { step.value = spacing ? String(spacing.um) : ""; return; }
-    spacing = manifest.spacing = next;
+    spacing = /** @type {SetupStudy} */ (manifest).spacing = next;
   };
   return {
     el,

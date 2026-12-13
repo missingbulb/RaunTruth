@@ -60,9 +60,8 @@ crops.
   its root, listed by link, holds by that name, never the repo or any output; with neither every command that reads it exits
   2 naming the variable. The file is link-shared and read with no
   sign-in; it names the marks and the stage and, under `index_file`, the index file that holds the images (id and
-  SHA-256) and the damaged areas (a file of the format before holds them itself), and the lab downloads by those ids
-  and lists no folder. Only the migration tools in `dev/tools/storage-migration/` list link-shared folders, through
-  the transport's `listing`.
+  SHA-256) and the damaged areas, and the lab downloads by those ids
+  and lists no folder but the study's root, through the transport's `listing`, to find the settings file there.
 - **Fetching** (`fetch.py`): the model file each lock names, and the images those locks are on, downloaded by
   the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
   study's images. Each locked file is read afresh each run (`req/lab/gt-marks`), so a lock follows its file's

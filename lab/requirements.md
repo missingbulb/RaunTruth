@@ -124,8 +124,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The images index is a file of its
   own (`req/shell/data/index`): the lab reads the settings file by the id the variable gives, then the index file by
   the id the settings file names, both by link, and still lists no folder. Nothing it reads after the settings file
-  waits on another read's contents (`req/shell/study/reads`). A settings file of the format before,
-  holding its index, is read as it was. A locked model is read by the id its lock names, wherever in Drive the file
+  waits on another read's contents (`req/shell/study/reads`). An index or tags held in the settings file
+  itself are not read (set by the owner on 2026-12-13, no study's file holding them since). A locked model is read by the id its lock names, wherever in Drive the file
   now sits (`req/shell/extractions/layout`).
 
   Set by the owner on 2026-11-22. The id comes from that environment variable (the study's id upper-cased) or the root's listing, never

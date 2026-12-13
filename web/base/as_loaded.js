@@ -4,13 +4,20 @@
 // owns there (the holds offline puts on a control).
 "use strict";
 
+/** @typedef {(HTMLElement | SVGElement) & Partial<Pick<HTMLInputElement, "value" | "checked">>} Loaded */
+/**
+ * @param {Iterable<Element>} roots
+ * @param {(el: HTMLElement | SVGElement, name: string) => boolean} [keep]
+ * @returns {() => void}
+ */
 export function asLoaded(roots, keep = () => false) {
+  /** @type {{el: Loaded, attrs: [string, string][], kids: ChildNode[], texts: [Text, string][], value: string | undefined, checked: boolean | undefined}[]} */
   const taken = [];
   for (const root of roots) {
-    for (const el of [root, ...root.querySelectorAll("*")]) {
+    for (const el of /** @type {Loaded[]} */ ([root, ...root.querySelectorAll("*")])) {
       taken.push({
-        el, attrs: [...el.attributes].map((a) => [a.name, a.value]), kids: [...el.childNodes],
-        texts: [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => [n, n.data]),
+        el, attrs: [...el.attributes].map(/** @returns {[string, string]} */ (a) => [a.name, a.value]), kids: [...el.childNodes],
+        texts: [...el.childNodes].filter(/** @returns {n is Text} */ (n) => n.nodeType === 3).map(/** @returns {[Text, string]} */ (n) => [n, n.data]),
         value: "value" in el && el.tagName !== "BUTTON" ? el.value : undefined, checked: el.checked,
       });
     }

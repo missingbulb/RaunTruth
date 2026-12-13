@@ -36,7 +36,7 @@ def scorer(d):
 
 def with_shell_fields(doc):
     out = copy.deepcopy(doc)
-    out.update(history={'format': 'rauntruth-gt-history/2', 'actions': [{'type': 'run', 'by': 'x'}]}, tagger='x@example.com',
+    out.update(history={'lines': [['2026-12-07T00:00:00Z', 'x@example.com'], [0, 'run', 'above', None, None, None]], 'snapshots': {}}, tagger='x@example.com',
                created='2026-12-07T00:00:00Z', accepted=True, base={'anything': 1})
     return out
 

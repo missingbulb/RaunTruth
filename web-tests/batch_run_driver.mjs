@@ -13,6 +13,7 @@ import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { RUN } from "./deadlines.mjs";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -31,8 +32,8 @@ const TAGS = { "img1.png": ["group:wild-type"], "img2.png": ["group:mutant"], "i
 studyFile({ stage: "Develop", group: "group", hide: ["hidden"], folders: [DATA], index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Study folder one" }],
   images: names.map((n, k) => ({ n: k + 1, id: fileOf(n).id, name: n, folder: DATA, path: ["Study folder one"], sha: shaOf(n), tags: TAGS[n] })), next: names.length + 1 } });
 // img1 has a model already
-const had = w.of(DATA).holds({ name: modelName("img1.png"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "tester@example.com",
-  image: { name: "img1.png", sha256: shaOf("img1.png") }, labels: [{ threshold: 100, count: 3 }], checked: true })) }, { bySite: true });
+const had = w.of(DATA).holds({ name: modelName("img1.png"), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: "tester@example.com",
+  image: { name: "img1.png", sha256: shaOf("img1.png") }, labels: [{ threshold: 100, count: 3 }], checked: true }) }, { bySite: true });
 const hadBytes = Buffer.from(had.bytes);
 // the folder's model summary, which only Study Setup writes (req/shell/extractions/summary)
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });

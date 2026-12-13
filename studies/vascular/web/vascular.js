@@ -5,13 +5,31 @@
 // runs the algorithm, keeps the study's steps and declares the view state the parts share.
 import { modelOf } from "./model/seen.js";
 import { fresh, onOf, openList } from "./model/walk.js";
-import { oldEdits } from "./services/old_edits.js";
 import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
 import * as groundTruthTasks from "./ground-truth-tasks/controls.js";
 import * as contextMenu from "./context-menu/menu.js";
 import * as summaryBox from "./summary-box/box.js";
+/** @import { Json, PartShell, Snapshot, StudyAlgorithm, StudyHooks, StudyShell } from "../../../web/study/study_contract.js" */
+/** @import { End, Model, ModelFile } from "./model/model.js" */
+/** @import { VascularAction } from "./model/gt_actions.js" */
+/** @import { Hit } from "./model/drawing.js" */
+/** @import { RimDrag, Walk } from "./model/walk.js" */
+
+/**
+ * @typedef {{ walk: Walk, truth: ModelFile | null, showWidths: boolean, lit: Hit | null, menuFor: Hit | null, hover2d: number | null,
+ *   drawing: Drawing | null,
+ *   rubber: { readonly from: [x: number, y: number], readonly to: [x: number, y: number] } | null, moving: number | null,
+ *   rimDrag: RimDrag | null }} VascularView
+ */
+/** @typedef {{ readonly from: End | null, readonly to: [x: number, y: number] | null }} Drawing */
+/** @typedef {{ selected: unknown, hover: Hit, task: string, area: number }} VascularKeys */
+/** @typedef {Hit | MouseEvent} Thing */
+/** @typedef {StudyShell<VascularView, Model, VascularAction, ModelFile, VascularKeys, Thing>} VascularShell */
+/** @typedef {PartShell<VascularView, Model, VascularAction, ModelFile, VascularKeys, Thing>} VascularPart */
+/** @typedef {Snapshot<VascularView, Model, VascularAction, VascularKeys>} VascularSnapshot */
+/** @typedef {{ readonly edges: Json[], readonly score?: { readonly seconds?: number } }} RunMeta */
 
 // the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
 export const parts = { "channel-display": channelDisplay, "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
@@ -25,14 +43,21 @@ export const style = "vascular.css";
 // the vessel under the pointer on the 2D widths; drawing: a missed vessel being drawn, {from, to}; rubber: the line of a
 // right-drag connecting two pieces, {from, to} on screen; moving: the point being dragged; rimDrag: the dot on the
 // current vessel's rim being dragged, {id, um}
+/** @type {VascularView} */
 const VIEW = { walk: fresh(), truth: null, showWidths: true, lit: null, menuFor: null, hover2d: null, drawing: null, rubber: null, moving: null, rimDrag: null };
 export const viewState = VIEW;
 
+/**
+ * @param {VascularShell} shell
+ * @returns {StudyHooks}
+ */
 export function mount(shell) {
   // whether the study makes ground truth now (edit mode); the mode changes in place, which the tasks' tagging tells
   // (req/shell/analysis/modes)
   const V = shell.viewer.three, w = shell.watched, truth = () => shell.makesTruth;
-  let algorithms = [], ran = null, running = null, zStep = null;
+  let algorithms = /** @type {readonly StudyAlgorithm[]} */ ([]), ran = /** @type {string | null} */ (null), running = /** @type {string | null} */ (null), zStep = /** @type {number | null} */ (null);
+  // the edits kept in the browser before the tagger's work was GT actions, which nothing reads now (req/shell/ground-truth/old-stores)
+  try { for (const k of Object.keys(localStorage).filter((k) => k.startsWith("mv-model:"))) localStorage.removeItem(k); } catch { /* nothing kept */ }
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
   function starting() {
@@ -58,7 +83,7 @@ export function mount(shell) {
   shell.gt.on((m, why) => { if (m && why !== "act" && w.get().study.truth) w.set({ truth: null }); }, shell.signal);
 
   // act: a GT action from a page test; base: a document taken as the log's base; the parts add what they show
-  window.vascular = { ...window.vascular, act: (a) => shell.gt.act(a), base: (doc) => shell.gt.base(doc, { note: "a test" }) };
+  window.vascular = { ...window.vascular, act: (/** @type {VascularAction} */ a) => shell.gt.act(a), base: (/** @type {ModelFile} */ doc) => shell.gt.base(doc, { note: "a test" }) };
 
   shell.algorithm.ready.then((list) => { algorithms = list; });
 
@@ -71,9 +96,8 @@ export function mount(shell) {
       if (action !== "run") return;
       shell.busy(false);
       ran = running; running = null;
-      shell.status(`The vessel model is drawn: ${meta.edges.length} vessels, in ${meta.score?.seconds ?? "?"} s.`);
-      shell.gt.ran({ algorithm: { key: ran, params: { z_step: zStep } }, output: meta });
-      shell.gt.legacy(oldEdits(meta));
+      shell.status(`The vessel model is drawn: ${/** @type {RunMeta} */ (meta).edges.length} vessels, in ${/** @type {RunMeta} */ (meta).score?.seconds ?? "?"} s.`);
+      shell.gt.ran({ algorithm: { key: /** @type {string} */ (ran), params: { z_step: zStep } }, output: meta });
       steps();
       // drawn before the busy veil's lift is heard, so the keyboard falls on the run's model, not the empty one's controls
       w.flush();

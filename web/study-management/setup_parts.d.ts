@@ -1,0 +1,58 @@
+// What Study Setup's parts share: the study on show, what the page lends them, and what each answers.
+
+import type { StudyManifest, StudyMeasure } from "../study/study_contract.js";
+import type { StudyChannel } from "../formats/channels.js";
+import type { Query } from "../shell/page.js";
+import type { Account } from "../shell/account.js";
+import type { NetworkCalls } from "../shell/network_calls.js";
+import type { StudyPlace } from "../shell/study_stage.js";
+import type { Action } from "../shell/stages.js";
+import type { store } from "../storage/storage.js";
+import type { throttle } from "../storage/drive_throttle.js";
+import type { esc, sizeText } from "../base/text.js";
+import type { still } from "../base/motion.js";
+
+// the study on show: its study.json completed, which the page changes in place as its settings are read and written
+export type SetupStudy = { -readonly [K in keyof Omit<StudyManifest, "channels" | "results">]: StudyManifest[K] } & {
+  channels: StudyChannel[];
+  results?: { measures: StudyMeasure[] };
+};
+
+// what the page lends its parts
+export interface Lent {
+  $: Query;
+  esc: typeof esc;
+  sizeText: typeof sizeText;
+  still: typeof still;
+  status: (text: string, err?: boolean) => void;
+  remote: typeof store;
+  account: Account;
+  place: StudyPlace;
+  calls: NetworkCalls;
+  working: (btn: HTMLButtonElement, action: () => Promise<unknown>) => Promise<void> | undefined;
+  sha256: (bytes: BufferSource) => Promise<string>;
+  savedImage: typeof store.kept;
+  stageAllows: (action: Action) => boolean;
+  throttle: typeof throttle;
+  folderPreviews: typeof store.previews;
+  foldersChanged: (names: ReadonlyMap<string, string>) => Promise<void> | undefined;
+  imageAddress: (image: { sha?: string | null }, options?: { model?: boolean }) => string | null;
+}
+
+// what the page tells each part, each only where the part listens for it
+export interface Part {
+  signedIn?(): void;
+  open?(on: boolean): void;
+  mount?(m: SetupStudy): void;
+  stageChanged?(): void;
+  show?(on: boolean): void;
+}
+
+// a panel of the settings' sub-tabs or of Images & Models
+export interface Panel extends Part {
+  el: HTMLElement;
+  mount(m: SetupStudy): void;
+  open(on?: boolean): void;
+  stageChanged(): void;
+  show(on: boolean): void;
+}

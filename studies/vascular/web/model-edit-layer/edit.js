@@ -8,6 +8,15 @@ import * as Mo from '../model/model.js';
 import { FLAT, HANDLES_ZOOM, MARK, PICK_POINT_PX, RIM, SURE, UNSURE_ALPHA, cameraOf, fromWorld, isCandidate, marker, overlayColour, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
 import { current, dragged, focusOf, taskMark } from '../model/walk.js';
+/** @import { PartHooks } from "../../../../web/study/study_contract.js" */
+/** @import { AtPoint, End, Model, ModelFile, Place, Point } from "../model/model.js" */
+/** @import { Camera, Hit, ScreenPoint, View, ViewMode } from "../model/drawing.js" */
+/** @import { MarkItem, MarkWidth, On, VesselItem, Walk } from "../model/walk.js" */
+/** @import { Drawing, Thing, VascularPart, VascularSnapshot } from "../vascular.js" */
+
+/** @typedef {{ m: Model, cam: Camera, view: View, cv: HTMLCanvasElement }} Seen */
+/** @typedef {{ move(ev: PointerEvent): void, up(ev: PointerEvent): void, cancel?(): void, rim?: boolean }} Grab */
+/** @typedef {ReturnType<typeof taskDots>[number]} Dot */
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "edit.css";
 
@@ -23,39 +32,49 @@ const BASE3D = { content: null, flat: false };
 // the viewers it draws on (req/shell/study/viewer-choice)
 export const on2d = false;
 export const on3d = true;
+/**
+ * @param {VascularPart} shell
+ * @returns {PartHooks<Thing, ModelFile>['model-edit-layer']}
+ */
 export function mount(shell) {
-  const signal = shell.signal, V = shell.viewer.three, w = shell.watched, viewer = shell.viewer, $ = (id) => document.getElementById(id);
-  const on = () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
+  const signal = shell.signal, V = shell.viewer.three, w = shell.watched, viewer = shell.viewer, $ = (/** @type {string} */ id) => document.getElementById(id);
+  const on = /** @returns {On} */ () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
   // the model view layer's canvas, which this layer paints its marks on and takes presses from
-  const canvas = () => V.stage.querySelector('canvas#mcv');
-  const modeOf = (s) => viewMode(modelOf(s), s.page, viewer.can3d);
-  const focusIn = (s) => focusOf(modelOf(s), s.study.walk, s.ui.tagging, shell.area.framed, on());
-  const markIn = (s) => taskMark(modelOf(s), s.study.walk, s.ui.tagging, s.study.rimDrag, on()).item;
-  const handlesIn = (s) => s.ui.tagging && (!!focusIn(s) || V.S.dist <= V.FIT_DIST / HANDLES_ZOOM);
-  const editing = (s) => shell.makesTruth && s.ui.tagging;
-  const deaf = (s) => (modeOf(s) === 'image' && !focusIn(s)) || FLAT.has(modeOf(s));
+  const canvas = /** @returns {HTMLCanvasElement | null} */ () => V.stage.querySelector('canvas#mcv');
+  const modeOf = (/** @type {VascularSnapshot} */ s) => viewMode(modelOf(s), s.page, viewer.can3d);
+  const focusIn = (/** @type {VascularSnapshot} */ s) => focusOf(modelOf(s), s.study.walk, s.ui.tagging, shell.area.framed, on());
+  const markIn = (/** @type {VascularSnapshot} */ s) => taskMark(modelOf(s), s.study.walk, s.ui.tagging, s.study.rimDrag, on()).item;
+  const handlesIn = (/** @type {VascularSnapshot} */ s) => s.ui.tagging && (!!focusIn(s) || V.S.dist <= V.FIT_DIST / HANDLES_ZOOM);
+  const editing = (/** @type {VascularSnapshot} */ s) => shell.makesTruth && s.ui.tagging;
+  const deaf = (/** @type {VascularSnapshot} */ s) => (modeOf(s) === 'image' && !focusIn(s)) || FLAT.has(modeOf(s));
   // live: a drag of this layer's under way
   let live = false;
 
   // ---------- the frame's projection, and what is under the pointer ----------
+  /** @returns {Seen | null} */
   function seen(s = w.get()) {
     const m = shownOf(s), cv = canvas();
     if (!m || !V.meta || !cv?.clientWidth) return null;
     const cam = cameraOf(V, cv.clientWidth, cv.clientHeight);
     return { m, cam, view: projection(m, cam), cv };
   }
+  /**
+   * @param {MouseEvent} e
+   * @param {{ segmentsOnly?: boolean, except?: number | null }} [options]
+   */
   function pickAt(e, { segmentsOnly = false, except = null } = {}) {
     const s = w.get(), at = seen(s);
     if (!at) return null;
     const r = at.cv.getBoundingClientRect();
     return pick(at.m, at.view, at.cam, e.clientX - r.left, e.clientY - r.top, { segmentsOnly, except, handles: handlesIn(s) });
   }
-  const hot = (s) => s.study.lit ?? s.ui.hover;
+  const hot = (/** @type {VascularSnapshot} */ s) => s.study.lit ?? s.ui.hover;
   function closeMenu() {
-    if (V.menuOpen) V.menu(null);
+    if (V.menuOpen) V.closeMenu();
     if (w.get().study.lit) w.set({ lit: null });
   }
   // a press let go where it was on a faded vessel asks for its verdict, on the view's menu, as a click there does
+  /** @param {PointerEvent} e */
   function verdict(e) {
     const s = w.get(), m = shownOf(s);
     if (!m || deaf(s)) return;
@@ -67,11 +86,17 @@ export function mount(shell) {
   function editPass() {
     const s = w.get(), at = seen(s), mode = modeOf(s);
     if (!at || FLAT.has(mode)) return;
-    const c = at.cv.getContext('2d');
+    const c = /** @type {CanvasRenderingContext2D} */ (at.cv.getContext('2d'));
     if (mode !== 'image') drawGlyphs(c, s, at, mode);
     taskMarks(c, s, at);
   }
   // The edit glyphs: the points to drag, the line of a missed vessel being drawn and the rubber band of a connection
+  /**
+   * @param {CanvasRenderingContext2D} c
+   * @param {VascularSnapshot} s
+   * @param {Seen} at
+   * @param {ViewMode} mode
+   */
   function drawGlyphs(c, s, { m, view, cam }, mode) {
     const { pts } = view, deg = Mo.degrees(m), seenDeg = Mo.degrees(m, visible), moving = s.study.moving, hover = hot(s), focused = focusIn(s);
     const all = Mo.degrees(m, Mo.live), cand = Mo.degrees(m, (x) => x.state === 'candidate'), handles = handlesIn(s);
@@ -101,8 +126,8 @@ export function mount(shell) {
     const drawing = s.study.drawing, end = drawEnd(s, m, view, cam);
     if (end) {
       c.setLineDash([5, 4]); c.strokeStyle = '#fff'; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(...screenOf(m, view, cam, drawing.from)); c.lineTo(...end); c.stroke(); c.setLineDash([]);
-      if (drawing.from.point) { const [x, y] = screenOf(m, view, cam, drawing.from); c.beginPath(); c.arc(x, y, 3, 0, 2 * Math.PI); c.fillStyle = '#fff'; c.fill(); }
+      c.beginPath(); c.moveTo(...screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from))); c.lineTo(...end); c.stroke(); c.setLineDash([]);
+      if (/** @type {End} */ (/** @type {Drawing} */ (drawing).from).point) { const [x, y] = screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from)); c.beginPath(); c.arc(x, y, 3, 0, 2 * Math.PI); c.fillStyle = '#fff'; c.fill(); }
     }
     const rubber = s.study.rubber;
     if (rubber) {
@@ -112,6 +137,11 @@ export function mount(shell) {
   }
   // The current task's item, its line or its ring, and the dots on a vessel's rims, one at each of its points on each
   // side, the chosen point's filled
+  /**
+   * @param {CanvasRenderingContext2D} c
+   * @param {VascularSnapshot} s
+   * @param {Seen} at
+   */
   function taskMarks(c, s, { m, view, cam }) {
     const stroke = marker(c), item = markIn(s);
     if (item?.segments) for (const i of item.segments) {
@@ -121,10 +151,10 @@ export function mount(shell) {
     for (const l of taskRims(m, view, cam, item) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
     for (const d of taskDots(m, view, cam, item)) {
       c.beginPath(); c.arc(d.at[0], d.at[1], DOT_PX, 0, 2 * Math.PI);
-      c.fillStyle = d.id === item.width.chosen ? MARK : RIM; c.fill(); c.strokeStyle = MARK; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = d.id === /** @type {MarkWidth} */ (/** @type {MarkItem} */ (item).width).chosen ? MARK : RIM; c.fill(); c.strokeStyle = MARK; c.lineWidth = 1.5; c.stroke();
     }
     if (item?.node != null) {
-      const p = view.pts.get(item.node), n = m.nodes.get(item.node);
+      const p = view.pts.get(item.node), n = /** @type {Point} */ (m.nodes.get(item.node));
       if (p) {
         const o = V.M.xf(view.vp, toWorld(m, cam, { ...n, x: n.x + (n.r || 0) })), rr = o[3] > 0 ? Math.hypot((o[0] / o[3] + 1) / 2 * view.W - p[0], (1 - o[1] / o[3]) / 2 * view.H - p[1]) : 0;
         stroke(() => { c.beginPath(); c.arc(p[0], p[1], Math.max(9, 2 * rr), 0, 2 * Math.PI); }, 2);
@@ -133,7 +163,7 @@ export function mount(shell) {
   }
   // While a missed vessel is drawn: where the line being drawn ends, on the point or vessel under the pointer, lit as a
   // dragged tip's target is, which a click joins it to, else at the pointer.
-  const drawEnd = (s, m, view, cam) => { const d = s.study.drawing; return d?.from && d.to ? (s.ui.hover ? screenOf(m, view, cam, s.ui.hover) : d.to) : null; };
+  const drawEnd = (/** @type {VascularSnapshot} */ s, /** @type {Model} */ m, /** @type {View} */ view, /** @type {Camera} */ cam) => { const d = s.study.drawing; return d?.from && d.to ? (s.ui.hover ? screenOf(m, view, cam, s.ui.hover) : d.to) : null; };
   V.paint('edit', editPass, signal);
   // what this layer draws changed: a frame asked for
   w.watch('marks', (s) => ({ item: markIn(s), drawing: s.study.drawing, rubber: s.study.rubber, moving: s.study.moving }), () => V.redraw(), { same: w.shallow });
@@ -142,16 +172,20 @@ export function mount(shell) {
   // a press on a dot of the current vessel drags it, the other rim mirroring it about the vessel's line: the
   // point's width is twice the pointer's distance from the point, shown as its width now, and stepped to there on the
   // card once let go; a press let go where it was chooses the point
+  /**
+   * @param {PointerEvent} e
+   * @returns {Grab | null}
+   */
   function rimGrab(e) {
     if (e.button !== 0 || e.shiftKey || V.panning) return null;
     const s = w.get(), at = seen(s), item = markIn(s);
     if (!at || !item?.width) return null;
     const r = at.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    let hit = null, bd = PICK_POINT_PX;
+    let hit = /** @type {Dot | null} */ (null), bd = PICK_POINT_PX;
     // a dot nearer its point than the pointer is leaves the press to the point's own handle
     for (const d of taskDots(at.m, at.view, at.cam, item)) { const dd = Math.hypot(d.at[0] - x, d.at[1] - y); if (dd < bd && dd < Math.hypot(d.centre[0] - x, d.centre[1] - y)) { bd = dd; hit = d; } }
     if (!hit) return null;
-    const d = hit, was = item.width.points.find((p) => p.id === d.id).um;
+    const d = hit, was = /** @type {{ um: number }} */ (item.width.points.find((p) => p.id === d.id)).um;
     let to = was, moved = false;
     return {
       move(ev) {
@@ -163,8 +197,8 @@ export function mount(shell) {
       up() {
         const s2 = w.get(), m = modelOf(s2), walk = s2.study.walk;
         if (!moved) return w.set({ walk: Object.freeze({ ...walk, point: d.id }) });
-        const io = { model: () => modelOf(w.get()), act: shell.gt.act, walk: () => w.get().study.walk, set: (k) => w.set({ walk: k }), offer() {} };
-        if (to !== was) { const v = current(m, walk, on()); if (v) dragged(io, on(), m, v, d.id, to); }
+        const io = { model: () => modelOf(w.get()), act: shell.gt.act, walk: () => w.get().study.walk, set: (/** @type {Walk} */ k) => w.set({ walk: k }), offer() {} };
+        if (to !== was) { const v = current(/** @type {Model} */ (m), walk, on()); if (v) dragged(io, on(), /** @type {Model} */ (m), /** @type {VesselItem} */ (v), d.id, to); }
         w.set({ rimDrag: null });
       },
       cancel() { w.set({ rimDrag: null }); },
@@ -173,6 +207,10 @@ export function mount(shell) {
 
   // ---------- a point dragged, a connection right-dragged ----------
   // The drag a press on the model's canvas starts, or null where it leaves the press to the view
+  /**
+   * @param {PointerEvent} e
+   * @returns {Grab | null}
+   */
   function grab(e) {
     const s = w.get(), m = shownOf(s), mode = modeOf(s);
     const rim = m && rimGrab(e);
@@ -181,21 +219,21 @@ export function mount(shell) {
     closeMenu();
     const h = pickAt(e), at = seen(s);
     if (e.button === 0 && !e.shiftKey && !V.panning && h?.node != null && !s.study.drawing && handlesIn(s)) {
-      const base = m, id = h.node, ndcZ = at.view.pts.get(id)[3], tip = Mo.neighbours(base, id).length === 1, r = at.cv.getBoundingClientRect();
+      const base = m, id = h.node, ndcZ = /** @type {ScreenPoint} */ (/** @type {Seen} */ (at).view.pts.get(id))[3], tip = Mo.neighbours(base, id).length === 1, r = /** @type {Seen} */ (at).cv.getBoundingClientRect();
       // moved: the point has been dragged; to: where it was last, which the log hears only at the drop
-      let moved = false, to = null;
+      let moved = false, to = /** @type {Place | null} */ (null);
       // a tip's hover is where a drag showed it would attach: a press let go where it was keeps the point's own
       const done = () => { V.S.spot = null; w.set({ moving: null, preview: null, ...(tip && moved && { hover: null }) }); };
       return {
         move(ev) {
-          const { view, cam } = seen(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+          const { view, cam } = /** @type {Seen} */ (seen()), x = ev.clientX - r.left, y = ev.clientY - r.top;
           const nx = x / view.W * 2 - 1, ny = 1 - y / view.H * 2;
-          const far = Math.max(0, ...Mo.neighbours(base, id).map((k) => view.pts.get(k)).filter(Boolean).map((q) => Math.hypot(q[0] - x, q[1] - y)));
+          const far = Math.max(0, .../** @type {ScreenPoint[]} */ (Mo.neighbours(base, id).map((k) => view.pts.get(k)).filter(Boolean)).map((q) => Math.hypot(q[0] - x, q[1] - y)));
           V.S.spot = { x: x / view.W, y: y / view.H, r: Math.max(SPOT_MIN_PX, SPOT_REACH * far) / view.H };
           const p = V.M.xf(V.M.inv(view.vp), [nx, ny, ndcZ]);
           to = fromWorld(base, cam, [p[0] / p[3], p[1] / p[3], p[2] / p[3]]);
           // in an area seen from straight above a point moves across the picture, never in depth
-          if (focusIn(w.get()) && Math.abs(V.S.rot[2][2]) > 0.999) to.z = base.nodes.get(id).z;
+          if (focusIn(w.get()) && Math.abs(V.S.rot[2][2]) > 0.999) to.z = /** @type {Point} */ (base.nodes.get(id)).z;
           // the point shown where it would land; nothing is recorded until it is let go
           moved = true;
           w.set({ moving: id, preview: Mo.moveNode(base, id, to) });
@@ -208,8 +246,8 @@ export function mount(shell) {
           done();
           if (!moved) return verdict(ev);
           // a tip let go where it cannot attach has only moved
-          const dropped = Mo.moveNode(base, id, to), there = onto && Mo.attach(dropped, id, onto) !== dropped ? ref(base, onto) : null;
-          shell.gt.act(there ? { type: 'attach', node: id, to, onto: there } : { type: 'move-node', node: id, to });
+          const dropped = Mo.moveNode(base, id, /** @type {Place} */ (to)), there = onto && Mo.attach(dropped, id, onto) !== dropped ? ref(base, onto) : null;
+          shell.gt.act(there ? { type: 'attach', node: id, to: /** @type {Place} */ (to), onto: there } : { type: 'move-node', node: id, to: /** @type {Place} */ (to) });
         },
         cancel: done,
       };
@@ -223,7 +261,7 @@ export function mount(shell) {
         move(ev) {
           if (!h || !editing(w.get())) return;
           if (!w.get().study.rubber && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_PX) return;
-          const now = seen(), r = now.cv.getBoundingClientRect(), target = pickAt(ev);
+          const now = /** @type {Seen} */ (seen()), r = now.cv.getBoundingClientRect(), target = pickAt(ev);
           w.set({ hover: target && Object.freeze(target), rubber: Object.freeze({ from: screenOf(now.m, now.view, now.cam, h), to: target ? screenOf(now.m, now.view, now.cam, target) : [ev.clientX - r.left, ev.clientY - r.top] }) });
           now.cv.classList.add('connecting');
         },
@@ -232,7 +270,7 @@ export function mount(shell) {
           off();
           if (!band) return;
           const to = pickAt(ev), m2 = shownOf(w.get());
-          if (to && !(to.segment != null && to.segment === h.segment)) shell.gt.act({ type: 'connect', from: ref(m2, h), to: ref(m2, to) });
+          if (to && !(to.segment != null && to.segment === /** @type {Hit} */ (h).segment)) shell.gt.act({ type: 'connect', from: ref(/** @type {Model} */ (m2), /** @type {Hit} */ (h)), to: ref(/** @type {Model} */ (m2), to) });
         },
         cancel: off,
       };
@@ -247,7 +285,7 @@ export function mount(shell) {
   w.watch('drawing', (s) => !!s.study.drawing, (drawing) => {
     canvas()?.classList.toggle('connecting', drawing);
     if (drawing && modeOf(w.get()) !== 'overlay') shell.views.set(BASE3D);
-    $('draw-note').textContent = drawing ? 'Click along the vessel, a point at a time; each point goes to the brightest spot under the pointer. Click an existing vessel, press Enter or Escape to end. Undo takes back a point.' : '';
+    /** @type {HTMLElement} */ ($('draw-note')).textContent = drawing ? 'Click along the vessel, a point at a time; each point goes to the brightest spot under the pointer. Click an existing vessel, press Enter or Escape to end. Undo takes back a point.' : '';
   });
   // a model handed over by anything but an edit leaves the line being drawn without its start; none, without the line
   w.watch('handed', (s) => s.model, (m, was, s) => {
@@ -257,6 +295,10 @@ export function mount(shell) {
     else if (s.why !== 'act' && d.from) w.set({ drawing: Object.freeze({ ...d, from: null }) });
   });
   // the brightest shown voxel under the pointer, as a point of the model; null where the pointer meets none
+  /**
+   * @param {MouseEvent} e
+   * @returns {AtPoint | null}
+   */
   function brightestAt(e) {
     const at = seen();
     if (!at) return null;
@@ -264,8 +306,9 @@ export function mount(shell) {
     const p = V.brightestOnRay((e.clientX - r.left) / at.view.W * 2 - 1, 1 - (e.clientY - r.top) / at.view.H * 2, at.view.W / at.view.H);
     return p ? { point: fromWorld(at.m, at.cam, p) } : null;
   }
+  /** @param {MouseEvent} e */
   function drawClick(e) {
-    const s = w.get(), m = shownOf(s), d = s.study.drawing;
+    const s = w.get(), m = /** @type {Model} */ (shownOf(s)), d = /** @type {Drawing} */ (s.study.drawing);
     const h = pickAt(e, { except: d.from?.node ?? null });
     const to = h || brightestAt(e);
     if (!to) return;
@@ -279,12 +322,12 @@ export function mount(shell) {
       return;
     }
     if (h) return stopDrawing();
-    w.set({ drawing: Object.freeze({ ...w.get().study.drawing, from: { node: id } }) });
+    w.set({ drawing: Object.freeze({ .../** @type {Drawing} */ (w.get().study.drawing), from: { node: id } }) });
   }
 
   // a press on the model's canvas this layer drags takes it from the view, before the view hears it; an armed ruler and a
   // second finger on a turn of the view keep theirs
-  V.stage.addEventListener('pointerdown', (e) => {
+  V.stage.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     if (e.target !== canvas() || (V.measuring && e.button === 0) || V.S.dragging) return;
     const g = grab(e);
     if (!g) return;
@@ -292,26 +335,26 @@ export function mount(shell) {
     live = true;
     // a point, not a rim's dot, pressed with the left button and let go where it was is picked as a click picks it,
     // once its drag is done (req/shell/ground-truth/selection)
-    const s = w.get(), at = e.button === 0 && !g.rim && editing(s) && !deaf(s) ? pickAt(e) : null, clicked = (ev) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4;
-    shell.drag(e.target, e, { move: g.move, drop: (ev) => {
+    const s = w.get(), at = e.button === 0 && !g.rim && editing(s) && !deaf(s) ? pickAt(e) : null, clicked = (/** @type {PointerEvent} */ ev) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4;
+    shell.drag(/** @type {Element} */ (e.target), e, { move: g.move, drop: (ev) => {
       live = false; g.up(ev);
       if (at && clicked(ev)) shell.tasks.picked(at);
     }, cancel: () => { live = false; g.cancel?.(); } });
   }, { capture: true, signal });
-  V.stage.addEventListener('pointermove', (e) => {
+  V.stage.addEventListener('pointermove', (/** @type {PointerEvent} */ e) => {
     const d = w.get().study.drawing;
     if (!d || e.buttons || e.target !== canvas()) return;
-    const r = e.target.getBoundingClientRect();
+    const r = /** @type {Element} */ (e.target).getBoundingClientRect();
     w.set({ drawing: Object.freeze({ ...d, to: [e.clientX - r.left, e.clientY - r.top] }) });
   }, { signal });
   // a click on the view while a missed vessel is drawn: its next point
-  V.stage.addEventListener('click', (e) => {
+  V.stage.addEventListener('click', (/** @type {MouseEvent} */ e) => {
     const s = w.get();
     if (e.target !== canvas() || !s.study.drawing || !shownOf(s) || deaf(s)) return;
     drawClick(e);
   }, { signal });
   document.addEventListener('keydown', (e) => {
-    if (!modelOf(w.get()) || e.target.closest('input, textarea, select')) return;
+    if (!modelOf(w.get()) || /** @type {Element} */ (e.target).closest('input, textarea, select')) return;
     if (e.key === 'Escape' || e.key === 'Enter') stopDrawing();
   }, { signal });
   return { capturesPointer: () => live };

@@ -89,7 +89,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   ground truth as GT actions: `start`, `run`, `describe`, `where`, `document`, `load`) and optionally its `ring`
   colour. Its folders are made by Study Setup's Set up extractions, under the root; the layout and the reader's
   rule are `web/models/truth_folders.js`'s. Every study records what its tagger does through `shell.gt` (`act`, `ran`, `model`,
-  `on`, the page module's alone, and `legacy` for a store from before the log): the log, Undo and Redo, Save Draft and Load draft, the Edit
+  `on`, the page module's alone): the log, Undo and Redo, Save Draft and Load draft, the Edit
   History window, the file's `history` and the tagger's own submission offered back from Drive are the shell's
   (`req/shell/ground-truth/history` and its neighbours, `web/models/truth_actions.js`, `web/study/truth/truth_history.js`,
   `web/study/truth/edit_history.js`); the study draws the model it is handed.

@@ -37,18 +37,12 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("teststudy", fx.doc
     changed: uncomma(after).filter((l) => !uncomma(lines).includes(l)), gone: uncomma(lines).filter((l) => !uncomma(after).includes(l)) };
 }
 
-// 2. a file of before the envelope is read as it was, and written as the envelope; one with no history keeps who made
-// it and when as a base's
+// 2. a file that is no envelope, one of before it among them, is refused
 {
+  const refusal = (doc) => { try { mf.parseModel(JSON.stringify(doc)); return null; } catch (e) { return String(e.message); } };
   const old = { ...fx.document(log.model), tagger: "b@y.org", created: "2026-11-20T08:00:00.000Z", image: { name: "a.png", sha256: "ab".repeat(32) },
-    history: { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(log.actions.map(({ by, session, ...a }) => a)) } };
-  const read = mf.parseModel(JSON.stringify(old)), text = await mf.modelText({ ...read, study: "teststudy/1" }), file = JSON.parse(text);
-  const bare = { ...fx.document(log.model), tagger: "b@y.org", created: "2026-11-20T08:00:00.000Z", image: { name: "a.png" } };
-  const fileB = JSON.parse(await mf.modelText({ ...mf.parseModel(JSON.stringify(bare)), study: "teststudy/1" })), backB = mf.parseModel(JSON.stringify(fileB));
-  out.old = { read: same(read, old), keys: Object.keys(file), types: file.history.map((l) => l[1]), shellKeys: ["tagger", "created"].filter((k) => k in file || k in file.model),
-    check: (await ta.check(fx, mf.parseModel(text).history, mf.parseModel(text))).replay,
-    bareLines: fileB.history.map((l) => (l[1] === "base" ? [l[0], l[1], l[3]] : l)), bareCheck: (await ta.check(fx, backB.history, backB)).replay,
-    bareLast: await ta.lastBy(backB.history) };
+    history: { format: "rauntruth-gt-history/1", replay: "verified", actions: [] } };
+  out.old = { refused: refusal(old), formatted: refusal({ format: "nor-model/1", nors: [] }) };
 }
 
 // 3. an envelope of a later major is refused

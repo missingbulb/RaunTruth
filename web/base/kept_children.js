@@ -2,8 +2,18 @@
 // item is its own key (its markup, say), or {key, ...} where refresh(node, item, was) brings a child up to the item now
 // held under the same key. A child whose key is in the new list stays, one whose key is not is removed, and a key new to
 // the list is made into a child by make(item), so a redraw keeps the focus, the choice and the place each child held.
+/**
+ * @template {string | { readonly key: string }} T
+ * @template {ChildNode} N
+ * @param {Node} parent
+ * @param {(item: T) => N} make
+ * @param {{ refresh?: (node: N, item: T, was: T) => void, anchor?: () => Node | null }} [options]
+ * @returns {{ first: () => N | undefined, set(items: readonly T[]): void }}
+ */
 export function keptChildren(parent, make, { refresh, anchor = () => null } = {}) {
-  let order = [], byKey = new Map();
+  /** @typedef {{ node: N, it: T }} Kept */
+  let order = /** @type {Kept[]} */ ([]), byKey = /** @type {Map<string, Kept>} */ (new Map());
+  /** @param {T} it */
   const keyOf = (it) => (typeof it === "string" ? it : it.key);
   return {
     first: () => order[0]?.node,
@@ -12,7 +22,7 @@ export function keptChildren(parent, make, { refresh, anchor = () => null } = {}
         const k = keyOf(it), had = byKey.get(k);
         let node = had?.node;
         if (!node) node = make(it);
-        else if (refresh && had.it !== it) refresh(node, it, had.it);
+        else if (refresh && /** @type {Kept} */ (had).it !== it) refresh(node, it, /** @type {Kept} */ (had).it);
         const e = { node, it }; next.set(k, e); return e;
       });
       for (const [k, e] of byKey) if (next.get(k)?.node !== e.node) e.node.remove();

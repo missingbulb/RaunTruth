@@ -8,15 +8,21 @@ export const CONNECTION = "nor-connection";
 
 // an attribute the hold on a control owns while it lasts, for what puts the page back to leave as it is
 const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
+/** @type {(el: HTMLElement | SVGElement, name: string) => boolean} */
 export const holdOwns = (el, name) => el.dataset.onlineTitle !== undefined && HOLD.has(name);
 
 // online: the status bar's icon, and its help in each state, {online, offline}; net, and netOffline: the network meter, where the
 // page has one, and its help while offline
+/**
+ * @param {{online: HTMLElement, says: {online: string, offline: string}, net?: HTMLElement | null, netOffline?: string}} options
+ * @returns {{isOffline: () => boolean, unreached: (v: unknown) => void}}
+ */
 export function connection({ online, says, net = null, netOffline = "" }) {
   const NEEDS = "[data-needs-network]", WHY = "Needs the internet: you are offline.";
   let unreachedNow = false;
   const isOffline = () => !navigator.onLine || unreachedNow;
   const netTitle = net?.dataset.help;
+  /** @type {boolean | null} */
   let was = null;
   const mark = () => {
     const off = isOffline();
@@ -25,7 +31,7 @@ export function connection({ online, says, net = null, netOffline = "" }) {
     document.documentElement.classList.toggle("offline", off);
     if (net) net.dataset.help = off ? netOffline : netTitle;
     online.dataset.help = off ? says.offline : says.online;
-    for (const el of document.querySelectorAll(NEEDS)) {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(NEEDS))) {
       if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.dataset.help ?? ""; el.dataset.help = WHY; el.setAttribute("aria-disabled", "true"); }
       if (!off && el.dataset.onlineTitle !== undefined) {
         if (el.dataset.onlineTitle) el.dataset.help = el.dataset.onlineTitle; else delete el.dataset.help;
@@ -33,7 +39,7 @@ export function connection({ online, says, net = null, netOffline = "" }) {
       }
       // in the avatar's menu a held action carries the status bar's offline icon
       const badge = el.querySelector(":scope > .offline-mark");
-      if (off && !badge && el.closest("#user-menu")) { const b = online.querySelector(".off").cloneNode(true); b.setAttribute("class", "offline-mark"); el.prepend(b); }
+      if (off && !badge && el.closest("#user-menu")) { const b = /** @type {Element} */ (/** @type {Element} */ (online.querySelector(".off")).cloneNode(true)); b.setAttribute("class", "offline-mark"); el.prepend(b); }
       if (!off && badge) badge.remove();
     }
   };
@@ -43,10 +49,11 @@ export function connection({ online, says, net = null, netOffline = "" }) {
   addEventListener("offline", mark);
   mark();
   // the service worker, which fetches for the page, says when the site stops or starts answering
+  /** @param {unknown} v */
   const unreached = (v) => { if (!!v !== unreachedNow) { unreachedNow = !!v; mark(); } };
   navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "reach") unreached(e.data.unreached); });
   document.addEventListener("click", (e) => {
-    if (isOffline() && e.target.closest?.(NEEDS)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (isOffline() && /** @type {Element} */ (e.target).closest?.(NEEDS)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   return { isOffline, unreached };
 }

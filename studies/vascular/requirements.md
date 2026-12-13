@@ -64,8 +64,8 @@ owner's decisions on the stacks and the vessel model, are
   file whose `excluded_regions` mark damage still shows it hatched and leaves it out of the counts. Every edit is one GT
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
-  history goes back to the algorithm's model, or to the earlier edits once they were loaded. Edits made earlier in this
-  browser under the study's own key are offered once as a draft (`req/shell/ground-truth/legacy`). A tip dropped where
+  history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key are deleted
+  (`req/shell/ground-truth/old-stores`). A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
   and the model's knots and set widths are amber, and green is the colour furthest from every palette and every mark
@@ -149,15 +149,14 @@ owner's decisions on the stacks and the vessel model, are
   model its history made, with the work its history says; one read alone has every link a vessel nobody has judged.
 
   The page's controls are as before, but one: a width can no longer be put back to the algorithm's estimate, an action
-  no key or button made any more; a history that holds one still replays. A file or a draft of before is still read:
-  its model as the graph of its vessels, and a history whose ids are of before (a person's points from 1,000,000 up,
-  segments `s1` and `u1`) as a base, its edits no longer undone one by one, until the file is migrated. The stored files
-  are migrated once (`dev/tools/model-migration/`): a file with a history keeps it, each action said as now with the ids
-  of now, and must replay to the stored model; a file with none gets one session holding its model and the work done on
-  it. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
+  no key or button made any more; a history that holds one still replays. The stored files were migrated once, on
+  2026-12-08: a file with a history kept it, each action said as now with the ids of now; a file with none got one
+  session holding its model and the work done on it. Changed by the owner on 2026-12-13, every stored file being the
+  graph: a file of before (`vessel-model/1`, `vessel-model/3`) is refused, and a segment named as before the numbers
+  (`s1`) names none. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
   matches a model to a model, a vessel running from a tip or a junction to the next through its points. Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
-  `studies/vascular/web-tests/test_vascular_migration.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
   `studies/vascular/algorithm-tests/test_scoring.py`.
   </details>
 
@@ -186,7 +185,7 @@ owner's decisions on the stacks and the vessel model, are
   read back take ids of the page's own, so an action after a model read from its file names the ids the reading gave,
   a point a person adds from 1,000,000 up and a segment from `u1`, apart from the algorithm's. Each edge of the file
   reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
-  format before is still read, and written as the model the next time it is saved. Test:
+  format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
   `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>

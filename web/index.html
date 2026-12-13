@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rauntruth.com app</title>
-<meta name="version" id="site-version" title="version 0.11213.238">
+<meta name="version" id="site-version" title="version 0.11213.240">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -113,7 +113,6 @@
       <div class="study-box" id="tasks-box" hidden>
       <div class="gt-access" hidden></div>
       <slot-here data-slot-for="tasks"></slot-here>
-      <div id="gt-offers" hidden><button id="gt-load-legacy" type="button" hidden>Load earlier edits</button></div>
       <div id="gt-list" hidden>
         <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
       </div>

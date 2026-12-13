@@ -5,12 +5,21 @@
 // (an image's URL), from (where the screenshot was published)}]}.
 "use strict";
 
+/** @typedef {{ text: string, shot?: string, from?: string }} GuideStep */
+/** @typedef {{ title: string, go: string, wait: string, steps: GuideStep[] }} Guide */
+/** @typedef {ReturnType<typeof guide>} GuideDialog */
+
+/** @param {HTMLDialogElement} dialog */
 export function guide(dialog) {
-  const $ = (s) => dialog.querySelector(s);
+  /** @param {string} s */
+  const $ = (s) => /** @type {HTMLElement} */ (dialog.querySelector(s));
   // waiting: {ok, fail} of the guide waiting for its go button
+  /** @type {{ ok: () => void, fail: () => void } | null} */
   let waiting = null;
+  /** @param {"ok" | "fail"} how */
   const settle = (how) => { const w = waiting; waiting = null; w?.[how](); };
 
+  /** @param {Guide} g */
   const draw = (g) => {
     $("#guide-title").textContent = g.title;
     $("#guide-go").textContent = g.go;
@@ -30,6 +39,10 @@ export function guide(dialog) {
   return {
     // in the user's click: the guide g; resolves in the click on its go button, so the window can be asked for
     // there; rejects, with cancelled set, when closed before
+    /**
+     * @param {Guide} g
+     * @returns {Promise<void>}
+     */
     open(g) {
       settle("fail");
       draw(g);

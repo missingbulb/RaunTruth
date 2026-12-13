@@ -11,6 +11,18 @@ import { CONNECTION } from "../base/connection.js";
 import { multipart } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
+/** @import { Guide, GuideDialog } from "./guide.js" */
+
+// what the page knows of the user from Google
+/** @typedef {{ name: string, email: string, picture: string | null }} GoogleUser */
+/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], learned?: Record<string, unknown> }} SignedIn */
+// the little of Google's sign-in script the page uses (accounts.google.com/gsi/client)
+/** @typedef {{ access_token: string, expires_in: number, scope?: string, error?: string }} TokenResponse */
+/** @typedef {{ requestAccessToken(options?: { prompt?: string, login_hint?: string }): void }} TokenClient */
+/** @typedef {{ client_id: string, scope: string, callback: (t: TokenResponse) => void, error_callback: (e: { type: string }) => void }} TokenClientConfig */
+/** @typedef {{ accounts: { oauth2: { initTokenClient(config: TokenClientConfig): TokenClient } } }} GoogleIdentity */
+/** @typedef {RequestInit & { headers?: Record<string, string> }} GoogleInit */
+/** @typedef {ReturnType<typeof account>} Account */
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 export const DRIVE_READ = "https://www.googleapis.com/auth/drive.readonly";
@@ -27,12 +39,14 @@ const EARLY_MS = 10 * 60 * 1000;
 const SAVE_AFTER_MS = 400;
 // The guide to Google's windows (req/shell/account/consent-guide, web/shell/guide.js): while the site is unverified Google
 // hides the way in. The screenshots are other apps' screens on Google, published where each step's from says.
+/** @param {string} name */
 const shot = (name) => new URL(`../guide-shots/${name}.webp`, import.meta.url).href;
 const IFUNPLAY = "another app's screen, from ifunplay's help centre";
 const UNVERIFIED = [
   { text: "If Google says it hasn't verified this site, click <b>Advanced</b>.", shot: shot("advanced"), from: IFUNPLAY },
   { text: "Then click <b>Go to rauntruth.com (unsafe)</b> at the bottom.", shot: shot("unsafe"), from: IFUNPLAY },
 ];
+/** @type {Guide} */
 const SIGN_IN_GUIDE = {
   title: "Signing in with Google", go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   steps: [
@@ -47,19 +61,34 @@ const SIGN_IN_GUIDE = {
 // Google's picker (req/shell/data/drive-access), opened on exactly the files a save writes, so the person may give the site's
 // per-file permission over files someone else's page made; its script is loaded the first time it is needed
 const PICKER = "https://apis.google.com/js/api.js";
+/**
+ * @typedef {{ action: string, docs?: { id: string }[] }} PickerAnswer
+ * @typedef {{ setFileIds(ids: string): PickerView }} PickerView
+ * @typedef {{ addView(v: PickerView): PickerBuilder, enableFeature(f: string): PickerBuilder, setOAuthToken(t: string): PickerBuilder,
+ *   setDeveloperKey(k: string): PickerBuilder, setAppId(id: string): PickerBuilder, setCallback(c: (d: PickerAnswer) => void): PickerBuilder,
+ *   build(): { setVisible(v: boolean): void } }} PickerBuilder
+ * @typedef {{ DocsView: new (view: string) => PickerView, PickerBuilder: new () => PickerBuilder, ViewId: { DOCS: string },
+ *   Feature: { MULTISELECT_ENABLED: string }, Action: { PICKED: string, CANCEL: string } }} GooglePicker
+ * @typedef {typeof window & { gapi: { load(lib: string, o: { callback: () => void, onerror: () => void }): void }, google: { picker: GooglePicker } }} PickerWindow
+ */
+/** @type {Promise<void> | null} */
 let pickerLoaded = null;
-const loadPicker = () => (pickerLoaded ||= new Promise((ok, fail) => {
+const loadPicker = () => (pickerLoaded ||= /** @type {Promise<void>} */ (new Promise((ok, fail) => {
   const s = document.createElement("script");
   s.src = PICKER; s.async = true;
-  s.onload = () => window.gapi.load("picker", { callback: ok, onerror: () => fail(new Error("Google's picker did not load")) });
+  s.onload = () => /** @type {PickerWindow} */ (window).gapi.load("picker", { callback: ok, onerror: () => fail(new Error("Google's picker did not load")) });
   s.onerror = () => { pickerLoaded = null; fail(new Error("Google's picker did not load")); };
   document.head.append(s);
-}));
+})));
 // the picker on the files ids, for token: the ids the person picked, none where they closed it. key: the site's API key;
 // client: its Google client, whose number is the app the files are granted to
+/**
+ * @param {{ ids: string[], token: string, key: string, client: string }} o
+ * @returns {Promise<string[]>}
+ */
 async function pick({ ids, token, key, client }) {
   await loadPicker();
-  const p = window.google.picker;
+  const p = /** @type {PickerWindow} */ (window).google.picker;
   return new Promise((ok) => {
     const view = new p.DocsView(p.ViewId.DOCS).setFileIds(ids.join(","));
     new p.PickerBuilder().addView(view).enableFeature(p.Feature.MULTISELECT_ENABLED).setOAuthToken(token).setDeveloperKey(key)
@@ -85,30 +114,45 @@ export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token
 // changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
 // each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
 // as a save of the settings is first asked for, it returns what ends it once Drive has them or the save is given up
+/**
+ * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void }} deps
+ */
 export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide, watched = () => () => {}, owed = () => () => {} }) {
-  const $ = (s) => menu.querySelector(s);
+  /** @param {string} s */
+  const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
-  let me = read(), client = null, script = null, waiting = null;
+  let me = read(), /** @type {TokenClient | null} */ client = null, /** @type {Promise<void> | null} */ script = null,
+    /** @type {{ ok: (value?: unknown) => void, fail: (why?: string) => void } | null} */ waiting = null;
   // a save waits for a quiet spell, and is the page's work from the change that asked for it until it is in Drive
+  /** @type {(() => void) | null} */
   let settled = null;
   const paid = () => { const end = settled; settled = null; end?.(); };
   const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; save().catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
+  /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
   let renewal = null;
+  /** @param {string | null} token */
   const settle = (token) => { const r = renewal; renewal = null; r?.done(token); };
+  /**
+   * @param {"ok" | "fail"} how
+   * @param {string} [why]
+   */
   const answered = (how, why) => { const w = waiting; waiting = null; if (w) w[how](why); };
 
-  function read() { try { return JSON.parse(localStorage.getItem(SIGNED_IN)) || null; } catch { return null; } }
+  /** @returns {SignedIn | null} */
+  function read() { try { return JSON.parse(/** @type {string} */ (localStorage.getItem(SIGNED_IN))) || null; } catch { return null; } }
   const keep = () => { try { if (me) localStorage.setItem(SIGNED_IN, JSON.stringify(me)); else localStorage.removeItem(SIGNED_IN); } catch { /* private mode: this page only */ } };
   const live = () => !!(me && me.token && Date.now() < me.until - MARGIN_MS);
 
   const here = () => {
+    /** @type {Record<string, string>} */
     const out = {};
     for (const k of keys) { try { const v = localStorage.getItem(k); if (v !== null) out[k] = v; } catch { /* no storage */ } }
     return out;
   };
   // Drive's settings replace this device's: a key the file lacks is one the user never set
+  /** @param {Record<string, unknown>} record */
   const apply = (record) => {
     for (const k of keys) {
       try { if (typeof record[k] === "string") localStorage.setItem(k, record[k]); else localStorage.removeItem(k); } catch { /* no storage */ }
@@ -117,26 +161,37 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   };
 
   // a call to Google with the user's token; a refused token is forgotten, to be renewed on the next click
+  /**
+   * @param {string} url
+   * @param {GoogleInit} [init]
+   * @returns {Promise<Response>}
+   */
   async function google(url, init = {}) {
     const end = watched(!!init.method && init.method !== "GET");
     let r;
-    try { r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + me.token } }); } catch (e) { end(e); throw e; }
+    try { r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + /** @type {SignedIn} */ (me).token } }); } catch (e) { end(e); throw e; }
     end();
-    if (r.status === 401) { me.token = null; keep(); throw new Error("Google refused the token"); }
+    if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); throw new Error("Google refused the token"); }
     if (!r.ok) throw Object.assign(new Error(`Google answered ${r.status}`), { status: r.status });
     return r;
   }
+  /** @returns {Promise<string | null>} */
   async function fileId() {
-    if (me.fileId) return me.fileId;
+    if (/** @type {SignedIn} */ (me).fileId) return /** @type {SignedIn} */ (me).fileId;
     const who = me, q = encodeURIComponent(`name = '${FILE_NAME}'`);
     const found = (await (await google(`${FILES}?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files;
     const id = found.length ? found[0].id : null;
-    if (me === who) me.fileId = id;
+    if (me === who) /** @type {SignedIn} */ (me).fileId = id;
     return id;
   }
   // the user's file, looked up and, where there is none, made holding body: one lookup at a time, which a save begun
   // meanwhile waits on rather than making a file of its own; made says whether body went into a new file
+  /** @type {{ who: SignedIn | null, answer: Promise<{ id: string, made: boolean }> } | null} */
   let finding = null;
+  /**
+   * @param {string} body
+   * @returns {Promise<{ id: string, made: boolean }>}
+   */
   function fileFor(body) {
     const who = me;
     if (finding?.who === who) return finding.answer.then(({ id }) => ({ id, made: false }));
@@ -145,7 +200,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
       if (found) return { id: found, made: false };
       const upload = await multipart({ name: FILE_NAME, parents: ["appDataFolder"] }, body, "application/json");
       const id = (await (await google(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", ...upload })).json()).id;
-      if (me === who) me.fileId = id;
+      if (me === who) /** @type {SignedIn} */ (me).fileId = id;
       return { id, made: true };
     })();
     finding = { who, answer };
@@ -154,15 +209,21 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   }
   // the file deleted in Drive since its id was kept (the app's hidden data cleared): the id forgotten, for the file to be
   // looked up again, or made
+  /**
+   * @param {unknown} e
+   * @param {SignedIn | null} who
+   * @param {string} id
+   */
   function gone(e, who, id) {
-    if (e?.status !== 404 || me !== who || me.fileId !== id) return false;
-    me.fileId = null; keep();
+    if (/** @type {{ status?: number } | undefined} */ (e)?.status !== 404 || me !== who || /** @type {SignedIn} */ (me).fileId !== id) return false;
+    /** @type {SignedIn} */ (me).fileId = null; keep();
     return true;
   }
   // what Drive answers for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
+  /** @returns {Promise<void>} */
   async function save(again = true) {
     const who = me, sent = here(), body = JSON.stringify(sent);
-    const { id, made } = me.fileId ? { id: me.fileId, made: false } : await fileFor(body);
+    const { id, made } = /** @type {SignedIn} */ (me).fileId ? { id: /** @type {SignedIn} */ (me).fileId, made: false } : await fileFor(body);
     if (!made) {
       try { await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body }); }
       catch (e) { if (again && gone(e, who, id)) return save(false); throw e; }
@@ -170,17 +231,18 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
     const now = here();
-    me.changed = (me.changed || []).filter((k) => now[k] !== sent[k]); keep();
+    /** @type {SignedIn} */ (me).changed = (/** @type {SignedIn} */ (me).changed || []).filter((k) => now[k] !== sent[k]); keep();
   }
   // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it;
   // with no file, this device's start it
+  /** @returns {Promise<void>} */
   async function sync(again = true) {
     const who = me, id = await fileId();
     if (!id) return save();
     let record;
     try { record = await (await google(`${FILES}/${id}?alt=media`)).json(); }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
-    const mine = here(), changed = me.changed || [];
+    const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
     for (const k of changed) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
     apply(record);
     if (changed.length) return save();
@@ -195,7 +257,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     $("#sign-in").hidden = !!user || !clientId;
     $("#sign-in").textContent = "Sign in with Google…";
     $("#sign-out").hidden = !user;
-    const summary = menu.querySelector("summary"), was = summary.querySelector(".avatar");
+    const summary = /** @type {HTMLElement} */ (menu.querySelector("summary")), was = /** @type {Element} */ (summary.querySelector(".avatar"));
     const pic = user && user.picture;
     if (pic && was.tagName !== "IMG") {
       summary.dataset.anonymous = was.outerHTML;
@@ -203,7 +265,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     } else if (!pic && was.tagName === "IMG" && summary.dataset.anonymous) {
       was.outerHTML = summary.dataset.anonymous;
     }
-    $("#who-avatar").replaceChildren(summary.querySelector(".avatar").cloneNode(true));
+    $("#who-avatar").replaceChildren(/** @type {Element} */ (summary.querySelector(".avatar")).cloneNode(true));
     summary.dataset.help = summary.ariaLabel = user ? `${user.name}, signed in` : "You, on this device";
     changed();
   };
@@ -211,9 +273,9 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   // Google's script, loaded only for someone signing in or signed in; its token client asks for the token
   const ready = () => (script ||= new Promise((ok, fail) => document.head.append(Object.assign(document.createElement("script"), { src: GOOGLE_SCRIPT, async: true, onload: ok, onerror: fail })))
     .then(() => {
-      client = window.google.accounts.oauth2.initTokenClient({
+      client = /** @type {typeof window & { google: GoogleIdentity }} */ (window).google.accounts.oauth2.initTokenClient({
         client_id: clientId, scope: SCOPES,
-        callback: work.counting("the account's details", async (t) => {
+        callback: work.counting("the account's details", async (/** @type {TokenResponse} */ t) => {
           if (t.error) { console.warn("Google gave no token:", t.error); settle(null); return answered("fail", t.error); }
           const first = !me || !me.user;
           me = { ...(me || {}), token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || SCOPES, asked: SCOPES };
@@ -221,7 +283,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
             try {
               const u = await (await google(USER_INFO)).json();
               me.user = { name: u.name || u.email, email: u.email, picture: u.picture || null };
-            } catch (e) { me = null; keep(); console.warn("Google gave no account details:", e.message); settle(null); return answered("fail", e.message); }
+            } catch (e) { me = null; keep(); console.warn("Google gave no account details:", /** @type {Error} */ (e).message); settle(null); return answered("fail", /** @type {Error} */ (e).message); }
           }
           keep(); show(); syncing(); settle(me.token); answered("ok");
         }),
@@ -230,6 +292,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
       });
     })
     .catch((e) => { script = null; console.warn("Google sign-in did not load:", e); }));
+  /** @param {string} scope */
   const holds = (scope) => (me?.scopes || "").split(" ").includes(scope);
   // a token can be asked for only in the user's own click or key press: Google's window opens, and closes by itself
   // while Google still remembers their consent; the new token syncs at once. A token from before the page read
@@ -241,9 +304,10 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   const renew = () => {
     if (renewal) return true;
     if (!me || fresh() || !client || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
+    /** @type {((token: string | null) => void) | undefined} */
     let done;
-    renewal = { promise: new Promise((ok) => { done = ok; }), done };
-    client.requestAccessToken({ prompt: "", login_hint: me.user.email });
+    renewal = { promise: new Promise((ok) => { done = ok; }), done: /** @type {(token: string | null) => void} */ (done) };
+    client.requestAccessToken({ prompt: "", login_hint: /** @type {GoogleUser} */ (me.user).email });
     return true;
   };
 
@@ -258,10 +322,10 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     try {
       await new Promise((ok, fail) => {
         answered("fail", "asked again");
-        waiting = { ok, fail: (why) => fail(new Error(why)) };
+        waiting = { ok, fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
         ready().then(() => {
           if (!client) return answered("fail", "Google's sign-in did not load");
-          client.requestAccessToken(first ? undefined : { prompt: "", login_hint: me.user.email });
+          client.requestAccessToken(first ? undefined : { prompt: "", login_hint: /** @type {GoogleUser} */ (/** @type {SignedIn} */ (me).user).email });
         });
       });
     } finally { if (first) guide.done(); }
@@ -296,6 +360,10 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   return {
     // a setting the shell just wrote: saved to Drive now; with no token, a token is asked for when the user just
     // made the change, else it waits for the next sync
+    /**
+     * @param {string} key
+     * @returns {void}
+     */
     changed(key) {
       if (!me || !keys.includes(key)) return;
       me.changed = [...new Set([...(me.changed || []), key])]; keep();
@@ -320,27 +388,33 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     preload() { if (clientId) ready(); },
     signIn, signOut,
     // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
+    /** @param {string[]} ids */
     async permit(ids) {
       try { await guide.open(PICK_GUIDE); } catch { return []; }
-      try { return await pick({ ids, token: me?.token, key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId }); }
+      try { return await pick({ ids, token: me?.token ?? "", key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId }); }
       catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
     },
     email: () => (me && me.user && me.user.email) || null,
     // the token while it lasts, else null; renewing it needs the user's click (renew)
-    token: () => (live() ? me.token : null),
+    token: () => (live() ? /** @type {SignedIn} */ (me).token : null),
     // for a Drive read: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); the
     // token once Google has answered when the one held has run out, else the one held; null with none
     async forRead() {
       if (me && !fresh() && !client && navigator.userActivation?.isActive) await ready().catch(() => {});
       renew();
       if (!live() && renewal) await renewal.promise;
-      return live() ? me.token : null;
+      return live() ? /** @type {SignedIn} */ (me).token : null;
     },
     // Google refused the token: forgotten, to be renewed on the next click
     refused() { if (me) { me.token = null; keep(); } },
     renew,
     // what the page last learned from Google for this user under name, kept until they sign out; null for nothing
+    /** @type {(name: string) => unknown} */
     learned: (name) => me?.learned?.[name] ?? null,
+    /**
+     * @param {string} name
+     * @param {unknown} value
+     */
     learn(name, value) { if (me) { me.learned = { ...me.learned, [name]: value }; keep(); } },
     // whether the token Google gave lets the page add files to Drive, as far as the last one said
     writes: () => holds(DRIVE_FILE),

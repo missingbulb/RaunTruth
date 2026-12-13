@@ -121,7 +121,7 @@ def _diameter(p):
 
 
 def as_model(doc):
-    """The extractor's output, or a file saved before the graph, as the model the page saves (model.schema.json): the
+    """The extractor's output as the model the page saves (model.schema.json): the
     graph of its vessels (those traced with confidence, accepted, or drawn by a person) in pixels and slices to the
     thousandth, each point [id, x, y, z, width] and each link [a, b], with the confidence third where it is below 1.
     A curve point takes the id the page gives it: its own where it has one, else the next above every point's. A faint
@@ -129,7 +129,7 @@ def as_model(doc):
     else a person did on the model, which is its history's."""
     if is_graph(doc):
         return doc
-    um, v3 = doc['um_per_px'], doc.get('format') == 'vessel-model/3'
+    um = doc['um_per_px']
     px = lambda v: milli(v / um)
     points = {n['id']: n for n in doc['nodes']}
     reserved = set()
@@ -139,7 +139,7 @@ def as_model(doc):
                 reserved.add(p['id'])
     nxt, taken, seen, links = max(points, default=0) + 1, set(), set(), []
     for e in doc['edges']:
-        state = ('accepted' if e.get('checked') else 'vessel') if v3 else e.get('state', 'vessel')
+        state = e.get('state', 'vessel')
         ids = [e['a']]
         for p in e.get('via') or ():
             pid = p.get('id')

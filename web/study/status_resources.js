@@ -6,45 +6,62 @@
 import { store as remote } from "../storage/storage.js";
 import { every } from "../base/pacing.js";
 
+/** @import { Query } from "../shell/page.js" */
+/**
+ * @typedef {{ $: Query, storageTab: (fresh: boolean) => unknown, ramList: () => void, readJSON: <T>(key: string, fallback: T) => unknown,
+ *   RESOURCES: string, writeJSON: (key: string, value: unknown) => void, memoryNow: () => { total: number | null },
+ *   still: () => boolean, sizeText: (n: number) => string,
+ *   entry: (name: string, what: string, size: string, within?: boolean) => HTMLElement }} ResourcesDeps
+ * @typedef {"storage" | "memory" | "network" | "cpu"} UsageTab
+ * @typedef {{ id: string, bytes: number }} SwPage
+ */
+/** @param {ResourcesDeps} shell */
 export function statusResources(shell) {
   const { $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry } = shell;
   // ---------- the resources dialog: storage, memory, network and CPU, a tab each ----------
+  /** @type {UsageTab | null} */
   let usageTab = null;
-  const tabOn = (t) => $("#usage-dlg").open && usageTab === t;
+  const tabOn = (/** @type {UsageTab} */ t) => (/** @type {HTMLDialogElement} */ ($("#usage-dlg"))).open && usageTab === t;
+  /** @param {UsageTab} tab */
   function usage(tab) {
-    const d = $("#usage-dlg"), again = tabOn(tab);
+    const d = /** @type {HTMLDialogElement} */ ($("#usage-dlg")), again = tabOn(tab);
     usageTab = tab; d.dataset.tab = tab;
-    for (const b of d.querySelectorAll("[role=tab]")) b.setAttribute("aria-selected", b.dataset.tab === tab);
-    for (const p of d.querySelectorAll("[role=tabpanel]")) p.hidden = p.dataset.tab !== tab;
+    for (const b of /** @type {NodeListOf<HTMLElement>} */ (d.querySelectorAll("[role=tab]"))) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+    for (const p of /** @type {NodeListOf<HTMLElement>} */ (d.querySelectorAll("[role=tabpanel]"))) p.hidden = p.dataset.tab !== tab;
     if (!d.open) d.showModal();
     if (tab === "storage") storageTab(!again);
     else if (tab === "memory") ramList();
     else usageNow();
   }
-  $("#usage-dlg .tab-row").onclick = (e) => { const t = e.target.closest("[role=tab]"); if (t) usage(t.dataset.tab); };
+  $("#usage-dlg .tab-row").onclick = (e) => { const t = /** @type {HTMLElement | null} */ ((/** @type {Element} */ (e.target)).closest("[role=tab]")); if (t) usage(/** @type {UsageTab} */ (t.dataset.tab)); };
 
   // ---------- the resources block: the disk, memory, network and CPU folded into one icon ----------
   // (req/shell/status-bar/resources) Autohide checked, it unfolds while hovered, and while something needs watching: the
   // CPU over RAISE_CPU or the network over RAISE_RATE for RAISE_AFTER_MS, the tab over RAISE_RAM; it folds
   // RAISE_LINGER_MS after the last of them ends.
   const RAISE_CPU = 0.5, RAISE_RATE = 250 * 1024, RAISE_RAM = 2 ** 30, RAISE_AFTER_MS = 5000, RAISE_LINGER_MS = 8000;
+  /** @type {{ cpuSince: number | null, netSince: number | null, until: number }} */
   const raise = { cpuSince: null, netSince: null, until: 0 };
   function showResources() {
     const kept = readJSON(RESOURCES, "auto"), open = kept === "open";
     // a kept value other than "open" or "auto" reads as auto-hiding, and is forgotten
     if (kept !== "auto" && !open) try { localStorage.removeItem(RESOURCES); } catch { /* no storage */ }
     $("#sb-res").dataset.mode = open ? "open" : "auto";
-    $("#res-mode").checked = !open;
+    (/** @type {HTMLInputElement} */ ($("#res-mode"))).checked = !open;
   }
   showResources();
-  $("#res-mode").onchange = (e) => { writeJSON(RESOURCES, e.target.checked ? "auto" : "open"); showResources(); };
+  $("#res-mode").onchange = (e) => { writeJSON(RESOURCES, (/** @type {HTMLInputElement} */ (e.target)).checked ? "auto" : "open"); showResources(); };
   $("#sb-res-icon").onclick = () => usage(usageTab || "storage");
   $("#sb-online").onclick = () => usage("storage"); // where the page installs as an app and each study is made available offline
+  /**
+   * @param {number} cpuShare
+   * @param {number} rate
+   */
   function raiseResources(cpuShare, rate) {
-    const t = Date.now(), long = (since) => since != null && t - since > RAISE_AFTER_MS;
+    const t = Date.now(), long = (/** @type {number | null} */ since) => since != null && t - since > RAISE_AFTER_MS;
     raise.cpuSince = cpuShare > RAISE_CPU ? raise.cpuSince ?? t : null;
     raise.netSince = rate > RAISE_RATE ? raise.netSince ?? t : null;
-    const watch = long(raise.cpuSince) || long(raise.netSince) || memoryNow().total > RAISE_RAM;
+    const watch = long(raise.cpuSince) || long(raise.netSince) || /** @type {number} */ (memoryNow().total) > RAISE_RAM;
     if (watch) raise.until = t + RAISE_LINGER_MS;
     $("#sb-res").classList.toggle("raised", t < raise.until);
   }
@@ -53,14 +70,19 @@ export function statusResources(shell) {
   // the old character is the rolling one's data-from, so the number reads as its new value throughout.
   const SHARP_CPU = 0.3, SHARP_RATE = 2 ** 20;
   // the flash is the stylesheet's spike animation; a new spike plays it again from its start
+  /**
+   * @param {HTMLElement} item
+   * @param {string} text
+   * @param {boolean} [spike]
+   */
   function showNumber(item, text, spike) {
     if (spike && !still()) {
       // the item and its icon play it; asked of them alone, so no animation of a rolling digit is held after it is gone
-      if (item.classList.contains("spike")) for (const el of [item, item.querySelector("svg")]) for (const a of el?.getAnimations() || []) if (a.animationName === "spike") { a.cancel(); a.play(); }
+      if (item.classList.contains("spike")) for (const el of [item, item.querySelector("svg")]) for (const a of el?.getAnimations() || []) if ((/** @type {Animation & { animationName?: string }} */ (a)).animationName === "spike") { a.cancel(); a.play(); }
       item.classList.add("spike");
-      if (!item.onanimationend) item.onanimationend = item.onanimationcancel = (e) => { if (e.target === item && e.animationName === "spike") item.classList.remove("spike"); }; // ends with animations off: none starts then (still()), and one running is cancelled, which clears it
+      if (!item.onanimationend) item.onanimationend = item.onanimationcancel = (/** @type {AnimationEvent} */ e) => { if (e.target === item && e.animationName === "spike") item.classList.remove("spike"); }; // ends with animations off: none starts then (still()), and one running is cancelled, which clears it
     }
-    const v = item.querySelector(".v"), was = v.textContent;
+    const v = /** @type {HTMLElement} */ (item.querySelector(".v")), was = v.textContent;
     if (text === was) return;
     if (!was) { v.textContent = text; return; }
     v.replaceChildren(...[...text].map((ch, i) => {
@@ -78,14 +100,16 @@ export function statusResources(shell) {
   // which give 0 for what the service worker answered and for a site that keeps its sizes from other pages;
   // the service worker's, for what it fetched for this page and for its Python (sw.js); and the remote store's, which
   // counts its own. From the browser's caches nothing is downloaded and nothing counts.
+  /** @type {{ page: number, worker: number, sw: { [client: string]: { role: "page" | "worker", last: number, before: number } } }} */
   const net = { page: 0, worker: 0, sw: {} };
   try {
-    net.page = performance.getEntriesByType("navigation")[0]?.transferSize || 0;
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) net.page += e.transferSize || 0; }).observe({ type: "resource", buffered: true });
+    net.page = (/** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType("navigation")[0]))?.transferSize || 0;
+    new PerformanceObserver((l) => { for (const e of /** @type {PerformanceResourceTiming[]} */ (l.getEntries())) net.page += e.transferSize || 0; }).observe({ type: "resource", buffered: true });
   } catch { /* no timings: the service worker's and the remote store's counts alone */ }
   // the service worker's counts, by client: a count lower than the last is a new service worker counting from 0
+  /** @param {{ page: SwPage, workers: { [client: string]: number } }} counts */
   function swCounted({ page, workers }) {
-    for (const [id, n, role] of [[page.id, page.bytes, "page"], ...Object.entries(workers).map(([id, n]) => [id, n, "worker"])]) {
+    for (const [id, n, role] of /** @type {[string, number, "page" | "worker"][]} */ ([[page.id, page.bytes, "page"], ...Object.entries(workers).map(([id, n]) => [id, n, "worker"])])) {
       const c = net.sw[id] ||= { role, last: 0, before: 0 };
       if (n < c.last) c.before += c.last;
       c.last = n;
@@ -94,12 +118,14 @@ export function statusResources(shell) {
   navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "net") swCounted(e.data); });
   const askSw = () => navigator.serviceWorker?.controller?.postMessage({ type: "net", workers: Object.keys(net.sw).filter((id) => net.sw[id].role === "worker") });
   function netNow() {
-    const sw = (role) => Object.values(net.sw).filter((c) => c.role === role).reduce((a, c) => a + c.before + c.last, 0);
+    const sw = (/** @type {"page" | "worker"} */ role) => Object.values(net.sw).filter((c) => c.role === role).reduce((a, c) => a + c.before + c.last, 0);
     const page = net.page + sw("page"), python = net.worker + sw("worker"), store = remote.received();
     return { page, python, store, total: page + python + store };
   }
   // how fast: what was downloaded over the last CPU_MS, as the CPU's share is counted
+  /** @type {[t: number, total: number][]} */
   const netSamples = [];
+  /** @param {number} total */
   function netRate(total) {
     const t = Date.now();
     netSamples.push([t, total]);
@@ -107,7 +133,11 @@ export function statusResources(shell) {
     const [t0, n0] = netSamples[0];
     return t > t0 ? ((total - n0) * 1000) / (t - t0) : 0;
   }
-  const speedText = (r) => `${sizeText(r)}/s`;
+  const speedText = (/** @type {number} */ r) => `${sizeText(r)}/s`;
+  /**
+   * @param {ReturnType<typeof netNow>} n
+   * @param {number} rate
+   */
   function netList(n, rate) {
     const off = document.documentElement.classList.contains("offline") ? "Offline: no internet. " : "";
     $("#net-total").textContent = `${off}This tab is downloading ${speedText(rate)} and has downloaded ${sizeText(n.total)} since it opened.`;
@@ -122,8 +152,9 @@ export function statusResources(shell) {
   // time it has spent working, as its last message said ({ms, since}, since set while it works), sampled each
   // second. Each is a share of one core over the last CPU_MS.
   const CPU_MS = 2000;
+  /** @type {{ long: [start: number, end: number][] | null, py: { ms: number, since: number | null }, samples: [t: number, worked: number][] }} */
   const cpu = { long: PerformanceObserver.supportedEntryTypes?.includes("longtask") ? [] : null, py: { ms: 0, since: null }, samples: [] };
-  if (cpu.long) new PerformanceObserver((l) => { for (const e of l.getEntries()) cpu.long.push([e.startTime, e.startTime + e.duration]); }).observe({ type: "longtask" });
+  if (cpu.long) new PerformanceObserver((l) => { for (const e of l.getEntries()) (/** @type {[number, number][]} */ (cpu.long)).push([e.startTime, e.startTime + e.duration]); }).observe({ type: "longtask" });
   function cpuNow() {
     const now = performance.now(), from = now - CPU_MS;
     let page = null;
@@ -137,7 +168,8 @@ export function statusResources(shell) {
     const [t0, w0] = cpu.samples[0], python = t > t0 ? Math.min(1, (worked - w0) / (t - t0)) : 0;
     return { page, python, total: (page || 0) + python };
   }
-  const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%");
+  const pct = (/** @type {number | null} */ x) => (x == null ? "–" : Math.round(x * 100) + "%");
+  /** @param {ReturnType<typeof cpuNow>} c */
   function cpuList(c) {
     $("#cpu-total").textContent = `This tab's threads are using about ${pct(c.total)} of one core.`;
     $("#cpu-list").replaceChildren(
@@ -147,7 +179,7 @@ export function statusResources(shell) {
 
   // each second: the network and CPU in the status bar, and in their tabs when open; a sharp rise flashes
   const last = { rate: 0, cpu: 0 };
-  const sharp = (now, was, step) => now >= 2 * was && now - was >= step;
+  const sharp = (/** @type {number} */ now, /** @type {number} */ was, /** @type {number} */ step) => now >= 2 * was && now - was >= step;
   function usageNow() {
     const n = netNow(), c = cpuNow(), rate = netRate(n.total);
     showNumber($("#sb-net"), speedText(rate), sharp(rate, last.rate, SHARP_RATE));

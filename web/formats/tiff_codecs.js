@@ -3,6 +3,7 @@
 import { lzw } from "./tiff_file.js";
 
 // into a Python, taking hold of tifffile when it is first imported, so a study that never reads a TIFF pays nothing
+/** @param {import("pyodide").PyodideAPI} py */
 export function tiffCodecs(py) {
   py.globals.set("js_lzw", lzw);
   py.runPython(`

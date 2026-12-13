@@ -1,6 +1,6 @@
 """req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/models/model_file.js, under Node by
-model_envelope_driver.mjs against the tests' own study): its keys, its text a line per item and per action, a file of before
-it read and rewritten, and a later major refused."""
+model_envelope_driver.mjs against the tests' own study): its keys, its text a line per item and per action, a file that is
+no envelope refused, and a later major refused."""
 import json
 import os
 
@@ -40,13 +40,10 @@ def test_the_text_has_a_line_per_item_and_per_action_and_one_edit_changes_only_i
     assert len(e['changed']) == 2 and '"m3"' in e['changed'][0] and '"move-mark"' in e['changed'][1]
 
 
-def test_a_file_of_before_the_envelope_is_read_and_written_as_one(out):
+def test_a_file_that_is_no_envelope_is_refused(out):
     o = out['old']
-    assert o['read'] and o['keys'] == ['format', 'study', 'image', 'model', 'history', 'snapshots']
-    assert o['types'] == [None, 'run', 'add-mark', 'move-mark'] and o['shellKeys'] == [] and o['check'] == 'verified'
-    # one with no history: who made it and when become a session holding a base
-    assert o['bareLines'] == [['2026-11-20T08:00:00Z', 'b@y.org'], [0, 'base', {'from': {'tagger': 'b@y.org', 'created': '2026-11-20T08:00:00.000Z'}}]]
-    assert o['bareCheck'] == 'verified' and o['bareLast'] == {'by': 'b@y.org', 'at': '2026-11-20T08:00:00.000Z'}
+    assert o['refused'] and 'not a model file' in o['refused']
+    assert o['formatted'] and 'not a model file' in o['formatted'] and 'nor-model/1' in o['formatted']
 
 
 def test_an_envelope_of_a_later_major_is_refused(out):
