@@ -392,7 +392,7 @@ export function viewer3d(shell, flat) {
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", redraw);
   flat.onDrawn(redraw);
   // the kinds shown follow the model turned on or off and the analysis's mode
-  for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
+  page.watch(["modelShown", "analysis"], redraw);
   // the shell's view over the stack (req/shell/image/views-2d): the model alone hides the stack, the study's layers over black
   function showView() {
     stage.classList.toggle("alone", page.get("imageView") === "alone");

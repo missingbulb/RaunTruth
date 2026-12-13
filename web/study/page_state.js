@@ -6,23 +6,35 @@ export function pageState(initial, { changed } = {}) {
   let frozen = null;
   return {
     get: (key) => value[key],
-    // the fields that changed, each one's watchers in the order they came
+    // the fields that changed, each one's watchers in the order they came; a watcher runs once in a set, however many
+    // of its fields changed
     set(patch) {
       const keys = Object.keys(patch).filter((k) => value[k] !== patch[k]);
       Object.assign(value, patch);
       if (!keys.length) return;
       frozen = null;
-      for (const k of keys) for (const fn of [...(watchers[k] || [])]) fn(value[k]);
+      const ran = new Set();
+      for (const k of keys) {
+        for (const w of [...(watchers[k] || [])]) {
+          if (ran.has(w.fn)) continue;
+          ran.add(w.fn);
+          w.many ? w.fn() : w.fn(value[k]);
+        }
+      }
       changed?.();
     },
     // every field, as a frozen copy kept until the next change
     values: () => (frozen ??= Object.freeze({ ...value })),
-    // fn(value) now and on every change; a signal ends the watch
-    watch(key, fn, { signal } = {}) {
+    // one field: fn(value) now and on every change; several, as an array: fn() now and once per set changing any of
+    // them, reading them with get; a signal ends the watch
+    watch(keys, fn, { signal } = {}) {
       if (signal?.aborted) return;
-      (watchers[key] ||= []).push(fn);
-      signal?.addEventListener("abort", () => { watchers[key] = watchers[key].filter((w) => w !== fn); });
-      fn(value[key]);
+      const many = Array.isArray(keys), w = { fn, many };
+      for (const k of many ? keys : [keys]) (watchers[k] ||= []).push(w);
+      signal?.addEventListener("abort", () => {
+        for (const k of many ? keys : [keys]) watchers[k] = watchers[k].filter((x) => x !== w);
+      });
+      many ? fn() : fn(value[keys]);
     },
   };
 }

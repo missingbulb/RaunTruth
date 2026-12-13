@@ -78,7 +78,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     $("#areas-hint").hidden = !ours || orig;
   }
   function draw() { drawTags(); drawAreas(); }
-  page.watch("image", draw); page.watch("opening", draw); page.watch("tags", draw);
+  page.watch(["image", "opening", "tags"], draw);
   for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => {
     shown[k] = e.target.checked; mask.show(k, shown[k]); drawAreas(); log.add(`${shown[k] ? "Showed" : "Hid"} the ${NAMED[k]}`);
   };
