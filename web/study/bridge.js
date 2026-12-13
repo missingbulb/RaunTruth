@@ -97,20 +97,45 @@ class _Held:
         return ('done', None) + _encode(answer)
 `;
 
+/** @import { PyodideAPI } from "pyodide" */
+/** @import { Json } from "./json.js" */
+/**
+ * @typedef {PyodideAPI["globals"]} PyProxy
+ * @typedef {{ type: "open", name: string, bytes: ArrayBuffer }} OpenRequest
+ * @typedef {{ type: "call", action: string, args?: object, echo?: unknown, damaged?: [x: number, y: number][][] }} CallRequest
+ * @typedef {{ type: "close" }} CloseRequest
+ * @typedef {OpenRequest | CallRequest | CloseRequest} BridgeRequest
+ * @typedef {{ type: "reply", value?: unknown, bytes?: Uint8Array | null, error?: string }} ServiceReply
+ * @typedef {{ type: "progress", text: string }} ProgressMessage
+ * @typedef {{ type: "held", secs: number }} HeldMessage
+ * @typedef {{ type: "ask", service: string, meta: Json, bytes: Uint8Array | null, echo: unknown }} AskMessage
+ * @typedef {{ type: "result", action: string, meta: Json, bytes: Uint8Array | null, echo: unknown, secs: number }} BridgeResult
+ * @typedef {ProgressMessage | HeldMessage | AskMessage | BridgeResult} BridgeMessage
+ */
 // working: runs a step of Python, counting the time it holds the thread (the worker's, or none)
+/**
+ * @param {PyodideAPI} py
+ * @param {(m: BridgeMessage, transfer?: Transferable[]) => void} post
+ * @param {{ readonly [step: string]: string }} [progress]
+ * @param {<T>(fn: () => T) => T} [working]
+ */
 export function bridge(py, post, progress = {}, working = (fn) => fn()) {
-  const say = (text) => text && post({ type: "progress", text });
+  const say = (/** @type {string | undefined} */ text) => text && post({ type: "progress", text });
   py.runPython(PYTHON);
   // a (kind, service, JSON text, bytes or None) answer from Python, its handle destroyed: a handle to a Python
   // object keeps it alive until it is destroyed, whatever JavaScript collects
+  /** @type {(r: PyProxy & { get(i: number): unknown }) => { kind: "ask" | "done", service: string | null, meta: Json, bytes: Uint8Array | null }} */
   const out = (r) => {
-    const kind = r.get(0), service = r.get(1), meta = JSON.parse(r.get(2)), b = r.get(3);
+    const kind = /** @type {"ask" | "done"} */ (r.get(0)), service = /** @type {string | null} */ (r.get(1)), meta = JSON.parse(/** @type {string} */ (r.get(2))), b = /** @type {PyProxy & { toJs(): Uint8Array } | null | undefined} */ (r.get(3));
+    /** @type {Uint8Array | null} */
     let bytes = null;
     if (b != null) { bytes = b.toJs(); b.destroy(); }
     r.destroy();
     return { kind, service, meta, bytes };
   };
+  /** @type {{ ok: (m: ServiceReply) => void, no: (e: Error) => void } | null} */
   let waiting = null;
+  /** @param {BridgeRequest} m */
   const answer = async function answer(m) {
     const t0 = performance.now();
     if (m.type === "open") {
@@ -129,8 +154,8 @@ export function bridge(py, post, progress = {}, working = (fn) => fn()) {
       let r = out(working(() => py.runPython("S.start(action, json.loads(args), json.loads(damaged))")));
       // a version asking for a service: the page answers it, and the version goes on from there
       while (r.kind === "ask") {
-        const reply = new Promise((ok, no) => { waiting = { ok, no }; });
-        post({ type: "ask", service: r.service, meta: r.meta, bytes: r.bytes, echo: m.echo }, r.bytes ? [r.bytes.buffer] : []);
+        const reply = new Promise(/** @type {(ok: (m: ServiceReply) => void, no: (e: Error) => void) => void} */ (ok, no) => { waiting = { ok, no }; });
+        post({ type: "ask", service: /** @type {string} */ (r.service), meta: r.meta, bytes: r.bytes, echo: m.echo }, r.bytes ? [r.bytes.buffer] : []);
         const { value, bytes } = await reply;
         py.globals.set("reply", JSON.stringify(value ?? null));
         py.globals.set("reply_bytes", bytes ? py.toPy(new Uint8Array(bytes)) : null);
@@ -142,7 +167,7 @@ export function bridge(py, post, progress = {}, working = (fn) => fn()) {
     }
   };
   // a service's answer: it goes to the version waiting on it, ahead of every message queued behind that version
-  answer.reply = (m) => {
+  answer.reply = (/** @type {ServiceReply} */ m) => {
     const w = waiting; waiting = null;
     if (!w) return;
     if (m.error) w.no(new Error(m.error)); else w.ok(m);

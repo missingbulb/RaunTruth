@@ -15,10 +15,12 @@ import type { popup } from "../base/placement.js";
 import type { still, timing } from "../base/motion.js";
 import type { settle } from "../base/pacing.js";
 import type { work } from "../base/pending.js";
+import type { Query } from "../shell/page.js";
 
 // ---------- shared shapes ----------
 
-export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+export type { Json } from "./json.js";
+import type { Json } from "./json.js";
 
 // a box of the image, in its pixels
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -27,7 +29,7 @@ export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 export type Frozen<T> = T extends (...a: never[]) => unknown ? T : T extends object ? { readonly [K in keyof T]: Frozen<T[K]> } : T;
 
 // where an image came from
-export type ImageSource = StoreSource | { readonly kind: "local" };
+export type ImageSource = StoreSource | { readonly kind: "local"; readonly id?: undefined };
 
 // ---------- study.json (req/shell/study/layout, req/shell/study/settings) ----------
 
@@ -42,7 +44,7 @@ export interface StudyPhase {
 export interface StudyMeasure {
   readonly key: string;
   readonly title: string;
-  readonly count?: readonly string[];
+  readonly count?: string[];
   readonly path?: string;
 }
 
@@ -100,14 +102,14 @@ export interface StudyJson {
   readonly stage: StageName | null;
   readonly article?: string;
   readonly summary?: { readonly mask: boolean };
-  readonly results?: { readonly measures: readonly StudyMeasure[] };
-  readonly phases: readonly StudyPhase[];
-  readonly python?: { readonly entry: string; readonly packages: readonly string[]; readonly wheels: readonly string[] };
-  readonly services?: { readonly [name: string]: string | readonly string[] };
-  readonly offline?: readonly string[];
+  readonly results?: { readonly measures: StudyMeasure[] };
+  readonly phases: StudyPhase[];
+  readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[] };
+  readonly services?: { readonly [name: string]: string | string[] };
+  readonly offline?: string[];
   readonly root?: string;
-  readonly files: { readonly from: readonly ("drive" | "local")[]; readonly accept: string };
-  readonly channels: readonly StudyChannel[];
+  readonly files: { readonly from: ("drive" | "local")[]; readonly accept: string };
+  readonly channels: StudyChannel[];
   readonly progress?: { readonly [action: string]: string };
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
   readonly view?: StudyView;
@@ -121,10 +123,10 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly icon: string;
   readonly poster: string;
   readonly page: string;
-  readonly python?: { readonly entry: string; readonly packages: readonly string[]; readonly wheels: readonly string[]; readonly paths: readonly string[] };
+  readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[]; readonly paths: string[] };
   readonly algorithms?: { readonly list: string; readonly metrics: string; readonly history: string };
   title: string;
-  channels: readonly StudyChannel[];
+  channels: StudyChannel[];
   groundTruth?: { readonly areas?: number; readonly ring?: string; readonly actions?: string };
   stage: StageName | null;
   // req/setup/z-step
@@ -219,7 +221,7 @@ export interface ShellState {
 
 export interface KeptFile {
   readonly name: string;
-  readonly source: ImageSource | null;
+  readonly source: ImageSource;
   readonly bytes: ArrayBuffer;
 }
 
@@ -490,12 +492,10 @@ export interface StudyActions {
 }
 
 // req/shell/ground-truth/tasks: what Upload shows
-export interface TruthCheck {
-  readonly level: "error" | "warn";
-  readonly ok: boolean;
-  readonly text: string;
-  readonly grade?: boolean;
-}
+// a check passed needs no level; one failed says how badly
+export type TruthCheck =
+  | { readonly ok: true; readonly level?: "error" | "warn"; readonly text: string; readonly grade?: boolean }
+  | { readonly ok: false; readonly level: "error" | "warn"; readonly text: string; readonly grade?: boolean };
 
 export interface TruthSubmission {
   readonly count: number;
@@ -526,7 +526,7 @@ export type RemoteStore = typeof store;
 // ---------- the shell a study receives (req/shell/study/parts) ----------
 
 export interface ShellCommon<View extends object, Model, Action extends GtAction, Keys extends ShellKeys, Thing> {
-  readonly $: ParentNode["querySelector"];
+  readonly $: Query;
   readonly state: Readonly<ShellState>;
   readonly watched: Watched<View, Model, Action, Keys>;
   readonly drag: typeof drag;
@@ -645,7 +645,7 @@ export type MenuItem =
 
 // each part's hooks, taken from that part alone
 export interface PartHooks<Thing = unknown, Doc extends object = object> {
-  "channel-display": { readonly painter?: Painter; order?(image: OpenedImage): readonly number[] };
+  "channel-display": { readonly painter?: Painter; order?(image: OpenedImage): number[] | null | undefined };
   "model-view-layer": {
     pickAt?(event: MouseEvent): Thing | null | undefined;
     pick?(thing: Thing | null): void;

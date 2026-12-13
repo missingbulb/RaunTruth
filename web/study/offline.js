@@ -13,6 +13,24 @@ import { keptByPage } from "../formats/accepts.js";
 import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
+/** @import { Query } from "../shell/page.js" */
+/** @import { NetworkCalls } from "../shell/network_calls.js" */
+/** @import { KeptWhere } from "../storage/kept_images.js" */
+/** @import { ListedFile, StoreError } from "../storage/drive.js" */
+/** @import { RemoteStore, StudyManifest, StudyJson } from "./study_contract.js" */
+/** @import { ListedStudy } from "../shell/study_directory.js" */
+/**
+ * @typedef {keyof typeof SAYS} OfflineWhat
+ * @typedef {ListedStudy & { manifest: StudyManifest, python: string[] }} StudyFiles
+ * @typedef {ListedFile & { path: string[], study: string, kept: boolean }} FolderImage
+ * @typedef {{ type: "site", cache: string | null, files?: number, unreached?: boolean, error?: string }} SiteAnswer
+ * @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }} InstallEvent
+ * @typedef {{ s: StudyFiles, python: string[], pythonBytes: number, images: FolderImage[], bytes: number }} DownloadPlan
+ * @typedef {{ $: Query, esc: (s: string) => string, sizeText: (n: number) => string, remote: RemoteStore,
+ *   kept: (id: string) => Promise<boolean>, keptIn: () => Promise<Set<string>>,
+ *   keep: (id: string, name: string, bytes: ArrayBuffer, where: KeptWhere) => Promise<unknown>,
+ *   throttled: () => boolean, throttle: () => void, stored: () => void, calls?: NetworkCalls }} OfflineDeps
+ */
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
 export const APP_ASKED = "nor-app-asked";
@@ -25,6 +43,7 @@ export const SAYS = {
   site: "Available offline: this study needs nothing beyond the site, which is kept on this device.",
   image: "Available offline: this image is kept on this device, so it opens without the internet.",
 };
+/** @param {OfflineWhat} what */
 export function offlineMark(what) {
   const m = document.createElement("span");
   m.className = "offline-mark"; m.setAttribute("role", "img"); m.setAttribute("aria-label", SAYS[what]); m.dataset.help = "Available for offline";
@@ -33,6 +52,11 @@ export function offlineMark(what) {
   return m;
 }
 // el's mark, put at its end or taken away
+/**
+ * @param {Element} el
+ * @param {OfflineWhat} what
+ * @param {boolean} on
+ */
 export function markOffline(el, what, on) {
   const had = el.querySelector(":scope > .offline-mark");
   if (on && !had) el.append(offlineMark(what));
@@ -41,6 +65,7 @@ export function markOffline(el, what, on) {
 // a ticked study's remote folder is read this deep and this far at most
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
+/** @param {OfflineDeps} deps */
 export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored, calls }) {
   // ---------- offline by default ----------
   const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
@@ -53,13 +78,16 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   every(AGAIN_OFF_MS, () => { if (isOffline() || Date.now() - asked >= AGAIN_MS) keepSite(); });
 
   // the site's copy, brought up to date by the service worker: {files, unreached, cache} once it answers
+  /** @type {string | null} */
   let siteCache = null;
+  /** @returns {Promise<SiteAnswer | { error: string }>} */
   async function keepSite() {
     asked = Date.now();
     const sw = navigator.serviceWorker && (await navigator.serviceWorker.ready.catch(() => null))?.active;
     if (!sw) return { error: "no service worker" };
+    /** @type {Promise<SiteAnswer>} */
     const answer = new Promise((ok) => {
-      const on = (e) => { if (e.data?.type !== "site") return; navigator.serviceWorker.removeEventListener("message", on); ok(e.data); };
+      const on = (/** @type {MessageEvent} */ e) => { if (e.data?.type !== "site") return; navigator.serviceWorker.removeEventListener("message", on); ok(e.data); };
       navigator.serviceWorker.addEventListener("message", on);
     });
     sw.postMessage({ type: "site" });
@@ -71,17 +99,18 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   }
 
   // ---------- Install as an app ----------
-  let installEvent = null, offered = () => {};
-  const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let /** @type {InstallEvent | null} */ installEvent = null, offered = () => {};
+  const installed = () => matchMedia("(display-mode: standalone)").matches || (/** @type {Navigator & { standalone?: boolean }} */ (navigator)).standalone === true;
   const nameManifest = () => {
     if (document.querySelector("link[rel=manifest]")) return;
     document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: new URL("../app.webmanifest", import.meta.url).href }));
   };
   try { if (localStorage.getItem(APP_ASKED)) nameManifest(); } catch { /* no storage: asked again next time */ }
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; offered(); showApp(); });
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = /** @type {InstallEvent} */ (e); offered(); showApp(); });
   addEventListener("appinstalled", () => { installEvent = null; showApp(); });
+  /** @param {string} [text] */
   function showApp(text) {
-    const b = $("#offline-install"), t = $("#offline-app-text");
+    const b = /** @type {HTMLButtonElement} */ ($("#offline-install")), t = $("#offline-app-text");
     b.hidden = installed(); b.disabled = false;
     if (installed()) t.textContent = "The site is installed as an app on this device.";
     else if (text) t.textContent = text;
@@ -96,8 +125,8 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
         : "This browser has no install button for the page to press: look in its menu for Install or Add to Home Screen. The site opens offline here either way.");
     }
     if (!installEvent) {
-      $("#offline-install").disabled = true; showApp("Getting the app ready…");
-      await within(5000, new Promise((ok) => { offered = ok; }));
+      (/** @type {HTMLButtonElement} */ ($("#offline-install"))).disabled = true; showApp("Getting the app ready…");
+      await within(5000, /** @type {Promise<void>} */ (new Promise((ok) => { offered = ok; })));
       if (!installEvent) return showApp("The browser offers no install now: it may already be installed, or it installs from its own menu.");
     }
     // the browser asks only within the user's click: one that has run out asks for another
@@ -109,18 +138,22 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   };
 
   // ---------- the studies, and making one available offline ----------
+  /** @type {Map<string, number | null>} */
   const sizes = new Map(); // url → its size in bytes, as the network said, or null when it would not say
-  const sizeOf = (url) => sizes.has(url) ? sizes.get(url) : fetch(url, { method: "HEAD" })
-    .then((r) => +r.headers.get("content-length") || null, () => null).then((n) => (sizes.set(url, n), n));
-  const here = async (url) => !!(await caches.match(url).catch(() => null));
+  /** @type {(url: string) => number | null | Promise<number | null>} */
+  const sizeOf = (url) => sizes.has(url) ? /** @type {number | null} */ (sizes.get(url)) : fetch(url, { method: "HEAD" })
+    .then((r) => +(/** @type {string} */ (r.headers.get("content-length"))) || null, () => null).then((n) => (sizes.set(url, n), n));
+  const here = async (/** @type {string} */ url) => !!(await caches.match(url).catch(() => null));
   // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
+  /** @type {Promise<StudyFiles[]> | null} */
   let listing = null;
+  /** @returns {Promise<StudyFiles[]>} */
   const studyFiles = () => (listing ||= (async () => {
-    const [listed, lock, vendored] = await Promise.all([new URL("../studies.json", import.meta.url), CORE.at(-1), new URL("../vendor/wheels.json", import.meta.url)]
+    const [listed, lock, vendored] = await Promise.all([new URL("../studies.json", import.meta.url), /** @type {string} */ (CORE.at(-1)), new URL("../vendor/wheels.json", import.meta.url)]
       .map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }));
-    return Promise.all(listed.map(async (s) => {
-      const m = complete(await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json(), s.id);
+    return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
+      const m = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json()), s.id));
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
@@ -128,6 +161,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
   async function available() {
+    /** @type {Set<string>} */
     const out = new Set();
     const images = await keptIn().catch(() => new Set());
     for (const s of await studyFiles()) {
@@ -137,15 +171,21 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     return out;
   }
   // what is missing of a list of urls, and its size
+  /** @param {readonly string[]} urls */
   async function missing(urls) {
+    /** @type {string[]} */
     const out = [];
     for (const u of urls) if (!(await here(u))) out.push(u);
     const n = await Promise.all(out.map(sizeOf));
-    return { urls: out, bytes: n.reduce((a, b) => a + (b || 0), 0), unknown: n.some((b) => b == null) };
+    return { urls: out, bytes: n.reduce((/** @type {number} */ a, b) => a + (b || 0), 0), unknown: n.some((b) => b == null) };
   }
 
   // the images in a study's own remote folder and the folders under it: [{id, name, size, path, study, kept}], or
   // a sentence saying why there are none
+  /**
+   * @param {StudyFiles} s
+   * @returns {Promise<FolderImage[] | string>}
+   */
   async function imagesOf(s) {
     const top = remote.study(s.manifest).root;
     if (!top) return `This study has no ${remote.label} folder of its own.`;
@@ -156,9 +196,10 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     const data = (await studyPlace(remote, () => s.manifest).dataFolders())[0];
     if (!data) return `Its ${remote.label} folder holds no images.`;
     const refs = [{ id: data }];
+    /** @type {FolderImage[]} */
     const found = [];
-    for (const queue = refs.map((r) => ({ id: r.id, path: [] })), seen = new Set(); queue.length && seen.size < MAX_FOLDERS && found.length < MAX_FILES; ) {
-      const at = queue.shift();
+    for (const queue = refs.map((r) => ({ id: r.id, path: /** @type {string[]} */ ([]) })), seen = new Set(); queue.length && seen.size < MAX_FOLDERS && found.length < MAX_FILES; ) {
+      const at = /** @type {{ id: string, path: string[] }} */ (queue.shift());
       if (seen.has(at.id)) continue;
       seen.add(at.id);
       for (const f of await remote.list(at.id, s.manifest.files.accept)) {
@@ -170,26 +211,32 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   }
 
   // The popup for one study: what making it available offline takes, then the download. done() once it closes.
-  let ctl = null, run = 0, plan = null, showing = null;
-  addEventListener(CONNECTION, () => { if ($("#offline-dlg").open && !ctl && showing) makeAvailable(showing.id, showing.done); });
+  let /** @type {AbortController | null} */ ctl = null, run = 0, /** @type {DownloadPlan | null} */ plan = null,
+    /** @type {{ id: string, done: (() => void) | undefined } | null} */ showing = null;
+  addEventListener(CONNECTION, () => { if ((/** @type {HTMLDialogElement} */ ($("#offline-dlg"))).open && !ctl && showing) makeAvailable(showing.id, showing.done); });
+  /**
+   * @param {string} id
+   * @param {() => void} [done]
+   */
   async function makeAvailable(id, done) {
     showing = { id, done };
-    const dlg = $("#offline-dlg"), msg = (t) => { $("#offline-msg").textContent = t; };
+    const dlg = /** @type {HTMLDialogElement} */ ($("#offline-dlg")), msg = (/** @type {string} */ t) => { $("#offline-msg").textContent = t; };
     const s = (await studyFiles()).find((x) => x.id === id);
     if (!s) return;
     for (const el of ["#offline-python", "#offline-warn"]) $(el).textContent = "";
     $("#offline-dlg .file-row.python").hidden = !s.python.length;
     $("#offline-dlg .file-row.python .name").textContent = s.manifest.offline?.length ? "Python and models" : "Python";
-    $("#offline-files").textContent = `Reading its ${remote.label} folder…`; msg(""); $("#offline-go").disabled = true; $("#offline-go").hidden = false;
+    $("#offline-files").textContent = `Reading its ${remote.label} folder…`; msg(""); (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = true; $("#offline-go").hidden = false;
     $("#offline-go").textContent = "Download Now";
     $("#offline-close").onclick = () => dlg.close();
     dlg.onclose = () => { ctl?.abort(); showing = null; done?.(); };
     if (!dlg.open) dlg.showModal();
     const asked = ++run;
+    /** @type {FolderImage[] | string} */
     let images = [];
     try { images = await imagesOf(s); } catch (e) {
-      if (e.throttled) throttle();
-      images = `Its ${remote.label} folder could not be read: ${e.message || e}`;
+      if (/** @type {StoreError} */ (e).throttled) throttle();
+      images = `Its ${remote.label} folder could not be read: ${/** @type {StoreError} */ (e).message || e}`;
     }
     if (asked !== run) return;
     if (typeof images === "string") $("#offline-files").innerHTML = `<p class="hint">${esc(images)}</p>`;
@@ -199,23 +246,27 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       $("#offline-files .files").replaceChildren(...images.map((f) => {
         const l = document.createElement("label"); l.className = "file-row";
         l.innerHTML = `<input type="checkbox" class="file"><span class="name">${esc(f.name)}</span><span class="where">${esc(["Folder", ...f.path].join(" / "))}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`;
-        const box = l.querySelector("input"); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;
-        if (f.kept) markOffline(l.querySelector(".size"), "image", true);
-        box.onchange = () => recount(s, images);
+        const box = /** @type {HTMLInputElement} */ (l.querySelector("input")); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;
+        if (f.kept) markOffline(/** @type {Element} */ (l.querySelector(".size")), "image", true);
+        box.onchange = () => recount(s, /** @type {FolderImage[]} */ (images));
         return l;
       }));
-      const all = $("#offline-files input.all");
-      if (all) all.onchange = () => { for (const b of $("#offline-files").querySelectorAll("input.file:not(:disabled)")) b.checked = all.checked; recount(s, images); };
+      const all = /** @type {HTMLInputElement | null} */ ($("#offline-files input.all"));
+      if (all) all.onchange = () => { for (const b of $("#offline-files").querySelectorAll("input.file:not(:disabled)")) (/** @type {HTMLInputElement} */ (b)).checked = all.checked; recount(s, /** @type {FolderImage[]} */ (images)); };
     }
     await recount(s, typeof images === "string" ? [] : images);
   }
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
+  /**
+   * @param {StudyFiles} s
+   * @param {FolderImage[]} images
+   */
   async function recount(s, images) {
     const asked = ++run;
     const python = await missing(s.python);
-    const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => b.dataset.id));
+    const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => (/** @type {HTMLInputElement} */ (b)).dataset.id));
     const chosen = images.filter((f) => ticked.has(f.id)), imageBytes = chosen.reduce((a, f) => a + (f.size || 0), 0);
-    const free = await (navigator.storage?.estimate?.().then((e) => e.quota - e.usage, () => null) ?? null);
+    const free = await (navigator.storage?.estimate?.().then((e) => /** @type {number} */ (e.quota) - /** @type {number} */ (e.usage), () => null) ?? null);
     if (asked !== run) return;
     const bytes = python.bytes + imageBytes;
     $("#offline-python").textContent = python.urls.length ? `${sizeText(python.bytes)}${python.unknown ? " or more" : ""}` : "On this device";
@@ -224,17 +275,23 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     const tooMuch = free != null && bytes > free;
     $("#offline-warn").hidden = !tooMuch;
     $("#offline-warn").textContent = tooMuch ? `That is more than this browser lets the site keep (${sizeText(free)}). Untick some images.` : "";
-    $("#offline-go").disabled = !bytes || tooMuch || isOffline() || !!ctl;
+    (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = !bytes || tooMuch || isOffline() || !!ctl;
     plan = { s, python: python.urls, pythonBytes: python.bytes, images: chosen, bytes };
   }
 
   // a row's part in a download, as its data-state: waiting, downloading (with how much of it is in) or done (marked kept);
   // none once a download ends before it
+  /**
+   * @param {HTMLElement} row
+   * @param {"waiting" | "downloading" | "done" | null} state
+   * @param {number} [got]
+   * @param {number | null} [total]
+   */
   function rowState(row, state, got, total) {
-    const size = row.querySelector(".size");
-    if (state === "waiting" || size.dataset.size === undefined) size.dataset.size = size.textContent;
+    const size = /** @type {HTMLElement} */ (row.querySelector(".size"));
+    if (state === "waiting" || size.dataset.size === undefined) size.dataset.size = /** @type {string} */ (size.textContent);
     if (state) row.dataset.state = state; else delete row.dataset.state;
-    const share = state === "downloading" && total ? Math.min(1, got / total) : null;
+    const share = state === "downloading" && total ? Math.min(1, /** @type {number} */ (got) / total) : null;
     row.style.setProperty("--done", share == null ? "0" : String(share));
     const text = share == null ? size.dataset.size : `${Math.floor(100 * share)}% of ${size.dataset.size}`;
     if (size.firstChild?.nodeType === Node.TEXT_NODE) size.firstChild.textContent = text; else size.prepend(text);
@@ -242,14 +299,16 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   }
   // how fast the bytes come, over the last few seconds, and so how long the rest takes
   function pace() {
-    const WINDOW = 4000, seen = [];
+    const WINDOW = 4000, /** @type {{ t: number, done: number }[]} */ seen = [];
     return {
+      /** @param {number} done */
       at(done) { const t = performance.now(); seen.push({ t, done }); while (seen.length > 2 && t - seen[1].t > WINDOW) seen.shift(); },
       // "12.4 MB/s · 1 min left", or nothing until a second has been timed
+      /** @param {number} left */
       says(left) {
         const a = seen[0], b = seen.at(-1);
-        if (!a || b.t - a.t < 1000) return "";
-        const rate = ((b.done - a.done) * 1000) / (b.t - a.t);
+        if (!a || /** @type {{ t: number, done: number }} */ (b).t - a.t < 1000) return "";
+        const rate = ((/** @type {{ t: number, done: number }} */ (b).done - a.done) * 1000) / (/** @type {{ t: number, done: number }} */ (b).t - a.t);
         if (!rate) return "";
         const s = Math.max(1, Math.ceil(left / rate));
         const when = s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
@@ -265,23 +324,25 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     if (!plan) return;
     const { s, python, pythonBytes, images: chosen, bytes } = plan;
     ctl = new AbortController(); const signal = ctl.signal;
-    $("#offline-go").disabled = true; $("#offline-go").hidden = true; $("#offline-stop").hidden = false;
-    const bar = $("#offline-progress"), msg = (t) => { $("#offline-msg").textContent = t; };
+    (/** @type {HTMLButtonElement} */ ($("#offline-go"))).disabled = true; $("#offline-go").hidden = true; $("#offline-stop").hidden = false;
+    const bar = /** @type {HTMLProgressElement} */ ($("#offline-progress")), msg = (/** @type {string} */ t) => { $("#offline-msg").textContent = t; };
     bar.hidden = false; bar.max = bytes || 1; bar.value = 0;
     const pyRow = $("#offline-dlg .file-row.python");
-    const rowOf = new Map([...$("#offline-files").querySelectorAll(".file-row")].map((r) => [r.querySelector("input").dataset.id, r]));
-    const rows = [...(python.length ? [pyRow] : []), ...chosen.map((f) => rowOf.get(f.id))];
+    const rowOf = new Map([.../** @type {NodeListOf<HTMLElement>} */ ($("#offline-files").querySelectorAll(".file-row"))].map((r) => [/** @type {HTMLInputElement} */ (r.querySelector("input")).dataset.id, r]));
+    const rows = [...(python.length ? [pyRow] : []), ...chosen.map((f) => /** @type {HTMLElement} */ (rowOf.get(f.id)))];
     for (const r of rows) rowState(r, "waiting");
-    let done = 0, images = 0, error = null, doing = "", shown = 0;
+    let done = 0, images = 0, /** @type {unknown} */ error = null, doing = "", shown = 0;
+
     const speed = pace();
     // the line below the list, at most a few times a second unless `now`
+    /** @type {(now?: boolean) => void} */
     const say = (now) => {
       const t = performance.now();
       speed.at(done); bar.value = done;
       if (!now && t - shown < 250) return;
       shown = t; msg(`Downloading ${doing} · ${sizeText(done)} of ${sizeText(bytes)}${speed.says(bytes - done)}`);
     };
-    const begin = (row) => { rowState(row, "downloading", 0, 0); row.scrollIntoView?.({ block: "nearest" }); };
+    const begin = (/** @type {HTMLElement} */ row) => { rowState(row, "downloading", 0, 0); row.scrollIntoView?.({ block: "nearest" }); };
     // asked, never awaited: Firefox asks the person, and the download goes on while they answer, or never do
     navigator.storage?.persist?.().catch(() => false);
     try {
@@ -295,7 +356,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
             if (signal.aborted) break;
             const r = await fetch(url, { signal });
             if (!r.ok) throw new Error(`${url.split("/").pop()}: HTTP ${r.status}`);
-            for (const reader = r.body.getReader(); ; ) {
+            for (const reader = /** @type {ReadableStream<Uint8Array>} */ (r.body).getReader(); ; ) {
               const { done: over, value } = await reader.read();
               if (over) break;
               done += value.length; got += value.length;
@@ -305,12 +366,12 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
             }
           }
           end?.(); if (!signal.aborted) rowState(pyRow, "done");
-        } catch (e) { end?.(e.name === "AbortError" ? undefined : e); throw e; }
+        } catch (e) { end?.(/** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
       }
       for (const [i, f] of chosen.entries()) {
         if (signal.aborted) break;
         if (throttled()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
-        const row = rowOf.get(f.id), before = done;
+        const row = /** @type {HTMLElement} */ (rowOf.get(f.id)), before = done;
         doing = `${i + 1} of ${chosen.length}`; begin(row); say(true);
         const got = await remote.file(f.id, f.name, null, (buf, n, total) => {
           done = before + n; rowState(row, "downloading", n, total || f.size); say();
@@ -319,8 +380,8 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
         done = before + got.bytes.byteLength; images++; rowState(row, "done"); say(true);
       }
     } catch (e) {
-      if (e.throttled) throttle();
-      if (e.name !== "AbortError") error = e;
+      if (/** @type {StoreError} */ (e).throttled) throttle();
+      if (/** @type {StoreError} */ (e).name !== "AbortError") error = e;
     }
     for (const r of rows) if (r.dataset.state !== "done") rowState(r, null);
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
@@ -331,7 +392,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     if (error) {
       // what is kept stays kept: the popup counts again, Download offered for the rest once the network allows
       await makeAvailable(s.id, showing?.done);
-      msg(`Could not finish: ${error.message || error}.${soFar}`);
+      msg(`Could not finish: ${/** @type {Error} */ (error).message || error}.${soFar}`);
     }
     else if (signal.aborted) msg(`Stopped.${soFar}`);
     else {
