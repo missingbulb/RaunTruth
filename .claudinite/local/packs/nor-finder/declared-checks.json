@@ -491,5 +491,20 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "list-rebuilt-whole",
+    "on_fail": "advise",
+    "since": "2026-12-13",
+    "failureMessage": "a list rebuilt whole drops the focus, the selection and the scroll its rows held",
+    "fix": "keep the rows with keptChildren (web/base/kept_children.js; a study takes shell.kept) where a row can hold the focus or a choice, or the list redraws while shown",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
+    "matchLines": [
+      {
+        "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\.innerHTML\\s*=(?!=)[^;]*\\.map\\([^;]*\\.join\\(/",
+        "what": "rebuilds a list whole: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]
