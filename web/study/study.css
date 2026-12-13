@@ -171,6 +171,18 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid var(--key-thumb-edge); background: var(--black); overflow: hidden;
   box-shadow: 0 1px 4px var(--shadow-strong); }
 .key-thumb svg { display: block; width: 100%; height: 100%; }
+/* the icons' drawings: an image's cells, the marks a model draws round them, the area framed, a box of slices */
+.key-thumb {
+  & .k-bg { fill: var(--key-bg); }
+  & .k-cell { fill: var(--key-cell); }
+  & .k-mark { fill: none; stroke: var(--key-mark); }
+  & .k-mark.k-filled { fill: var(--key-mark-fill); }
+  & .k-dim { fill: var(--key-dim); }
+  & .k-frame { fill: none; stroke: var(--key-frame); }
+  & .k-box { fill: none; stroke: var(--key-box); }
+  & .k-box-fill { fill: var(--key-box-fill); }
+  & .k-line { fill: none; stroke: var(--key-label-ink); }
+}
 /* the label sits on the icon's lower edge, dark in either theme */
 .key-label { position: relative; margin-top: -8px; padding: 0 5px; border-radius: 6px;
   font-size: var(--fs-3); line-height: 15px; white-space: nowrap; color: var(--key-label-ink); background: var(--chip-darker); }

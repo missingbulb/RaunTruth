@@ -3,23 +3,23 @@
 
 // a few cells of an image, and the marks a model draws round them
 const CELLS = [[11, 12, 6], [28, 10, 4.5], [22, 25, 7], [9, 31, 4.5], [32, 31, 5.5]];
-const image = (dx = 0, k = 1) => CELLS.map(([x, y, r]) => `<circle cx="${dx + x * k}" cy="${y * k + (1 - k) * 20}" r="${r * k}" fill="#46d35a"/>`).join("");
-const marks = (dx = 0, k = 1, fill = "none") => `<g fill="${fill}" stroke="#ff5a78" stroke-width="1.4">${CELLS.map(([x, y, r]) =>
+const image = (dx = 0, k = 1) => CELLS.map(([x, y, r]) => `<circle cx="${dx + x * k}" cy="${y * k + (1 - k) * 20}" r="${r * k}" class="k-cell"/>`).join("");
+const marks = (dx = 0, k = 1, filled = false) => `<g class="k-mark${filled ? " k-filled" : ""}" stroke-width="1.4">${CELLS.map(([x, y, r]) =>
   `<circle cx="${dx + x * k}" cy="${y * k + (1 - k) * 20}" r="${r * k * 0.8}"/>`).join("")}</g>`;
-const BG = `<rect width="40" height="40" fill="#07090b"/>`;
+const BG = `<rect width="40" height="40" class="k-bg"/>`;
 
 const ICONS = {
   // 1 the model alone, over black
-  "alone-key": () => marks(0, 1, "#ff5a7833"),
+  "alone-key": () => marks(0, 1, true),
   // 2 the image with its markings over it
   "markings-key": () => `${image()}${marks()}`,
   // 4 the area framed, the rest dimmed
-  "area-key": () => `${image()}${marks()}<path d="M0 0h40v40H0z M13 15h19v18H13z" fill="#000a" fill-rule="evenodd"/>
-    <rect x="13" y="15" width="19" height="18" fill="none" stroke="#ffd166" stroke-width="1.6"/>`,
+  "area-key": () => `${image()}${marks()}<path d="M0 0h40v40H0z M13 15h19v18H13z" class="k-dim" fill-rule="evenodd"/>
+    <rect x="13" y="15" width="19" height="18" class="k-frame" stroke-width="1.6"/>`,
   // 3 the stack in 3D, a box of slices; or flat, from straight above
-  "swap-3d": () => `<g fill="none" stroke="#8dff98" stroke-width="1.3" stroke-linejoin="round"><path d="M20 7 33 13.5v14L20 34 7 27.5v-14z" fill="#2fa83c33"/>
+  "swap-3d": () => `<g class="k-box" stroke-width="1.3" stroke-linejoin="round"><path d="M20 7 33 13.5v14L20 34 7 27.5v-14z" class="k-box-fill"/>
     <path d="M7 13.5l13 6.5 13-6.5M20 20v14"/></g>`,
-  "swap-2d": () => `<rect x="8" y="8" width="24" height="24" fill="#2fa83c33" stroke="#8dff98" stroke-width="1.3"/>${image(0, 0.6)}`,
+  "swap-2d": () => `<rect x="8" y="8" width="24" height="24" class="k-box k-box-fill" stroke-width="1.3"/>${image(0, 0.6)}`,
 };
 
 // the icon of the view key id names into its tile; key 3's by the view a click turns to
@@ -32,8 +32,8 @@ export function drawViewIcon(id, { flat = false } = {}) {
 
 // the 3D view's Panning tile: what a drag does now, a hand while it pans, an orbit while it turns the view (Lucide's
 // hand and rotate-3d, ISC licence)
-const line = (name, d) => `<svg viewBox="-3 -3 30 30" data-icon="${name}" aria-hidden="true"><rect x="-3" y="-3" width="30" height="30" fill="#07090b"/><g fill="none"
-  stroke="#d4d8dd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d.map((p) => `<path d="${p}"/>`).join("")}</g></svg>`;
+const line = (name, d) => `<svg viewBox="-3 -3 30 30" data-icon="${name}" aria-hidden="true"><rect x="-3" y="-3" width="30" height="30" class="k-bg"/><g class="k-line"
+  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d.map((p) => `<path d="${p}"/>`).join("")}</g></svg>`;
 export const PAN_ICONS = {
   pan: line("pan", ["M18 11V6a2 2 0 0 0-4 0", "M14 10V4a2 2 0 0 0-4 0v2", "M10 10.5V6a2 2 0 0 0-4 0v8",
     "M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"]),
