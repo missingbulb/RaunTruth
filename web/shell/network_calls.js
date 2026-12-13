@@ -14,7 +14,7 @@ const RECORDED = 200;
 /** @typedef {((err?: unknown) => void) & { says: (now: string) => void }} CallEnd */
 // a place a call fills: current while the call holds it; done, failed and superseded each say whether they settled it
 /** @typedef {{ readonly current: boolean, done(): boolean, failed(err?: unknown): boolean, superseded(): boolean }} Slot */
-/** @typedef {{ label: string, run: () => void }} Held */
+/** @typedef {{ label: string, run: (e: MouseEvent) => void }} Held */
 /** @typedef {ReturnType<typeof networkCalls>} NetworkCalls */
 
 // bar: the element the calls in flight show in; servers: {key: {name, logo: SVG markup, own}}, own for a server whose client tells

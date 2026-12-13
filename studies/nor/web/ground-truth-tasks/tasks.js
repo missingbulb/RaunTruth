@@ -119,7 +119,7 @@ export function mount(shell, shared) {
 
   // the areas on the minimap (req/nor/truth/order): each done, begun or not started, the walk's own marked; a click
   // opens one at its first step not done, else at its check
-  w.watch("map", (s) => {
+  w.watch("map", /** @returns {{ ready: false } | { ready: true, n: number, now: number | null | undefined, steps: string } | null} */ (s) => {
     if (!s.ui.tagging) return null;
     const { grid, w: steps, p } = W.walkOf(s, AREAS);
     if (!s.study.run || !grid) return { ready: false };
@@ -127,7 +127,7 @@ export function mount(shell, shared) {
   }, (o) => {
     if (!o) return;
     if (!o.ready) return shell.viewer.areaMap(null);
-    const steps = /** @type {string} */ (o.steps).split(",").map((x) => x.split("/").map(Number));
+    const steps = o.steps.split(",").map((x) => x.split("/").map(Number));
     shell.viewer.areaMap({ n: o.n, now: o.now,
       /** @param {number} a */
       state(a) {

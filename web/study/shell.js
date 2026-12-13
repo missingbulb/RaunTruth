@@ -283,7 +283,7 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
+const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, get view() { return view; }, get manifest() { return manifest; } });
 let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, /** @type {StudyManifest | null} */ manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 /** @type {string | null} */
@@ -818,7 +818,8 @@ const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
 const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
-  get manifest() { return manifest; }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
+  // read only while a study is on show
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
   get openRecent() { return openRecent; }, get steps() { return steps; } });
 // source: where the image came from, {kind: "local"} or the remote store's source of it
@@ -831,7 +832,7 @@ const openBytes = (/** @type {string} */ name, /** @type {ArrayBuffer} */ bytes,
 async function openNow(name, bytes, source) {
   // an image chosen while the study is still coming in opens into it, once it is in
   await work.during(studyIn.catch(() => {}), "waiting for the study");
-  if (st.img && !gtSession.leaving("open another image")) return;
+  if (st.img && !gtSession.leaving()) return;
   // another image asks again how to get annotations: the study comes in afresh, out of annotation mode
   if (annotating && !resume) { annotating = false; route = null; viewing = null; editBase = null; await restudy(false); }
   const opened = taken(until("opened")); working(/** @type {HTMLButtonElement} */ (loadHolder()), () => opened);
@@ -953,7 +954,8 @@ const putTruthTag = (tag, g) => {
 
 const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
-  get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
+  // read only while a study is on show
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
 
 const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
@@ -1482,7 +1484,7 @@ let swapping = Promise.resolve();
 /** @param {string} id */
 function goTo(id) {
   /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = false;
-  if (studyOf(location) === id || !gtSession.leaving("choose another study")) return;
+  if (studyOf(location) === id || !gtSession.leaving()) return;
   history.pushState(null, "", addressOf(id));
   swap();
 }
@@ -1829,7 +1831,7 @@ for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawView
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
-  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => manifest?.id,
+  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
@@ -2050,7 +2052,7 @@ async function openAddress() {
   if (!manifest) return;
   const want = imageAddress.parse(location.hash), now = st.img ? await numberOf(st.source) : null;
   if (!want) {
-    if (now != null && gtSession.leaving("unload it")) await restudyHeld(false);
+    if (now != null && gtSession.leaving()) await restudyHeld(false);
     return;
   }
   if (now === want.n) {

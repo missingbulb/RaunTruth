@@ -6,29 +6,12 @@
 // req/shell/data/area-of-interest) are drawn here too, whoever views it: its damaged areas, which no summary counts,
 // and its area of interest, which the summary starts from; a mask of the viewer's own in its place is warned of.
 import { svgEl } from "../../base/svg.js";
-/** @import { PageImage, StudyManifest } from "../study_contract.js" */
+/** @import { PageImage, StudyManifest, StudyViewer } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { drag as dragFn } from "../../base/drag.js" */
 /** @typedef {[x: number, y: number]} Point */
-/**
- * @typedef {object} MaskThree
- * @property {HTMLElement} stage
- * @property {{rot: unknown, held: boolean}} S
- * @property {(e: PointerEvent) => Point | null} toImage
- * @property {(x: number, y: number) => Point | null} toScreen
- * @property {(fn: () => void) => void} onDraw
- * @property {(a: number, b: number) => unknown} facing
- * @property {() => void} redraw
- */
-/**
- * @typedef {object} MaskViewer
- * @property {MaskThree} three
- * @property {Element | null} overlay
- * @property {HTMLElement} scroller
- * @property {(e: PointerEvent) => Point | null} toImage
- * @property {(name: string, kind: string) => Element} layer
- * @property {() => void} fit
- */
+/** @typedef {StudyViewer} MaskViewer */
+/** @typedef {StudyViewer["three"]} MaskThree */
 /** @typedef {{pts: Point[] | null, was?: {rot: unknown, held: boolean}, done?: ((pts: Point[]) => void) | null}} Lasso */
 /** @typedef {"damaged" | "interest"} AreaKind */
 

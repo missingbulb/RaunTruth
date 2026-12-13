@@ -53,9 +53,9 @@ export function algorithmChoice({ $, outline, status, repo }) {
       el.append(" · ", link);
     }
   }
-  /** @param {string} k */
+  /** @param {string | null} k */
   function choose(k) {
-    if (key === k || !list.some((a) => a.key === k)) return;
+    if (k == null || key === k || !list.some((a) => a.key === k)) return;
     key = k; about();
     for (const fn of [...heard]) fn(k);
   }

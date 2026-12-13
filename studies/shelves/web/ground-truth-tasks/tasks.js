@@ -5,7 +5,7 @@ import { FIELDS, turned, blank } from "../model/gt_actions.js";
 import { bookById, nextOpen, stepFrom, previousOf, opening, changedFields, progress, libraryMarked, bounds, FRAMED } from "../model/books.js";
 import { homography } from "../model/straighten.js";
 import { rotate } from "../model/rotate.js";
-/** @import { Frozen, TaskItem } from "../../../../web/study/study_contract.d.ts" */
+/** @import { Frozen, TaskItem, TruthCheck } from "../../../../web/study/study_contract.d.ts" */
 /** @import { Action, Book, BookRef, Field, Fields, Model, Point, Region } from "../model/gt_actions.js" */
 /** @import { ShownBook } from "../model/books.js" */
 /** @import { Picture } from "../model/rotate.js" */
@@ -329,12 +329,13 @@ export function mount(shell, { FIELD }) {
   function submit() {
     commitTitle();
     const kept = books().filter((b) => b.verdict === "right");
+    /** @type {TruthCheck[]} */
     const items = [{ ok: true, text: `${kept.filter((b) => b.source === "found").length} books the finder proposed kept` },
       { ok: true, text: `${kept.filter((b) => b.source === "missed").length} missed books added` },
-      ...(kept.some((b) => !b.fields?.title) ? [{ ok: false, level: "warn", text: `${kept.filter((b) => !b.fields?.title).length} books with no title typed` }] : []),
+      ...(kept.some((b) => !b.fields?.title) ? [/** @type {TruthCheck} */ ({ ok: false, level: "warn", text: `${kept.filter((b) => !b.fields?.title).length} books with no title typed` })] : []),
       // a library's shelf: the books walked before its first mark was seen may lack theirs
       ...(kept.some((b) => b.fields?.library) && kept.some((b) => !b.fields?.library)
-        ? [{ ok: false, level: "warn", text: `${kept.filter((b) => b.fields?.library).length} books with a library mark, ${kept.filter((b) => !b.fields?.library).length} without` }] : [])];
+        ? [/** @type {TruthCheck} */ ({ ok: false, level: "warn", text: `${kept.filter((b) => b.fields?.library).length} books with a library mark, ${kept.filter((b) => !b.fields?.library).length} without` })] : [])];
     shell.submitTruth({ count: kept.length, items, empty: "No book marked right yet." });
   }
 

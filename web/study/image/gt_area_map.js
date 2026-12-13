@@ -3,9 +3,9 @@
 "use strict";
 
 // body: the element the buttons fill; n: the areas each way; state(a): {mark: "done" | "part" | "", title} of area a;
-// now: the walk's own area, or null; pick(a): heard on a click
+// now: the walk's own area, or none; pick(a): heard on a click
 /** @typedef {{ mark: "done" | "part" | "", title: string }} AreaState */
-/** @typedef {{ n: number, state: (a: number) => AreaState, now: number | null, pick: (a: number) => void }} AreaMap */
+/** @typedef {{ n: number, state: (a: number) => AreaState, now: number | null | undefined, pick: (a: number) => void }} AreaMap */
 /**
  * @param {HTMLElement} body
  * @param {AreaMap} map

@@ -161,7 +161,7 @@ export function mount(shell) {
       if (areaOffered != null) { areaOffered = null; shell.area.current(null); }
       return;
     }
-    const box = /** @type {string} */ (x.box).split(",").map(Number), [x0, y0, x1, y1] = box, moved = x.moved !== was?.moved;
+    const box = /** @type {[number, number, number, number]} */ (/** @type {string} */ (x.box).split(",").map(Number)), [x0, y0, x1, y1] = box, moved = x.moved !== was?.moved;
     if (!frameLayer?.isConnected) frameLayer = shell.viewer.layer("mg-area", "tools");
     if (frameBox !== x.box || !frameLayer.firstChild) { frameBox = x.box; frameLayer.replaceChildren(el("rect", { class: "mg-frame", x: x0, y: y0, width: x1 - x0, height: y1 - y0 })); }
     const go = moved && x.frame;
@@ -173,7 +173,7 @@ export function mount(shell) {
   // the areas on the minimap (req/shell/ground-truth/area-map): each done, begun or not started; a click opens one
   w.watch("area-map", (s) => ({ on: ready(s) && s.ui.tagging, n: s.ui.areas, now: s.ui.area, areas: areasOf(steps(s), s.ui.areas) }), ({ on, n, now: at, areas: by }) => {
     if (!on) return shell.viewer.areaMap(null);
-    shell.viewer.areaMap({ n, now: at, state(/** @type {number} */ a) {
+    shell.viewer.areaMap({ n: /** @type {number} */ (n), now: at, state(/** @type {number} */ a) {
       const x = by[a], did = x.did, of = x.of;
       return { mark: x.done ? "done" : did ? "part" : "", title: `Area ${a + 1}: ${x.done ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
     }, pick(/** @type {number} */ a) { move((m, f, ui, study) => goArea(m, f, a, ui, study)); } });

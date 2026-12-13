@@ -8,10 +8,10 @@ import { addedCands, verdictOf, finalists } from "./candidates.js";
 /** @import { NorModel } from "./gt_actions.js" */
 /** @import { Cand, CandIndex, Run } from "./candidates.js" */
 /** @import { NorSnapshot, NorView } from "../nor.js" */
-/** @import { TaskAreas, TruthCheck } from "../../../../web/study/study_contract.js" */
+/** @import { Box, TaskAreas, TruthCheck } from "../../../../web/study/study_contract.js" */
 /**
  * @typedef {"pass" | "missed"} StepType
- * @typedef {{ n: number, count: number, of: (c: { cx: number, cy: number }) => number, box: (a: number) => number[] }} Grid
+ * @typedef {{ n: number, count: number, of: (c: { cx: number, cy: number }) => number, box: (a: number) => Box }} Grid
  * @typedef {{ key: string, a: number, t: StepType, c?: Cand, done: boolean }} Step
  * @typedef {{ cur: string | null | undefined, t: StepType | "submit" | null, area: number | null, sel: CandIndex | null }} Place
  * @typedef {{ task: string | null, area: number | null, selected: CandIndex | null }} WalkKeys
@@ -38,7 +38,7 @@ export const areaKey = (a) => "a" + a;
 // (areaAt, box); null with no count or no image
 /** @type {(areas: Pick<TaskAreas, "areaAt" | "box">, n: number | null, W: number | undefined, H: number | undefined) => Readonly<Grid> | null} */
 export const gridOf = last((areas, n, W, H) => (n == null || !W ? null : Object.freeze({
-  n, count: n * n, of: (c) => areas.areaAt(c.cx / W, c.cy / /** @type {number} */ (H)), box: (a) => areas.box(a, W, H).map(Math.ceil),
+  n, count: n * n, of: (c) => areas.areaAt(c.cx / W, c.cy / /** @type {number} */ (H)), box: (a) => /** @type {[number, number, number, number]} */ (areas.box(a, W, H).map(Math.ceil)),
 })));
 
 // the areas at the count now whose every pixel is checked, by checks made under any count

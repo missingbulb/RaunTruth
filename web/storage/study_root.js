@@ -26,7 +26,7 @@
  * What writes into a study's root: the storage layer's writer
  * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void> }} RootWriter
  * An area marked on an image (damaged, or of interest), as the image's annotations keep it
- * @typedef {unknown} Area
+ * @typedef {[x: number, y: number][]} Area
  * An image in the study index; n its number, which no other image of the study is ever given
  * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean } & OtherKeys} IndexImage
  * @typedef {{ id: string, name: string }} IndexFolder
@@ -53,7 +53,7 @@
  * The settings file's document as the page writes it; a key it does not know is kept as it is
  * The index section a document holds; next the number the next image is given
  * @typedef {{ built_by?: string | null, built_at?: string | null, folders: IndexFolder[], images: IndexImage[], next?: number | null }} IndexSection
- * @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string, hide?: string[], spacing?: Spacing, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc
+ * @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc
  * The index file's document, and the index and tags files' of before
  * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
  * The values the page selects where the settings file holds none
@@ -78,7 +78,7 @@
  * The store's reads a root is read through (the storage layer)
  * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
  * The store a study's place is in (the storage layer)
- * @typedef {ReadingStore & { fresh?: ReadingStore, study(m: StoreManifest): StoreStudy, indexed(images: IndexImage[] | undefined): void, signedIn(): boolean, canWrite(ids: readonly string[]): Promise<(boolean | null)[]> }} PlaceStore
+ * @typedef {ReadingStore & { fresh?: ReadingStore, study(m: StoreManifest | null): StoreStudy, indexed(images: IndexImage[] | undefined): void, signedIn(): boolean, canWrite(ids: readonly string[]): Promise<(boolean | null)[]> }} PlaceStore
  */
 
 export const SETTINGS = "rauntruth-study.json";
@@ -577,7 +577,7 @@ export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? 
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
 /**
  * @param {PlaceStore} remote
- * @param {() => StoreManifest} manifest
+ * @param {() => StoreManifest | null} manifest
  */
 export function studyPlace(remote, manifest) {
   const reader = rootReader(remote);

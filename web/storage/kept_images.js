@@ -14,7 +14,7 @@ import { throttled } from "./drive_throttle.js";
  * Where an image kept is: its folders under the study's link, and the study it was kept in
  * @typedef {{ path?: string[], study?: string }} KeptWhere
  * A folder in the remote store, as its previews are kept by
- * @typedef {{ id: string, name: string }} PreviewsFolder
+ * @typedef {{ id: string }} PreviewsFolder
  * A folder's previews file, as a listing or the settings file gives it
  * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
  * @typedef {{ spacing?: number | null, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions
@@ -92,7 +92,7 @@ async function readFolderPreviews(folder, f, { spacing = null, study = "", throt
     if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing);
     if (throttled()) return null;
     const got = await remote.file(f.id, f.name);
-    await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_NAME]: encodeURIComponent(folder.name), [IMAGE_STUDY]: study || "" } }));
+    await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "" } }));
     stored();
     return readPreviews(got.bytes, spacing);
   } catch (e) {

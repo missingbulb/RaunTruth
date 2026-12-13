@@ -7,7 +7,7 @@ import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
 /** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
-/** @typedef {HTMLElement & {dataset: {task: string}}} TaskElement */
+/** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
 /** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
 /** @typedef {{tagging?: boolean, areas?: number | null}} Held */
 

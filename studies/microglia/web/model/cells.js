@@ -35,7 +35,7 @@ export function cellAt(model, [x, y], reach) {
 export function fieldOf(areas, n, image) {
   if (n == null || !image?.W || !image?.H) return null;
   const { W, H } = image;
-  return Object.freeze({ n, count: n * n, W, H, areaOf: (p) => areas.areaAt(p.x / W, p.y / H), box: (a) => /** @type {Box} */ (/** @type {Box | number[]} */ (areas.box(a, W, H).map(Math.ceil))) });
+  return Object.freeze({ n, count: n * n, W, H, areaOf: (p) => areas.areaAt(p.x / W, p.y / H), box: (a) => /** @type {[number, number, number, number]} */ (areas.box(a, W, H).map(Math.ceil)) });
 }
 
 // whether (x, y) lies in area a of the field, or on the image where a is null

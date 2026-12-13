@@ -342,7 +342,7 @@ function areaPixels(area, W, H, grid) {
   return [e(k, W), e(r, H), e(k + 1, W), e(r + 1, H)];
 }
 // the boxes cut along every edge any of them has, the pieces each [x0, y0, x1, y1]: f(piece) for each, until one says true
-/** @param {readonly Rect[]} boxes @param {Rect} b @param {(piece: Rect) => boolean} f */
+/** @param {readonly Rect[]} boxes @param {readonly number[]} b @param {(piece: Rect) => boolean} f */
 function pieces(boxes, b, f) {
   const xs = [...new Set([b[0], b[2], ...boxes.flatMap((q) => [q[0], q[2]]).filter((v) => v > b[0] && v < b[2])])].sort((p, q) => p - q);
   const ys = [...new Set([b[1], b[3], ...boxes.flatMap((q) => [q[1], q[3]]).filter((v) => v > b[1] && v < b[3])])].sort((p, q) => p - q);
@@ -352,7 +352,7 @@ function pieces(boxes, b, f) {
 /** @param {Rect} q @param {number} x @param {number} y */
 const inside = (q, x, y) => x >= q[0] && x < q[2] && y >= q[1] && y < q[3];
 // whether every pixel of box b is in one of the boxes
-/** @param {readonly Rect[]} boxes @param {Rect} b */
+/** @param {readonly Rect[]} boxes @param {readonly number[]} b */
 export function covered(boxes, b) {
   if (b[2] <= b[0] || b[3] <= b[1]) return true;
   return !pieces(boxes, b, (p) => !boxes.some((q) => inside(q, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2)));

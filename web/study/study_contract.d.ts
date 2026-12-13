@@ -88,7 +88,7 @@ export interface ViewerActionSpec extends ActionSpec {
 export type MenuShows = "viewing" | "annotating";
 export type MenuControl =
   | { readonly kind: "group"; readonly items: readonly MenuControl[]; readonly id?: string; readonly layout?: "column"; readonly title?: string; readonly hidden?: boolean; readonly shows?: MenuShows }
-  | { readonly kind: "choice"; readonly key: string; readonly label?: string; readonly value: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows;
+  | { readonly kind: "choice"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows;
       readonly options: readonly { readonly value: string; readonly label: string; readonly title?: string }[] }
   | { readonly kind: "toggle"; readonly key: string; readonly label: string; readonly on?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
   | { readonly kind: "colour"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
@@ -244,10 +244,10 @@ export type WorkerAnswer = ResultMessage | OpenedMessage;
 
 // ---------- the GT log (req/shell/ground-truth/history) ----------
 
-export interface GtAction {
+export type GtAction = {
   readonly type: string;
   readonly at?: string;
-}
+};
 
 export type GtWhy = "open" | "run" | "act" | "undo" | "redo" | "goto" | "load" | "clear";
 

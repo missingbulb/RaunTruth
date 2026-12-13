@@ -17,10 +17,10 @@ import { settle } from "../../base/pacing.js";
 /** @typedef {TruthStudy<object>} TruthModule */
 /** @typedef {ReturnType<typeof actionLog<object>>} ActionLog */
 /** @typedef {{name: string, sha256: string, width: number, height: number}} OpenImage */
-/** @typedef {{actions: NewAction[], model?: undefined, said: number, count: number, from: string, forget?: () => void}} OldActions */
+/** @typedef {{actions: readonly NewAction[], model?: undefined, said: number, count: number, from: string, forget?: () => void}} OldActions */
 /** @typedef {OldActions | {model: ModelDoc, actions?: undefined, said: number, count: number, from: string, forget?: () => void}} OldStore */
 /** @typedef {GtAction & {from?: GtBaseFrom & {earlier?: boolean}}} RootAction */
-/** @typedef {{model?: ModelDoc, count?: number, actions?: NewAction[], from?: unknown, forget?: () => void}} LegacyOffer */
+/** @typedef {{model?: ModelDoc, count?: number, actions?: readonly NewAction[], from?: unknown, forget?: () => void}} LegacyOffer */
 /** @typedef {(model: object | null, why: GtWhy, action?: NewAction) => void} Listener */
 /**
  * @typedef {object} TruthHistoryDeps

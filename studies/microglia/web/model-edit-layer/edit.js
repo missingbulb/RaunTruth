@@ -62,7 +62,7 @@ export function mount(shell) {
     const o = within(c.mask ? decode(c.mask) : null, box), points = [shell.viewer.toImage(e)], taken = takenBy(s.model, c.id), v = tool === "brush" ? 1 : 0;
     stroke(o, points, r, v, taken); show(c, o);
     shell.drag(/** @type {HTMLElement} */ ($("#scroller")), e, {
-      move: (ev) => { const p = shell.viewer.toImage(ev); stroke(o, [points.at(-1), p], r, v, taken); points.push(p); show(c, o); },
+      move: (ev) => { const p = shell.viewer.toImage(ev); stroke(o, [/** @type {[x: number, y: number]} */ (points.at(-1)), p], r, v, taken); points.push(p); show(c, o); },
       drop: () => { show(c, null); commit(c, o, tool); },
       cancel: () => show(c, null),
     });
@@ -103,7 +103,7 @@ export function mount(shell) {
     if (!on) { if (cursor) { cursor.remove(); cursor = null; } return; }
     const [x, y] = shell.viewer.toImage(e);
     if (!cursor?.isConnected) { cursor = shell.svg("circle", { class: "mg-brush" }); shell.viewer.layer("mg-cursor", "tools").replaceChildren(cursor); }
-    cursor.setAttribute("cx", x); cursor.setAttribute("cy", y); cursor.setAttribute("r", String(Math.max(0.5, BRUSH_UM / um())));
+    cursor.setAttribute("cx", String(x)); cursor.setAttribute("cy", String(y)); cursor.setAttribute("r", String(Math.max(0.5, BRUSH_UM / um())));
     cursor.classList.toggle("erase", s.study.tool === "erase");
   }, { signal: shell.signal });
 

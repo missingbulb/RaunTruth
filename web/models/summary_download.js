@@ -1,11 +1,12 @@
 // Download Summary (req/shell/summary/download): the study works out its summary and hands it over as data; the shell
 // saves it as one CSV, the same table for every study. set({over, rows}) offers it, set(null) takes it back; each row is
-// {measurement, unit, value} for a single number or {measurement, unit, n, mean, sd, median, min, max} for a distribution.
+// {measurement, unit, value} for a single number or text, or {measurement, unit, n, mean, sd, median, min, max} for a
+// distribution.
 /**
  * @typedef {object} SummaryRow
  * @property {string} measurement
  * @property {string} unit
- * @property {number | null} [value]
+ * @property {number | string | null} [value]
  * @property {number} [n]
  * @property {number} [mean]
  * @property {number} [sd]

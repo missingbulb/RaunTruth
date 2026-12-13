@@ -115,7 +115,7 @@ export const store = (() => {
      * @overload
      * @param {string} id
      * @param {string} name
-     * @param {OnStart} [onStart]
+     * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
      * @returns {Promise<StoreFile>}
      */
@@ -124,14 +124,14 @@ export const store = (() => {
      * @overload
      * @param {string} id
      * @param {string} [name]
-     * @param {OnStart} [onStart]
+     * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
      * @returns {Promise<StoreFile | StoreFolderLink>}
      */
     /**
      * @param {string} id
      * @param {string} [name]
-     * @param {OnStart} [onStart]
+     * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
      * @returns {Promise<StoreFile | StoreFolderLink>}
      */

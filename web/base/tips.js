@@ -7,7 +7,7 @@ import { TIPS } from "./follows.js";
 /** @import { Anchor } from "./placement.js" */
 
 /**
- * @param {{readJSON: (key: string, fallback: string[]) => string[], writeJSON: (key: string, v: string[]) => void}} settings
+ * @param {{readJSON: (key: string, fallback: string[]) => unknown, writeJSON: (key: string, v: string[]) => void}} settings
  * @returns {{tip: (id: string, anchor: Anchor, text: string) => void, closeTip: (id: string) => void}}
  */
 export function tips({ readJSON, writeJSON }) {
@@ -17,7 +17,7 @@ export function tips({ readJSON, writeJSON }) {
    * @param {string} text
    */
   function tip(id, anchor, text) {
-    if (readJSON(TIPS, []).includes(id)) return;
+    if (/** @type {string[]} */ (readJSON(TIPS, [])).includes(id)) return;
     let t = /** @type {HTMLElement | null} */ (document.querySelector(`.tip-bubble[data-tip="${id}"]`));
     if (!t) {
       t = Object.assign(document.createElement("div"), { className: "tip-bubble" });
@@ -33,7 +33,7 @@ export function tips({ readJSON, writeJSON }) {
   function closeTip(id) {
     const t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
     if (!t) return;
-    t.remove(); writeJSON(TIPS, [...new Set([...readJSON(TIPS, []), id])]);
+    t.remove(); writeJSON(TIPS, [...new Set([.../** @type {string[]} */ (readJSON(TIPS, [])), id])]);
   }
   return { tip, closeTip };
 }

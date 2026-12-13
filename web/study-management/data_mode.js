@@ -152,7 +152,7 @@ export function dataMode(ctx) {
       // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
-        .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder, name: /** @type {string} */ (names.get(folder)) }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
+        .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
@@ -192,7 +192,7 @@ export function dataMode(ctx) {
       const [folderName, stackName, etsName] = etsPath(f.name).split("/"), folder = sub(n, folderName);
       if (!folder) continue;
       const ets = sub(folder, stackName)?.files.find((g) => g.name === etsName);
-      if (ets) { Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null }); remote.indexed([f]); }
+      if (ets) { Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null }); remote.indexed([{ id: f.id, name: f.name, folder: n.id, ets: ets.id }]); }
       n.folders = n.folders.filter((id) => id !== folder.id);
       drop(folder.id);
     }

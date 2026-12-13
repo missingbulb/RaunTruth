@@ -29,7 +29,7 @@ import { work } from "../base/pending.js";
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
  * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null }} NamedEntry
- * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean } }} DriveAnswer
+ * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[] }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
  * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
  * @typedef {{ id: string, sha256Checksum?: string }} Written
@@ -170,7 +170,7 @@ export const remote = (() => {
   /**
    * @param {string} id
    * @param {string} [name]
-   * @param {OnStart} [onStart]
+   * @param {OnStart | null} [onStart]
    * @param {OnChunk} [onChunk]
    * @returns {Promise<StoreFile | StoreFolderLink>}
    */
@@ -290,7 +290,7 @@ export const remote = (() => {
   }
   // a cellSens image as one file: its .vsi, then its .ets, zipped together; the .ets found through its folder's stack1
   // where the study index does not name it, and the folder through the .vsi's own where no listing found it
-  /** @param {string} id @param {string} name @param {OnStart} [onStart] @returns {Promise<StoreFile>} */
+  /** @param {string} id @param {string} name @param {OnStart | null} [onStart] @returns {Promise<StoreFile>} */
   async function pair(id, name, onStart) {
     const at = /** @type {Pair} */ (pairs.get(id)), vsi = await download(id);
     if (onStart) onStart(name);

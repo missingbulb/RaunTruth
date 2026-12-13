@@ -66,7 +66,7 @@ export const STUDY_INDEX = "nor-study-index";
  *   picture: Keeping["picture"],
  *   tip: (id: string, anchor: HTMLElement, text: string) => void,
  *   openBytes: (name: string, bytes: ArrayBuffer, source: ImageSource) => unknown,
- *   busy: (on: boolean, text?: string, look?: string) => void,
+ *   busy: (on: boolean, text?: string, look?: "scan" | "peek" | null | false) => void,
  *   page: Pick<PageState, "get">,
  *   showImage: () => void,
  *   idOf: Keeping["idOf"],
