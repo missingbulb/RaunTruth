@@ -1,4 +1,6 @@
 @layer studies {
+/* a missed book being drawn, corner by corner */
+polyline.bs-book.current { stroke: var(--mark); }
 .bs-corner { fill: var(--mark); stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; }
 #scroller.bs-drawing { cursor: crosshair; }
 /* a book's text edited in place, over the book (req/shelves/truth/menu) */
