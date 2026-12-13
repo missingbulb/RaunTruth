@@ -136,8 +136,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Google Drive id and link, or "local"), the model's `nodes`, and the history that says what the tagger did. A candidate
   the finder's filters failed is a hint for the review, a node only once the tagger approved it; one the tagger rejected
   is absent, and is read from the file's history. Files saved before (`nor-model/1`, `norfinder-ground-truth/4`, `/3`
-  and `/2`) still open, a `/3` file's `areas`, each an area of its `grid`, read as their boxes
-  (`studies/nor/web-tests/test_nor_model.py`).
+  and `/2`) are refused since 2026-12-13, by the owner, the store holding none (`studies/nor/web-tests/test_gt_actions.mjs`).
   </details>
 
 - `req/nor/find/blue-mask` The blue mask is only a filter: no finder blanks nuclei before finding.
@@ -247,9 +246,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   and the study's own `add` and `move` (a node's id and its shape), `reset` and `delete` (its id). Whether every node
   has a verdict and the whole image was checked is asked of the history, never of the model
   (`req/lab/gt-tasks-done`, `undone` in `algorithm/truth.py`), and the scorer compares model with model
-  ([`docs/scoring.md`](docs/scoring.md)). A file of before is written as one of now by
-  `dev/tools/model-migration/nor.mjs`; the store held none on 2026-12-08. Tests:
-  `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`, `test_nor_migration.py`,
+  ([`docs/scoring.md`](docs/scoring.md)). A file of before is refused (the owner, 2026-12-13; the store held none on
+  2026-12-08 or since). Tests: `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`,
   `studies/nor/algorithm-tests/test_truth.py`.
   </details>
 

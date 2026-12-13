@@ -289,33 +289,6 @@ try {
     "the older keys are gone and nothing of them is offered", left);
   await dev2.close();
 
-  // a /2 file read as a draft with no log is a base: its votes, rejections, added NoR and lengths
-  let dev3 = newDevice();
-  page = await open(dev3);
-  await find(page);
-  const file = await page.evaluate(() => {
-    const [a, b] = nor.state.order, info = nor.imageInfo(), lab = (c, label) => ({ id: nor.numOf(c), x: c.cx, y: c.cy, label, source: "user", lines: nor.linesOf(c) });
-    return { format: "norfinder-ground-truth/2", image: info, finder: nor.state.meta.finder, finder_settings: {}, filters: { values: {}, off: [] },
-      labels: [lab(a, 1), lab(b, 0), { id: 99, kind: "missing", x: 40, y: 40, label: 1, source: "user", radius_px: 12, lines: { length: [[30, 40], [50, 40]], red: [[34, 40], [46, 40]], width: [[40, 36], [40, 44]] } }],
-      first: [a.i, b.i] };
-  });
-  // the file kept as this device's draft of the image, with no history, and loaded in a page opened afresh
-  const asDraft = async (f) => {
-    await dev3.close();
-    ({ dev: dev3, page } = await openWithDraft([{ study: "nor", sha256: f.image.sha256, name: f.image.name, saved: new Date().toISOString(), log: [], model: f, replay: "none" }]));
-    await continueDraft(page);
-  };
-  await asDraft(file);
-  const loaded = await read(page);
-  mustHold(loaded.forced.length === 2 && JSON.stringify(loaded.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && JSON.stringify(loaded.added) === JSON.stringify([["u1", "in"]]),
-    "a /2 file read as a draft brings its approval, its rejection and its added NoR", loaded);
-  const keptImage = await page.evaluate(() => nor.document().image);
-  mustHold(["width", "height", "um_per_px", "location"].every((k) => JSON.stringify(keptImage?.[k]) === JSON.stringify(file.image[k])),
-    "a stored file the log starts from keeps its image's size, scale and location", { keptImage, stored: file.image });
-  // with the file's model on the image there is no Run algorithm, so nothing carries it onto a new run
-  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the file read as a draft there is no Run algorithm", await read(page));
-  await dev3.close();
-
   // req/nor/truth/menu: in edit mode a candidate's verdicts and its area's check from the right-click menu, each the GT
   // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all
   const dev4 = newDevice();
