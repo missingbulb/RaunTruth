@@ -2433,6 +2433,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
+- `req/shell/kept-lists` A list the page redraws keeps each row whose item stays, so the focus, the choice and the list's place survive the redraw.
+  <details>
+
+  Asked by the owner on 2026-12-13. One piece of the page keeps a list's rows from one redraw to the next
+  (`web/base/kept_children.js`), lent to a study as `shell.kept`: a row whose item stays is the same row, one whose item
+  is gone is removed, a new one is made. Open Image's tag chips filter the listing in place: the chip clicked keeps the
+  focus, an image chosen stays chosen while it passes the filter, and the thumbnails are not read again. The area's
+  step buttons in the Ground Truth Tasks stay the same buttons as they are redrawn, so the keyboard stays on a step
+  whose count or done mark changes. Test: `web-tests/test_kept_children_page.py`, `web-tests/test_image_dialog_page.py`,
+  `studies/vascular/web-tests/test_vessel_steps_page.py`.
+  </details>
+
 - `req/shell/left-bar/edges` Each box's left edge is coloured by its state, folded or open: green, orange, red, or none where it has nothing to say.
   <details>
 
@@ -2718,7 +2730,8 @@ nobody has decided: what the page does there is not a requirement yet.
   change that state, and every control showing a part of it (Load and Unload, the image's name and
   details, the channels, the view, the minimap and its toolbar button) redraws from it; no control
   reaches into another to change it. The steps (`req/shell/steps`) are a state of the same kind. Test:
-  `web-tests/test_image_box_page.py`.
+  `web-tests/test_image_box_page.py`. Set by the owner on 2026-12-13, a control watching several fields of the state
+  is redrawn once for one change of it. Test: `web-tests/test_page_state_js.py`.
   </details>
 
 - `req/shell/popups/placement` Every popup, menu and floating panel opens inside the window, whatever the place of what opened it.

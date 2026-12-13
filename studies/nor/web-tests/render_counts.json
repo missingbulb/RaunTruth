@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "claude/flakes-zoom-previews-1797074109 68645942",
+ "recorded": "claude/funny-hawking-xj38md 3c1794e5",
  "scenarios": {
   "add": {
    "10x": {
@@ -161,7 +161,7 @@
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 145
+     "tasks": 147
     },
     "nodes": 39,
     "recalcs": 9,
@@ -215,7 +215,7 @@
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 145
+     "tasks": 147
     },
     "nodes": 39,
     "recalcs": 9,
@@ -383,7 +383,7 @@
      "layer": 77,
      "menu": 0,
      "summary": 120,
-     "tasks": 1837
+     "tasks": 1819
     },
     "nodes": 0,
     "recalcs": 80,
@@ -437,7 +437,7 @@
      "layer": 77,
      "menu": 0,
      "summary": 120,
-     "tasks": 1837
+     "tasks": 1819
     },
     "nodes": 0,
     "recalcs": 80,
@@ -718,7 +718,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 0,
     "recalcs": 4,
@@ -772,7 +772,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 0,
     "recalcs": 4,
@@ -940,7 +940,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 35,
     "recalcs": 18,
@@ -994,7 +994,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 35,
     "recalcs": 18,
@@ -1051,7 +1051,7 @@
      "layer": 160,
      "menu": 0,
      "summary": 240,
-     "tasks": 2800
+     "tasks": 2780
     },
     "nodes": 630,
     "recalcs": 163,
@@ -1105,7 +1105,7 @@
      "layer": 160,
      "menu": 0,
      "summary": 240,
-     "tasks": 2800
+     "tasks": 2780
     },
     "nodes": 630,
     "recalcs": 163,
@@ -1162,7 +1162,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 12,
-     "tasks": 131
+     "tasks": 130
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1216,7 +1216,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 12,
-     "tasks": 131
+     "tasks": 130
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1273,7 +1273,7 @@
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 141
+     "tasks": 140
     },
     "nodes": 35,
     "recalcs": 9,
@@ -1327,7 +1327,7 @@
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 141
+     "tasks": 140
     },
     "nodes": 35,
     "recalcs": 9,

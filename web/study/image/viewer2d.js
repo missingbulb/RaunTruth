@@ -319,7 +319,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     const on = kindsShown(page);
     for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.toggleAttribute("hidden", !on[g.dataset.kind]);
   }
-  for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
+  page.watch(["modelShown", "analysis"], showKinds);
   // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it
   function showView() {
     const v = st.img ? page.get("imageView") : null, stage = $("#stage");
