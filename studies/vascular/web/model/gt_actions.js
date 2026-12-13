@@ -138,12 +138,6 @@ export function final(m) {
 // a share of a segment's length, to the millionth
 /** @param {number} t */
 const share = (t) => Math.round(t * 1e6) / 1e6;
-// a segment's id; one of before the numbers was s and the number
-/**
- * @param {SegmentId} id
- * @returns {SegmentId}
- */
-const segId = (id) => { const old = typeof id === 'string' && /^s(\d+)$/.exec(id); return old ? +old[1] : id; };
 // The action the page hands, in µm, as a history keeps it: places and widths in pixels, depths in slices, to the
 // thousandth; an end of a connection a point's id, [segment, share of its length] or [x, y, z]; a junction found right
 // and vessels accepted the shell's approve, of the junction's id or of the list of the vessels' segments; an area done or
@@ -170,7 +164,7 @@ export function recorded(m, a) {
   if (!m || !a || typeof a !== 'object') return a;
   const um = m.um_per_px, px = (/** @type {number} */ v) => Mo.milli(v / um);
   /** @returns {RecordedEnd} */
-  const end = (/** @type {Ref | RecordedEnd} */ t) => (!plain(t) ? t : t.node != null ? t.node : t.segment != null ? [segId(t.segment), share(t.t)] : [px(t.point.x), px(t.point.y), Mo.milli(t.point.z)]);
+  const end = (/** @type {Ref | RecordedEnd} */ t) => (!plain(t) ? t : t.node != null ? t.node : t.segment != null ? [t.segment, share(t.t)] : [px(t.point.x), px(t.point.y), Mo.milli(t.point.z)]);
   /** @returns {[] | [number] | [number, MeasuredHow] | [null, 'unclear']} */
   const width = (/** @type {Width | null | undefined} */ w) => (!w ? [] : Mo.measured(w) ? /** @type {[number] | [number, MeasuredHow]} */ ([px(w.um), ...(w.how === 'measured' ? [] : [w.how])]) : [null, 'unclear']);
   /** @returns {Extract<OwnRecordedAction, { type: 'checked' | 'unchecked' }>} */
@@ -179,12 +173,10 @@ export function recorded(m, a) {
     case 'move-node': { const { to, type: _t, ...rest } = a; return { ...rest, type: 'move', x: px(to.x), y: px(to.y), z: Mo.milli(to.z) }; }
     case 'attach': { if (!a.to) return a; const { to, ...rest } = a; return { ...rest, x: px(to.x), y: px(to.y), z: Mo.milli(to.z), onto: end(a.onto) }; }
     case 'connect': case 'draw': return { ...a, from: end(a.from), to: end(a.to) };
-    case 'split': return { ...a, segment: segId(a.segment), t: share(a.t) };
-    case 'cut': return { ...a, segment: segId(a.segment), ta: share(a.ta), tb: share(a.tb) };
-    case 'review': return { ...a, segment: segId(a.segment) };
-    case 'delete-segment': return { ...a, segments: a.segments.map(segId) };
+    case 'split': return { ...a, t: share(a.t) };
+    case 'cut': return { ...a, ta: share(a.ta), tb: share(a.tb) };
     case 'decide': {
-      const { segments, verdict, type: _t, ...rest } = a, ids = segments.map(segId);
+      const { segments: ids, verdict, type: _t, ...rest } = a;
       return verdict === 'accepted' ? { ...rest, type: 'approve', id: ids } : { ...rest, type: verdict === 'rejected' ? 'decline' : 'undecide', segments: ids };
     }
     case 'check-junction': { const { node, on, type: _t, ...rest } = a; return { ...rest, type: on ? 'approve' : 'unapprove', id: node }; }
@@ -193,7 +185,7 @@ export function recorded(m, a) {
       const { points, segments, width: w, type: _t, ...rest } = a;
       if (points) return { ...rest, type: 'width', points: points.map((p) => [p.point, ...width(p.width)]) };
       const [said, how] = width(w);
-      return { ...rest, type: 'vessel-width', segments: segments.map(segId), ...(said != null && { width: said }), ...(how && { how }) };
+      return { ...rest, type: 'vessel-width', segments, ...(said != null && { width: said }), ...(how && { how }) };
     }
     case 'missed-checked': return area('missed');
     case 'area-done': return area(STEP);
@@ -227,7 +219,7 @@ function end(m, t) {
  */
 const sameWidth = (m, o, ids) => ids.every((id) => JSON.stringify(Mo.widthAt(m, id)) === JSON.stringify(Mo.widthAt(o, id)));
 // a width as the model keeps a person's word: a diameter in µm with how it was got, a can't tell, or none (the
-// algorithm's again, which a history of before the page stopped offering it may hold)
+// algorithm's again)
 /**
  * @param {Model} m
  * @param {number | null | undefined} w

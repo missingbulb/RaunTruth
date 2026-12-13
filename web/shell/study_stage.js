@@ -17,7 +17,7 @@ import { popup, closesOnLeave } from "../base/placement.js";
 // what of the study on show (its study.json) this module reads, and the settings its study file puts on it
 /** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown }} ShownStudy */
 // the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
-/** @typedef {{ title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth }} KeptSettings */
+/** @typedef {{ title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, stage?: string | null }} KeptSettings */
 /** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
 
 // what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
@@ -27,7 +27,7 @@ const asStarted = new WeakMap();
 /** @param {ShownStudy} m */
 const settingsOf = (m) => {
   if (!asStarted.has(m)) {
-    asStarted.set(m, { title: m.title ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
+    asStarted.set(m, { title: m.title ?? null, stage: m.stage ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
       truth: { areas: m.groundTruth?.areas ?? null, ring: m.groundTruth?.ring ?? null },
       measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])) });
   }

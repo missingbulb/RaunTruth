@@ -78,7 +78,6 @@
   & > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: var(--z-over); }
 }
 #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
-#gt-offers { margin: 0 0 10px; }
 #gt-tasks > li:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
 #gt-tasks li.now .task-head .n, #gt-tasks li.now .tick { display: none; }
 #gt-tasks > li.now { border-top: 0; }
@@ -86,7 +85,6 @@
 .gt-steps button { padding: 2px 8px; }
 .gt-steps button[aria-pressed="true"] { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
 .gt-steps button.done:not([aria-pressed="true"]) { color: var(--dim); }
-#gt-load-legacy { display: block; width: 100%; }
 #gt-submit { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #gt-tasks li:not(.now) .task-body { display: none; }
 #gt-tasks .task-body { padding: 0 0 10px; }

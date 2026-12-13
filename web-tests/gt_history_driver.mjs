@@ -14,7 +14,7 @@ import { kit } from "./gt_history_kit.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { expecting } from "./harness.mjs";
-import { readHistory, pack } from "../web/models/truth_actions.js";
+import { readHistory } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -208,22 +208,6 @@ await expecting(/storage refused/, async () => {
   await check(/could not be saved/.test(await page.textContent("#notice")) && await unloadAsks(page), "a draft that cannot be written is said, and leaving the page still asks", await page.textContent("#notice"));
   await page.context().close();
 });
-// a draft kept before the history's version 2, its log the packed actions themselves, is offered and loaded as it was,
-// and written again as version 2, the action made since by the tagger signed in
-const { count: _, ...older } = recs[0];
-older.log = await pack((await readHistory(recs[0].log)).map(({ by, session, ...a }) => a));
-page = await openKept({ drafts: [older], start: false });
-await until(page, () => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local")?.checkVisibility());
-const olderOffer = await page.getAttribute("#annotate-local", "data-help");
-await page.click("#annotate-local");
-await until(page, () => /^Draft loaded: replay verified/.test($("#status").textContent));
-await moved(page, "m1", 6, 6);
-await idle(page);
-const rewritten = (await records(page))[0], again = await readHistory(rewritten.log);
-await check(/2 edits$/.test(olderOffer.trim()) && Array.isArray(rewritten.log.lines) && again.filter((a) => a.type === "move-mark").length === 3
-  && again.filter((a) => a.by === "tester@example.com").map((a) => a.type).join() === "move-mark",
-  "a draft of version 1 is offered with its count, loaded, and written again plain, the new action by its author", { olderOffer, kinds: again.map((a) => [a.type, a.by ?? null]) });
-await page.context().close();
 // a draft is listed in Manage storage, under its image, and deleted there
 page = await open(true);
 await tagger(page);

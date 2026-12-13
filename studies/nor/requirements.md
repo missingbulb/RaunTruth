@@ -78,12 +78,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`req/shell/ground-truth/save-draft`), not in the browser per file name. A candidate keeps its id from the run
   (c87), and a run again from Find Candidates gives each candidate at the
   same place the same id and carries the tagger's actions over, skipping any whose candidate has gone; an added NoR's
-  id (u3) is never reused. What the five older browser keys hold for a file (decisions, lengths, added NoRs, a
-  pre-v1 list of missing marks and checked areas) is offered once, after Find Candidates, as Load earlier edits
-  (`req/shell/ground-truth/legacy`): the GT actions they imply on the run's candidates, an old thumbs down a delete of
-  its candidate, recorded when the tagger loads them and undone like any other; the keys go when a draft holds them,
-  and until then Manage storage lists them under their image, as earlier work, to see and delete
-  (`web-tests/test_storage_page.py`). A draft whose candidates are not the page's, each by its id at its place, takes
+  id (u3) is never reused. The five older browser keys of a file (decisions, lengths, added NoRs, a pre-v1 list of
+  missing marks and checked areas) and the old filter settings are deleted as the study opens, nothing of them offered
+  (`req/shell/ground-truth/old-stores`). A draft whose candidates are not the page's, each by its id at its place, takes
   the page's place whole: no candidate the model does not hold is shown as decided. The candidates' pixel masks are not in the log, so a draft loaded with no
   Find Candidates draws each candidate from its box, with no outline, until the finder runs again. Edit History's
   window keeps its top below the selected candidate's card at the top right, which shows outside tagging only, and its
@@ -139,8 +136,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Google Drive id and link, or "local"), the model's `nodes`, and the history that says what the tagger did. A candidate
   the finder's filters failed is a hint for the review, a node only once the tagger approved it; one the tagger rejected
   is absent, and is read from the file's history. Files saved before (`nor-model/1`, `norfinder-ground-truth/4`, `/3`
-  and `/2`) still open, a `/3` file's `areas`, each an area of its `grid`, read as their boxes
-  (`studies/nor/web-tests/test_nor_model.py`).
+  and `/2`) are refused since 2026-12-13, by the owner, the store holding none (`studies/nor/web-tests/test_gt_actions.mjs`).
   </details>
 
 - `req/nor/find/blue-mask` The blue mask is only a filter: no finder blanks nuclei before finding.
@@ -250,9 +246,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   and the study's own `add` and `move` (a node's id and its shape), `reset` and `delete` (its id). Whether every node
   has a verdict and the whole image was checked is asked of the history, never of the model
   (`req/lab/gt-tasks-done`, `undone` in `algorithm/truth.py`), and the scorer compares model with model
-  ([`docs/scoring.md`](docs/scoring.md)). A file of before is written as one of now by
-  `dev/tools/model-migration/nor.mjs`; the store held none on 2026-12-08. Tests:
-  `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`, `test_nor_migration.py`,
+  ([`docs/scoring.md`](docs/scoring.md)). A file of before is refused (the owner, 2026-12-13; the store held none on
+  2026-12-08 or since). Tests: `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`,
   `studies/nor/algorithm-tests/test_truth.py`.
   </details>
 

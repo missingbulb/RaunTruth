@@ -14,7 +14,7 @@ import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { aspect } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
-import { realWorldClock } from "./world.mjs";
+import { realWorldClock, modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -22,7 +22,7 @@ const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL] });
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const Y = "y@lab.example";
 const model = (name) => ({ created: "2026-11-01T10:00:00Z", tagger: Y, image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true });
-const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: Buffer.from(JSON.stringify(model("img1.png"))) }, { bySite: true });
+const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: await modelBytes(model("img1.png")) }, { bySite: true });
 // the folder's model summary, as Study Setup's Update previews left it: two of the three images have an entry
 const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).id;
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",

@@ -58,7 +58,7 @@ truth (`web/ground-truth-tasks/tasks.js`, the walk itself `web/model/walk.js`; `
 (`shell.gt`): `web/model/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
 each part draws from the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/vascular.js`, what
 the parts share of the model's drawing being `web/model/drawing.js` and of the model shown `web/model/seen.js`; the edits kept before the log under `mv-model:` are
-`web/services/old_edits.js`, offered once through `shell.gt.legacy`. Tests:
+deleted as it mounts. Tests:
 `web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tasks_page.py` (Develop: Execute
 and the tasks), `web-tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `web-tests/stand_in.mjs`, and
 `algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are

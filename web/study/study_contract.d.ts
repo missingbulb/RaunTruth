@@ -265,11 +265,6 @@ export interface GtBaseFrom {
   readonly blank?: boolean;
 }
 
-// an old store offered as Load earlier edits
-export type GtLegacyOffer<Action extends GtAction, Doc extends object> =
-  | { readonly model: Doc; readonly count?: number; readonly from?: string; readonly forget?: () => void }
-  | { readonly actions: readonly Action[]; readonly from?: string; readonly forget?: () => void };
-
 // shell.gt as the page module has it
 export interface GtLog<Model, Action extends GtAction, Doc extends object> {
   act(action: Action): Model | null;
@@ -281,7 +276,6 @@ export interface GtLog<Model, Action extends GtAction, Doc extends object> {
   count(): number;
   on(fn: (model: Model | null, why: GtWhy, action: Action | undefined) => void, signal?: AbortSignal): void;
   base(doc: Doc, from?: GtBaseFrom): void;
-  legacy(offer: GtLegacyOffer<Action, Doc> | null | undefined): void;
   goto(n: number): void;
   clear(): void;
 }

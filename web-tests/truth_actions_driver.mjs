@@ -145,27 +145,12 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const none = await ta.check(fx, [], wrong);
   const rb = ta.replay(fx, b.actions);
   const lg = ta.actionLog(fx); lg.load(b.actions);
-  // a file in a format before the study's schema, which its load reads as the same model
-  const older = await ta.check(fx, log.actions, { ...stored, marks: stored.marks.map((m) => ({ ...m, size: 3 })), legacy: true });
-  const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, await ta.pack(log.actions), stored, { now: () => "then" });
+  const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, log.actions, stored, { now: () => "then" });
   out.check = { broken: { replay: broken.replay, types: broken.actions.map((x) => x.type), error: broken.error, at: broken.actions.at(-1).at, plain: Array.isArray(broken.actions[1].output.spots) },
-    older: older.replay, okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
+    okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
     bad: b.replay, badTypes: b.actions.map((x) => x.type), badModelWins: same(fx.document(rb.model).marks, wrong.marks), badDead: rb.dead, badDeadLog: lg.dead,
     badFloor: lg.floor, badCanUndo: lg.canUndo,
     none: none.replay, noneTypes: none.actions.map((x) => x.type), noneFrom: none.actions[0]?.from, noneModel: none.actions[0]?.model };
-}
-
-// 11. a run's output packs and unpacks
-{
-  const spots = Array.from({ length: 300 }, (_, i) => [i * 3 % 251, i * 7 % 241]);
-  const log = fresh(spots);
-  log.act({ type: "check", on: true });
-  const packed = await ta.pack(log.actions);
-  const back = await ta.unpack(packed);
-  const again = await ta.unpack(back);
-  const run = packed.find((a) => a.type === "run");
-  out.pack = { equal: same(back, log.actions), plainLeft: same(again, back), keys: Object.keys(run.output), smaller: JSON.stringify(run.output).length < JSON.stringify(log.actions[1].output).length,
-    others: same(packed.filter((a) => a.type !== "run"), log.actions.filter((a) => a.type !== "run")), notChanged: Array.isArray(log.actions[1].output.spots) };
 }
 
 // 12. the hash ignores the shell's keys and key order
@@ -242,15 +227,15 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
   log.ran({ ...runOf(TWO), version: { site: "0.11121.154", code: "c0de".repeat(16) } });
   const old = fresh(), stored = fx.document(old.model);
-  const checked = await ta.check(fx, await ta.unpack(await ta.pack(log.actions)), fx.document(log.model));
+  const checked = await ta.check(fx, log.actions, fx.document(log.model));
   out.version = { recorded: log.actions[1].version, label: ta.versionLabel(log.actions[1]), kept: checked.actions[1].version,
     old: old.actions[1].version ?? null, oldLabel: ta.versionLabel(old.actions[1]), notARun: ta.versionLabel(old.actions[0]),
     oldLoads: (await ta.check(fx, old.actions, stored)).replay };
 }
 
 // 19. the plain history (req/shell/ground-truth/history-file): a session line names when and who, each action the whole
-// seconds since the line before, a run's output and a base's model kept once as snapshots; the histories of versions 1
-// and 2 are still read
+// seconds since the line before, a run's output and a base's model kept once as snapshots; a history in any other form
+// is read as none
 {
   const inflate = async (text) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]).stream()
     .pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
@@ -277,9 +262,9 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   based.load([{ type: "base", at: "2026-11-30T08:00:00.000Z", model: fx.document(first.model), from: { note: "an old file" } }]);
   based.act({ type: "check", on: false });
   const hb = await ta.writeHistory(based.actions), backB = await ta.readHistory(hb);
-  // the versions before: 1 as a file and as a draft's log kept it, 2 deflated whole
+  // the forms of before the plain lines: 1 as a file and as a draft's log kept it, 2 deflated whole
   const bare = first.actions.map(({ by, session, ...a }) => a);
-  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(bare) };
+  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: bare };
   const v2 = { format: "rauntruth-gt-history/2", replay: "verified", deflate: await deflate({ people: ["a@x.org"], sessions: [{ by: 0, from: "2026-11-29T10:00:01.400Z", parent: null,
     actions: [[0, "open", { image: { name: "a.png" }, study: "teststudy" }], [1.4, "run", run], [2.8, "check", { on: true }], [4.2, "delete-mark", { mark: "m2" }]] }] }) };
   const fromV2 = await ta.readHistory(v2);
@@ -294,9 +279,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     anon: anon.lines.filter((l) => typeof l[0] === "string"),
     base: hb.lines.map((l) => (l[1] === "base" ? [l[0], l[1], typeof l[2], l[3]] : l)), baseSnapshots: Object.keys(hb.snapshots).length,
     baseBack: same(backB.map(({ session, ...x }) => x), based.actions.map(({ session, ...x }) => x)),
-    v1: same((await ta.readHistory(v1)).map(({ by, session, ...a }) => a), bare), v1Draft: (await ta.readHistory(v1.actions)).length,
-    v1Rewritten: (await ta.writeHistory(await ta.readHistory(v1))).lines.map((l) => l[1]),
-    v2Types: fromV2.map((a) => a.type), v2By: fromV2.map((a) => a.by), v2Rewritten: (await ta.writeHistory(fromV2)).lines,
+    v1: (await ta.readHistory(v1)).length, v1Draft: (await ta.readHistory(v1.actions)).length, v2: fromV2.length,
     v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, v2, fx.document(first.model))).replay,
     plainCheck: (await ta.check(fx, h2, fx.document(second.model))).replay,
     odd: odd.map((a) => a.at), strange: same(strange[0].algorithm, runOf(TWO).algorithm) && strange[0].extra === 1,

@@ -17,10 +17,7 @@ import { settle } from "../../base/pacing.js";
 /** @typedef {TruthStudy<object>} TruthModule */
 /** @typedef {ReturnType<typeof actionLog<object>>} ActionLog */
 /** @typedef {{name: string, sha256: string, width: number, height: number}} OpenImage */
-/** @typedef {{actions: readonly NewAction[], model?: undefined, said: number, count: number, from: string, forget?: () => void}} OldActions */
-/** @typedef {OldActions | {model: ModelDoc, actions?: undefined, said: number, count: number, from: string, forget?: () => void}} OldStore */
 /** @typedef {GtAction & {from?: GtBaseFrom & {earlier?: boolean}}} RootAction */
-/** @typedef {{model?: ModelDoc, count?: number, actions?: readonly NewAction[], from?: unknown, forget?: () => void}} LegacyOffer */
 /** @typedef {(model: object | null, why: GtWhy, action?: NewAction) => void} Listener */
 /**
  * @typedef {object} TruthHistoryDeps
@@ -79,8 +76,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   let storeSha = null;
   const asStore = () => { storeSigs = active().map(sig); };
   const differsFromStore = () => { const now = active().map(sig); return !storeSigs || now.length !== storeSigs.length || now.some((x, k) => x !== /** @type {string[]} */ (storeSigs)[k]); };
-  // an old store the study hands over (api.legacy): {model, count, from, forget}, and whether the log holds it as its base now
-  let old = /** @type {OldStore | null} */ (null), oldTaken = false;
   // what the study said of each model, or document shown read-only, whether it is final
   /** @type {WeakMap<object, boolean>} */
   let finals = new WeakMap();
@@ -110,7 +105,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const runs = (list) => list.filter((x) => /^(run|base)@/.test(typeof x === "string" ? x : sig(x))).length;
     // once something was saved, a run or base after it is a change to it, and a run is counted once however many it replaced
     const kept = savedSigs.some((x) => /^(run|base)@/.test(x)) ? Math.max(runs(fresh), runs(tail)) : 0;
-    return userCount(fresh) + tail.filter((x) => !/^(open|run|base)@/.test(x)).length + kept + (oldTaken ? /** @type {OldStore} */ (old).count : 0);
+    return userCount(fresh) + tail.filter((x) => !/^(open|run|base)@/.test(x)).length + kept;
   };
   /** @param {string | null} when */
   const markSaved = (when) => { lastSaved = when; savedSigs = active().map(sig); };
@@ -124,10 +119,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     undo.disabled = !on || !/** @type {ActionLog} */ (log).canUndo; redo.disabled = !on || !/** @type {ActionLog} */ (log).canRedo;
     undo.dataset.help = `${!undo.disabled ? `Undo: ${describe(/** @type {GtAction} */ (active().at(-1)))}` : "Nothing to undo"} (Ctrl+Z)`;
     redo.dataset.help = `${!redo.disabled ? `Redo: ${describe(/** @type {ActionLog} */ (log).undone[0])}` : "Nothing to redo"} (Ctrl+Y)`;
-    const earlier = on && !!old && !oldTaken;
-    $("#gt-offers").hidden = !earlier;
-    $("#gt-load-legacy").hidden = !earlier;
-    if (earlier) $("#gt-load-legacy").dataset.help = `${/** @type {OldStore} */ (old).said ? `${nameOfCount(/** @type {OldStore} */ (old).said)}, ` : ""}${/** @type {OldStore} */ (old).from}`;
     editWindow?.paint(); drawn();
   }
 
@@ -153,7 +144,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     try { record.log = await writeHistory(actions, { columns: module.COLUMNS }); await drafts.put(record); } catch (e) { return fail(e); }
     if (image()?.sha256 !== img.sha256) return true;
     stored = record; lastSaved = saved; savedSigs = sigs;
-    keepOld();
     paint();
     return true;
   });
@@ -161,19 +151,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // what is not yet in the draft written now
   const flush = () => { autosave.cancel(); return unsaved() > 0 ? save() : Promise.resolve(true); };
 
-  // the old store is let go once a draft holds its base
-  function keepOld() {
-    if (!old || !oldTaken) return;
-    const { forget } = old;
-    old = null; oldTaken = false;
-    try { forget?.(); } catch (e) { console.warn("shell.gt.legacy: the old store was not forgotten:", e); }
-  }
-
   // a stored log and model taken as the image's, the replay checked; what: how the status line names it
   const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string) => Promise<boolean>} */ async (record, what) => {
     const { replay, actions, error } = await check(/** @type {TruthModule} */ (module), record.log, record.model);
     try { /** @type {ActionLog} */ (log).load(actions); } catch (e) { notice(`${what} could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; }
-    replayState = replay; markSaved(record.saved); oldTaken = false;
+    replayState = replay; markSaved(record.saved);
     // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
     status(replay === "verified" ? `${what} loaded: replay verified, ${nameOfCount(userCount(actions))}.`
       : replay === "none" ? `${what} loaded.`
@@ -198,7 +180,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const rootName = () => {
     const root = /** @type {RootAction | undefined} */ (active().findLast((a) => a.type === "run" || a.type === "base"));
     if (root?.type !== "base") return "the algorithm's output";
-    return root.from?.earlier ? "the earlier edits" : root.from?.note ? root.from.note : "the stored ground truth";
+    return root.from?.note ? root.from.note : "the stored ground truth";
   };
 
   const clearAll = work.counting("the history's clearing", async () => {
@@ -219,10 +201,10 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     /** @param {TruthModule | null} m */
     mount(m) {
       module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); storeSha = null;
-      stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false;
+      stored = null; lastSaved = null; savedSigs = [];
       paint();
     },
-    leave() { autosave.cancel(); delete document.documentElement.dataset.gtLookup; module = null; log = null; stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; listeners.clear(); paint(); },
+    leave() { autosave.cancel(); delete document.documentElement.dataset.gtLookup; module = null; log = null; stored = null; lastSaved = null; savedSigs = []; listeners.clear(); paint(); },
     // the image is open: the log starts with it, and a draft of it on this device is looked up (req/shell/ground-truth/draft-offer);
     // true when there is one
     opened: work.counting("the look for the image's draft", async () => {
@@ -230,7 +212,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       autosave.cancel();
       if (!module || !img) { stored = null; lookup("done"); paint(); return false; }
       /** @type {ActionLog} */ (log).open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, studyId());
-      replayState = "verified"; stored = null; markSaved(null); old = null; oldTaken = false;
+      replayState = "verified"; stored = null; markSaved(null);
       lookup("pending");
       paint(); notify(null, "open");
       if (!img.sha256) { lookup("done"); return false; }
@@ -357,7 +339,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         listeners.add(l);
         signal?.addEventListener("abort", () => listeners.delete(l));
       },
-      // a document from before the log, taken as the log's base
+      // a document taken as the log's base, from: what it is
       /**
        * @param {ModelDoc} doc
        * @param {GtBaseFrom} [from]
@@ -367,47 +349,12 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         log.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(doc), from: from ?? {} }]);
         mutated("load");
       },
-      // what the study kept of the tagger's edits before it kept GT actions, offered as Load earlier edits: {model: the study's
-      // document, count: how many edits it holds, from: what to call it, forget(): removes the old store, which the shell calls
-      // once a draft holds it}, or {actions, from, forget} where the store is the GT actions it implies; null withdraws the offer
-      /** @param {LegacyOffer | null | undefined} offer */
-      legacy(offer) {
-        // taken already, by this mount of the study or the one before it in the same session, it stays taken
-        if (!log || oldTaken) return;
-        const from = String(offer?.from ?? "an earlier store");
-        old = offer?.actions?.length ? { actions: offer.actions, said: offer.actions.length, count: 0, from, forget: offer.forget }
-          : offer?.model ? { model: offer.model, said: offer.count ?? 1, count: offer.count ?? 1, from, forget: offer.forget } : null;
-        oldTaken = false;
-        paint();
-      },
       /** @param {number} n */
       goto(n) { if (log) { log.goto(n); mutated("goto"); } },
       clear() { if (log) { log.clear(); mutated("clear"); } },
     },
   };
 
-  // the old store's GT actions recorded on the model as it stands, each the tagger's own from now; one that does not fit is left out
-  const takeActions = () => {
-    let n = 0;
-    for (const a of /** @type {OldActions} */ (old).actions) {
-      try { if (!/** @type {{skip?: string}} */ (/** @type {ActionLog} */ (log).act({ ...a, at: undefined })).skip) n++; } catch (e) { console.warn("shell.gt.legacy:", /** @type {Error} */ (e).message); }
-    }
-    if (!n) { status(`None of the earlier edits fits what is here now: ${/** @type {OldStore} */ (old).from}.`, true); return; }
-    oldTaken = true;
-    status(`Earlier edits loaded, ${nameOfCount(n)}: ${/** @type {OldStore} */ (old).from}.`);
-    mutated("act");
-  };
-  // the old store taken as the log's base, after asking when actions are not saved
-  const takeOld = () => {
-    if (!log || !old || oldTaken) return;
-    if (old.actions) return takeActions();
-    if (!mayReplace("the earlier edits")) return;
-    log.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(old.model), from: { note: old.from, earlier: true } }]);
-    oldTaken = true; replayState = "verified"; markSaved(null);
-    status(`Earlier edits loaded as a base: ${old.from}.`);
-    mutated("load");
-  };
-  $("#gt-load-legacy").onclick = takeOld;
   $("#gt-undo").onclick = () => session.undo();
   $("#gt-redo").onclick = () => session.redo();
   /** @type {(id: string, label: string, codes: string[], control: string, hint?: string) => ViewerActionSpec} */

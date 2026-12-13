@@ -94,7 +94,7 @@ export async function entryOf({ text, modified, measures, draw }) {
   const actions = await readHistory(doc?.history).catch(() => []);
   return {
     modified, measures: Object.fromEntries(measures.map((m) => [m.key, measureOf(doc, m)])), started: await howOf(doc),
-    made_by: (typeof doc.tagger === "string" ? doc.tagger : actions.find((a) => a?.by)?.by) ?? null, edits: actions.length,
+    made_by: actions.find((a) => a?.by)?.by ?? null, edits: actions.length,
     reviewed: typeof doc.checked === "boolean" ? doc.checked : null, ...(drawing ? { drawing } : {}),
   };
 }

@@ -1,9 +1,9 @@
 // A model's file (req/shell/extractions/file): the shell's envelope around a study's model, read and written here alone.
 // In the page a model's document is flat, the study's keys beside the shell's (`study`, `image`, `history`); the file
-// keeps the study's under `model`. A file of before the envelope is that flat document itself.
+// keeps the study's under `model`.
 "use strict";
-import { bare, modelOf, readHistory, writeHistory } from "./truth_actions.js";
-/** @import { HistoryLine, HistoryObject, StoredHistory, WrittenHistory } from "./truth_actions.js" */
+import { bare } from "./truth_actions.js";
+/** @import { HistoryLine, StoredHistory, WrittenHistory } from "./truth_actions.js" */
 
 /**
  * @typedef {{study?: string, image?: Record<string, unknown>, history?: StoredHistory, created?: string, tagger?: string, work?: unknown, format?: string, [key: string]: unknown}} ModelDoc
@@ -25,14 +25,14 @@ const [FAMILY, MAJOR] = MODEL_FORMAT.split("/");
  */
 export const studyTag = (id, doc, version) => `${id}/${version ?? /\/(\d+)$/.exec(doc?.format ?? "")?.[1] ?? 1}`;
 
-// the document a parsed file holds
+// the document a parsed file holds; a file that is no envelope is refused
 /**
  * @param {ModelFile} file
  * @returns {ModelDoc}
  */
 export function fromFile(file) {
   const [family, major] = typeof file?.format === "string" ? file.format.split("/") : [];
-  if (family !== FAMILY) return /** @type {ModelDoc} */ (file);
+  if (family !== FAMILY) throw new Error(`this is not a model file of the page (${typeof file?.format === "string" ? `its format is ${file.format}` : "it names no format"})`);
   if (major !== MAJOR) throw new Error(`this file was written by a newer version of the page (${file.format})`);
   return { ...file.model, study: file.study, image: file.image, history: { lines: /** @type {HistoryLine[]} */ (file.history ?? []), snapshots: file.snapshots ?? {} } };
 }
@@ -42,19 +42,12 @@ export function fromFile(file) {
  */
 export const parseModel = (text) => fromFile(JSON.parse(text));
 
-// the history a document is written with: its own, in the form written now; for one that has none, who made it and
-// when, as a session holding the model as a base
+// the history a document is written with: its own, or none
 /**
  * @param {ModelDoc} doc
- * @returns {Promise<WrittenHistory>}
+ * @returns {WrittenHistory}
  */
-async function historyOf(doc) {
-  if (Array.isArray(/** @type {HistoryObject | null | undefined} */ (doc.history)?.lines)) return /** @type {WrittenHistory} */ (doc.history);
-  const actions = await readHistory(doc.history);
-  if (actions.length || (!doc.tagger && !doc.created)) return writeHistory(actions);
-  return writeHistory([{ type: "base", at: doc.created ?? new Date().toISOString(), ...(doc.tagger ? { by: doc.tagger } : {}), model: modelOf(doc),
-    from: { tagger: doc.tagger, created: doc.created } }]);
-}
+const historyOf = (doc) => (Array.isArray(/** @type {{lines?: unknown} | null | undefined} */ (doc.history)?.lines) ? /** @type {WrittenHistory} */ (doc.history) : { lines: [], snapshots: {} });
 
 /** @param {unknown} v */
 const scalar = (v) => v === null || typeof v !== "object";
@@ -93,7 +86,7 @@ function modelBlock(model) {
  * @returns {Promise<string>}
  */
 export async function modelText(doc) {
-  const { lines, snapshots } = await historyOf(doc);
+  const { lines, snapshots } = historyOf(doc);
   const parts = [
     ["format", JSON.stringify(MODEL_FORMAT)],
     ["study", doc.study === undefined ? undefined : JSON.stringify(doc.study)],

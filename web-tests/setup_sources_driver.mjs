@@ -116,20 +116,6 @@ const removable = await page.evaluate(() => Object.fromEntries([...document.quer
 await check(removable[data.id] === false && removable[alpha.id] === true, "the study's top Data folder offers no Remove from study, a folder added under it does", removable);
 await page.context().close();
 
-// a root still holding the index and tags files of before, made by the page: a change of folders here writes the study as
-// one file and trashes the old two, as any manager save does
-studyFile({ stage: "Develop", folders: [alpha.id] });
-const oldFiles = ["rauntruth-index.json", "rauntruth-tags.json"].map((name) => root.holds({ name, mimeType: "application/json",
-  bytes: Buffer.from(JSON.stringify(name.includes("index") ? { format: "rauntruth-index/1", folders: [], images: [] } : { format: "rauntruth-tags/1", images: {}, folders: {} })) }, { bySite: true }));
-page = await open(true, { setup: true });
-await chosen(page);
-await page.click('[data-panel="sources"] [data-row="unlisted"] button:has-text("Add to study")');
-await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
-await idle(page);
-await check(oldFiles.every((f) => !drive.files.includes(f)), "a change of folders trashes the index and tags files of before the page made",
-  drive.files.filter((f) => f.parent === root.id).map((f) => f.name));
-await page.context().close();
-
 // GitHub not answering: the model format's place says so, and the Drive section stands
 studyFile({ stage: "Develop" });
 w.github.down();

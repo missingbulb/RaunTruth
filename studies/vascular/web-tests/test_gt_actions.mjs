@@ -242,19 +242,11 @@ Object.assign(tests, {
     assert.equal(back.segments.find((x) => x.a === 1).state, 'accepted');
     assert.ok(Mo.checkedJunction(back, 2) && !S.final(back));
   },
-  'a model file of before the graph still reads: each vessel open to a verdict, the checked ones accepted, its boxes areas done'() {
+  'a model file of before the graph is refused'() {
     const file = { format: 'vessel-model/3', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1, z_step_um: 1,
-      nodes: [{ id: 1, x: 0, y: 0, z: 0, r: 2 }, { id: 2, x: 40, y: 0, z: 0, r: 2 }, { id: 3, x: 80, y: 0, z: 0, r: 2 }],
-      edges: [{ id: 1, a: 1, b: 2, vessel: 1, checked: true, via: [{ x: 20, y: 1, z: 0, r: 2, width: { um: 5, how: 'walls' } }] },
-        { id: 2, a: 2, b: 3, vessel: 1, checked: false, via: [{ x: 60, y: 1, z: 0, r: 2 }] }],
-      reviewed_regions: [{ x: [0, 100], y: [0, 100], z: [0, 3], on: '2026-12-01' }], excluded_regions: [] };
-    const m = S.load(JSON.parse(JSON.stringify(file)));
-    assert.deepEqual(m.segments.map((x) => [x.state, x.proposed]), [['accepted', 'vessel'], ['accepted', 'vessel'], ['vessel', 'vessel'], ['vessel', 'vessel']]);
-    assert.equal(Mo.radius(m, [...m.nodes.values()].find((n) => n.x === 20).id), 2.5, 'a width by its walls is a width');
-    assert.ok(S.final(m), 'the box is an area done');
-    assert.deepEqual(S.document(m), { image: { size: [100, 100, 4], um_per_px: 1, z_step_um: 1 },
-      nodes: [[1, 0, 0, 0, 4], [2, 40, 0, 0, 4], [3, 80, 0, 0, 4], [4, 20, 1, 0, 5], [5, 60, 1, 0, 4]], links: [[1, 4], [4, 2], [2, 5], [5, 3]] });
-    assert.deepEqual(S.work(m), { approved: [[1, 4], [4, 2]], checked: [{ kind: 'area', box: [0, 0, 0, 100, 100, 3] }], widths: [[4, 'walls']] });
+      nodes: [{ id: 1, x: 0, y: 0, z: 0, r: 2 }, { id: 2, x: 40, y: 0, z: 0, r: 2 }],
+      edges: [{ id: 1, a: 1, b: 2, vessel: 1, checked: true, via: [{ x: 20, y: 1, z: 0, r: 2 }] }], reviewed_regions: [], excluded_regions: [] };
+    assert.throws(() => S.load(JSON.parse(JSON.stringify(file))), Mo.ModelError);
   },
   'describe and where read every action, and where is null for an item that is gone'() {
     const m = start();
@@ -409,10 +401,10 @@ Object.assign(tests, {
     assert.deepEqual(S.document(replay(S, back).model), S.document(log.model));
     assert.deepEqual(S.work(replay(S, back).model), S.work(log.model));
   },
-  'a segment named as before the numbers, s and its number, is still read'() {
+  'a segment is named by its number alone: one named as before the numbers, s and its number, names none'() {
     const m = start();
-    assert.deepEqual(doc(S.run(m, act({ type: 'split', segment: 's3', t: .5 }))), doc(S.run(m, act({ type: 'split', segment: 3, t: .5 }))));
-    assert.deepEqual(S.recorded(m, { type: 'decide', segments: ['s1', 's2'], verdict: 'accepted' }), { type: 'approve', id: [1, 2] });
+    assert.ok('skip' in S.run(m, act({ type: 'split', segment: 's3', t: .5 })));
+    assert.deepEqual(S.recorded(m, { type: 'decide', segments: ['s1', 's2'], verdict: 'accepted' }), { type: 'approve', id: ['s1', 's2'] });
   },
   'a width put back to the estimate, which the page no longer offers, still replays from a history that holds it'() {
     const m = S.run(start(), act({ type: 'set-width', points: [{ point: 3, width: { um: 3, how: 'measured' } }] }));

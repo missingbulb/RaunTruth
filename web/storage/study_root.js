@@ -3,14 +3,12 @@
 // marks, the stage, the settings the owner changes (req/shell/study/settings) and the id of every other file kept for the
 // study: the index file and, per data folder, its previews file and model summary (req/shell/study/reads). The index file
 // holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
-// (req/shell/extractions/lock) by its id in the store, and the owner's email; keys of before (gt, official) are kept as they
-// are and read by nothing. A root with no settings file has its folders found by name; one whose settings file holds its
-// index and tags, or that still holds the index and tags files of before, is read as it was and written back as the two
-// files by the next save. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// (req/shell/extractions/lock) by its id in the store, and the owner's email; a save keeps no other key. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
-// the link may view), ours(id), trash(id).
+// the link may view), ours(id).
 "use strict";
+import { locksOf } from "../formats/marks.js";
 /** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy } from "./drive.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 
@@ -68,7 +66,7 @@
  * @typedef {{ file: string, by: string | null }} Mark
  */
 /**
- * Marks by the image's SHA-256, then by kind
+ * Marks by the image's SHA-256, then by kind: the lock alone
  * @typedef {Record<string, Record<string, Mark>>} Marks
  */
 /** @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null } | null }} MarkChange */
@@ -88,7 +86,7 @@
  */
 /** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
 /**
- * The index file's document, and the index and tags files' of before
+ * The index file's document
  * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
  */
 /**
@@ -97,7 +95,7 @@
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, old: { index: string | null, tags: string | null }, indexFile: string | null, legacy: boolean, group: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, group: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
 /**
@@ -140,9 +138,7 @@ export const FORMAT = "rauntruth-study/3";
 export const IMAGES = "RaunTruth-images.json";
 export const IMAGES_FORMAT = "rauntruth-images/1";
 export const PREVIEWS = "RaunTruth-previews.tiff";
-// the files the settings file replaced, read while a root still holds them
-const OLD_INDEX = "rauntruth-index.json", OLD_INDEX_FORMAT = "rauntruth-index/1";
-const OLD_TAGS = "rauntruth-tags.json", OLD_TAGS_FORMAT = "rauntruth-tags/1";
+const TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
 const NAMES = { data: ["data"] };
 /** @type {Map<string, { value: StudySettings, previews: boolean, summaries: boolean }>} */
@@ -230,14 +226,13 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
   return { data, folders: listed || [data || root] };
 }
 
-// {root, data, file, doc, folders, group, hide, stage, tags, marks, index, old,
-// indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
+// {root, data, file, doc, folders, group, hide, stage, tags, marks, index,
+// indexFile, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
-// null; legacy whether the index or tags still sit in the settings file or in the files of before; old the ids of those
-// files, {index, tags}, whose contents stand in for sections the settings file lacks. The settings of
+// null. The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
@@ -255,24 +250,18 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
   const { items, file, doc } = await readHead(reader, root, fresh);
   reader = past(reader, fresh);
-  const oldIndex = items.find((f) => !f.folder && f.name === OLD_INDEX) || null, oldTags = items.find((f) => !f.folder && f.name === OLD_TAGS) || null;
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
-  const inlineIndex = indexOf(doc?.index), inlineTags = !!doc?.tags;
   /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
   // every file the settings file names is asked for at once, none waiting on another's contents
-  /** @type {[ImagesDoc | null, ImagesDoc | null, Partial<TagsDocument> | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
-  const [held, formerIndex, formerTags, previewData, summaryData] = await Promise.all([
+  /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
+  const [held, previewData, summaryData] = await Promise.all([
     indexFile ? parsed(reader, indexFile) : null,
-    !inlineIndex && !indexFile && oldIndex ? parsed(reader, oldIndex.id) : null,
-    !inlineTags && !indexFile && oldTags ? parsed(reader, oldTags.id) : null,
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
     summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await parsed(reader, id)])).then(Object.fromEntries) : null,
   ]);
-  let index = indexOf(held) || inlineIndex, tags = held?.tags ? tagsOf(held.tags) : doc?.tags ? tagsOf(doc.tags) : null;
-  if (!index && formerIndex?.format === OLD_INDEX_FORMAT) index = indexOf(formerIndex);
-  if (!tags && formerTags?.format === OLD_TAGS_FORMAT) tags = tagsOf(formerTags);
+  const index = indexOf(held), tags = held?.tags ? tagsOf(held.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
   /** @param {keyof typeof NAMES} k */
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
@@ -282,9 +271,8 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const text = (v) => (typeof v === "string" ? v : null);
   /** @type {StudySettings} */
   const value = { root, data, file: file?.id ?? null,
-    doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
-    stage: typeof doc?.stage === "string" ? doc.stage : null, old: { index: oldIndex?.id ?? null, tags: oldTags?.id ?? null }, indexFile,
-    legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags || oldIndex || oldTags),
+    doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
+    stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
@@ -314,7 +302,7 @@ const spacingOf = (s) => (s && Number.isFinite(s.um) && s.um > 0 ? { um: s.um, b
 function settled(doc, root) {
   /** @type {SettingsDoc} */
   const out = { ...doc }, fallback = fallbacks.get(root), names = learned.get(root);
-  for (const k of ["title", "description", "article", "channels", "measures"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
+  for (const k of ["title", "description", "article", "channels", "measures", "stage"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth?.[k] == null && fallback?.truth?.[k] != null) out.truth = { ...out.truth, [k]: fallback.truth[k] };
   for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { .../** @type {Record<string, string> | undefined} */ (out[key]), ...ids };
   return out;
@@ -328,13 +316,16 @@ const shared = async (writer, root, id) => { try { await writer.share(id); share
 /** @type {Map<string, string>} */
 const sharedIndex = new Map();
 
-// The document a save changes: the settings file's, the index and tags it keeps, the index and tags files of before folded in,
-// in the one format.
+// the settings file's keys no page reads any more, which a save drops; any other key it does not know is kept as it is
+const DROPPED = ["extractions", "curated", "submissions", "review"];
+
+// The document a save changes: the settings file's and the index and tags it keeps, in the one format.
 /** @param {StudySettings} was */
 const whole = (was) => {
   /** @type {SettingsDoc} */
   const doc = { ...was.doc, format: FORMAT };
-  delete doc.index_file; delete doc.index; delete doc.tags;
+  for (const k of ["index_file", "index", "tags", "marks", ...DROPPED]) delete doc[k];
+  if (Object.keys(was.marks).length) doc.marks = was.marks;
   if (was.index) doc.index = was.index;
   if (was.tagsHeld) doc.tags = was.tags;
   return doc;
@@ -348,8 +339,7 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
 
 // The settings file written once from what the changes asked for make of what the root holds now: read afresh, each change(doc,
 // was) returning the document to write (or changing it in place), in the order asked, whose index and tags go to the index file,
-// written first where it changed, a new file when the root has none. The index and tags files of before are trashed where the page
-// made them. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
+// written first where it changed, a new file when the root has none. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
 // Each save reads the files and writes them whole, so two at once would each undo the other's change: one runs at a time per root,
 // and the saves asked for while it runs go out together, as one more write (req/shell/drive/storage).
 const NOT_OURS = `The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`;
@@ -417,7 +407,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   const index = numbered(changed, was.index);
   let indexFile = was.indexFile, indexBody = null;
   const items = [...(await readHead(reader, root, false)).items];
-  if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
+  if ((index || hasTags(tags) || indexFile) && (!indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);
     const body = new Blob([indexBody], { type: "application/json" });
     if (indexFile) await writer.replace(indexFile, body);
@@ -439,16 +429,10 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
     madeBy(writer).set(file.id, true); items.push(file);
   }
   learned.delete(root);
-  /** @type {string[]} */
-  const gone = [];
-  for (const id of [was.old.index, was.old.tags]) {
-    if (!id) continue;
-    try { if (await madeHere(writer, id)) { await writer.trash(id); gone.push(id); } } catch (e) { console.warn("a file of before the two study files was not trashed:", e); }
-  }
   // the root as the writes left it, read from nothing: its listing, the settings file and the index file as written
-  const listing = items.filter((f) => !gone.includes(f.id)), fileEntry = listing.find((f) => f.id === /** @type {{ id: string }} */ (file).id) ?? null;
+  const fileEntry = items.find((f) => f.id === /** @type {{ id: string }} */ (file).id) ?? null;
   forget(root);
-  heads.set(root, { value: Promise.resolve({ items: listing, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
+  heads.set(root, { value: Promise.resolve({ items, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
   const written = { ...reader, text: async (/** @type {string} */ id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
   return read(written, root);
 }
@@ -517,7 +501,7 @@ export function writeMarks({ reader, writer, root, changes }) {
  */
 export async function readTags(reader, root) {
   const t = (await read(reader, root)).tags;
-  return { format: OLD_TAGS_FORMAT, images: t.images, folders: t.folders };
+  return { format: TAGS_FORMAT, images: t.images, folders: t.folders };
 }
 
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
@@ -540,7 +524,7 @@ export function writeStudyData({ reader, writer, root, tags, index: computed, by
     const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), group: x.group ?? null, hide: x.hide ?? [] });
     const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, group: d.group, hide: d.hide }) === held(index));
     const sameTags = !tags || (d.tags && JSON.stringify(tagsOf(d.tags)) === JSON.stringify(tagsOf(tags)));
-    if (sameIndex && sameTags && !was.legacy && was.doc?.format === FORMAT) return null;
+    if (sameIndex && sameTags && was.doc?.format === FORMAT) return null;
     return { ...d,
       ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
       ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };

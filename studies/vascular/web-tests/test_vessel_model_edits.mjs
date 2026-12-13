@@ -7,9 +7,9 @@ import { freezing } from './frozen.mjs';
 // every model handed to an edit frozen, so one written in place throws
 const Mo = freezing(MoModule);
 
-const base = (nodes, segments) => ({ format: 'vessel-model/1', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
+const base = (nodes, segments) => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
   nodes: nodes.map(([id, x, y, z]) => ({ id, x, y, z })),
-  segments: segments.map(([a, b, state, confidence]) => ({ a, b, ...(state && { state }), ...(confidence != null && { confidence }) })) });
+  edges: segments.map(([a, b, state, confidence]) => ({ a, b, ...(state && { state }), ...(confidence != null && { confidence }) })) });
 // a confirmed vessel 1-2-3 along y = 0, and a two-segment candidate 2-4-5 branching off its middle
 const branching = () => Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 0], [3, 20, 0, 0], [4, 10, 10, 0], [5, 10, 20, 0]],
   [[1, 2, 'vessel', .9], [2, 3, 'vessel', .9], [2, 4, 'candidate', .4], [4, 5, 'candidate', .4]]));
@@ -21,6 +21,7 @@ const pairs = (m) => m.segments.map(({ a, b }) => [Math.min(a, b), Math.max(a, b
 const tests = {
   'parse refuses a file that is not a model, and one naming a missing point'() {
     assert.throws(() => Mo.parse({ format: 'x' }), Mo.ModelError);
+    for (const format of ['vessel-model/1', 'vessel-model/3']) assert.throws(() => Mo.parse({ ...base([[1, 0, 0, 0], [2, 1, 0, 0]], [[1, 2]]), format }), Mo.ModelError, format);
     assert.throws(() => Mo.parse({ ...base([], []), slices: 0 }), Mo.ModelError);
     assert.throws(() => Mo.parse({ ...base([], []), size_px: [1] }), Mo.ModelError);
     assert.throws(() => Mo.parse(base([[1, 0, 0, null]], [])), Mo.ModelError);
@@ -340,7 +341,7 @@ const tests = {
     assert.equal(Mo.widthAt(Mo.setWidths(o, [[9, null]]), 9), null, 'taken back, the estimate again');
   },
   'parse refuses a width it cannot read, and keeps one it can'() {
-    const one = (width) => ({ ...base([[1, 0, 0, 0], [2, 20, 0, 0]], []), format: 'vessel-model/2', segments: undefined, edges: [{ a: 1, b: 2, via: [{ x: 10, y: 0, z: 0, width }] }] });
+    const one = (width) => ({ ...base([[1, 0, 0, 0], [2, 20, 0, 0]], []), format: 'vessel-model/2', edges: [{ a: 1, b: 2, via: [{ x: 10, y: 0, z: 0, width }] }] });
     assert.throws(() => Mo.parse(one({ how: 'guessed' })), Mo.ModelError);
     assert.throws(() => Mo.parse(one({ how: 'measured' })), Mo.ModelError, 'a measured width carries its µm');
     assert.throws(() => Mo.parse(one({ how: 'nudge', um: 0 })), Mo.ModelError, 'and never a zero');

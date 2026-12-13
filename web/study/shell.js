@@ -50,7 +50,7 @@ import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
-import { truthDrafts } from "./truth/truth_drafts.js";
+import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../models/lock.js";
 import { studyPlace } from "../storage/study_root.js";
@@ -165,8 +165,6 @@ const BARS = "nor-bars-v1"; // {left}: the left bar's width in pixels (a right b
 const AUTO_SAVE = "nor-drive-autosave";
 // Auto-save images (req/shell/drive/kept-images): an image downloaded from the remote store is kept on this device
 const autoSave = () => readJSON(AUTO_SAVE, "on") !== "off";
-// a tagger's ground-truth draft of an image, by study, image name and SHA-256 (req/shell/ground-truth/draft)
-const GT_DRAFT = "gt-draft|";
 // the images this device saved an extraction of, {study: [SHA-256]}, for the Load dialog to say which are yours (req/shell/extractions/marks-shown)
 const GT_SAVED = "nor-gt-saved";
 const UNLOAD_PYTHON = "nor-unload-python"; // true: Python is shut down as each of a study's runs ends
@@ -308,7 +306,7 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, get view() { return view; }, get manifest() { return manifest; } });
+const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, get view() { return view; }, get manifest() { return manifest; } });
 let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, /** @type {StudyManifest | null} */ manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 /** @type {string | null} */
@@ -650,7 +648,7 @@ async function start() {
     offlineCopy.keepSite().then(diskBar, (e) => console.warn("no copy of the site for offline:", e));
   }
   status(READY); statusBar(); diskBar();
-  moveThumbs().catch((e) => console.warn("the thumbnails kept before could not be moved:", e));
+  dropOldThumbs(); dropOldDrafts();
   keepPython();
   if (/** @type {number} */ (navigator.deviceMemory) <= LOW_GB) memoryTip();
 }
@@ -1042,14 +1040,6 @@ async function inventory() {
         const im = selections.get(masked.image) || { name: masked.image, whats: new Set(), keys: [], size: 0 };
         im.whats.add("summary mask"); im.keys.push(k); im.size += bytesOf(k); selections.set(masked.image, im);
       } else sectionOf(masked.study).entries.push({ kind: "selections", name: masked.image, what: "Your selections: summary mask", size: bytesOf(k), del: () => drop(k), held: true, ask: true });
-      continue;
-    }
-    if (k.startsWith(GT_DRAFT)) {
-      const rest = k.slice(GT_DRAFT.length), id = rest.slice(0, rest.indexOf("|")), name = rest.slice(id.length + 1, rest.lastIndexOf("|"));
-      if (id === manifest?.id) {
-        const im = selections.get(name) || { name, whats: new Set(), keys: [], size: 0 };
-        im.whats.add("ground-truth draft"); im.keys.push(k); im.size += bytesOf(k); selections.set(name, im);
-      } else sectionOf(id).entries.push({ kind: "selections", name, what: "Your selections: ground-truth draft", size: bytesOf(k), del: () => drop(k), held: true, ask: true });
       continue;
     }
     const s = study.stored?.(k);

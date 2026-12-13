@@ -7,7 +7,7 @@ import * as C from "../model/candidates.js";
 import * as W from "../model/walk.js";
 /** @import { NorPartShell, NorShared, NorSnapshot, ShowSettings } from "../nor.js" */
 /** @import { AddedCand, Cand, FoundCand, Run } from "../model/candidates.js" */
-/** @import { Lines, ModelCand, NorModel, TruthDoc, LabelsDoc } from "../model/gt_actions.js" */
+/** @import { Lines, ModelCand, NorModel, TruthDoc, LabelsDoc, NodesDoc } from "../model/gt_actions.js" */
 /** @import { Frozen, PartHooks, PageImage } from "../../../../web/study/study_contract.js" */
 /** @import { Stringifying, SetsAnyAttribute } from "../dom_strings.js" */
 /**
@@ -212,7 +212,7 @@ export function mount(shell, { SHOW }) {
       const svg = drawing(), g = el("g", { class: "truth-marks" });
       let /** @type {{ id?: number | string | null, x: number, y: number, r?: number, added?: boolean }[]} */ nors, added, /** @type {number | null} */ not = null;
       if (!Array.isArray(doc.labels)) {
-        const m = N.load(doc);
+        const m = N.load(/** @type {NodesDoc} */ (doc));
         nors = [...m.cands.filter((c) => c.approved).map((c) => ({ id: c.n, x: c.x, y: c.y })),
           ...m.added.filter((a) => a.approved).map((a) => { const [[p, q], [r, t]] = a.lines.length; return { id: N.numberOf(m, a.id), x: (p + r) / 2, y: (q + t) / 2, added: true }; })];
         added = nors.filter((x) => x.added).length;

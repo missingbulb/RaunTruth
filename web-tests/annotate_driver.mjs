@@ -20,6 +20,7 @@ import { edgeColours } from "./left_bar_edges.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -43,8 +44,8 @@ const seed = async (who, marks, bySite = false) => sub.holds({ name: await perso
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
 // the image's common model, beside the image, the one the study file marked GT and official before the owner's lock
-const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true })) }, { bySite: true });
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true }) }, { bySite: true });
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
@@ -144,11 +145,11 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
 // Open file (req/shell/analysis/from-file): an analysis file from this computer, of this image, is drawn in view mode like one of
 // the store's; one of another image is refused, nothing loaded
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = (s, checked = false) => JSON.stringify({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = async (s, checked = false) => modelBytes({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
     image: { name: path.basename(image), sha256: s }, labels: [{ threshold: 100, count: 5 }], marks: [{ id: "m1", x: 30, y: 30 }], checked });
-  fs.writeFileSync(path.join(dir, "other_analysis.json"), doc("0".repeat(64)));
-  fs.writeFileSync(path.join(dir, "mine_analysis.json"), doc(sha));
-  fs.writeFileSync(path.join(dir, "final_analysis.json"), doc(sha, true));
+  fs.writeFileSync(path.join(dir, "other_analysis.json"), await doc("0".repeat(64)));
+  fs.writeFileSync(path.join(dir, "mine_analysis.json"), await doc(sha));
+  fs.writeFileSync(path.join(dir, "final_analysis.json"), await doc(sha, true));
   await check(await shown(page, "#annotate-file") && (await page.getAttribute("#annotate-file", "aria-label")) === "Load from File", "beside Start New and Load Common Model, Load from File");
   await page.setInputFiles("#annotate-file-input", path.join(dir, "other_analysis.json"));
   await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
@@ -194,7 +195,7 @@ await check((await update()).off, "and off again once the change is undone, the 
 // is loaded against what the store holds, never by what was done in the page before
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), file = path.join(dir, "edited_analysis.json");
-  fs.writeFileSync(file, JSON.stringify({ created: "2026-11-03T10:00:00Z", image: { name: path.basename(image), sha256: sha },
+  fs.writeFileSync(file, await modelBytes({ created: "2026-11-03T10:00:00Z", image: { name: path.basename(image), sha256: sha },
     labels: [{ threshold: 100, count: 9 }], marks: [{ id: "m1", x: 30, y: 30 }, { id: "m2", x: 40, y: 40 }, { id: "m3", x: 50, y: 20 }], checked: false }));
   await page.click("#edit-mode");
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating"));

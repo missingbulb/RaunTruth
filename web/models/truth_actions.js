@@ -14,9 +14,8 @@
 /** @typedef {SessionLine | ActionLine} HistoryLine */
 /** @typedef {{lines: HistoryLine[], snapshots: Record<string, string>}} WrittenHistory */
 /** @typedef {{lines: HistoryLine[], snapshots?: Record<string, string>}} LinedHistory */
-/** @typedef {{people: string[], sessions: {from: string, by: number, actions: [number | string, string, Record<string, unknown>][]}[]}} HistoryV2 */
-/** @typedef {{lines?: HistoryLine[], snapshots?: Record<string, string>, format?: string, actions?: GtAction[], deflate?: string}} HistoryObject */
-/** @typedef {GtAction[] | HistoryObject | null | undefined} StoredHistory */
+/** @typedef {{lines?: HistoryLine[], snapshots?: Record<string, string>}} HistoryObject */
+/** @typedef {HistoryObject | null | undefined} StoredHistory */
 /** @typedef {{readonly [type: string]: readonly string[]}} Columns */
 /** @typedef {{readonly skip: string}} Skip */
 /**
@@ -29,11 +28,6 @@
  */
 /** @typedef {{replay: "verified" | "none" | "mismatch", actions: GtAction[], error?: string}} CheckResult */
 
-// the histories of before the plain one (req/shell/ground-truth/history-file), still read
-const HISTORY_V2 = "rauntruth-gt-history/2";
-const HISTORY_V1 = "rauntruth-gt-history/1";
-// whom an action is by when nobody was signed in, or the file names nobody
-export const UNKNOWN = "unknown";
 export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base", "study", "work"];
 
 // the version a run action records, {site, code}: the site's version and the study's algorithm code hash, either null where
@@ -91,8 +85,6 @@ const through = async (bytes, stream) => new Uint8Array(await new Response(new B
 const toBase64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 /** @param {string} text */
 const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-/** @param {unknown} o */
-const isPacked = (o) => o && typeof o === "object" && typeof /** @type {{deflate?: unknown}} */ (o).deflate === "string";
 
 /** @param {unknown} value */
 const deflated = async (value) => toBase64(await through(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream("deflate")));
@@ -100,20 +92,6 @@ const deflated = async (value) => toBase64(await through(new TextEncoder().encod
 const inflated = async (text) => JSON.parse(new TextDecoder().decode(await through(fromBase64(text), new DecompressionStream("deflate"))));
 /** @param {string} text */
 const hex = async (text) => [...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-/**
- * @param {GtAction[]} actions
- * @returns {Promise<GtAction[]>}
- */
-export const pack = (actions) => Promise.all(actions.map(async (a) => (a.type !== "run" || isPacked(a.output) ? a
-  : { ...a, output: { deflate: toBase64(await through(new TextEncoder().encode(JSON.stringify(a.output)), new CompressionStream("deflate"))) } })));
-
-/**
- * @param {GtAction[]} actions
- * @returns {Promise<GtAction[]>}
- */
-export const unpack = (actions) => Promise.all(actions.map(async (a) => (a.type !== "run" || !isPacked(a.output) ? a
-  : { ...a, output: JSON.parse(new TextDecoder().decode(await through(fromBase64(/** @type {{deflate: string}} */ (a.output).deflate), new DecompressionStream("deflate")))) })));
 
 // A history as it is written is {lines, snapshots} (req/shell/ground-truth/history-file). A session line is [when it
 // began, who], who left out where nobody is named; an action is [whole seconds since the line before, type, fields]; a
@@ -158,8 +136,8 @@ const plainObject = (v) => v !== null && typeof v === "object" && !Array.isArray
 const STANDARD = { approve: ["id"], unapprove: ["id"] };
 const AREA = new Set(["checked", "unchecked"]);
 
-// an action's line. A first value that is an object would read as the fields of a line of before, so such an action
-// keeps its fields as one object
+// an action's line. A first value that is an object would read as the line's fields, so such an action keeps its
+// fields as one object
 /**
  * @param {number} dt
  * @param {string} type
@@ -283,31 +261,22 @@ async function readLines({ lines, snapshots = {} }, columns) {
   return out;
 }
 
-// the actions a stored history holds, plain: one as it is written, one of version 2 ({format, deflate}: the deflated
-// {people, sessions}) or version 1 ({format, actions}), or a draft's log from before both (its packed actions); none
-// for anything else
+// the actions a stored history holds, plain; none for anything but its lines
 /**
  * @param {StoredHistory} h
  * @param {{columns?: Columns}} [options]
  * @returns {Promise<GtAction[]>}
  */
 export async function readHistory(h, { columns } = {}) {
-  if (Array.isArray(h)) return unpack(h);
-  if (Array.isArray(h?.lines)) return readLines(/** @type {LinedHistory} */ (h), columns);
-  if (h?.format === HISTORY_V1 && Array.isArray(h.actions)) return unpack(h.actions);
-  if (h?.format !== HISTORY_V2 || typeof h.deflate !== "string") return [];
-  const { people, sessions } = /** @type {HistoryV2} */ (await inflated(h.deflate));
-  return sessions.flatMap((s) => s.actions.map(([t, type, fields]) => ({ ...fields, type,
-    at: typeof t === "number" ? new Date(Date.parse(s.from) + Math.round(t * 1000)).toISOString() : t,
-    ...(people[s.by] && people[s.by] !== UNKNOWN ? { by: people[s.by] } : {}), session: s.from })));
+  return Array.isArray(h?.lines) ? readLines(/** @type {LinedHistory} */ (h), columns) : [];
 }
 
-// a stored history's lines as they are written now, whatever form it was stored in
+// a stored history's lines as they are written now
 /** @type {(h: StoredHistory, columns: Columns | undefined) => Promise<HistoryLine[]>} */
 const linesOf = async (h, columns) => (await writeHistory(await readHistory(h, { columns }), { columns })).lines;
 // Whether history `ours` holds all of history `theirs`, perhaps grown since (req/shell/extractions/save-safe): their
-// lines are the first of ours. A history of no line is held by none. columns: the study's, which a history stored
-// before them needs to be the lines it is written as now.
+// lines are the first of ours. A history of no line is held by none. columns: the study's, by which an action's line is
+// written.
 /**
  * @param {StoredHistory} theirs
  * @param {StoredHistory} ours
@@ -400,11 +369,11 @@ export async function check(study, history, stored, { now = () => new Date().toI
   /** @type {(work?: unknown) => GtAction} */
   const asBase = (work) => ({ type: "base", at: now(), model: { ...modelOf(stored), ...(work ? { work } : {}) }, from: { tagger: stored.tagger, created: stored.created } });
   let plain = /** @type {GtAction[]} */ ([]), error, work;
-  try { plain = await readHistory(history, { columns: study.COLUMNS }); } catch (e) { error = String(e); }
+  try { plain = Array.isArray(history) ? history.slice() : await readHistory(history, { columns: study.COLUMNS }); } catch (e) { error = String(e); }
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {
     const { model } = replay(study, plain);
-    // a file saved in a format before the study's model schema is the model its study reads it as
+    // the stored model is the one its study reads it as
     if (model && await sha256(study.document(model)) === await sha256(study.document(study.load(modelOf(stored))))) return { replay: "verified", actions: plain };
     if (model && study.work) work = study.work(model);
   } catch (e) { error = String(e); }

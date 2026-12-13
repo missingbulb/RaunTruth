@@ -5,7 +5,6 @@
 // runs the algorithm, keeps the study's steps and declares the view state the parts share.
 import { modelOf } from "./model/seen.js";
 import { fresh, onOf, openList } from "./model/walk.js";
-import { oldEdits } from "./services/old_edits.js";
 import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
@@ -57,6 +56,8 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const V = shell.viewer.three, w = shell.watched, truth = () => shell.makesTruth;
   let algorithms = /** @type {readonly StudyAlgorithm[]} */ ([]), ran = /** @type {string | null} */ (null), running = /** @type {string | null} */ (null), zStep = /** @type {number | null} */ (null);
+  // the edits kept in the browser before the tagger's work was GT actions, which nothing reads now (req/shell/ground-truth/old-stores)
+  try { for (const k of Object.keys(localStorage).filter((k) => k.startsWith("mv-model:"))) localStorage.removeItem(k); } catch { /* nothing kept */ }
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
   function starting() {
@@ -97,7 +98,6 @@ export function mount(shell) {
       ran = running; running = null;
       shell.status(`The vessel model is drawn: ${/** @type {RunMeta} */ (meta).edges.length} vessels, in ${/** @type {RunMeta} */ (meta).score?.seconds ?? "?"} s.`);
       shell.gt.ran({ algorithm: { key: /** @type {string} */ (ran), params: { z_step: zStep } }, output: meta });
-      shell.gt.legacy(oldEdits(meta));
       steps();
       // drawn before the busy veil's lift is heard, so the keyboard falls on the run's model, not the empty one's controls
       w.flush();

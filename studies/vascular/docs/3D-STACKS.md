@@ -153,8 +153,7 @@ pointing at it). Edits are kept in the browser until
 **Download corrected model**, with undo and redo. `web-tests/test_vessel_model_edits.mjs` pins the edits.
 In memory the viewer holds an edge's via points as points of their own, so moving a point drags the
 curve, **Add a curve point here** adds a bend, and removing one lets the curve run smoother; the
-download collapses them back into edges. It still reads `vessel-model/1` files and writes them out
-as `vessel-model/2`. A right-click on a junction also offers **Look at it from the side**: the stack
+download collapses them back into edges. A right-click on a junction also offers **Look at it from the side**: the stack
 is cut down to a box of 8 vessel radii (at least 10 µm) around the junction and seen level, across
 its straightest pair of branches, so two vessels that only cross sit apart in depth. It is a review
 aid, not a detector: closer than the 4 to 6 slices a vessel spans, two vessels touch from every
