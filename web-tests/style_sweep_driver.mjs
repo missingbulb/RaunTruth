@@ -212,9 +212,10 @@ const verdicts = async (page, study, where) => {
     await idle(page);
   }
   for (let k = 0; v.back && k < 2; k++) { await page.click(v.back); await idle(page); }
-  if (!v.yes) await page.waitForFunction((all) => all.every((s) => document.querySelector(s)?.checkVisibility()), v.drawn).catch(() => {});
-  const missing = await page.evaluate((all) => all.filter((s) => !document.querySelector(s)), v.drawn);
-  if (missing.length) throw new Error(`${where}: after the verdicts, nothing drawn at ${missing.join(", ")}`);
+  await page.waitForFunction((all) => all.every((s) => document.querySelector(s)?.checkVisibility()), v.drawn).catch(async () => {
+    const missing = await page.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
+    throw new Error(`${where}: after the verdicts, nothing drawn at ${missing.join(", ")}`);
+  });
 };
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
 // its verdicts; the Edit History window shown over the first
