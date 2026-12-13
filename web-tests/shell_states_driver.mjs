@@ -284,6 +284,8 @@ const walk = async (k, p) => {
       studiesOf(ctx).editList((list) => list.map((s) => (s.id === p.study ? { ...s, stage: p.stage } : !p.signedIn && s.id === "nor" ? { ...s, root: null } : s)));
     },
   };
+  // the study file names the path's stage: a page of an earlier path may have saved its own there
+  root.saysStudy({ stage: p.stage });
   const page = await open(p.signedIn, opened);
   await page.waitForFunction((s) => (document.documentElement.dataset.stage ?? null) === s, p.stage);
   await ready(page);

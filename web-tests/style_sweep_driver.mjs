@@ -75,7 +75,10 @@ const REPO = path.join(import.meta.dirname, "..");
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 const MICROGLIA = JSON.parse(fs.readFileSync(answers, "utf8")).microglia;
 // the Microglia Finder's Python stood in for: its run finds the cells drawn in its image
-const { w, drive, root, ROOT, open, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+const { w, drive, root, ROOT, open: openPage, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+// each view opened with the stage it gives in the study file too: a page of an earlier view may have saved its own there
+/** @type {typeof openPage} */
+const open = (signedIn, o) => { if (o?.study && "stage" in o.study) root.saysStudy({ stage: o.study.stage }); return openPage(signedIn, o); };
 // the images are in a data folder the study lists, which Drive lets the signed-in owner write
 moveToData({ w, drive, root, ROOT, writers: ["tester@example.com"] });
 // the model schema Study Setup's Models tab reads from the repo on GitHub
