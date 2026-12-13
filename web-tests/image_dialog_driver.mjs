@@ -73,6 +73,17 @@ await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote
 const calls = w.drive.calls.slice(from).filter((c) => !c.piece).map((c) => c.kind);
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif","d.tif"]', "each open reads the index afresh: the image indexed since is listed", await rows());
 await check(calls.filter((k) => k === "list").length === 0 && calls.filter((k) => k === "download").length === 1, "by one download of the index file, and no listing", calls);
+// a chip left on whose tag no image carries any more goes, and filters nothing
+await chip("damaged-slide");
+await close();
+const untagged = [...three, entry(d, ["folder:Data", "group:sick"])].map((e) => ({ ...e, tags: e.tags.filter((t) => t !== "damaged-slide") }));
+root.indexes(untagged);
+await opened();
+await orMissed(page.waitForFunction(() => !document.querySelector('#remote-chips .chip[aria-pressed="true"]')
+  && ![...document.querySelectorAll("#remote-chips .chip")].some((c) => c.textContent === "damaged-slide"), null, { timeout: 10000 }));
+const left = { rows: await rows(), chips: await chips(), msg: await page.textContent("#remote-msg") };
+await check(JSON.stringify(left.rows) === '["a.tif","b.tif","c.tif","d.tif"]' && !left.msg, "a chip whose tag no image carries any more goes, and every image is listed", left);
+root.indexes([...three, entry(d, ["folder:Data", "group:sick"])]);
 await close();
 
 // grouped by a multi-value tag: a head per value, with no folder icon; the settings file naming the tag read as the page opens
