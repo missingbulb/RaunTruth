@@ -242,11 +242,11 @@ check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.adds &
   "in Review, the owner sees what anyone does: the tags read only, the areas' rows with their eyes alone", b);
 await page.context().close();
 
-// req/shell/image/address: the study page's address naming an image by its number in the study index opens it
+// req/shell/image/address: an address of before, naming an image by its number in the study index, opens it
 page = await open(false, { at: `${origin}/web/teststudy#2` });
 const linked = await page.waitForFunction((id) => st.source?.id === id && !!shellForTests.page.get("image") && { name: st.fileName, hash: location.hash, address: location.pathname }, BETA)
   .then((h) => h.jsonValue(), () => null);
 check(linked?.name === "beta.png", "the study page's address naming an image opens that image of the study's store", linked);
-check(linked?.hash === "#2" && linked?.address === "/web/teststudy", "and the address names it by its number", linked);
+check(linked?.hash === "#" + sha("beta.png").slice(0, 7) && linked?.address === "/web/teststudy", "and the address becomes its own, the start of its SHA-256", linked);
 await page.context().close();
 await done(0);
