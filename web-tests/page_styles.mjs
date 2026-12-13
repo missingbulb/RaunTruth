@@ -10,7 +10,8 @@
 // spinner, is taken back to the start of its run as it is read, where every reading meets it.
 // forced(page) reads the view again with every element under a forced :hover, :active (with :hover) and :focus (with
 // :focus-visible and :focus-within), and with every control disabled but the one holding the focus, keeping of each
-// reading only the elements whose looks differ from the view read the same way at rest. Each is read with the page's
+// reading only the elements whose looks differ from the view read the same way at rest. It reads only the elements some
+// rule naming one of those states can style, which a state changes first; what they pass on to their children follows. Each is read with the page's
 // motion off, so what a state changes shows at its end at once and no transition's end reaches the page's own code;
 // the states are forced through Chromium's own devtools, so another engine has none to read.
 //   await still(page); const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
@@ -43,14 +44,43 @@ async function plainOf(page, tags) {
   } finally { await blank.close(); }
 }
 
-export async function styles(page, { disabled = false } = {}) {
+export async function styles(page, { disabled = false, states = false } = {}) {
   const tags = await page.evaluate(() => [...new Set([...document.querySelectorAll("*")].map((e) => e.localName))]);
   await plainOf(page, tags);
   const plain = Object.fromEntries(tags.map((t) => [t, PLAIN[t]]));
-  const elements = await page.evaluate(([SKIPPED, plain, disabled]) => {
+  const elements = await page.evaluate(([SKIPPED, plain, disabled, states]) => {
     // disabled and put back within this one task, before the page's own code runs again
     const held = disabled ? [...document.querySelectorAll("button, input, select, textarea, fieldset")].filter((e) => !e.disabled && e !== document.activeElement) : [];
     for (const e of held) e.disabled = true;
+    // with states, only the elements a rule naming a state can style: each such rule's subject, matched with its states
+    // taken as true (and, under :not(), as false); a nested rule read under its parent's selector
+    const STATE = /:(?:hover|active|focus-visible|focus-within|focus|disabled|enabled)(?![\w-])/g;
+    const neutral = (sel) => {
+      let out = "", nots = [];
+      for (let i = 0; i < sel.length; i++) {
+        if (sel.startsWith(":not(", i)) { nots.push(0); out += ":not("; i += 4; continue; }
+        const m = /^:(?:hover|active|focus-visible|focus-within|focus|disabled|enabled)(?![\w-])/.exec(sel.slice(i));
+        if (m) { out += nots.length ? ":not(*)" : ":is(*)"; i += m[0].length - 1; continue; }
+        if (nots.length && sel[i] === "(") nots[nots.length - 1]++;
+        if (nots.length && sel[i] === ")") { if (nots[nots.length - 1]) nots[nots.length - 1]--; else nots.pop(); }
+        out += sel[i];
+      }
+      return out.replace(/::[\w-]+(\([^)]*\))?/g, "");
+    };
+    const subjects = new Set();
+    const scan = (rules, parent) => {
+      for (const r of rules) {
+        let sel = r.selectorText;
+        if (sel !== undefined && parent) sel = sel.includes("&") ? sel.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${sel}`;
+        if (sel !== undefined && STATE.test(sel)) {
+          STATE.lastIndex = 0;
+          for (const e of document.querySelectorAll(neutral(sel))) subjects.add(e);
+        }
+        STATE.lastIndex = 0;
+        if (r.cssRules) scan(r.cssRules, sel ?? parent);
+      }
+    };
+    if (states) for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) scan(sheet.cssRules, null);
     for (const a of document.getAnimations()) if (a.playState === "running" && a.effect?.getComputedTiming().endTime === Infinity) a.currentTime = 0;
     const lines = (cs) => {
       const out = [];
@@ -65,6 +95,7 @@ export async function styles(page, { disabled = false } = {}) {
     const walk = (el, at) => {
       if (["HEAD", "SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT"].includes(el.tagName) || SKIPPED.some((s) => el.matches(s))) return;
       const here = at + "/" + name(el), mine = own[el.localName] ?? new Set(), read = {};
+      if (states && !subjects.has(el)) { for (const c of el.children) walk(c, here); return; }
       const kept = el.classList.contains("offscreen") ? (l) => !mine.has(l) && !l.startsWith("animation-play-state:") : (l) => !mine.has(l);
       read[""] = lines(getComputedStyle(el)).filter(kept);
       for (const pseudo of ["::before", "::after"]) {
@@ -77,7 +108,7 @@ export async function styles(page, { disabled = false } = {}) {
     walk(document.documentElement, "");
     for (const e of held) e.disabled = false;
     return elements;
-  }, [SKIPPED, plain, disabled]);
+  }, [SKIPPED, plain, disabled, states]);
   return { plain, elements };
 }
 
@@ -91,7 +122,7 @@ export async function forced(page) {
   const motion = await page.evaluate(() => { const was = document.documentElement.dataset.motion ?? null; document.documentElement.dataset.motion = "off"; return was; });
   const cdp = await page.context().newCDPSession(page);
   try {
-    const rest = await styles(page), out = {};
+    const rest = await styles(page, { states: true }), out = {};
     await cdp.send("DOM.enable");
     await cdp.send("CSS.enable");
     const { root } = await cdp.send("DOM.getDocument", { depth: -1 }), nodes = [];
@@ -105,10 +136,10 @@ export async function forced(page) {
     };
     for (const [state, classes] of Object.entries(FORCED)) {
       await force(classes);
-      out[state] = apart(await styles(page), rest);
+      out[state] = apart(await styles(page, { states: true }), rest);
     }
     await force([]);
-    out.disabled = apart(await styles(page, { disabled: true }), rest);
+    out.disabled = apart(await styles(page, { disabled: true, states: true }), rest);
     return out;
   } finally {
     await cdp.detach();
