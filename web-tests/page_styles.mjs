@@ -8,7 +8,13 @@
 // kept once in `plain`, so a reading of a whole page stays small; a value that moves from or to it still shows.
 // Read once still(page) holds: a motion under way reads differently each time. A motion that never ends, a pulse or a
 // spinner, is taken back to the start of its run as it is read, where every reading meets it.
+// forced(page) reads the view again with every element under a forced :hover, :active (with :hover) and :focus (with
+// :focus-visible and :focus-within), and with every control disabled but the one holding the focus, keeping of each
+// reading only the elements whose looks differ from the view read the same way at rest. Each is read with the page's
+// motion off, so what a state changes shows at its end at once and no transition's end reaches the page's own code;
+// the states are forced through Chromium's own devtools, so another engine has none to read.
 //   await still(page); const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
+//   const { hover, active, focus, disabled } = await forced(page) ?? {};   each as styles gives it, its elements fewer
 import { VOLATILE } from "./page_snapshot.mjs";
 
 export const SKIPPED = [...VOLATILE.subtrees, "#empty"];
@@ -37,11 +43,14 @@ async function plainOf(page, tags) {
   } finally { await blank.close(); }
 }
 
-export async function styles(page) {
+export async function styles(page, { disabled = false } = {}) {
   const tags = await page.evaluate(() => [...new Set([...document.querySelectorAll("*")].map((e) => e.localName))]);
   await plainOf(page, tags);
   const plain = Object.fromEntries(tags.map((t) => [t, PLAIN[t]]));
-  const elements = await page.evaluate(([SKIPPED, plain]) => {
+  const elements = await page.evaluate(([SKIPPED, plain, disabled]) => {
+    // disabled and put back within this one task, before the page's own code runs again
+    const held = disabled ? [...document.querySelectorAll("button, input, select, textarea, fieldset")].filter((e) => !e.disabled && e !== document.activeElement) : [];
+    for (const e of held) e.disabled = true;
     for (const a of document.getAnimations()) if (a.playState === "running" && a.effect?.getComputedTiming().endTime === Infinity) a.currentTime = 0;
     const lines = (cs) => {
       const out = [];
@@ -66,7 +75,39 @@ export async function styles(page) {
       for (const c of el.children) walk(c, here);
     };
     walk(document.documentElement, "");
+    for (const e of held) e.disabled = false;
     return elements;
-  }, [SKIPPED, plain]);
+  }, [SKIPPED, plain, disabled]);
   return { plain, elements };
+}
+
+const FORCED = { hover: ["hover"], active: ["active", "hover"], focus: ["focus", "focus-visible", "focus-within"] };
+// of a reading, the elements whose looks differ from the same view at rest
+const apart = (now, rest) => ({ plain: now.plain, elements: Object.fromEntries(Object.entries(now.elements)
+  .filter(([path, read]) => JSON.stringify(read) !== JSON.stringify(rest.elements[path]))) });
+
+export async function forced(page) {
+  if (page.context().browser().browserType().name() !== "chromium") return null;
+  const motion = await page.evaluate(() => { const was = document.documentElement.dataset.motion ?? null; document.documentElement.dataset.motion = "off"; return was; });
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const rest = await styles(page), out = {};
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const { root } = await cdp.send("DOM.getDocument", { depth: -1 }), nodes = [];
+    const walk = (n) => { if (n.nodeType === 1) nodes.push(n.nodeId); for (const c of n.children ?? []) walk(c); };
+    walk(root);
+    const force = (classes) => Promise.all(nodes.map((nodeId) => cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: classes })));
+    for (const [state, classes] of Object.entries(FORCED)) {
+      await force(classes);
+      out[state] = apart(await styles(page), rest);
+    }
+    await force([]);
+    out.disabled = apart(await styles(page, { disabled: true }), rest);
+    return out;
+  } finally {
+    await cdp.detach();
+    // the page's looks brought up to date while its motion is still off, so nothing moves back from a forced state
+    await page.evaluate((was) => { void document.body.offsetHeight; if (was === null) delete document.documentElement.dataset.motion; else document.documentElement.dataset.motion = was; }, motion);
+  }
 }

@@ -9,9 +9,12 @@
 // shown, 2 when it cannot run.
 //   node web-tests/style_sweep_driver.mjs ANSWERS STUDIES ROOT SHARD [OUT]
 //   node web-tests/style_sweep_driver.mjs fixture        the hidden check, on a page of its own showing one hidden element
+//   node web-tests/style_sweep_driver.mjs forced OUT     the forced states' looks of a page of its own, written under OUT
+// Each view a person reaches (not the theme, motion and width it is read again in) is read too with its elements under
+// forced states and its controls disabled (page_styles.mjs forced), each a view of its own named for the state.
 import fs from "node:fs";
 import path from "node:path";
-import { styles, still } from "./page_styles.mjs";
+import { styles, still, forced } from "./page_styles.mjs";
 import { snapshot } from "./page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
@@ -27,6 +30,29 @@ import { finderRun } from "../studies/microglia/web-tests/finder_stand_in.mjs";
 const shownHidden = (page) => page.evaluate(() => [...document.querySelectorAll("[hidden]")]
   .filter((e) => getComputedStyle(e).display !== "none")
   .map((e) => `${e.localName}${e.id ? "#" + e.id : ""}${[...e.classList].map((c) => "." + c).join("")} (display: ${getComputedStyle(e).display})`));
+
+// the forced states' looks of a view, each written as a view named for its state
+const writeForced = async (page, dir) => {
+  for (const [state, looks] of Object.entries(await forced(page) ?? {})) {
+    fs.mkdirSync(`${dir}~${state}`, { recursive: true });
+    fs.writeFileSync(path.join(`${dir}~${state}`, "styles.json"), JSON.stringify(looks));
+    fs.writeFileSync(path.join(`${dir}~${state}`, "dom.txt"), "");
+  }
+};
+
+if (process.argv[2] === "forced") {
+  const { pw, launch } = await import("./harness.mjs");
+  const browser = await launch(pw), page = await browser.newPage();
+  await page.setContent(`<style>@layer base { button { border: 1px solid gray; transition: border-color 1s; }
+    button:not(:disabled):hover { border-color: red; } button:active { color: green; } button:focus-visible { outline: 2px solid blue; }
+    button:disabled { opacity: .5; } }
+    @layer motion { :root[data-motion="off"] * { transition: none !important; } }</style><button id="b">a</button><p id="still">b</p>`);
+  await writeForced(page, path.join(process.argv[3], "fixture"));
+  console.log(JSON.stringify(await page.evaluate(() => ({ motion: document.documentElement.dataset.motion ?? null, disabled: document.querySelector("#b").disabled,
+    border: getComputedStyle(document.querySelector("#b")).borderTopColor }))));
+  await browser.close();
+  process.exit(0);
+}
 
 if (process.argv[2] === "fixture") {
   const { pw, launch } = await import("./harness.mjs");
@@ -62,7 +88,7 @@ const rest = async (page, pointer = true) => {
   await frames(page);
 };
 // one view read: its hidden elements held to display none, and with OUT its looks written
-const read = async (page, name, { pointer = true } = {}) => {
+const read = async (page, name, { pointer = true, states = true } = {}) => {
   await rest(page, pointer);
   views++;
   for (const s of await shownHidden(page)) shown.push(`${name}: ${s}`);
@@ -71,6 +97,7 @@ const read = async (page, name, { pointer = true } = {}) => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "styles.json"), JSON.stringify(await styles(page)));
   fs.writeFileSync(path.join(dir, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
+  if (states) await writeForced(page, dir);
 };
 // the view in every theme, motion and width: the page's own attributes set as its settings set them, the system's
 // asked of the browser, each put back before the next
@@ -78,19 +105,19 @@ const html = (page, fn, arg) => page.evaluate(fn, arg);
 const everyWay = async (page, name) => {
   await read(page, name);
   await html(page, () => { document.documentElement.dataset.theme = "light"; });
-  await read(page, `${name}~light`);
+  await read(page, `${name}~light`, { states: false });
   await html(page, () => { delete document.documentElement.dataset.theme; });
-  await read(page, `${name}~system-light`);
+  await read(page, `${name}~system-light`, { states: false });
   await html(page, () => { document.documentElement.dataset.theme = "dark"; });
   await html(page, () => { document.documentElement.dataset.motion = "off"; });
-  await read(page, `${name}~motion-off`);
+  await read(page, `${name}~motion-off`, { states: false });
   await html(page, () => { document.documentElement.dataset.motion = "on"; });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await read(page, `${name}~reduced-motion`);
+  await read(page, `${name}~reduced-motion`, { states: false });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: HEIGHT });
-    await read(page, `${name}~${width}`);
+    await read(page, `${name}~${width}`, { states: false });
   }
   await page.setViewportSize({ width: 1400, height: HEIGHT });
 };

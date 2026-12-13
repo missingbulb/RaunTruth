@@ -42,6 +42,22 @@ def test_the_hidden_check_sees_a_hidden_element_shown():
     assert r.returncode == 1 and 'div#shown.row (display: flex)' in r.stderr and '#gone' not in r.stderr and '#kept' not in r.stderr, r.stdout + r.stderr
 
 
+def test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ(tmp_path):
+    r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'forced', str(tmp_path), check=False, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    after = json.loads(r.stdout.strip().splitlines()[-1])
+    assert after == {'motion': None, 'disabled': False, 'border': 'rgb(128, 128, 128)'}, after
+
+    def looks(state):
+        rec = json.loads((tmp_path / f'fixture~{state}' / 'styles.json').read_text())
+        return {path.rsplit('/', 1)[-1]: dict(l.split(':', 1) for l in read['']) for path, read in rec['elements'].items()}
+    hover, active, focus, disabled = (looks(s) for s in ('hover', 'active', 'focus', 'disabled'))
+    assert hover['button#b']['border-top-color'] == 'rgb(255, 0, 0)' and 'p#still' not in hover, hover.keys()
+    assert active['button#b']['color'] == 'rgb(0, 128, 0)'
+    assert focus['button#b']['outline-style'] == 'solid'
+    assert disabled['button#b']['opacity'] == '0.5' and 'p#still' not in disabled
+
+
 # past the quick loop's bound: some thirty pages each reached by a person's steps and read at rest in some ten ways, as
 # the check is of every view a stylesheet draws, which a smaller sweep would leave unread
 @pytest.mark.parametrize('shard', range(SHARDS))
