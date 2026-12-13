@@ -2,7 +2,7 @@
 // (start, run, document, load), undone and redone one at a time. No page, no clock of its own.
 
 /** @import { ModelDoc } from "./model_file.js" */
-/** @import { GtActionsModule, GtRun } from "../study/study_contract.js" */
+/** @import { GtActionsModule, GtRun, GtBaseFrom } from "../study/study_contract.js" */
 /** @typedef {{type: string, at: string, by?: string, session?: string, [field: string]: unknown}} GtAction */
 /** @typedef {{type: string, at?: string, [field: string]: unknown}} NewAction */
 /** @typedef {{site?: string | null, code?: string | null}} RunVersion */
@@ -25,7 +25,7 @@
  */
 /**
  * @template {object} M
- * @typedef {{model: M | null, carried: {i: number, a: GtAction}[], skipped: Map<number, string>, dead: number}} ReplayState
+ * @typedef {{model: M | null, skipped: Map<number, string>, dead: number}} ReplayState
  */
 /** @typedef {{replay: "verified" | "none" | "mismatch", actions: GtAction[], error?: string}} CheckResult */
 
@@ -336,7 +336,13 @@ export async function lastBy(h) {
 const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 /** @param {GtAction} a */
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
+/** @returns {ReplayState<never>} */
 const initial = () => ({ model: null, skipped: new Map(), dead: -1 });
+/**
+ * @template {object} M
+ * @param {ReplayState<M>} s
+ * @returns {ReplayState<M>}
+ */
 const copy = (s) => ({ ...s, skipped: new Map(s.skipped) });
 
 // `result` is study.run's answer when the caller already has it
@@ -351,7 +357,7 @@ const copy = (s) => ({ ...s, skipped: new Map(s.skipped) });
 function step(study, s, a, i, result) {
   if (a.type === "open") return;
   if (a.type === "base") {
-    s.model = study.load(a.model);
+    s.model = study.load(/** @type {Record<string, unknown>} */ (a.model));
     s.skipped = new Map(); s.dead = i;
   } else if (a.type === "run") {
     // a run's model is its output alone (req/shell/ground-truth/run-first): nothing done before it is carried onto it
@@ -479,8 +485,9 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     // study's empty model with nothing marked on it, which the run takes the place of
     get runnable() {
       const rest = actions.filter((a) => a.type !== "open");
-      return rest.length === 0 || (rest.length === 1 && rest[0].type === "base" && rest[0].from?.blank === true);
+      return rest.length === 0 || (rest.length === 1 && rest[0].type === "base" && /** @type {GtBaseFrom | undefined} */ (rest[0].from)?.blank === true);
     },
+    /** @param {GtRun} run */
     ran({ algorithm, output, version }) {
       if (!this.runnable) throw new Error("a run lands only as the image's first action");
       const entry = stamped({ type: "run", at: clock(), algorithm, output, ...(version ? { version } : {}) });

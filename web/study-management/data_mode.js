@@ -113,11 +113,14 @@ export function dataMode(ctx) {
   let marks = {};
   const root = document.documentElement;
   // the study's folders, by id: {id, name, parent, files, folders (ids), access, error}; roots their ids
-  let nodes = new Map(), roots = [], manifest = null, who = null, epoch = 0, loaded = null;
+  let /** @type {Map<string, FolderNode>} */ nodes = new Map(), /** @type {string[]} */ roots = [], /** @type {SetupStudy | null} */ manifest = null,
+    /** @type {string | null} */ who = null, epoch = 0, /** @type {Promise<void> | null} */ loaded = null;
   // each image's SHA-256 in the study index, which its address names (req/shell/image/address), by its id in the store; only an
   // index written gives it
+  /** @type {Map<string, string>} */
   let indexed = new Map();
-  const shasOf = (ix) => new Map((ix?.images ?? []).filter((i) => i.sha).map((i) => [i.id, i.sha]));
+  /** @type {(ix: { images?: IndexImage[] } | null | undefined) => Map<string, string>} */
+  const shasOf = (ix) => new Map(/** @type {(IndexImage & { sha: string })[]} */ ((ix?.images ?? []).filter((i) => i.sha)).map((i) => [i.id, i.sha]));
   // the tags file (req/shell/data/tags) and the study file's grouping and hiding (req/shell/data/hidden), as last read
   let /** @type {StudyTags & { unread?: boolean }} */ tagsDoc = { images: {}, folders: {} }, /** @type {Look} */ look = { group: null, hide: [], spacing: null };
   // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
@@ -164,7 +167,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       marks = s?.marks || {};
       indexed = shasOf(s?.index);
-      summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
+      summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(/** @type {SummaryFile | null | undefined} */ (doc))]));
       // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
@@ -260,6 +263,7 @@ export function dataMode(ctx) {
       : `Study index: ${n}, ${done === "same" ? "up to date" : "written now"}.`, done === "not ours");
   }
   // the images a written index holds, which the rows then take their addresses from
+  /** @param {number} of */
   async function learnShas(of) {
     const ix = await place.index().catch(() => null);
     if (of !== epoch || !ix) return;

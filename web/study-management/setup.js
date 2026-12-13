@@ -366,7 +366,7 @@ const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, 
   foldersChanged: (names) => dm.foldersChanged(names),
   // the study page's address opening the study index's image of that SHA-256, with its common model where model is set
   // (req/setup/image); null for an image the index does not hold
-  imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(manifest.id) + imageAddress.format({ sha, model }) : null) };
+  imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;

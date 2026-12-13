@@ -36,7 +36,7 @@ export interface Lent {
   throttle: typeof throttle;
   folderPreviews: typeof store.previews;
   foldersChanged: (names: ReadonlyMap<string, string>) => Promise<void> | undefined;
-  imageAddress: (image: { n?: number }, options?: { model?: boolean }) => string | null;
+  imageAddress: (image: { sha?: string | null }, options?: { model?: boolean }) => string | null;
 }
 
 // what the page tells each part, each only where the part listens for it

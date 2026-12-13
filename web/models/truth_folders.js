@@ -93,6 +93,19 @@ const TRIES = 3;
 // null; {moved: {doc, id, modified}}, the model there, where it is not; {refused: "repeated"}, with nothing asked or written, where
 // another of names, the file names of the image's folder, shares the image's name. columns: those the study writes its actions by.
 // over: the person chose to replace the model there, whatever it holds; the store keeps the one replaced as a past version.
+/**
+ * @param {object} save
+ * @param {ModelReader} save.reader
+ * @param {ModelWriter} save.writer
+ * @param {string} save.folder
+ * @param {NamedImage} save.image
+ * @param {string[]} save.names
+ * @param {ModelDoc} save.doc
+ * @param {string | null} [save.known]
+ * @param {Columns} [save.columns]
+ * @param {boolean} [save.over]
+ * @returns {Promise<Refused | Moved | {id: string, key: string, sha: string | null}>}
+ */
 export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
   const file = await json(doc);
