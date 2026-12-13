@@ -11,7 +11,7 @@
       "dom",
       "dom.iterable"
     ],
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "declaration": true,
     "emitDeclarationOnly": true,
     "incremental": true,
