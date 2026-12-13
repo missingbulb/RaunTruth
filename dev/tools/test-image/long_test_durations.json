@@ -368,7 +368,7 @@
 "web-tests/test_setup_settings_page.py::test_the_settings_sub_tabs_write_the_settings_file": 17.1,
 "web-tests/test_setup_sharing_page.py::test_study_setup_checks_the_sharing_and_fixes_only_on_a_press": 38.1,
 "web-tests/test_setup_sources_page.py::test_the_sources_sub_tab_lists_where_the_study_lives_and_changes_its_folders": 18.3,
-"web-tests/test_shared_writes_page.py::test_a_second_manager_changes_the_files_the_first_made": 10.0,
+"web-tests/test_shared_writes_page.py::test_a_second_manager_changes_the_files_the_first_made": 4.0,
 "web-tests/test_shell_states.py::test_every_element_of_a_studys_panels_is_in_its_tree": 0.8,
 "web-tests/test_shell_states.py::test_every_element_the_tree_names_is_on_the_page": 1.0,
 "web-tests/test_shell_states.py::test_the_generated_files_are_up_to_date": 0.7,

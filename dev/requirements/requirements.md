@@ -604,7 +604,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Select, the save goes through, and a file picked is never asked for again. Closing the picker leaves the save undone, saying so. The
   page only creates files and changes or trashes the site's own; it never changes a file made outside the site.
   Test: `web-tests/test_shared_writes_page.py`. Changed by the owner on 2026-11-20: no approval of folders, no
-  Google picker and no button asking for the permission. Real Drive lets the per-file permission create files in
+  Google picker (but the one a refused save opens, above) and no button asking for the permission. Real Drive lets the per-file permission create files in
   any folder the user may add to, picked or not, and a pick gave the site nothing it used
   (missingbulb/RaunTruth#1042). Test: `web-tests/test_data_mode_page.py`.
   </details>

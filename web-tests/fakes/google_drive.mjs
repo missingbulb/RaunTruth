@@ -9,6 +9,8 @@
 //     let a file sit in several; by: whose page made it, which the per-file permission (drive.file) lets change it
 //     alone, as Drive does; with none, anyone's may; drive.files: every item, a test may change it
 //     ({id, name, parent, folder, bytes, mine, by, props, modified}); drive.get(id)
+//   drive.granted                                      per email, the ids of files the user picked for the site in Google's
+//     picker (google_picker.mjs), which the per-file permission then lets their page change too
 //   drive.viewOnly                                     the folders Drive's sharing lets the user only view
 //   drive.writers                                      per folder, who Drive's sharing lets add to it (a Set of
 //     emails), its subfolders too; a folder no writers reach lets anyone add; drive.hidden: folders shared with
@@ -77,7 +79,7 @@ function makeDrive() {
   let n = 0, clock = Date.parse("2026-11-05T08:00:00Z");
   const tick = () => new Date(clock += 1000).toISOString();
   const drive = {
-    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), waiting: [], tick,
+    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), waiting: [], tick, granted: new Map(),
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
@@ -167,7 +169,7 @@ export function driveAnswers(drive, google) {
   // Drive (drive) lets it change any file the user's sharing lets them write
   const holdsScope = (who, s) => (who?.scopes || "").split(" ").includes(`https://www.googleapis.com/auth/${s}`);
   const writable = (id, who) => (holdsScope(who, "drive.file") || holdsScope(who, "drive")) && adds(id, who);
-  const changes = (f, who) => (holdsScope(who, "drive") ? adds(f.parent, who) : holdsScope(who, "drive.file") && (!f.by || f.by === who.email));
+  const changes = (f, who) => (holdsScope(who, "drive") ? adds(f.parent, who) : holdsScope(who, "drive.file") && (!f.by || f.by === who.email || !!drive.granted.get(who.email)?.has(f.id)));
   const NOT_GRANTED = (f) => json(403, { error: { code: 403, message: `The user has not granted the app 1082436143300 write access to the file ${f.id}.`, errors: [{ reason: "appNotAuthorizedToFile" }] } });
   const type = (f) => f.folder ? FOLDER : f.mimeType || TYPES[path.extname(f.name).toLowerCase()] || "application/octet-stream";
   const meta = (f, fields) => ({

@@ -44,6 +44,36 @@ const SIGN_IN_GUIDE = {
       shot: shot("consent-file"), from: IFUNPLAY },
   ],
 };
+// Google's picker (req/shell/data/drive-access), opened on exactly the files a save writes, so the person may give the site's
+// per-file permission over files someone else's page made; its script is loaded the first time it is needed
+const PICKER = "https://apis.google.com/js/api.js";
+let pickerLoaded = null;
+const loadPicker = () => (pickerLoaded ||= new Promise((ok, fail) => {
+  const s = document.createElement("script");
+  s.src = PICKER; s.async = true;
+  s.onload = () => window.gapi.load("picker", { callback: ok, onerror: () => fail(new Error("Google's picker did not load")) });
+  s.onerror = () => { pickerLoaded = null; fail(new Error("Google's picker did not load")); };
+  document.head.append(s);
+}));
+// the picker on the files ids, for token: the ids the person picked, none where they closed it. key: the site's API key;
+// client: its Google client, whose number is the app the files are granted to
+async function pick({ ids, token, key, client }) {
+  await loadPicker();
+  const p = window.google.picker;
+  return new Promise((ok) => {
+    const view = new p.DocsView(p.ViewId.DOCS).setFileIds(ids.join(","));
+    new p.PickerBuilder().addView(view).enableFeature(p.Feature.MULTISELECT_ENABLED).setOAuthToken(token).setDeveloperKey(key)
+      .setAppId(String(client).split("-")[0]).setCallback((d) => {
+        if (d.action === p.Action.PICKED) ok((d.docs || []).map((x) => x.id));
+        else if (d.action === p.Action.CANCEL) ok([]);
+      }).build().setVisible(true);
+  });
+}
+// the guide to Google's picker, on the files a save writes that someone else's page made (req/shell/data/drive-access)
+const PICK_GUIDE = {
+  title: "Saving over someone else's file", go: "Open Google's window", wait: "Waiting for Google: follow the step in Google's window.",
+  steps: [{ text: "Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>." }],
+};
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
 // as Google listed it), fileId, changed, learned}, changed the keys whose settings this device changed since Drive last
 // had them, learned {name: what the page last learned from Google for this user under it}
@@ -289,6 +319,12 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     // the user is reaching for Sign in: Google's script, so their click can ask at once
     preload() { if (clientId) ready(); },
     signIn, signOut,
+    // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
+    async permit(ids) {
+      try { await guide.open(PICK_GUIDE); } catch { return []; }
+      try { return await pick({ ids, token: me?.token, key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId }); }
+      catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
+    },
     email: () => (me && me.user && me.user.email) || null,
     // the token while it lasts, else null; renewing it needs the user's click (renew)
     token: () => (live() ? me.token : null),

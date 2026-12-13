@@ -121,7 +121,8 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (errors[google.answer]) return errors[google.answer];
     const token = google.nextToken || google.issue();
     const scope = (ask.scope || "").split(" ").filter((s) => !google.withhold.includes(s)).join(" ");
-    google.tokens.set(token, { email: google.account.email, scopes: scope, until: anHourOn() });
+    // a renewal names its account, and Google gives the token to that account, signed in in this browser
+    google.tokens.set(token, { email: ask.login_hint || google.account.email, scopes: scope, until: anHourOn() });
     return { access_token: token, expires_in: 3599, scope };
   });
   outside.route(GSI, (route) => { google.scriptLoads++; return route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }); });
