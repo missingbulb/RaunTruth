@@ -2,7 +2,7 @@
 // in headless Chromium: what each action draws, by the watches' own counts; a drag shown as a preview, the Summary and
 // the tasks' counts untouched until the drop and the model untouched by an Escape; the page drawn as soon as an action
 // returns, with no wait; and a part's shell narrowed: no gt.on, shared frozen, the shell's state read-only, a key
-// nobody declared refused. Exits 1 on a failed check, 2 when it cannot run.
+// nobody declared refused, and the shell's el and esc lent to it. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +22,8 @@ const LAYER = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststud
 const saw = (ctx) => ctx.route("**/teststudy/web/model-view-layer/layer.js", async (route) => {
   const body = fs.readFileSync(LAYER, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
     window.partSaw = { on: typeof arguments[0].gt.on, frozen: Object.isFrozen(arguments[1]),
-      state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })() };`);
+      state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })(),
+      lent: (() => { try { const { el, esc } = arguments[0]; return { el: el("b", { className: "x", help: "h" }, "t").outerHTML, esc: esc("<'") }; } catch (e) { return e.message; } })() };`);
   await route.fulfill({ contentType: "text/javascript", body });
 });
 
@@ -42,6 +43,8 @@ const part = await page.evaluate(() => window.partSaw);
 check(part?.on === "undefined", "a part's shell.gt has no on", part);
 check(part?.frozen === true, "what a part is handed as shared is frozen", part);
 check(/read-only/.test(part?.state ?? ""), "a part writing the shell's state is refused", part);
+check(JSON.stringify(part?.lent) === JSON.stringify({ el: '<b class="x" data-help="h">t</b>', esc: "&#60;&#39;" }),
+  "a part makes an element with the shell's el and escapes with its esc, importing nothing from web/", part?.lent);
 const refused = await page.evaluate(() => { try { window.shellForTests.watched.set({ nope: 1 }); return null; } catch (e) { return e.message; } });
 check(/"nope" is not declared/.test(refused ?? ""), "a view-state key nobody declared is refused", refused);
 

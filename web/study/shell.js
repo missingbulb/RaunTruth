@@ -18,6 +18,7 @@
 import { storedPart } from "../formats/vsi.js";
 import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
+import { el } from "../base/dom.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -1632,7 +1633,7 @@ function leaveStudy() {
 
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
-  showImage, outline, svg: svgEl,
+  showImage, outline, svg: svgEl, el,
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
   imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where

@@ -3501,7 +3501,9 @@ nobody has decided: what the page does there is not a requirement yet.
   the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
   folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
   every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
-  that: no `gt.on`, a read-only `state`. The shell takes a slot's
+  that: no `gt.on`, a read-only `state`. A study imports nothing from `web/`: the shell lends it the page's own
+  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg` and `popup`
+  (set by the owner on 2026-12-12, in the web/ restructure plan). The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
@@ -3512,7 +3514,8 @@ nobody has decided: what the page does there is not a requirement yet.
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part; `web-tests/test_watched_page.py`; the `study-layers-apart` check.
+  whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`; the
+  `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
