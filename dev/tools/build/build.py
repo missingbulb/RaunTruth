@@ -127,7 +127,7 @@ def config_js(env):
 
 
 def shell_ships(rel):
-    return not rel.endswith(('.py', '.md'))
+    return not rel.endswith(('.py', '.md', '.d.ts'))
 
 
 def served(rel):
@@ -141,13 +141,13 @@ def served(rel):
 
 
 def study_ships(rel, python_dirs):
-    """A study's standard layout: study.json, its page part under web/ (never Python), and the
+    """A study's standard layout: study.json, its page part under web/ (never Python nor a type declaration), and the
     modules directly in the folders its Python is imported from, which is all the page's importer
     can reach. Its docs, data, tests and lab notes stay in the repo."""
     if rel == 'study.json':
         return True
     if rel.startswith('web/'):
-        return not rel.endswith('.py')
+        return not rel.endswith(('.py', '.d.ts'))
     return rel.endswith('.py') and os.path.dirname(rel) in python_dirs
 
 

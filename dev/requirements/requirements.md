@@ -3068,7 +3068,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   The published site is the shell's page and, from each study, only what its standard layout says
-  the page loads: `study.json`, the study's page part under `web/` (never its Python), and the
+  the page loads: `study.json`, the study's page part under `web/` (never its Python, nor a type
+  declaration, `req/checks/types`), and the
   modules directly in the folder its Python is imported from (`req/shell/study/layout`), which is all the
   page's importer can reach; the build runs none of a study's code (owner, 2026-11-14: a study contributes data).
   A study's docs, data, tests and lab notes stay in the repo, and nothing
@@ -4792,9 +4793,11 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   gone. The files stay `.js` and are served as they are; `tsconfig.json` checks them with `checkJs` under `strict`,
   and the shapes more than one file shares (a study's records, `study.json`, what the page keeps, a worker's messages)
   are declared once, in `.d.ts` files. TypeScript is pinned beside the page's libraries (`web-tests/page_libraries.py`),
-  so the cloud VM's setup and the test image install it and a test run fetches nothing. The check is an ordinary test,
-  incremental, under the quick loop's time rules like any other (`req/checks/quick-loop`), with no time bound of its
-  own. Test: `web-tests/test_types.py`.
+  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
+  (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
+  `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
+  (`req/shell/site/published-files`). The check is incremental and runs in every quick loop, marked `every_loop`,
+  whatever it takes (`req/checks/quick-loop`), with no time bound of its own. Test: `web-tests/test_types.py`.
   </details>
 
 - `req/checks/types/signatures` A function's types say enough to use it without reading its body: no exported signature holds `any`.
