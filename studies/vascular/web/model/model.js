@@ -124,12 +124,9 @@ function draft(m) {
 
 // Every point and every segment has an id, a whole number that stays its own through edits: a run's are numbered in the
 // order its output lists them, and a new one's is one more than the largest the model has had (`last` for points,
-// `lastSeg` for segments), so none is given twice. A run that follows a person's own points and segments is numbered
-// after them (`held`, the span of ids that are the run's, which a new id steps over).
+// `lastSeg` for segments), so none is given twice.
 const nextId = (m, key, taken, floor = () => 0) => {
   let id = (m[key] ?? floor()) + 1;
-  const span = m.held?.[key];
-  if (span && id >= span[0] && id <= span[1]) id = span[1] + 1;
   while (taken(id)) id++;
   m[key] = id;
   return id;
@@ -255,16 +252,6 @@ function fromGraph(j) {
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
   return pruned(m);
 }
-// A run's model numbered after a person's own points and segments, the first `points` and `segs` ids: its ids moved up
-// past them, and the ids below left for the actions that made theirs to give again as they are replayed on it.
-export function after(m, points, segs) {
-  if (!points && !segs) return m;
-  const o = { ...m, nodes: Points.from([...m.nodes.values()].map((n) => [n.id + points, { ...n, id: n.id + points }])),
-    segments: m.segments.map((s) => ({ ...s, id: s.id + segs, a: s.a + points, b: s.b + points })),
-    held: { last: [points + 1, points + (m.last ?? 0)], lastSeg: [segs + 1, segs + (m.lastSeg ?? 0)] }, last: 0, lastSeg: 0 };
-  for (const k of ['checked_junctions', 'unclear_junctions']) if (m[k]) o[k] = m[k].map((id) => id + points);
-  return o;
-}
 // a length in µm as an area's box keeps it
 export const hundredth = (v) => Math.round(v * 100) / 100;
 // What a person did on the model that its file does not hold: the junctions found right, by their ids, and the vessels
@@ -381,7 +368,7 @@ export function midpoint(m, segs) {
 }
 
 export function toJSON(m, extra = {}) {
-  const { nodes, segments, last: _l, lastSeg: _ls, held: _h, ...rest } = m;
+  const { nodes, segments, last: _l, lastSeg: _ls, ...rest } = m;
   const es = edges(m), ends = new Set(es.flatMap((e) => [e.ids[0], e.ids.at(-1)]));
   const at = (id) => ({ ...nodes.get(id) });
   return { ...rest, ...extra, format: FORMAT,
@@ -453,7 +440,7 @@ export const sampleSegment = (m, i, n) => Array.from({ length: n + 1 }, (_, k) =
 export function identify(m) {
   if (identified(m.segments)) return m;
   const seen = new Set(), taken = new Set(m.segments.map((s) => s.id));
-  const o = { lastSeg: m.lastSeg ?? Math.max(0, ...m.segments.map((s) => s.id).filter(Number.isInteger)), held: m.held };
+  const o = { lastSeg: m.lastSeg ?? Math.max(0, ...m.segments.map((s) => s.id).filter(Number.isInteger)) };
   let changed = false;
   const segments = m.segments.map((s) => {
     if (Number.isInteger(s.id) && !seen.has(s.id)) { seen.add(s.id); return s; }

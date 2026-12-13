@@ -76,17 +76,14 @@ export function identify(output) {
 
 // The algorithm's output as a model. An output whose candidates have ids keeps them (the page stamps them as the run is
 // recorded, so that the history the lab reads has them); one without is given them. A candidate's lines are a node's:
-// to the tenth of a pixel, the red and the width along and across its length. carried: the actions the log replays on
-// this model, whose NoRs added on the image alone keep the numbers they had.
-export function start(output, carried = []) {
+// to the tenth of a pixel, the red and the width along and across its length.
+export function start(output) {
   const given = output.cands.length > 0 && output.cands.every((c) => c.id != null);
   const { cands } = given ? output : identify(output);
   const { cands: _, ...rest } = output;
   const meta = { ...rest, size: [rest.image.width, rest.image.height] };
   const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: { ...m } } : {}), fail: fail ?? null }));
-  const adds = carried.filter((a) => a.type === "add" && typeof a.node === "number").map((a) => a.node);
-  const pre = adds.every((n, k) => n === k + 1) ? adds.length : 0;
-  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1, pre, found: largest(cands, "c") };
+  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1, pre: 0, found: largest(cands, "c") };
 }
 
 // the file of an image on which no finder has run, with no NoR: what the log starts from when a NoR is added before Find Candidates
