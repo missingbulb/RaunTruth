@@ -238,6 +238,7 @@ export function imageDialog(shell) {
       // the listing through the chips on, in place (req/shell/kept-lists): a group none of whose images passes is hidden, a
       // lone group open, a flat list has no head; an image chosen that no longer passes is chosen no more
       refilter = () => {
+        drawChips(all);
         const on = [...chipsOn];
         const live = drawn.map((d) => ({ ...d, pass: new Set(d.rows.filter((r) => passes(r.f.tags, on))) }));
         const lone = live.filter((x) => x.pass.size).length === 1;
@@ -251,7 +252,7 @@ export function imageDialog(shell) {
         }
         msg(all.length ? (live.some((x) => x.pass.size) ? "" : "No image carries these tags.") : "No images in the study's index.");
         if (chosen && !passes(chosen.tags || [], on)) choose(null);
-        drawChips(all); thumbs.later();
+        thumbs.later();
       };
       refilter();
     });
