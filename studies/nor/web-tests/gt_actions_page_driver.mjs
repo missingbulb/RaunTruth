@@ -2,8 +2,8 @@
 // (req/nor/candidates/remembered): a thumbs down takes a candidate out and Ctrl+Z brings it back, a length end dragged and
 // dropped is one GT action and Escape records none, an added NoR keeps its id, the checked areas are actions, none of it is
 // written to the browser's per-file keys, Save Draft keeps it and Load draft brings it back with no Find Candidates (each
-// candidate drawn from its box, no outline), what the five older keys held is offered once after Find Candidates, recorded as GT
-// actions at the click and forgotten when a draft holds it, and Edit History's ring is drawn round the row's candidate in the study's colour.
+// candidate drawn from its box, no outline), the keys the page kept before GT actions are deleted with nothing of them offered,
+// and Edit History's ring is drawn round the row's candidate in the study's colour.
 //   node tests/gt_actions_page_driver.mjs ANSWERS IMAGE
 import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
@@ -276,44 +276,17 @@ try {
     "Continue then shows the draft's candidates, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
   await dev.close();
 
-  // what the five older keys held: offered once after Find Candidates, as a draft, and forgotten when a draft holds it
-  let dev2 = newDevice();
-  page = await open(dev2);
-  await find(page);
-  const seen = await page.evaluate(() => ({ name: st.fileName, finder: nor.state.meta.finder, order: nor.state.order.slice(0, 4).map((c) => [Math.round(c.cx), Math.round(c.cy)]), line: nor.linesOf(nor.state.order[2]) }));
-  const old = {
-    marks: { [seen.order[0].join()]: "in", [seen.order[1].join()]: "out" },
-    edits: { [seen.order[2].join()]: { length: seen.line.length.map((p) => [p[0] + 1, p[1] + 1]) }, [seen.order[0].join()]: { approved: true } },
-    added: [{ lines: { length: [[10, 10], [20, 10]], red: [[12, 10], [18, 10]], width: [[15, 8], [15, 12]] }, verdict: "in" }, { lines: { length: [[30, 30], [40, 30]], red: [[32, 30], [38, 30]], width: [[35, 28], [35, 32]] }, verdict: "out" }],
-    areas: [3, 7] };
-  await dev2.close();
-  dev2 = newDevice({ keys: {
-    [`nor-marks-v1:${seen.name}|${seen.finder}`]: JSON.stringify(old.marks), [`nor-edits-v1:${seen.name}|${seen.finder}`]: JSON.stringify(old.edits),
-    [`nor-added-v1:${seen.name}`]: JSON.stringify(old.added), [`nor-areas-v1:${seen.name}`]: JSON.stringify(old.areas) } });
+  // what the page kept in the browser before GT actions: deleted as the study opens, and nothing of it offered after Find Candidates
+  const OLD = { "nor-marks-v1:old.tif|ridge": JSON.stringify({ "10,20": "in" }), "nor-edits-v1:old.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
+    "nor-added-v1:old.tif": "[]", "nor-missing-v1:old.tif": "[]", "nor-areas-v1:old.tif": "[3]", "nor-filter-settings-v1": JSON.stringify({ values: {}, off: [] }) };
+  const dev2 = newDevice({ keys: OLD });
   page = await open(dev2, false);
-  mustHold(await page.evaluate(() => $("#gt-load-legacy").hidden), "what the older keys hold is not offered before Find Candidates has run");
   await fromScratch(page, "#run");
   await unfold(page, "#analysis-box");
-  await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
-  const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
-  mustHold(/^Load earlier edits/.test(offer.text) && /your earlier work in this browser/.test(offer.title) && (await read(page)).forced.length === 0 && (await keys(page)).length === 4,
-    "it is offered once, not loaded unasked, its keys kept", { offer, keys: await keys(page) });
-  mustHold(/7 actions/.test(offer.title), "saying how many GT actions it makes", offer);
   await settle(page);
-  await page.click("#gt-load-legacy");
-  mustHold(await page.evaluate(() => nor.state.areas.size === 2), "the earlier edits load, two areas");
-  const got = await read(page), lm = await page.evaluate(() => nor.model()), lrows = await rows(page);
-  mustHold(JSON.stringify(got.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && got.edits.length === 2 && JSON.stringify(got.added) === JSON.stringify([["u1", "in"]]) && JSON.stringify(got.areas) === "[3,7]",
-    "Load earlier edits brings the votes, the lengths, the added NoR approved (the one thumbed down is gone) and the areas", got);
-  mustHold(lm.deleted.length === 1 && Math.round(lm.deleted[0].x) === seen.order[1][0] && await unsaved(page) === 7 && lrows.some((r) => /^Deleted #\d+$/.test(r)) && !lrows.some((r) => /^Ground truth/.test(r))
-    && await page.evaluate(() => nor.state.order.length === nor.model().cands.length + nor.model().deleted.length),
-    "each as a GT action of the log, the old thumbs down a delete of its candidate, and no candidate out of the model", { lrows, deleted: lm.deleted.map((c) => c.id) });
-  // with the model on the image there is no Run algorithm to run again
-  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the earlier edits on the image there is no Run algorithm");
-  await page.click("#gt-undo");
-  mustHold(JSON.stringify((await read(page)).areas) === "[3]", "and Undo takes back the last of them alone", await read(page));
-  await idle(page);
-  mustHold((await keys(page)).every((k) => k.startsWith("gt-draft|")), "the draft keeps it by itself and only then the old keys are forgotten", await keys(page));
+  const left = await page.evaluate((ks) => ks.filter((k) => localStorage.getItem(k) !== null), Object.keys(OLD));
+  mustHold(!left.length && !(await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)))),
+    "the older keys are gone and nothing of them is offered", left);
   await dev2.close();
 
   // a /2 file read as a draft with no log is a base: its votes, rejections, added NoR and lengths

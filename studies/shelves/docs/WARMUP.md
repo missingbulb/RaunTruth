@@ -27,7 +27,6 @@ web/shelves.js           the page: Find books (one run), Read titles, the titles
 web/model/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
 web/model/books.js             the books as the page's parts read them, pure: which is under a point, the walk's next, an added book's corners, the counts
 web/model/straighten.js, rotate.js, fields.js   a book's corners into an upright picture, its turn, its fields: pure
-web/services/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/services/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
@@ -163,8 +162,7 @@ shell's log (`shell.gt`; `gt_actions.js`): a corner dropped, Flip, a title commi
 carrying the title when one was typed and not yet committed: Enter or the button is one gesture), Not a book,
 a book added, None missed, and each answer of the reader landing on a book (`read`, which carries the answer). The find and its first
 reading are the log's `run`; a book added before any find starts the log from a `base` with no book (`blank`), which a later find
-carries over. The page draws the model it hands over. Save Draft and Load draft are the shell's; a draft kept before Edit
-History is offered once (`old_draft.js`). The ring Edit History draws is magenta (`groundTruth.ring`), the shell's yellow being the open
+carries over. The page draws the model it hands over. Save Draft and Load draft are the shell's. The ring Edit History draws is magenta (`groundTruth.ring`), the shell's yellow being the open
 book's outline, guarded by `web-tests/test_ring_colour.mjs`. The approved books are cut out of the photo by
 the viewer (`viewer.doneMask`). The book's picture in the task is
 the page's own, warped in JS from the photo the viewer shows (`picture` in `shelves.js`), so it follows a dragged

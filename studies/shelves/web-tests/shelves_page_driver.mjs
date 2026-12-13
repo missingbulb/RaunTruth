@@ -696,26 +696,15 @@ try {
       "the reading held lands once the corner is dropped, after the move", [await added(), landed]);
     await page.context().close();
 
-    // a draft kept before Edit History, under its own key: offered once after Find books, as a base, and forgotten once a draft holds it
+    // a draft kept before Edit History, under its own key: deleted as the page opens, nothing of it offered after Find books
     page = await open("tagger", KEPT);
     const key = await page.evaluate(() => "gt-draft|shelves|" + st.fileName + "|" + st.sha);
-    const old = { books: [{ corners: BOOKS[1].corners, view: "spine", text: "Old title", confidence: .9, reader: "tesseract", turn: 3, turnSet: false, typed: true, source: "found", verdict: "right",
-      proposed: { corners: BOOKS[1].corners, text: "Title 260x40" } }, { corners: BOOKS[0].corners, view: "spine", text: "Title 240x35", reader: "tesseract", turn: 3, source: "found", verdict: null,
-      proposed: { corners: BOOKS[0].corners, text: "Title 240x35" } }], noneMissed: false, open: 0 };
     await page.context().close();
-    page = await open("tagger", { ...KEPT, [key]: JSON.stringify(old) }, {}, [], null, { hold: true });
-    check(await page.evaluate(() => $("#gt-load-legacy").hidden), "a draft kept before Edit History is not offered before Find books has answered");
-    await page.evaluate(() => releaseRuns());
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && !$("#gt-load-legacy").hidden);
-    const earlier = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
-    check(/^Load earlier edits/.test(earlier.text) && /a draft kept before Edit History/.test(earlier.title) && await page.evaluate((k) => localStorage.getItem(k) !== null, key),
-      "the old draft is offered once, its key kept", earlier);
-    check((await rowsOf(page))[0] === "0/3 Books", "and not loaded unasked", await rowsOf(page));
-    await page.click("#gt-load-legacy");
-    check((await rowsOf(page))[0] === "1/2 Books" && (await history(page))[0].startsWith("Ground truth from a draft kept before Edit History"),
-      "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
+    page = await open("tagger", { ...KEPT, [key]: JSON.stringify({ books: [{ corners: BOOKS[1].corners, verdict: "right" }], noneMissed: false, open: 0 }) });
+    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     await idle(page);
-    check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "the draft keeps the base by itself, and only then the old key is forgotten");
+    check(await page.evaluate((k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), key)
+      && (await rowsOf(page))[0] === "0/3 Books", "the old draft is gone and nothing of it is offered or loaded", await rowsOf(page));
     await page.context().close();
 
     // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along

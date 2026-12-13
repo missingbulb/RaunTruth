@@ -348,7 +348,7 @@ read for a title matcher; matching the titles is not part of it.
     the title back together. A book may be added before Find books has run: the log then starts from the photo
     alone, with no book, and the books added are carried over when Find books runs. Save Draft keeps them and
     Load draft brings them back (`req/shell/ground-truth/save-draft`, `req/shell/ground-truth/draft-offer`); a draft
-    kept before Edit History is offered once (`req/shell/ground-truth/legacy`).
+    kept before Edit History is deleted (`req/shell/ground-truth/old-stores`).
     The file keeps `next`, the ids the finder's books and
     the added ones are given next, so an id given up is not given again after the file is read.
     Test: `studies/shelves/web-tests/test_gt_actions.mjs`.

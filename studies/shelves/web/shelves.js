@@ -7,7 +7,6 @@
 import { engineSet, reader, services, READERS, MODELS, WORDS } from "./services/reading.js";
 import { reading, run as change } from "./model/gt_actions.js";
 import { bookById, nextOpen, opening, bounds, FRAMED } from "./model/books.js";
-import { oldDraft } from "./services/old_draft.js";
 import { straighten as cut } from "./model/straighten.js";
 import { label as fieldsOf } from "./model/fields.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
@@ -93,12 +92,6 @@ export function mount(shell) {
     if (why === "act" && ["move-corners", "add", "flip"].includes(action?.type)) reread(action.book);
   }, shell.signal);
 
-  // a draft kept before Edit History, offered once with the base the log makes of it, as the tagger starts
-  function legacy() {
-    if (!truth()) return;
-    shell.gt.legacy(oldDraft(shell.readJSON, { name: st.fileName, sha: st.sha, image: st.fileName, W: st.W, H: st.H, reader: READER }));
-  }
-  w.watch("legacy", (s) => s.ui.tagging, (on) => { if (on && model()) legacy(); });
   // a corner being dragged: a reading that lands meanwhile waits for the drop, or for the drag let go
   let dropped = null;
   w.watch("dragged", (s) => s.ui.preview === null, (none) => { if (none && dropped) { dropped.ok(); dropped = null; } });
@@ -152,7 +145,6 @@ export function mount(shell) {
       + `; ${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}.`);
     shell.gt.ran({ algorithm: { key: shell.algorithm.key }, output: { image: st.fileName, W: st.W, H: st.H, reader: meta.reader,
       books: raw.map((b) => { const as = reading(b); return { corners: as.corners, view: b.view, text: b.text, ...(b.fields ? { fields: b.fields, regions: as.regions } : {}), confidence: b.confidence, reader: b.reader }; }) } });
-    legacy();
     if (tagging() && w.get().ui.selected === null) show(nextOpen(books(), null));
   }
   // one book read again while it is tagged, the photo left in view: at the turn the tagger set; a later reading of

@@ -78,12 +78,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`req/shell/ground-truth/save-draft`), not in the browser per file name. A candidate keeps its id from the run
   (c87), and a run again from Find Candidates gives each candidate at the
   same place the same id and carries the tagger's actions over, skipping any whose candidate has gone; an added NoR's
-  id (u3) is never reused. What the five older browser keys hold for a file (decisions, lengths, added NoRs, a
-  pre-v1 list of missing marks and checked areas) is offered once, after Find Candidates, as Load earlier edits
-  (`req/shell/ground-truth/legacy`): the GT actions they imply on the run's candidates, an old thumbs down a delete of
-  its candidate, recorded when the tagger loads them and undone like any other; the keys go when a draft holds them,
-  and until then Manage storage lists them under their image, as earlier work, to see and delete
-  (`web-tests/test_storage_page.py`). A draft whose candidates are not the page's, each by its id at its place, takes
+  id (u3) is never reused. The five older browser keys of a file (decisions, lengths, added NoRs, a pre-v1 list of
+  missing marks and checked areas) and the old filter settings are deleted as the study opens, nothing of them offered
+  (`req/shell/ground-truth/old-stores`). A draft whose candidates are not the page's, each by its id at its place, takes
   the page's place whole: no candidate the model does not hold is shown as decided. The candidates' pixel masks are not in the log, so a draft loaded with no
   Find Candidates draws each candidate from its box, with no outline, until the finder runs again. Edit History's
   window keeps its top below the selected candidate's card at the top right, which shows outside tagging only, and its

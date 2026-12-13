@@ -1420,7 +1420,7 @@ nobody has decided: what the page does there is not a requirement yet.
   every study keeps its ground truth as GT actions (`req/shell/ground-truth/history`), so it is Clear all history…, at
   the foot of the Edit History window, and there is no Clear progress. It asks first, naming the image, then forgets this
   image's draft on this device and returns the model to the algorithm's output, or to the base the log stands on when a
-  run is not its root (the earlier edits once loaded, the stored ground truth a draft was read as): the question and the
+  run is not its root (the stored ground truth a draft was read as): the question and the
   status line say which; other images keep theirs and anything saved stays in Drive. Test:
   `web-tests/test_gt_history_page.py`.
   </details>
@@ -1433,8 +1433,8 @@ nobody has decided: what the page does there is not a requirement yet.
   so the shell keeps no progress of a study's own and there is no Continue GT tagging. The draft is the log and its model,
   saved by Save Draft (`req/shell/ground-truth/save-draft`) and offered by Load draft (`req/shell/ground-truth/draft-offer`);
   Continue local annotation work, in the Annotations box (`req/shell/annotate/choice`), loads it and enters annotation
-  mode, the walk beginning at the first item not done. Manage storage lists a draft among its image's selections, and still lists a key an earlier version
-  kept (`gt-draft|…`), which a study offers once as its old store (`req/shell/ground-truth/legacy`). Clear all history forgets
+  mode, the walk beginning at the first item not done. Manage storage lists a draft among its image's selections; one an earlier version kept in the settings' storage
+  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Clear all history forgets
   the draft (`req/shell/ground-truth/clear`). Tests: `web-tests/test_gt_history_page.py`,
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
@@ -1628,22 +1628,15 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/extractions/layout`): the page reads no such folder, no `Runs` and no subfolder per image.
   </details>
 
-- `req/shell/ground-truth/legacy` What a study kept of a tagger's edits before it kept GT actions is offered once, as a base, and never loaded unasked.
+- `req/shell/ground-truth/old-stores` What a page from before 2026-11-17 kept of a tagger's edits in the browser's own storage is deleted, and nothing of it is offered.
   <details>
 
-  Set by the owner on 2026-11-17, for the edits Vascular kept in this browser. A study that kept them somewhere of its own
-  hands them over with `shell.gt.legacy({model, count, from, forget})` once its run is in the log: `model` is the study's
-  document, `count` how many edits it holds, `from` what to call it, `forget` removes the old store; `shell.gt.legacy(null)`
-  withdraws the offer, and each image and each run says it afresh. Analysis Tasks then shows Load earlier edits
-  beside Load draft. Only that click loads them: the document becomes the log's base, no history behind it, asking first
-  when actions are not saved, and the edits are counted among the unsaved ones. The old store is forgotten only
-  once Save Draft or Save has kept the base, never before, so closing the page first loses nothing and they are offered again at the next visit.
-  A study whose old store means something only on the run's items (the NoR Finder's votes, kept by a candidate's place) hands
-  over `actions` in place of `model` and `count`: the GT actions the store implies. The click then records each on the model as
-  it stands, stamped then, as the tagger's own: nothing is replaced, so nothing is asked; each is a row of Edit History, undone
-  like any other, and counted unsaved; one whose item is not there is left out, and with none recorded the offer stays (tentative:
-  the owner set the base, for Vascular; the actions are the validator's of the NoR Finder's move, 2026-11-17). Tentative: the offer has no path in the
-  shell's states, the studies that keep an old store being offered it by their own code. Test: `web-tests/test_gt_history_page.py`.
+  Set by the owner on 2026-12-13, in place of Load earlier edits (2026-11-17), which offered such a store once as a base
+  or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
+  kept in the settings' storage (`gt-draft|…`) as the page opens, and each study the keys of its own as it mounts (the
+  NoR Finder's five per-image keys and its filter settings, Vascular's `mv-model:` edits); Analysis Tasks shows no Load
+  earlier edits. Tests: `web-tests/test_storage_page.py`, `studies/nor/web-tests/test_gt_actions_page.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.

@@ -7,7 +7,6 @@
 import * as N from "./model/gt_actions.js";
 import * as C from "./model/candidates.js";
 import * as W from "./model/walk.js";
-import { oldMarks, OLD_KEYS } from "./services/old_marks.js";
 import * as channelDisplay from "./channel-display/channels.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
@@ -23,7 +22,6 @@ export const viewState = { run: null, back: Object.freeze([]), dir: 1, went: 0, 
 
 export function mount(shell) {
   const { status, busy, until, readJSON } = shell, st = shell.state, w = shell.watched;
-  const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
   // the gt keys switch the markings of the ground-truth tasks (req/nor/truth/marks)
@@ -32,22 +30,15 @@ export function mount(shell) {
   // the cards open with everything needed to check and adjust lengths
   const CARD_DEFAULTS = { pad: 4, align: true, borders: true, bars: true, lenImg: true, lenCard: false, adjust: true };
   w.set({ show: Object.freeze({ ...SHOW_DEFAULTS, ...readJSON(SHOW) }), opt: Object.freeze({ ...CARD_DEFAULTS, ...readJSON(CARDS).pass }) });
-  // the finder's key while it runs, the one the image was last searched with, and whether the older keys' marks were offered
-  let running = null, lastRun = null, offered = false;
+  // the finder's key while it runs, and the one the image was last searched with
+  let running = null, lastRun = null;
 
   // what each of the study's browser keys holds, for the shell's Manage storage dialog
-  const SETTINGS = { [OLD_FILTERS]: "Filter settings, no longer used", [SHOW]: "Show menu of the image view", [CARDS]: "Options of the candidates' cards" };
-  // what the page kept per image before the tagger's work was GT actions (old_marks.js): listed, so it can be seen and deleted, for as
-  // long as a browser still holds it
-  function stored(key) {
-    if (SETTINGS[key]) return { group: "settings", what: SETTINGS[key] };
-    const [prefix, what, byFinder] = OLD_KEYS.find(([p]) => key.startsWith(p)) || [];
-    if (!prefix) return null;
-    const rest = key.slice(prefix.length), bar = rest.lastIndexOf("|");
-    return byFinder && bar >= 0
-      ? { group: "images", image: rest.slice(0, bar), what: `earlier ${what} (${rest.slice(bar + 1)})` }
-      : { group: "images", image: rest, what: `earlier ${what}` };
-  }
+  const SETTINGS = { [SHOW]: "Show menu of the image view", [CARDS]: "Options of the candidates' cards" };
+  const stored = (key) => (SETTINGS[key] ? { group: "settings", what: SETTINGS[key] } : null);
+  // what the page kept in the browser before the tagger's work was GT actions, which nothing reads now (req/shell/ground-truth/old-stores)
+  const OLD = /^nor-(marks|edits|added|missing|areas)-v1:|^nor-filter-settings-v1$/;
+  try { for (const k of Object.keys(localStorage).filter((k) => OLD.test(k))) localStorage.removeItem(k); } catch { /* nothing kept */ }
 
   // ---------- the tagger's work: GT actions (req/shell/ground-truth/history) ----------
   // The shell's log holds the decisions, the lengths moved, the NoRs added and the areas checked, as GT actions on
@@ -63,14 +54,9 @@ export function mount(shell) {
     } else if (m && C.isAdded(s.ui.selected) && !C.candOf(m, run, s.ui.selected)) w.set({ selected: null });
   }, shell.signal);
 
-  // recorded once per detection; what the older keys hold is offered after the image's first one
+  // recorded once per detection
   function recordRun(run) {
-    const output = N.identify(C.outputOf(run, image()));
-    shell.gt.ran({ algorithm: { key: run.meta.finder, params: {} }, output });
-    if (offered) return;
-    offered = true;
-    shell.gt.legacy(oldMarks(readJSON, { name: st.fileName, finder: run.meta.finder, output,
-      typical: (x, y) => C.typicalLines(C.finalists(w.get().model, w.get().study.run)?.passes, x, y) }));
+    shell.gt.ran({ algorithm: { key: run.meta.finder, params: {} }, output: N.identify(C.outputOf(run, image())) });
   }
   // the finder's answer on show, the walk starting again, and recorded in the log
   function onDetected(meta, seg) {
@@ -148,7 +134,7 @@ export function mount(shell) {
   // ---------- what the shell asks of the study ----------
   return {
     opening() {
-      offered = false; lastRun = null;
+      lastRun = null;
       w.set({ run: null, task: null, area: null, selected: null, back: Object.freeze([]) });
     },
     opened() {

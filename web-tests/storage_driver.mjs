@@ -38,10 +38,11 @@ const PIC = "data:image/jpeg;base64," + "A".repeat(4000);
 const SEED = {
   "nor-theme": "dark",
   "nor-load-source": JSON.stringify("drive"),
-  "nor-filter-settings-v1": JSON.stringify({ values: { min_len: 3 }, off: [] }),
-  "nor-marks-v1:slide 1.tif|ridge": JSON.stringify({ "10,20": "in" }),
+  "nor-show-v1": JSON.stringify({ nums: false }),
   "nor-mask-v1:slide 1.tif": JSON.stringify([[[0, 0], [5, 0], [5, 5]]]),
-  "nor-edits-v1:other.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
+  "nor-mask-v1:other.tif": JSON.stringify([[[1, 1], [6, 1], [6, 6]]]),
+  // a draft as the page kept it before the drafts were in IndexedDB
+  "gt-draft|nor|old draft.tif|ab": JSON.stringify({ log: [], model: {} }),
   "acme-key": "x",
 };
 // Python as the CDN holds it: itself, a lock naming a stand-in file per package, the packages two studies or more
@@ -152,11 +153,13 @@ try {
   const pics = g["study:nor"].filter((e) => e.kind === "thumb");
   check(pics.length === 1 && /2 images/.test(pics[0].what), `the study's thumbnails, one record for all: ${JSON.stringify(pics)}`);
   check(names("study:nor", "selections").sort().join() === "other.tif,slide 1.tif", `the study on show's selections, by image: ${names("study:nor", "selections")}`);
+  const oldDrafts = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("gt-draft|")));
+  check(!oldDrafts.length, `a draft kept in the settings' storage is deleted as the page opens: ${oldDrafts}`);
   const slide = g["study:nor"].find((e) => e.kind === "selections" && e.name === "slide 1.tif");
-  check(slide && /keep/i.test(slide.what) && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);
+  check(slide && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);
   check(names("shared").sort().join() === "Python itself,numpy", `what two studies or more use is shared: ${names("shared")}`);
   const all = Object.values(g).flat();
-  check(!all.some((e) => ["Theme", "Last Google Drive link", "Filter settings"].includes(e.name)), "no setting is listed: Settings keeps them");
+  check(!all.some((e) => ["Theme", "Last Google Drive link", "Show menu of the image view"].includes(e.name)), "no setting is listed: Settings keeps them");
   check(!all.some((e) => e.name === "acme-key"), "what nobody names is not listed");
   check(all.length === 9 && all.every((e) => /\d/.test(e.size)), `every entry, ${all.length} of 9, shows its size`);
   check(/\d/.test(await page.textContent("#storage-total")) && /settings/i.test(await page.textContent("#storage-total")), "the dialog says how much the site keeps in all, settings included: " + (await page.textContent("#storage-total")));
@@ -166,7 +169,7 @@ try {
   await page.click('#storage-list .group[data-group="study:nor"] .entry[data-kind=selections][data-name="slide 1.tif"] .del');
   await page.waitForFunction(() => !document.querySelector('#storage-list .entry[data-kind=selections][data-name="slide 1.tif"]'));
   const k = await page.evaluate(() => Object.keys(localStorage));
-  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("nor-edits-v1:other.tif|ridge"), `deleting an image removes its selections only: ${k}`);
+  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("nor-mask-v1:other.tif"), `deleting an image removes its selections only: ${k}`);
   check(await page.isVisible("#storage-reload"), "and offers to reload the page, which still holds them");
 
   // deleting the thumbnails empties their cache and touches no setting
@@ -181,7 +184,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:nor"] .entry'));
   const left = await page.evaluate(async ({ own, shared }) => ({ own: !!(await caches.match(own)), shared: (await Promise.all(shared.map((u) => caches.match(u)))).every(Boolean),
     image: !!(await caches.match(new URL("drive-image/ID1", location.href).href)) || !!(await caches.match(new URL("drive-image/ID9", location.href).href)),
-    selections: Object.keys(localStorage).filter((x) => x.startsWith("nor-edits-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
+    selections: Object.keys(localStorage).filter((x) => x.startsWith("nor-mask-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
   check(!left.own && !left.image && !left.selections && left.shared && left.other === "x", `a study's Clear cache deletes its own packages, images and selections, and keeps the shared and what nobody names: ${JSON.stringify(left)}`);
   g = await groups();
   check(names("shared").length === 2, "and leaves the shared section alone", names("shared"));
@@ -190,11 +193,11 @@ try {
   // req/shell/account/settings: the settings kept on this device only are listed in Settings, each to clear
   await page.click("#user-menu summary"); await page.click("#open-settings");
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
-  check(local.some((e) => e.key === "nor-filter-settings-v1" && /Filter settings/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
+  check(local.some((e) => e.key === "nor-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
-  await page.uncheck('#settings-dlg input[name="device-only"][value="nor-filter-settings-v1"]');
+  await page.uncheck('#settings-dlg input[name="device-only"][value="nor-show-v1"]');
   await page.click("#settings-save");
-  check(await page.evaluate(() => localStorage.getItem("nor-filter-settings-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
+  check(await page.evaluate(() => localStorage.getItem("nor-show-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
   // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
