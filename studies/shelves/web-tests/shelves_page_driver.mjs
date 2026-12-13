@@ -144,7 +144,8 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
   } else await fromScratch(page, "#run", { edit });
   return page;
 }
-const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); const text = fs.readFileSync(await d.path(), "utf8"); return { name: d.suggestedFilename(), doc: parseModel(text), text }; };
+// a download: a model file read as the page reads one, or with read the document it is (the matcher's, which is no model)
+const saved = async (page, click, read = parseModel) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); const text = fs.readFileSync(await d.path(), "utf8"); return { name: d.suggestedFilename(), doc: read(text), text }; };
 const books = (page) => page.$$eval('#overlay g[data-layer="bs"] g.bs-book', (gs) => gs.map((g) => g.getAttribute("class")));
 const KEPT = seed;
 
@@ -187,7 +188,7 @@ try {
     check(await page.evaluate(() => ["#ruler-btn"].every((s) => getComputedStyle($(s)).display === "none") && getComputedStyle($("#zoom-in")).display !== "none"),
       "a photo has no ruler in the toolbar, its zoom kept (req/shell/image/toolbar)");
     check(await page.evaluate(() => $("#channels").children.length === 0), "a photo shows no channel rows (req/shell/channels/rows)");
-    const m = await saved(page, "#bs-export");
+    const m = await saved(page, "#bs-export", JSON.parse);
     const asked = await page.evaluate(() => pyCalls);
     check(asked.join() === "run", "Run algorithm asks Python for the study's one run", asked);
     const [m1, m2, m3] = m.doc.books;
