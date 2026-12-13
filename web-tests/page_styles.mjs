@@ -114,7 +114,17 @@ export async function styles(page, { disabled = false, states = false } = {}) {
 
 const FORCED = { hover: ["hover"], active: ["active", "hover"], focus: ["focus", "focus-visible", "focus-within"] };
 // of a reading, the elements whose looks differ from the same view at rest
-const apart = (now, rest) => ({ plain: now.plain, elements: Object.fromEntries(Object.entries(now.elements)
+const props = (lines) => new Map((lines ?? []).map((l) => [l.slice(0, l.indexOf(":")), l]));
+// what moved between two readings at rest moved on its own: each state's reading holds rest's value for it
+const moved = (rest, again) => Object.fromEntries(Object.entries(rest.elements).map(([path, read]) => [path, Object.fromEntries(Object.entries(read)
+  .map(([pseudo, lines]) => { const was = props(lines), now = props(again.elements[path]?.[pseudo]); return [pseudo, [...was.keys()].filter((k) => was.get(k) !== now.get(k))]; })
+  .filter(([, keys]) => keys.length))]).filter(([, read]) => Object.keys(read).length));
+const settle = (read, rest, moving) => moving ? Object.fromEntries(Object.entries(read).map(([pseudo, lines]) => {
+  const was = props(rest?.[pseudo]), keys = new Set(moving[pseudo] ?? []);
+  return [pseudo, lines.map((l) => { const k = l.slice(0, l.indexOf(":")); return keys.has(k) && was.has(k) ? was.get(k) : l; })];
+})) : read;
+const apart = (now, rest, moving) => ({ plain: now.plain, elements: Object.fromEntries(Object.entries(now.elements)
+  .map(([path, read]) => [path, settle(read, rest.elements[path], moving[path])])
   .filter(([path, read]) => JSON.stringify(read) !== JSON.stringify(rest.elements[path]))) });
 
 export async function forced(page) {
@@ -134,12 +144,15 @@ export async function forced(page) {
         .reduce((a, b) => a + b, 0);
       if (gone === nodes.length) throw new Error(`no element took the forced state ${classes}`);
     };
+    const reads = {};
     for (const [state, classes] of Object.entries(FORCED)) {
       await force(classes);
-      out[state] = apart(await styles(page, { states: true }), rest);
+      reads[state] = await styles(page, { states: true });
     }
     await force([]);
-    out.disabled = apart(await styles(page, { disabled: true, states: true }), rest);
+    const moving = moved(rest, await styles(page, { states: true }));
+    reads.disabled = await styles(page, { disabled: true, states: true });
+    for (const [state, read] of Object.entries(reads)) out[state] = apart(read, rest, moving);
     return out;
   } finally {
     await cdp.detach();
