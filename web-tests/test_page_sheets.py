@@ -54,6 +54,33 @@ def test_the_layer_order_opens_its_sheet_and_names_exactly_the_layers_used():
     assert len(set(declared)) == len(declared)
 
 
+def test_every_rule_of_a_sheet_is_in_a_layer():
+    """An unlayered rule beats every layer whatever its specificity, so a sheet holds @layer blocks alone, and the
+    layer order the one statement besides."""
+    loose = []
+    for f in sheets():
+        text, depth, start = uncommented(f), 0, 0
+        for i, c in enumerate(text):
+            if c == '{':
+                if depth == 0:
+                    head = text[start:i].strip()
+                    if not re.fullmatch(r'@layer\s+[\w-]+', head):
+                        loose.append(f'{os.path.relpath(f, WEB)}: {head[:60]}')
+                depth += 1
+            elif c == '}':
+                depth -= 1
+                if depth == 0:
+                    start = i + 1
+            elif c == ';' and depth == 0:
+                head = text[start:i].strip()
+                if not (os.path.relpath(f, WEB) == ORDER and head.startswith('@layer')):
+                    loose.append(f'{os.path.relpath(f, WEB)}: {head[:60]}')
+                start = i + 1
+        if text[start:].strip():
+            loose.append(f'{os.path.relpath(f, WEB)}: {text[start:].strip()[:60]}')
+    assert not loose, loose
+
+
 def test_every_stylesheet_is_linked_by_a_page():
     linked = {h for page in PAGES for h in links(page)}
     unlinked = [os.path.relpath(f, WEB) for f in sheets() if os.path.relpath(f, WEB) not in linked]
