@@ -331,10 +331,10 @@ export function mount(shell, { FIELD }) {
     const kept = books().filter((b) => b.verdict === "right");
     const items = [{ ok: true, text: `${kept.filter((b) => b.source === "found").length} books the finder proposed kept` },
       { ok: true, text: `${kept.filter((b) => b.source === "missed").length} missed books added` },
-      ...(kept.some((b) => !b.fields?.title) ? [{ ok: false, level: "warning", text: `${kept.filter((b) => !b.fields?.title).length} books with no title typed` }] : []),
+      ...(kept.some((b) => !b.fields?.title) ? [{ ok: false, level: "warn", text: `${kept.filter((b) => !b.fields?.title).length} books with no title typed` }] : []),
       // a library's shelf: the books walked before its first mark was seen may lack theirs
       ...(kept.some((b) => b.fields?.library) && kept.some((b) => !b.fields?.library)
-        ? [{ ok: false, level: "warning", text: `${kept.filter((b) => b.fields?.library).length} books with a library mark, ${kept.filter((b) => !b.fields?.library).length} without` }] : [])];
+        ? [{ ok: false, level: "warn", text: `${kept.filter((b) => b.fields?.library).length} books with a library mark, ${kept.filter((b) => !b.fields?.library).length} without` }] : [])];
     shell.submitTruth({ count: kept.length, items, empty: "No book marked right yet." });
   }
 
