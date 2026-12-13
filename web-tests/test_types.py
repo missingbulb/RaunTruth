@@ -64,6 +64,8 @@ def test_no_signature_the_page_declares_holds_any(checked, program):
 PRAGMA = re.compile(r'@ts-(?:ignore|nocheck|expect-error)\b')
 JSDOC_TYPE = re.compile(r'@(?:type|param|returns?|property|prop|typedef|template|satisfies|this|callback|enum)\s*\{')
 LOOSE = re.compile(r'\bany\b|(?<![\w.$])\*(?![\w*])|\bFunction\b|\bObject\b')
+# a declaration file's code is TypeScript, where * is never a type
+LOOSE_DECLARED = re.compile(r'\bany\b|\bFunction\b|\bObject\b')
 THROUGH_UNKNOWN = re.compile(r'@type\s*\{[^}]*\}\s*\*/\s*\(\s*/\*\*\s*@type\s*\{\s*unknown\s*\}')
 # an escape kept on purpose names why on its line: "types: <why>"
 REASON = re.compile(r'types:\s*\S')
@@ -102,7 +104,7 @@ def escapes(text, declaration=False):
         note(m.start(), 'a cast through unknown')
     if declaration:
         code = COMMENT.sub(lambda c: '\n' * c.group().count('\n'), text)
-        for m in LOOSE.finditer(code):
+        for m in LOOSE_DECLARED.finditer(code):
             note(m.start(), m.group())
     return found
 
@@ -127,6 +129,10 @@ def test_an_escape_is_found_and_a_close_miss_is_not(text, expected):
 
 def test_a_declaration_file_using_any_in_code_escapes_and_in_prose_does_not():
     assert escapes('/** any study */\nexport type A = { a: any };', declaration=True) == [(2, 'any', False)]
+
+
+def test_a_declaration_files_namespace_import_is_no_escape():
+    assert escapes('import type * as M from "./m.js";\nexport * from "./n.js";\nexport type A = M.B;', declaration=True) == []
 
 
 def test_no_page_file_silences_the_checker_but_a_few_that_say_why():
