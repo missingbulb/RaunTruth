@@ -15,6 +15,7 @@ import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -32,8 +33,8 @@ root.indexes(indexed());
 const bytes = fs.readFileSync(second), sha = createHash("sha256").update(bytes).digest("hex");
 // each image's address: the first seven hex digits of its SHA-256; one the index holds for no image
 const H1 = "#" + createHash("sha256").update(fs.readFileSync(image)).digest("hex").slice(0, 7), H2 = "#" + sha.slice(0, 7), NOWHERE = "#0000000";
-const theModel = w.of(DATA).holds({ name: modelName(path.basename(second)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(second), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true })) }, { bySite: true });
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(second)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(second), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }) }, { bySite: true });
 
 // every address the page pushes or replaces, as it does, and a marker no navigation could leave standing
 const recording = (ctx) => ctx.addInitScript(() => {
@@ -284,8 +285,8 @@ at = await where(page);
 await check(at.image === "renamed.png" && at.analysis === "none" && at.hash === H2, "#2+model with no model loads the image, and the address becomes #2", at);
 await page.context().close();
 // ---- an address-driven load that fails leaves nothing in progress: Load Common Model on the image still open names itself
-w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(image), sha256: createHash("sha256").update(fs.readFileSync(image)).digest("hex") }, labels: [{ threshold: 100, count: 3 }], marks: [{ id: "m1", x: 9, y: 9 }], checked: true })) }, { bySite: true });
+w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: createHash("sha256").update(fs.readFileSync(image)).digest("hex") }, labels: [{ threshold: 100, count: 3 }], marks: [{ id: "m1", x: 9, y: 9 }], checked: true }) }, { bySite: true });
 studyFile({ folders: [DATA, MOVED] });
 page = await visit(H1);
 await imageIs(page, path.basename(image)); await idle(page);

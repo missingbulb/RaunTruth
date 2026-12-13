@@ -99,7 +99,7 @@ const model = () => drive.files.find((f) => f.parent === DATA && f.name === mode
 await check(!!model() && (await ta.lastBy(bodyOf(model()).history)).by === ME,
   "it is written as the image's model", model() && bodyOf(model()));
 await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", modelOf(image)]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
-  && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
+  && JSON.parse(mine.bytes.toString()).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
 await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
 await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, not locked: a GT or official mark of before locks nothing");

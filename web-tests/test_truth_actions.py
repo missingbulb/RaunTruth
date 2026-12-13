@@ -1,6 +1,6 @@
 """req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/models/truth_actions.js,
 under Node by truth_actions_driver.mjs against TestStudy's pure GT actions): replay, undo, redo, the check of a stored
-model against its log, and the packing of a run's output. No page and no clock are involved."""
+model against its log, and the history as it is written. No page and no clock are involved."""
 import json
 import os
 
@@ -110,16 +110,6 @@ def test_the_check_says_verified_mismatch_or_none(out):
     assert set(c['noneModel']) == {'labels', 'marks', 'checked', 'image'} and c['noneModel']['image']['um_per_px'] == 0.5
 
 
-def test_the_check_reads_a_file_as_its_study_loads_it(out):
-    # req/shell/study/model-schema: a file saved before the study's schema verifies when its study reads it as the model replayed
-    assert out['check']['older'] == 'verified'
-
-
-def test_a_runs_output_packs_and_unpacks(out):
-    p = out['pack']
-    assert p['equal'] and p['plainLeft'] and p['keys'] == ['deflate'] and p['smaller'] and p['others'] and p['notChanged']
-
-
 def test_the_hash_ignores_the_shells_keys_and_key_order(out):
     h = out['hash']
     assert h['equal'] and h['differs'] and h['hex']
@@ -185,11 +175,9 @@ def test_a_history_is_plain_lines_of_sessions_and_actions(out):
     assert v['base'] == [['2026-11-30T08:00:00Z'], [0, 'base', 'string', {'from': {'note': 'an old file'}}],
                          ['2026-11-30T10:00:09Z', 'a@x.org'], [0, 'check', {'on': False}]]
     assert v['baseSnapshots'] == 1 and v['baseBack']
-    # versions 1 and 2 are still read, from a file and from a draft, and written plain
-    assert v['v1'] and v['v1Draft'] == 4 and v['v1Rewritten'] == [None, 'run', 'check', 'delete-mark']
-    assert v['v2Types'] == ['open', 'run', 'check', 'delete-mark'] and v['v2By'] == ['a@x.org'] * 4
-    assert v['v2Rewritten'] == v['lines']
-    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified' and v['plainCheck'] == 'verified'
+    # a history in a form of before the plain lines, from a file or from a draft, is none
+    assert v['v1'] == 0 and v['v1Draft'] == 0 and v['v2'] == 0
+    assert v['v1Check'] == 'none' and v['v2Check'] == 'none' and v['plainCheck'] == 'verified'
     # a time that is not a whole ISO time is kept as it was; an algorithm that is not {key, params} whole
     assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['strange'] and v['none'] == 0
 

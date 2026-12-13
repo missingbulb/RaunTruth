@@ -216,7 +216,7 @@ def test_the_model_only_form_of_an_envelope_is_that_of_the_file_before_it():
         fetch.model_only(dict(new, format='rauntruth-model/3'))
 
 
-def test_a_files_actions_are_read_from_each_form_of_history():
+def test_a_files_actions_are_read_from_its_plain_history_alone():
     import base64
     import zlib
     import model_file
@@ -227,9 +227,10 @@ def test_a_files_actions_are_read_from_each_form_of_history():
     assert model_file.actions(plain) == want
     sessions = [dict(by=0, parent=None, actions=[[0, 'run', dict(run, output={})], [4, 'delete-mark', dict(mark='m1')]])]
     v2 = dict(history=dict(format='rauntruth-gt-history/2', deflate=base64.b64encode(zlib.compress(json.dumps(dict(people=['a@x'], sessions=sessions)).encode())).decode()))
-    assert model_file.actions(v2) == want
+    # a history of a form before the plain lines gives none
+    assert model_file.actions(v2) == []
     v1 = dict(history=dict(format='rauntruth-gt-history/1', actions=[dict(run, type='run', output={}), dict(type='delete-mark', mark='m1')]))
-    assert model_file.actions(v1) == want
+    assert model_file.actions(v1) == []
     assert model_file.actions(dict(labels=[])) == []
     # an action written by position keeps its values as they are written: the lab knows no study's columns
     tupled = enveloped(TEN, 10, [['2026-12-08T09:00:00Z'], [0, 'flip', 'b1'], [1, 'approve', 'b1', {'fields': {'title': 'T'}}], [1, 'undo-all']])
@@ -430,10 +431,9 @@ FROZEN_ON = '2026-11-23'
 
 def started_from(img, count, algorithm, code, note=None):
     """An extraction whose history begins with a run of the algorithm, as the page's saves do."""
-    doc = json.loads(extraction(img, count))
-    doc['history'] = dict(actions=[dict(type='run', algorithm=algorithm, version=dict(site='1.0', code=code), output={}),
-                                   dict(type='delete-mark', mark='m1')])
-    doc['labels'][0]['note'] = note
+    doc = enveloped(img, count, [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', algorithm, None, {'site': '1.0', 'code': code}, None],
+                                 [4, 'delete-mark', {'mark': 'm1'}]])
+    doc['model']['labels'][0]['note'] = note
     return json.dumps(doc).encode()
 
 
@@ -492,7 +492,7 @@ def test_the_metrics_record_which_algorithm_version_each_gt_file_started_from(re
     drive.files['gtdrive-twenty'] = extraction(TWENTY, 18)
     freeze.main(['acme'], drive, today=FROZEN_ON)
     started = {i['image_sha256']: i['started_from'] for i in json.load(open(s.metrics_path()))['images']}
-    assert started == {sha(TEN): dict(algorithm='above', code='abcdef0123456789'), sha(TWENTY): None}
+    assert started == {sha(TEN): dict(algorithm=dict(key='above'), code='abcdef0123456789'), sha(TWENTY): None}
 
 
 def test_the_metrics_read_the_first_run_of_a_file_written_as_an_envelope(reviewing):

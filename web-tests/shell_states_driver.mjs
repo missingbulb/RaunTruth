@@ -25,6 +25,7 @@ import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
@@ -46,8 +47,8 @@ const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL, OTHER] });
 // each image of the study's Drive folder has its common model there, the owner's, not locked, from before any page opens: found
 // as the image opens, it is what Load Common Model loads
 for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.test(f.name))) {
-  w.of(DATA).holds({ name: modelName(image.name), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
-    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true })) });
+  w.of(DATA).holds({ name: modelName(image.name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
+    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true }) });
 }
 const ready = (page) => page.waitForFunction(() => /^(Ready|Image loaded|Counted)/.test(document.querySelector("#status").textContent));
 // done: the page settled, its drawers and fades over (a spinner going round never ends, so it is left out)

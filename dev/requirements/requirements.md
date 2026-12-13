@@ -193,8 +193,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, its section 3, Someone
   else's model). Who saved the model last is the author of its history's last action
-  (`req/shell/ground-truth/history-file`), else its `tagger`; when, that action's time, else its `created` (a file of
-  before 2026-12-08 has both keys, one since has neither). Enter Edit Mode on the model of the
+  (`req/shell/ground-truth/history-file`); when, that action's time. Enter Edit Mode on the model of the
   store shown read-only (`req/shell/extractions/model`), where that author is not the signed-in user (anyone, while nobody
   is signed in), first asks, in the page's confirm box: "yael@lab.org saved this model last, on 29/11/2026. Make sure you
   are not working over their edits." OK goes on into edit mode; Cancel stays in view mode. It asks once per model loaded:
@@ -1083,9 +1082,11 @@ nobody has decided: what the page does there is not a requirement yet.
   study's document, and nothing of the shell's), `history` and `snapshots` (`req/shell/ground-truth/history-file`).
   `tagger` and `created` are no longer written: who saved a model and when is its history's last action. One function
   writes every file, each item of the model and each action on a line of its own, so a file nobody changed is written
-  as the same bytes and one edit changes the lines it is about. A file of before the envelope, the study's keys and the
-  shell's side by side, is still read, and written as the envelope at its next save; a file whose `format` is an
-  envelope of a later major is refused, never written over. A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
+  as the same bytes and one edit changes the lines it is about. A file whose `format` is an envelope of a later major is
+  refused, never written over. Changed by the owner on 2026-12-13, every model file in every study's store having been
+  read as an envelope: a file that is no envelope, one of before it with the study's keys and the shell's side by side
+  among them, is refused as the page refuses any file it cannot read, in the store, a draft or a file of this computer;
+  the files of before it are no longer read. A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
   study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
   call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
@@ -1576,7 +1577,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `unknown`, never an email the page made up, and a batch run's file names everyone `unknown`
   (`req/shell/batch`). A session begins at the first action after the log is loaded, and a new author begins a new one.
   A history of format `rauntruth-gt-history/1` (`{format, replay, actions}`, its runs' outputs deflated one by one), in a
-  file or a draft, is still read, and written as version 2 at its next save; a draft keeps its log in the same form as
+  file or a draft, was read, and written as version 2 at its next save; a draft keeps its log in the same form as
   the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
   inflates anything; an action whose time is not a whole ISO time keeps it as the string it was, in place of the
   seconds; Edit History names who made an action in the tooltip on its time. Changed by the owner on 2026-12-08
@@ -1587,9 +1588,10 @@ nobody has decided: what the page does there is not a requirement yet.
   made so when the action is recorded. A run is `[seconds, "run", algorithm, params, version, snapshot]` and a base
   `[seconds, "base", snapshot, fields]`: what a run output, or the model a base stands for, is kept once under
   `snapshots`, a key of the file beside `history`, deflated and in base64, by the first 8 hex digits of its SHA-256,
-  and never rewritten. The image's opening is not written, nor `replay`, `people` or a session's `parent`. The
-  histories of versions 1 and 2 are still read, in a file or a draft, and written plain at the next save; a draft
-  keeps its log in the same form as the file. A study names the columns of its common actions (`COLUMNS` of its GT
+  and never rewritten. The image's opening is not written, nor `replay`, `people` or a session's `parent`. A draft
+  keeps its log in the same form as the file. Changed by the owner on 2026-12-13, every history in every study's store
+  being plain: a history in any other form, versions 1 and 2 and a draft's log of before them among them, is read as
+  none. A study names the columns of its common actions (`COLUMNS` of its GT
   actions, by type), and such an action is written by position, `[seconds, type, value, value, ...]`: values left off
   from the end where it has none, and any field that is no column in one object after the columns, all of them written
   then. Four types are the shell's, the same in every study, and a study defines none of its own for either: `approve`

@@ -26,9 +26,8 @@ export function measureOf(doc, m) {
 }
 
 // how the extraction was made: the algorithm and the first eight of its code version where a batch run made it, "by hand" where a person
-// is named, as its tagger or the author of an action, or no run is recorded
+// is named, as the author of an action, or no run is recorded
 export async function howOf(doc) {
-  if (typeof doc?.tagger === "string") return "by hand";
   const actions = await readHistory(doc?.history).catch(() => []);
   if (actions.some((a) => a?.by)) return "by hand";
   const run = actions.find((a) => a?.type === "run" && a.algorithm);

@@ -39,7 +39,7 @@ export function analysisBox(shell) {
   const known = new Map();
   async function knew(sha, doc) {
     const last = await lastBy(doc?.history).catch(() => ({ by: null }));
-    known.set(sha, { key: historyKey(doc), by: last.by ?? doc?.tagger ?? null, at: doc?.created ?? last.at ?? null });
+    known.set(sha, { key: historyKey(doc), by: last.by ?? null, at: last.at ?? null });
   }
   const knownKey = (sha = st.sha) => known.get(sha)?.key ?? null;
   // an Analysis File read for the image open, the model's remembered as the one this page loaded

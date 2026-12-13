@@ -46,6 +46,7 @@ import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
 import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
+import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName } from "../web/formats/image_names.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -62,6 +63,13 @@ const UNTIL = {
   title: (page) => page.waitForFunction(() => document.querySelector("#title")?.textContent),
   none: async () => {},
 };
+
+// a model's file as the page writes it, of a document as the page holds one; one with no history of its own made by
+// `tagger` at `created`, which the file says as a session of theirs holding the model as a base
+export async function modelBytes({ tagger, created, ...doc }) {
+  const made = tagger || created ? [{ type: "base", at: created ?? "2026-11-01T00:00:00.000Z", ...(tagger ? { by: tagger } : {}), model: modelOf(doc) }] : [];
+  return Buffer.from(await modelText({ ...doc, history: doc.history ?? await writeHistory(made) }));
+}
 
 // Drive's folders, said as a test means them, on a Drive fake: a browser's world's, or one under Node with no browser
 // (fakes/google_drive_under_node.mjs)
