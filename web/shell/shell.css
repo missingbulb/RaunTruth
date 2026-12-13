@@ -166,6 +166,7 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 .tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
 .tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }
+.tip-bubble .x:not(:disabled):hover { border-color: var(--dim); }
 #tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
   border-radius: var(--r-ctl); padding: 8px 10px; font-size: 12px; font-weight: 400; line-height: normal; text-align: left; max-width: 320px; z-index: 10; white-space: pre-line; }
 #notice { position: fixed; top: 56px; top: calc(anchor(--view top) + 56px); left: 50%; left: anchor(--view center); translate: -50% 0; z-index: 40; max-width: min(360px, calc(100vw - 16px)); background: var(--panel); color: var(--text); border: 1px solid var(--accent);
