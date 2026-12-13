@@ -4,12 +4,13 @@
 // in one request, and the Data folder's folders only for someone who may add them.
 "use strict";
 import { work } from "../../base/pending.js";
+// el is the panel's own element, as in every panel
+import { el as el_ } from "../../base/dom.js";
 import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
 import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
 
 const DASH = "—";
-const el_ = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // ctx: what the page lends its parts ($, the store, the calls in flight, the stage's rules, among them)
 export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {

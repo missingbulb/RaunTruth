@@ -2,6 +2,7 @@
 // repo's summary of it, and the summaries no paper there pairs with. The folder is listed when the aspect is chosen and not before; the
 // summaries are the site's own list of them.
 "use strict";
+import { el } from "../base/dom.js";
 
 const stem = (name) => String(name).replace(/\.[^.]*$/, "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const same = (a, b) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
@@ -22,7 +23,6 @@ export function paired(files, summaries) {
 // the study on show; summariesAt: the address of the site's list of summaries; linkOf(id): a file's address in the store
 export function setupLiterature({ $, reader, place, calls, study, summariesAt, linkOf }) {
   const list = $("#literature-papers"), orphans = $("#literature-orphans"), msg = $("#literature-msg");
-  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? "" });
   const say = (t) => { msg.textContent = t; };
   let listed = null;
   const summaries = async () => {
@@ -41,12 +41,12 @@ export function setupLiterature({ $, reader, place, calls, study, summariesAt, l
       if (!slot.done()) return;
       const { papers, orphans: alone } = paired(files, known);
       list.replaceChildren(...papers.map((p) => {
-        const li = document.createElement("li"), a = el("a", "name", p.name);
+        const li = document.createElement("li"), a = el("a", { className: "name" }, p.name);
         a.href = linkOf(p.id); a.target = "_blank"; a.rel = "noopener";
-        li.append(a, ...(p.summary ? [el("span", "of", p.summary.title), el("span", "has yes", "summary")] : [el("span", "has no", "no summary in the repo")]));
+        li.append(a, ...(p.summary ? [el("span", { className: "of" }, p.summary.title), el("span", { className: "has yes" }, "summary")] : [el("span", { className: "has no" }, "no summary in the repo")]));
         return li;
       }));
-      $("#literature-summaries").replaceChildren(...alone.map((s) => { const li = document.createElement("li"); li.append(el("span", "name", s.title), el("span", "of", s.paper || s.file)); return li; }));
+      $("#literature-summaries").replaceChildren(...alone.map((s) => { const li = document.createElement("li"); li.append(el("span", { className: "name" }, s.title), el("span", { className: "of" }, s.paper || s.file)); return li; }));
       orphans.hidden = !alone.length;
       const n = papers.length, with_ = papers.filter((p) => p.summary).length;
       say(!folder ? "The study's root has no Literature folder." : !n ? "The Literature folder holds no file."

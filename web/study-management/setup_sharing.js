@@ -5,6 +5,7 @@
 "use strict";
 import { CONNECTION } from "../base/connection.js";
 import { work } from "../base/pending.js";
+import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
 
 export { STAGES, stageOf };
@@ -89,12 +90,6 @@ export function sharingPanel(ctx) {
   // confirmation; refused: the keys the store refused the change of, which then show no Fix
   let manifest = null, who = null, epoch = 0, shownOn = false, last = null, confirming = null, refused = new Set();
   const offline = () => root.classList.contains("offline");
-  const h = (tag, attrs = {}, ...kids) => {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
-    e.append(...kids.filter(Boolean));
-    return e;
-  };
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
   // read afresh, past what the storage layer keeps: a check is a press for what the store says now (req/shell/drive/storage)
@@ -131,7 +126,7 @@ export function sharingPanel(ctx) {
   const level = (m, key) => {
     const v = m[key];
     const text = !v ? "" : v === true || v.holds === v.of ? MARK : `${v.holds} of ${v.of}`;
-    return h("td", { "data-level": key }, text && h("span", { class: "holds", text }));
+    return el("td", { "data-level": key }, text && el("span", { className: "holds", textContent: text }));
   };
 
   function draw() {
@@ -147,14 +142,14 @@ export function sharingPanel(ctx) {
     const places = last.items.filter((i) => i.kind === "root" || i.kind === "data");
     folks.setAttribute("aria-label", "Permissions");
     folks.replaceChildren(...[
-      members.length ? h("li", { class: "people-table" }, h("table", { id: "people-table" },
-        h("thead", {}, h("tr", {}, h("td"), ...["Sees", "Hands in models", "Manages"].map((t) => h("th", { scope: "col", text: t })))),
-        h("tbody", {}, ...members.map((m) => h("tr", { "data-email": m.email }, h("th", { scope: "row", class: "who", text: m.name ? `${m.name} (${m.email})` : m.email }),
+      members.length ? el("li", { className: "people-table" }, el("table", { id: "people-table" },
+        el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Hands in models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
+        el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),
           level(m, "sees"), level(m, "hands"), level(m, "manages")))))) : null,
-      link ? h("li", { class: "people-link", text: "Anyone with the link reads the root." }) : null,
-      members.length || link ? null : h("li", { class: "hint", text: "No one is named on the root or the data folders." }),
-      h("li", { class: "people-where" }, ...places.flatMap((i) =>
-        [h("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", text: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean));
+      link ? el("li", { className: "people-link", textContent: "Anyone with the link reads the root." }) : null,
+      members.length || link ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
+      el("li", { className: "people-where" }, ...places.flatMap((i) =>
+        [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean));
   }
 
   // the settings file, where taking the link off the root is what the correction asks: its own link is then made in the same press
@@ -163,28 +158,28 @@ export function sharingPanel(ctx) {
     c.then = follows(c);
     const [src, alt] = remote.sharing.pictures[c.picture] || [];
     const fixable = c.how !== "ask" && !refused.has(c.key), asking = confirming === c.key;
-    const where = () => h("a", { class: "sharing-where", href: c.link, target: "_blank", rel: "noopener", text: remote.sharing.open });
-    const line = h("summary", { class: "sharing-line" }, h("strong", { class: "sharing-item", text: c.label }), h("span", { class: "sharing-change", text: c.change }));
-    const body = h("div", { class: "sharing-body" });
+    const where = () => el("a", { className: "sharing-where", href: c.link, target: "_blank", rel: "noopener", textContent: remote.sharing.open });
+    const line = el("summary", { className: "sharing-line" }, el("strong", { className: "sharing-item", textContent: c.label }), el("span", { className: "sharing-change", textContent: c.change }));
+    const body = el("div", { className: "sharing-body" });
     // the card's control, beside the line that unfolds it and never in it: a control in a summary is one inside another
     let beside = null;
     if (asking) {
-      const actions = h("div", { class: "sharing-actions sharing-confirm" }, h("p", { text: CONFIRM[c.how](c) }),
-        h("button", { class: "sharing-confirm-go primary", type: "button", "data-needs-network": "", text: "Confirm" }),
-        h("button", { class: "sharing-confirm-cancel", type: "button", text: "Cancel" }));
+      const actions = el("div", { className: "sharing-actions sharing-confirm" }, el("p", { textContent: CONFIRM[c.how](c) }),
+        el("button", { className: "sharing-confirm-go primary", type: "button", "data-needs-network": "", textContent: "Confirm" }),
+        el("button", { className: "sharing-confirm-cancel", type: "button", textContent: "Cancel" }));
       actions.querySelector(".sharing-confirm-go").onclick = () => fix(c);
       actions.querySelector(".sharing-confirm-cancel").onclick = () => { confirming = null; draw(); focusOn(c.key, ".sharing-fix"); };
       body.append(actions);
     } else if (fixable) {
-      const fixButton = h("button", { class: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, text: "Fix" });
+      const fixButton = el("button", { className: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, textContent: "Fix" });
       fixButton.onclick = () => { confirming = c.key; draw(); focusOn(c.key, ".sharing-confirm-go"); };
       beside = fixButton;
     } else if (!fixable) beside = where();
-    body.append(...[h("p", { class: "hint sharing-why", text: c.why }),
-      refused.has(c.key) && h("p", { class: "hint sharing-refused", text: remote.sharing.refused }),
+    body.append(...[el("p", { className: "hint sharing-why", textContent: c.why }),
+      refused.has(c.key) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
       fixable && where(),
-      src && h("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean));
-    return h("li", { class: "sharing-correction", "data-key": c.key }, h("details", { class: "sharing-how" }, line, body), beside);
+      src && el("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean));
+    return el("li", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" }, line, body), beside);
   }
   // the control of a correction, focused again once the list is drawn afresh
   const focusOn = (key, cls) => $(`#sharing-corrections [data-key="${CSS.escape(key)}"] ${cls}`)?.focus();
