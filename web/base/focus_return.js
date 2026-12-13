@@ -15,12 +15,20 @@ const FOCUSABLE = "button, a[href], summary, input, select, textarea, [tabindex]
 
 // what finds an element again once a redraw has replaced it: its place among the look-alikes under its nearest
 // ancestor with an id; it holds the page's elements weakly, so what a redraw removed is not kept alive by it
+/** @typedef {HTMLElement & {disabled?: boolean}} Control */
+/** @typedef {Element & {disabled?: boolean}} Disableable */
+/** @typedef {{ref: WeakRef<Control>, root: WeakRef<Element>, scopes: WeakRef<Element>[], dialog: WeakRef<HTMLDialogElement> | null, localName: string, id: string, same: (x: Element) => boolean, at: number, moved?: boolean}} Remembered */
+/**
+ * @param {HTMLElement} el
+ * @returns {Remembered}
+ */
 function remembered(el) {
   const root = el.parentElement?.closest("[id]") || document.body;
   const { localName, className, textContent } = el;
-  const same = (x) => x.localName === localName && x.className === className && x.textContent === textContent;
+  const same = /** @param {Element} x */ (x) => x.localName === localName && x.className === className && x.textContent === textContent;
+  /** @type {WeakRef<Element>[]} */
   const scopes = [];
-  for (let up = root; up; up = up.parentElement?.closest("[id]")) scopes.push(new WeakRef(up));
+  for (let up = /** @type {Element | null | undefined} */ (root); up; up = up.parentElement?.closest("[id]")) scopes.push(new WeakRef(up));
   if (root !== document.body) scopes.push(new WeakRef(document.body));
   const dialog = el.closest("dialog");
   return { ref: new WeakRef(el), root: new WeakRef(root), scopes, dialog: dialog && new WeakRef(dialog), localName, id: el.id, same,
@@ -28,43 +36,57 @@ function remembered(el) {
 }
 
 // an element outside an open modal dialog takes no focus, though nothing marks it inert
+/** @param {Element} el */
 const blocked = (el) => { const modal = document.querySelector("dialog:modal"); return !!modal && !modal.contains(el); };
 // there to take the keyboard but for being disabled
 // (a dialog closing with a motion is still drawn, but takes no focus once it is no longer open)
+/** @param {Disableable | null | undefined} el */
 const present = (el) => el?.isConnected && el.checkVisibility?.({ visibilityProperty: true }) !== false && !el.closest("[inert]") && !blocked(el)
   && el.closest("dialog")?.open !== false;
-const usable = (el) => present(el) && !el.disabled;
+/** @param {Disableable | null | undefined} el */
+const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
 
+/**
+ * @param {Remembered} opener
+ * @returns {Control | null | undefined}
+ */
 function target(opener) {
   const el = opener.ref.deref();
   if (usable(el)) return el;
   const menu = el?.closest?.("details.menu");
-  if (menu?.isConnected && usable(menu.querySelector(":scope > summary"))) return menu.querySelector(":scope > summary");
+  if (menu?.isConnected && usable(/** @type {HTMLElement | null} */ (menu.querySelector(":scope > summary")))) return /** @type {HTMLElement} */ (menu.querySelector(":scope > summary"));
   if (opener.id && usable(document.getElementById(opener.id))) return document.getElementById(opener.id);
   const root = opener.root.deref();
-  const found = root?.isConnected ? [...root.querySelectorAll(opener.localName)].filter(opener.same) : [];
+  const found = root?.isConnected ? [.../** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(opener.localName))].filter(opener.same) : [];
   return usable(found[opener.at]) ? found[opener.at] : found.find(usable);
 }
 
 // a control still there in the nearest box around where el was (its box, the box around that, out to the page): the
 // box's primary action, else its first
+/**
+ * @param {Remembered} el
+ * @returns {Control | null}
+ */
 function nearby(el) {
   for (const ref of el.scopes) {
     const scope = ref.deref();
     if (!scope?.isConnected || (scope !== document.body && !usable(scope))) continue;
-    const found = [...scope.querySelectorAll(FOCUSABLE)].filter(usable);
+    const found = [.../** @type {NodeListOf<HTMLElement>} */ (scope.querySelectorAll(FOCUSABLE))].filter(usable);
     if (found.length) return found.find((f) => f.classList.contains("primary")) || found[0];
   }
   return null;
 }
 
 export function focusReturn() {
-  let pressed = null, at = 0, kept = null;
+  let pressed = /** @type {Remembered | null} */ (null), at = 0, kept = /** @type {Remembered | null} */ (null);
+  /** @type {Remembered[]} */
   const focused = [];
+  /** @type {WeakMap<HTMLDialogElement, Remembered>} */
   const openers = new WeakMap();
 
   // the keyboard fallen to the body, or left on a control that went: to its replacement, else to its dialog's
   // opener, else to the nearest control still there
+  /** @type {{from: Remembered, to: Control, at: number} | null} */
   let displaced = null; // {from, to, at}: the keyboard moved off a control only disabled, while it has not moved on
   const keep = () => {
     const now = document.activeElement;
@@ -84,7 +106,7 @@ export function focusReturn() {
     to.focus();
     if (el?.disabled && present(el)) displaced = { from: was, to, at: performance.now() };
   };
-  document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(TAKES)) kept = null; }, true);
+  document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest?.(TAKES)) kept = null; }, true);
   document.addEventListener("focusout", (e) => {
     if (e.relatedTarget) return;
     const end = work.begin("a look at where the keyboard fell");
@@ -92,27 +114,27 @@ export function focusReturn() {
   });
   new MutationObserver((changes) => {
     const el = kept?.ref.deref();
-    if (el && changes.some((c) => [...c.removedNodes].some((n) => n.contains(el)))) kept.moved = true;
+    if (el && changes.some((c) => [...c.removedNodes].some((n) => n.contains(el)))) /** @type {Remembered} */ (kept).moved = true;
     keep();
   }).observe(document.body, { subtree: true, childList: true, attributes: true,
     attributeFilter: ["hidden", "disabled", "class", "style", "open", "inert"] });
 
   document.addEventListener("click", (e) => {
-    const el = e.target.closest?.(PRESSABLE);
+    const el = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest?.(PRESSABLE));
     pressed = el ? remembered(el) : null;
     at = performance.now();
   }, true);
   document.addEventListener("focusin", (e) => {
-    kept = remembered(e.target);
+    kept = remembered(/** @type {HTMLElement} */ (e.target));
     focused.push(kept);
     if (focused.length > FOCUS_KEPT) focused.shift();
   });
 
   new MutationObserver((changes) => {
     for (const c of changes) {
-      const d = c.target;
+      const d = /** @type {HTMLDialogElement} */ (c.target);
       if (d.localName !== "dialog" || c.oldValue !== null || !d.open || !d.matches(":modal")) continue;
-      const from = pressed && !d.contains(pressed.ref.deref() ?? null) && performance.now() - at <= SINCE_CLICK_MS ? pressed : focused.findLast((f) => f.ref.deref() && !d.contains(f.ref.deref()));
+      const from = pressed && !d.contains(pressed.ref.deref() ?? null) && performance.now() - at <= SINCE_CLICK_MS ? pressed : focused.findLast((f) => f.ref.deref() && !d.contains(/** @type {Control} */ (f.ref.deref())));
       if (from) openers.set(d, from);
       pressed = null;
     }
@@ -120,21 +142,21 @@ export function focusReturn() {
 
   // the browser puts focus back itself when it can; what it could not (the opener hidden, replaced) is done here
   document.addEventListener("close", (e) => {
-    const from = openers.get(e.target);
-    openers.delete(e.target);
+    const from = openers.get(/** @type {HTMLDialogElement} */ (e.target));
+    openers.delete(/** @type {HTMLDialogElement} */ (e.target));
     if (!from) return;
     const now = document.activeElement;
-    if (!now || now === document.body || e.target.contains(now)) target(from)?.focus();
+    if (!now || now === document.body || /** @type {HTMLDialogElement} */ (e.target).contains(now)) target(from)?.focus();
   }, true);
 
   // a menu closing with the keyboard inside it, by Escape or a choice, leaves it on the menu's own button
   document.addEventListener("keydown", (e) => {
-    const menu = e.key === "Escape" && !e.defaultPrevented && e.target.closest?.("details.menu[open]");
-    if (menu) { menu.open = false; menu.querySelector(":scope > summary")?.focus(); }
+    const menu = e.key === "Escape" && !e.defaultPrevented && /** @type {HTMLDetailsElement | null} */ (/** @type {Element} */ (e.target).closest?.("details.menu[open]"));
+    if (menu) { menu.open = false; /** @type {HTMLElement | null} */ (menu.querySelector(":scope > summary"))?.focus(); }
   });
   document.addEventListener("toggle", (e) => {
-    const menu = e.target;
-    if (!menu.matches?.("details.menu") || menu.open || !menu.contains(document.activeElement) || document.activeElement.localName === "summary") return;
-    menu.querySelector(":scope > summary")?.focus();
+    const menu = /** @type {HTMLDetailsElement} */ (e.target);
+    if (!menu.matches?.("details.menu") || menu.open || !menu.contains(document.activeElement) || /** @type {Element} */ (document.activeElement).localName === "summary") return;
+    /** @type {HTMLElement | null} */ (menu.querySelector(":scope > summary"))?.focus();
   }, true);
 }
