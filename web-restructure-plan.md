@@ -86,7 +86,7 @@ Placement judgments, approved by the owner (Q7): `channel_rows.js` is a control 
 | Form | Example | Count | Updated by |
 |---|---|---|---|
 | Relative imports in `.js`/`.mjs` (page code, tests, lab, dev tools) | `from "../shared/pending.js"` | 81 moved files + ~95 importers | script step 1 (resolves each specifier) |
-| Slash paths in any text file | `web/shared/drive.js`, `/web/shared/pacing.js`, `shared/style.css` (HTML `href`), `study/gt_areas.js` | 261 + 159 hits | script step 2 |
+| Slash paths in any text file | the old `shared/` folder's paths with or without a leading `web/` or `/web/`, `shared/style.css` (HTML `href`), `study/gt_areas.js` | 261 + 159 hits | script step 2 |
 | Path segments | `path.join(repo, "web", "shared", "x.js")`, `os.path.join(..., 'web', 'shared', 'x.json')` | 40 | script step 2 |
 | Regex-escaped paths | `shared\\/drive` in `declared-checks.json` `scanFiles`; `web\/shared\/pacing\.js` in `fakes/outside_server.mjs`; `web/shared/drive\.js` in a Go test | 7 | **hand** (§2.3) |
 | Derived stand-in names | `"/web/shared/image_open.real.js"` | 1 | **hand** |
@@ -203,7 +203,7 @@ Dry-run output to expect: `81 moves, 175 files rewritten`, then on a second run 
 
 ### 2.4 Docs and rules touched by the sweep (review by eye, the script already rewrote the paths)
 
-`docs/WARMUP.md`, `docs/LAYERS.md`, `docs/future-directions/**` (5), `dev/requirements/requirements.md`, `dev/requirements/study-stages-spec.md`, `studies/vascular/docs/MIGRATION.md`, `.claudinite/local/packs/nor-finder/RULES.md:76` (`web/shared/pending.js` → `web/base/pending.js`), `studies/nor/web/model-view-layer/layer.css:1` and `studies/nor/web/nor.js` (comments). `docs/WARMUP.md`'s map of `web/` needs a hand rewrite of the folder list (changing-observable-behavior: the doc claims a layout).
+`docs/WARMUP.md`, `docs/LAYERS.md`, `docs/future-directions/**` (5), `dev/requirements/requirements.md`, `dev/requirements/study-stages-spec.md`, `studies/vascular/docs/MIGRATION.md`, `.claudinite/local/packs/nor-finder/RULES.md:76` (the pending-work module → `web/base/pending.js`), `studies/nor/web/model-view-layer/layer.css:1` and `studies/nor/web/nor.js` (comments). `docs/WARMUP.md`'s map of `web/` needs a hand rewrite of the folder list (changing-observable-behavior: the doc claims a layout).
 
 ### 2.5 Things checked and found safe
 
@@ -217,7 +217,7 @@ Dry-run output to expect: `81 moves, 175 files rewritten`, then on a second run 
 
 ## 3. CSS split (chunk C2)
 
-Source: `web/shared/style.css`, 1414 lines, ~1128 rules, 12 `!important`, 77 lines with `[hidden]`.
+Source: `web/base/style.css` (moved there by C1), 1414 lines, ~1128 rules, 12 `!important`, 77 lines with `[hidden]`.
 
 ### 3.1 Layer order — one statement, first thing in `web/base/tokens.css`
 
@@ -364,7 +364,7 @@ C2a commits the stable partition + layers + `@layer studies` wrap with **no othe
 - `web-tests/dialog_focus_driver.mjs:119` waits for a sheet matching `/style\.css/`. C0 changes the wait to "every `link[rel=stylesheet]` has its sheet" — true before and after.
 - `offline_driver.mjs:272` needs "some sheet has rules": holds.
 - `study_settings_driver.mjs:35`, `status_bar_driver.mjs:244` read **inline** `--gt-ring` / `--done`: untouched. `status_bar_driver.mjs:231`, `gt_history_window_driver.mjs:59`, `vessel_tasks_driver.mjs:129`, `gt_actions_page_driver.mjs:208` read **computed** custom properties (`--warn`, `--mm-*`, `--gt-ring`): keep those tokens' names and literal values.
-- `declared-checks.json:209` (`motion-end-with-animations-off`) names `web/shared/style.css` in its `fix`; after C2 it names `web/base/base.css`. `placement.js:164` and a pack test fixture say "in style.css" in a marker comment: reword both.
+- `declared-checks.json:209` (`motion-end-with-animations-off`) names the stylesheet's pre-C1 path in its `fix`; after C2 it names `web/base/base.css`. `placement.js:164` and a pack test fixture say "in style.css" in a marker comment: reword both.
 - `build.py` `OFFLINE_NOT`: add `study-management/setup.css`; `test_published_site.py:354` (list == disk) keeps both honest.
 
 ### 3.8 Study CSS: what stays (all of it)
