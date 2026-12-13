@@ -231,12 +231,7 @@ export function mount(shell, { FIELD }) {
   }
   // the book on show: its picture, Flip, its text and the verdict
   function item(b, s) {
-    const box = document.createElement("div"); box.className = "bs-item";
-    box.innerHTML = `<div class="bs-tools"><a data-do="back">Back</a><a data-do="next">Next</a></div><canvas></canvas>
-      <div class="bs-row"><button type="button" data-do="flip" data-help="Turn the picture upside down">Flip</button></div>
-      <div class="bs-fields"></div><div class="bs-add"></div><p class="bs-reading dim" hidden>Reading again…</p>
-      <p class="bs-confirm hint" role="status" hidden>Left as read: Enter again if it is exactly right</p>
-      <div class="bs-verdicts"><button type="button" class="primary" data-do="right">Right</button><button type="button" data-do="wrong">Not a book</button></div>`;
+    const box = shell.template("bs-item").firstElementChild;
     paint(box.querySelector("canvas"), bookById(s.shown?.books, b.id) ?? b);
     box.querySelector('[data-do="flip"]').onclick = () => { commitTitle(); act({ type: "flip", book: b.id }); };
     box.querySelector(".bs-reading").hidden = !s.study.reading.includes(b.id);
@@ -249,9 +244,8 @@ export function mount(shell, { FIELD }) {
         sw.onclick = () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: list[i - 1], b: k }); };
         rows.append(sw);
       }
-      const row = document.createElement("label");
-      row.className = "bs-field"; row.style.setProperty("--field", FIELD[k].colour);
-      row.innerHTML = `<span class="bs-chip" aria-hidden="true"></span><input type="text" dir="auto">`;
+      const row = shell.template("bs-field").firstElementChild;
+      row.style.setProperty("--field", FIELD[k].colour);
       row.querySelector(".bs-chip").textContent = FIELD[k].letter;
       const t = row.querySelector("input");
       Object.assign(t, { value: valueOf(b, k), placeholder: k === "title" ? "The title, as printed" : `${FIELD[k].name}, as printed` });
@@ -277,9 +271,8 @@ export function mount(shell, { FIELD }) {
     return box;
   }
   function missedTools(noneMissed) {
-    const box = document.createElement("div");
-    box.innerHTML = `<p class="hint">Right-click the photo where a book was missed: Add a book here.</p>
-      <div class="bs-verdicts"><button type="button" data-do="draw">Draw a book</button><button type="button" data-do="none">${noneMissed ? "Done" : "None missed"}</button></div>`;
+    const box = shell.template("bs-missed").firstElementChild;
+    box.querySelector('[data-do="none"]').textContent = noneMissed ? "Done" : "None missed";
     box.querySelector('[data-do="draw"]').onclick = () => w.set({ drawing: Object.freeze([]) });
     box.querySelector('[data-do="none"]').onclick = () => { commitTitle(); act({ type: "checked", kind: "missed", box: [0, 0, st.W, st.H] }); };
     return box;
