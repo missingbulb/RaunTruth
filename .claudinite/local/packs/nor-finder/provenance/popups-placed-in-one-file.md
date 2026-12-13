@@ -27,3 +27,9 @@
   the new path too, since a deleted path fails reference-integrity.
 - **Mechanism:** the declared check's exception regex, repointed.
 - **Actor:** @missingbulb (owner), step 4 of #1320.
+
+## 2026-12-13 · scope-changed · web/shared/ split into base/, formats/, storage/, models/ and shell/
+- **Reason:** the files the check names or exempts moved with the split; the paths follow them.
+- **Mechanism:** unchanged, the paths repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5

@@ -48,3 +48,9 @@
   deleted path fails reference-integrity.
 - **Actor:** @missingbulb (owner), in #1320's plan.
 - **Mechanism:** unchanged; only the paths it names moved.
+
+## 2026-12-13 · scope-changed · web/shared/ split into base/, formats/, storage/, models/ and shell/
+- **Reason:** the files the check names or exempts moved with the split; the paths follow them.
+- **Mechanism:** unchanged, the paths repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5

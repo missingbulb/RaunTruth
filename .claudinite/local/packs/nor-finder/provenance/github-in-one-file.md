@@ -6,3 +6,9 @@
 - **Actor:** Claude on the owner's approved plan (#1370).
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1370
+
+## 2026-12-13 · scope-changed · web/shared/ split into base/, formats/, storage/, models/ and shell/
+- **Reason:** the files the check names or exempts moved with the split; the paths follow them.
+- **Mechanism:** unchanged, the paths repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5

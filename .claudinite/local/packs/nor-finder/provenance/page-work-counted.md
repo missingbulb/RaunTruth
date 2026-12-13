@@ -16,3 +16,8 @@
   deleted path fails reference-integrity.
 - **Actor:** @missingbulb (owner), in #1320's plan.
 - **Mechanism:** unchanged; only the paths it names moved.
+
+## 2026-12-13 · reworded · the pending module's path follows web/shared/'s split
+- **Reason:** the pending module moved from the split shared folder into web/base/.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5
