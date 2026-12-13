@@ -1,7 +1,8 @@
+import { timing } from "./motion.js";
+
 // req/shell/dialogs/open-from-button: every modal dialog on the page, the shell's and a study's, grows out of the
 // button whose click opened it. A dialog opening this long after the last click was opened by something else.
 const SINCE_CLICK_MS = 1000;
-const GROW = { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" };
 // req/shell/dialogs/close-as-opened on an engine that keeps a closed dialog neither in the top layer (no overlay) nor
 // displayed (Firefox transitions no display, WebKit none on a dialog leaving the top layer): the dialog is held laid
 // out where it stood, untouchable, until the stylesheet's own closing transitions end, the same motion as elsewhere
@@ -52,11 +53,12 @@ export function dialogMotion(still) {
     if (!b.width || !b.height || !r.width || !r.height) return;
     const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
     back(d, `translate(${dx}px, ${dy}px) scale(${b.width / r.width}, ${b.height / r.height})`);
+    const grow = timing("fold");
     d.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(${b.width / r.width}, ${b.height / r.height})`, opacity: 0 },
       { transform: "none", opacity: 1 },
-    ], GROW);
-    try { d.animate([{ opacity: 0 }, { opacity: 1 }], { ...GROW, pseudoElement: "::backdrop" }); } catch { /* a browser that cannot animate the backdrop darkens it at once */ }
+    ], grow);
+    try { d.animate([{ opacity: 0 }, { opacity: 1 }], { ...grow, pseudoElement: "::backdrop" }); } catch { /* a browser that cannot animate the backdrop darkens it at once */ }
   }
 
   function hold(d) {

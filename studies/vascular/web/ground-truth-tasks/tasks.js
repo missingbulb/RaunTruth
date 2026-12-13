@@ -107,12 +107,12 @@ function widthCard(k, m, v, walk, on) {
   return card;
 }
 // the next card slides in over the last one's, which slides out the other way; at once while the page is still
-function slideIn(was, next, dir, still) {
+function slideIn(was, next, dir, { still, timing }) {
   if (still()) return;
   $('task-stage').querySelectorAll('.leaving').forEach((e) => e.remove());
   const out = document.createElement('div'); out.className = 'leaving'; out.setAttribute('aria-hidden', 'true'); out.inert = true;
   out.append(was); $('task-stage').append(out);
-  const t = { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' };
+  const t = timing('slide');
   out.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 60}%)`, opacity: 0 }], t).finished.then(() => out.remove(), () => out.remove());
   next.animate([{ transform: `translateX(${dir * 60}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], t);
 }
@@ -245,7 +245,7 @@ export function tasksBox(shell, submit) {
     const card = !open ? null : s === 'missed' ? (stepDone(m, walk.area, 'missed', o) ? null : missedCard()) : !item ? null
       : s === 'doubts' ? doubtCard(k, m, item) : s === 'junctions' ? junctionCard(k, m, item) : widthCard(k, m, item, walk, o);
     $('task-card').replaceChildren(...(card ? [card] : []));
-    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell.still);
+    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell);
     shell.actions.report({ tagging, area: open });
   }
   w.watch('box', (s) => ({ m: modelOf(s), walk: s.study.walk, tagging: s.ui.tagging, areas: s.ui.areas, pixels: !!V.pixels() }), (now) => {

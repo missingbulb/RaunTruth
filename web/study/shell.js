@@ -68,7 +68,7 @@ import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
 import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
-import { motionOn, showMotion, still, pauseOffscreen } from "../base/motion.js";
+import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
 import { header, headerPopups } from "../shell/header.js";
@@ -1638,7 +1638,7 @@ function leaveStudy() {
 
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
-  showImage, outline, svg: svgEl, el,
+  showImage, outline, svg: svgEl, el, timing,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);

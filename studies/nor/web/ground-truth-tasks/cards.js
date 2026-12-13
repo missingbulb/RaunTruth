@@ -199,7 +199,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     $("#task-stage").querySelectorAll(".leaving").forEach((e) => e.remove());
     const out = document.createElement("div"); out.className = "leaving"; out.setAttribute("aria-hidden", "true"); out.inert = true;
     out.append(was); $("#task-stage").append(out);
-    const t = { duration: 220, easing: "cubic-bezier(.2,.7,.3,1)" };
+    const t = shell.timing("slide");
     out.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 60}%)`, opacity: 0 }], t).finished.then(() => out.remove(), () => out.remove());
     fresh.animate([{ transform: `translateX(${dir * 60}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], t);
   }

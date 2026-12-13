@@ -16,3 +16,9 @@ export function pauseOffscreen() {
   document.addEventListener("animationstart", (e) => inView.observe(e.target));
   return inView;
 }
+// the timing animate() takes for a pace the tokens name as --name, a duration and an easing: a motion script plays
+// keeps the stylesheet's pace
+export function timing(name) {
+  const [t, ...easing] = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim().split(/\s+/);
+  return { duration: parseFloat(t) * (t.endsWith("ms") ? 1 : 1000), easing: easing.join(" ") };
+}

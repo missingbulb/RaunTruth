@@ -35,6 +35,22 @@ const gone = (page, sel) => page.evaluate((s) => !document.querySelector(s).chec
 // ---- with animations on ----
 {
   const { ctx, page } = await open();
+  // a motion the page plays from script at the fold's pace takes it from the tokens: the same duration and curve as a
+  // fold the stylesheet plays
+  const paces = await page.evaluate(async () => {
+    const { timing } = await import(`${location.origin}/web/base/motion.js`);
+    if (typeof timing !== "function") return { failed: "motion.js has no timing" };
+    const t = timing("fold"), folds = document.createElement("div"), scripted = document.createElement("div");
+    folds.dataset.fold = "";
+    scripted.style.transition = `height ${t.duration}ms ${t.easing}`;
+    document.body.append(folds, scripted);
+    const read = (e) => { const s = getComputedStyle(e); return [s.transitionDuration.split(",")[0], s.transitionTimingFunction.split(/,(?![^(]*\))/)[0]]; };
+    const out = { timing: t, stylesheet: read(folds), script: read(scripted) };
+    folds.remove(); scripted.remove();
+    return out;
+  });
+  await mustHold(!paces.failed && typeof paces.timing.duration === "number" && JSON.stringify(paces.script) === JSON.stringify(paces.stylesheet),
+    "timing(\"fold\") gives a script's motion the duration and curve the stylesheet's folds take from the tokens", paces);
   // the step to do: its button shines three times, then rests, still the one to press
   await page.waitForFunction(() => document.querySelector(".shine"));
   const shining = await page.evaluate(() => { const b = document.querySelector(".shine"); return b && { id: b.id, times: getComputedStyle(b, "::after").animationIterationCount }; });

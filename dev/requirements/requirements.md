@@ -3504,8 +3504,9 @@ nobody has decided: what the page does there is not a requirement yet.
   folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
   every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
   that: no `gt.on`, a read-only `state`. A study imports nothing from `web/`: the shell lends it the page's own
-  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg`, `popup`
-  and `template` (set by the owner on 2026-12-12, in the web/ restructure plan). A part's fixed markup is written as
+  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg`, `popup`,
+  `template` and `timing` (a motion's duration and easing from the pace the page's tokens name, `timing("slide")`, as
+  `animate()` takes them) (set by the owner on 2026-12-12, in the web/ restructure plan). A part's fixed markup is written as
   `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
   page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
   its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
@@ -3519,8 +3520,8 @@ nobody has decided: what the page does there is not a requirement yet.
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`; the
-  `study-layers-apart` check.
+  whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`;
+  `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
