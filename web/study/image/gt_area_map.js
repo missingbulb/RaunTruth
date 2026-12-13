@@ -4,12 +4,18 @@
 
 // body: the element the buttons fill; n: the areas each way; state(a): {mark: "done" | "part" | "", title} of area a;
 // now: the walk's own area, or null; pick(a): heard on a click
+/** @typedef {{ mark: "done" | "part" | "", title: string }} AreaState */
+/** @typedef {{ n: number, state: (a: number) => AreaState, now: number | null, pick: (a: number) => void }} AreaMap */
+/**
+ * @param {HTMLElement} body
+ * @param {AreaMap} map
+ */
 export function areaMap(body, { n, state, now, pick }) {
   body.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
   const cells = [];
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) {
     const a = r * n + (r % 2 ? n - 1 - k : k), s = state(a), b = document.createElement("button");
-    b.type = "button"; b.dataset.area = a; b.className = s.mark || "";
+    b.type = "button"; b.dataset.area = String(a); b.className = s.mark || "";
     if (a === now) b.classList.add("now");
     b.dataset.help = s.title; b.setAttribute("aria-label", s.title);
     b.onclick = () => pick(a);
