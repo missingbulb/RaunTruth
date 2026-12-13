@@ -189,17 +189,12 @@ const tests = {
     l.act(act({ type: 'delete', cand: 'u1' }));
     l.act(act({ type: 'add', cand: 'u2', to: [2, 2], lines: linesAt(2, 2) }));
     assert.deepEqual(doc(l.model).nodes.map((n) => n[0]), [1, 3, 4, 6], 'the 5 a deleted NoR had is not given again');
-    // on the image alone: the first NoR is 1, and the finder's four are 2 to 5 when it answers
+    // on the image alone, a NoR added: the finder is refused, nothing carried onto its output (req/shell/ground-truth/run-first)
     const alone = actionLog(N);
     alone.load([{ type: 'open', at: DAY }, { type: 'base', at: DAY, model: N.blank(IMAGE), from: { note: 'the image alone', blank: true } }]);
     alone.act(act({ type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }));
-    alone.act(act({ type: 'approve', cand: 'u1' }));
-    assert.deepEqual([doc(alone.model).nodes.map((n) => n[0]), N.work(alone.model).approved], [[1], [1]]);
-    alone.ran({ algorithm: { key: 'tl' }, output: N.identify(output()) });
-    assert.deepEqual(doc(alone.model).nodes.map((n) => n[0]), [2, 4, 5, 1], 'the finder\'s in its order, then the one added');
-    assert.deepEqual([N.work(alone.model).approved, ids(alone.model.added), alone.skipped.size], [[1], ['u1'], 0]);
-    alone.act(act({ type: 'add', cand: N.nextAdded(alone.model), to: [300, 100], lines: linesAt(300, 100) }));
-    assert.equal(doc(alone.model).nodes.at(-1)[0], 6);
+    assert.throws(() => alone.ran({ algorithm: { key: 'tl' }, output: N.identify(output()) }));
+    assert.deepEqual(doc(alone.model).nodes.map((n) => n[0]), [1]);
   },
   'a candidate a filter failed is in the document once approved'() {
     assert.deepEqual(doc(run(start(), { type: 'approve', cand: 'c2' })).nodes.map((n) => n[0]), [1, 2, 3, 4]);

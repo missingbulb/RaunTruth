@@ -302,8 +302,8 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 // a mark made with no run: TestStudy's tool sits in its task, hidden while Run algorithm is offered, where a real
 // study marks on the image
 await page.evaluate(() => $("#fx-add").click());
-await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run") && !(await shown(page, "#tasks-box")),
-  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered, the tasks not", { model: await model(page), run: await shown(page, "#run") });
+await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
+  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image

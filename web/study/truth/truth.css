@@ -16,8 +16,8 @@
 #eh-list .when { color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
 #eh-list li.undone .what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line); }
 #eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: var(--z-over); box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
-#eh-list li.floor:not(.here), #eh-list li.dead, #eh-list li.skipped { color: var(--dim); }
-#eh-list li.dead .what, #eh-list li.skipped .what { color: var(--dim); opacity: .7; }
+#eh-list li.floor:not(.here), #eh-list li.dead { color: var(--dim); }
+#eh-list li.dead .what { color: var(--dim); opacity: .7; }
 #eh-list li.member { padding-left: 22px; }
 #eh-list li.mark { color: var(--dim); font-size: var(--fs-4); background: var(--bg); }
 #eh-list li.day { height: 22px; font-size: var(--fs-4); color: var(--dim); background: var(--bg); }

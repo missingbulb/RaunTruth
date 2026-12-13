@@ -412,23 +412,15 @@ Object.assign(tests, {
     assert.equal(Mo.widthAt(got, 3), null);
     assert.equal(Mo.radius(got, 3), 2);
   },
-  'a run that follows a person\'s own points is numbered after them, and their actions mean the same points on it'() {
+  'a run is refused once a person drew on the stack alone (req/shell/ground-truth/run-first)'() {
     const blank = { image: { name: 'acme.tif', size: [100, 100, 4], um_per_px: 1 }, nodes: [], links: [] };
     const log = actionLog(S, { now: () => DAY });
     log.load([{ type: 'base', at: DAY, model: blank, from: { blank: true } }]);
+    assert.equal(log.runnable, true);
     log.act({ type: 'draw', from: { point: { x: 90, y: 90, z: 0 } }, to: { point: { x: 95, y: 95, z: 0 } } });
-    assert.deepEqual([[...log.model.nodes.keys()], log.model.segments.map((x) => x.id)], [[1, 2], [1]]);
-    log.act({ type: 'move-node', node: 2, to: { x: 96, y: 96, z: 0 } });
-    log.ran({ algorithm: { key: 'v2' }, output: drawn() });
-    const m = log.model, ids = [...m.nodes.keys()];
-    assert.equal(new Set(ids).size, ids.length);
-    assert.deepEqual([m.nodes.get(1).x, m.nodes.get(2).x], [90, 96], 'the person\'s points keep their ids');
-    assert.deepEqual([m.nodes.get(3).x, m.nodes.get(4).x], [0, 20], 'the run\'s first points come after them');
-    assert.deepEqual(m.segments.map((x) => x.id).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
-    const next = S.run(m, act({ type: 'split', segment: 1, t: .5 }));
-    assert.equal(Math.max(...next.nodes.keys()), Math.max(...ids) + 1, 'a new point takes one more than the largest');
-    assert.equal(Math.max(...next.segments.map((x) => x.id)), 9);
-    assert.deepEqual(S.document(replay(S, log.actions).model), S.document(m));
+    assert.equal(log.runnable, false);
+    assert.throws(() => log.ran({ algorithm: { key: 'v2' }, output: drawn() }));
+    assert.deepEqual([[...log.model.nodes.keys()], log.actions.map((a) => a.type)], [[1, 2], ['base', 'draw']]);
   },
 });
 

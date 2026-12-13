@@ -172,16 +172,13 @@ const tests = {
     const back = S.load(JSON.parse(JSON.stringify(doc(log.model))));
     assert.equal(S.nextAdded(back), 5, 'above the ids the file holds');
   },
-  'a book added on the photo alone keeps its id when the finder then answers: the finder\'s books are numbered after it'() {
+  'a book added on the photo alone refuses the finder\'s run (req/shell/ground-truth/run-first)'() {
     const log = actionLog(S, { now: () => DAY });
     log.open({ name: 'shelf.png' }, 'shelves');
     log.load([...log.actions, { type: 'base', at: DAY, model: S.blank({ W: 400, H: 300 }), from: { blank: true } }]);
-    const first = S.nextAdded(log.model);
-    log.act({ type: 'add', book: first, corners: rect(330, 60, 380, 280) });
-    log.act({ type: 'approve', id: first });
-    log.ran({ algorithm: { key: 'r9' }, output: output() });
-    assert.deepEqual([first, log.model.books.map((b) => [b.id, b.source, b.verdict]), [...log.skipped], S.nextAdded(log.model)],
-      [1, [[2, 'found', null], [3, 'found', null], [4, 'found', null], [1, 'missed', 'right']], [], 5]);
+    log.act({ type: 'add', book: S.nextAdded(log.model), corners: rect(330, 60, 380, 280) });
+    assert.throws(() => log.ran({ algorithm: { key: 'r9' }, output: output() }));
+    assert.deepEqual(log.model.books.map((b) => [b.id, b.source]), [[1, 'missed']]);
   },
   'a file whose books are not each named by a whole number, as one of before was, is refused'() {
     for (const books of [[{ id: 'b1', corners: rect(10, 20, 50, 280), text: 'A', checked: true }], [{ corners: rect(10, 20, 50, 280), text: 'A', verdict: 'right' }]])

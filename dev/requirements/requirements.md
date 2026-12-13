@@ -215,7 +215,7 @@ nobody has decided: what the page does there is not a requirement yet.
   nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no candidate,
   Shelves' photo with no book, Vascular's stack with no vessel (none where the stack records no µm per pixel, which only
   a run can give it). The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
-  run (`req/shell/processing/runner`). In a stage that does not annotate (Review, Public), Start runs the default
+  run or something is marked (`req/shell/processing/runner`; since 2026-12-13, `req/shell/ground-truth/run-first`). In a stage that does not annotate (Review, Public), Start runs the default
   algorithm as before. Run algorithm pressed before Start still starts the analysis in view mode with the algorithm's
   model. Test: `web-tests/test_annotate_mode_page.py`.
 
@@ -1293,30 +1293,24 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
   </details>
 
-- `req/shell/extractions/save-safe` An Upload adds to the model on Drive and never writes over newer work: where Drive moved ahead, the newer model is loaded, this session's edits replayed on it, for the user to review and upload again.
+- `req/shell/extractions/save-safe` Upload writes the model the person sees and nothing else; where Drive holds a model of the image that this page did not last load or save, the person is asked before it is replaced, and nothing is ever merged.
   <details>
 
-  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
-  that day on a save that finds Drive moved ahead). Before it writes, Upload asks the extractions folder for the image's
-  model by its name (`req/shell/extractions/layout`) and reads it, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
-  where that model's history is the one this page last loaded or saved for the image, or where the history being saved holds
-  every session of it: its last session has the same parent hash, author and start, and its actions begin ours (by the
-  session hashes of `req/shell/ground-truth/history-file`; since 2026-12-08, with the plain history: the store's lines
-  are the first lines of ours). It then asks for the model again just before the write: a
-  model that changed meanwhile is read and judged again. Drive offers no write conditional on a file's content, so this
-  narrows the race and does not close it. Where Drive moved ahead, nothing is written: the newer model is taken as the
-  image's, the edits of this session that it lacks replayed on top of it in order (the image's opening and any base set
-  aside), an edit whose target is gone skipped and shown greyed as a replay already shows it
-  (`req/shell/ground-truth/history-replay`), and only those edits count as unsaved. The Upload dialog says "Someone saved
-  this model after you loaded it, so nothing was written over their work. Their model is loaded now with your 2 edits
-  replayed on it, 1 skipped: review it, then upload again." and Upload stays on; a study that keeps no GT actions is told
-  to Download Analysis instead. The calls are the kinds Upload made before: listings of the subfolder, the download of
-  the model, and its create or replace. A save waiting on this device (`req/shell/annotate/survives`) goes through the
-  same check as it is sent, against the model as it was when the save was queued; one that finds Drive moved ahead is
-  taken off the waiting count unwritten, and the status line says so, the work kept in the device's draft, where
-  Continue and Upload replay it on the newer model. Tentative: every sentence of the dialog's and the status line's above;
-  and an undo of edits already uploaded is written over the model only while the model is the one this page last loaded
-  or saved. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
+  Changed by the owner on 2026-12-13, after a save replayed a researcher's whole day of edits onto another model of the
+  image and scrambled it: "Saving the model means taking the model the user sees and persisting that. If the user saves
+  something by mistake - that mistake proliferates, not some voodoo magic we create that we try to fix." No edit is ever
+  replayed onto a model other than the one it was made on. Upload asks the extractions folder for the image's model by its
+  name (`req/shell/extractions/layout`) and reads it, if any. It writes at once where that model's history is the one this
+  page last loaded or saved for the image, or where the history being saved holds it (the store's lines are the first lines
+  of ours, `req/shell/ground-truth/history-file`), asking for the model again just before the write and judging one that
+  changed meanwhile again; Drive offers no write conditional on a file's content, so this narrows the race and does not
+  close it. Otherwise the page asks "WHO saved a model of this image on DATE. Replace it with yours? Theirs stays in
+  Drive's version history.", WHO the email of whoever made its last action to a member, else "Someone". Yes writes the
+  model on screen over it, Drive keeping the one replaced as a past version for good; No writes nothing, downloads the
+  person's analysis as a file and says "Nothing was uploaded. Your analysis was downloaded as a file." A save waiting on
+  this device (`req/shell/annotate/survives`) that finds such a model is taken off the waiting count unwritten, the status
+  line saying so and the work kept in the device's draft, where Continue and Upload ask. Tentative: every sentence of the
+  question and the status line's. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
 - `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
@@ -1524,25 +1518,14 @@ nobody has decided: what the page does there is not a requirement yet.
   opening closes the list and is no row to go to. A row's words are the study's `describe`, its time at the right. Runs
   of one type fold into one row with its count and its span of time, unfolded by its chevron; Undo still takes one
   action. A day rule breaks sittings. The list scrolls inside the window, the current row pinned to its edge while
-  scrolled away, and past 1,000 rows only those in view are drawn. An action a later run could not carry is greyed
-  ("didn't carry over"), and so is a log a mismatch set aside ("earlier history, not replayable in this version"), the
-  image's opening apart: it was never history to replay.
+  scrolled away, and past 1,000 rows only those in view are drawn. A log a mismatch set aside is greyed ("earlier
+  history, not replayable in this version"), the image's opening apart: it was never history to replay.
   Hovering a row rings its item on the image, from the study's `where`; when the item is out of view the row's title says
   "Off screen — click to go there" and nothing is ringed, and a click pans there
   (Tentative: in the 3D view the ring sits at the stack's middle depth and nothing pans). The ring is yellow, or the
   colour a study names for it in its `study.json` (`groundTruth.ring`) where its image or its own marks carry yellow.
   Undo's tooltip names what it
   will undo. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_gt_history_page.py`.
-  </details>
-
-- `req/shell/ground-truth/history-carry` What the tagger does while the algorithm's run is under way stands on its output once it lands; an action whose item the output lacks is greyed.
-  <details>
-
-  Set by the owner on 2026-11-17, narrowed on 2026-11-30: Run algorithm shows only while the image has no model, so no run
-  lands on stored ground truth, and the study's `start(output)` makes a model of the output alone. The actions recorded
-  since the last base (an item added before the run answered, on the image alone) are replayed onto it by their ids; one
-  the study skips is greyed in Edit History ("didn't carry over"). Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_gt_history_page.py` and `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-file` The saved file is the study's model with one more key, `history`, the log that made it; a file without it still loads.
@@ -1622,6 +1605,20 @@ nobody has decided: what the page does there is not a requirement yet.
   NoR Finder's five per-image keys and its filter settings, Vascular's `mv-model:` edits); Analysis Tasks shows no Load
   earlier edits. Tests: `web-tests/test_storage_page.py`, `studies/nor/web-tests/test_gt_actions_page.py`,
   `studies/shelves/web-tests/test_shelves_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+  </details>
+
+- `req/shell/ground-truth/run-first` The algorithm runs only as the first action of an image's history; its model is its output alone, and nothing done before it is carried onto it.
+  <details>
+
+  Set by the owner on 2026-12-13, replacing the rule of 2026-11-17 that replayed the edits made before a run onto its
+  output by their ids: "'run algorithm' should only be allowed as the first action in a model action history
+  list." A run lands where the history holds only the image's opening, or the study's empty model with nothing marked on
+  it, which it takes the place of. Run algorithm is offered only then: once anything is marked on the image alone, the
+  person tags by hand, and running the algorithm is Unload analysis, then Start New (the owner's choice of the same day); a run that answers once anything else is on the
+  image is dropped, its model unused, and the status line says "The algorithm's answer was not used: this image already
+  has a model." A stored history of before this, holding a later run, replays that run from its output alone; where that
+  is not the stored model, the stored model stands (`req/shell/ground-truth/history-replay`). Tests:
+  `web-tests/test_truth_actions.py`.
   </details>
 
 - `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
@@ -2701,7 +2698,8 @@ nobody has decided: what the page does there is not a requirement yet.
   model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
   and running the algorithm again is Unload analysis, then Start. Changed by the owner on 2026-11-30
   (`req/shell/analysis/start`): a model standing on the study's empty one, no algorithm run under it, counts as none
-  here, so Run algorithm stays offered over it, in edit mode too, until an algorithm has run. **Tentative**: before an analysis has started, Run
+  here, so Run algorithm stays offered over it, in edit mode too, until an algorithm has run or, since 2026-12-13
+  (`req/shell/ground-truth/run-first`), anything is marked on it. **Tentative**: before an analysis has started, Run
   algorithm, beside Start, starts one as Start does, which runs it; Start is still the step that shines. Test:
   `web-tests/test_algorithm_choice_page.py`.
 
