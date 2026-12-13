@@ -11,17 +11,6 @@ export const COLUMNS = { "move-corners": ["book", "corners"], flip: ["book"], ad
 export const VERSION = 2;
 // the kind of omission the tagger checks the whole photo for
 const MISSED = "missed";
-// A book's id as a file or a log of before the numbers named it, in a model: b3 was the finder's third book and u2 the
-// second a person added, numbered as they would be now. `pre` is how many ids were taken before the finder's books, by
-// books added on the photo alone, and `found` the finder's last id
-const OLD_ID = /^([bu])(\d+)$/;
-export function idIn(m, id) {
-  const old = typeof id === "string" && OLD_ID.exec(id);
-  if (!old) return id;
-  const n = +old[2];
-  return old[1] === "b" ? m.pre + n : n <= m.pre ? n : m.found + n - m.pre;
-}
-
 const GONE = { skip: "its book is gone" }, SAME = { skip: "nothing to change" }, THERE = { skip: "it is already there" };
 const isSkip = (r) => !!r && typeof r === "object" && "skip" in r;
 
@@ -55,7 +44,7 @@ export function reading(b) {
   const k = (((b.turn || 0) % 4) + 4) % 4;
   return { corners: b.corners.map((_, i) => [...b.corners[(i + 4 - k) % 4]]), regions: turnedAll(b.regions, k) };
 }
-// a file's book, or an output's, as the model keeps it. One of before says its turn itself
+// a file's book, or an output's, as the model keeps it. An output's book says its turn itself
 export function pictured(b) {
   if (b.turn != null) return { corners: copy(b.corners), turn: b.turn, regions: b.regions };
   const k = nearest(b.corners);
@@ -97,7 +86,7 @@ const withFields = (b, fields, typedFields = b.typedFields, regions = b.regions)
 // The finder's and the reader's output as a model, its books numbered in the order the finder gives them: from 1, or
 // after the ids of the books added before the run answered (carried, the actions the log replays on this model)
 export function start(output, carried = []) {
-  const pre = carried.reduce((n, a) => (a.type === "add" ? Math.max(n, typeof a.book === "string" ? +(OLD_ID.exec(a.book)?.[2] ?? 0) : a.book) : n), 0);
+  const pre = carried.reduce((n, a) => (a.type === "add" ? Math.max(n, a.book) : n), 0);
   const books = output.books.map((b, i) => {
     const { corners, turn, regions } = pictured(b);
     return withFields({
@@ -106,7 +95,7 @@ export function start(output, carried = []) {
       proposed: { corners: copy(corners), text: joined(fieldsOf(b)), fields: fieldsOf(b) } }, fieldsOf(b), {}, regions);
   });
   return { image: output.image, W: output.W, H: output.H, reader: output.reader ?? null, books, noneMissed: false,
-    pre, found: pre + books.length, last: pre + books.length };
+    last: pre + books.length };
 }
 
 // ---------- the model and its file ----------
@@ -132,34 +121,19 @@ export const blank = ({ W, H }) => ({ image: { size: [W, H] }, books: [] });
 export const work = (model) => ({ approved: model.books.filter((b) => b.verdict === "right").map((b) => b.id),
   checked: model.noneMissed ? [{ kind: MISSED, box: [0, 0, model.W ?? 0, model.H ?? 0] }] : [] });
 
-// the file read again, with the work done on it where the shell hands that (`work`). A file of before held the work in
-// itself: of the model schema's first version, each book `checked` and `none_missed`; before that, each book's verdict
-// (right, wrong or null) and what was proposed for it, a book marked wrong being no book; a file from before the books
-// had ids lists the books marked right alone, and was submitted only once none was missed. What a book of such a file
-// says of itself stands, whatever the work handed
+// the file read again, with the work done on it where the shell hands that (`work`); a field a book holds is the
+// tagger's, none having been proposed for it. A file whose books are not each named by a whole number is refused.
 export function load(doc) {
-  const old = doc.books.some((b) => b.id == null);
-  const kept = doc.books.filter((b) => b.verdict !== "wrong");
+  if (!Array.isArray(doc?.books) || !doc.books.every((b) => Number.isInteger(b.id))) throw new Error("this is not a Bookshelf model file: its books are not each named by a whole number");
   const approved = new Set(doc.work?.approved ?? []);
-  // a field unlike what was proposed for it, or on a book none proposed, is the tagger's
-  const typedOf = (f, p) => Object.fromEntries(FIELDS.filter((k) => (p ? (f[k] ?? "") !== (p[k] ?? "") : !!f[k])).map((k) => [k, true]));
-  // a file of before the numbers: its finder's books are up to the largest it names or says it has given
-  const named = (kind) => kept.map((b) => (typeof b.id === "string" && OLD_ID.exec(b.id)?.[1] === kind ? +OLD_ID.exec(b.id)[2] : 0));
-  // a book of a file from before the ids is numbered in the file's order: the finder's first, then those a person added
-  const added = (b) => b.source === "missed", listed = [...kept.filter((b) => !added(b)), ...kept.filter(added)];
-  const at = { pre: 0, found: Math.max((doc.next?.b ?? 1) - 1, ...named("b"), old ? listed.length - kept.filter(added).length : 0) };
-  const books = kept.map((b) => {
-    const id = b.id != null ? idIn(at, b.id) : listed.indexOf(b) + 1, said = "checked" in b || "verdict" in b, { corners, turn, regions } = pictured(b);
-    return withFields({
-      id, corners, view: shape(corners), turn, turnSet: true,
-      confidence: null, reader: doc.reader ?? null, source: b.source ?? (typeof b.id === "string" && b.id[0] === "u" ? "missed" : "found"),
-      verdict: (said ? b.checked === true || b.verdict === "right" : approved.has(id)) ? "right" : null,
-      proposed: b.proposed ? { corners: copy(b.proposed.corners), text: b.proposed.text, fields: fieldsOf(b.proposed) } : null },
-    fieldsOf(b), typedOf(fieldsOf(b), b.proposed ? fieldsOf(b.proposed) : null), regions);
+  const typedOf = (f) => Object.fromEntries(FIELDS.filter((k) => !!f[k]).map((k) => [k, true]));
+  const books = doc.books.map((b) => {
+    const { corners, turn, regions } = pictured(b);
+    return withFields({ id: b.id, corners, view: shape(corners), turn, turnSet: true, confidence: null, reader: null, source: "found",
+      verdict: approved.has(b.id) ? "right" : null, proposed: null }, fieldsOf(b), typedOf(fieldsOf(b)), regions);
   });
-  const noneMissed = old ? true : "none_missed" in doc ? !!doc.none_missed : (doc.work?.checked ?? []).some((c) => c.kind === MISSED);
-  return { image: doc.image, W: doc.W ?? doc.image?.size?.[0], H: doc.H ?? doc.image?.size?.[1], reader: doc.reader ?? null, books, noneMissed,
-    ...at, last: Math.max(at.found + Math.max((doc.next?.u ?? 1) - 1, ...named("u")), ...books.map((b) => b.id)) };
+  return { image: doc.image, W: doc.image?.size?.[0], H: doc.image?.size?.[1], reader: null, books,
+    noneMissed: (doc.work?.checked ?? []).some((c) => c.kind === MISSED), last: Math.max(0, ...books.map((b) => b.id)) };
 }
 
 // ---------- an action done ----------
@@ -183,11 +157,11 @@ function typed(b, given) {
   return withFields(b, fields, typedFields);
 }
 
-// the action as it is replayed: its book by the id the model has, wherever the action names it
-const named = (m, a) => { const id = idIn(m, a.book ?? a.id); return id === a.book ? a : { ...a, book: id }; };
+// the action as it is replayed: its book by its id, wherever the action names it
+const named = (a) => (a.book !== undefined || a.id === undefined ? a : { ...a, book: a.id });
 
 function apply(m, given) {
-  const a = named(m, given);
+  const a = named(given);
   switch (a.type) {
     case "move-corners": {
       const corners = clockwise(a.corners);
@@ -231,8 +205,6 @@ function apply(m, given) {
       const on = a.type === "checked";
       return m.noneMissed === on ? SAME : { ...m, noneMissed: on };
     }
-    // as a log of before the shell's own action says it
-    case "none-missed": return m.noneMissed === !!a.on ? SAME : { ...m, noneMissed: !!a.on };
     default: return { skip: "not an action of this study" };
   }
 }
@@ -253,7 +225,8 @@ export const final = (m) => m.books.length > 0 && !open(m).length && !!m.noneMis
 // ---------- how an action reads, and where it is ----------
 const plural = (n, one, many) => (n === 1 ? one : many);
 export function describe(given, count = 1) {
-  const a = (given.type === "checked" || given.type === "unchecked") && given.kind === MISSED ? { type: "none-missed", on: given.type === "checked" } : given;
+  const a = given, missed = (a.type === "checked" || a.type === "unchecked") && a.kind === MISSED;
+  if (missed) return count > 1 ? `Judged none missed ${count} times` : a.type === "checked" ? "Said no book was missed" : "Took back none missed";
   switch (a.type) {
     case "run": return `${a.output?.books?.length ?? 0} books`;
     case "move-corners": return plural(count, "Moved a book's corner", `Moved ${count} books' corners`);
@@ -275,7 +248,6 @@ export function describe(given, count = 1) {
     }
     case "add": return plural(count, "Added a missed book", `Added ${count} missed books`);
     case "delete": return plural(count, "Deleted a book", `Deleted ${count} books`);
-    case "none-missed": return count > 1 ? `Judged none missed ${count} times` : a.on ? "Said no book was missed" : "Took back none missed";
     case "read": return plural(count, "Read a title again", `Read ${count} titles again`);
     default: return a.type;
   }
@@ -283,7 +255,7 @@ export function describe(given, count = 1) {
 
 // the book's box in image pixels, [x0, y0, x1, y1], from the model as it stands: null when the book is not there
 export function where(a, m) {
-  const id = idIn(m, a.book ?? (a.type === "approve" || a.type === "unapprove" ? a.id : null));
+  const id = a.book ?? (a.type === "approve" || a.type === "unapprove" ? a.id : null);
   if (id == null) return null;
   const b = m.books.find((x) => x.id === id);
   if (!b) return null;

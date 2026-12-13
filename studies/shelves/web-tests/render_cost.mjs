@@ -47,7 +47,7 @@ export const actionsOf = (model) => {
     { type: "approve", book: b.id }, { type: "unapprove", book: b.id }, { type: "move-corners", book: b.id, corners: moved },
     { type: "flip", book: b.id }, { type: "set-text", book: b.id, text: "Another title" }, { type: "set-fields", book: b.id, fields: { title: "A title", author: "Someone" } },
     { type: "add", book: actions.nextAdded(model), corners: [[1190, 880], [1198, 880], [1198, 898], [1190, 898]] }, { type: "delete", book: b.id },
-    { type: "none-missed", on: true },
+    { type: "checked", kind: "missed", box: [0, 0, W, H] },
   ];
 };
 

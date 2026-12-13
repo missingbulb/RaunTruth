@@ -333,13 +333,12 @@ read for a title matcher; matching the titles is not part of it.
     no `turn`: Flip lists the corners from the opposite one, a region is a share of the book as it reads, and the
     finder's and the reader's output say a book the same way. A file of before
     (`shelves-model/1`, and those before the schema), which says a `turn` beside corners listed from the photo's top
-    left, is still read, and
-    `dev/tools/model-migration/` makes the new file of one, its approvals as actions.
+    left, is refused since 2026-12-13, by the owner, every stored file being of now.
   - Each book has an id, a whole number kept in the model and in the file and never shown, never given to another
     book and never changed: one more than the largest the model has had, so the finder's books are 1, 2, … and
     a book the tagger adds comes after them; where one was added on the photo alone before the finder answered, the
-    finder's books are numbered after it. A file or a log of before names them `b3` and `u2`, read as the finder's
-    third and the second id after the finder's last. The tagger's work is the shell's GT actions
+    finder's books are numbered after it. A file or a log of before named them `b3` and `u2`; neither is read since
+    2026-12-13. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels
     it), Flip, a title committed (another book opened or the field left: one action, not one a key), Right, Not a
     book or Delete this book, a book added, None missed, and each answer of the reader landing on a book, which

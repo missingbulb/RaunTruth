@@ -83,11 +83,10 @@ export const tally = (books) => ({ books: books.length, spines: books.filter((b)
 export const libraryMarked = (books) => books.some((b) => b.fields?.library);
 
 // a curated ground truth's final results (req/shell/ground-truth/view): the books a person approved, as the work the
-// shell hands with the document says (in a file of before, as each book says itself); every book where nothing says
-// which were
+// shell hands with the document says; every book where nothing says which were
 export function approvedOf(doc) {
   const approved = doc.work && new Set(doc.work.approved);
-  const right = (b) => ("checked" in b || "verdict" in b ? (b.checked ?? b.verdict === "right") === true : !approved || approved.has(b.id));
+  const right = (b) => !approved || approved.has(b.id);
   return (doc.books || []).filter((b) => right(b) && Array.isArray(b.corners))
     .map((b, i) => { const as = pictured(b); return { id: b.id ?? i + 1, view: shape(as.corners), ...b, ...as, text: b.text ?? joined(b.fields ?? {}) }; });
 }
