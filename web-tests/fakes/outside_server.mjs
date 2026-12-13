@@ -19,6 +19,8 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
+import { Readable } from "node:stream";
+import { siteHandlers } from "../site_server.mjs";
 
 // an address off this machine
 export const offSite = (u) => /^https?:/.test(u.href) && !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(u.href);
@@ -99,6 +101,17 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
       async fallback() {
         while (at < routes.length) { const { match, handler } = routes[at++]; if (match(url)) return handler(route); }
         if (offSite(url)) { left(href); return cut(); }
+        // the site's own server of this process, asked in-process
+        const here = siteHandlers.get(url.origin);
+        if (here) {
+          if (FAKED.test(url.pathname)) {
+            const head = r.writeHead.bind(r);
+            r.writeHead = (status, headers = {}) => head(status, { ...headers, "cache-control": "no-store" });
+          }
+          // the body, read here already, handed on afresh
+          const again = Object.assign(Readable.from(body.length ? [body] : []), { method: q.method, url: q.url, headers: q.headers, socket: q.socket });
+          return here(again, r);
+        }
         // the site's own server, its answer passed on as it comes
         const up = http.request(href, { method: q.method, headers: passed(q.headers) }, (res) => {
           const headers = passed(res.headers);

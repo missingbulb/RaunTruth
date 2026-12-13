@@ -59,7 +59,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `web` — `module`, an ES module exporting `mount(shell)`; optionally `panels`, an HTML file of
   `<template data-slot="…">` elements the shell puts into its slots before mounting, and
   `<template data-template="…">` elements a part clones with `shell.template(name)`, and `style`, its
-  stylesheet, one `@layer studies` block. Studies import nothing from `web/`: the shell lends them `el`, `esc`,
+  stylesheet, one `@layer studies` block. Studies import nothing from `web/`: the shell lends them `el`, `esc`, `kept` (a list kept across redraws: `req/shell/kept-lists`),
   `svg`, `popup`, `template` and `timing` (a motion's pace from the tokens). The left bar is the shell's (`req/shell/left-bar/shells`): a study adds no box, and fills the
   shell's boxes through `processing` (Processing: the algorithm's choice, settings, button and the tools correcting
   its result), `tasks` (Ground Truth Tasks, shown while the study makes ground truth) and `summary` (Summary,

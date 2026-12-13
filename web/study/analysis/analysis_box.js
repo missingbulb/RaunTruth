@@ -14,7 +14,7 @@ import { popup } from "../../base/placement.js";
 import { cell as csvCell } from "../../models/summary_download.js";
 import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../../models/lock.js";
-import { unsavedOver, lastBy } from "../../models/truth_actions.js";
+import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
@@ -24,7 +24,10 @@ export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
-  const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
+  // started: a model loaded (a draft, a file, the store's) carries the run it stands on, so whether the study's first step
+  // was done in this visit matters only for one being made from the study's empty model
+  const loaded = () => shell.gtSession.on() && !!shell.gtSession.api.model() && !shell.gtSession.api.blank();
+  const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || loaded() || !!shell.steps.find((p) => p.key === first)?.done; },
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
     // Update Common Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
     changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore(), locked: () => !!commonOf()?.locked, held: (patch) => shell.held(patch) });
@@ -313,10 +316,10 @@ export function analysisBox(shell) {
           status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
           continue;
         }
-        // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
+        // another's model on the store is left as it is, asked of only in the Upload dialog; the draft kept on this device holds this one
         if (r.moved) {
           log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
-          status(`The waiting analysis of ${w.name} was not uploaded: someone saved a newer model on ${remote.short}. It is kept on this device: Continue it and upload, and your edits are replayed on theirs.`, true);
+          status(`The waiting analysis of ${w.name} was not uploaded: someone saved a model of it on ${remote.short}. It is kept on this device: Continue it and upload to choose which stays.`, true);
           continue;
         }
         noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
@@ -354,10 +357,14 @@ export function analysisBox(shell) {
       send.disabled = true; $("#gt-msg").textContent = "Uploading…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
-        const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
+        let r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
+        // someone else's model there: written over only at the person's word, never merged (req/shell/extractions/save-safe)
+        if (r.moved) {
+          if (!(await mayReplace(r.moved))) return keepMine();
+          r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns(), over: true });
+        }
         if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
         if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
-        if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
@@ -381,19 +388,19 @@ export function analysisBox(shell) {
         send.disabled = false;
       }
     });
-    // Someone saved the model after this page loaded it (req/shell/extractions/save-safe): nothing was written over it. Their
-    // model is taken as the image's, this session's edits that it lacks replayed on it, one whose target is gone skipped as a
-    // replay skips it, and the user reviews it before uploading again.
-    async function replayOver(moved, ours) {
-      await knew(st.sha, moved.doc);
-      shell.listedFor = null;
-      const tail = moved.doc && shell.gtSession.on() ? await unsavedOver(moved.doc.history, ours.history, { columns: shell.gtSession.columns() }) : null;
-      const r = tail && await shell.gtSession.replayOnto(moved.doc, tail);
-      log.add(`The model on ${remote.short} had moved ahead: nothing was written over it`);
-      $("#gt-msg").textContent = r
-        ? `Someone saved this model after you loaded it, so nothing was written over their work. Their model is loaded now with your ${r.replayed} edit${r.replayed === 1 ? "" : "s"} replayed on it${r.skipped ? `, ${r.skipped} skipped` : ""}: review it, then upload again.`
-        : `Someone saved this model after you loaded it, so nothing was written over their work. Download Analysis keeps yours.`;
-      send.disabled = !r;
+    // The store holds a model of the image this page did not load or save (req/shell/extractions/save-safe): the person is
+    // asked whether theirs replaces it, the one replaced kept as a past version on the store
+    async function mayReplace(moved) {
+      const { by, at } = await lastBy(moved.doc?.history).catch(() => ({ by: null, at: null }));
+      const who = by && isMember() ? by : "Someone", on = at ? new Date(at).toLocaleDateString() : "an earlier day";
+      return confirm(`${who} saved a model of this image on ${on}. Replace it with yours? Theirs stays in ${remote.short}'s version history.`);
+    }
+    // the person keeps the model there: nothing is written, and their own is downloaded as a file
+    async function keepMine() {
+      await saveAnalysis();
+      log.add("Kept the model on the store; downloaded the analysis");
+      $("#gt-msg").textContent = "Nothing was uploaded. Your analysis was downloaded as a file.";
+      send.disabled = false;
     }
     $("#gt-dlg").showModal();
   }

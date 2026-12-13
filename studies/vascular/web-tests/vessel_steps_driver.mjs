@@ -130,8 +130,14 @@ try {
   await page.mouse.click(vx, vy);
   check((await tasks()).step === "doubts", "and Doubts picked again shows the doubt");
   await shot("step-doubts.png");
+  // the keyboard on the Doubts step: its button redrawn done keeps it (req/shell/kept-lists)
+  await page.focus('#gt-tasks .gt-steps button[data-step="doubts"]');
+  await page.evaluate(() => { window.__step = document.activeElement; });
   await press("j");
   check(edgeOf(await doc(), [40, 115], [100, 115]).state === "rejected", "J rejects the faint vessel");
+  const kept = await page.evaluate(() => ({ same: window.__step.isConnected && document.activeElement === window.__step,
+    done: window.__step.classList.contains("done"), text: window.__step.textContent, active: document.activeElement?.outerHTML.slice(0, 80) }));
+  check(kept.same && kept.done, `the Doubts step's button, done now, is the same button and keeps the keyboard: ${JSON.stringify(kept)}`);
 
   // 2. Missed before the junctions: one answer, Nothing else missing, with every slice shown as before
   t = await tasks();

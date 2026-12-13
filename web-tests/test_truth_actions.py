@@ -50,25 +50,24 @@ def test_undo_stops_at_the_first_run(out):
     assert s['opened'] == {'can': False, 'undo': None, 'types': ['open']}
 
 
-def test_a_second_run_replays_the_actions_after_the_first_by_id_and_skips_the_rest(out):
+def test_a_run_lands_only_as_the_images_first_action(out):
+    # req/shell/ground-truth/run-first
     s = out['second']
-    # the new run's one spot is m1: m1's move lands on it; it has no m2, so m2's move is skipped
-    assert s['marks'] == marks(('m1', 11, 11)) and s['next'] == 2
-    assert [i for i, _ in s['skipped']] == [3] and s['types'] == 4
-    # undoing the run goes back to the model on run 1, both moves in
-    assert s['undoneToRun1'] and s['undoneMarks'] == marks(('m1', 11, 11), ('m2', 52, 52))
+    assert s['runnable'] == {'opened': True, 'ran': False, 'edited': False}
+    assert s['refusedAfterEdit'] and s['refusedAfterRun']
 
 
-def test_two_runs_with_nothing_between_are_one(out):
-    t = out['twoRuns']
-    assert t['types'] == ['open', 'run'] and t['threshold'] == 9 and t['marks'] == 1 and t['undone'] == 0
+def test_a_later_run_in_a_stored_history_carries_nothing_onto_its_output(out):
+    # req/shell/ground-truth/run-first: the later run's model is its own output, the moves before it not replayed on it
+    s = out['second']
+    assert s['oldMarks'] == marks(('m1', 51, 50)) and s['oldSkipped'] == []
 
 
-def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place(out):
+def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place_and_none_lands_on_more(out):
     r = out['runOnBlank']
     assert r['bare'] == ['open', 'run']
-    assert r['marked'] == ['open', 'base', 'add-mark', 'run']
-    assert r['other'] == ['open', 'base', 'run']
+    assert r['marked'] == ['open', 'base', 'add-mark']
+    assert r['other'] == ['open', 'base']
 
 
 def test_no_action_before_a_run(out):
@@ -203,16 +202,12 @@ def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out
     assert v['notARun'] == ''
 
 
-def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out):
+def test_a_save_holds_what_the_store_has(out):
     # req/shell/extractions/save-safe: the store's lines are the first of ours
     s = out['safeSave']
     # the same session grown since, or the same history: held; another person's session after it, or an undo of what was
     # saved: not held; a history of no session is held by none
     assert s['grown'] and s['same'] and not s['other'] and s['onTheirs'] and not s['undone'] and not s['empty']
-    # what ours holds that theirs lacks is the one move made after the save, by its author; nothing where theirs holds it all
-    assert s['tail'] == [['move-mark', 'm1', 'a@x.org']] and s['none'] == 0
-    # replayed on theirs, both the other's mark and the move are in the model
-    assert ['m3', 70] in s['replayed'] and ['m1', 12] in s['replayed']
     assert s['last'] == {'by': 'b@y.org', 'at': '2026-11-29T10:00:05.000Z'}
     assert s['nobody']['by'] is None and s['blank'] == {'by': None, 'at': None}
 
@@ -237,8 +232,8 @@ def test_an_action_with_columns_is_written_by_position(out):
     assert t['before'] == [{'type': 'move-mark', 'mark': 'm1', 'to': [11, 11]}, {'type': 'approve', 'id': 'm1'},
                            {'type': 'checked', 'kind': 'missed', 'box': [0, 0, 4, 4]}]
     assert t['check'] == 'verified' and t['checkBefore'] == 'verified'
-    # a history stored as before the columns is still held by the one that grew from it, and what it lacks is told
-    assert t['differ'] and t['extends'] and t['extendsBefore'] and t['tail'] == [['delete-mark', 'm2']]
+    # a history stored as before the columns is still held by the one that grew from it
+    assert t['differ'] and t['extends'] and t['extendsBefore']
     assert t['last'] == '2026-12-08T09:00:11.000Z'
 
 

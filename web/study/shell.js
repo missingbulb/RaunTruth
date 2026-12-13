@@ -1,7 +1,7 @@
 // The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
 // none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
 // computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
-// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
+// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal}), or watch([keys], fn) for several), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
 // network and CPU) and the version history.
 //
@@ -19,6 +19,7 @@ import { storedPart } from "../formats/vsi.js";
 import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
+import { keptChildren } from "../base/kept_children.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -1534,7 +1535,7 @@ function showBoxes() {
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
   // the runner from Start New on, while the image carries no model or one standing on the study's empty model: before a
   // run, and while a run is under way; the tasks only where the runner is not (req/shell/processing/runner)
-  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !gtSession.api.runnable());
   $("#processing-box").hidden = !runner;
   drawRun();
   $("#tasks-box").hidden = runner || !filled("#tasks-box") || !makesTruth();
@@ -1588,7 +1589,7 @@ function drawViews() {
   if (swap) swap.textContent = page.get("flat") ? "3D" : "2D";
   drawViewIcon("swap-key", { flat: !!page.get("flat") });
 }
-for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
+page.watch(["imageView", "flat"], () => { drawViews(); keys.refresh(); });
 page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
 // key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
@@ -1639,6 +1640,8 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
+  // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
+  kept: keptChildren,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);
@@ -1764,19 +1767,19 @@ let batching = false;
 const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
 const hashAt = (hash) => location.pathname + location.search + hash;
 const keptIndex = () => readJSON(STUDY_INDEX)[place.root()]?.index ?? null;
-// an image's number in the study index, or null for one with none or from this computer; the index kept on this device
-// answers when the store's cannot be read
-async function numberOf(source) {
+// an image's SHA-256 in the study index, or null for one the index does not hold or from this computer; the index kept on this
+// device answers when the store's cannot be read
+async function shaOf(source) {
   if (!source || !remote.owns(source)) return null;
   const ix = await place.index().catch(keptIndex);
-  return ix?.images?.find((i) => i.id === source.id)?.n ?? null;
+  return ix?.images?.find((i) => i.id === source.id)?.sha ?? null;
 }
 // an entry pushed for what the user has just loaded, naming it
 async function nameWhatIsOpen() {
   const mine = ++naming, source = st.source;
-  const n = st.img ? await numberOf(source) : null;
+  const sha = st.img ? await shaOf(source) : null;
   if (mine !== naming || st.source !== source) return;
-  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.pushState(null, "", hashAt(want));
 }
 // an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
@@ -1796,7 +1799,7 @@ async function addressModel() {
   } finally {
     applying = null;
     // a model the store does not hold leaves the image alone, and the address saying so
-    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ n: imageAddress.parse(location.hash)?.n })));
+    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ sha: imageAddress.parse(location.hash)?.sha })));
   }
 }
 // the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
@@ -1804,7 +1807,7 @@ function viewingChanged() {
   if (applying) return;
   if (modelOpen()) return void nameWhatIsOpen();
   const at = imageAddress.parse(location.hash);
-  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ n: at.n })));
+  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ sha: at.sha })));
 }
 // Unload image: the study again with no image, and the address naming none
 function unloadImageHeld(again) {
@@ -1817,31 +1820,38 @@ function unloadImageHeld(again) {
 async function openAddress() {
   applying = null;
   if (!manifest) return;
-  const want = imageAddress.parse(location.hash), now = st.img ? await numberOf(st.source) : null;
+  const want = imageAddress.parse(location.hash), now = st.img ? await shaOf(st.source) : null;
   if (!want) {
     if (now != null && gtSession.leaving("unload it")) await restudyHeld(false);
     return;
   }
-  if (now === want.n) {
+  // the image open is the one asked for: by its SHA-256 with no index read, or by its number as the index says
+  let entry = null;
+  if (!imageAddress.names(want, { sha: now })) {
+    let unread = false;
+    const ix = await place.index().catch(() => { unread = true; return null; });
+    entry = (unread ? keptIndex() : ix)?.images?.find((i) => imageAddress.names(want, i)) ?? null;
+    if (!entry) {
+      putBackAddress(now);
+      return status(unread ? `Could not read the study's images to find image ${imageAddress.label(want)}.` : `This study has no image ${imageAddress.label(want)}.`, true);
+    }
+  }
+  // an address of before, or a longer start of the SHA-256, is replaced by the image's own, with no entry added
+  const own = imageAddress.format({ sha: entry ? entry.sha : now, model: want.model });
+  if (own && own !== location.hash) history.replaceState(null, "", hashAt(own));
+  if (!entry || (now && entry.sha === now)) {
     if (modelOpen() && !want.model) clearAnnotations();
     else if (want.model && !modelOpen()) { applying = { id: st.source.id, model: true }; await addressModel(); }
     return;
   }
-  let unread = false;
-  const ix = await place.index().catch(() => { unread = true; return null; });
-  const entry = (unread ? keptIndex() : ix)?.images?.find((i) => i.n === want.n);
-  if (!entry) {
-    putBackAddress(now);
-    return status(unread ? `Could not read the study's images to find image ${want.n}.` : `This study has no image numbered ${want.n}.`, true);
-  }
   applying = { id: entry.id, model: want.model };
-  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openNumber()); throw e; }
-  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openNumber()); }
+  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openSha()); throw e; }
+  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openSha()); }
 }
 // the address naming what is open, over one that named what could not be opened (req/shell/image/address)
-const openNumber = () => (st.img ? numberOf(st.source) : Promise.resolve(null));
-function putBackAddress(n) {
-  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+const openSha = () => (st.img ? shaOf(st.source) : Promise.resolve(null));
+function putBackAddress(sha) {
+  const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.replaceState(null, "", hashAt(want));
 }
 // an old address, ?study=<id> or index.html, becomes the study's own

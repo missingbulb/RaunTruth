@@ -630,7 +630,8 @@ try {
       "the same model with one approval less in its history shows one book less, and is not final", [fewer, await edgeColours(page)]);
     await page.context().close();
 
-    // a book added before Find books has answered: the log starts from the photo alone, and Find books carries the book over
+    // a book added before Find books has answered: the log starts from the photo alone, and Find books' answer is not used
+    // (req/shell/ground-truth/run-first)
     page = await open("tagger", KEPT, {}, [], null, { hold: true });
     // the run held on purpose: the clicks end as soon as they are made
     await unsettled(page).mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
@@ -641,9 +642,9 @@ try {
       "the log starts from the photo alone, the book added and its reading the first GT actions", [await history(page), await unsaved(page)]);
     check(!/drafted/.test(await page.evaluate(() => $("#status").textContent)), "and nothing says books were drafted");
     await page.evaluate(() => releaseRuns());
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
-    check((await books(page)).length === 4 && (await rowsOf(page))[0] === "0/4 Books" && (await history(page))[0] === "Algorithm ran: 3 books" && !(await history(page)).some((h) => /carry over/.test(h)),
-      "Find books then keeps the book added beside the three it finds", [await books(page), await rowsOf(page), await history(page)]);
+    await page.waitForFunction(() => /^The algorithm's answer was not used/.test($("#status").textContent));
+    check((await books(page)).length === 1 && (await history(page))[0] === "Read a title again" && !(await history(page)).some((h) => /^Algorithm ran/.test(h)),
+      "Find books' answer then lands on nothing: the book added stays alone, and no run joins the history", [await books(page), await history(page)]);
     await page.context().close();
     // a photo with no book on it, none missed: its draft continued is found and read, as one with books is
     const last = logged.at(-1), emptied = [...logged, ...gt.doc.books.map((b) => ({ type: "delete", book: b.id, at: last.at, by: last.by }))];

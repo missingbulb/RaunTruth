@@ -4,7 +4,7 @@
 nucleus at its centre; measure each cell's morphology (processes counted and measured, by the classic concentric
 circles and by a better measure); and give the share of CD68 inside the cells against outside them. Exact outlines
 are what both results stand on, so the page gives simple tools to correct them.
-**Phase:** outlines, morphology and CD68 built (`ALGORITHM.md` M2) with Grow / Brush / Erase on the page; no ground
+**Phase:** outlines, morphology and CD68 built (`ALGORITHM.md` M2) with Brush / Erase on the page; no ground
 truth yet, so nothing is scored. The study is one widefield plane per section (`../data/README.md`, 17 sections).
 
 ## Where things are

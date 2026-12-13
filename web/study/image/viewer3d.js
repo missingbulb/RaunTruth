@@ -392,7 +392,7 @@ export function viewer3d(shell, flat) {
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", redraw);
   flat.onDrawn(redraw);
   // the kinds shown follow the model turned on or off and the analysis's mode
-  for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
+  page.watch(["modelShown", "analysis"], redraw);
   // the shell's view over the stack (req/shell/image/views-2d): the model alone hides the stack, the study's layers over black
   function showView() {
     stage.classList.toggle("alone", page.get("imageView") === "alone");
@@ -554,6 +554,7 @@ export function viewer3d(shell, flat) {
   // a study showing part of the stack may put it back to its own view instead
   const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: FIT_DIST }); redraw(); };
   ui("v3-reset").onclick = resetView;
+  shell.actions.add({ id: "v3-reset-key", label: "Reset view", keys: ["KeyR"], kind: "press", legend: false, control: "#v3-reset" });
   // who stated the spacing between slices, S.zsFrom: "file", "you", the one the study names, or null for a guess; the
   // spacing's tooltip says so
   function spacingNote(from) {

@@ -5,6 +5,7 @@
 "use strict";
 import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
+import { keptChildren } from "../../base/kept_children.js";
 
 // of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
 // else the first (req/shell/ground-truth/selection)
@@ -22,6 +23,21 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   let itemsOf = null, go = null, current = null, listed = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
   let n = null, moved = [];
+  // the open task's steps, kept by key from one redraw to the next so the keyboard stays on a step (req/shell/kept-lists):
+  // their group, its buttons and the pick their clicks go to
+  let stepBox = null, stepKids = null, stepPick = null;
+  const drawStep = (b, t) => {
+    const text = t.said ? `${t.name} ${t.said}` : t.name;
+    if (b.textContent !== text) b.textContent = text;
+    if (b.getAttribute("aria-pressed") !== String(t.on)) b.setAttribute("aria-pressed", String(t.on));
+    b.classList.toggle("done", !!t.done);
+  };
+  const makeStep = (t) => {
+    const b = Object.assign(document.createElement("button"), { type: "button" });
+    b.dataset.step = t.key; b.onclick = () => stepPick?.(t.key);
+    drawStep(b, t);
+    return b;
+  };
   $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +e.target.value; held({ areas: n }); for (const fn of moved) fn(n); };
   const rows = () => [...$("#gt-tasks").children].filter((li) => li.dataset.task !== "submit");
@@ -113,19 +129,18 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the steps of the open task, at the head of its work: steps [{key, name, said, done}], now the one on, pick(key) heard
     // on a click; none, or no open task, clears them
     steps(key, steps, now, pick) {
-      for (const el of $("#gt-tasks").querySelectorAll(".gt-steps")) el.remove();
+      for (const el of $("#gt-tasks").querySelectorAll(".gt-steps")) if (el !== stepBox) el.remove();
       const li = key == null ? null : row(key);
-      if (!li || !steps?.length) return;
-      const box = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
-      box.setAttribute("aria-label", "The area's steps");
-      for (const t of steps) {
-        const b = Object.assign(document.createElement("button"), { type: "button", textContent: t.said ? `${t.name} ${t.said}` : t.name });
-        b.dataset.step = t.key; b.setAttribute("aria-pressed", String(t.key === now));
-        if (t.done) b.classList.add("done");
-        b.onclick = () => pick?.(t.key);
-        box.append(b);
+      if (!li || !steps?.length) { stepBox?.remove(); stepBox = stepKids = null; return; }
+      if (!stepBox) {
+        stepBox = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
+        stepBox.setAttribute("aria-label", "The area's steps");
+        stepKids = keptChildren(stepBox, makeStep, { refresh: drawStep });
       }
-      li.querySelector(".task-body").prepend(box);
+      stepPick = pick;
+      stepKids.set(steps.map((t) => ({ ...t, on: t.key === now })));
+      const body = li.querySelector(".task-body");
+      if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
     tagging(now) {
@@ -181,7 +196,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

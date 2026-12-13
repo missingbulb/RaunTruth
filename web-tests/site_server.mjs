@@ -60,10 +60,26 @@ function released(site) {
   };
 }
 
+// The site's servers of this process by origin, each one's handler, which the fakes' proxy answers with in-process
+export const siteHandlers = new Map();
+
+// the site's own files, read once a process: no test changes one while its pages are open
+const read = new Map();
+const kept = (f) => {
+  if (!read.has(f)) read.set(f, fs.existsSync(f) && !fs.statSync(f).isDirectory() ? fs.readFileSync(f) : null);
+  return read.get(f);
+};
+
 export async function serveSite(answers = {}, { built } = {}) {
   const under = Object.keys(answers).filter((a) => a.endsWith("/")).sort((a, b) => b.length - a.length);
-  const own = built ? released(built) : (u) => ({ file: repoFile(REPO, u), headers: {} });
-  const server = http.createServer(async (q, r) => {
+  const resolve = built ? released(built) : (u) => ({ file: repoFile(REPO, u), headers: {} });
+  const resolved = new Map();
+  const own = (u, search) => {
+    const k = u + search;
+    if (!resolved.has(k)) resolved.set(k, resolve(u, search));
+    return resolved.get(k);
+  };
+  const handler = async (q, r) => {
     const url = new URL(q.url, "http://x"), u = decodeURIComponent(url.pathname);
     const at = u in answers ? u : under.find((a) => u.startsWith(a)), a = at === undefined ? undefined : answers[at];
     const none = () => { r.writeHead(404); r.end(); };
@@ -77,7 +93,10 @@ export async function serveSite(answers = {}, { built } = {}) {
       const s = own(u, url.search);
       if (s.status) { r.writeHead(s.status, s.headers); return r.end(); }
       if (s.body !== undefined) { r.writeHead(200, { "content-type": typeOf(u), ...s.headers }); return r.end(q.method === "HEAD" ? undefined : s.body); }
-      file(s.file, s.headers);
+      const b = kept(s.file);
+      if (!b) return none();
+      r.writeHead(200, { "content-type": typeOf(s.file), "content-length": b.length, ...s.headers });
+      r.end(q.method === "HEAD" ? undefined : b);
     };
     if (a === undefined) return site();
     if (a.file) return file(a.file);
@@ -89,7 +108,11 @@ export async function serveSite(answers = {}, { built } = {}) {
     if (got.file) return file(got.file, got.headers);
     const { type = typeOf(u), headers = {}, status = 200, body } = typeof got === "string" || Buffer.isBuffer(got) ? { body: got } : got;
     r.writeHead(status, { "content-type": type, ...headers }); r.end(body);
-  });
+  };
+  const server = http.createServer(handler);
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  return { origin: `http://127.0.0.1:${server.address().port}`, server };
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  siteHandlers.set(origin, handler);
+  server.on("close", () => siteHandlers.delete(origin));
+  return { origin, server };
 }

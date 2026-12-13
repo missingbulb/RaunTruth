@@ -150,6 +150,11 @@ def test_a_tests_own_route_answering_a_fakes_address_fails_the_run():
     assert r.returncode == 1 and 'a test answered what a fake answers' in r.stdout, r.stdout + r.stderr
 
 
+def test_a_body_the_page_posts_reaches_the_tests_own_answer():
+    r = run('posted')
+    assert r.returncode == 0 and "the page's body" in r.stdout, r.stdout + r.stderr
+
+
 def test_jsdelivr_answers_from_the_installed_libraries():
     r = run('cdn')
     assert r.returncode == 0 and 'served 1.19.8' in r.stdout, r.stdout + r.stderr

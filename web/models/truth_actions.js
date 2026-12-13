@@ -202,12 +202,6 @@ export async function extendsHistory(theirs, ours, { columns } = {}) {
   const a = await linesOf(theirs, columns), b = await linesOf(ours, columns);
   return a.length > 0 && a.length <= b.length && a.every((line, k) => canonical(line) === canonical(b[k]));
 }
-// the actions of history `ours` that history `theirs` lacks, to replay on theirs: the image's opening and any base set aside,
-// for theirs holds the model they stood for
-export async function unsavedOver(theirs, ours, { columns } = {}) {
-  const held = new Set((await readHistory(theirs, { columns })).map(canonical));
-  return (await readHistory(ours, { columns })).filter((a) => a.type !== "open" && a.type !== "base" && !held.has(canonical(a)));
-}
 // who made the last action of a stored history, and when: {by, at}, by null where it names nobody
 export async function lastBy(h) {
   const a = (await readHistory(h)).at(-1);
@@ -216,29 +210,23 @@ export async function lastBy(h) {
 
 const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
-const initial = () => ({ model: null, carried: [], skipped: new Map(), dead: -1 });
-const copy = (s) => ({ ...s, carried: s.carried.slice(), skipped: new Map(s.skipped) });
+const initial = () => ({ model: null, skipped: new Map(), dead: -1 });
+const copy = (s) => ({ ...s, skipped: new Map(s.skipped) });
 
 // `result` is study.run's answer when the caller already has it
 function step(study, s, a, i, result) {
   if (a.type === "open") return;
   if (a.type === "base") {
     s.model = study.load(a.model);
-    s.carried = []; s.skipped = new Map(); s.dead = i;
+    s.skipped = new Map(); s.dead = i;
   } else if (a.type === "run") {
-    // what the tagger did while the run was under way stands on its output, which the study numbers clear of it
-    s.model = study.start(a.output, s.carried.map((c) => c.a));
-    for (const c of s.carried) {
-      const r = study.run(s.model, c.a);
-      if (isSkip(r)) s.skipped.set(c.i, r.skip);
-      else { s.model = r; s.skipped.delete(c.i); }
-    }
+    // a run's model is its output alone (req/shell/ground-truth/run-first): nothing done before it is carried onto it
+    s.model = study.start(a.output);
   } else if (s.model === null) {
     s.skipped.set(i, "no run yet");
   } else {
     const r = result ?? study.run(s.model, a);
     if (isSkip(r)) s.skipped.set(i, r.skip); else s.model = r;
-    s.carried.push({ i, a });
   }
 }
 
@@ -316,11 +304,17 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     get canUndo() { return floor() >= 0 && actions.length - 1 > floor(); },
     get canRedo() { return undone.length > 0; },
     open(image, studyId) { reset([]); append(stamped({ type: "open", at: clock(), image, study: studyId })); },
+    // whether a run may land (req/shell/ground-truth/run-first): only as the image's first action, past its opening and the
+    // study's empty model with nothing marked on it, which the run takes the place of
+    get runnable() {
+      const rest = actions.filter((a) => a.type !== "open");
+      return rest.length === 0 || (rest.length === 1 && rest[0].type === "base" && rest[0].from?.blank === true);
+    },
     ran({ algorithm, output, version }) {
+      if (!this.runnable) throw new Error("a run lands only as the image's first action");
       const entry = stamped({ type: "run", at: clock(), algorithm, output, ...(version ? { version } : {}) });
-      // a run straight after a run, or after the study's empty model with nothing marked on it, takes its place
       const last = actions[actions.length - 1];
-      if (last && (last.type === "run" || (last.type === "base" && last.from?.blank === true))) { actions.pop(); rebuild(); }
+      if (last?.type === "base") { actions.pop(); rebuild(); }
       diverge();
       append(entry);
     },

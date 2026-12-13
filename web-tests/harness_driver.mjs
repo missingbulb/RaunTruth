@@ -2,7 +2,7 @@
 // names: a warning nobody declared, one declared, one of values that are not strings, a load refused or failed, what
 // led up to a failure, a declaration nothing answers, an uncaught error, a request
 // leaving the machine, a library from jsDelivr, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
-// deploy's variables, a study's edits, a test's own route answering what a fake does, and a wait in the page that
+// deploy's variables, a study's edits, a test's own route answering what a fake does, a body posted to a test's own answer, and a wait in the page that
 // holds or never does. Prints what the page saw; the harness decides the exit.
 //   node web-tests/harness_driver.mjs CASE
 import path from "node:path";
@@ -16,6 +16,7 @@ import { world } from "./world.mjs";
 
 const [which] = process.argv.slice(2);
 const { origin, server } = await serveSite({
+  "/echo": async (q) => { const parts = []; for await (const part of q) parts.push(part); return { type: "text/plain", body: Buffer.concat(parts) }; },
   "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
     : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
 });
@@ -154,6 +155,7 @@ const CASES = {
     await page.context().setOffline(true);
     console.log(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/package.json").then(() => "reached", () => "unreachable")));
   },
+  posted: async () => console.log(await page.evaluate(() => fetch("/echo", { method: "POST", body: "the page's body" }).then((r) => r.text()))),
   cdn: async () => console.log(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/package.json").then((r) => r.json()).then((j) => "served " + j.version))),
   untilgives: async () => {
     await page.evaluate(() => setTimeout(() => { window.answer = { n: 42 }; }, 200)); // waits on purpose (no event): the value comes after the wait starts
