@@ -10,16 +10,47 @@ import { holdOwns } from "../base/connection.js";
 import { readHistory } from "../models/truth_actions.js";
 import { lockedFile } from "../models/lock.js";
 import { parseModel } from "../models/model_file.js";
+/** @import { ModelDoc } from "../models/model_file.js" */
+/** @import { GtAction, AlgorithmRef, RunVersion } from "../models/truth_actions.js" */
+/** @import { StudyMeasure } from "../study/study_contract.js" */
+/** @import { Query } from "../shell/page.js" */
+/** @import { NetworkCalls } from "../shell/network_calls.js" */
+/** @import { StudyPlace } from "../shell/study_stage.js" */
+/** @import { RootReader } from "../storage/study_root.js" */
+/** @import { SetupStudy } from "./setup_parts.js" */
+
+/**
+ * Where a measure is in a model's document: a dotted path to a number, or the paths of lists whose lengths are added
+ * @typedef {Pick<StudyMeasure, "count" | "path">} MeasureAt
+ */
+/**
+ * A run as the history records it: its algorithm by key, or by name alone in an older history
+ * @typedef {GtAction & { algorithm: AlgorithmRef | (string & { key?: undefined }), version?: RunVersion | null }} RecordedRun
+ */
+/**
+ * A locked model's row: the image's name, how it was made, the measures' values
+ * @typedef {{ name: string, how: string, values: (number | null)[] }} ResultRow
+ */
+/**
+ * A line of the table and the CSV: the image and how its model was made, then the values
+ * @typedef {[string, string, ...(string | number | null)[]]} ResultLine
+ */
 
 const READ_AT_ONCE = 6;
 
 // a measure's value in an extraction's document: `path` (dotted: "labels.0.count") a number, or `count` the paths of lists whose lengths
 // are added; null where the document has no such number
-const at = (doc, path) => String(path).split(".").reduce((x, k) => (x == null ? undefined : x[k]), doc);
+/** @type {(doc: unknown, path: string | undefined) => unknown} */
+const at = (doc, path) => String(path).split(".").reduce((x, k) => (x == null ? undefined : /** @type {Record<string, unknown>} */ (x)[k]), doc);
+/**
+ * @param {unknown} doc
+ * @param {MeasureAt} m
+ * @returns {number | null}
+ */
 export function measureOf(doc, m) {
   if (m.count) {
     const lists = m.count.map((p) => at(doc, p));
-    return lists.some(Array.isArray) ? lists.reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) : null;
+    return lists.some(Array.isArray) ? lists.reduce((/** @type {number} */ n, l) => n + (Array.isArray(l) ? l.length : 0), 0) : null;
   }
   const v = at(doc, m.path);
   return typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -27,22 +58,30 @@ export function measureOf(doc, m) {
 
 // how the extraction was made: the algorithm and the first eight of its code version where a batch run made it, "by hand" where a person
 // is named, as the author of an action, or no run is recorded
+/**
+ * @param {ModelDoc | null | undefined} doc
+ * @returns {Promise<string>}
+ */
 export async function howOf(doc) {
   const actions = await readHistory(doc?.history).catch(() => []);
   if (actions.some((a) => a?.by)) return "by hand";
-  const run = actions.find((a) => a?.type === "run" && a.algorithm);
+  const run = /** @type {RecordedRun | undefined} */ (actions.find((a) => a?.type === "run" && a.algorithm));
   return run ? [run.algorithm.key ?? run.algorithm, run.version?.code && String(run.version.code).slice(0, 8)].filter(Boolean).join(" ") : "by hand";
 }
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; saveFile(name, text, type): the page's own download
+/**
+ * @param {{ $: Query, reader: RootReader, place: StudyPlace, saveFile: (name: string, text: string, type: string) => void, calls: NetworkCalls }} deps
+ */
 export function setupResults({ $, reader, place, saveFile, calls }) {
-  const box = $("#results-box"), msg = $("#results-msg"), csv = $("#results-csv"), scroll = $("#results-scroll"), table = $("#results-scroll table");
+  const box = $("#results-box"), msg = $("#results-msg"), csv = $("#results-csv"), scroll = $("#results-scroll"), table = /** @type {HTMLTableElement & { tHead: HTMLTableSectionElement, tFoot: HTMLTableSectionElement }} */ ($("#results-scroll table"));
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([box], holdOwns);
-  let measures = [], labels = {}, shown = null, epoch = 0, busy = false;
+  let /** @type {StudyMeasure[]} */ measures = [], /** @type {Record<string, string>} */ labels = {}, /** @type {ResultRow[] | null} */ shown = null, epoch = 0, busy = false;
+  /** @param {string} t @param {boolean} [err] */
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const row = (cells, tag = "td") => {
+  const plural = (/** @type {number} */ n, /** @type {string} */ w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const row = (/** @type {(string | number | null)[]} */ cells, tag = "td") => {
     const tr = document.createElement("tr");
     for (const c of cells) tr.append(Object.assign(document.createElement(tag), { textContent: c ?? "" }));
     return tr;
@@ -53,8 +92,8 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     const s = await place.settings({ fresh: true });
     labels = s?.measures ?? {};
     const names = new Map((s?.index?.images || []).filter((i) => i.sha).map((i) => [i.sha, i.name]));
-    const marked = Object.entries(s?.marks || {}).map(([sha, m]) => [sha, lockedFile(m)]).filter(([, file]) => file);
-    const out = [], failed = [];
+    const marked = /** @type {[string, string][]} */ (Object.entries(s?.marks || {}).map(([sha, m]) => [sha, lockedFile(m)]).filter(([, file]) => file));
+    const /** @type {ResultRow[]} */ out = [], /** @type {string[]} */ failed = [];
     for (let k = 0; k < marked.length; k += READ_AT_ONCE) {
       await Promise.all(marked.slice(k, k + READ_AT_ONCE).map(async ([sha, file]) => {
         const name = names.get(sha) || sha.slice(0, 8);
@@ -67,22 +106,23 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     return { rows: out.sort((a, b) => a.name.localeCompare(b.name)), failed };
   }
 
-  const totals = (rows) => measures.map((_, i) => {
-    const v = rows.map((r) => r.values[i]).filter((x) => x != null);
+  const totals = (/** @type {ResultRow[]} */ rows) => measures.map((_, i) => {
+    const v = rows.map((r) => r.values[i]).filter(/** @returns {x is number} */ (x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) : null;
   });
+  /** @type {(rows: ResultRow[]) => ResultLine[]} */
   const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => (typeof labels[m.key] === "string" && labels[m.key] ? labels[m.key] : m.title))],
-    ...rows.map((r) => [r.name, r.how, ...r.values]), [`Total (${plural(rows.length, "image")})`, "", ...totals(rows)]];
+    ...rows.map(/** @returns {ResultLine} */ (r) => [r.name, r.how, ...r.values]), [`Total (${plural(rows.length, "image")})`, "", ...totals(rows)]];
 
   function draw() {
     box.classList.toggle("busy", busy);
-    $("#results-show").disabled = busy;
+    /** @type {HTMLButtonElement} */ ($("#results-show")).disabled = busy;
     csv.hidden = !shown; scroll.hidden = !shown;
     if (!shown) { table.tHead.replaceChildren(); table.tBodies[0].replaceChildren(); table.tFoot.replaceChildren(); return; }
     const [head, ...rest] = lines(shown), foot = rest.pop();
     table.tHead.replaceChildren(row(head, "th"));
     table.tBodies[0].replaceChildren(...rest.map((cells) => { const tr = row(cells); tr.dataset.name = cells[0]; return tr; }));
-    table.tFoot.replaceChildren(row(foot));
+    table.tFoot.replaceChildren(row(/** @type {ResultLine} */ (foot)));
   }
 
   async function show() {
@@ -93,7 +133,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
       if (mine !== epoch) return;
       shown = got.rows;
       say(got.failed.length ? `Not read: ${got.failed.join(", ")}.` : shown.length ? "" : "No image has a locked model.", !!got.failed.length);
-    } catch (e) { if (mine === epoch) say("The results could not be read: " + (e.message || e), true); }
+    } catch (e) { if (mine === epoch) say("The results could not be read: " + (/** @type {Error} */ (e).message || e), true); }
     if (mine === epoch) busy = false;
     draw();
   }
@@ -105,6 +145,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
 
   return {
     // a study comes in: the measures its study.json names
+    /** @param {SetupStudy} m */
     mount(m) { epoch++; measures = (m?.results?.measures || []).filter((x) => x?.title && (x.path || Array.isArray(x.count))); shown = null; busy = false; say(""); box.hidden = false; draw(); },
     open() {},
     signedIn() {},

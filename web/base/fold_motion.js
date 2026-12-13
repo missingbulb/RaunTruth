@@ -17,12 +17,14 @@ export function foldMotion() {
       if (style.display !== "none") shown.set(s.target, style.display);
     }
   });
+  /** @param {Node} root */
   const watch = (root) => {
-    if (root.matches?.(FOLDS)) sizes.observe(root);
-    for (const f of root.querySelectorAll?.(FOLDS) || []) sizes.observe(f);
+    if (/** @type {Element} */ (root).matches?.(FOLDS)) sizes.observe(/** @type {Element} */ (root));
+    for (const f of /** @type {ParentNode} */ (root).querySelectorAll?.(FOLDS) || []) sizes.observe(f);
   };
   watch(document);
 
+  /** @param {HTMLElement} f */
   function fold(f) {
     const run = runs.get(f), from = run ? getComputedStyle(f).height : last.get(f) ?? "0px";
     const fade = run ? getComputedStyle(f).opacity : "1";
@@ -51,7 +53,7 @@ export function foldMotion() {
     const moved = new Set();
     for (const c of changes) {
       if (c.type === "childList") { for (const n of c.addedNodes) watch(n); continue; }
-      const t = c.target;
+      const t = /** @type {HTMLElement} */ (c.target);
       if (c.attributeName === "hidden" && t.matches("[data-fold]")) moved.add(t);
       else if (c.attributeName === "class" && t.matches("#gt-tasks li") && t.classList.contains("now") !== /(^|\s)now(\s|$)/.test(c.oldValue || "")) {
         const body = t.querySelector(":scope > .task-body");
@@ -62,18 +64,23 @@ export function foldMotion() {
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"], attributeOldValue: true });
 }
 
+/** @param {HTMLElement} f */
 function release(f) {
   delete f.dataset.foldGoing;
   f.style.removeProperty("--fold-display");
 }
 
 // the duration, delay and easing of the height transition a computed style asks for, or null for none
+/**
+ * @param {CSSStyleDeclaration} style
+ * @returns {{duration: number, delay: number, easing: string} | null}
+ */
 function heightTiming(style) {
-  const list = (v) => v.split(/,(?![^(]*\))/).map((x) => x.trim());
+  const list = /** @param {string} v */ (v) => v.split(/,(?![^(]*\))/).map((x) => x.trim());
   const props = list(style.transitionProperty), i = props.findIndex((p) => p === "height" || p === "all");
   if (i < 0) return null;
-  const at = (v) => { const l = list(v); return l[i % l.length]; };
-  const ms = (v) => parseFloat(v) * (v.endsWith("ms") ? 1 : 1000);
+  const at = /** @param {string} v */ (v) => { const l = list(v); return l[i % l.length]; };
+  const ms = /** @param {string} v */ (v) => parseFloat(v) * (v.endsWith("ms") ? 1 : 1000);
   const duration = ms(at(style.transitionDuration));
   return duration > 0 ? { duration, delay: ms(at(style.transitionDelay)), easing: at(style.transitionTimingFunction) } : null;
 }

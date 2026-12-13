@@ -4,6 +4,79 @@
 // verdict, the lines the tagger moved, the NoRs added and the areas checked are read from it each time, never kept
 // beside it. Everything here is computed from what it is given.
 import * as N from "./gt_actions.js";
+/** @import { AddedNoR, ImageLocation, Lines, Measures, ModelCand, NorAction, NorImage, NorModel, Rect, RunOutput, Segment } from "./gt_actions.js" */
+/** @import { ShellState } from "../../../../web/study/study_contract.js" */
+/**
+ * @typedef {keyof Measures} MeasureKey
+ * @typedef {"in" | "out"} Verdict the tagger's on a candidate: approved or rejected
+ */
+/**
+ * A candidate as the finder answered it, its block of the segment's bytes at `off`.
+ * @typedef {object} FinderCand
+ * @property {number} i
+ * @property {number} off
+ * @property {number} h
+ * @property {number} w
+ * @property {number} x0
+ * @property {number} y0
+ * @property {number} cx
+ * @property {number} cy
+ * @property {string | null} fail
+ * @property {Lines} [lines]
+ * @property {Measures} [m]
+ */
+/** @typedef {{ finder: string, cands: FinderCand[] }} FinderAnswer the finder's answer, its result's meta */
+/**
+ * A finder's candidate on show: its block's values (`blk`, h by w at x0, y0), its box and middle.
+ * @typedef {object} FoundCand
+ * @property {number} i
+ * @property {string} [id]
+ * @property {number} cx
+ * @property {number} cy
+ * @property {Rect} bb
+ * @property {number} x0
+ * @property {number} y0
+ * @property {number} h
+ * @property {number} w
+ * @property {ArrayLike<number>} blk
+ * @property {Lines | null} [lines]
+ * @property {Measures} [m]
+ * @property {string | null} [fail]
+ * @property {undefined} [added]
+ */
+/**
+ * A NoR the tagger added, as a candidate: its id in place of a finder's index, k its place among those added.
+ * @typedef {object} AddedCand
+ * @property {string} i
+ * @property {string} id
+ * @property {number} k
+ * @property {true} added
+ * @property {Lines} lines
+ * @property {number} cx
+ * @property {number} cy
+ * @property {Measures} m
+ * @property {number} x0
+ * @property {number} y0
+ * @property {number} h
+ * @property {number} w
+ * @property {ArrayLike<number>} blk
+ * @property {"in" | null} verdict
+ * @property {Rect} bb
+ */
+/** @typedef {FoundCand | AddedCand} Cand */
+/** @typedef {Cand["i"]} CandIndex a finder's candidate's index, or an added NoR's id */
+/**
+ * @typedef {object} RunBase
+ * @property {FoundCand[]} cands the candidates by the finder's index
+ * @property {FoundCand[]} order the NoRs, top to bottom
+ * @property {Map<number, number>} numbers index -> number
+ */
+/** @typedef {RunBase & { meta: FinderAnswer, seg: Uint8Array }} DetectedRun the finder's answer */
+/** @typedef {RunBase & { meta: { finder: string | null, drafted: true }, seg: null }} AdoptedRun the model's own candidates */
+/** @typedef {Readonly<DetectedRun> | Readonly<AdoptedRun>} Run */
+/** @typedef {{ passes: readonly Cand[], rejects: readonly FoundCand[] }} Finalists */
+/** @typedef {{ n: number, mean: number, sd: number, med: number, min: number, max: number, v: number[] }} SomeStats statistics of one value or more */
+/** @typedef {{ n: 0, mean?: undefined, sd?: undefined, med?: undefined, min?: undefined, max?: undefined, v?: undefined } | SomeStats} Stats */
 
 // the result a candidate rejected by the tagger shows
 export const BY_YOU = "rejected by you";
@@ -11,37 +84,47 @@ export const BY_YOU = "rejected by you";
 // the lab's slide (median 26 px)
 export const MISSING_RADIUS = 12;
 // a new NoR's lines before any finder has run: the lab slide's median finalist (px)
+/** @type {Record<"length" | "red_length" | "width", number>} */
 const TYPICAL = { length: 25, red_length: 10, width: 4.6 };
 // each measure: its key, its label and whether it is a length, scaled by the image's pixel size
+/** @type {[key: MeasureKey, label: string, scaled: boolean][]} */
 export const MEASURES = [
   ["length", "length", true], ["red_length", "red length", true], ["width", "width", true],
   ["red_over_length", "red / length", false], ["length_over_width", "length / width", false],
 ];
 
 // one result per input object, kept while the object lives
+/** @template {object} O @template R @param {(o: O | null | undefined) => R} fn @returns {(o: O | null | undefined) => R} */
 const per = (fn) => {
+  /** @type {WeakMap<O, R>} */
   const kept = new WeakMap();
   return (o) => {
     if (o == null) return fn(o);
     if (!kept.has(o)) kept.set(o, fn(o));
-    return kept.get(o);
+    return /** @type {R} */ (kept.get(o));
   };
 };
 
+/** @param {number | null | undefined} v @param {number} [d] @returns {string} */
 export const fmt = (v, d = 2) => (v == null || !isFinite(v) ? "–" : Number(v).toFixed(d));
+/** @param {readonly (readonly number[])[]} segment */
 export const dist = ([[a, b], [c, d]]) => Math.hypot(c - a, d - b);
+/** @param {readonly (number | null | undefined)[]} xs @returns {Stats} */
 export function stats(xs) {
-  const v = xs.filter((x) => x != null && isFinite(x)).sort((a, b) => a - b), n = v.length;
-  if (!n) return { n };
+  const v = /** @type {number[]} */ (xs.filter((x) => x != null && isFinite(x))).sort((a, b) => a - b), n = v.length;
+  if (!n) return { n: /** @type {0} */ (n) };
   const mean = v.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(n - 1, 1));
   const med = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
   return { n, mean, sd, med, min: v[0], max: v[n - 1], v };
 }
 
 // Pixel-edge outlines of one segment value inside a candidate's block, as SVG path data in image coordinates.
+/** @param {{ h: number, w: number, x0: number, y0: number }} c @param {ArrayLike<number>} blk @param {number} val */
 export function outline(c, blk, val) {
   const { h, w, x0, y0 } = c; let d = "";
+  /** @param {number} y @param {number} x */
   const at = (y, x) => (y >= 0 && y < h && x >= 0 && x < w ? blk[y * w + x] : 0);
+  /** @type {(v: number) => boolean} */
   const isv = val === 2 ? (v) => v === 2 || v === 3 : (v) => v === val;
   for (let y = 0; y <= h; y++) { // horizontal edges between rows y-1 and y
     let run = -1;
@@ -65,6 +148,7 @@ export function outline(c, blk, val) {
 // ---------- a run ----------
 // {meta, seg, cands (by the finder's index), order (the NoRs, top to bottom), numbers (index -> number)}, each
 // candidate {i, id, cx, cy, bb, x0, y0, h, w, blk, lines?, m?}
+/** @template {DetectedRun | AdoptedRun} T @param {T} run @returns {Readonly<T>} */
 const frozen = (run) => {
   for (const c of run.cands) if (c) Object.freeze(c);
   Object.freeze(run.cands); Object.freeze(run.order);
@@ -73,7 +157,9 @@ const frozen = (run) => {
 // The finder's answer: meta {finder, cands: [{i, off, h, w, x0, y0, cx, cy, fail, lines?, m?, …}]} and seg, the bytes
 // of every candidate's block. The NoRs are the candidates it passes, one number each for as long as this run lasts, top
 // to bottom, and an id each, c1, c2, … in the finder's order, as the log records them.
+/** @param {FinderAnswer} meta @param {Uint8Array} seg @returns {Readonly<DetectedRun>} */
 export function detected(meta, seg) {
+  /** @type {FoundCand[]} */
   const cands = meta.cands.map((c) => {
     const blk = seg.subarray(c.off, c.off + c.h * c.w);
     let ty0 = c.h, tx0 = c.w, ty1 = -1, tx1 = -1;
@@ -88,30 +174,39 @@ export function detected(meta, seg) {
   return frozen({ meta, seg, cands, order: order.map((c) => cands[c.i]), numbers: new Map(order.map((c, k) => [c.i, k + 1])) });
 }
 // the model's candidates as the page's, with no outline: its masks are not in the log (the run's output holds none)
+/** @param {NorModel} m @returns {Readonly<AdoptedRun>} */
 export function adopted(m) {
-  const all = [...m.cands, ...m.deleted], cands = [];
+  const all = [...m.cands, ...m.deleted], /** @type {FoundCand[]} */ cands = [];
   for (const c of all) cands[c.i] = { i: c.i, id: c.id, cx: c.x, cy: c.y, bb: c.bb, x0: 0, y0: 0, h: 0, w: 0, blk: [], ...(c.lines ? { lines: c.lines, m: c.m } : {}) };
   return frozen({ meta: { finder: m.meta.finder, drafted: true }, seg: null, cands,
     order: [...all].sort((a, b) => a.n - b.n).map((c) => cands[c.i]), numbers: new Map(all.map((c) => [c.i, c.n])) });
 }
 // whether the run's candidates are those the model holds; with no run, whether the model holds none
+/** @param {NorModel} m @param {Run | null | undefined} run */
 export const aligned = (m, run) => N.holds(m, (run?.order ?? []).map((c) => ({ i: c.i, id: c.id, x: c.cx, y: c.cy })));
 // the action of a verdict on a candidate: "approve", "reject" (taken out of the candidates that remain) or null (none)
+/** @param {{ id?: string }} c @param {"approve" | "reject" | null} d @returns {NorAction} */
 export const verdictAction = (c, d) => ({ type: d === "approve" ? "approve" : d === "reject" ? "delete" : "undecide", cand: c.id });
 // the run as the log keeps it: the numbered NoRs, each with its place, box and lines
+/** @param {Run} run @param {NorImage} image @returns {RunOutput} */
 export function outputOf(run, image) {
-  const cands = [...run.order].sort((a, b) => a.i - b.i).map((c) => ({ i: c.i, n: run.numbers.get(c.i), x: c.cx, y: c.cy, bb: c.bb, ...(c.lines ? { lines: c.lines, m: c.m } : {}) }));
+  const cands = [...run.order].sort((a, b) => a.i - b.i).map((c) => ({ i: c.i, n: /** @type {number} */ (run.numbers.get(c.i)), x: c.cx, y: c.cy, bb: c.bb, ...(c.lines ? { lines: c.lines, m: c.m } : {}) }));
   return { image, finder: run.meta.finder, finder_settings: {}, numbered: cands.length, cands };
 }
 // the image as the model's file names it: st, the shell's facts of it; location, where it is kept
+/** @param {Pick<ShellState, "fileName" | "sha" | "W" | "H" | "um">} st @param {ImageLocation} location @returns {NorImage} */
 export const imageOf = (st, location) => ({ name: st.fileName, sha256: st.sha, width: st.W, height: st.H, um_per_px: st.um || null, location });
 
 // ---------- the model's word on the run's candidates ----------
 // a finder's candidate of the model by its index in the run, kept and rejected alike
+/** @type {(m: NorModel | null | undefined) => Map<number, ModelCand>} */
 const byIndex = per((m) => new Map(m ? [...m.cands, ...m.deleted].map((c) => [c.i, c]) : []));
+/** @param {NorModel | null | undefined} m @param {number} i */
 export const modelCand = (m, i) => byIndex(m).get(i) ?? null;
 // what the tagger decided of each finder's candidate: index -> "in" (approved) or "out" (rejected)
+/** @type {(m: NorModel | null | undefined) => Map<number, Verdict>} */
 export const verdicts = per((m) => {
+  /** @type {Map<number, Verdict>} */
   const v = new Map();
   if (!m) return v;
   for (const c of m.cands) if (c.approved) v.set(c.i, "in");
@@ -119,7 +214,9 @@ export const verdicts = per((m) => {
   return v;
 });
 // the lines the tagger moved, and the approvals: index -> {length?, red?, width?, approved?}
+/** @type {(m: NorModel | null | undefined) => Map<number, Partial<Lines> & { approved?: boolean }>} */
 export const edits = per((m) => {
+  /** @type {Map<number, Partial<Lines> & { approved?: boolean }>} */
   const e = new Map();
   if (!m) return e;
   for (const c of m.cands) {
@@ -130,17 +227,22 @@ export const edits = per((m) => {
   return e;
 });
 // the NoRs added by hand, [{id, lines, verdict}], verdict "in" once approved
+/** @type {(m: NorModel | null | undefined) => { id: string, lines: Lines, verdict: Verdict | null }[]} */
 export const added = per((m) => (m ? m.added.map((a) => ({ id: a.id, lines: a.lines, verdict: a.approved ? "in" : null })) : []));
 // the boxes checked for missed NoRs
+/** @param {NorModel | null | undefined} m @returns {Rect[]} */
 export const checked = (m) => (m ? m.checked : []);
 
 // ---------- added candidates: NoRs the user added where the finder proposed none ----------
 // an added NoR as a candidate: its id ("u1", "u2", ...) in place of a finder's index, k its place among those added
+/** @type {WeakMap<AddedNoR, AddedCand>} */
 const shapes = new WeakMap();
+/** @param {AddedNoR} a @param {number} k @returns {AddedCand} */
 function addedCand(a, k) {
   const was = shapes.get(a);
   if (was && was.k === k) return was;
   const L = a.lines, pts = [...L.length, ...L.red, ...L.width], [[p, q], [r, t]] = L.length;
+  /** @type {Measures} */
   const m = { length: dist(L.length), red_length: dist(L.red), width: dist(L.width) };
   m.red_over_length = m.red_length / m.length; m.length_over_width = m.length / m.width;
   const c = Object.freeze({ i: a.id, id: a.id, k, added: true, lines: L, cx: (p + r) / 2, cy: (q + t) / 2, m, x0: 0, y0: 0, h: 0, w: 0, blk: [],
@@ -149,21 +251,31 @@ function addedCand(a, k) {
   shapes.set(a, c);
   return c;
 }
+/** @type {(m: NorModel | null | undefined) => readonly AddedCand[]} */
 export const addedCands = per((m) => Object.freeze(m ? m.added.map(addedCand) : []));
+/** @param {CandIndex | null | undefined} i @returns {i is string} */
 export const isAdded = (i) => typeof i === "string";
 // the candidate i names, a finder's by its index or an added NoR by its id; null when there is none
+/** @param {NorModel | null | undefined} m @param {Run | null | undefined} run @param {CandIndex | null | undefined} i @returns {Cand | null} */
 export const candOf = (m, run, i) => (i == null ? null : isAdded(i) ? addedCands(m).find((c) => c.id === i) ?? null : run?.cands[i] ?? null);
 // a candidate's one number: the finder's top to bottom, then the added NoRs in the order added
-export const numOf = (run, c) => (c.added ? (run?.order.length ?? 0) + c.k + 1 : run.numbers.get(c.i));
+/** @param {Run | null | undefined} run @param {Cand} c @returns {number} */
+export const numOf = (run, c) => (c.added ? (run?.order.length ?? 0) + c.k + 1 : /** @type {number} */ (/** @type {Run} */ (run).numbers.get(c.i)));
+/** @param {Run | null | undefined} run @param {Cand} c */
 export const nameOf = (run, c) => "#" + numOf(run, c);
+/** @param {AddedCand} c */
 export const radiusOf = (c) => Math.max(MISSING_RADIUS, dist(c.lines.length) / 2 + 4);
 // the result shown for candidate i: null = a NoR, else rejected by the user
+/** @param {NorModel | null | undefined} m @param {CandIndex} i @returns {typeof BY_YOU | null} */
 export const result = (m, i) => (!isAdded(i) && verdicts(m).get(i) === "out" ? BY_YOU : null);
+/** @param {NorModel | null | undefined} m @param {Cand} c @returns {Verdict | null | undefined} */
 export const verdictOf = (m, c) => (c.added ? c.verdict : verdicts(m).get(c.i));
+/** @param {Verdict | null | undefined} v */
 export const reviewed = (v) => (v === "in" ? "yes" : v === "out" ? "no" : "todo");
 
 // ---------- measurements ----------
 // the measuring lines as the user left them: their own length and red lines, else the finder's
+/** @param {NorModel | null | undefined} m @param {Cand} c @returns {Lines | null} */
 export function linesOf(m, c) {
   if (c.added) return c.lines;
   if (!c.lines) return null;
@@ -171,48 +283,58 @@ export function linesOf(m, c) {
   return { ...c.lines, length: e.length || c.lines.length, red: e.red || c.lines.red, width: e.width || c.lines.width };
 }
 // the numbers behind the table, in pixels, with the user's lengths where they set them
+/** @param {NorModel | null | undefined} m @param {{ i?: CandIndex, added?: true, m?: Measures }} c @returns {Partial<Measures>} */
 export function measuresPx(m, c) {
   if (!c.m) return {};
-  const e = (!c.added && edits(m).get(c.i)) || {}, x = { ...c.m };
+  const e = (!c.added && edits(m).get(/** @type {number} */ (c.i))) || {}, x = { ...c.m };
   if (e.length) x.length = dist(e.length);
   if (e.red) x.red_length = dist(e.red);
   if (e.width) x.width = dist(e.width);
   if (e.length || e.red || e.width) { x.red_over_length = x.red_length / x.length; x.length_over_width = x.length / x.width; }
   return x;
 }
+/** @param {number | null | undefined} um */
 export const unitName = (um) => (um ? "µm" : "px");
 // each measure as [label, value], lengths in µm where the image has a pixel size
+/** @param {NorModel | null | undefined} m @param {{ i?: CandIndex, added?: true, m?: Measures }} c @param {number | null | undefined} um @returns {[label: string, value: number | null][]} */
 export function measures(m, c, um) {
   const f = um || 1, x = measuresPx(m, c);
   return MEASURES.map(([k, label, scaled]) => [label + (scaled ? ` (${unitName(um)})` : ""), x[k] == null ? null : scaled ? x[k] * f : x[k]]);
 }
 // whether the user set a candidate's lengths, or approved the finder's
+/** @param {NorModel | null | undefined} m @param {Cand} c @returns {"adjusted" | "approved" | null} */
 export const measured = (m, c) => { if (c.added) return "adjusted"; const e = edits(m).get(c.i) || {}; return e.length || e.red || e.width ? "adjusted" : e.approved ? "approved" : null; };
 // each measure's label and its statistics over the candidates given
+/** @param {NorModel | null | undefined} m @param {readonly Cand[]} passes @param {number | null | undefined} um @returns {[label: string, stats: Stats][]} */
 export function summaryRows(m, passes, um) {
   return MEASURES.map((_, k) => [measures(m, passes[0] || { m: {} }, um)[k][0], stats(passes.map((c) => measures(m, c, um)[k][1]))]);
 }
 
 // ---------- the finalists ----------
 // the run's NoRs the tagger did not reject, then the NoRs added; and those rejected
+/** @type {WeakMap<Run, WeakMap<NorModel | Run, Readonly<Finalists>>>} */
 const finalistsOf = new WeakMap();
+/** @param {NorModel | null | undefined} m @param {Run | null | undefined} run @returns {Readonly<Finalists> | null} */
 export function finalists(m, run) {
   if (!run) return null;
   let byModel = finalistsOf.get(run);
   if (!byModel) finalistsOf.set(run, (byModel = new WeakMap()));
   const key = m ?? run;
   if (!byModel.has(key)) {
-    const passes = [], rejects = [];
+    const /** @type {Cand[]} */ passes = [], /** @type {FoundCand[]} */ rejects = [];
     for (const c of run.order) (result(m, c.i) === null ? passes : rejects).push(c);
     passes.push(...addedCands(m));
     byModel.set(key, Object.freeze({ passes: Object.freeze(passes), rejects: Object.freeze(rejects) }));
   }
-  return byModel.get(key);
+  return /** @type {Readonly<Finalists>} */ (byModel.get(key));
 }
 // level lines centred on (x, y), as long and wide as the finalists' medians, else as the lab's typical NoR
+/** @param {readonly Cand[] | null | undefined} passes @param {number} x @param {number} y @returns {Lines} */
 export function typicalLines(passes, x, y) {
-  const med = (k) => { const s = stats((passes || []).filter((c) => !c.added).map((c) => c.m && c.m[k])); return s.n ? s.med : TYPICAL[k]; };
+  /** @param {"length" | "red_length" | "width"} k @returns {number} */
+  const med = (k) => { const s = stats((passes || []).filter((c) => !c.added).map((c) => c.m && c.m[k])); return s.n ? /** @type {number} */ (s.med) : TYPICAL[k]; };
   const len = med("length"), red = Math.min(len - 2, med("red_length")), w = med("width");
+  /** @param {number} a @returns {Lines["length"]} */
   const level = (a) => [[x - a / 2, y], [x + a / 2, y]];
   return { length: level(len), red: level(red), width: [[x, y - w / 2], [x, y + w / 2]] };
 }

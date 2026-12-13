@@ -7,9 +7,17 @@
 // [scale] the band around the cells where a punctum may sit on a cell blurred past its outline, in µm
 export const BAND_UM = 1;
 
+/** @import { Outline } from "./masks.js" */
+/** @typedef {"M" | "B" | "U" | "O"} Place */
+
 // cells: [{x0, y0, w, h, on}] open outlines; signal: Uint16Array W * H; iba1: Uint8Array W * H; region: Uint8Array W * H,
 // 1 inside the summary's region, or null for the whole image. Returns, per place, its area (px), its CD68 area (px) and
 // its CD68 summed, and the headline numbers: null where they divide by nothing.
+/**
+ * @param {{cells: readonly Outline[], signal: Uint8Array | Uint16Array, iba1: Uint8Array | Uint16Array, W: number, H: number, region?: Uint8Array | null, um: number}} args
+ * @returns {{places: {[place: string]: {area: number, cd68: number, sum: number}}, inside: number | null, insideWithBand: number | null,
+ *   insideByIntensity: number | null, ratio: number | null, densityIn: number | null, densityOut: number | null, enrichment: number | null}}
+ */
 export function tally({ cells, signal, iba1, W, H, region = null, um }) {
   const place = new Uint8Array(W * H);
   for (const o of cells) for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {
@@ -20,6 +28,7 @@ export function tally({ cells, signal, iba1, W, H, region = null, um }) {
   const r = Math.max(1, Math.round(BAND_UM / um)), near = new Uint8Array(W * H), rows = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (place[y * W + x] === 1) last = x; if (x - last <= r) rows[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (place[y * W + x] === 1) last = x; if (last - x <= r) rows[y * W + x] = 1; } }
   for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (rows[y * W + x]) last = y; if (y - last <= r) near[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (rows[y * W + x]) last = y; if (last - y <= r) near[y * W + x] = 1; } }
+  /** @type {Record<Place, [area: number, cd68: number, sum: number]>} */
   const t = { M: [0, 0, 0], B: [0, 0, 0], U: [0, 0, 0], O: [0, 0, 0] };
   for (let i = 0; i < W * H; i++) {
     if (region && !region[i]) continue;
@@ -27,7 +36,8 @@ export function tally({ cells, signal, iba1, W, H, region = null, um }) {
     row[0]++;
     if (s) { row[1]++; row[2] += s; }
   }
-  const a2 = um * um, A = (k) => t[k][1], all = A("M") + A("B") + A("U") + A("O");
+  const a2 = um * um, A = /** @param {Place} k */ (k) => t[k][1], all = A("M") + A("B") + A("U") + A("O");
+  /** @param {number} p @param {number} q */
   const ratio = (p, q) => (q ? p / q : null);
   const dIn = ratio(A("M"), t.M[0]), dOut = ratio(A("O"), t.O[0]);
   return {

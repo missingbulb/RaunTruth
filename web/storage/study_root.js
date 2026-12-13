@@ -9,6 +9,129 @@
 // the link may view), ours(id).
 "use strict";
 import { locksOf } from "../formats/marks.js";
+/** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy } from "./drive.js" */
+/** @import { StudyChannel } from "../formats/channels.js" */
+
+/**
+ * Any other keys, which the page carries as they are
+ * @typedef {Record<string, unknown>} OtherKeys
+ */
+/**
+ * An entry of a folder's listing, as a root is read by
+ * @typedef {{ id: string, name: string, folder: boolean }} ListedItem
+ */
+/**
+ * What reads a study's root
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null> }} RootReads
+ */
+/**
+ * fresh: the same reads past what the storage layer keeps
+ * @typedef {RootReads & { fresh?: RootReads }} RootReader
+ */
+/**
+ * What writes into a study's root: the storage layer's writer
+ * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void> }} RootWriter
+ */
+/**
+ * An area marked on an image (damaged, or of interest), as the image's annotations keep it
+ * @typedef {[x: number, y: number][]} Area
+ */
+/**
+ * An image in the study index; n its number, which no other image of the study is ever given
+ * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean } & OtherKeys} IndexImage
+ */
+/**
+ * @typedef {{ id: string, name: string }} IndexFolder
+ * @typedef {{ built_by: string | null, built_at: string | null, folders: IndexFolder[], images: IndexImage[], next: number | null }} StudyIndex
+ */
+/**
+ * The study index as the page builds it, to be written
+ * @typedef {{ folders: IndexFolder[], images: IndexImage[], group?: string | null, hide?: string[] }} BuiltIndex
+ */
+/**
+ * The study index as read, with the settings file's grouping tag and hide rules
+ * @typedef {StudyIndex & { group: string | null, hide: string[] }} ReadIndex
+ */
+/**
+ * An image's own record in the tags, each key there only while it holds something
+ * @typedef {{ tags?: string[], description?: string, damaged?: Area[], interest?: Area[] }} ImageRecord
+ */
+/**
+ * @typedef {{ tags?: string[] }} FolderRecord
+ * @typedef {{ images: Record<string, ImageRecord>, folders: Record<string, FolderRecord> }} StudyTags
+ * @typedef {StudyTags & { format: string }} TagsDocument
+ */
+/**
+ * A mark on an image: the model file the owner locked, by its id in the store, and the owner's email
+ * @typedef {{ file: string, by: string | null }} Mark
+ */
+/**
+ * Marks by the image's SHA-256, then by kind: the lock alone
+ * @typedef {Record<string, Record<string, Mark>>} Marks
+ */
+/** @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null } | null }} MarkChange */
+/**
+ * The µm between a stack's slices the study file states, and who set it
+ * @typedef {{ um: number, by: string | null }} Spacing
+ */
+/** @typedef {{ areas: number | null, ring: string | null }} Truth */
+/**
+ * The study's measures, their titles by key
+ * @typedef {Record<string, string>} Measures
+ */
+/**
+ * The settings file's document as the page writes it; a key it does not know is kept as it is
+ * The index section a document holds; next the number the next image is given
+ * @typedef {{ built_by?: string | null, built_at?: string | null, folders: IndexFolder[], images: IndexImage[], next?: number | null }} IndexSection
+ */
+/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
+/**
+ * The index file's document
+ * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
+ */
+/**
+ * The values the page selects where the settings file holds none
+ * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys } & OtherKeys} Fallback
+ */
+/**
+ * The study as its root holds it (read())
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, group: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ */
+/** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
+/**
+ * The root's listing and its settings file's document
+ * @typedef {{ items: ListedItem[], file: ListedItem | null, doc: SettingsDoc | null }} Head
+ */
+/**
+ * What a save reads and writes with
+ * @typedef {{ reader: RootReader, writer: RootWriter, root: string }} Place
+ */
+/**
+ * A change a save makes of the settings file's document: the document to write, or null for nothing to change
+ * @typedef {(doc: SettingsDoc, was: StudySettings) => SettingsDoc | null | undefined} Change
+ */
+/** @typedef {"written" | "same" | "not ours"} Written */
+/**
+ * A folder's previews file as a listing gives it
+ * @typedef {{ id: string, name: string, folder: boolean, sha?: string | null }} ListedPreviews
+ */
+/**
+ * A save asked for: guard false for one that answers "not ours" rather than fail where the page did not make the settings file;
+ * result what it answers once written, else read()'s answer
+ * @typedef {Place & { change: Change, guard?: boolean, result?: Written }} Save
+ */
+/**
+ * @typedef {Save & { ok: (answer: StudySettings | Written) => void, fail: (error: unknown) => void }} Waiting
+ * @typedef {{ error?: Error, value?: Written, written?: boolean }} Settled
+ */
+/**
+ * The store's reads a root is read through (the storage layer)
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
+ */
+/**
+ * The store a study's place is in (the storage layer)
+ * @typedef {ReadingStore & { fresh?: ReadingStore, study(m: StoreManifest | null): StoreStudy, indexed(images: IndexImage[] | undefined): void, signedIn(): boolean, canWrite(ids: readonly string[]): Promise<(boolean | null)[]> }} PlaceStore
+ */
 
 export const SETTINGS = "rauntruth-study.json";
 export const FORMAT = "rauntruth-study/3";
@@ -18,17 +141,23 @@ export const PREVIEWS = "RaunTruth-previews.tiff";
 const TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
 const NAMES = { data: ["data"] };
+/** @type {Map<string, { value: StudySettings, previews: boolean, summaries: boolean }>} */
 const known = new Map();
 // per root, the listing of the root and the settings file's document, shared by every read of the visit that needs no more of the
 // root than where its folders are
+/** @type {Map<string, { value: Promise<Head> }>} */
 const heads = new Map();
+/** @param {string} root */
 const forget = (root) => { known.delete(root); heads.delete(root); };
 // per root, its Literature folder as the root's last listing had it, kept for the visit: null for none
+/** @type {Map<string, string | null>} */
 const literatureIn = new Map();
 // per root, the values the page selected in place of ones the settings file lacks, and the ids it learned of files the
 // settings file does not name yet: both go into the next write of the file, and nothing writes for them alone
-const fallbacks = new Map(), learned = new Map();
+/** @type {Map<string, Fallback>} */
+const fallbacks = new Map(), learned = /** @type {Map<string, Partial<Record<"previews" | "summaries" | "preview_shas", Record<string, string>>>>} */ (new Map());
 
+/** @param {readonly ListedItem[]} items @param {readonly string[]} names @returns {string | null} */
 const byName = (items, names) => {
   for (const n of names) {
     const f = items.find((x) => x.folder && x.name.trim().toLowerCase() === n);
@@ -36,29 +165,39 @@ const byName = (items, names) => {
   }
   return null;
 };
+/** @param {SettingsDoc} doc */
 const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" });
+/** @param {RootReads} reader @param {string} id */
 const parsed = async (reader, id) => { try { return JSON.parse(await reader.text(id)); } catch { return null; } };
+/** @template T @param {T} v @returns {(T & object) | null} */
 const plain = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
+/** @param {unknown} v @returns {Record<string, string>} */
 const idsOf = (v) => Object.fromEntries(Object.entries(plain(v) ?? {}).filter(([, id]) => typeof id === "string"));
 // a document's index section as the page uses it, null while there is none or it does not read as one
+/** @param {Partial<IndexSection> | null | undefined} d @returns {StudyIndex | null} */
 const indexOf = (d) => (Array.isArray(d?.folders) && Array.isArray(d?.images)
-  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images, next: Number.isInteger(d.next) ? d.next : null } : null);
+  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images, next: Number.isInteger(d.next) ? /** @type {number} */ (d.next) : null } : null);
+/** @param {Partial<StudyTags> | null | undefined} d @returns {StudyTags} */
 const tagsOf = (d) => ({ images: d?.images && typeof d.images === "object" ? d.images : {}, folders: d?.folders && typeof d.folders === "object" ? d.folders : {} });
+/** @param {Partial<StudyTags> | null | undefined} t */
 const hasTags = (t) => !!t && (Object.keys(t.images ?? {}).length > 0 || Object.keys(t.folders ?? {}).length > 0);
 
 // The images of index numbered: each keeps the number the index it replaces gave its id, or the one it carries, and an image
 // with none takes the next, which only grows, so a number is never given twice
+/** @param {IndexSection | null | undefined} index @param {StudyIndex | null} held @returns {IndexSection | null | undefined} */
 function numbered(index, held) {
   if (!index) return index;
-  const had = new Map((held?.images ?? []).filter((i) => Number.isInteger(i.n)).map((i) => [i.id, i.n]));
-  const mine = (i) => had.get(i.id) ?? (Number.isInteger(i.n) ? i.n : null);
+  const had = new Map((held?.images ?? []).filter((i) => Number.isInteger(i.n)).map((i) => [i.id, /** @type {number} */ (i.n)]));
+  const mine = (/** @type {IndexImage} */ i) => had.get(i.id) ?? (Number.isInteger(i.n) ? i.n : null);
   let next = Math.max(1, held?.next ?? 0, index.next ?? 0, ...index.images.map((i) => (mine(i) ?? 0) + 1), ...[...had.values()].map((n) => n + 1));
   return { ...index, images: index.images.map((i) => ({ ...i, n: mine(i) ?? next++ })), next };
 }
 
 // what reads past what the storage layer keeps, where the reader offers that (req/shell/drive/storage)
+/** @param {RootReader} reader @param {boolean} fresh @returns {RootReads} */
 const past = (reader, fresh) => (fresh && reader.fresh) || reader;
 // The root's listing and its settings file's document, read once for every caller of the visit: {items, file, doc}
+/** @param {RootReader} reader @param {string} root @param {boolean} fresh @returns {Promise<Head>} */
 function readHead(reader, root, fresh) {
   const kept = heads.get(root);
   if (!fresh && kept) return kept.value;
@@ -73,8 +212,15 @@ function readHead(reader, root, fresh) {
 
 // The folders the settings file names, {data, folders}, with the same pick read() makes of them, from the head alone:
 // nothing waits on the index file, the previews or the summaries (req/shell/study/reads)
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @param {{ fresh?: boolean }} [options]
+ * @returns {Promise<{ data: string | null, folders: string[] }>}
+ */
 export async function readFolders(reader, root, { fresh = false } = {}) {
   const { items, doc } = await readHead(reader, root, fresh);
+  /** @param {keyof typeof NAMES} k */
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
   return { data, folders: listed || [data || root] };
@@ -92,6 +238,12 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
 // holds per previews file's id. Options: fresh reads
 // past the visit's copy; fallback the values to give where the file holds none, written by the next ordinary write; previews
 // and summaries also read each named previews file's bytes (previewData) and model summary (summaryData), all in one go.
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @param {ReadOptions} [options]
+ * @returns {Promise<StudySettings>}
+ */
 export async function read(reader, root, { fresh = false, fallback, previews = false, summaries = false } = {}) {
   if (fallback) fallbacks.set(root, fallback);
   const kept = known.get(root);
@@ -100,8 +252,10 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   reader = past(reader, fresh);
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
+  /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
   // every file the settings file names is asked for at once, none waiting on another's contents
+  /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
   const [held, previewData, summaryData] = await Promise.all([
     indexFile ? parsed(reader, indexFile) : null,
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
@@ -109,10 +263,13 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   ]);
   const index = indexOf(held), tags = held?.tags ? tagsOf(held.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
+  /** @param {keyof typeof NAMES} k */
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
   literatureIn.set(root, byName(items, ["literature"]));
+  /** @param {unknown} v */
   const text = (v) => (typeof v === "string" ? v : null);
+  /** @type {StudySettings} */
   const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
@@ -125,8 +282,10 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
 }
 
 // the settings value with each key the file lacks given the fallback's
+/** @param {StudySettings} value @param {Fallback} [fallback] @returns {StudySettings} */
 function withFallback(value, fallback) {
   if (!fallback) return value;
+  /** @type {StudySettings & OtherKeys & { truth: Truth & OtherKeys }} */
   const out = { ...value, truth: { ...value.truth } };
   for (const k of ["title", "description", "article", "channels", "measures"]) if (out[k] == null && fallback[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth[k] == null && fallback.truth?.[k] != null) out.truth[k] = fallback.truth[k];
@@ -134,29 +293,36 @@ function withFallback(value, fallback) {
 }
 
 // the µm between a stack's slices the study file states (req/setup/z-step), {um, by}, or null where it states none
+/** @param {Spacing | null | undefined} s @returns {Spacing | null} */
 const spacingOf = (s) => (s && Number.isFinite(s.um) && s.um > 0 ? { um: s.um, by: typeof s.by === "string" ? s.by : null } : null);
 
 // The settings file's document as the next ordinary write has it: what the root holds, with the values the page selected where
 // the file lacks them and the ids it learned of files the file does not name
+/** @param {SettingsDoc} doc @param {string} root @returns {SettingsDoc} */
 function settled(doc, root) {
+  /** @type {SettingsDoc} */
   const out = { ...doc }, fallback = fallbacks.get(root), names = learned.get(root);
   for (const k of ["title", "description", "article", "channels", "measures", "stage"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth?.[k] == null && fallback?.truth?.[k] != null) out.truth = { ...out.truth, [k]: fallback.truth[k] };
-  for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { ...out[key], ...ids };
+  for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { .../** @type {Record<string, string> | undefined} */ (out[key]), ...ids };
   return out;
 }
 
 // the index file shared by link, as readers with no sign-in need it (req/shell/study/one-file); a refusal is told and the file
 // shared by the next ordinary write that finds it unshared
+/** @param {RootWriter} writer @param {string} root @param {string} id */
 const shared = async (writer, root, id) => { try { await writer.share(id); sharedIndex.set(root, id); } catch (e) { console.warn("the index file was not shared by link:", e); } };
 // per root, the index file known this visit to be shared by link, so that it is asked of once
+/** @type {Map<string, string>} */
 const sharedIndex = new Map();
 
 // the settings file's keys no page reads any more, which a save drops; any other key it does not know is kept as it is
 const DROPPED = ["extractions", "curated", "submissions", "review"];
 
 // The document a save changes: the settings file's and the index and tags it keeps, in the one format.
+/** @param {StudySettings} was */
 const whole = (was) => {
+  /** @type {SettingsDoc} */
   const doc = { ...was.doc, format: FORMAT };
   for (const k of ["index_file", "index", "tags", "marks", ...DROPPED]) delete doc[k];
   if (Object.keys(was.marks).length) doc.marks = was.marks;
@@ -166,6 +332,7 @@ const whole = (was) => {
 };
 
 // the index file's document from the study index and the tags
+/** @param {IndexSection | null | undefined} index @param {StudyTags | undefined} tags */
 const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
   ...(index ? { built_by: index.built_by ?? null, built_at: index.built_at ?? null, folders: index.folders, images: index.images, next: index.next } : {}),
   tags: tagsOf(tags) });
@@ -177,7 +344,9 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
 // and the saves asked for while it runs go out together, as one more write (req/shell/drive/storage).
 const NOT_OURS = `The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`;
 // per root, the saves waiting for the one under way, [{reader, writer, root, change, guard, ok, fail}], and whether one is under way
-const waiting = new Map(), running = new Set();
+/** @type {Map<string, Waiting[]>} */
+const waiting = new Map(), running = /** @type {Set<string>} */ (new Set());
+/** @param {Save} item @returns {Promise<StudySettings | Written>} */
 function inTurn(item) {
   return new Promise((ok, fail) => {
     const root = item.root;
@@ -190,18 +359,24 @@ function inTurn(item) {
     })();
   });
 }
-const save = (args) => inTurn(args);
+// a save with the guard on, whose change always writes: read()'s answer afresh
+/** @param {Save} args */
+const save = (args) => /** @type {Promise<StudySettings>} */ (inTurn(args));
 // per writer, whether the page made each file, as the store said: that never changes, so it is asked once
+/** @type {WeakMap<RootWriter, Map<string, boolean>>} */
 const made = new WeakMap();
-const madeBy = (writer) => { if (!made.has(writer)) made.set(writer, new Map()); return made.get(writer); };
-const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id)) m.set(id, await writer.ours(id)); return m.get(id); };
+/** @param {RootWriter} writer */
+const madeBy = (writer) => { if (!made.has(writer)) made.set(writer, new Map()); return /** @type {Map<string, boolean>} */ (made.get(writer)); };
+/** @param {RootWriter} writer @param {string} id */
+const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id)) m.set(id, await writer.ours(id)); return /** @type {boolean} */ (m.get(id)); };
+/** @param {Waiting[]} batch */
 async function saveNow(batch) {
   const { reader, writer, root } = batch[0];
   try {
     const was = await read(reader, root, { fresh: true });
     const theirs = was.file && !(await madeHere(writer, was.file));
     // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
-    const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = new Map();
+    const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());
     let d = start, any = false;
     for (const it of batch) {
       if (theirs && it.guard !== false) { settledOn.set(it, { error: new Error(NOT_OURS) }); continue; }
@@ -214,14 +389,18 @@ async function saveNow(batch) {
     let answer = null;
     if (any) answer = await write({ reader, writer, root, was, doc: d, before });
     for (const it of batch) {
-      const s = settledOn.get(it);
+      const s = /** @type {Settled} */ (settledOn.get(it));
       if (s.error) it.fail(s.error);
-      else if (s.written) it.ok(it.result ?? answer);
-      else it.ok(s.value);
+      else if (s.written) it.ok(it.result ?? /** @type {StudySettings} */ (answer));
+      else it.ok(/** @type {Written} */ (s.value));
     }
   } catch (e) { for (const it of batch) it.fail(e); }
 }
 // the files written from the document a save made of what the root held (was), and read()'s answer from what was written
+/**
+ * @param {Place & { was: StudySettings, doc: SettingsDoc, before: string }} save
+ * @returns {Promise<StudySettings>}
+ */
 async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   const { index: changed, tags, ...rest } = changedDoc;
   delete rest.index_file;
@@ -242,6 +421,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
     if (open === false) await shared(writer, root, was.indexFile); else if (open) sharedIndex.set(root, was.indexFile);
   }
   const doc = settled({ ...rest, ...(indexFile ? { index_file: indexFile } : {}), format: FORMAT }, root);
+  /** @type {{ id: string } | ListedItem | null} */
   let file = was.file ? { id: was.file } : null;
   if (was.file) await writer.replace(was.file, json(doc));
   else {
@@ -250,26 +430,33 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   }
   learned.delete(root);
   // the root as the writes left it, read from nothing: its listing, the settings file and the index file as written
-  const fileEntry = items.find((f) => f.id === file.id) ?? null;
+  const fileEntry = items.find((f) => f.id === /** @type {{ id: string }} */ (file).id) ?? null;
   forget(root);
   heads.set(root, { value: Promise.resolve({ items, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
-  const written = { ...reader, text: async (id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
+  const written = { ...reader, text: async (/** @type {string} */ id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
   return read(written, root);
 }
 
 // The id of a data folder's previews file, or of its model summary, learned where the settings file does not name it: put in
 // the settings file by its next ordinary write, whoever makes it (req/shell/study/settings)
+/** @param {"previews" | "summaries" | "preview_shas"} key @returns {(root: string, folder: string, id: string) => void} */
 const learn = (key) => (root, folder, id) => { const now = learned.get(root) ?? {}; learned.set(root, { ...now, [key]: { ...now[key], [folder]: id } }); };
 export const nameSummary = learn("summaries");
 // sha: the previews file's SHA-256 where known, kept by the file's id, by which a page that lists no folder knows its kept copy
 const previewsId = learn("previews"), previewsSha = learn("preview_shas");
+/** @type {(root: string, folder: string, id: string, sha?: string | null) => void} */
 export const namePreviews = (root, folder, id, sha) => { previewsId(root, folder, id); if (sha) previewsSha(root, id, sha); };
 
 // The folders a new study's root must hold, by id, null where it holds none: its Data and Literature, found by name in items, its listing
+/** @type {(items: readonly ListedItem[]) => { data: string | null, literature: string | null }} */
 export const holds = (items) => ({ data: byName(items, NAMES.data), literature: byName(items, ["literature"]) });
 
 // The study file a new study starts with (req/shell/study/request-form), in a root that has none: every key a study file needs, data
 // the Data folder's id, by who asked, at when. A study file already in the root is left as it is. Returns whether it was written.
+/**
+ * @param {Place & { data: string | null, by: string | null, at?: Date }} start
+ * @returns {Promise<boolean>}
+ */
 export async function startStudy({ reader, writer, root, data, by, at = new Date() }) {
   if ((await read(reader, root, { fresh: true })).file) return false;
   await save({ reader, writer, root, change: (d) => ({ ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) });
@@ -278,15 +465,21 @@ export async function startStudy({ reader, writer, root, data, by, at = new Date
 
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
 // file the page did not make is left alone. writer.ours(id): whether the page made the file. Returns read()'s answer afresh.
+/** @type {(set: Place & { changes: SettingsDoc }) => Promise<StudySettings>} */
 export const setStudy = ({ reader, writer, root, changes }) => save({ reader, writer, root, change: (d) => ({ ...d, ...changes }) });
 
 // The listed folders written into the settings file (req/shell/data/folders)
+/** @type {(set: Place & { folders: readonly string[] }) => Promise<StudySettings>} */
 export const setFolders = ({ reader, writer, root, folders }) => setStudy({ reader, writer, root, changes: { folders: [...new Set(folders)] } });
 
 // The marks of the settings file changed (req/shell/extractions/lock), in one write that merges into the marks the root holds now:
 // changes [{sha, kind, mark: {file, by} | null}], each setting the image's mark of that kind or, with null,
 // taking it off; a kind holds one mark per image, so a later change replaces an earlier. A settings file the page did not make
 // is left alone. Returns read()'s answer afresh.
+/**
+ * @param {Place & { changes: readonly MarkChange[] }} set
+ * @returns {Promise<StudySettings>}
+ */
 export function writeMarks({ reader, writer, root, changes }) {
   return save({ reader, writer, root, change: (d) => {
     const marks = { ...(d.marks && typeof d.marks === "object" ? d.marks : {}) };
@@ -301,6 +494,11 @@ export function writeMarks({ reader, writer, root, changes }) {
 
 // The tags in the index file (req/shell/data/tags): {format, images: {id: {tags, description}}, folders: {id: {tags}}},
 // empty while there are none, from the read of the visit
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @returns {Promise<TagsDocument>}
+ */
 export async function readTags(reader, root) {
   const t = (await read(reader, root)).tags;
   return { format: TAGS_FORMAT, images: t.images, folders: t.folders };
@@ -312,11 +510,17 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // The tags written into the index file from doc ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
+/**
+ * @param {Place & { tags?: StudyTags, index?: BuiltIndex, by?: string | null, at?: Date }} set
+ * @returns {Promise<Written>}
+ */
 export function writeStudyData({ reader, writer, root, tags, index: computed, by, at = new Date() }) {
+  /** @type {Change} */
   const change = (d, was) => {
     // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
     const extras = new Map((d.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
     const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
+    /** @param {BuiltIndex} x */
     const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), group: x.group ?? null, hide: x.hide ?? [] });
     const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, group: d.group, hide: d.hide }) === held(index));
     const sameTags = !tags || (d.tags && JSON.stringify(tagsOf(d.tags)) === JSON.stringify(tagsOf(tags)));
@@ -325,10 +529,14 @@ export function writeStudyData({ reader, writer, root, tags, index: computed, by
       ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
       ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };
   };
-  return inTurn({ reader, writer, root, change, guard: false, result: "written" });
+  return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, change, guard: false, result: "written" }));
 }
 
 // The tags written from doc, the index file replaced or made; a settings file the page did not make is left alone
+/**
+ * @param {Place & { doc: StudyTags }} set
+ * @returns {Promise<void>}
+ */
 export async function writeTags({ reader, writer, root, doc }) {
   if (await writeStudyData({ reader, writer, root, tags: doc }) === "not ours") {
     throw new Error(`The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`);
@@ -340,10 +548,14 @@ export async function writeTags({ reader, writer, root, doc }) {
 // own(record): the image's record in the tags ({tags, description, damaged, interest}, each key there only while it holds
 // something) as it is to be, from the one there now; entry(entry, was, now): its index entry as it is to be, from the one
 // there now and the record before and after. A settings file the page did not make is left alone. Returns read()'s answer afresh.
+/**
+ * @param {Place & { id: string, own: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} set
+ * @returns {Promise<StudySettings>}
+ */
 export function writeImage({ reader, writer, root, id, own, entry }) {
   return save({ reader, writer, root, change: (d) => {
     const tags = tagsOf(d.tags), images = { ...tags.images }, was = images[id] || {}, now = { ...own({ ...was }) };
-    for (const k of ["tags", "damaged", "interest"]) if (!now[k]?.length) delete now[k];
+    for (const k of /** @type {const} */ (["tags", "damaged", "interest"])) if (!now[k]?.length) delete now[k];
     if (!now.description) delete now.description;
     if (Object.keys(now).length) images[id] = now; else delete images[id];
     const out = { ...d, tags: { images, folders: tags.folders } };
@@ -354,6 +566,10 @@ export function writeImage({ reader, writer, root, id, own, entry }) {
 
 // A model asked for each of the images with an id in ids (req/setup/batch): their index entries given `requested: true`, in one write that
 // leaves every other key of the entry as it is. Returns read()'s answer afresh.
+/**
+ * @param {Place & { ids: Iterable<string> }} set
+ * @returns {Promise<StudySettings>}
+ */
 export function writeRequested({ reader, writer, root, ids }) {
   const asked = new Set(ids);
   return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? { ...i, requested: true } : i)) } } : d) });
@@ -362,12 +578,18 @@ export function writeRequested({ reader, writer, root, ids }) {
 // The study index in the index file (req/shell/data/index), {folders, images, group, hide}, or null while there is none. fresh: the
 // index file read again by the id the settings file gave, where the visit's copy would otherwise answer, and the settings file
 // with it where that copy names none (req/shell/drive/dialog); an index file that cannot be read leaves the copy
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @param {{ fresh?: boolean }} [options]
+ * @returns {Promise<ReadIndex | null>}
+ */
 export async function readIndex(reader, root, { fresh = false } = {}) {
   const kept = known.get(root), cached = !!kept;
   // a settings file naming no index file may have been given one since: it is read again with the index
   const s = await read(reader, root, { fresh: fresh && cached && !kept.value.indexFile });
   if (fresh && cached && kept.value.indexFile) {
-    const held = await parsed(past(reader, true), s.indexFile), index = indexOf(held);
+    const held = await parsed(past(reader, true), /** @type {string} */ (s.indexFile)), index = indexOf(held);
     if (index) {
       kept.value = { ...kept.value, index, ...(held.tags ? { tags: tagsOf(held.tags), tagsHeld: true } : {}) };
       return { ...index, group: s.group, hide: s.hide };
@@ -378,70 +600,84 @@ export async function readIndex(reader, root, { fresh = false } = {}) {
 
 // The study index written from index ({folders, images}): "written" when it differs from the one there, "same" when it
 // does not, "not ours" when the settings file there is not the page's. by: whose page built it; at: when.
+/** @type {(set: Place & { index: BuiltIndex, by: string | null, at?: Date }) => Promise<Written>} */
 export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStudyData({ reader, writer, root, index, by, at });
 
 // What reads a study's root in the remote store, as the signed-in user where anyone is (req/shell/drive/credentials)
 // (req/shell/drive/storage): fresh, the same reads past what the storage layer keeps, for a write that merges into what is there now
+/** @param {ReadingStore} r @returns {RootReads} */
 const readsOf = (r) => ({ all: (id) => r.all(id), named: (folder, names) => r.named(folder, names), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS)).bytes),
   bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id) });
+/** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
 
 // The study on show's place in the remote store, for the page: remote the store, manifest() the study.
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
+/**
+ * @param {PlaceStore} remote
+ * @param {() => StoreManifest | null} manifest
+ */
 export function studyPlace(remote, manifest) {
   const reader = rootReader(remote);
   const root = () => remote.study(manifest()).root;
-  const settings = async (options = {}) => (root() ? read(reader, root(), options) : null);
-  const folders = async (options = {}) => (root() ? readFolders(reader, root(), options) : null);
+  /** @param {ReadOptions} [options] */
+  const settings = async (options = {}) => (root() ? read(reader, /** @type {string} */ (root()), options) : null);
+  /** @param {{ fresh?: boolean }} [options] */
+  const folders = async (options = {}) => (root() ? readFolders(reader, /** @type {string} */ (root()), options) : null);
   return {
     reader, root, settings,
     // the root's Literature folder (req/setup/literature), by id, null for none: from the root's listing the page last made, read only
     // where it has made none
     async literature() {
       if (!root()) return null;
-      if (!literatureIn.has(root())) await settings();
-      return literatureIn.get(root()) ?? null;
+      if (!literatureIn.has(/** @type {string} */ (root()))) await settings();
+      return literatureIn.get(/** @type {string} */ (root())) ?? null;
     },
     // the store's entry for a data folder's previews file, null for none, undefined when the store could not say: the file
     // the settings file names, with no listing (req/shell/drive/previews); where it names none, the one in listed, a listing
     // of the folder the page made anyway, which the next ordinary write of the settings file then names; with neither, none.
     // fresh: read past the visit's copy
+    /**
+     * @param {string} folder
+     * @param {{ fresh?: boolean, listed?: readonly ListedPreviews[] }} [options]
+     * @returns {Promise<ListedPreviews | null | undefined>}
+     */
     async previewsOf(folder, { fresh = false, listed } = {}) {
       try {
         const s = await settings({ fresh }), id = s?.previewFiles?.[folder];
         if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false, sha: s.previewShas?.[id] ?? null };
         const found = listed?.find((f) => !f.folder && f.name.toLowerCase() === PREVIEWS.toLowerCase()) ?? null;
-        if (found) namePreviews(root(), folder, found.id, found.sha);
+        if (found) namePreviews(/** @type {string} */ (root()), folder, found.id, found.sha);
         return found;
       } catch (e) { console.warn("the study's previews could not be found:", e); return undefined; }
     },
     // the ids of a data folder's previews file and model summary, for the next ordinary write of the settings file to name
-    namePreviews: (folder, id, sha) => namePreviews(root(), folder, id, sha),
-    nameSummary: (folder, id) => nameSummary(root(), folder, id),
+    namePreviews: (/** @type {string} */ folder, /** @type {string} */ id, /** @type {string | null | undefined} */ sha) => namePreviews(/** @type {string} */ (root()), folder, id, sha),
+    nameSummary: (/** @type {string} */ folder, /** @type {string} */ id) => nameSummary(/** @type {string} */ (root()), folder, id),
     // what was written into the root or beside its images, read afresh next time
-    forgetPreviews() { if (root()) forget(root()); },
+    forgetPreviews() { if (root()) forget(/** @type {string} */ (root())); },
     // the folders Load browses: the listed folders (req/shell/data/folders); [] for a study with no root
     async dataFolders() {
       if (!root()) return [];
-      try { return (await settings()).folders; } catch { return [root()]; }
+      try { return /** @type {StudySettings} */ (await settings()).folders; } catch { return [/** @type {string} */ (root())]; }
     },
     // the study index (req/shell/data/index), from the index file's read of the visit, or read again where fresh; null for none
     // or a study with no root
     async index({ fresh = false } = {}) {
       if (!root()) return null;
-      const ix = await readIndex(reader, root(), { fresh });
+      const ix = await readIndex(reader, /** @type {string} */ (root()), { fresh });
       remote.indexed(ix?.images);
       return ix;
     },
     // what was written into the settings or index file, read afresh next time
-    forgetIndex() { if (root()) forget(root()); },
+    forgetIndex() { if (root()) forget(/** @type {string} */ (root())); },
     // {manager, tagger}: whether the store lets the signed-in user write to the root and to every listed folder, all asked in one
     // request (req/shell/data/roles); both false for nobody signed in or a study with no root
     async roles() {
       if (!root() || !remote.signedIn()) return { manager: false, tagger: false };
-      const listed = (await folders().catch(() => null))?.folders ?? [], asked = [...new Set([root(), ...listed])];
+      const listed = (await folders().catch(() => null))?.folders ?? [], asked = [...new Set([/** @type {string} */ (root()), ...listed])];
       const answers = await remote.canWrite(asked), may = new Map(asked.map((id, k) => [id, !!answers[k]]));
-      return { manager: may.get(root()), tagger: listed.length > 0 && listed.every((id) => may.get(id)) };
+      return { manager: /** @type {boolean} */ (may.get(/** @type {string} */ (root()))), tagger: listed.length > 0 && listed.every((id) => may.get(id)) };
     },
   };
 }

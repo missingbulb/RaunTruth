@@ -3,6 +3,16 @@
 // under the pointer traced along its line.
 import * as Mo from '../model/model.js';
 import { umText } from '../model/widths.js';
+/** @import { svgEl } from "../../../../web/base/svg.js" */
+/** @import { CurvePoint, Model, Place, UmBox } from "../model/model.js" */
+
+/**
+ * @typedef {{ layer(make: boolean): Element | null, el: typeof svgEl, pxPerUm(m: Model): number, zoom(): number,
+ *   toImage(e: MouseEvent): number[] }} WidthsCtx
+ */
+/** @typedef {{ readonly m: Model | null, readonly box?: UmBox | null, readonly bare?: boolean, readonly hover?: number | null, readonly zoom?: number }} WidthsAt */
+/** @typedef {{ n: number, segs: number[], path: CurvePoint[], points: number[], drawn: boolean }} WidthVessel */
+/** @typedef {{ kind: 'set' | 'cannot' | 'estimate' | 'none', um: number | null, range: number[] | null, rims: boolean }} WidthShape */
 
 // magenta: the algorithm's estimate, apart from the channels' red and blue; amber: set by the person; grey dotted: it cannot
 // be told
@@ -19,12 +29,20 @@ const SAMPLES = 8;
 // element, pxPerUm(m): the image's pixels per µm of model m, zoom(): screen pixels per image pixel, toImage(event): [x, y]
 // in the image's pixels}. What it draws, at: {m, box, bare, hover}: the model, the part of the stack shown (µm), or null
 // for none; the picture alone; the number of the vessel under the pointer.
+/** @param {WidthsCtx} ctx */
 export function widthsLook(ctx) {
+  /** @type {{ m: Model, box: UmBox, list: WidthVessel[] } | null} */
   let vessels = null;
 
   // ---------- the area's vessels, each with the widths of its points ----------
+  /**
+   * @param {Model} m
+   * @param {UmBox} box
+   * @returns {WidthVessel[]}
+   */
   function list(m, box) {
     if (vessels?.m === m && vessels.box === box) return vessels.list;
+    /** @type {WidthVessel[]} */
     const out = [];
     Mo.edges(m).forEach((e, k) => {
       if (!Mo.live(e)) return;
@@ -37,53 +55,72 @@ export function widthsLook(ctx) {
   }
   // what is drawn of a vessel: its kind (set where a person said a width at any of its points, cannot where they could
   // tell at none of them, else the estimate), its narrowest and widest diameter in µm, and whether its rims can be drawn
+  /**
+   * @param {Model} m
+   * @param {WidthVessel} v
+   * @returns {WidthShape}
+   */
   function shape(m, v) {
     const said = v.points.map((id) => Mo.widthAt(m, id)), rs = v.path.map((p) => p.r);
-    const whole = rs.every(Number.isFinite), ds = rs.filter(Number.isFinite).map((r) => 2 * r);
+    const whole = rs.every(Number.isFinite), ds = rs.filter(Number.isFinite).map((r) => 2 * /** @type {number} */ (r));
     const range = ds.length ? [Math.min(...ds), Math.max(...ds)] : null;
     const kind = said.some(Mo.measured) ? 'set' : said.length && said.every((w) => w?.how === 'unclear') ? 'cannot' : range ? 'estimate' : 'none';
     return { kind, um: range && ds.reduce((a, b) => a + b) / ds.length, range, rims: whole && !!range };
   }
   // the line's direction and its normal at point k of a vessel, in µm
+  /**
+   * @param {readonly Place[]} path
+   * @param {number} k
+   */
   function frame(path, k) {
     const a = path[Math.max(k - 1, 0)], b = path[Math.min(k + 1, path.length - 1)], L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { t: [(b.x - a.x) / L, (b.y - a.y) / L], n: [-(b.y - a.y) / L, (b.x - a.x) / L] };
   }
-  const widest = (v) => Math.max(0, ...v.path.map((p) => p.r).filter(Number.isFinite));
+  const widest = (/** @type {WidthVessel} */ v) => Math.max(0, .../** @type {number[]} */ (v.path.map((p) => p.r).filter(Number.isFinite)));
 
   // ---------- µm, the image's pixels and the screen ----------
   // a point in µm in the image's pixels, which the layer is drawn in; a screen pixel in them at the 2D viewer's zoom
   let k = 1;
-  const toPx = (x, y) => [x * k, y * k];
-  const onScreen = (px) => px / ctx.zoom();
+  const toPx = /** @returns {[number, number]} */ (/** @type {number} */ x, /** @type {number} */ y) => [x * k, y * k];
+  const onScreen = (/** @type {number} */ px) => px / ctx.zoom();
 
   // ---------- drawing ----------
   // a vessel's rims: each a line its offset out from the vessel's, stopping short of its ends
+  /**
+   * @param {WidthVessel} v
+   * @param {WidthShape} s
+   */
   function rims(v, s) {
     if (!s.rims) return null;
     const len = [0]; for (let j = 1; j < v.path.length; j++) len.push(len[j - 1] + Math.hypot(v.path[j].x - v.path[j - 1].x, v.path[j].y - v.path[j - 1].y));
-    const L = len.at(-1), keep = v.path.map((_, j) => j).filter((j) => len[j] >= END_UM && len[j] <= L - END_UM);
+    const L = /** @type {number} */ (len.at(-1)), keep = v.path.map((_, j) => j).filter((j) => len[j] >= END_UM && len[j] <= L - END_UM);
     if (keep.length < 2) return null;
-    return [-1, 1].map((side) => keep.map((j) => { const p = v.path[j], { n } = frame(v.path, j); return toPx(p.x + n[0] * side * p.r, p.y + n[1] * side * p.r); }));
+    return [-1, 1].map((side) => keep.map((j) => { const p = v.path[j], { n } = frame(v.path, j); return toPx(p.x + n[0] * side * /** @type {number} */ (p.r), p.y + n[1] * side * /** @type {number} */ (p.r)); }));
   }
   // a width as written beside a vessel: one, or its narrowest to its widest
-  const rangeText = (s) => (!s.range ? '?' : s.range[1] - s.range[0] < .005 ? umText(s.range[0]) : `${s.range[0].toFixed(2)}–${umText(s.range[1])}`);
+  const rangeText = (/** @type {WidthShape} */ s) => (!s.range ? '?' : s.range[1] - s.range[0] < .005 ? umText(s.range[0]) : `${s.range[0].toFixed(2)}–${umText(s.range[1])}`);
+  /**
+   * @param {WidthVessel} v
+   * @param {WidthShape} s
+   */
   function label(v, s) {
     const j = v.path.length >> 1, p = v.path[j], { n } = frame(v.path, j), out = widest(v) * k + onScreen(13);
     const [x, y] = toPx(p.x, p.y), dir = n[1] <= 0 ? 1 : -1;
     return { text: rangeText(s), at: [x + n[0] * out * dir, y + n[1] * out * dir] };
   }
   const FONT = '11px "IBM Plex Mono", monospace';
+  /** @type {CanvasRenderingContext2D | null} */
   let measure = null;
-  const textWidth = (t) => { measure ??= document.createElement('canvas').getContext('2d'); measure.font = FONT; return measure.measureText(t).width; };
-  const line = (pts, attrs) => ctx.el('polyline', { points: pts.map((q) => q.join(',')).join(' '), fill: 'none', ...attrs });
-  const centre = (v) => v.path.map((p) => toPx(p.x, p.y));
+  const textWidth = (/** @type {string} */ t) => { measure ??= /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d')); measure.font = FONT; return measure.measureText(t).width; };
+  const line = (/** @type {readonly (readonly number[])[]} */ pts, /** @type {Record<string, string | number>} */ attrs) => ctx.el('polyline', { points: pts.map((q) => q.join(',')).join(' '), fill: 'none', ...attrs });
+  const centre = (/** @type {WidthVessel} */ v) => v.path.map((p) => toPx(p.x, p.y));
   // the widths drawn into the 2D viewer's layer, or the layer emptied
+  /** @param {WidthsAt} at */
   function draw({ m, box, bare, hover }) {
     if (!box || bare || !m) return ctx.layer(false)?.replaceChildren();
     k = ctx.pxPerUm(m);
-    const g = ctx.layer(true);
-    const kids = [], px = onScreen(1);
+    const g = /** @type {Element} */ (ctx.layer(true));
+    const kids = /** @type {Element[]} */ ([]), px = onScreen(1);
     for (const v of list(m, box)) {
       const s = shape(m, v), lines = rims(v, s), colour = { set: SET, cannot: CANNOT, estimate: ESTIMATE, none: ESTIMATE }[s.kind];
       const one = ctx.el('g', { 'data-vessel': v.n, 'data-kind': s.kind });
@@ -103,11 +140,16 @@ export function widthsLook(ctx) {
 
   // ---------- the pointer ----------
   // the number of the vessel under the pointer, within its rims and a little beyond; null over none
+  /**
+   * @param {WidthsAt} at
+   * @param {MouseEvent} e
+   * @returns {number | null}
+   */
   function under({ m, box }, e) {
     if (!m || !box) return null;
     k = ctx.pxPerUm(m);
     const [ix, iy] = ctx.toImage(e);
-    let best = null, bd = Infinity;
+    let best = /** @type {number | null} */ (null), bd = Infinity;
     for (const v of list(m, box)) {
       const reach = widest(v) * k + onScreen(PICK_PX);
       v.path.forEach((p) => { const [x, y] = toPx(p.x, p.y), d = Math.hypot(x - ix, y - iy); if (d < reach && d < bd) { bd = d; best = v.n; } });
@@ -117,6 +159,7 @@ export function widthsLook(ctx) {
   return {
     draw, under,
     // where each vessel's rims and label are, in the image's pixels
+    /** @param {WidthsAt} at */
     inspect({ m, box, bare }) {
       if (!box || !m) return null;
       k = ctx.pxPerUm(m);

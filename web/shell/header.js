@@ -3,13 +3,15 @@
 "use strict";
 import { THEME } from "../base/follows.js";
 import { popup } from "../base/placement.js";
+/** @import { Query } from "./page.js" */
 
 // the header's popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the avatar's menu over
 // the avatar, and the tip by the pointer
+/** @param {Query} $ */
 export function headerPopups($) {
   const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
   popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
-    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
+    const c = /** @type {Element} */ (study.querySelector(".caret")).getBoundingClientRect(), s = /** @type {Element} */ (study.querySelector("summary")).getBoundingClientRect();
     return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
   } });
   popup(card, { side: "over", align: "end", anchor: () => {
@@ -19,6 +21,7 @@ export function headerPopups($) {
   popup($("#tip"), { gap: 14 });
 }
 
+/** @param {{ $: Query, signIn: { changed(key: string): void } }} deps */
 export function header({ $, signIn }) {
   function theme() {
     const set = document.documentElement.dataset.theme;
@@ -31,5 +34,5 @@ export function header({ $, signIn }) {
     signIn.changed(THEME);
   };
   // a dropdown closes when the user clicks anywhere else
-  document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(e.target)) m.open = false; }); });
+  document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(/** @type {Node} */ (e.target))) /** @type {HTMLDetailsElement} */ (m).open = false; }); });
 }

@@ -12,13 +12,50 @@
 // reader's character list, as text, words(): the Hebrew words readings are spelled by, as text: the lists of WORDS
 // one after the other}
 import { rotate } from "../model/rotate.js";
+/** @import { Picture } from "../model/rotate.js" */
+/** @import { Json, ServeAnswer } from "../../../../web/study/study_contract.d.ts" */
+/**
+ * @typedef {object} TesseractWorker
+ * @property {(params: { [name: string]: string }) => Promise<unknown>} setParameters
+ * @property {(image: Uint8Array) => Promise<{ data: { text: string, confidence: number } }>} recognize
+ * @property {() => Promise<unknown>} terminate
+ * @typedef {{ workerPath: string, corePath: string }} TesseractPaths
+ * @typedef {object} TesseractModule
+ * @property {(langs: readonly string[], oem: number, options: TesseractPaths & { langPath: string, cacheMethod: string, gzip: boolean }) => Promise<TesseractWorker>} createWorker
+ * @typedef {{ readonly data: Float32Array, readonly dims: readonly number[] }} OrtTensor
+ * @typedef {object} OrtSession
+ * @property {readonly string[]} inputNames
+ * @property {readonly string[]} outputNames
+ * @property {(feeds: { [name: string]: OrtTensor }) => Promise<{ [name: string]: OrtTensor }>} run
+ * @typedef {object} Ort
+ * @property {{ wasm: { wasmPaths?: string, numThreads?: number } }} env
+ * @property {{ create(model: Uint8Array, options: { executionProviders: string[] }): Promise<OrtSession> }} InferenceSession
+ * @property {new (type: "float32", data: Float32Array, dims: number[]) => OrtTensor} Tensor
+ * @typedef {object} Engines
+ * @property {() => Promise<TesseractModule>} Tesseract
+ * @property {() => Promise<Ort>} ort
+ * @property {string} langPath
+ * @property {TesseractPaths} tesseract
+ * @property {(name: string) => Promise<Uint8Array>} model
+ * @property {() => Promise<string>} keys
+ * @property {() => Promise<string>} words
+ * @typedef {"tesseract" | "lines" | "ppocr"} ReaderName
+ * @typedef {keyof typeof LANGS} Lang
+ * @typedef {{ text: string, confidence: number }} Read
+ * @typedef {Read & { turn: number, lines?: number }} Reading
+ * @typedef {{ readonly $bytes: [offset: number, length: number], readonly dtype: string, readonly shape: number[] }} BytesRef
+ * @typedef {ReturnType<typeof engineSet>} EngineSet
+ * @typedef {{ turn?: number | null, lang?: Lang }} ReadOptions
+ */
 
+/** @type {Readonly<Record<ReaderName, string>> & { readonly [name: string]: string | undefined }} */
 export const READERS = {
   tesseract: "Tesseract",
   lines: "Paddle lines + Tesseract",
   ppocr: "PP-OCR (English only)",
 };
 // the languages a book may be read in, by Tesseract's names: both, or the one the tagger says the title is in
+/** @type {{ readonly [lang in "both" | "heb" | "eng"]: readonly string[] }} */
 export const LANGS = { both: ["heb", "eng"], heb: ["heb"], eng: ["eng"] };
 // the Hebrew words readings are spelled by, most frequent first: FrequencyWords' subtitle list at a pinned commit
 // (CC BY-SA 4.0), then the names of Hebrew Wikipedia's titles it lacks, the site's own (relative to the study's web/, as the page module reads it)
@@ -28,12 +65,24 @@ export const WORDS = {
 };
 export const MODELS = { find: "ch_PP-OCRv4_det_infer.onnx", read: "ch_PP-OCRv4_rec_infer.onnx", keys: "ppocr_keys_v1.txt" };
 
+/**
+ * @param {Picture} im
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ * @returns {Picture}
+ */
 export function cut(im, x0, y0, x1, y1) {
   const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) out.set(im.data.subarray(((y0 + y) * im.width + x0) * 4, ((y0 + y) * im.width + x1) * 4), y * w * 4);
   return { width: w, height: h, data: out };
 }
 // the crop as a 24-bit BMP, the one encoded form both Tesseract builds read the same way
+/**
+ * @param {Picture} im
+ * @returns {Uint8Array}
+ */
 export function bmp({ width: w, height: h, data }) {
   const row = (w * 3 + 3) & ~3, size = 54 + row * h, b = new Uint8Array(size), v = new DataView(b.buffer);
   b[0] = 66; b[1] = 77; v.setUint32(2, size, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true);
@@ -46,8 +95,15 @@ export function bmp({ width: w, height: h, data }) {
 }
 // the turns at which a crop's text may read across: a tall crop's runs up or down its length, a wide one's across it
 // or upside down
+/** @type {(im: { readonly width: number, readonly height: number }) => number[]} */
 export const turns = ({ width, height }) => (height > width ? [1, 3] : [0, 2]);
+/**
+ * @template {{ readonly confidence: number }} T
+ * @param {readonly T[]} tries
+ * @returns {T}
+ */
 const best = (tries) => tries.reduce((a, b) => (b.confidence > a.confidence ? b : a));
+/** @type {(t: string) => string} */
 const tidy = (t) => t.replace(/\s+/g, " ").trim();
 
 // Hebrew letters print makes look alike, each set a reader confuses one for another; and the letters a word may be
@@ -63,21 +119,29 @@ const SPLIT = 3;
 // or more that is not on it, even with one or two prefix letters off, becomes the most frequent listed word one
 // look-alike letter, or one ו or י more or fewer, away, or stays as read; a final letter read inside a run of letters
 // ends a word there, and a run no word fits is parted into the likeliest listed words, each of SPLIT letters or more
+/**
+ * @param {string} list
+ * @returns {(text: string) => string}
+ */
 export function spelling(list) {
+  /** @type {Map<string, number>} */
   const rank = new Map();
   for (const line of list.split("\n")) {
     const w = line.split(" ")[0];
     if (/^[א-ת]+$/.test(w) && !rank.has(w)) rank.set(w, rank.size);
   }
+  /** @type {(w: string) => number} */
   const listed = (w) => {
-    if (rank.has(w)) return 1 / (1 + rank.get(w));
+    if (rank.has(w)) return 1 / (1 + /** @type {number} */ (rank.get(w)));
     for (const k of [1, 2]) {
       const rest = w.slice(k);
-      if (rest.length > 1 && [...w.slice(0, k)].every((c) => PREFIXES.includes(c)) && rank.has(rest)) return 0.1 / (1 + rank.get(rest));
+      if (rest.length > 1 && [...w.slice(0, k)].every((c) => PREFIXES.includes(c)) && rank.has(rest)) return 0.1 / (1 + /** @type {number} */ (rank.get(rest)));
     }
     return 0;
   };
+  /** @type {(c: string) => string} */
   const alike = (c) => LOOK_ALIKE.filter((g) => g.includes(c)).join("").replaceAll(c, "");
+  /** @type {(w: string) => string} */
   const word = (w) => {
     if (w.length < 3 || listed(w)) return w;
     const near = [];
@@ -92,6 +156,7 @@ export function spelling(list) {
   };
   // the parts of w that are listed words and likeliest together (each word's likelihood its listed frequency), or
   // [w] when no such parting covers it
+  /** @type {(w: string) => string[]} */
   const parts = (w) => {
     if (w.length < 2 * SPLIT || listed(word(w))) return [w];
     const best = [{ p: 0, from: -1 }];
@@ -112,13 +177,18 @@ export function spelling(list) {
 
 // The engines, each loaded once a reader or the study's algorithm needs it: the text finder (and PP-OCR's reader) on
 // onnxruntime-web, and a Tesseract worker for each set of languages
+/** @param {Engines} engines */
 export function engineSet(engines) {
-  let ort = null, find = null, read = null, keys = null;
+  /** @type {Promise<Ort> | null} */
+  let ort = null, /** @type {Promise<OrtSession> | null} */ find = null, /** @type {Promise<OrtSession> | null} */ read = null, /** @type {Promise<string[]> | null} */ keys = null;
+  /** @type {{ [langs: string]: Promise<TesseractWorker> }} */
   const tess = {};
   // a worker for each set of languages (Tesseract's names), made the first time a book is read in it
+  /** @type {(langs: readonly string[]) => Promise<TesseractWorker>} */
   const tesseract = (langs) => (tess[langs.join("+")] ||= engines.Tesseract().then((T) => T.createWorker(langs, 1, { ...engines.tesseract, langPath: engines.langPath, cacheMethod: "none", gzip: true })
     .then(async (w) => { await w.setParameters({ preserve_interword_spaces: "1" }); return w; })));
-  const session = (name) => Promise.all([ort, engines.model(name)]).then(([o, bytes]) => o.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));
+  /** @type {(name: string) => Promise<OrtSession>} */
+  const session = (name) => Promise.all([/** @type {Promise<Ort>} */ (ort), engines.model(name)]).then(([o, bytes]) => o.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));
   // the text finder alone, for Find books; and with the PP-OCR reader, for reading
   const finder = async () => {
     ort ||= engines.ort().then((o) => { o.env.wasm.numThreads = 1; return o; });
@@ -133,12 +203,23 @@ export function engineSet(engines) {
     return { ...f, read: await read, keys: await keys };
   };
   // the text finder on a float32 tensor [1, 3, H, W]: its probability per pixel, H × W
+  /**
+   * @param {Float32Array} x
+   * @param {number} H
+   * @param {number} W
+   * @returns {Promise<Float32Array>}
+   */
   async function det(x, H, W) {
     const { ort, find } = await finder();
     const out = await find.run({ [find.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, H, W]) });
     return out[find.outputNames[0]].data;
   }
   // Tesseract on an image ({width, height, data}, RGBA) in those languages: {text, confidence 0..100}
+  /**
+   * @param {Picture} im
+   * @param {readonly string[]} langs
+   * @returns {Promise<Read>}
+   */
   async function ocr(im, langs) {
     const { data } = await (await tesseract(langs)).recognize(bmp(im));
     return { text: data.text, confidence: data.confidence };
@@ -154,17 +235,31 @@ export function engineSet(engines) {
 //   tesseract(image, langs)  Tesseract on an RGB(A) uint8 image [h, w, channels]: {text, confidence 0..100}
 //   words()                  the word lists, as text
 // e: an engineSet, shared with the reader
+/** @param {EngineSet} e */
 export function services(e) {
-  const part = (bytes, a, Kind) => { const [o, n] = a.$bytes, b = bytes.slice(o, o + n); return new Kind(b.buffer, b.byteOffset, n / Kind.BYTES_PER_ELEMENT); };
+  /**
+   * @template {Float32Array | Uint8Array} T
+   * @param {Uint8Array | null} bytes
+   * @param {BytesRef} a
+   * @param {{ new (buffer: ArrayBufferLike, byteOffset: number, length: number): T, readonly BYTES_PER_ELEMENT: number }} Kind
+   * @returns {T}
+   */
+  const part = (bytes, a, Kind) => { const [o, n] = a.$bytes, b = /** @type {Uint8Array} */ (bytes).slice(o, o + n); return new Kind(b.buffer, b.byteOffset, n / Kind.BYTES_PER_ELEMENT); };
   return {
+    /**
+     * @param {string} service
+     * @param {Json} meta
+     * @param {Uint8Array | null} bytes
+     * @returns {Promise<ServeAnswer>}
+     */
     async serve(service, meta, bytes) {
       if (service === "det") {
-        const [t] = meta, [, , H, W] = t.shape;
+        const [t] = /** @type {[BytesRef]} */ (meta), [, , H, W] = t.shape;
         const out = await e.det(part(bytes, t, Float32Array), H, W), b = new Uint8Array(Float32Array.from(out).buffer);
         return { meta: { $bytes: [0, b.length], dtype: "float32", shape: [H, W] }, bytes: b };
       }
       if (service === "tesseract") {
-        const [a, langs] = meta, [h, w, n] = a.shape, src = part(bytes, a, Uint8Array), data = new Uint8ClampedArray(w * h * 4);
+        const [a, langs] = /** @type {[BytesRef, string[]]} */ (meta), [h, w, n] = a.shape, src = part(bytes, a, Uint8Array), data = new Uint8ClampedArray(w * h * 4);
         for (let i = 0; i < w * h; i++) { data[i * 4] = src[i * n]; data[i * 4 + 1] = src[i * n + 1]; data[i * 4 + 2] = src[i * n + 2]; data[i * 4 + 3] = 255; }
         return { meta: await e.ocr({ width: w, height: h, data }, langs) };
       }
@@ -175,9 +270,17 @@ export function services(e) {
 }
 
 // e: an engineSet, shared with the services
+/** @param {EngineSet} e */
 export function reader(e) {
+  /** @type {Promise<(text: string) => string> | null} */
   let spell = null;
   // the text finder's probability that each pixel is text, over an image W×H (multiples of 32), sampled from im
+  /**
+   * @param {Picture} im
+   * @param {number} W
+   * @param {number} H
+   * @returns {Promise<Float32Array>}
+   */
   async function textAt(im, W, H) {
     const x = new Float32Array(3 * W * H), mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225], n = im.data.length / (im.width * im.height);
     for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
@@ -188,24 +291,34 @@ export function reader(e) {
     return e.det(x, H, W);
   }
 
+  /**
+   * @param {Picture} im
+   * @param {number} turn
+   * @param {Lang} lang
+   * @returns {Promise<Reading>}
+   */
   async function tesseractAt(im, turn, lang) {
     const r = await e.ocr(rotate(im, turn), LANGS[lang]);
     return { text: tidy(r.text), confidence: r.confidence / 100, turn };
   }
 
   // PaddleOCR's text finder over a crop turned so its text reads across: the lines, as boxes in its pixels, top first
+  /**
+   * @param {Picture} im
+   * @returns {Promise<[x0: number, y0: number, x1: number, y1: number][]>}
+   */
   async function lines(im) {
     const s = Math.min(1, 960 / Math.max(im.width, im.height));
     const W = Math.max(32, Math.round((im.width * s) / 32) * 32), H = Math.max(32, Math.round((im.height * s) / 32) * 32);
     const prob = await textAt(im, W, H), on = new Uint8Array(W * H);
-    for (let i = 0; i < on.length; i++) on[i] = prob[i] > 0.3;
-    const seen = new Int32Array(W * H).fill(-1), boxes = [];
+    for (let i = 0; i < on.length; i++) on[i] = Number(prob[i] > 0.3);
+    const seen = new Int32Array(W * H).fill(-1), /** @type {[x0: number, y0: number, x1: number, y1: number][]} */ boxes = [];
     for (let i = 0; i < on.length; i++) {
       if (!on[i] || seen[i] >= 0) continue;
       let x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0, sum = 0;
       const stack = [i]; seen[i] = boxes.length;
       while (stack.length) {
-        const j = stack.pop(), jx = j % W, jy = (j - jx) / W;
+        const j = /** @type {number} */ (stack.pop()), jx = j % W, jy = (j - jx) / W;
         n++; sum += prob[j]; x0 = Math.min(x0, jx); x1 = Math.max(x1, jx); y0 = Math.min(y0, jy); y1 = Math.max(y1, jy);
         for (const k of [jx > 0 ? j - 1 : -1, jx < W - 1 ? j + 1 : -1, jy > 0 ? j - W : -1, jy < H - 1 ? j + W : -1])
           if (k >= 0 && on[k] && seen[k] < 0) { seen[k] = boxes.length; stack.push(k); }
@@ -222,6 +335,10 @@ export function reader(e) {
   }
 
   // PaddleOCR's reader on one line: its text and its mean certainty
+  /**
+   * @param {Picture} im
+   * @returns {Promise<Read>}
+   */
   async function ppocrLine(im) {
     const { ort, read, keys } = await e.paddle();
     const H = 48, W = Math.min(3200, Math.max(16, Math.ceil((H * im.width) / im.height))), x = new Float32Array(3 * W * H);
@@ -243,6 +360,12 @@ export function reader(e) {
 
   // each line upright: the turn of the two that reads with more certainty, or the one turn the book is known to be
   // upright at
+  /**
+   * @param {Picture} im
+   * @param {(line: Picture) => Promise<Read>} readLine
+   * @param {number[] | null} at
+   * @returns {Promise<Reading>}
+   */
   async function byLines(im, readLine, at) {
     const found = [];
     for (const turn of at ?? turns(im)) {
@@ -258,6 +381,12 @@ export function reader(e) {
     return best(found);
   }
 
+  /**
+   * @param {Picture} im
+   * @param {string} how
+   * @param {ReadOptions} [opts]
+   * @returns {Promise<Reading>}
+   */
   async function readAs(im, how, { turn = null, lang = "both" } = {}) {
     const at = turn == null ? null : [turn];
     if (how === "tesseract") return best(await Promise.all((at ?? turns(im)).map((t) => tesseractAt(im, t, lang))));
@@ -270,6 +399,12 @@ export function reader(e) {
     // the crop's text by one reader: {text, confidence (0 to 1), turn (quarter turns clockwise that set it upright)};
     // given a turn, it is read upright at that turn alone, and given a lang (a key of LANGS), in those languages alone
     // (PP-OCR reads English whatever it is given), its Hebrew words spelled by the word list
+    /**
+     * @param {Picture} im
+     * @param {string} how
+     * @param {ReadOptions} [opts]
+     * @returns {Promise<Reading>}
+     */
     async read(im, how, opts = {}) {
       spell ||= e.words().then(spelling).catch((e) => { spell = null; throw e; });
       const [r, s] = await Promise.all([readAs(im, how, opts), spell]);

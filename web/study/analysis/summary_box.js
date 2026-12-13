@@ -4,7 +4,27 @@
 "use strict";
 import { summaryDownload } from "../../models/summary_download.js";
 import { summaryMask } from "./summary_mask.js";
+/** @import { PageState, ShellState, StudyManifest } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
+/** @import { MaskViewer } from "./summary_mask.js" */
+/** @import { drag } from "../../base/drag.js" */
+/**
+ * @typedef {object} SummaryShell
+ * @property {Query} $
+ * @property {Readonly<ShellState>} st
+ * @property {PageState} page
+ * @property {(box: HTMLElement) => boolean} waits
+ * @property {(name: string, text: string, type: string) => void} saveFile
+ * @property {typeof drag} drag
+ * @property {(key: string, fallback?: unknown) => unknown} readJSON
+ * @property {(key: string, value: unknown) => void} writeJSON
+ * @property {() => void} drawEdges
+ * @property {(text: string | null, giveUp?: (() => void) | null) => void} hint
+ * @property {StudyManifest | null} manifest
+ * @property {MaskViewer | null} view
+ */
 
+/** @param {SummaryShell} shell */
 export function summaryBox(shell) {
   const { $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges } = shell;
   // whether the Summary box shows its summary, and whether it did when the mask was last drawn

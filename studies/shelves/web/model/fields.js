@@ -5,8 +5,10 @@
 // Python's whitespace (str.isspace), which its \s, split() and strip() use
 const WS = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 const S = `[${WS}]`, NS = `[^${WS}]`;
+/** @type {readonly Field[]} */
 const FIELDS = ["title", "author", "publisher", "volume", "library"];
 const SEPARATOR = new RegExp(`${S}+[/\\\\|•·∙.\\-–—]${S}+|(?<=[א-ת׳'".])${S}+[o0]${S}+(?=[א-ת])`, "gu");
+/** @type {Set<string | null>} */
 const SLASH = new Set(["/", "\\"]);
 const INITIAL = /^(?:[א-תA-Z][.׳'])+$/u;
 const VOLUME_WORD = `(?:(?:חלק|כרך|ספר|מס')${S}+${NS}{1,4}|(?:vol\\.?|volume|part|book|no\\.?)${S}*${NS}{1,4})`;
@@ -23,15 +25,27 @@ const PUBLISHERS = [
   "Faber", "Orbit", "Gollancz", "Signet", "Pocket Books", "Ballantine", "Scholastic", "Portfolio", "Pan", "Oxford",
 ];
 
+/** @import { Field, Fields, Regions } from "./gt_actions.js" */
+/** @typedef {{ text: string, cut: string | null }} Piece */
+/** @typedef {Piece & { field: Field | null }} Labelled */
+
+/** @type {(t: string) => string[]} */
 const split = (t) => t.split(new RegExp(`${S}+`, "u")).filter(Boolean);
+/** @type {(t: string) => string} */
 const strip = (t) => t.replace(new RegExp(`^${S}+|${S}+$`, "gu"), "");
+/** @type {(t: string) => string} */
 const fold = (t) => t.toUpperCase().toLowerCase();
+/** @type {(t: string) => string[]} */
 const words = (t) => split(t.normalize("NFKC").replace(/״/g, '"'));
-const PUB_WORDS = PUBLISHERS.map(words).map((w, i) => [w, i]).sort((a, b) => b[0].length - a[0].length || a[1] - b[1]).map(([w]) => w);
+const PUB_WORDS = PUBLISHERS.map(words).map(/** @returns {[string[], number]} */ (w, i) => [w, i]).sort((a, b) => b[0].length - a[0].length || a[1] - b[1]).map(([w]) => w);
 
 // the text parted at its separators: [{text, cut: the separator before it, whole: no separator parted its line}]
+/**
+ * @param {string} raw
+ * @returns {Piece[]}
+ */
 function pieces(raw) {
-  const text = split(raw).join(" "), parts = [];
+  const text = split(raw).join(" "), /** @type {[number, number | undefined, string | null][]} */ parts = [];
   let start = 0, cut = null;
   for (const m of text.matchAll(SEPARATOR)) { parts.push([start, m.index, cut]); start = m.index + m[0].length; cut = strip(m[0]); }
   parts.push([start, text.length, cut]);
@@ -39,10 +53,18 @@ function pieces(raw) {
 }
 
 // a piece whose end is a volume or a publisher, cut there: [the rest, the end] or null
+/**
+ * @param {string} t
+ * @returns {[string, string] | null}
+ */
 function volumeTail(t) {
   const m = VOLUME_TAIL.exec(t);
   return m ? [m[1], m[2]] : null;
 }
+/**
+ * @param {string} t
+ * @returns {[string, string] | null}
+ */
 function publisherTail(t) {
   const w = words(t);
   for (const pub of PUB_WORDS) {
@@ -50,10 +72,15 @@ function publisherTail(t) {
   }
   return null;
 }
+/** @type {(p: Piece, tail: [string, string], field: Field) => Labelled[]} */
 const cutOff = (p, [rest, end], field) => (strip(rest) ? [{ ...p, text: rest, field: null }, { ...p, text: end, field }] : [{ ...p, text: end, field }]);
 
 // {fields, regions} of one reading's text; with no place to read them from, regions is always empty, and a looser
 // library mark, which needs the spine's ends, is never taken, whatever librarySeen says
+/**
+ * @param {string} text
+ * @returns {{ fields: Fields, regions: Regions }}
+ */
 export function label(text) {
   const ps = pieces(text), out = [];
   for (const p of ps) {
@@ -71,6 +98,7 @@ export function label(text) {
     if (slash >= 0) for (const p of rest.slice(0, slash)) p.field = "author";
     else if (initial.length === 1) initial[0].field = "author";
   }
+  /** @type {Fields} */
   const fields = {};
   for (const f of FIELDS) {
     const mine = out.filter((p) => (p.field ?? "title") === f && strip(p.text));

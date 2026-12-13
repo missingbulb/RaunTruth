@@ -6,7 +6,15 @@
 // final colour lacks: each is grey, black or a darker shade of that colour. Anything else is left alone: push() then returns false.
 "use strict";
 window.NorPeek = (() => {
+  /**
+   * @typedef {{ W?: number[], H?: number[], bits?: number[], comp?: number[], desc?: number[], offsets?: number[], spp?: number[], ijCounts?: number[], ijData?: { where: number, le: boolean } }} Tags
+   * @typedef {{ le: boolean, W: number, H: number, bpp: number, starts: number[], caspr: number }} Layout where the first page puts each channel
+   * @typedef {{ lo: number, k: number }} Stretch
+   * @typedef {import("../../../../web/study/study_contract.js").Push} Push
+   */
+  /** @type {Record<number, keyof Tags>} */
   const TAGS = { 256: "W", 257: "H", 258: "bits", 259: "comp", 270: "desc", 273: "offsets", 277: "spp", 50838: "ijCounts", 50839: "ijData" };
+  /** @type {Record<number, number>} */
   const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 7: 1, 16: 8 };
   const NAV = 0, CASPR = 1, DAPI = 2;
   const JUDGE = 1 / 3; // the share of rows of both other channels compared to tell DAPI from Nav
@@ -16,14 +24,16 @@ window.NorPeek = (() => {
   // the first page's tags, undefined while more bytes are needed, null when the file is not one to paint.
   // ImageJ writes its channels' pixels back to back after the first page and the other pages' tags at the
   // end of the file, so the first page tells where every channel is.
+  /** @param {DataView} dv @param {number} got @returns {Layout | null | undefined} */
   function layout(dv, got) {
     if (got < 8) return undefined;
-    const le = dv.getUint16(0) === 0x4949, u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    const le = dv.getUint16(0) === 0x4949, /** @type {(o: number) => number} */ u16 = (o) => dv.getUint16(o, le), /** @type {(o: number) => number} */ u32 = (o) => dv.getUint32(o, le);
     if (u16(2) !== 42) return null;
     const off = u32(4);
     if (off + 2 > got) return undefined;
     const n = u16(off);
     if (off + 2 + 12 * n > got) return undefined;
+    /** @type {Tags} */
     const t = {};
     for (let e = 0; e < n; e++) {
       const at = off + 2 + 12 * e, name = TAGS[u16(at)];
@@ -31,25 +41,27 @@ window.NorPeek = (() => {
       const type = u16(at + 2), count = u32(at + 4), size = SIZE[type] || 1;
       const where = count * size <= 4 ? at + 8 : u32(at + 8);
       if (where + count * size > got) return undefined;
+      /** @param {number} k */
       const read = (k) => (type === 3 ? u16(where + 2 * k) : type === 4 ? u32(where + 4 * k) : dv.getUint8(where + k));
-      t[name] = name === "ijData" ? { where, le } : Array.from({ length: count }, (_, k) => read(k));
+      /** @type {Record<string, unknown>} */ (t)[name] = name === "ijData" ? { where, le } : Array.from({ length: count }, (_, k) => read(k));
     }
-    const W = t.W?.[0], H = t.H?.[0], bits = t.bits?.[0];
+    const W = t.W?.[0], H = t.H?.[0], bits = /** @type {number} */ (t.bits?.[0]);
     const desc = t.desc ? String.fromCharCode(...t.desc) : "";
     if (!/^ImageJ=/.test(desc) || !/\bimages=3\b/.test(desc) || !W || !H || !t.offsets || ![8, 16].includes(bits)) return null;
     if ((t.comp?.[0] ?? 1) !== 1 || (t.spp?.[0] ?? 1) !== 1) return null;
     const caspr = greenPage(dv, t);
     if (caspr == null) return null;
     const bpp = bits / 8;
-    return { le, W, H, bpp, starts: [0, 1, 2].map((k) => t.offsets[0] + k * W * H * bpp), caspr };
+    return { le, W, H, bpp, starts: [0, 1, 2].map((k) => /** @type {number[]} */ (t.offsets)[0] + k * W * H * bpp), caspr };
   }
 
   // the channel ImageJ displays green: its LUT ends brightest in green
+  /** @param {DataView} dv @param {Tags} t @returns {number | null} */
   function greenPage(dv, t) {
     if (!t.ijCounts || !t.ijData) return null;
-    const at = t.ijData.where, tag = (o) => String.fromCharCode(...[0, 1, 2, 3].map((k) => dv.getUint8(o + k)));
+    const at = t.ijData.where, /** @type {(o: number) => string} */ tag = (o) => String.fromCharCode(...[0, 1, 2, 3].map((k) => dv.getUint8(o + k)));
     if (tag(at) !== "IJIJ" && tag(at) !== "JIJI") return null;
-    const le = tag(at) === "JIJI", sizes = t.ijCounts, tops = [];
+    const le = tag(at) === "JIJI", sizes = t.ijCounts, /** @type {number[][]} */ tops = [];
     let pos = at + sizes[0], block = 1;
     for (let h = 4; h + 8 <= sizes[0]; h += 8) {
       const type = tag(at + h), count = dv.getUint32(at + h + 4, le);
@@ -64,9 +76,10 @@ window.NorPeek = (() => {
 
   // channels.blob_area over the first rows of a channel: the mean size of the pieces its brightest 3% make
   // after a sigma-2 blur, large for nuclei
+  /** @param {ArrayLike<number>} v @param {number} W @param {number} H */
   function blobArea(v, W, H) {
     const R = 6, k = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / 8));
-    const s = k.reduce((a, b) => a + b), mirror = (i, n) => (i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i);
+    const s = k.reduce((a, b) => a + b), /** @type {(i: number, n: number) => number} */ mirror = (i, n) => (i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i);
     const a = new Float32Array(W * H), b = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let t = 0; for (let i = -R; i <= R; i++) t += k[i + R] * v[y * W + mirror(x + i, W)]; a[y * W + x] = t / s;
@@ -76,13 +89,13 @@ window.NorPeek = (() => {
     }
     const sorted = Float32Array.from(b).sort(), q = 0.97 * (sorted.length - 1), lo = Math.floor(q);
     const thr = sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (q - lo);
-    const seen = new Uint8Array(W * H), stack = [];
+    const seen = new Uint8Array(W * H), /** @type {number[]} */ stack = [];
     let on = 0, pieces = 0;
     for (let p = 0; p < W * H; p++) {
       if (b[p] <= thr || seen[p]) continue;
       pieces++; seen[p] = 1; stack.push(p);
       while (stack.length) {
-        const c = stack.pop(), x = c % W; on++;
+        const c = /** @type {number} */ (stack.pop()), x = c % W; on++;
         for (const d of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W])
           if (d >= 0 && d < W * H && !seen[d] && b[d] > thr) { seen[d] = 1; stack.push(d); }
       }
@@ -91,8 +104,10 @@ window.NorPeek = (() => {
   }
 
   // brightness as Python draws it (channels.to8): a channel's 0.5% and 99.8% quantiles, from a sample
+  /** @param {number[]} sample @returns {Stretch} */
   function stretch(sample) {
     sample.sort((a, b) => a - b);
+    /** @param {number} q */
     const at = (q) => { const p = q * (sample.length - 1), i = Math.floor(p); return sample[i] + ((sample[Math.min(i + 1, sample.length - 1)] - sample[i]) * (p - i)); };
     const lo = at(0.005), hi = at(0.998);
     return { lo, k: 255 / Math.max(1, hi - lo) };
@@ -102,12 +117,17 @@ window.NorPeek = (() => {
   // shown() says which of red (Nav), green (Caspr) and blue (DAPI) are switched on; onSize(W, H) runs
   // once the image's size is known. push.stop() ends a bloom still running, for when Python's drawing
   // takes the canvas.
+  /**
+   * @param {HTMLCanvasElement} canvas @param {() => boolean[]} shown @param {(W: number, H: number) => void} onSize
+   * @returns {Push}
+   */
   function painter(canvas, shown, onSize) {
-    let L, img, ctx, dv, done = false, grey = false, bloom = 0;
-    const rows = [0, 0, 0], planes = [], scale = [], role = [];
+    let /** @type {Layout | null | undefined} */ L, /** @type {ImageData} */ img, /** @type {CanvasRenderingContext2D} */ ctx, /** @type {DataView} */ dv, done = false, grey = false, bloom = 0;
+    const rows = [0, 0, 0], /** @type {Uint8Array[]} */ planes = [], /** @type {Stretch[]} */ scale = [], /** @type {number[]} */ role = [];
     const frame = globalThis.requestAnimationFrame, cancel = globalThis.cancelAnimationFrame;
     const now = () => globalThis.performance?.now() ?? Date.now();
     // the pixel at i in grey from the channels in at row y, or in its colours once all are
+    /** @param {number} i @param {number} y @param {number[]} out */
     function pixel(i, y, out) {
       const on = shown();
       if (!done) {
@@ -120,8 +140,9 @@ window.NorPeek = (() => {
       for (let k = 0; k < 3; k++) if (on[role[k]]) out[role[k]] = planes[k][i];
     }
     // rows y0 to y1, each pixel at fade times its brightness
+    /** @param {number} y0 @param {number} y1 @param {number} [fade] */
     function compose(y0, y1, fade = 1) {
-      const d = img.data, W = L.W, px = [0, 0, 0];
+      const d = img.data, W = /** @type {Layout} */ (L).W, px = [0, 0, 0];
       for (let y = y0; y < y1; y++) for (let x = 0, i = y * W, j = 4 * i; x < W; x++, i++, j += 4) {
         pixel(i, y, px);
         d[j] = px[0] * fade; d[j + 1] = px[1] * fade; d[j + 2] = px[2] * fade;
@@ -133,11 +154,11 @@ window.NorPeek = (() => {
     // up from black where none was; at once where there is no screen to animate on
     function finish() {
       done = true;
-      const { W, H, bpp } = L, n = W * H, step = Math.max(1, Math.floor(n / 400000));
+      const { W, H, bpp } = /** @type {Layout} */ (L), n = W * H, step = Math.max(1, Math.floor(n / 400000));
       for (let k = 0; k < 3; k++) {
         const sample = [];
-        for (let i = 0; i < n; i += step) sample.push(px(L.starts[k] + i * bpp));
-        const { lo, k: s } = stretch(sample), p = planes[k], o = L.starts[k];
+        for (let i = 0; i < n; i += step) sample.push(px(/** @type {Layout} */ (L).starts[k] + i * bpp));
+        const { lo, k: s } = stretch(sample), p = planes[k], o = /** @type {Layout} */ (L).starts[k];
         for (let i = 0; i < n; i++) p[i] = Math.max(0, Math.min(255, (px(o + i * bpp) - lo) * s));
       }
       if (!frame) return compose(0, H);
@@ -151,13 +172,16 @@ window.NorPeek = (() => {
       };
       step1();
     }
-    const px = (o) => (L.bpp === 2 ? dv.getUint16(o, L.le) : dv.getUint8(o));
-    const raw = (k, n) => { const out = new Float32Array(L.W * n); for (let i = 0; i < out.length; i++) out[i] = px(L.starts[k] + i * L.bpp); return out; };
+    /** @param {number} o */
+    const px = (o) => (/** @type {Layout} */ (L).bpp === 2 ? dv.getUint16(o, /** @type {Layout} */ (L).le) : dv.getUint8(o));
+    /** @param {number} k @param {number} n */
+    const raw = (k, n) => { const out = new Float32Array(/** @type {Layout} */ (L).W * n); for (let i = 0; i < out.length; i++) out[i] = px(/** @type {Layout} */ (L).starts[k] + i * /** @type {Layout} */ (L).bpp); return out; };
     function judge() {
-      const others = [0, 1, 2].filter((k) => k !== L.caspr), n = Math.ceil(L.H * JUDGE);
-      const [a, b] = others.map((k) => blobArea(raw(k, n), L.W, n));
+      const others = [0, 1, 2].filter((k) => k !== /** @type {Layout} */ (L).caspr), n = Math.ceil(/** @type {Layout} */ (L).H * JUDGE);
+      const [a, b] = others.map((k) => blobArea(raw(k, n), /** @type {Layout} */ (L).W, n));
       role[others[0]] = a >= b ? DAPI : NAV; role[others[1]] = a >= b ? NAV : DAPI;
     }
+    /** @param {ArrayBuffer} buf @param {number} got */
     function push(buf, got) {
       if (L === null) return false;
       if (done) return true;
@@ -167,7 +191,7 @@ window.NorPeek = (() => {
         if (L === undefined) return true;
         if (!L) return false;
         role[L.caspr] = CASPR;
-        canvas.width = L.W; canvas.height = L.H; ctx = canvas.getContext("2d");
+        canvas.width = L.W; canvas.height = L.H; ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
         img = ctx.createImageData(L.W, L.H);
         for (let j = 3; j < img.data.length; j += 4) img.data[j] = 255;
         ctx.putImageData(img, 0, 0);

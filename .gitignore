@@ -14,3 +14,5 @@ __pycache__/
 # the site the build assembles for the release beside the files tracked there (python3 dev/tools/build/build.py)
 /dev/build/site/*
 !/dev/build/site/analytics.js
+# what TypeScript writes as it checks the page's types (web-tests/test_types.py), beside pytest's own
+/.pytest_cache/
