@@ -23,7 +23,7 @@ nobody has decided: what the page does there is not a requirement yet.
   one is signed in on this device (the welcome popup's Sign in with Google, the avatar menu's) first opens the
   guide: numbered steps, each with a screenshot of Google's screen and what to click framed. Signing in: choose the
   account; on Google's unverified-app screen, Advanced, then Go to rauntruth.com (unsafe); tick every box (both
-  Drive ones among them, the one to change Drive files shown) and Continue. The guide's
+  Drive ones among them, the per-file one shown) and Continue. The guide's
   Open Google's window asks Google in that click; the guide stays, saying it waits for Google, until Google
   answers, then closes; its Cancel asks Google nothing. A renewal Google answers by itself shows no guide. The
   screenshots are of other apps' screens on Google, published on help pages (owner, 2026-11-17, the source under
@@ -65,10 +65,10 @@ nobody has decided: what the page does there is not a requirement yet.
   When the site has a Google client (the repository variable `GOOGLE_CLIENT_ID`, written into
   `config.js` by the build), the avatar's menu offers Sign in with Google, which asks Google for the
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
-  2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-12-13 in place of the
-  per-file permission of 2026-11-20, to change their Drive (`drive`, `req/shell/data/drive-access`); it changes nothing in
-  their Drive but its own folder and the site's files in a study's folders. A token from before, lacking `drive`, is
-  renewed on the next click on a Drive control, Google then asking for it.
+  2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
+  per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
+  folder and the site's files in a study's folders. A token from before, lacking `drive.file`, is renewed on the
+  next click on a Drive control, Google then asking for it.
   Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
   popup turned off, the last Drive link (in each study too), Show thumbnails,
@@ -391,7 +391,7 @@ nobody has decided: what the page does there is not a requirement yet.
   in and able to add to the study's extractions folder. Someone who may not sees every choice and every tool of the
   mode, but Upload does not show; and at the top of the Analysis Tasks a line says to
   sign in (signed out), or to ask the study owner for access (signed in without it); for a sign-in without the
-  permission to change Drive, to sign out and in again ticking its box (`req/shell/data/drive-access`); for a study that has
+  per-file permission, to sign out and in again ticking its box (`req/shell/data/drive-access`); for a study that has
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
   ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
   on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
@@ -592,14 +592,18 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-02. In Data Management (`req/shell/data/mode`), the tree shows, for each
   folder: writable, as Drive's sharing lets the user add files there, or view only. The site writes with Google's
-  permission to change the user's Drive (`drive`), asked at sign-in (`req/shell/account/sign-in`); a sign-in without it, its box
+  per-file permission (`drive.file`), asked at sign-in (`req/shell/account/sign-in`); a sign-in without it, its box
   unticked, reads every folder as No permission, saying to sign out and in again ticking that box (owner,
-  2026-11-20). Changed by the owner on 2026-12-13, in place of Google's per-file permission (`drive.file`), which
-  lets a person's page change only the files that person's own page made, so that two people could not both save a
-  study's files or an image's model: every person may change any of the site's files in a study, whoever's page made
-  it (the study file, the images file, a folder's previews and model summary, an image's model), as far as Drive's
-  sharing lets them write there. The page only creates files and changes or trashes the site's own; it never changes
-  a file made outside the site. Test: `web-tests/test_shared_writes_page.py`. Changed by the owner on 2026-11-20: no approval of folders, no
+  2026-11-20). The per-file permission lets a person's page change only the files that person's own page made, or
+  that the person picked for the site in Google's picker. Set by the owner on 2026-12-13 (full Drive access
+  rejected: a token reaching a person's whole Drive must not live in a page that runs studies' own code): every
+  person may change any of the site's files in a study, whoever's page made it (the study file, the images file, a
+  folder's previews and model summary, an image's model), as far as Drive's sharing lets them write there. A save
+  Google refuses because the person's page did not make the file opens Google's picker on exactly the files that
+  save writes, shown alone (a study's save: its study file and images file together); once they select them and press
+  Select, the save goes through, and a file picked is never asked for again. Closing the picker leaves the save undone, saying so. The
+  page only creates files and changes or trashes the site's own; it never changes a file made outside the site.
+  Test: `web-tests/test_shared_writes_page.py`. Changed by the owner on 2026-11-20: no approval of folders, no
   Google picker and no button asking for the permission. Real Drive lets the per-file permission create files in
   any folder the user may add to, picked or not, and a pick gave the site nothing it used
   (missingbulb/RaunTruth#1042). Test: `web-tests/test_data_mode_page.py`.
@@ -1798,7 +1802,7 @@ nobody has decided: what the page does there is not a requirement yet.
   or Analyze, Data Management offers Set up extractions, which asks to confirm and then makes `Extractions` in the root,
   shares it with anyone with the link to view, and writes `rauntruth-study.json` in the root, the one study file
   (`req/shell/study/one-file`), naming the data folder and the extractions folder by id, who set it up and when. Without the
-  page's permission to change Drive it says the site may not write to the root. Run again, it makes only what is missing and rewrites
+  page's per-file permission it says the site may not write to the root. Run again, it makes only what is missing and rewrites
   the file; it never makes a second folder of a name. Google's own words show when it refuses. It sits at the top of Data
   Management's column, highlighted while the root has no such folder, and is no longer offered once the study file names
   it. There is no review of submissions to choose: nothing is submitted. Set by the owner on 2026-11-26: the folder is made as `Analysis`,
