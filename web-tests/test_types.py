@@ -18,6 +18,8 @@ ANY = re.compile(r'\bany\b')
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 # what a failure prints of each: enough to start on, not the whole list
 SHOWN = 40
+# fewer page files than this, and a sweep below has lost its way rather than found the page clean (179 on 2026-12-13)
+PAGE_FILES = 150
 
 pytestmark = [pytest.mark.full, pytest.mark.every_loop]
 
@@ -50,6 +52,7 @@ def test_the_page_type_checks_under_strict(checked, program):
 @pytest.mark.parametrize('program', PROGRAMS)
 def test_no_signature_the_page_declares_holds_any(checked, program):
     _, declared = checked[program]
+    assert len(declared) >= (PAGE_FILES if program == 'page' else 2), f'{len(declared)} files declared'
     found = [f'{path}:{n}: {line.strip()}' for path, text in sorted(declared.items())
              for n, line in enumerate(COMMENT.sub(lambda m: '\n' * m.group().count('\n'), text).splitlines(), 1)
              if ANY.search(line)]
@@ -127,6 +130,7 @@ def test_no_page_file_silences_the_checker_but_a_few_that_say_why():
     tracked = subprocess.run(['git', 'ls-files', 'web', 'studies'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     page = [f for f in tracked if f.endswith('.js') and (f.startswith('web/') or f.split('/')[2:3] == ['web'])]
     page += [f for f in tracked if f.endswith('.d.ts')]
+    assert len(page) >= PAGE_FILES, f'{len(page)} page files swept'
     found = [(f, *e) for f in page for e in escapes(open(os.path.join(ROOT, f), encoding='utf-8').read(), f.endswith('.d.ts'))]
     unsaid = [f'{f}:{n}: {what}' for f, n, what, kept in found if not kept]
     assert not unsaid, 'escapes with no "types: <why>" on their line:\n' + '\n'.join(unsaid[:SHOWN])
@@ -175,6 +179,7 @@ def test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types(tmp_pa
             os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
             shutil.copy2(os.path.join(ROOT, rel), tmp_path / rel)
     page = [rel for rel in files if remove.page_file(rel)]
+    assert len(page) >= PAGE_FILES, f'{len(page)} page files swept'
     before = tokens([os.path.join(ROOT, rel) for rel in page])
     remove.remove(str(tmp_path), files)
     after = tokens([str(tmp_path / rel) for rel in page])
