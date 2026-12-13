@@ -430,6 +430,7 @@ export function analysisBox(shell) {
     });
     // The store holds a model of the image this page did not load or save (req/shell/extractions/save-safe): the person is
     // asked whether theirs replaces it, the one replaced kept as a past version on the store
+    /** @param {Moved["moved"]} moved */
     async function mayReplace(moved) {
       const { by, at } = await lastBy(moved.doc?.history).catch(() => ({ by: null, at: null }));
       const who = by && isMember() ? by : "Someone", on = at ? new Date(at).toLocaleDateString() : "an earlier day";

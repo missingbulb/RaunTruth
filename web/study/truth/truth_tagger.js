@@ -152,13 +152,40 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     // unless over, the person's choice to replace it (truth_folders.js saveModel);
     // {locked: true} where the study file, as read in the minute, says its owner locked the image's model (req/shell/extractions/lock);
     // {refused: "repeated"} where another image in its folder shares its name (req/shell/extractions/unique-names)
-    async save(doc, im = image(), _base = null, known = null, { columns, over = false } = {}) {
+    /**
+     * @overload
+     * @param {ModelDoc} doc
+     * @param {TaggedImage | undefined} im
+     * @param {string | null | undefined} _base
+     * @param {string | null | undefined} known
+     * @param {{columns?: Columns, over: true}} options
+     * @returns {Promise<Exclude<SaveResult, {moved: Moved["moved"]}>>}
+     */
+    /**
+     * @overload
+     * @param {ModelDoc} doc
+     * @param {TaggedImage} [im]
+     * @param {string | null} [_base]
+     * @param {string | null} [known]
+     * @param {{columns?: Columns, over?: boolean}} [options]
+     * @returns {Promise<SaveResult>}
+     */
+    /**
+     * @param {ModelDoc} doc
+     * @param {TaggedImage} [im]
+     * @param {string | null} [_base]
+     * @param {string | null} [known]
+     * @param {{columns?: Columns, over?: boolean}} [options]
+     * @returns {Promise<SaveResult>}
+     */
+    async save(doc, im = /** @type {TaggedImage} */ (image()), _base = null, known = null, { columns, over = false } = {}) {
       if (lockedFile(marksOf((await studyFile())?.marks, im.sha256))) return { locked: true };
       // a document with no history of its own says who made it and when, which the file keeps as its history
       const full = { ...doc, ...(doc.history ? {} : { created: new Date().toISOString(), tagger: /** @type {string} */ (account.email()) }),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(/** @type {StoreSource} */ (im.source)) } };
       const folder = await folderOfImage(im);
       if (!folder) throw Object.assign(new Error("the image's folder is not known"), { status: 400 });
+      /** @type {(Refused & {moved?: undefined}) | (Moved & {refused?: undefined}) | {id: string, key: string, sha: string | null, refused?: undefined, moved?: undefined}} */
       const r = await saveModel({ reader, writer, folder, image: { name: im.name, sha256: im.sha256 }, names: await namesIn(folder, im), doc: full, known, columns, over });
       if (r.refused) return { refused: r.refused };
       return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha, id: r.id };

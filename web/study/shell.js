@@ -2019,10 +2019,11 @@ let naming = 0;
 let batching = false;
 // a stored model is open on view, or taken into edit mode
 const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
-const hashAt = (hash) => location.pathname + location.search + hash;
-const keptIndex = () => readJSON(STUDY_INDEX)[place.root()]?.index ?? null;
+const hashAt = (/** @type {string} */ hash) => location.pathname + location.search + hash;
+const keptIndex = () => /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[/** @type {string} */ (place.root())]?.index ?? null;
 // an image's SHA-256 in the study index, or null for one the index does not hold or from this computer; the index kept on this
 // device answers when the store's cannot be read
+/** @param {ImageSource | null} source */
 async function shaOf(source) {
   if (!source || !remote.owns(source)) return null;
   const ix = await place.index().catch(keptIndex);
@@ -2105,6 +2106,7 @@ async function openAddress() {
 }
 // the address naming what is open, over one that named what could not be opened (req/shell/image/address)
 const openSha = () => (st.img ? shaOf(st.source) : Promise.resolve(null));
+/** @param {string | null} sha */
 function putBackAddress(sha) {
   const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.replaceState(null, "", hashAt(want));

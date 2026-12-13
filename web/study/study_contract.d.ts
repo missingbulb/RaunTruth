@@ -11,6 +11,7 @@ import type { el } from "../base/dom.js";
 import type { svgEl } from "../base/svg.js";
 import type { esc } from "../base/text.js";
 import type { drag } from "../base/drag.js";
+import type { keptChildren } from "../base/kept_children.js";
 import type { popup } from "../base/placement.js";
 import type { still, timing } from "../base/motion.js";
 import type { settle } from "../base/pacing.js";
@@ -182,6 +183,8 @@ export interface PageState {
   set(patch: Partial<PageValues>): void;
   values(): Readonly<PageValues>;
   watch<K extends keyof PageValues>(key: K, fn: (value: PageValues[K]) => void, opts?: { signal?: AbortSignal }): void;
+  // several fields: fn() now and once per set changing any of them
+  watch(keys: (keyof PageValues)[], fn: () => void, opts?: { signal?: AbortSignal }): void;
 }
 
 // a part's page state: read and watched alone (req/shell/study/parts)
@@ -553,6 +556,8 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   readonly svg: typeof svgEl;
   readonly el: typeof el;
   readonly timing: typeof timing;
+  // req/shell/kept-lists
+  readonly kept: typeof keptChildren;
   template(name: string): DocumentFragment;
   readonly imageBrowser: ImageBrowser;
   // req/shell/image/screen-layers

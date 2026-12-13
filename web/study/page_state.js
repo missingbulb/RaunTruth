@@ -7,7 +7,8 @@
  * @param {{ changed?: () => void }} [opts]
  */
 export function pageState(initial, { changed } = {}) {
-  const value = { ...initial }, watchers = /** @type {{ [K in keyof V]?: ((value: V[K]) => void)[] }} */ ({});
+  /** @typedef {{ fn: () => void, many: true } | { fn: (value: V[keyof V]) => void, many: false }} Watcher */
+  const value = { ...initial }, watchers = /** @type {{ [K in keyof V]?: Watcher[] }} */ ({});
   /** @type {Readonly<V> | null} */
   let frozen = null;
   return {
@@ -15,12 +16,13 @@ export function pageState(initial, { changed } = {}) {
     get: (key) => value[key],
     // the fields that changed, each one's watchers in the order they came; a watch of several fields runs once in a set,
     // however many of them changed
+    /** @param {Partial<V>} patch */
     set(patch) {
       const keys = /** @type {(keyof V)[]} */ (Object.keys(patch)).filter((k) => value[k] !== patch[k]);
       Object.assign(value, patch);
       if (!keys.length) return;
       frozen = null;
-      const ran = new Set();
+      const ran = /** @type {Set<Watcher>} */ (new Set());
       for (const k of keys) {
         for (const w of [...(watchers[k] || [])]) {
           if (ran.has(w)) continue;
@@ -35,14 +37,34 @@ export function pageState(initial, { changed } = {}) {
     values: () => (frozen ??= Object.freeze({ ...value })),
     // one field: fn(value) now and on every change; several, as an array: fn() now and once per set changing any of
     // them, reading them with get; a signal ends the watch
+    /**
+     * @template {keyof V} K
+     * @overload
+     * @param {K} keys
+     * @param {(value: V[K]) => void} fn
+     * @param {{ signal?: AbortSignal }} [opts]
+     * @returns {void}
+     */
+    /**
+     * @overload
+     * @param {(keyof V)[]} keys
+     * @param {() => void} fn
+     * @param {{ signal?: AbortSignal }} [opts]
+     * @returns {void}
+     */
+    /**
+     * @param {keyof V | (keyof V)[]} keys
+     * @param {(() => void) | ((value: V[keyof V]) => void)} fn
+     * @param {{ signal?: AbortSignal }} [opts]
+     */
     watch(keys, fn, { signal } = {}) {
       if (signal?.aborted) return;
-      const many = Array.isArray(keys), w = { fn, many };
+      const many = Array.isArray(keys), w = /** @type {Watcher} */ ({ fn, many });
       for (const k of many ? keys : [keys]) (watchers[k] ||= []).push(w);
       signal?.addEventListener("abort", () => {
-        for (const k of many ? keys : [keys]) watchers[k] = watchers[k].filter((x) => x !== w);
+        for (const k of many ? keys : [keys]) watchers[k] = /** @type {Watcher[]} */ (watchers[k]).filter((x) => x !== w);
       });
-      many ? fn() : fn(value[keys]);
+      many ? /** @type {() => void} */ (fn)() : /** @type {(value: V[keyof V]) => void} */ (fn)(value[keys]);
     },
   };
 }

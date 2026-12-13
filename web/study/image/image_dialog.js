@@ -26,7 +26,7 @@ import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "..
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../../storage/drive.js" */
 /** @import { Previews, PreviewEntry } from "../../storage/previews.js" */
-/** @import { TaggedImage } from "../../formats/tags.js" */
+/** @import { ImageGroup, TaggedImage } from "../../formats/tags.js" */
 /** @import { ImageBrowser, ImageSource, Json, PageState, PartHooks, StudyManifest } from "../study_contract.js" */
 /** @import { imageKeeping } from "./image_keeping.js" */
 /** @import { loadBox, Recent } from "./load_box.js" */
@@ -50,6 +50,9 @@ export const STUDY_INDEX = "nor-study-index";
  *   study?: string | null, created?: Date | null, dir?: string, tags?: string[], description?: string, hidden?: boolean, preview?: string | null }} DialogFile
  */
 /** @typedef {DialogFile & { size: number, path: string[], kept: true }} KeptRow */
+/** @typedef {{ key: string, on: boolean }} Chip */
+/** @typedef {{ el: HTMLElement, f: DialogFile & { tags: string[] } }} ListedRow */
+/** @typedef {{ g: ImageGroup<IndexImage & { hidden: boolean }>, head: HTMLButtonElement | null, rows: ListedRow[] }} DrawnGroup */
 // a row awaiting its ready-made thumbnail or what its file holds
 /** @typedef {{ at: number, row: HTMLElement, f: DialogFile, thumb: boolean, holds: boolean, asked: boolean, done: boolean }} ThumbRow */
 // the previews a row is shown from: one file's, or each image's folder's
@@ -139,10 +142,11 @@ export function imageDialog(shell) {
     const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
     let /** @type {DialogFile | null} */ chosen = null, listing = 0;
     // the chips on, by tag, while the page lives in the study (req/shell/load/study-images)
-    const chipsOn = new Set();
+    const /** @type {Set<string>} */ chipsOn = new Set();
     // the listing made last filtered again through the chips on, in place: null while none is listed
-    let refilter = null;
+    let /** @type {(() => void) | null} */ refilter = null;
     // a chip kept from one filtering to the next, so the one clicked keeps the keyboard (req/shell/kept-lists)
+    /** @type {(chip: Chip) => HTMLButtonElement} */
     const makeChip = ({ key: t, on }) => {
       const c = Object.assign(document.createElement("button"), { type: "button", className: "chip tag-chip", textContent: t });
       c.setAttribute("aria-pressed", String(on));
@@ -206,7 +210,8 @@ export function imageDialog(shell) {
       $("#remote-list").querySelectorAll(".item").forEach((e) => e.setAttribute("aria-selected", String(e === b)));
     };
     // a row opened: an image opens, a folder the study's own browser lists
-    const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : f.kept ? take(f.id, f.name, f.path, undefined, true) : take(f.id, f.name, f.path || [], f.sha));
+    /** @param {DialogFile} f */
+    const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : f.kept ? take(f.id, f.name, /** @type {string[]} */ (f.path), undefined, true) : take(f.id, f.name, f.path || [], f.sha));
     const clear = () => { groupsSeen?.disconnect(); thumbs.stop(); listing++; refilter = null; $("#remote-list").replaceChildren(); chipList.set([]); choose(null); msg(""); };
     // offline: the images kept on this device, the study's own first (req/shell/offline/default)
     showKept = work.counting("the images dialog's listing", async () => {
@@ -265,6 +270,7 @@ export function imageDialog(shell) {
       if (!f.folder) thumbs.watch(/** @type {HTMLElement} */ (b.querySelector(".pic")), f, list.childElementCount - 1);
     };
     // the chips over the list, one per tag the images carry, a click turning one on or off and filtering the listing
+    /** @param {TaggedImage[]} images */
     const drawChips = (images) => {
       const all = chipTags(images);
       for (const t of [...chipsOn]) if (!all.includes(t)) chipsOn.delete(t);
@@ -292,26 +298,26 @@ export function imageDialog(shell) {
         }).catch(() => null));
         return covers.get(dir);
       };
-      groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(dirOf.get(e.target))?.(); groupsSeen.unobserve(e.target); } }, { root: $("#remote-list") });
-      thumbs.cover((f) => coverOf(f.dir));
-      const opened = Object.fromEntries(recentHere(readJSON(RECENT, [])).map((r) => [r.id, r.at])), items = [], drawn = [];
+      groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(/** @type {string} */ (dirOf.get(e.target)))?.(); /** @type {IntersectionObserver} */ (groupsSeen).unobserve(e.target); } }, { root: $("#remote-list") });
+      thumbs.cover((f) => coverOf(/** @type {string} */ (f.dir)));
+      const opened = Object.fromEntries(recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))).map((r) => [r.id, r.at])), /** @type {DialogFile[]} */ items = [], /** @type {DrawnGroup[]} */ drawn = [];
       // every image listed once, each group under its head; the chips then hide what they filter out
       for (const g of groups) {
-        let head = null;
+        let /** @type {HTMLButtonElement | null} */ head = null;
         if (!g.flat) {
           head = Object.assign(document.createElement("button"), { type: "button", className: "group" });
           head.innerHTML = `<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg><span class="group-name">${esc(g.label)}</span><span class="group-count"></span>`;
           // a group folded until its head is clicked, and as it was left while the page lives
-          head.onclick = () => { if (head.getAttribute("aria-expanded") !== "true") unfolded.add(g.label); else unfolded.delete(g.label); refilter(); };
+          head.onclick = () => { if (/** @type {HTMLButtonElement} */ (head).getAttribute("aria-expanded") !== "true") unfolded.add(g.label); else unfolded.delete(g.label); /** @type {() => void} */ (refilter)(); };
           $("#remote-list").append(head);
         }
-        const rows = [];
+        const /** @type {ListedRow[]} */ rows = [];
         for (const im of g.items) {
           const f = { id: im.id, name: im.name, folder: false, size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path,
             tags: im.tags || [], description: im.description || "", hidden: im.hidden };
           coverOf(f.dir);
           row(f, { kept, opened, off }); items.push(f);
-          const el = $("#remote-list").lastElementChild;
+          const el = /** @type {HTMLElement} */ ($("#remote-list").lastElementChild);
           dirOf.set(el, f.dir); groupsSeen.observe(el); rows.push({ el, f });
         }
         drawn.push({ g, head, rows });
@@ -327,7 +333,7 @@ export function imageDialog(shell) {
         for (const { g, head, rows, pass } of live) {
           const open = g.flat || lone || unfolded.has(g.label);
           if (head) {
-            head.hidden = !pass.size; head.querySelector(".group-count").textContent = `(${pass.size})`;
+            head.hidden = !pass.size; /** @type {HTMLElement} */ (head.querySelector(".group-count")).textContent = `(${pass.size})`;
             head.setAttribute("aria-expanded", String(open));
           }
           for (const r of rows) r.el.hidden = !(pass.has(r) && open);

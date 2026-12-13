@@ -6,6 +6,12 @@
 import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
+/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
+/** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
+/** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
+/** @typedef {{tagging?: boolean, areas?: number | null}} Held */
+/** @typedef {TaskStep & {on: boolean}} StepShown */
 
 // of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
 // else the first (req/shell/ground-truth/selection)
@@ -34,16 +40,18 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   // it has said its tasks
   let itemsOf = /** @type {((thing: unknown) => readonly TaskItem[] | null | undefined) | null} */ (null), go = /** @type {((item: TaskItem) => void) | null} */ (null), current = /** @type {(() => TaskNow | null) | null} */ (null), listed = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
-  let n = null, moved = [];
+  let n = /** @type {number | null} */ (null), moved = /** @type {((count: number) => void)[]} */ ([]);
   // the open task's steps, kept by key from one redraw to the next so the keyboard stays on a step (req/shell/kept-lists):
   // their group, its buttons and the pick their clicks go to
-  let stepBox = null, stepKids = null, stepPick = null;
+  let stepBox = /** @type {HTMLDivElement | null} */ (null), stepKids = /** @type {ReturnType<typeof keptChildren<StepShown, HTMLButtonElement>> | null} */ (null), stepPick = /** @type {((key: string) => void) | null | undefined} */ (null);
+  /** @type {(b: HTMLButtonElement, t: StepShown) => void} */
   const drawStep = (b, t) => {
     const text = t.said ? `${t.name} ${t.said}` : t.name;
     if (b.textContent !== text) b.textContent = text;
     if (b.getAttribute("aria-pressed") !== String(t.on)) b.setAttribute("aria-pressed", String(t.on));
     b.classList.toggle("done", !!t.done);
   };
+  /** @param {StepShown} t */
   const makeStep = (t) => {
     const b = Object.assign(document.createElement("button"), { type: "button" });
     b.dataset.step = t.key; b.onclick = () => stepPick?.(t.key);
@@ -175,8 +183,8 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
         stepKids = keptChildren(stepBox, makeStep, { refresh: drawStep });
       }
       stepPick = pick;
-      stepKids.set(steps.map((t) => ({ ...t, on: t.key === now })));
-      const body = li.querySelector(".task-body");
+      /** @type {NonNullable<typeof stepKids>} */ (stepKids).set(steps.map((t) => ({ ...t, on: t.key === now })));
+      const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
       if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
@@ -248,7 +256,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

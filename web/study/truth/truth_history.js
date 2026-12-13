@@ -333,6 +333,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       },
       // a run lands only as the image's first action (req/shell/ground-truth/run-first): one that answers once something
       // is on the image is dropped, and the status line says so
+      /** @param {GtRun} run */
       ran(run) {
         if (!log) return;
         if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
