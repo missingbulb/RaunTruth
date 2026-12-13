@@ -2,7 +2,8 @@
 // in headless Chromium: what each action draws, by the watches' own counts; a drag shown as a preview, the Summary and
 // the tasks' counts untouched until the drop and the model untouched by an Escape; the page drawn as soon as an action
 // returns, with no wait; and a part's shell narrowed: no gt.on, shared frozen, the shell's state read-only, a key
-// nobody declared refused, and the shell's el and esc lent to it. Exits 1 on a failed check, 2 when it cannot run.
+// nobody declared refused, the shell's el and esc lent to it, and a template of a part's panels file cloned by
+// shell.template while the study is on show, gone once it leaves. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
 import fs from "node:fs";
 import path from "node:path";
@@ -26,9 +27,16 @@ const saw = (ctx) => ctx.route("**/teststudy/web/model-view-layer/layer.js", asy
       lent: (() => { try { const { el, esc } = arguments[0]; return { el: el("b", { className: "x", help: "h" }, "t").outerHTML, esc: esc("<'") }; } catch (e) { return e.message; } })() };`);
   await route.fulfill({ contentType: "text/javascript", body });
 });
+// the summary box's shell, kept as it mounts, so that its templates are asked for after the study has left
+const SUMMARY = path.join(path.dirname(path.dirname(LAYER)), "summary-box", "summary.js");
+const sawSummary = (ctx) => ctx.route("**/teststudy/web/summary-box/summary.js", async (route) => {
+  const body = fs.readFileSync(SUMMARY, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
+    window.summaryShell = arguments[0];`);
+  await route.fulfill({ contentType: "text/javascript", body });
+});
 
 const browser = await launch(pw);
-const { page, close } = await teststudy.open(browser, 1, [studies], { prepare: saw });
+const { page, close } = await teststudy.open(browser, 1, [studies], { prepare: (ctx) => Promise.all([saw(ctx), sawSummary(ctx)]) });
 
 const reset = () => page.evaluate(() => window.shellForTests.watched.stats.reset());
 const stats = () => page.evaluate(() => window.shellForTests.watched.stats.read());
@@ -45,6 +53,13 @@ check(part?.frozen === true, "what a part is handed as shared is frozen", part);
 check(/read-only/.test(part?.state ?? ""), "a part writing the shell's state is refused", part);
 check(JSON.stringify(part?.lent) === JSON.stringify({ el: '<b class="x" data-help="h">t</b>', esc: "&#60;&#39;" }),
   "a part makes an element with the shell's el and escapes with its esc, importing nothing from web/", part?.lent);
+// a template of the part's panels file, cloned afresh at each call and never put in the page itself
+const cloned = await page.evaluate(() => { try {
+  const t = window.summaryShell.template, a = t("fx-probe"), b = t("fx-probe"), html = (f) => [...f.childNodes].map((n) => n.outerHTML ?? n.data).join("");
+  return { html: html(a), fresh: a !== b && a.firstChild !== b.firstChild, inPage: !!document.querySelector('[data-template="fx-probe"], .fx-probe') };
+} catch (e) { return e.message; } });
+check(cloned?.html === '<b class="fx-probe">a</b> <i>b</i>' && cloned.fresh && !cloned.inPage,
+  "a part's template is cloned by shell.template, a fresh copy each time, and not put in the page", cloned);
 const refused = await page.evaluate(() => { try { window.shellForTests.watched.set({ nope: 1 }); return null; } catch (e) { return e.message; } });
 check(/"nope" is not declared/.test(refused ?? ""), "a view-state key nobody declared is refused", refused);
 
@@ -112,6 +127,14 @@ check(esc.preview === null && esc.x === esc.was, "Escape ends the drag with the 
 const drawn = await drawnNow();
 check(drawn.circles === drawn.model, "and the mark drawn back where it was", drawn);
 check((await stats()).loops === 0, "no watch drew again in its own flush", await stats());
+
+// the study leaving takes its templates with it (req/shell/study/switch-in-place)
+await page.click("#study-menu summary");
+await page.click('#study-list a[data-id="viewer"]');
+await page.waitForFunction(() => !document.querySelector("#fx-sum"));
+await idle(page);
+const left = await page.evaluate(() => { try { window.summaryShell.template("fx-probe"); return "cloned"; } catch (e) { return e.message; } });
+check(/no template "fx-probe"/.test(left), "a template leaves with its study", left);
 
 await close();
 await browser.close();

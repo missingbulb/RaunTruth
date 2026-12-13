@@ -1344,8 +1344,8 @@ function swap() {
   });
 }
 
-// the study's panels, put into the shell's slots, and its stylesheet: what leaves with it
-let lifetime = new AbortController(), mounted = [], css = null;
+// the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
+let lifetime = new AbortController(), mounted = [], templates = new Map(), css = null;
 // its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
@@ -1398,6 +1398,10 @@ async function mountNow(id, read) {
       if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(n, n.dataset.dock); }
       else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
       mounted.push(...nodes);
+    }
+    for (const t of panels.querySelectorAll("template[data-template]")) {
+      if (templates.has(t.dataset.template)) console.warn(`the study names two templates "${t.dataset.template}"; the first is kept`);
+      else templates.set(t.dataset.template, t);
     }
   }
   if (panelsOf.length) menusIn(document);
@@ -1616,6 +1620,7 @@ function leaveStudy() {
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); imageData.left();
   for (const n of mounted.splice(0)) n.remove();
+  templates.clear();
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
@@ -1634,6 +1639,12 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el,
+  // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
+  template(name) {
+    const t = templates.get(name);
+    if (!t) throw new Error(`the study has no template "${name}"`);
+    return document.importNode(t.content, true);
+  },
   // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
   imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where

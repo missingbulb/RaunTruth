@@ -3502,8 +3502,11 @@ nobody has decided: what the page does there is not a requirement yet.
   folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
   every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
   that: no `gt.on`, a read-only `state`. A study imports nothing from `web/`: the shell lends it the page's own
-  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg` and `popup`
-  (set by the owner on 2026-12-12, in the web/ restructure plan). The shell takes a slot's
+  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg`, `popup`
+  and `template` (set by the owner on 2026-12-12, in the web/ restructure plan). A part's fixed markup is written as
+  `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
+  page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
+  its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
