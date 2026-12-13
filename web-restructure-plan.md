@@ -583,7 +583,7 @@ Steps, in order:
    pytest -q -n 4 .claudinite/local/packs/nor-finder/tests (75 pass); quick loop; then in the background the long
    tests: web-tests/test_published_site.py test_offline_page.py test_dialog_focus_page.py test_setup_page.py
    test_study_contract.py test_shell_states_page.py test_study_conformance_page.py test_viewer3d_page.py
-   test_storage_page.py test_status_bar_page.py test_real_world_clock.py studies/nor/web-tests (201 passed in the
+   test_storage_page.py test_status_bar_page.py test_real_world_clock.py studies/nor/web-tests (173 collected; F1's 201 is a broader set, including the motion tests, in the
    dry run); cn check: 0 blocking.
 Commits: (a) the guard, if approved; (b) the move with the import and path rewrites and the hand edits — one
 commit, because no smaller part of it leaves the tree working; (c) the pruned reads map; (d) docs; (e) provenance.
