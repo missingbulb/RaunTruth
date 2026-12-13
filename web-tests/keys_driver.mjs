@@ -97,7 +97,8 @@ try {
     return { gap: b.getBoundingClientRect().top - a.getBoundingClientRect().bottom, rows: [at(a), at(b)], around,
       view: [...$("#view").children].filter((c) => c.checkVisibility()).map(at), window: innerHeight };
   });
-  check(spacing.gap === 6, "the legend's rows stand 6px apart", spacing);
+  // Firefox gives a rect's edges as float32, so a 6px gap between fractional edges reads 6.00006
+  check(Math.abs(spacing.gap - 6) < 0.01, "the legend's rows stand 6px apart", spacing);
   const hint = await page.evaluate(() => ({ text: $("#ruler-btn kbd")?.textContent, keys: $("#ruler-btn").getAttribute("aria-keyshortcuts") }));
   check(hint.text === "R" && hint.keys === "R", "the Ruler button carries its key", hint);
   const z0 = await page.textContent("#zoom-label");
