@@ -8,7 +8,7 @@ import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
 import type { viewer3d } from "./image/viewer3d.js";
 import type { el } from "../base/dom.js";
-import type { redraw, redrawHTML } from "../base/redrawn.js";
+import type { redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import type { svgEl } from "../base/svg.js";
 import type { esc } from "../base/text.js";
 import type { drag } from "../base/drag.js";
@@ -556,6 +556,8 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   // req/shell/rendering/no-rebuild
   readonly redraw: typeof redraw;
   readonly redrawHTML: typeof redrawHTML;
+  readonly replaceChanged: typeof replaceChanged;
+  readonly replaceChangedHTML: typeof replaceChangedHTML;
   template(name: string): DocumentFragment;
   readonly imageBrowser: ImageBrowser;
   // req/shell/image/screen-layers

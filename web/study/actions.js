@@ -2,6 +2,7 @@
 // viewer adds of its own, wired to the keys here, each listed in the keys legend at the image's bottom left while it
 // acts. A study hands over only its handlers and the states its actions wait on.
 import { el } from "../base/dom.js";
+import { owning } from "../base/redrawn.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
 /**
  * @typedef {{ code: string, mods: string[] }} ParsedKey
@@ -19,8 +20,9 @@ const NAMES = { Space: "Space", Backspace: "⌫", Enter: "Enter", NumpadEnter: "
 const MODS = { Ctrl: ["ctrlKey", /^Control/], Alt: ["altKey", /^Alt/], Shift: ["shiftKey", /^Shift/], Meta: ["metaKey", /^Meta/] };
 const nameOf = (/** @type {string} */ code) => NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, "");
 // what an action puts on its control, for what puts the page back to leave as it is
-/** @type {(el: HTMLElement | SVGElement, what: string | Element) => boolean} */
+/** @type {(el: Element, what: string | Element) => boolean} */
 export const actionsOwn = (el, what) => (typeof what === "string" ? what === "aria-keyshortcuts" : what.matches("kbd.key-on"));
+owning(actionsOwn);
 // "Alt+ArrowLeft" → {code: "ArrowLeft", mods: ["Alt"]}
 /**
  * @param {string} key

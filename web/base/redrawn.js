@@ -4,13 +4,20 @@
 // children is brought up to it; a child keyed by its id or data-id is matched by key wherever it stood. Only an element
 // of another kind is replaced, and a canvas, whose pixels are not in its markup. A node kept takes the new node's on*
 // handlers, its own properties and a form control's value, so it acts as the new one would; a listener added with
-// addEventListener is the kept node's own. A node already on the page is put in place as itself.
+// addEventListener is the kept node's own. A node already on the page is put in place as itself. What a part of the page
+// that said so with owning() puts on another's element (an action's key on its control) is left as it is.
 "use strict";
 
 /** @type {string[] | undefined} */
 let handlers;
 const HANDLERS = () => (handlers ??= [...new Set(Object.getOwnPropertyNames(HTMLElement.prototype).concat(Object.getOwnPropertyNames(Element.prototype))
   .filter((k) => k.startsWith("on")))]);
+
+/** @type {((el: Element, what: string | Element) => boolean)[]} */
+const owners = [];
+/** @param {(el: Element, what: string | Element) => boolean} keep the attributes and children it claims on an element */
+export function owning(keep) { owners.push(keep); }
+const owned = (/** @type {Element} */ el, /** @type {string | Element} */ what) => owners.some((k) => k(el, what));
 
 /** @param {Node} n */
 const kindOf = (n) => (n instanceof Element ? `${n.namespaceURI} ${n.nodeName}` : n.nodeName);
@@ -22,12 +29,11 @@ const keyOf = (n) => (n instanceof Element ? n.id || n.getAttribute("data-id") |
  * @param {Element} now
  */
 function takeOver(was, now) {
-  for (const a of [...was.attributes]) if (!now.hasAttribute(a.name)) was.removeAttribute(a.name);
+  for (const a of [...was.attributes]) if (!now.hasAttribute(a.name) && !owned(was, a.name)) was.removeAttribute(a.name);
   for (const a of now.attributes) if (was.getAttribute(a.name) !== a.value) was.setAttribute(a.name, a.value);
-  const w = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (was)), n = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (now));
-  for (const k of HANDLERS()) if (k in was && w[k] !== n[k]) w[k] = n[k];
+  for (const k of HANDLERS()) if (k in was && Reflect.get(was, k) !== Reflect.get(now, k)) Reflect.set(was, k, Reflect.get(now, k));
   // its own named properties: a select's or a form's indexed ones are its options and controls
-  for (const k of Object.keys(now)) if (!/^\d+$/.test(k)) w[k] = n[k];
+  for (const k of Object.keys(now)) if (!/^\d+$/.test(k)) Reflect.set(was, k, Reflect.get(now, k));
 }
 
 /**
@@ -65,7 +71,8 @@ function brought(was, now) {
  * @param {ChildNode[]} nodes
  */
 function children(parent, nodes) {
-  const stood = [...parent.childNodes], byKey = new Map(), /** @type {Map<string, ChildNode[]>} */ loose = new Map(), live = new Set(nodes.filter((n) => n.isConnected));
+  const theirs = [...parent.childNodes].filter((n) => n instanceof Element && parent instanceof Element && !nodes.includes(n) && owned(parent, n));
+  const stood = [...parent.childNodes].filter((n) => !theirs.includes(n)), byKey = new Map(), /** @type {Map<string, ChildNode[]>} */ loose = new Map(), live = new Set(nodes.filter((n) => n.isConnected));
   for (const n of stood) {
     if (live.has(n)) continue;
     const k = keyOf(n);
@@ -77,7 +84,7 @@ function children(parent, nodes) {
     const k = keyOf(n), was = k !== null ? byKey.get(k) : loose.get(kindOf(n))?.shift();
     if (k !== null) byKey.delete(k);
     return was ? brought(was, n) : n;
-  });
+  }).concat(theirs);
   const keep = new Set(want);
   for (const n of stood) if (!keep.has(n)) n.remove();
   want.forEach((n, k) => { if (parent.childNodes[k] !== n) parent.insertBefore(n, parent.childNodes[k] ?? null); });
@@ -99,4 +106,50 @@ export function redrawHTML(parent, html) {
   const read = /** @type {Element} */ (parent.cloneNode(false));
   read.innerHTML = html;
   children(parent, [...read.childNodes]);
+}
+
+// a node's markup, less what another part of the page owns on it
+/** @param {Node} n */
+function markup(n) {
+  if (!(n instanceof Element)) return `${n.nodeName} ${n.nodeValue}`;
+  if (!owners.length) return n.outerHTML;
+  const c = /** @type {Element} */ (n.cloneNode(true));
+  for (const e of [c, ...c.querySelectorAll("*")]) {
+    for (const a of [...e.attributes]) if (owned(e, a.name)) e.removeAttribute(a.name);
+    for (const k of [...e.children]) if (owned(e, k)) k.remove();
+  }
+  return c.outerHTML;
+}
+
+/**
+ * replaceChanged(parent, ...nodes) stands in for parent.replaceChildren(...nodes) where most of a part changes at once (a zoom, a
+ * summary written again): a child whose markup stands the same, matched in order, stays; every other is swapped in, in
+ * as few changes as that takes, never brought up to the new one attribute by attribute.
+ * @param {ParentNode & Node} parent
+ * @param {...(Node | string)} nodes
+ */
+export function replaceChanged(parent, ...nodes) {
+  const now = nodes.map((n) => (typeof n === "string" ? document.createTextNode(n) : n)).flatMap((n) => (n instanceof DocumentFragment ? [...n.childNodes] : [/** @type {ChildNode} */ (n)]));
+  const theirs = [...parent.childNodes].filter((n) => n instanceof Element && parent instanceof Element && !now.includes(n) && owned(parent, n));
+  /** @type {Map<string, ChildNode[]>} */
+  const stood = new Map();
+  for (const n of parent.childNodes) if (!theirs.includes(n) && !now.includes(n)) stood.set(markup(n), [...(stood.get(markup(n)) || []), n]);
+  const want = now.map((n) => (n.isConnected ? n : stood.get(markup(n))?.shift() ?? n)).concat(theirs);
+  if (want.length === parent.childNodes.length && want.every((n, k) => parent.childNodes[k] === n)) return;
+  const kept = new Set(want.filter((n) => n.parentNode === parent));
+  // the fewer changes of the two: every child put in at once, each kept one moved with them, or only the changed ones
+  const changed = [...parent.childNodes].filter((n) => !kept.has(n)).length + want.filter((n) => !kept.has(n)).length;
+  if (kept.size + 1 <= changed) return parent.replaceChildren(...want);
+  for (const n of [...parent.childNodes]) if (!kept.has(n)) n.remove();
+  want.forEach((n, k) => { if (parent.childNodes[k] !== n) parent.insertBefore(n, parent.childNodes[k] ?? null); });
+}
+
+/**
+ * @param {Element} parent
+ * @param {string} html
+ */
+export function replaceChangedHTML(parent, html) {
+  const read = /** @type {Element} */ (parent.cloneNode(false));
+  read.innerHTML = html;
+  replaceChanged(parent, ...read.childNodes);
 }

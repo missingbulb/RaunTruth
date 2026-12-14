@@ -20,7 +20,7 @@ import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
-import { redraw, redrawHTML } from "../base/redrawn.js";
+import { redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -1883,7 +1883,7 @@ const shell = {
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
-  kept: keptChildren, redraw, redrawHTML,
+  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);

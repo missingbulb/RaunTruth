@@ -93,6 +93,32 @@ try {
     const [why, where] = [box.querySelector("p"), box.querySelector("a")];
     redrawHTML(box, `<p>why</p><a>where</a>`);
     out.kinds = { p: box.firstChild === why, a: box.lastChild === where, n: box.childNodes.length };
+
+    // replaceChanged: a child whose markup stands the same stays, every other is the new one
+    box.replaceChildren();
+    const rc = m.replaceChanged;
+    if (rc) {
+      rc(box, ...["a", "b", "c"].map((t) => Object.assign(document.createElement("i"), { textContent: t })));
+      const [ia, , ic] = [...box.children];
+      let changes = 0;
+      const ob = new MutationObserver((r) => { changes += r.length; });
+      ob.observe(box, { childList: true, subtree: true, attributes: true, characterData: true });
+      const nb = Object.assign(document.createElement("i"), { textContent: "B" });
+      rc(box, ...["a", "B", "c"].map((t) => (t === "B" ? nb : Object.assign(document.createElement("i"), { textContent: t }))));
+      changes += ob.takeRecords().length;
+      rc(box, ...["a", "B", "c"].map((t) => Object.assign(document.createElement("i"), { textContent: t })));
+      changes += ob.takeRecords().length; ob.disconnect();
+      out.changed = { a: box.children[0] === ia, c: box.children[2] === ic, b: box.children[1] === nb, changes };
+    } else out.changed = { missing: true };
+
+    // what a part that said so puts on another's element stays: its child and its attribute, through a redraw of the element
+    m.owning?.((el, what) => (typeof what === "string" ? what === "data-mine" : what.matches("kbd.mine")));
+    box.replaceChildren();
+    redrawHTML(box, `<button>Go</button>`);
+    const button = box.firstChild, mine = Object.assign(document.createElement("kbd"), { className: "mine", textContent: "G" });
+    button.append(mine); button.setAttribute("data-mine", "1");
+    redrawHTML(box, `<button>Go!</button>`);
+    out.owned = { button: box.firstChild === button, kbd: button.lastChild === mine, attr: button.getAttribute("data-mine"), text: button.firstChild.data };
     return out;
   });
   if (got.failed) { check(false, "the page's redraw loads", got); process.exit(1); }
@@ -108,6 +134,10 @@ try {
   check(got.select.kept && got.select.value === "b", "a select keeps its options, its choice following the markup", got.select);
   check(got.svg.kept && got.svg.ns === "http://www.w3.org/2000/svg" && got.svg.d === "M2 2" && got.svg.n === 2,
     "markup is read as the parent reads it, SVG in an SVG, and what stands the same stays", got.svg);
+  check(got.changed.a && got.changed.c && got.changed.b && got.changed.changes === 2,
+    "replaceChanged keeps each child whose markup stands the same and swaps the rest in, one taken out and one put in, and nothing when all stand", got.changed);
+  check(got.owned.button && got.owned.kbd && got.owned.attr === "1" && got.owned.text === "Go!",
+    "what a part that said so with owning() puts on an element stays through a redraw of it", got.owned);
   check(got.kinds.p && got.kinds.a && got.kinds.n === 2, "a child is matched among those of its own kind, so one gone before them keeps the rest", got.kinds);
 } finally {
   await browser.close();
