@@ -13,9 +13,10 @@ const NONE = Object.freeze([]);
 /** @param {Model | null | undefined} model @returns {readonly Item[]} */
 export const itemsOf = (model) => (model ? [...model.fragments, ...model.added] : NONE);
 
-// an item's ring radius on the image: half its box's longer side, at least an added vessel's reach
+// an item's ring radius on the image: half its box's longer side, between half an added vessel's reach and three
+// reaches, since a fragment of a vessel network spans the field and a ring that wide marks nothing
 /** @param {Item} it @returns {number} */
-export const radius = (it) => ("box" in it && it.box ? Math.max(REACH / 2, Math.max(it.box[3] - it.box[0], it.box[4] - it.box[1]) / 2) : REACH);
+export const radius = (it) => ("box" in it && it.box ? Math.min(3 * REACH, Math.max(REACH / 2, Math.max(it.box[3] - it.box[0], it.box[4] - it.box[1]) / 2)) : REACH);
 
 /** @param {Model | null | undefined} model @param {string | null | undefined} id @returns {Item | null} */
 export const item = (model, id) => (id == null || !model ? null : itemsOf(model).find((x) => x.id === id) ?? null);

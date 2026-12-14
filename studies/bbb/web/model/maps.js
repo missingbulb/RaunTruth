@@ -30,17 +30,24 @@ export function mapsOf(meta, bytes) {
   return [e, v, inside, outside].every((m) => m.length === W * H) ? { e, v, inside, outside, W, H } : null;
 }
 
-// the picture: IgG outside V, IgG inside V, then V's edge (a pixel in V beside one out of it) over both
+// the picture: IgG outside V, IgG inside V, then V's edge (a pixel in V beside one out of it) over both. The IgG maps
+// count planes, and a projection sums sparse voxels over every plane into a carpet the 3D mask does not hold, so a
+// column is as opaque as the square root of its count's share of the map's highest, so a thin profile still shows
 /** @param {Maps} m @param {MapsLook} look @returns {Uint8ClampedArray<ArrayBuffer>} */
 export function paint(m, look) {
   const { W, H } = m, out = new Uint8ClampedArray(W * H * 4);
   /** @param {number} i @param {readonly number[]} c */
   const put = (i, c) => { out.set(c, i * 4); };
+  /** @param {Uint8Array} a */
+  const top = (a) => a.reduce((t, n) => (n > t ? n : t), 1);
+  const most = { inside: top(m.inside), outside: top(m.outside) };
+  /** @param {number} i @param {"inside" | "outside"} k */
+  const igg = (i, k) => put(i, [...COLOURS[k].slice(0, 3), Math.round(COLOURS[k][3] * Math.sqrt(m[k][i] / most[k]))]);
   const inV = /** @param {number} x @param {number} y */ (x, y) => x < 0 || y < 0 || x >= W || y >= H || m.v[y * W + x] > 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    if (look.outside && m.outside[i]) put(i, COLOURS.outside);
-    if (look.inside && m.inside[i]) put(i, COLOURS.inside);
+    if (look.outside && m.outside[i]) igg(i, "outside");
+    if (look.inside && m.inside[i]) igg(i, "inside");
     if (look.vessels && m.v[i] && (!inV(x - 1, y) || !inV(x + 1, y) || !inV(x, y - 1) || !inV(x, y + 1))) put(i, COLOURS.vessels);
   }
   return out;
