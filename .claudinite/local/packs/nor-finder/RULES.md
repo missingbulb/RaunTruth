@@ -60,6 +60,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   by a loose pattern of a word or two, never the whole message; any other one fails the run, and is a bug to fix now.
   (expected-warnings-per-case)
 
+- **Marking a part of the page `data-redraws`** (letting it past the page tests' no-rebuild guard) - first put that
+  one place to the owner as its own approval question, and add its line to `redraws-approved.txt` with their answer; a
+  pull request adding a line waits for the owner, never merged by you. (redraws-owner-approved)
+
 - **Testing a motion the page makes** (a transition, an animation, a view transition) - check that it is on where
   it should be, that it starts and that it ends in the right state, through `web-tests/page_motions.mjs`; never
   how it looks on the way. (testing-motion-ends)
