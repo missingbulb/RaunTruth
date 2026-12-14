@@ -3,7 +3,7 @@
 // on the control that opened it, or, where that control went, on the one that leads back to it.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_focus_driver.mjs
-import { pw, launch, mustHold } from "./harness.mjs";
+import { pw, launch, mustHold, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { frames } from "./page_frames.mjs";
 import { world } from "./world.mjs";
@@ -62,8 +62,10 @@ await settle();
 // a redraw stands in as the test's own: the control replaced by a copy of itself, as a list that draws itself again does
 const kept = async (want) => !!(await orMissed(page.waitForFunction((w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want, { timeout: 3000 })));
 await page.focus("#sb-version");
-await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
-await settle();
+await expecting(/rebuilt the same/, async () => {
+  await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
+  await settle();
+});
 await mustHold(await kept("sb-version"), "a control redrawn with the keyboard on it: its redrawn copy has the keyboard", await focus());
 
 await page.focus("#sb-version");
@@ -104,8 +106,10 @@ await settle();
 // the contrast: a click on nothing that takes the keyboard leaves it on the body, and a later redraw does not take it back
 await page.focus("#sb-version");
 await page.mouse.click(700, 450);
-await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
-await settle();
+await expecting(/rebuilt the same/, async () => {
+  await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
+  await settle();
+});
 { const f = await focus(); await mustHold(f === "body", "a click on nothing, then a redraw: the keyboard stays where the click left it", f); }
 
 // and a control that lets the keyboard go while it is still there and usable leaves it on the page itself

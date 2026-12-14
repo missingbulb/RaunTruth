@@ -258,6 +258,7 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(COPY);
   await ctx.addInitScript(ON_THE_WIRE);
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
+  await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
   await ctx.addInitScript(PAGE_LEDGER);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
@@ -402,6 +403,52 @@ const NO_NATIVE_TOOLTIP = () => {
       }
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "data-help"] });
   };
+  if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
+};
+// the page draws again only what changed (req/shell/rendering/no-rebuild): a part of the page it takes away and puts back
+// the same, in one go, is drawn anew for nothing, an image in it loading again and showing what stands in for it meanwhile.
+// Such a rebuild says so as an error, which fails the run unless its case expected it; a container marked
+// data-redraws (its reason said where the page marks it) is one the page rebuilds on purpose. The same is markup equal
+// but for which parts are hidden, which an image's load decides; a node moved is no rebuild. Run with REBUILD_STACKS=1,
+// the error names the code that last changed that part's parent.
+const NO_REBUILD = (stacks) => {
+  if (location.protocol === "about:" || !/^\/(web|studies)\//.test(location.pathname)) return;
+  const print = (el) => el.outerHTML.replace(/\shidden(="[^"]*")?/g, "");
+  const named = (el) => `<${el.localName}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).join(".") : ""}>`;
+  const changedBy = new WeakMap();
+  if (stacks) {
+    const by = (parent) => { if (parent) changedBy.set(parent, [...(changedBy.get(parent) || []).slice(-1), new Error().stack.split("\n").slice(3, 9).map((l) => l.trim()).join(" < ")]); };
+    for (const name of ["replaceChildren", "append", "prepend", "appendChild", "insertBefore", "replaceChild", "insertAdjacentElement", "insertAdjacentHTML"]) {
+      for (const proto of [Element.prototype, Node.prototype, DocumentFragment.prototype]) {
+        const f = Object.getOwnPropertyDescriptor(proto, name)?.value;
+        if (f) proto[name] = function (...a) { by(this); return f.apply(this, a); };
+      }
+    }
+    for (const name of ["replaceWith", "before", "after", "remove"]) {
+      const f = Element.prototype[name];
+      Element.prototype[name] = function (...a) { by(this.parentNode); return f.apply(this, a); };
+    }
+    for (const [proto, name, parent] of [[Element.prototype, "innerHTML", (el) => el], [Node.prototype, "textContent", (el) => el], [Element.prototype, "outerHTML", (el) => el.parentNode]]) {
+      const d = Object.getOwnPropertyDescriptor(proto, name);
+      Object.defineProperty(proto, name, { ...d, set(v) { by(parent(this)); d.set.call(this, v); } });
+    }
+  }
+  const watch = () => new MutationObserver((records) => {
+    const byParent = new Map();
+    for (const r of records) {
+      if (r.type !== "childList" || r.target.closest?.("[data-redraws]")) continue;
+      const at = byParent.get(r.target) || { gone: [], came: [] };
+      byParent.set(r.target, at);
+      for (const n of r.removedNodes) if (n.nodeType === 1) at.gone.push(n);
+      for (const n of r.addedNodes) if (n.nodeType === 1) at.came.push(n);
+    }
+    for (const [parent, { gone, came }] of byParent) {
+      if (!gone.length || !came.length || !parent.isConnected) continue;
+      const left = gone.filter((n) => !came.includes(n)).map(print);
+      const again = came.filter((n) => n.isConnected && !gone.includes(n) && left.includes(print(n)));
+      if (again.length) console.error(`rebuilt the same: ${again.length} of ${named(parent)}'s ${named(again[0])}, taken away and put back as they were${changedBy.has(parent) ? ", by " + changedBy.get(parent).join(" ; after ") : ""}`);
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true });
   if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
 };
 const ON_THE_WIRE = () => {
