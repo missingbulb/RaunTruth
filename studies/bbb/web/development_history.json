@@ -1,0 +1,12 @@
+{
+  "format": "rauntruth-development-history/1",
+  "pseudocode": {
+    "algorithm": "- Find the CD31 wall in 3D, kept where it joins a strong wall\n- Fill each plane's lumens no wider than a vessel: the vascular compartment\n- Mark IgG standing well above its plane's background\n- Measure IgG inside the vascular compartment and outside it\n- List every 3D piece of the CD31 wall for a person to judge",
+    "scorer": "- A vessel is a fragment the model says is one, or one a person added; a fragment the truth leaves unchecked is undecided\n- Two are the same when their centres lie within 2 µm across and 2 planes deep\n- Pair them one-to-one, the nearest first\n- tp: truth vessels paired; fn: truth vessels unpaired; fp: answer vessels paired with no truth vessel\n- Only vessels inside the checked areas count, on both sides"
+  },
+  "versions": [
+    {"key": "mip", "date": "2026-12-14", "idea": "The lab's Fiji protocol on the flattened stack, the 2D baseline the 3D versions are set against.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v2", "date": "2026-12-14", "idea": "The 3D compartments with the IgG that bleeds into the CD31 channel measured and taken out first.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v1", "date": "2026-12-14", "idea": "The owner's brief in 3D: the CD31 wall by hysteresis, lumens filled into the vascular compartment, IgG measured inside and outside it.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
+  ]
+}
