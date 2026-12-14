@@ -15,8 +15,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
-import bbb  # noqa: E402
-import compartments as C  # noqa: E402
+import bbb  # noqa: E402  the algorithm folder joins the path just above, as the page loads it
+import compartments as C  # noqa: E402  as above
 
 
 def stretch(p, lo=1, hi=99.7):
