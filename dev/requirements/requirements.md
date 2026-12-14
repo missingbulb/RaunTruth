@@ -2798,8 +2798,12 @@ nobody has decided: what the page does there is not a requirement yet.
   rows again, new rows whose icons loaded anew; the owner asked for a guarantee across the page that nothing is
   re-rendered unless it has to be. The switcher keeps
   each study's row while the study stays listed, changes in it only what changed, and loads a study's icon again only
-  when its icon changes; once a study's own icon shows, the generic one does not come back. Test:
-  `web-tests/test_study_switcher_icons_page.py`.
+  when its icon changes; once a study's own icon shows, the generic one does not come back. Across the page, every
+  page test fails when a part of the page is taken away and put back as it was; the page draws such a part again
+  through its redraw helper, which changes only what differs. A part that must be drawn anew is marked
+  `data-redraws` with its name, only once the owner approved that place, each listed with the approval in the
+  nor-finder pack's `redraws-approved.txt`. Tests: `web-tests/test_study_switcher_icons_page.py`,
+  `web-tests/test_redrawn_page.py`, and every page test.
   </details>
 
 - `req/shell/report/action-log` The page keeps the user's last 200 actions on this device, for a problem report, and sends them nowhere.
