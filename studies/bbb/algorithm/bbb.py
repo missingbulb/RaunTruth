@@ -133,7 +133,7 @@ def model(answer):
     """An answer as the model the page saves: its fragments, each undecided until a person says vessel or not, and
     the numbers it measured."""
     keep = ('id', 'x', 'y', 'z', 'box', 'voxels', 'uncertain')
-    return dict(format=FORMAT,
+    return dict(format=FORMAT, um=answer.get('um'),
                 fragments=[{**{k: f[k] for k in keep if k in f}, 'vessel': not f.get('uncertain'), 'checked': False}
                            for f in answer['fragments']],
                 added=[], checked_areas=[], metrics=answer.get('metrics'))
