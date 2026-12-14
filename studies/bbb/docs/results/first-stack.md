@@ -29,7 +29,8 @@ projection, which takes each column's brightest voxel, so they are not comparabl
 - z-step unknown: volumes not given.
 - Saturated IgG (≥ 4095): 8,591 voxels in T; under `v2` 5,969 in V and 2,622 in X. They lift the means; the
   protocol's QC asks for no saturation in intensity measurement.
-- IgG fills about half of V: the tissue looks unperfused (`literature/SYNTHESIS.md`), so "inside" is mostly
-  blood IgG.
-- 3.9% of X IgG-positive is far above the near-zero WT magnitudes in the literature; the threshold rule is not
-  yet approved.
+- IgG fills about half of V although the mice were perfused (the owner, 2026-12-14): an incomplete wash or IgG
+  held by the vessel wall (`literature/SYNTHESIS.md`).
+- 3.9% of X IgG-positive is far above the near-zero WT magnitudes in the literature; the owner judged those
+  profiles real (2026-12-14) and the rule is kept until a batch threshold is approved.
+- With the owner's 1 µm z-step a voxel is 0.0305 µm³: T ≈ 1.32 × 10⁶ µm³, V (`v1`) ≈ 47,000 µm³.

@@ -31,9 +31,9 @@ read by eye off a plot are marked so.
 
 - Unperfused tissue shows bright IgG filling vessels (Nesbit Fig. 2Ai); perfused WT keeps only endothelial
   vesicle puncta 0.2–0.4 µm in radius, 2–5 px at our scale (Villaseñor). Li's perfused sham IgG is near black.
-- **Our first stack has IgG in about half of V's voxels** (`../results/first-stack.md`): it looks unperfused.
-  If so, "IgG inside" measures blood IgG, not endothelial trafficking, and the outside/inside ratio is a ratio to
-  plasma IgG. The owner's answer on perfusion sets how the inside metrics are read.
+- **Our first stack has IgG in about half of V's voxels** (`../results/first-stack.md`), though the owner says
+  the mice were perfused (2026-12-14). Perfused WT should keep only sub-micron endothelial puncta (Villaseñor), so
+  this is either an incomplete wash or IgG held by the vessel wall; "IgG inside" is not a plasma measure here.
 - Pyvane did not perfuse because perfusion weakened CD31; Wang perfused PBS then FITC-dextran.
 
 ## Reference magnitudes

@@ -28,12 +28,22 @@ on the one stack in Drive; a fragment-review tagging task on the page; no ground
 | Unit of analysis | stack → animal (pooled numerators and denominators) | brief |
 | Channels | 0 DAPI (tissue reference), 1 CD31 (defines V), 2 IgG (only measured) | by eye: nuclei, tubes, sparse IgG |
 | Data supports it | 3D yes: 32 planes, 1200² at 0.1746 µm/px, 12-bit; IgG saturates in ~8.6 k voxels | file |
-| Missing facts | z-step; perfusion; region; animal and genotype key | file |
+| Missing facts | region; animal and genotype key (z-step 1 µm and perfusion: the owner) | file, owner |
 | Tolerance | a missed capillary is worse than an extra (it inflates outside IgG) | brief |
 
-## Open questions for the owner
+## The owner's answers (2026-12-14)
 
-1. The z-step (µm between planes): not in the TIF.
-2. Were the mice perfused? IgG fills about half of V, which looks unperfused.
-3. The large saturated IgG objects (~10 µm): IgG-laden cells, or vessel segments? `v2` treats their CD31 as bleed.
-4. Should 3.9% IgG-positive outside the vessels be expected here? The literature puts WT near zero.
+1. **z-step: 1 µm** between planes (not in the TIF). It reaches a run through the study file's `spacing`, set in
+   Study Setup; until it is set there, volumes stay missing. Voxel 0.1746 × 0.1746 × 1 µm.
+2. **The mice were perfused.** Yet IgG fills about half of V on the first stack, so the IgG left in the vessels is
+   not plain blood IgG: an incomplete wash, or IgG held by the endothelium (`literature/SYNTHESIS.md`). The inside
+   metrics are read as such.
+3. **`v1` (as imaged) stays the default**: the CD31 under the bright IgG objects is trusted. `v2` (bleed removed)
+   stays as an alternative.
+4. **The extravascular IgG-positive profiles are real**: the per-plane rule (median + 4 robust sigmas) is kept
+   until a batch threshold is approved.
+
+## Open
+
+1. A first round of fragment review on the page, the study's first ground truth.
+2. Lumen fill adds almost nothing (`ALGORITHM.md`, open items).
