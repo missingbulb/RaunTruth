@@ -1,11 +1,12 @@
 """req/checks/shell-states, req/checks/shell-states/renders: every state the paths reach, walked in a browser on the study
 each opens against a stand-in Google (shell_states_driver.mjs), each element what the rules say there. A stand-in
 worker answers for each study what its own Python answers on loading and on opening the image. The pictures of the
-states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. The paths are walked in
-shards side by side, one browser each; with SHELL_STATES_RENDERS set, in one, so its index.html shows every path. With
-SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py,
-in one shard too: a path's page differs with the paths its browser walked before it, so only the whole walk in one
-order records the same each time."""
+states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. Each study walking paths
+of its own is a case of its own, from its own expectations (req/checks/shell-states/per-study), and the shell's paths
+are walked in shards beside them, one browser each; with SHELL_STATES_RENDERS set, every path in one, so its index.html
+shows them all. With SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for
+dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
+only the whole walk in one order records the same each time."""
 import importlib
 import importlib.util
 import json
@@ -21,11 +22,22 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lab'))
 import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dev', 'tools', 'build'))
+import shell_states  # noqa: E402  (the build tool's, which knows where each study's expectations are)
 
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
-SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES') else 6
+WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES'))
+EXPECTS = shell_states.expectations()
+SHARDS = 5
+
+
+def study_of(expect):
+    """The study whose own expectations file this is."""
+    return os.path.basename(os.path.dirname(os.path.dirname(expect)))
+
+
+CASES = ['every path'] if WHOLE else [f'shell-{k}' for k in range(SHARDS)] + [study_of(e) for e in EXPECTS[1:]]
 
 
 def samples(i, d, out):
@@ -52,15 +64,18 @@ def large(out):
     return path
 
 
-def own_answers(answers, png, tif, stack, out):
+def own_answers(answers, png, tif, stack, out, expects=EXPECTS):
     """The answers, with what each study walked other than TestStudy says on loading, from its own Python as its
     study.json names it, and the files each loads (the page reads them itself): its own samples where its states.json
     names them, else the PNG where the study accepts one, the TIFF where not, and the z-stack where its paths load one. Each study that takes its
-    first step has the stand-in worker answer its calls from its own Python (study_calls.py)."""
+    first step has the stand-in worker answer its calls from its own Python (study_calls.py). expects: the
+    expectations files whose paths are walked."""
     with open(answers, encoding='utf-8') as f:
         a = json.load(f)
-    with open(EXPECT, encoding='utf-8') as f:
-        paths = json.load(f)['paths']
+    paths = []
+    for e in expects:
+        with open(e, encoding='utf-8') as f:
+            paths += json.load(f)['paths']
     # TestStudy opens a z-stack from its Drive folder, as the Image Viewer does
     zfixture = any(p['study'] == 'teststudy' and 'zpreview' in p['actions'] for p in paths)
     walked = sorted({p['study'] for p in paths} - {'teststudy'} | ({'viewer'} if zfixture else set()))
@@ -87,8 +102,25 @@ def own_answers(answers, png, tif, stack, out):
     return str(out)
 
 
-@pytest.mark.parametrize('shard', range(SHARDS))
-def test_every_state_is_what_the_rules_say(answers, png, tmp_path, shard):
+def walked(case, out):
+    """(the expectations file the case walks, its shard): a shard of the shell's, a study's own whole, or every file's
+    paths in one, written to out."""
+    if case.startswith('shell-'):
+        return EXPECTS[0], f"{case.split('-')[1]}/{SHARDS}"
+    if case != 'every path':
+        return next(e for e in EXPECTS[1:] if study_of(e) == case), '0/1'
+    whole = {'elements': {}, 'paths': []}
+    for e in EXPECTS:
+        with open(e, encoding='utf-8') as f:
+            got = json.load(f)
+        whole['elements'].update(got['elements'])
+        whole['paths'] += got['paths']
+    out.write_text(json.dumps(whole))
+    return str(out), '0/1'
+
+
+@pytest.mark.parametrize('case', CASES)
+def test_every_state_is_what_the_rules_say(answers, png, tmp_path, case):
     root = tmp_path / 'drive'
     (root / 'sub').mkdir(parents=True)
     y, x = np.mgrid[0:60, 0:80]
@@ -101,5 +133,7 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, shard):
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
     renders = os.environ.get('SHELL_STATES_RENDERS') or str(tmp_path / 'renders')
     looks = os.environ.get('SHELL_STATES_STYLES')
-    run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json'), answers[1], str(root), png, str(stack), EXPECT, f'{shard}/{SHARDS}', renders,
+    expect, shard = walked(case, tmp_path / 'expect.json')
+    run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json', [expect]),
+        answers[1], str(root), png, str(stack), expect, shard, renders,
         *([looks] if looks else []), timeout=600)
