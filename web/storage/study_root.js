@@ -6,7 +6,7 @@
 // (req/shell/extractions/lock) by its id in the store, and the owner's email; a save keeps no other key. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
-// the link may view), ours(id).
+// the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
 "use strict";
 import { locksOf } from "../formats/marks.js";
 /** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy } from "./drive.js" */
@@ -30,7 +30,7 @@ import { locksOf } from "../formats/marks.js";
  */
 /**
  * What writes into a study's root: the storage layer's writer
- * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void> }} RootWriter
+ * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
  * An area marked on an image (damaged, or of interest), as the image's annotations keep it
@@ -406,6 +406,7 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   delete rest.index_file;
   const index = numbered(changed, was.index);
   let indexFile = was.indexFile, indexBody = null;
+  writer.together?.([was.file, indexFile]);
   const items = [...(await readHead(reader, root, false)).items];
   if ((index || hasTags(tags) || indexFile) && (!indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);

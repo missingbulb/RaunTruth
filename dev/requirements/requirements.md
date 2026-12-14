@@ -67,7 +67,7 @@ nobody has decided: what the page does there is not a requirement yet.
   user's name, email and picture, for the app's own folder in their Drive, and, set by the owner on
   2026-11-06, to read their Drive (`req/shell/drive/credentials`), and, set by the owner on 2026-11-20, Google's
   per-file permission (`drive.file`, `req/shell/data/drive-access`); it changes nothing in their Drive but its own
-  folder and the files it adds to a study's folders. A token from before, lacking `drive.file`, is renewed on the
+  folder and the site's files in a study's folders. A token from before, lacking `drive.file`, is renewed on the
   next click on a Drive control, Google then asking for it.
   Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
@@ -593,9 +593,17 @@ nobody has decided: what the page does there is not a requirement yet.
   folder: writable, as Drive's sharing lets the user add files there, or view only. The site writes with Google's
   per-file permission (`drive.file`), asked at sign-in (`req/shell/account/sign-in`); a sign-in without it, its box
   unticked, reads every folder as No permission, saying to sign out and in again ticking that box (owner,
-  2026-11-20). The page only creates files and changes or trashes the ones it
-  created; it never changes a file anyone else made. Changed by the owner on 2026-11-20: no approval of folders, no
-  Google picker and no button asking for the permission. Real Drive lets the per-file permission create files in
+  2026-11-20). The per-file permission lets a person's page change only the files that person's own page made, or
+  that the person picked for the site in Google's picker. Set by the owner on 2026-12-13 (full Drive access
+  rejected: a token reaching a person's whole Drive must not live in a page that runs studies' own code): every
+  person may change any of the site's files in a study, whoever's page made it (the study file, the images file, a
+  folder's previews and model summary, an image's model), as far as Drive's sharing lets them write there. A save
+  Google refuses because the person's page did not make the file opens Google's picker on exactly the files that
+  save writes, shown alone (a study's save: its study file and images file together); once they select them and press
+  Select, the save goes through, and a file picked is never asked for again. Closing the picker leaves the save undone, saying so. The
+  page only creates files and changes or trashes the site's own; it never changes a file made outside the site.
+  Test: `web-tests/test_shared_writes_page.py`. Changed by the owner on 2026-11-20: no approval of folders, no
+  Google picker (but the one a refused save opens, above) and no button asking for the permission. Real Drive lets the per-file permission create files in
   any folder the user may add to, picked or not, and a pick gave the site nothing it used
   (missingbulb/RaunTruth#1042). Test: `web-tests/test_data_mode_page.py`.
   </details>

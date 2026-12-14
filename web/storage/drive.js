@@ -20,7 +20,7 @@ import { work } from "../base/pending.js";
  */
 /**
  * The sign-in a writer writes as (account.js)
- * @typedef {{ forRead(): Promise<string | null>, writes(): boolean, token(): string | null }} StoreAccount
+ * @typedef {{ forRead(): Promise<string | null>, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
  */
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
@@ -60,6 +60,8 @@ const FOLDER = "application/vnd.google-apps.folder";
 const MINE = { rauntruth: "made" };
 const THROTTLING = "Google is throttling this site's downloads";
 const RUN_OUT = "Your Google sign-in has run out: click again to renew it";
+// a save over a file someone else's page made, its picker closed without picking it
+const NOT_PICKED = "Not saved: the file was not picked in Google's window, so Google lets this site save over it only for whoever made it";
 // Drive's batch endpoint, and the calls it takes in one request
 const BATCH = "https://www.googleapis.com/batch/drive/v3", BATCH_CALLS = 100;
 
@@ -449,7 +451,31 @@ export const remote = (() => {
       try { why = (await r.json()).error?.message || ""; } catch { /* no words */ }
       throw Object.assign(new Error(`Google refused (${r.status})${why ? ": " + why : ""}`), { status: r.status });
     }
+    // the files a save writes together, so one pick gives them all (req/shell/data/drive-access)
+    /** @type {string[][]} */
+    let groups = [];
+    // a change Google refused because this person's page did not make the file: the picker opened on its group, through
+    // the sign-in, and the change made again once it was picked
+    /** @param {unknown} e */
+    const ungranted = (e) => /** @type {StoreError} */ (e)?.status === 403 && /not granted the app/i.test(/** @type {StoreError} */ (e).message);
+    /**
+     * @template T
+     * @param {string} id
+     * @param {() => Promise<T>} change
+     * @returns {Promise<T>}
+     */
+    async function picked(id, change) {
+      try { return await change(); } catch (e) {
+        if (!ungranted(e) || !account.permit) throw e;
+        const got = await account.permit(groups.find((g) => g.includes(id)) ?? [id]);
+        if (!got.includes(id)) throw Object.assign(new Error(NOT_PICKED), { status: 403 });
+        return change();
+      }
+    }
     return work.counted({
+      // ids: files a save writes together, of the study's own
+      /** @param {(string | null)[]} ids */
+      together(ids) { const all = /** @type {string[]} */ (ids.filter(Boolean)); groups = [...groups.filter((g) => !g.some((x) => all.includes(x))), all]; },
       // "write", "view" (Drive gives the user no more than a view), "unpermitted" (the sign-in holds no per-file
       // permission, its box unticked), or null when it cannot tell now (no live token)
       /** @param {string} id @returns {Promise<Access>} */
@@ -487,12 +513,12 @@ export const remote = (() => {
       // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
       /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
       async replace(id, blob, { keepForever = false } = {}) {
-        return (await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json());
+        return picked(id, async () => (await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json()));
       },
       // public properties set on a file the page made, which a reader with no sign-in sees too
       /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */
       async mark(id, properties) {
-        await google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ properties }) });
+        await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ properties }) }));
       },
       // a folder the page made, shared with anyone with its link to view (req/shell/ground-truth/setup)
       /** @param {string} id @returns {Promise<void>} */
@@ -508,7 +534,7 @@ export const remote = (() => {
       // a file the page made, to Drive's bin
       /** @param {string} id @returns {Promise<void>} */
       async trash(id) {
-        await google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) });
+        await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) }));
       },
     }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }

@@ -192,6 +192,8 @@ export const store = (() => {
       async unshare(id, permissionId) { await w.unshare(id, permissionId); wrote({ ids: [id] }); drop(sharing); },
       /** @param {string} id */
       async trash(id) { await w.trash(id); wrote({ ids: [id] }); },
+      /** @param {(string | null)[]} ids */
+      together: (ids) => w.together?.(ids),
     }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }
 
