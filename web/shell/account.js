@@ -11,6 +11,7 @@ import { CONNECTION } from "../base/connection.js";
 import { multipart } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Guide, GuideDialog } from "./guide.js" */
 
 // what the page knows of the user from Google
@@ -220,7 +221,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     } else if (!pic && was.tagName === "IMG" && summary.dataset.anonymous) {
       was.outerHTML = summary.dataset.anonymous;
     }
-    $("#who-avatar").replaceChildren(/** @type {Element} */ (summary.querySelector(".avatar")).cloneNode(true));
+    redraw($("#who-avatar"), /** @type {Element} */ (summary.querySelector(".avatar")).cloneNode(true));
     summary.dataset.help = summary.ariaLabel = user ? `${user.name}, signed in` : "You, on this device";
     changed();
   };

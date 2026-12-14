@@ -9,6 +9,7 @@
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { Area, ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -85,10 +86,10 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     const edits = may() && own != null;
     /** @param {string} t */
     const chip = (t) => Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
-    $("#file-tags").replaceChildren(...tags.map(chip));
+    redraw($("#file-tags"), ...tags.map(chip));
     // the owner's tags show in their field alone
     $("#file-tags").hidden = !tags.length || edits;
-    $("#areas-tags").replaceChildren(...(edits ? tags : []).map((t) => {
+    redraw($("#areas-tags"), ...(edits ? tags : []).map((t) => {
       const c = chip(t);
       if (!/** @type {string[]} */ (own).includes(t)) { c.classList.add("inherited"); return c; }
       const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" });

@@ -20,6 +20,7 @@ import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
+import { redraw, redrawHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -380,7 +381,7 @@ function ramList() {
     ["Compiled code and the browser", "An estimate: a page cannot read it", UNREAD_MB * 2 ** 20],
   ];
   $("#ram-total").textContent = total == null ? "Python is still loading." : `This tab holds about ${mbOf(total)} MB` + (gb ? ` of this computer's ${gb} GB.` : ".");
-  $("#ram-list").replaceChildren(...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
+  redraw($("#ram-list"), ...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
 }
 // a row of a tab: a name, what it is beneath, and a size
 /**
@@ -1136,7 +1137,7 @@ async function listStorage(fresh) {
   };
   let total = settings + overhead;
   const heading = (/** @type {string} */ text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
-  list.replaceChildren(...sections.flatMap((x, k) => {
+  redraw(list, ...sections.flatMap((x, k) => {
     const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
@@ -1174,7 +1175,7 @@ async function listStorage(fresh) {
   showDisk(total);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings", textContent: "Settings" });
   link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
-  $("#storage-total").replaceChildren(`This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
+  redraw($("#storage-total"), `This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
     (est?.quota ? `; the browser allows it up to ${sizeText(est.quota)}.` : "."));
   $("#storage-cache").textContent = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
     "The site can neither measure nor clear that cache; the browser's own \"clear browsing data\" for cached files does.";
@@ -1581,7 +1582,7 @@ async function mountNow(id, read) {
   }
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
   selector.draw();
-  document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
+  document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
@@ -1882,7 +1883,7 @@ const shell = {
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
-  kept: keptChildren,
+  kept: keptChildren, redraw, redrawHTML,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);

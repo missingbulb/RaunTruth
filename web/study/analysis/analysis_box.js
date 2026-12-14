@@ -16,6 +16,7 @@ import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../../models/lock.js";
 import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
+import { redrawHTML } from "../../base/redrawn.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Moved } from "../../models/truth_folders.js" */
 /** @import { TruthSubmission } from "../study_contract.js" */
@@ -289,7 +290,7 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !!c?.id && (owner || c.locked);
     lock.hidden = $("#gt-lock-help").hidden = !shown;
     if (!shown) return;
-    lock.innerHTML = lockIcon(/** @type {Common} */ (c).locked); lock.setAttribute("aria-pressed", String(/** @type {Common} */ (c).locked));
+    redrawHTML(lock, lockIcon(/** @type {Common} */ (c).locked)); lock.setAttribute("aria-pressed", String(/** @type {Common} */ (c).locked));
     const says = /** @type {Common} */ (c).locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
     lock.setAttribute("aria-label", says); lock.dataset.help = says;
     lock.disabled = locking || !owner;

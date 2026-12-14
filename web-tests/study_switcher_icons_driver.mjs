@@ -5,6 +5,7 @@
 import { idle } from "./page_until.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { held } from "./held.mjs";
+import { frames } from "./page_frames.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -48,7 +49,7 @@ try {
   await idle(page);
   await page.waitForFunction(() => document.querySelectorAll("#study-list > a").length > 0 && [...document.querySelectorAll("#study-list > a")].every((a) => a.querySelector("img.study-icon:not([hidden])")));
   // a frame more, so the last one is sampled
-  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  await frames(page);
   const seen = await page.evaluate(() => ({ ...window.switcher, back: [...window.switcher.back], shown: [...window.switcher.shown],
     listed: [...document.querySelectorAll("#study-list > a")].map((a) => a.dataset.id) }));
   check(seen.listed.length > 1 && seen.shown.length === seen.listed.length, "once Drive answers, the switcher lists the studies, each with its own icon", seen);

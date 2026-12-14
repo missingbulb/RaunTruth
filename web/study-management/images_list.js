@@ -4,6 +4,7 @@
 "use strict";
 import { lockIcon } from "../models/lock.js";
 import { el } from "../base/dom.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SummaryEntry } from "./model_summary.js" */
 
@@ -271,7 +272,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     /** @param {RailFolder[]} folders @param {string | null} chosen */
     drawRail(folders, chosen) {
       rail.hidden = !folders.length;
-      rail.replaceChildren(...folders.map((f) => {
+      redraw(rail, ...folders.map((f) => {
         const b = el("button", { type: "button" }); b.dataset.folder = f.id; b.setAttribute("aria-pressed", String(f.id === chosen));
         const bar = el("span", { className: "bar" }); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", "0");
         bar.setAttribute("aria-valuenow", String(f.locked)); bar.setAttribute("aria-valuemax", String(f.images));

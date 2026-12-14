@@ -7,6 +7,7 @@ import { CONNECTION } from "../base/connection.js";
 import { work } from "../base/pending.js";
 import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Stage } from "../shell/stages.js" */
 /** @import { Permission, StoreError } from "../storage/drive.js" */
 /** @import { store } from "../storage/storage.js" */
@@ -183,12 +184,12 @@ export function sharingPanel(ctx) {
     const fixes = corrections(last.stage, last.items, remote.sharing);
     say(fixes.length ? `${fixes.length} thing${fixes.length === 1 ? "" : "s"} to change for this stage:` : "Sharing is as this stage needs.");
     const shownHow = new Set([...list.querySelectorAll("details.sharing-how[open]")].map((d) => /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key));
-    list.replaceChildren(...fixes.map(card));
+    redraw(list, ...fixes.map(card));
     for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (list.querySelectorAll("details.sharing-how"))) d.open = shownHow.has(/** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key) || /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key === confirming;
     const { members, link } = holders(last.items);
     const places = last.items.filter((i) => i.kind === "root" || i.kind === "data");
     folks.setAttribute("aria-label", "Permissions");
-    folks.replaceChildren(.../** @type {HTMLLIElement[]} */ ([
+    redraw(folks, .../** @type {HTMLLIElement[]} */ ([
       members.length ? el("li", { className: "people-table" }, el("table", { id: "people-table" },
         el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Hands in models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
         el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),

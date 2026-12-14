@@ -7,6 +7,7 @@
 import { members, memberCalls, readable, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
+import { redraw } from "../base/redrawn.js";
 import { throttled } from "../storage/drive_throttle.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
@@ -15,6 +16,10 @@ import { throttled } from "../storage/drive_throttle.js";
 /** @import { ListedStudy, BatchAnswer } from "./study_directory.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { store } from "../storage/storage.js" */
+
+// a holder showing a study's icon, left as it is while it shows the same study's same icon (req/shell/rendering/no-rebuild)
+/** @type {WeakMap<Element, string>} */
+const iconShown = new WeakMap();
 
 // what the switcher is handed of its page; offlineCopy, markOffline and markOf come together, on a page that keeps studies for
 // offline: M is what marks a row as kept offline, F a study's files as that page keeps them
@@ -161,7 +166,8 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
       row = { a, icon: s.icon };
       rowsOf.set(s.id, row);
     } else if (row.icon !== s.icon) {
-      for (const old of row.a.querySelectorAll(":scope > .study-icon")) old.remove();
+      // the icon is what stands before the name: the generic glyph and the image
+      while (row.a.firstElementChild && !row.a.firstElementChild.matches(".name")) row.a.firstElementChild.remove();
       row.a.prepend(...studyIcon(s.id, s.icon));
       row.icon = s.icon;
     }
@@ -183,10 +189,22 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const generic = /** @type {Element} */ (Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild);
     if (!icon) return [generic];
     const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
-    img.onload = () => { img.hidden = false; generic.setAttribute("hidden", ""); };
-    img.onerror = () => img.remove();
+    // on the image that loads, the one a redraw kept or this one: the generic glyph beside it is hidden once it shows
+    img.onload = (e) => { const i = /** @type {HTMLImageElement} */ (e.target); i.hidden = false; i.parentNode?.querySelector(":scope > svg")?.setAttribute("hidden", ""); };
+    img.onerror = (e) => /** @type {HTMLImageElement} */ (/** @type {Event} */ (e).target).remove();
     img.src = new URL(`../studies/${id}/${icon}`, location.origin + HOME).href;
     return [generic, img];
+  }
+  /**
+   * @param {Element} holder
+   * @param {string} id
+   * @param {string} [icon]
+   */
+  function showIcon(holder, id, icon) {
+    const key = icon ? `${id}/${icon}` : "";
+    if (iconShown.get(holder) === key) return;
+    iconShown.set(holder, key);
+    redraw(holder, ...studyIcon(id, icon));
   }
   const rows = () => [.../** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)].filter((a) => !a.hidden);
   /** @param {Element | null | undefined} a */
@@ -226,6 +244,6 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     }
   };
 
-  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, markCurrent,
+  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, showIcon, markCurrent,
     get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
 }

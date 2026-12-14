@@ -8,6 +8,7 @@
 // nothing; set(key, value) keeps it, null forgetting it.
 "use strict";
 import { esc } from "../base/text.js";
+import { redrawHTML } from "../base/redrawn.js";
 
 /**
  * @typedef {string | number | boolean} Settable
@@ -103,7 +104,7 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
   };
   // Clear all forgets what the device kept at once, with no Save, and says so
   function draw() {
-    $("#settings-list").innerHTML = fields().map(row).join("");
+    redrawHTML($("#settings-list"), fields().map(row).join(""));
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-clear]"))) b.onclick = () => {
       for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(/** @type {string} */ (b.dataset.clear))}"]`))) set(i.value, null);
       draw();

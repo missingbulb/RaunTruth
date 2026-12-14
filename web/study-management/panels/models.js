@@ -6,6 +6,7 @@ import { lockedFile } from "../../models/lock.js";
 import { work } from "../../base/pending.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
 import { entriesOf } from "../model_summary.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { SettingsDoc, Truth, Measures } from "../../storage/study_root.js" */
 /** @import { StudyMeasure } from "../../study/study_contract.js" */
@@ -40,7 +41,7 @@ export function panel(lent) {
     if (truth.areas != null) areas.value = String(truth.areas); else areas.selectedIndex = -1;
     if (truth.ring) ring.value = truth.ring;
     const list = (manifest?.results?.measures || []).filter((x) => x?.key);
-    measures.replaceChildren(...list.map((x) => {
+    redraw(measures, ...list.map((x) => {
       const input = Object.assign(document.createElement("input"), { id: `set-measure-${x.key}`, type: "text", value: labels[x.key] ?? x.title ?? "", autocomplete: "off", spellcheck: false });
       input.dataset.needsNetwork = ""; input.dataset.logAs = `the label of ${x.key}`;
       input.onchange = () => relabel(x, input);

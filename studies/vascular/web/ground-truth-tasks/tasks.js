@@ -293,7 +293,9 @@ export function tasksBox(shell, submit) {
     const was = $('task-card').firstElementChild;
     const card = !open ? null : s === 'missed' ? (stepDone(m, walk.area, 'missed', o) ? null : missedCard()) : !item ? null
       : s === 'doubts' ? doubtCard(k, m, /** @type {VesselItem} */ (item)) : s === 'junctions' ? junctionCard(k, m, /** @type {JunctionItem} */ (item)) : widthCard(k, m, /** @type {VesselItem} */ (item), walk, o);
-    $('task-card').replaceChildren(...(card ? [card] : []));
+    // the same task's card is brought up to date in place; another slides in
+    if (was && card && /** @type {HTMLElement} */ (was).dataset.key === card.dataset.key) shell.redraw($('task-card'), card);
+    else $('task-card').replaceChildren(...(card ? [card] : []));
     if (was && card && /** @type {HTMLElement} */ (was).dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell);
     shell.actions.report({ tagging, area: open });
   }

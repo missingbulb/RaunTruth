@@ -9,6 +9,7 @@ import { STUDY_INDEX } from "./image_dialog.js";
 import { markOffline } from "../offline.js";
 import { CONNECTION } from "../../base/connection.js";
 import { el } from "../../base/dom.js";
+import { redraw } from "../../base/redrawn.js";
 import { RECENT } from "../../base/follows.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
@@ -71,8 +72,8 @@ export function loadBox(shell) {
     const unsaid = (dd) => { dd.className = "unsaid"; dd.dataset.help = "Binary data, which the file holds and the page does not spell out"; return dd; };
     /** @param {[label: string, text: string][]} r */
     const list = (r) => r.flatMap(([k, v]) => [el("dt", { textContent: k }), v === BLOB ? unsaid(el("dd", { textContent: v })) : el("dd", { textContent: v })]);
-    $("#file-info").replaceChildren(...list(rows || []));
-    $("#file-more-list").replaceChildren(...list(rows ? more : []));
+    redraw($("#file-info"), ...list(rows || []));
+    redraw($("#file-more-list"), ...list(rows ? more : []));
     $("#file-more-n").textContent = rows ? String(more.length) : "";
     $("#file-more").hidden = !rows || !more.length; /** @type {HTMLDetailsElement} */ ($("#file-more")).open = false;
     $("#file-box").classList.toggle("empty", !rows);
@@ -316,7 +317,10 @@ export function loadBox(shell) {
   function showRecent() {
     const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
     const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;
-    box.replaceChildren(...list.map((r) => {
+    const tags = (shell.manifest && /** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {}))[shell.manifest.id]) || {};
+    const how = fromLocal() ? "the buttons at the right open one" : `${remote.short}'s button, at the right, opens one`;
+    // each row drawn whole as it shows: its tag, and the offline mark and state the row standing now has from keptRecents
+    redraw(box, ...list.map((r) => {
       const b = document.createElement("button"), where = r.local ? "This computer" : ["Data", ...(r.path || [])].join(" / ");
       b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
@@ -327,13 +331,16 @@ export function loadBox(shell) {
         if (/** @type {HTMLElement} */ (e.target).closest(".forget")) { e.stopPropagation(); return forgetRecent(b); }
         /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; r.local ? openLocalRecent(r) : shell.openRecent(r);
       };
+      if (!r.local && tags[r.id]) shell.putTruthTag(/** @type {HTMLElement} */ (b.querySelector(".gt-tag")), tags[r.id]);
+      const was = /** @type {HTMLButtonElement | null} */ (box.querySelector(`.recent[data-id="${CSS.escape(r.id)}"]:not([data-local])`));
+      if (!r.local && was) {
+        b.disabled = was.disabled;
+        const mark = was.querySelector(".kept > .offline-mark");
+        if (mark) /** @type {Element} */ (b.querySelector(".kept")).append(mark.cloneNode(true));
+      }
       return b;
-    }));
-    const tags = (shell.manifest && /** @type {Record<string, Record<string, Standing | null>>} */ (readJSON(RECENT_TAGS, {}))[shell.manifest.id]) || {};
-    for (const r of list) if (!r.local && tags[r.id]) tagRow(r.id, tags[r.id]);
-    const how = fromLocal() ? "the buttons at the right open one" : `${remote.short}'s button, at the right, opens one`;
+    }), ...(list.length ? [] : [Object.assign(document.createElement("p"), { className: "hint", textContent: `No image opened here yet: ${how}.` })]));
     if (/** @type {HTMLDetailsElement} */ ($("#image-menu")).open) keptRecents();
-    if (!list.length) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: `No image opened here yet: ${how}.` }));
     imageBox();
     const s = shell.steps.find((p) => p.key === "load");
     if (s && s.button !== loadButton()) { s.button = loadButton(); drawSteps(); }
