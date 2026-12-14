@@ -35,7 +35,7 @@ export function mount(shell) {
     const scale = st.um ? `Pixel size: ${st.um.toFixed(4)} µm.` : "No scale in the file, so lengths are in pixels.";
     const D = density(passes.length, mask);
     $("#summary").classList.remove("dim");
-    shell.redrawHTML($("#summary"), `<div>${passes.length} NoRs${mask.length ? " inside the mask" : ""}. ${scale}</div>
+    shell.replaceChangedHTML($("#summary"), `<div>${passes.length} NoRs${mask.length ? " inside the mask" : ""}. ${scale}</div>
       <div class="density">Density: <b>${fmt(D.value, 0)}</b> ${D.unit} (${passes.length} in ${fmt(D.area, 4)} ${D.areaUnit})</div>
       <div class="hists">${rows.map(([l, s]) => hist(l, /** @type {SomeStats} */ (s))).join("")}</div>`);
     // the summary as the shell's Download Summary saves it (req/shell/summary/download)

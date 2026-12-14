@@ -122,7 +122,7 @@ const parsed = (/** @type {string} */ html) => { (tpl ||= document.createElement
 // el's markup written only where it is not the same
 /** @type {WeakMap<Element, string>} */
 const wrote = new WeakMap();
-const write = (/** @type {Element} */ el, /** @type {string} */ html) => { if (wrote.get(el) !== html) { wrote.set(el, html); shell.redrawHTML(el, html); } };
+const write = (/** @type {Element} */ el, /** @type {string} */ html) => { if (wrote.get(el) !== html) { wrote.set(el, html); shell.replaceChangedHTML(el, html); } };
 const attr = (/** @type {Element} */ el, /** @type {string} */ k, /** @type {string} */ v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
 
 function render() {

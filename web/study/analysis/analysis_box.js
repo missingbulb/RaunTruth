@@ -16,7 +16,7 @@ import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../../models/lock.js";
 import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
-import { redrawHTML } from "../../base/redrawn.js";
+import { redraw, redrawHTML } from "../../base/redrawn.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Moved } from "../../models/truth_folders.js" */
 /** @import { TruthSubmission } from "../study_contract.js" */
@@ -377,7 +377,7 @@ export function analysisBox(shell) {
     // a locked model is never updated: Update Common Model is disabled, and nothing else opens the upload
     if (commonOf()?.locked) return status(LOCKED, true);
     const n = gt.count, send = /** @type {HTMLButtonElement} */ ($("#gt-send")), why = () => truth.blocked();
-    $("#gt-problems").replaceChildren(...gt.items.map((t) => {
+    redraw($("#gt-problems"), ...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
       li.innerHTML = icon(t.ok ? "done" : t.level === "error" ? "todo" : "part") + `<span>${esc(t.text)}</span>`;
       return li;

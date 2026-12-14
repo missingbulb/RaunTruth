@@ -76,18 +76,20 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     const f = st.um || 1, svg = el("svg", { class: "marks", viewBox: `${g.u0} ${g.v0} ${g.uw} ${g.vw}`, width: g.uw * g.s, height: g.vw * g.s });
     const px = 1 / g.s, line = /** @param {LineKey} k @param {string} cls */ (k, cls) => { const [[a, b], [p, q]] = L[k].map(g.toUV); return el("line", { x1: a, y1: b, x2: p, y2: q, class: cls }); };
     const draw = () => {
-      svg.replaceChildren();
-      if (o.bars) svg.append(line("length", "bar"), line("width", "bar"), line("red", "bar r"));
+      /** @type {Element[]} */
+      const out = [];
+      if (o.bars) out.push(line("length", "bar"), line("width", "bar"), line("red", "bar r"));
       if (o.lenImg) {
         for (const [k, cls, dy] of /** @type {[LineKey, string, number][]} */ ([["length", "", -5], ["red", "r", 11]])) {
           const [[a, b], [p, q]] = L[k].map(g.toUV), t = el("text", { x: (a + p) / 2, y: Math.min(b, q) + dy * px, class: cls, "font-size": 10 * px, "stroke-width": 2 * px });
-          t.textContent = C.fmt(C.dist(L[k]) * f, 1); svg.append(t);
+          t.textContent = C.fmt(C.dist(L[k]) * f, 1); out.push(t);
         }
       }
       if (o.adjust && (shell.makesTruth || r === null)) for (const k of /** @type {LineKey[]} */ (["length", "red", "width"])) L[k].forEach((p, j) => {
         const [u, v] = g.toUV(p), h = el("circle", { cx: u, cy: v, r: 4 * px, class: "handle" + (k === "red" ? " r" : k === "width" ? " w" : ""), "stroke-width": px });
-        h.dataset.k = k; /** @type {Stringifying<"j">} */ (h.dataset).j = j; svg.append(h);
+        h.dataset.k = k; /** @type {Stringifying<"j">} */ (h.dataset).j = j; out.push(h);
       });
+      shell.replaceChanged(svg, ...out);
     };
     draw();
     // a handle goes wherever it is dragged; the result is kept in image coordinates

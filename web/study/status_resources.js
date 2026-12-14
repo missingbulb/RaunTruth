@@ -5,7 +5,7 @@
 "use strict";
 import { store as remote } from "../storage/storage.js";
 import { every } from "../base/pacing.js";
-import { redraw } from "../base/redrawn.js";
+import { redraw, replaceChanged } from "../base/redrawn.js";
 
 /** @import { Query } from "../shell/page.js" */
 /**
@@ -86,15 +86,13 @@ export function statusResources(shell) {
     const v = /** @type {HTMLElement} */ (item.querySelector(".v")), was = v.textContent;
     if (text === was) return;
     if (!was) { v.textContent = text; return; }
-    const stood = [...v.childNodes];
-    v.replaceChildren(...[...text].map((ch, i) => {
+    // a roll already showing the same change goes on as it is; another is a new one, so its animation plays from its start
+    replaceChanged(v, ...[...text].map((ch, i) => {
       const from = was[was.length - text.length + i] ?? "";
       if (from === ch || ch === " ") return ch;
       const roll = document.createElement("span"), d = document.createElement("span");
       roll.className = "roll"; d.dataset.from = from; d.textContent = ch; roll.append(d);
-      // a roll already showing the same change goes on as it is; another is a new one, so its animation plays from its start
-      const there = stood[i];
-      return there instanceof Element && there.outerHTML === roll.outerHTML ? there : roll;
+      return roll;
     }));
   }
 

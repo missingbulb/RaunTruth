@@ -1,6 +1,6 @@
 // The icons on the keys legend's tiles (req/shell/image/keys): a fixed drawing of what each numbered view shows, the
 // same in every study; key 3's the view a click turns to.
-import { redrawHTML } from "../../base/redrawn.js";
+import { replaceChangedHTML } from "../../base/redrawn.js";
 
 // a few cells of an image, and the marks a model draws round them
 const CELLS = [[11, 12, 6], [28, 10, 4.5], [22, 25, 7], [9, 31, 4.5], [32, 31, 5.5]];
@@ -33,7 +33,7 @@ export function drawViewIcon(id, { flat = false } = {}) {
   const thumb = document.querySelector(`#${id} .key-thumb, #key-${id} .key-thumb`);
   const draw = ICONS[id === "swap-key" ? (flat ? "swap-3d" : "swap-2d") : id];
   if (!thumb || !draw) return;
-  redrawHTML(thumb, `<svg viewBox="0 0 40 40" aria-hidden="true">${BG}${draw()}</svg>`);
+  replaceChangedHTML(thumb, `<svg viewBox="0 0 40 40" aria-hidden="true">${BG}${draw()}</svg>`);
 }
 
 // the 3D view's Panning tile: what a drag does now, a hand while it pans, an orbit while it turns the view (Lucide's
