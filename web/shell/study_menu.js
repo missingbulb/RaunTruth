@@ -131,25 +131,45 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(/** @type {Shown} */ (current()).stage ? { stage: /** @type {Shown} */ (current()).stage } : {}), ...(/** @type {Shown} */ (current()).title ? { title: /** @type {Shown} */ (current()).title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
     $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
-    $("#study-list").replaceChildren(...drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
+    const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map(rowOf);
+    shown.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
+    while (list.children.length > shown.length) /** @type {Element} */ (list.lastElementChild).remove();
+    for (const id of rowsOf.keys()) if (!shown.some((a) => a.dataset.id === id)) rowsOf.delete(id);
+    markCurrent();
+    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
+    if (/** @type {HTMLDetailsElement} */ ($("#study-menu")).open) { filterStudies(); markOfflineRows(); }
+    if (current()) showStage();
+  }
+  // each listed study's row, kept while the study stays listed and changed only where it differs (req/shell/rendering/no-rebuild):
+  // its icon loads again only when the study's icon is another
+  /** @type {Map<string, { a: HTMLAnchorElement, icon: string | undefined }>} */
+  const rowsOf = new Map();
+  /** @param {ListedStudy} s */
+  function rowOf(s) {
+    let row = rowsOf.get(s.id);
+    if (!row) {
       const a = document.createElement("a");
-      a.href = addressOf(s.id); a.dataset.id = s.id;
+      a.dataset.id = s.id;
       a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
-      /** @type {Element} */ (a.querySelector(".name")).textContent = s.title;
       a.prepend(...studyIcon(s.id, s.icon));
-      const tag = /** @type {HTMLElement} */ (a.querySelector(".stage-tag"));
-      stageTag(tag, s.stage); stageHover(tag);
+      stageHover(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")));
       a.onclick = (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault(); goTo(s.id);
       };
       a.onmouseenter = () => mark(a);
-      return a;
-    }));
-    markCurrent();
-    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
-    if (/** @type {HTMLDetailsElement} */ ($("#study-menu")).open) { filterStudies(); markOfflineRows(); }
-    if (current()) showStage();
+      row = { a, icon: s.icon };
+      rowsOf.set(s.id, row);
+    } else if (row.icon !== s.icon) {
+      for (const old of row.a.querySelectorAll(":scope > .study-icon")) old.remove();
+      row.a.prepend(...studyIcon(s.id, s.icon));
+      row.icon = s.icon;
+    }
+    const { a } = row, href = addressOf(s.id), name = /** @type {Element} */ (a.querySelector(".name"));
+    if (a.getAttribute("href") !== href) a.href = href;
+    if (name.textContent !== s.title) name.textContent = s.title;
+    stageTag(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")), s.stage);
+    return a;
   }
   /** @param {string} n */
   const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
