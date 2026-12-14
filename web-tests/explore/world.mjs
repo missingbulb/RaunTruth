@@ -2,7 +2,8 @@
 // and who Drive's sharing lets read and write it, who is signed in and as what, the window, the world events' weights,
 // and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder)
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
-// person beyond the page: the network going and coming, the token running out, Drive changed elsewhere.
+// person beyond the page: the network going and coming, the token running out, Drive changed elsewhere, Google's picker
+// picked or closed.
 // world.page: "setup" opens the study's Study Setup page, in place of the study's own.
 //   const w = await boot(world, prepared, { plants, pageError });
 //   w.page, w.ctx, w.drive, w.google, w.events[name].run(arg), w.close()
@@ -15,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIn } from "../stand_in_drive.mjs";
 import { cdnFile } from "../fakes/cdn.mjs";
+import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
 
@@ -86,6 +88,9 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   drive.clockAt(Date.now());
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
   for (const f of drive.files) if (/^rauntruth-/.test(f.name)) f.mine = true;
+  // madeBy: whose page made the study's files, where it was another manager's: the page must ask Google's picker to save
+  // over them (req/shell/data/drive-access)
+  if (d.madeBy) root.filesMadeBy(d.madeBy);
   const account = world.user || world.signIn?.account;
   if (account) w.user(account.email).named(account.name);
   google.answer = world.signIn?.answer || "grant";
@@ -124,6 +129,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     signedOutElsewhere: { when: () => google.tokens.size > 0, run: () => google.revokeAll() },
     // what Google's window answers the next time the page asks it
     googleAnswers: { when: () => true, run: (n) => { google.answer = ["grant", "deny", "closed", "blocked"][n % 4]; return google.answer; } },
+    // what the person does the next time the page opens Google's picker: picks the files it shows, or closes it
+    pickerAnswers: { when: () => !!d.madeBy, run: (n) => { const p = googlePicker(ctx); if (n % 2) { p.closes(); return "closes"; } p.picks(); return "picks"; } },
     driveAdded: { when: () => folders().length > 0, run: (n) => {
       const f = folders()[n % folders().length];
       w.of(f).holds({ name: `scan ${++made} added elsewhere.png`, bytes: png });
