@@ -81,7 +81,10 @@ areas checked and the stack's numbers.
 - `req/bbb/truth/marks` While viewing, the run's maps lie over the image, the vascular compartment's edge white, IgG inside it blue and IgG outside it magenta, and each fragment is a thin ring, dashed where the algorithm is unsure; while annotating the maps go, a fragment waiting is a faint ring, a decided one's goes, an added vessel's is magenta, and the walk's item and area are ringed and framed in magenta.
   <details>
 
-  **Tentative**. Colours the image's own CD31 green and IgG red never carry: on the first stack's brightest 5% of
+  Approved by the owner on 2026-12-14, with the Model menu's six hover texts, on a screenshot of the first stack. An
+  IgG map counts planes, and its colour is as opaque as the square root of a column's share of the map's highest, so a
+  projection does not sum sparse voxels into a carpet. A fragment's ring is at most three added-vessel reaches wide.
+  Colours the image's own CD31 green and IgG red never carry: on the first stack's brightest 5% of
   pixels as shown (DAPI hidden), magenta's median cosine similarity in RGB is 0.09, blue's 0, white's 0.65, against
   0.70 for cyan and 0.79 for yellow (measured 2026-12-14 on `4.2.26.sld - CD312_488_IGG_555_197-5_2B.tif`). Magenta
   is also the ring of Edit History (`groundTruth.ring`). The Model menu switches Vessels, IgG inside, IgG outside and
@@ -92,7 +95,8 @@ areas checked and the stack's numbers.
 - `req/bbb/truth/summary` The Summary box gives the four primary endpoints, IgG-positive volume fraction and mean IgG inside the vascular compartment and outside it, with their denominators, the secondary numbers and the QC flags; a missing value is a dash whose hover help is its flag, never 0.
   <details>
 
-  **Tentative**. The brief's primary endpoints and denominators (`docs/BRIEF.md`, section 5), as the run measured
+  Approved by the owner on 2026-12-14: the QC flags stay visible lines under the table. The brief's primary endpoints
+  and denominators (`docs/BRIEF.md`, section 5), as the run measured
   them over the whole stack: the shell's summary mask does not apply. Download Summary saves the same rows. Test:
   `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
@@ -105,7 +109,8 @@ areas checked and the stack's numbers.
   there, then its check. The open area's row alone is listed, its steps Fragments 1/3 and Missed at its head, Back and
   Skip on its row; the fragment shows under them as a crop of the flattened image, ringed, with A vessel and Not a
   vessel side by side under it. A verdict moves on to the walk's next step not done, and once none is left to Save.
-  Test: `web-tests/test_bbb_truth_tasks_page.py`.
+  The hover texts of the verdict buttons, the area row and Save's items were approved by the owner on 2026-12-14; the
+  walk itself stays tentative. Test: `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
 
 - `req/bbb/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.
