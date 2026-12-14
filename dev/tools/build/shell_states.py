@@ -358,8 +358,13 @@ def outputs():
     for i, (expect, matrix) in files.items():
         texts[where[i][0]] = json.dumps(expect, indent=1, ensure_ascii=False) + '\n'
         texts[where[i][1]] = matrix
-    left = [p for d in study_dirs() for p in glob.glob(os.path.join(d, OWN + '*')) if p not in texts]
-    return texts, gaps, left
+    return texts, gaps, leftovers(texts, study_dirs())
+
+
+def leftovers(texts, dirs):
+    """The study's own generated files in dirs that no study writes now, as one left by a study that no longer walks
+    paths of its own."""
+    return [p for d in dirs for p in glob.glob(os.path.join(d, OWN + '*')) if p not in texts]
 
 
 def expectations():

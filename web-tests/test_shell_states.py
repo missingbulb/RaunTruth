@@ -339,6 +339,18 @@ def test_a_studys_own_paths_are_written_apart_from_the_shells():
     assert set(both) == {'acme', 'other'} and set(alone) == {'acme'}
 
 
+def test_a_studys_files_left_once_it_walks_no_paths_are_found(tmp_path):
+    """The up-to-date check fails on them, and writing removes them."""
+    for i in ('acme', 'other'):
+        (tmp_path / i / 'web-tests').mkdir(parents=True)
+        for ext in ('json', 'md'):
+            (tmp_path / i / 'web-tests' / f'states.GENERATED.{ext}').write_text('')
+    written = {str(tmp_path / 'acme' / 'web-tests' / f'states.GENERATED.{ext}'): '' for ext in ('json', 'md')}
+    left = shell_states.leftovers(written, [str(tmp_path / 'acme'), str(tmp_path / 'other')])
+    assert sorted(os.path.relpath(p, tmp_path) for p in left) == [
+        os.path.join('other', 'web-tests', 'states.GENERATED.json'), os.path.join('other', 'web-tests', 'states.GENERATED.md')]
+
+
 def test_each_studys_files_are_in_its_own_folder_and_the_shells_in_the_shells():
     rules, studies = shell_states.load()
     where = shell_states.places(rules, studies)
