@@ -35,9 +35,11 @@ export const memberCalls = (asked) => asked.map((s) => `files/${encodeURICompone
 export const readable = (asked, statuses) => asked.filter((s, k) => statuses[k] === 200).map((s) => s.id);
 
 // Whether a study listed in the switcher is offered to a visitor: one with no root to read, a released one, and, signed
-// in, one whose root they can read (ids: the studies members() gave).
+// in, one whose root they can read (ids: the studies members() gave). To manage (manages), only one with a root, where its
+// settings file is kept.
 /**
  * @param {Pick<ListedStudy, "id" | "root" | "stage">} study
- * @param {{ signedIn: boolean, ids: string[] | null }} who
+ * @param {{ signedIn: boolean, ids: string[] | null, manages?: boolean }} who
  */
-export const offers = (study, { signedIn, ids }) => !study.root || released(study.stage) || (signedIn && !!ids?.includes(study.id));
+export const offers = (study, { signedIn, ids, manages = false }) => (!manages || !!study.root)
+  && (!study.root || released(study.stage) || (signedIn && !!ids?.includes(study.id)));
