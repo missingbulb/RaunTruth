@@ -19,6 +19,10 @@
 //   google.savedSettings(email, { key: "value" });            the settings file the user's app folder holds, as
 //     another device left it; null: none
 //   google.revokeAll();                                        every token so far refused from now on
+//   google.pages = null | n;                                   the app folder's listing answered in pages, as the Drive
+//     fake's pages knob says
+import { paged } from "./google_drive.mjs";
+
 const GSI = "https://accounts.google.com/gsi/client";
 const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 const APP = "appDataFolder";
@@ -79,7 +83,7 @@ function makeSignIn() {
   let n = 0, files = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
+    answer: "grant", pages: null, answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
@@ -148,7 +152,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (method === "POST" || method === "PATCH") await google.hold({ method });
     if (!id && method === "GET") {
       const name = (u.searchParams.get("q") || "").match(/name\s*=\s*'([^']+)'/)?.[1];
-      return json(route, 200, { files: google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })) });
+      return json(route, 200, paged(google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })), req.url(), google.pages));
     }
     if (method === "POST") {
       const { metadata, bytes } = multipart(req);

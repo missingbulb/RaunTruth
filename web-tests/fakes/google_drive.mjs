@@ -26,6 +26,9 @@
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
 //   drive.checksums = false;                           no SHA-256 for any file, as Drive gives none for some
+//   drive.pages = null | n;                            a listing answered in pages of at most n entries, the first of
+//     them empty, as Drive may answer partial and empty pages before the end; null: a page holds as many as its
+//     pageSize asks (100 unless it says, 1000 at most), as Drive does
 //   drive.hold = (call) => promise;                    an answer kept back until the promise settles, as a test
 //     holds one (held.mjs) to make it slower than the user
 //   drive.uploaded = (file) => {};                     each file the page creates or replaces, once it has
@@ -64,6 +67,18 @@ const json = (status, body) => ({ status, headers: CORS, contentType: "applicati
 const notFound = () => json(404, { error: { code: 404, message: "File not found" } });
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
+// the page of a listing's entries that a request of url gets, as Drive answers one: {files, nextPageToken}, the token
+// given only where more entries are left and the request's fields ask for it, as Drive gives no field unasked; most:
+// the fake's pages knob. The settings file's app folder pages the same (google_sign_in.mjs).
+export function paged(entries, url, most = null) {
+  const u = new URL(url), asked = Math.min(+(u.searchParams.get("pageSize") || 100), 1000);
+  const token = u.searchParams.get("pageToken"), from = token ? +token.replace(/^page-/, "") : 0;
+  // with pages on, the first page is empty
+  const size = most == null ? asked : token ? Math.min(asked, most) : 0, to = from + size;
+  const tells = /\bnextPageToken\b/.test(u.searchParams.get("fields") || "");
+  return { ...(tells && to < entries.length ? { nextPageToken: `page-${to}` } : {}), files: entries.slice(from, to) };
+}
+
 // the studies' own folders, the real studies' and the tests' own, as their study.json files name them
 const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
   try {
@@ -84,7 +99,7 @@ function makeDrive() {
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
-    outage: null, refuseSharing: false, checksums: true, hold: () => null, uploaded: () => {},
+    outage: null, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
       const f = { id, name, parent, folder: true, access, mine, props: {}, revisions: [], createdTime: tick(), modified: tick() };
@@ -192,7 +207,8 @@ export function driveAnswers(drive, google) {
     const sees = (g) => reads(g, who);
     if (call.kind === "list") {
       if (!sees(drive.get(call.parent))) return notFound();
-      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).map((g) => meta(g, fields)) });
+      const entries = drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder));
+      return json(200, paged(entries.map((g) => meta(g, fields)), req.url, drive.pages));
     }
     if (u.pathname.startsWith("/upload/")) {
       // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
