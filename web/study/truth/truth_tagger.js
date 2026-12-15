@@ -17,7 +17,7 @@ import { redraw } from "../../base/redrawn.js";
 /** @import { Account } from "../../shell/account.js" */
 /** @typedef {StoreSource | {kind: "local", id?: undefined, folder?: undefined}} SeenSource */
 /** @typedef {{name: string, sha256: string, source: SeenSource | null}} TaggedImage */
-/** @typedef {"write" | "view" | "unpermitted" | "unset" | "unknown" | "signedout" | "nosave" | "renew" | "unanswered"} Access */
+/** @typedef {"write" | "view" | "unpermitted" | "unset" | "unknown" | "signedout" | "nosave" | "unanswered"} Access */
 /**
  * @typedef {({locked: true, refused?: undefined, moved?: undefined, doc?: undefined}
  *   | {refused: "repeated", locked?: undefined, moved?: undefined, doc?: undefined}
@@ -32,7 +32,6 @@ const SAY = {
   view: "View only: the store lets you only view this image's folder. Ask the study owner for edit access.",
   unpermitted: "No permission: you did not let this site add files for you. Sign out, then sign in again and tick that box.",
   unknown: "Your sign-in ran out. Sign in again to save.",
-  renew: "Checking whether you may save to this study waits for your sign-in, which has run out, to be renewed.",
   unanswered: "The store did not answer whether you may save to this study. Reload the page to ask again.",
 };
 /** @param {{label: string}} remote */
@@ -40,8 +39,7 @@ export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be s
 
 // account: the sign-in; remote: the remote store; place: the study's place in it (study_root.js studyPlace); image() the image open, {name, sha256, source} or null; on() whether the user makes ground truth now;
 // may() whether the store lets this user save to the study's data folders, as far as last read: true, false, null while that
-// waits for the sign-in to be renewed, undefined where the store did not answer; awaiting(el, says) puts the page's waiting control
-// in el, with the button that renews the sign-in
+// waits for the user to sign back in (req/shell/account/sign-in-again), undefined where the store did not answer
 /**
  * @param {object} deps
  * @param {Account} deps.account
@@ -50,9 +48,8 @@ export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be s
  * @param {() => TaggedImage | null} deps.image
  * @param {() => boolean} deps.on
  * @param {() => boolean | null | undefined} deps.may
- * @param {(el: HTMLElement, says: string) => void} deps.awaiting
  */
-export function truthTagger({ account, remote, place, image, on, may, awaiting }) {
+export function truthTagger({ account, remote, place, image, on, may }) {
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace };
@@ -94,7 +91,6 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       el.hidden = !on() || !SAY[/** @type {keyof typeof SAY} */ (access)];
       // while the access is read again the line is only hidden, so the same line said again is not drawn anew (req/shell/rendering/no-rebuild)
       if (el.hidden) { if (access !== null || !on()) el.replaceChildren(); continue; }
-      if (access === "renew") { awaiting(el, SAY.renew); continue; }
       redraw(el, Object.assign(document.createElement("span"), { className: "gt-say", textContent: SAY[/** @type {keyof typeof SAY} */ (access)] }));
     }
   }
@@ -103,9 +99,10 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     const mine = ++epoch;
     access = null; paint();
     if (!on()) return;
-    // no verdict but the store's: a sign-in run out waits for its renewal, a store that did not answer is said to have not
+    // no verdict but the store's: a sign-in run out says nothing until the user signs back in, a store that did not answer is said to have not
     const m = may();
-    if (m !== true) { access = m === null ? "renew" : m === undefined ? "unanswered" : account.signedIn() ? "nosave" : "signedout"; return paint(); }
+    if (m === null) return;
+    if (m !== true) { access = m === undefined ? "unanswered" : account.signedIn() ? "nosave" : "signedout"; return paint(); }
     const got = await read();
     if (mine === epoch) { access = got; paint(); }
   }
