@@ -61,10 +61,11 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
     if (scroller.hidden) return;
     const at = reading();
     if (!at) return;
-    // a section chosen holds the mark until the page has brought it to its top, or rests at its end short of it
+    // a section chosen holds the mark until the page has brought it to its top, or rests at its end short of it; a section above, the
+    // page still on its way up from the end
     if (held) {
-      const top = scroller.querySelector(`#${CSS.escape(held)}`)?.getBoundingClientRect().top ?? 0;
-      if (Math.abs(top - scroller.getBoundingClientRect().top) > 1 && !atEnd()) return;
+      const top = (scroller.querySelector(`#${CSS.escape(held)}`)?.getBoundingClientRect().top ?? 0) - scroller.getBoundingClientRect().top;
+      if (Math.abs(top) > 1 && !(atEnd() && top > 0)) return;
       held = null; rest = scroller.scrollTop;
       return void onSeen?.();
     }

@@ -95,8 +95,7 @@ a:hover > .store-icon { opacity: 1; }
 .image-cards .item .tags .tag-chip .from { margin-left: 2px; }
 
 /* the selection's bar, docked at the list's foot while something is selected */
-/* one row at any width: what a narrow list has no room for scrolls sideways inside the bar, never over the cards */
-#batch-bar { display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 6px; margin: 0 12px 10px; padding: 8px 12px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
+#batch-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 12px 10px; padding: 8px 12px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
 #batch-bar > * { flex: none; }
 #batch-bar #batch-for { font-weight: 600; margin-right: 6px; white-space: nowrap; }
 #batch-bar button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--white) 30%, transparent); }
@@ -170,6 +169,9 @@ a:hover > .store-icon { opacity: 1; }
   #list-pane > #images-rows { flex: none; }
   #images-rows .folder-head .folder-tags { flex-basis: 100%; order: 1; }
   #images-rows .folder-head .folder-notes { order: 2; }
+  /* a phone: the bar's controls made compact, so it takes two rows at most over the cards */
   #batch-bar { margin: 0 4px 6px; padding: 6px 8px; gap: 4px; }
+  #batch-bar button { height: 28px; padding: 0 8px; font-size: var(--fs-7); }
+  #batch-bar #batch-for { margin-right: 2px; font-size: var(--fs-7); }
 }
 }

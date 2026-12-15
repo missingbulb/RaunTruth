@@ -256,11 +256,11 @@ const said = await page.evaluate(() => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
 await shot(page, "4-image");
 
-// the selection's bar is one row, at the window's width and a phone's; on a phone the rail's entries stand apart, none over another
+// the selection's bar is one row at the window's width and two at most on a phone; there the rail's entries stand apart, none over another
 const oneRow = (page) => page.evaluate(() => {
   const bar = $("#batch-bar"), tops = [...bar.querySelectorAll("button, #batch-for")].filter((b) => b.checkVisibility()).map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
   const rows = $("#images-rows").getBoundingClientRect(), b = bar.getBoundingClientRect();
-  return { shown: !bar.hidden, rows: Math.max(...tops) - Math.min(...tops) <= 2 ? 1 : 2, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
+  return { shown: !bar.hidden, rows: 1 + tops.sort((a, b) => a - b).filter((t, k) => k && t - tops[k - 1] > 8).length, out: [...bar.querySelectorAll("button")].filter((x) => x.checkVisibility() && x.getBoundingClientRect().right > innerWidth).length, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
 });
 // in the dark theme the description's field is drawn as the tag field beside it is
 const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
@@ -269,9 +269,9 @@ if ((await theme()) !== "dark") await page.click("#theme");
 const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tags-add")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
 await check((await theme()) === "dark" && JSON.stringify(fields[0]) === JSON.stringify(fields[1]), "in the dark theme the description's field takes the tag field's colours", fields);
 await page.click("#theme");
-await check(Object.entries(await oneRow(page)).every(([k, v]) => k === "overList" || v === true || (k === "rows" && v === 1)), "at 1400 px the selection's bar is one row inside the list", await oneRow(page));
+{ const b = await oneRow(page); await check(b.shown && b.inside && b.width && b.rows === 1 && !b.out, "at 1400 px the selection's bar is one row inside the list", b); }
 await page.setViewportSize({ width: 390, height: 844 });
-await check(Object.entries(await oneRow(page)).every(([k, v]) => k === "overList" || v === true || (k === "rows" && v === 1)), "at 390 px the selection's bar is still one row inside the list, the page no wider than the window", await oneRow(page));
+{ const b = await oneRow(page); await check(b.shown && b.inside && b.width && b.rows <= 2 && !b.out, "at 390 px the selection's bar takes two rows at most, every control inside the window", b); }
 const apart = await page.evaluate(() => {
   const items = [...document.querySelectorAll("#setup-rail a[data-section], #setup-rail #rail-folders button, #setup-rail .rail-stage")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
   const clash = [];
