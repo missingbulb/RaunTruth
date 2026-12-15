@@ -67,13 +67,14 @@ export function algorithmChoice({ $, outline, status, repo }) {
      * @param {StudyManifest} manifest
      * @param {string} base
      * @param {AbortSignal} signal
+     * @param {Record<string, Promise<Response>>} [asked]  a file of the study's already asked for, by its path in the study
      */
-    mount(manifest, base, signal) {
+    mount(manifest, base, signal, asked = {}) {
       const named = manifest.algorithms;
       box.hidden = !named;
       if (!named) { ready = Promise.resolve([]); return; }
       /** @param {string} rel */
-      const json = (rel) => fetch(base + rel).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); });
+      const json = (rel) => (asked[rel] ?? fetch(base + rel)).then((r) => { if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`); return r.json(); });
       ready = Promise.all([json(named.list), named.metrics ? json(named.metrics) : {}])
         .then(/** @type {(got: [StudyAlgorithm[], Metrics]) => StudyAlgorithm[] | Promise<never>} */ ([own, m]) => {
           if (signal.aborted) return new Promise(() => {});
