@@ -201,8 +201,12 @@ class StudyFile:
 
     def marks(self, kind):
         """{image SHA-256: file id} of the marks of that kind: 'locked', the model its owner locked (req/shell/extractions/lock)."""
+        return {sha: m['file'] for sha, m in self.mark_records(kind).items()}
+
+    def mark_records(self, kind):
+        """{image SHA-256: mark} of the marks of that kind, each {'file', 'by', and 'sha256' where the lock recorded the file's}."""
         marks = self.doc.get('marks') if isinstance(self.doc.get('marks'), dict) else {}
-        return {sha: m[kind]['file'] for sha, m in sorted(marks.items())
+        return {sha: m[kind] for sha, m in sorted(marks.items())
                 if isinstance(m, dict) and isinstance(m.get(kind), dict) and isinstance(m[kind].get('file'), str)}
 
 
@@ -265,15 +269,19 @@ def images(sid, transport=None, only=None, sf=None):
 def truth(sid, transport=None, sf=None):
     """The study's ground truth: for each locked model in the study file, the file its lock names, read afresh, as its
     model-only form: [{'subfolder', 'path', 'doc', 'sha256'}], whatever tagging tasks it left undone, since the owner's lock
-    says it is right to use, and {label: why} for the marks refused (the file is not JSON, or names another image than the mark's). sha256 is that of the model-only
+    says it is right to use, and {label: why} for the marks refused (the file is not JSON, names another image than the mark's, or no
+    longer has the SHA-256 its lock recorded, req/lab/gt-marks). sha256 is that of the model-only
     form, which is what the dataset SHA covers."""
     sf = sf or study_file(sid, transport)
     raw = os.path.join(STUDIES, sid, 'data', 'raw')
     kept, refused = [], {}
-    for sha, fid in sf.marks('locked').items():
+    for sha, mark in sf.mark_records('locked').items():
         label = f'gt/{sha[:8]}'
         out = os.path.join(raw, 'truth', sha + '.json')
-        sf.transport.download(fid, out)
+        sf.transport.download(mark['file'], out)
+        if isinstance(mark.get('sha256'), str) and sha256_of(out) != mark['sha256']:
+            refused[label] = 'the model changed since it was locked'
+            continue
         try:
             doc = json.load(open(out))
         except ValueError as e:

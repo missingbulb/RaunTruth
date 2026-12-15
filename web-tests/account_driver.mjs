@@ -355,6 +355,20 @@ try {
     await d.ctx.close();
   }
 
+  // a user whose settings file another device saved, Drive answering its listings in pages, the first of them empty, as
+  // it may: the page finds the file past the first page, takes its settings, and makes no second one
+  {
+    const cy = w.user("cy@acme.example").named("Cy").savedSettings({ "nor-theme": "dark" });
+    const files = () => google.settings.filter((f) => f.owner === "cy@acme.example");
+    w.driveAnswersInPages(1);
+    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(cy));
+    check(await shows(d.page, () => document.documentElement.dataset.theme === "dark"), "with Drive answering in pages, a page signed in takes the settings file past the first page");
+    await idle(d.page);
+    check(files().length === 1, "and makes no second file", files().map((f) => f.id));
+    w.driveAnswersInPages(null);
+    await d.ctx.close();
+  }
+
   // a site with no Google client
   w.site.withoutGoogleClient();
   const loads = google.scriptLoads;

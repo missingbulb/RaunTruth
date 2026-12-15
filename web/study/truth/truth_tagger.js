@@ -19,10 +19,10 @@ import { redraw } from "../../base/redrawn.js";
 /** @typedef {{name: string, sha256: string, source: SeenSource | null}} TaggedImage */
 /** @typedef {"write" | "view" | "unpermitted" | "unset" | "unknown" | "signedout" | "nosave" | "renew" | "unanswered"} Access */
 /**
- * @typedef {{locked: true, refused?: undefined, moved?: undefined, doc?: undefined}
+ * @typedef {({locked: true, refused?: undefined, moved?: undefined, doc?: undefined}
  *   | {refused: "repeated", locked?: undefined, moved?: undefined, doc?: undefined}
  *   | {moved: Moved["moved"], locked?: undefined, refused?: undefined, doc?: undefined}
- *   | {doc: ModelDoc, key: string, sha: string | null, id: string, locked?: undefined, refused?: undefined, moved?: undefined}} SaveResult
+ *   | {doc: ModelDoc, key: string, sha: string | null, id: string, locked?: undefined, refused?: undefined, moved?: undefined}) & {stage: string | null}} SaveResult
  */
 
 const SAY = {
@@ -121,12 +121,14 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     },
     // the study file's marks, {<image's SHA-256>: {locked}}, as read in the minute
     async marks() { return (await studyFile())?.marks || {}; },
-    // the image's model locked by its owner, file its id, or the lock taken off with null: one write to the study file (req/shell/extractions/lock)
+    // the image's model locked by its owner, file its id and sha256 its SHA-256 as locked where known, or the lock taken off with
+    // null: one write to the study file (req/shell/extractions/lock)
     /**
      * @param {string} sha
      * @param {string | null} file
+     * @param {string | null} [sha256]
      */
-    lock(sha, file) { return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email() } : null }] }); },
+    lock(sha, file, sha256 = null) { return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }); },
     // what the image's folder holds of its model (truth_folders.js lookup), null where it has none, where the image's folder is not
     // known or where another image in it shares its name: one request
     /** @param {TaggedImage} img */
@@ -151,8 +153,9 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     // on this device is for; known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha, id} once
     // written, doc as written, sha the file's SHA-256 or null, id the model's file; {moved} where the store holds newer work, which is left as it is
     // unless over, the person's choice to replace it (truth_folders.js saveModel);
-    // {locked: true} where the study file, as read in the minute, says its owner locked the image's model (req/shell/extractions/lock);
-    // {refused: "repeated"} where another image in its folder shares its name (req/shell/extractions/unique-names)
+    // {locked: true} where the study file, read afresh first, says its owner locked the image's model (req/shell/extractions/lock);
+    // {refused: "repeated"} where another image in its folder shares its name (req/shell/extractions/unique-names); each with
+    // stage, the study's stage as that read found it, or null where the file names none
     /**
      * @overload
      * @param {ModelDoc} doc
@@ -180,7 +183,8 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
      * @returns {Promise<SaveResult>}
      */
     async save(doc, im = /** @type {TaggedImage} */ (image()), _base = null, known = null, { columns, over = false } = {}) {
-      if (lockedFile(marksOf((await studyFile())?.marks, im.sha256))) return { locked: true };
+      const now = await place.marksNow(), stage = now?.stage ?? null;
+      if (lockedFile(marksOf(now?.marks, im.sha256))) return { locked: true, stage };
       // a document with no history of its own says who made it and when, which the file keeps as its history
       const full = { ...doc, ...(doc.history ? {} : { created: new Date().toISOString(), tagger: /** @type {string} */ (account.email()) }),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(/** @type {StoreSource} */ (im.source)) } };
@@ -188,8 +192,8 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       if (!folder) throw Object.assign(new Error("the image's folder is not known"), { status: 400 });
       /** @type {(Refused & {moved?: undefined}) | (Moved & {refused?: undefined}) | {id: string, key: string, sha: string | null, refused?: undefined, moved?: undefined}} */
       const r = await saveModel({ reader, writer, folder, image: { name: im.name, sha256: im.sha256 }, names: await namesIn(folder, im), doc: full, known, columns, over });
-      if (r.refused) return { refused: r.refused };
-      return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha, id: r.id };
+      if (r.refused) return { refused: r.refused, stage };
+      return r.moved ? { moved: r.moved, stage } : { doc: full, key: r.key, sha: r.sha, id: r.id, stage };
     },
   };
 }
