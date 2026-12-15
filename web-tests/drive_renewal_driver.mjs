@@ -76,7 +76,7 @@ async function windows(page) {
 // a window's place and size, as asked, and the screen the page is on
 const placed = (win) => Object.fromEntries(win.windowFeatures.map((f) => f.split("=")).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
 const onScreen = (page) => page.evaluate(() => ({ left: screen.availLeft ?? 0, top: screen.availTop ?? 0, width: screen.availWidth, height: screen.availHeight }));
-const flickerOpen = (page) => page.evaluate(() => $("#why-flicker").classList.contains("open") && !$("#why-flicker").inert);
+const flickerOpen = (page) => page.evaluate(() => $("#why-flicker").classList.contains("open") && !$("#why-flicker").inert && !$("#why-flicker").hidden);
 
 // what the test's control read once clicked, and what Google's window was asked meanwhile
 async function click(page) {
@@ -110,6 +110,7 @@ async function click(page) {
   await page.clock.runFor(3100);
   check(!(await flickerOpen(page)), "and shut three seconds later");
   check(!(await ran(page, shutFrom, [{ name: "max-width" }])).missing, "sliding shut");
+  check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
   await ctx.close();
 }
 {

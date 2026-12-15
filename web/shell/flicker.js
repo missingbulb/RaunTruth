@@ -18,13 +18,18 @@ export function flicker({ $, why, readJSON, writeJSON }) {
   const closed = () => /** @type {string[]} */ (readJSON(TIPS, [])).includes(TIP);
   $("#flicker-why").replaceChildren(...why.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
   let cancel = () => {};
-  const shut = () => { cancel(); button.classList.remove("open"); button.inert = true; };
+  // shut, it slides away and is hidden once it has, or at once where nothing slides (animations off)
+  const still = () => getComputedStyle(button).transitionDuration.split(",").every((d) => !parseFloat(d));
+  const gone = () => { if (!button.classList.contains("open")) button.hidden = true; };
+  for (const end of ["transitionend", "transitioncancel"]) button.addEventListener(end, (e) => { if (/** @type {TransitionEvent} */ (e).propertyName === "max-width") gone(); });
+  const shut = () => { cancel(); button.inert = true; button.classList.remove("open"); if (still()) gone(); };
   button.onclick = () => { shut(); off.checked = false; dlg.showModal(); };
   dlg.addEventListener("close", () => { if (off.checked && !closed()) writeJSON(TIPS, [.../** @type {string[]} */ (readJSON(TIPS, [])), TIP]); });
   return {
     renewed() {
       if (closed()) return;
-      button.inert = false; button.classList.add("open");
+      // shown shut first, for the slide to start from there
+      button.hidden = false; button.inert = false; button.getBoundingClientRect(); button.classList.add("open");
       cancel(); cancel = after(OPEN_MS, shut);
     },
   };
