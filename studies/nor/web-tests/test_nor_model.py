@@ -40,12 +40,12 @@ def study_fields(doc):
     return {k: v for k, v in doc.items() if k not in SHELL_KEYS}
 
 
-def test_every_saved_file_is_a_model_of_the_schema_with_no_candidate(cases):
+def test_every_saved_file_is_a_model_of_the_schema_with_no_candidate(cases):  # word-ban waived: a guard that the word is gone
     for name, c in cases.items():
         doc = study_fields(c['doc'])
         assert set(doc) <= set(SCHEMA['properties']), f'{name}: fields outside the schema: {sorted(set(doc) - set(SCHEMA["properties"]))}'
         jsonschema.validate(doc, SCHEMA)
-        assert 'candidate' not in json.dumps(c['doc']).lower(), name
+        assert 'candidate' not in json.dumps(c['doc']).lower(), name  # word-ban waived: a guard that the word is gone
         assert c['doc']['image']['name'] == 'slide.tif', 'the image block is kept'
 
 

@@ -54,7 +54,7 @@ def read(doc):
             x, y = (n['x'], n['y']) if n.get('x') is not None and n.get('y') is not None else (None, None)
             nodes.append(_node(n.get('id'), x, y, lines))
     elif doc.get('format') in FORMATS[1:]:
-        for e in (doc.get('candidates') or []) + (doc.get('added') or []):
+        for e in (doc.get('candidates') or []) + (doc.get('added') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
             if e.get('fail') is not None and not e.get('approved'):
                 continue
             lines = dict(e.get('lines') or {}, **(e.get('edited') or {})) or None

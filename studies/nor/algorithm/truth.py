@@ -110,7 +110,7 @@ def truth_of(doc):
             out.append(_element(state, L.get('id'), L['x'], L['y'], L.get('lines'), sizes))
         return out
     out = []
-    for e in (doc.get('candidates') or []) + (doc.get('added') or []):
+    for e in (doc.get('candidates') or []) + (doc.get('added') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
         lines = dict(e.get('lines') or {}, **(e.get('edited') or {})) or None
         out.append(_element('nor' if e.get('approved') else 'undecided', e.get('id'), e.get('x'), e.get('y'), lines))
     return out
@@ -162,7 +162,7 @@ def undone(doc, work=()):
         return None if _covered(boxes, W, H) else 'part of the image is not checked for missed NoRs'
     if doc.get('format') not in FORMATS[1:]:
         return 'its labels were never checked for missed NoRs'
-    if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):
+    if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
         return 'a finalist has no verdict'
     if any(not a.get('approved') for a in doc.get('added') or []):
         return 'an added NoR has no verdict'

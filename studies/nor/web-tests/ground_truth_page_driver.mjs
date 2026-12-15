@@ -314,7 +314,7 @@ async function mask(page) {
   const yes = new Set();
   for (const a of logged) if (a.type === "approve" || a.type === "unapprove") for (const id of [a.id].flat()) a.type === "approve" ? yes.add(id) : yes.delete(id);
   mustHold(!("format" in gt) && found.length === total - 1 && added.length === 1 && yes.has(miss[0]) && found.filter((n) => yes.has(n[0])).length === 1
-    && gt.nodes.every((n) => n.length === 9) && undecided > 0 && !/candidate|approved|checked/.test(JSON.stringify({ ...gt, history: null })),
+    && gt.nodes.every((n) => n.length === 9) && undecided > 0 && !/candidate|approved|checked/.test(JSON.stringify({ ...gt, history: null })),  // word-ban waived: a guard that the word is gone
     `the file lists the nodes there, the rejected one absent, and no verdict; its history says one found and the added NoR were approved (${found.length} found; ${undecided} undecided are listed like the rest)`, [...yes]);
   const gone = out.cands.filter((c) => !found.some((n) => "c" + n[0] === c.id));
   mustHold(Array.isArray(gt.history.lines) && kinds[0] === "run" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")

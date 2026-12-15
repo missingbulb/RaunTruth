@@ -50,7 +50,7 @@ def three(places=PLACES, areas=range(100), undecided=(), deleted=(), added=()):
     gone = [c(x, y) for x, y in deleted]
     actions = [{'type': 'run', 'output': {'cands': [dict(g) for g in kept + gone]}}] + [{'type': 'delete', 'cand': g['id']} for g in gone]
     return {'format': 'norfinder-ground-truth/3', 'image': {'width': 400, 'height': 400}, 'grid': 10, 'areas': list(areas),
-            'candidates': kept, 'added': [dict(id=f'u{n + 1}', lines=lines_at(x, y), approved=True) for n, (x, y) in enumerate(added)],
+            'candidates': kept, 'added': [dict(id=f'u{n + 1}', lines=lines_at(x, y), approved=True) for n, (x, y) in enumerate(added)],  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
             'history': {'actions': actions}}
 
 
@@ -90,7 +90,7 @@ def test_the_order_of_the_units_changes_nothing(doc):
     for seed in range(5):
         a, d = spots[:], copy.deepcopy(doc)
         random.Random(seed).shuffle(a)
-        for key in ('labels', 'candidates'):
+        for key in ('labels', 'candidates'):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
             if key in d:
                 random.Random(seed).shuffle(d[key])
         got = score(a, d)
@@ -304,7 +304,7 @@ def test_a_bigger_fix_raises_it_more():
 
 def test_the_page_outline_carries_the_scorers_own_numbers():
     assert f'{S.SLACK:g}' in scorer.SCORING and f'{S.REACH:g} red length' in scorer.SCORING
-    assert len(scorer.SCORING.splitlines()) <= 10 and 'candidate' not in scorer.SCORING
+    assert len(scorer.SCORING.splitlines()) <= 10 and 'candidate' not in scorer.SCORING  # word-ban waived: a guard that the word is gone
 
 
 # ---------- a file read as its elements ----------
@@ -325,7 +325,7 @@ def test_a_file_with_a_tagging_task_undone_says_which():
     assert S.undone(three(areas=range(99))) and S.undone(three(areas=()))
     assert S.undone(three(undecided=[(100.0, 100.0)]))
     failed = three()
-    failed['candidates'].append(dict(failed['candidates'][0], id='c99', x=100.0, y=100.0, approved=None, fail='dim'))
+    failed['candidates'].append(dict(failed['candidates'][0], id='c99', x=100.0, y=100.0, approved=None, fail='dim'))  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
     assert S.undone(failed) is None, 'a filtered-out spot is no finalist, and wants no verdict'
     unvoted = three()
     unvoted['added'].append(dict(id='u9', lines=lines_at(350.0, 100.0)))
@@ -346,7 +346,7 @@ def test_a_four_file_is_done_once_its_checks_cover_the_image():
 
 def test_an_element_is_measured_on_the_lines_it_stands_on():
     doc = three(PLACES[:1])
-    doc['candidates'][0]['edited'] = {'red': [[50.0, 60.0], [64.0, 60.0]]}
+    doc['candidates'][0]['edited'] = {'red': [[50.0, 60.0], [64.0, 60.0]]}  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
     e = S.truth_of(doc)[0]
     assert (e['red'], e['length'], e['width']) == (14.0, LENGTH, WIDTH) and (e['rx'], e['ry']) == (57.0, 60.0)
 

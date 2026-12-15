@@ -128,7 +128,7 @@
 /** @typedef {{ format: "norfinder-ground-truth/2", image: NorImage, finder?: string | null, finder_settings?: Settings, filters?: Settings, labels?: OldLabel[], nodes?: undefined }} LabelsDoc */
 /**
  * A file the page saved of its whole state, a /3 one by its grid's areas.
- * @typedef {Meta & { format?: string, candidates: ModelNode[], added?: AddedNoR[], areas?: number[], grid?: number, checked?: Rect[], next?: { c?: number, u?: number }, nodes?: undefined, labels?: undefined }} StateDoc
+ * @typedef {Meta & { format?: string, candidates: ModelNode[], added?: AddedNoR[], areas?: number[], grid?: number, checked?: Rect[], next?: { c?: number, u?: number }, nodes?: undefined, labels?: undefined }} StateDoc word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
  */
 /** @typedef {NodesDoc | ModelDoc | LabelsDoc | StateDoc} TruthDoc a file of the model, or one saved before the schema */
 /** @typedef {GtActionsModule<NorModel, NorAction, TruthDoc, RunOutput>} NorGtActions */

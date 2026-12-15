@@ -213,8 +213,8 @@ const tests = {
   },
   'a file of before the nodes is refused'() {
     for (const old of [{ format: 'nor-model/1', image: IMAGE, nors: [{ id: 'c2', lines: linesAt(60, 40), checked: true }], checked_areas: [] },
-      { format: 'norfinder-ground-truth/4', image: IMAGE, size: [400, 300], candidates: [], added: [], checked: [] },
-      { format: 'norfinder-ground-truth/3', image: IMAGE, size: [400, 300], candidates: [], added: [], grid: 10, areas: [4] },
+      { format: 'norfinder-ground-truth/4', image: IMAGE, size: [400, 300], candidates: [], added: [], checked: [] },  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
+      { format: 'norfinder-ground-truth/3', image: IMAGE, size: [400, 300], candidates: [], added: [], grid: 10, areas: [4] },  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
       { format: 'norfinder-ground-truth/2', image: IMAGE, labels: [] }]) assert.throws(() => N.load(old), /not a NoR model/, old.format);
   },
   'undo and redo take each action back and forward'() {

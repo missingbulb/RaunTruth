@@ -17,7 +17,7 @@ const after = (...actions) => actions.reduce(run, N.start(output));
 
 // the file the page saved of a model before the schema
 const before = (m) => ({ format: 'norfinder-ground-truth/4', image: m.meta.image, size: m.meta.size, finder: m.meta.finder, finder_settings: m.meta.finder_settings,
-  filters: m.meta.filters, numbered: m.meta.numbered, candidates: m.nodes, added: m.added, checked: m.checked, next: { c: m.nextC, u: m.nextU } });
+  filters: m.meta.filters, numbered: m.meta.numbered, candidates: m.nodes, added: m.added, checked: m.checked, next: { c: m.nextC, u: m.nextU } });  // word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
 
 const cases = {
   'a run': after(),
