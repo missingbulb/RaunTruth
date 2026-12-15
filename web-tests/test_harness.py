@@ -81,6 +81,12 @@ def test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_cal
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_idle_across_a_new_document_whose_shell_is_not_yet_there_waits_for_it():
+    """missingbulb/RaunTruth#1467"""
+    r = run('newdocument')
+    assert r.returncode == 0 and 'settled on started 7' in r.stdout, r.stdout + r.stderr
+
+
 def test_a_declared_warning_passes():
     r = run('declared')
     assert r.returncode == 0, r.stdout + r.stderr
