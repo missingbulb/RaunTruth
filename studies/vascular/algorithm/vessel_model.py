@@ -127,9 +127,12 @@ def ids(model):
 
 
 def _in_model(e):
-    """Whether an edge is a vessel of the model: every edge the extractor drew; in a file written before, its edges
-    each with a state, one traced with confidence or that a person accepted."""
-    return e['state'] in CONFIRMED if 'state' in e else True
+    """Whether an edge is a vessel of the model: every edge the extractor drew; of the page's, one nobody rejected,
+    an old run's held-back doubt only once accepted; in a file written before, its edges each with a state, one traced
+    with confidence or that a person accepted."""
+    if 'state' in e:
+        return e['state'] in CONFIRMED
+    return e.get('verdict') != 'rejected' and (not e.get('doubt') or e.get('verdict') == 'accepted')
 
 
 def as_model(doc):

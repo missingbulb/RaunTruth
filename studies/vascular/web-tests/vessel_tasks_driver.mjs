@@ -439,8 +439,8 @@ try {
   const clear = (e) => { const p = mid(e); return Math.abs(p.x - W / 2) > 5 && Math.abs(p.y - H / 2) > 5; };
   const inQuarter = (p) => p.x < W / 2 && p.y < H / 2;
   const there = m.edges.filter((e) => !e.drawn && clear(e) && inQuarter(mid(e))), elsewhere = m.edges.filter((e) => !e.drawn && clear(e) && !inQuarter(mid(e)));
-  check(there.length > 0 && there.every((e) => e.verdict === "accepted") && elsewhere.every((e) => e.verdict == null),
-    `Area done accepts what stands in the area, its unanswered doubts too, and nothing elsewhere: ${there.length} there`);
+  check(there.length > 0 && there.every((e) => e.verdict != null) && there.some((e) => e.verdict === "accepted") && elsewhere.every((e) => e.verdict == null),
+    `Area done accepts what stands in the area, its unanswered doubts too, a no given before kept, and nothing elsewhere: ${JSON.stringify({ there: there.length, open: there.filter((e) => e.verdict == null).map((e) => e.id), elsewhere: elsewhere.filter((e) => e.verdict != null).map((e) => e.id) })}`);
   check(m.reviewed_regions?.filter((g) => g.step === "area").length === 1 && t.area === 1, `... keeps the area done and moves to the next: ${JSON.stringify(m.reviewed_regions)} area ${t.area}`);
   const doneRows = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li.done")].map((li) => li.dataset.task));
   check((await doneRows()).join() === "a0", `the first area's row is done: ${await doneRows()}`);

@@ -63,7 +63,7 @@ NOT_A_MODELS = {'state', 'proposed', 'confidence', 'checked', 'checked_areas', '
 # the studies still holding some of them, each until its own step of the model-hints change
 # (docs/future-directions/model-hints/README.md, its section 8)
 # takes them out; the tests' own study marks its model finished by a `checked` of its own, a stand-in for the shell's
-STILL_TO_MOVE = {'bbb': {'checked', 'checked_areas', 'uncertain'}, 'microglia': {'checked', 'checked_areas'}, 'nor': {'confidence'},
+STILL_TO_MOVE = {'bbb': {'checked', 'checked_areas', 'uncertain'}, 'microglia': {'checked', 'checked_areas'},
                  'teststudy': {'checked'}}
 
 

@@ -68,9 +68,10 @@ def test_the_file_is_the_model_python_makes_of_the_same_vessels(files):
         return dict(doc, nodes=sorted(doc['nodes']), links=sorted(sorted(l[:2]) + l[2:] for l in doc['links']))
     for name, f in files.items():
         made = vessel_model.as_model(copy.deepcopy(f['raw']))['model']
-        # a run's model is the same list; after a person's edits the page keeps each point where it was, and the model
+        # a real run's model is the same list; where the page joins a run's edges into one (the small run's two meeting
+        # at a point of nothing else) or after a person's edits, the page keeps each point where it was, and the model
         # written whole, which Python reads here, lists a vessel's ends before its curve
-        assert (f['file'] == made) if name in ('run', 'a real run') else (unordered(f['file']) == unordered(made)), name
+        assert (f['file'] == made) if name == 'a real run' else (unordered(f['file']) == unordered(made)), name
 
 
 def test_a_run_saved_as_it_came_is_the_model_of_the_run():
