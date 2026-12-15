@@ -8,7 +8,7 @@
 import { PREVIEWS } from "../storage/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
-import { readImage } from "../formats/image_open.js";
+import { openImage, inOrder } from "../formats/image_open.js";
 import { CONNECTION } from "../base/connection.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -28,6 +28,7 @@ import { redraw } from "../base/redrawn.js";
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
 /** @import { SummaryEntry, SummaryFile, StudyDraw } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
+/** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
 /** @import { StoreItem, Access, StoreError } from "../storage/drive.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
@@ -99,21 +100,36 @@ const ACCESS = {
   unknown: ["Checking…", "Your sign-in is being renewed."],
 };
 
-// a preview as an ImageJ TIFF a study's Python opens: a flat image's three colour planes, a stack's slices
+// a preview as an ImageJ TIFF a study's Python opens: a flat image's channels, a stack's slices
 /**
  * @param {PreviewEntry} e
  * @param {PreviewPage[]} pages
  * @returns {ArrayBuffer}
  */
 export function previewTiff(e, pages) {
-  const { W, H } = pages[0];
-  if (e.kind !== "stack") {
-    const rgb = pages[0].data, planes = [0, 1, 2].map((j) => Uint8Array.from({ length: W * H }, (_, i) => rgb[i * 3 + j]));
-    return writeTiff({ w: W, h: H, bps: 1, planes, description: "ImageJ=1.11a\nimages=3\nchannels=3\nmode=composite\n" }).buffer;
-  }
+  const { W, H } = pages[0], planes = pages.map((p) => p.data);
+  if (e.kind !== "stack") return writeTiff({ w: W, h: H, bps: 1, planes, description: `ImageJ=1.11a\nimages=${e.channels}\nchannels=${e.channels}\nmode=composite\n` }).buffer;
   const [Z, C] = e.volume, spacing = e.spacing ? (e.spacing * e.slices) / Z : null;
-  return writeTiff({ w: W, h: H, bps: 1, planes: pages.map((p) => p.data),
+  return writeTiff({ w: W, h: H, bps: 1, planes,
     description: `ImageJ=1.11a\nimages=${Z * C}\nchannels=${C}\nslices=${Z}\nhyperstack=true\nmode=composite\n${spacing ? `spacing=${spacing}\nunit=micron\n` : ""}` }).buffer;
+}
+
+// the rule that puts an image's channels in a study's order (req/shell/image/open), from its page module's channel display; null
+// for a study with none, or whose rule could not be loaded
+/**
+ * @param {string} base the study's folder, its page module's URL relative to it
+ * @param {string | undefined} page
+ * @returns {Promise<((im: OpenedImage) => number[] | null | undefined) | null>}
+ */
+export async function studyOrder(base, page) {
+  if (!page) return null;
+  try {
+    const part = (await import(new URL(page, base).href)).parts?.["channel-display"];
+    return (await part?.mount?.())?.order || null;
+  } catch (e) {
+    console.warn("the study's channel order could not be loaded:", e);
+    return null;
+  }
 }
 
 // ctx: what the shell lends it, named below where it is used
@@ -273,9 +289,10 @@ export function dataMode(ctx) {
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
-  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path
-  /** @returns {BuiltIndex & { group: string | null, hide: string[] }} */
-  function indexOf() {
+  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path, and what the
+  // tags give each: those of the study file as a write finds it, never the page's copy, which another device's save may have outdated
+  /** @param {StudyTags} tags @returns {BuiltIndex & { group: string | null, hide: string[] }} */
+  function indexOf(tags) {
     /** @type {IndexImage[]} */
     const images = [];
     // inherited: the tags of the folders holding the image, nearest first
@@ -283,9 +300,9 @@ export function dataMode(ctx) {
     const walk = (id, path, inherited) => {
       const n = nodes.get(id);
       if (!n) return;
-      const here = [...path, n.name], held = [folderTags(id), ...inherited];
+      const here = [...path, n.name], held = [tags.folders[id]?.tags || [], ...inherited];
       for (const f of imagesOf(n)) {
-        const own = tagsDoc.images[f.id] || {};
+        const own = tags.images[f.id] || {};
         images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified, ...(f.ets ? { ets: f.ets } : {}),
           tags: effective(own.tags || [], held), ...(own.description ? { description: own.description } : {}),
           ...(own.damaged?.length ? { damaged: own.damaged } : {}), ...(own.interest?.length ? { interest: own.interest } : {}) });
@@ -306,7 +323,7 @@ export function dataMode(ctx) {
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
   function indexSaid(done, ix) {
-    place.forgetIndex(); drawStudySet(ix); ctx.setup?.indexed();
+    drawStudySet(ix); ctx.setup?.indexed();
     if (done === "written" && ix.images.some((i) => !indexed.has(i.id))) work.during(learnShas(epoch), "the images' addresses");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
     msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
@@ -320,17 +337,17 @@ export function dataMode(ctx) {
     indexed = shasOf(ix);
     draw();
   }
-  // the index written when it differs from the one there
+  // the index written when it differs from the one the open read, which is then read afresh to merge into (req/setup/open-reads)
   /** @param {number} of @param {boolean} [cut] */
   async function index(of, cut) {
     const top = place.root(), say = (/** @type {string} */ t, /** @type {boolean} */ err) => msg($("#data-index"), t, err);
     if (!top || of !== epoch || !editable()) return;
     const why = indexBlocked(cut);
     if (why) return say(why, true);
-    const ix = indexOf();
+    let ix = null;
     try {
-      const done = await writeStudyData({ reader, writer, root: top, index: ix, by: account.email() });
-      if (of === epoch) indexSaid(done, ix);
+      const done = await writeStudyData({ reader, writer, root: top, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email(), checked: true });
+      if (of === epoch) indexSaid(done, ix ?? indexOf(tagsDoc));
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
 
@@ -365,25 +382,27 @@ export function dataMode(ctx) {
     if (p) msg(p, text, err);
   };
   // the tags and the index written after an edit; what the edit said, or why it was not saved
+  // edit(tags): the tags as the edit leaves them, of those given, applied to the study file's as the write finds them, so that what
+  // another device saved since the page read them stays (req/shell/study/one-file)
   // line: the status line's sentence once the change is in the study file; drawn: false leaves the rows as they are while it is written,
   // for a field the row already shows as typed, whose leaving may be the press on a control of the row
-  const saveTags = work.counting("tags saved", async (/** @type {StudyTags} */ next, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target, /** @type {{ drawn?: boolean }} */ { drawn = true } = {}) => {
+  const saveTags = work.counting("tags saved", async (/** @type {(tags: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target, /** @type {{ drawn?: boolean }} */ { drawn = true } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return;
-    tagsDoc = next; if (drawn) draw();
+    tagsDoc = edit(tagsDoc); if (drawn) draw();
     // the tags and the index are one write of the study file
-    const of = epoch, why = indexBlocked(false), ix = why ? null : indexOf();
-    let done;
+    const of = epoch, why = indexBlocked(false);
+    let done, /** @type {BuiltIndex | null} */ ix = null;
     try {
       done = await calls.saving("store", line, async () => {
-        const r = why ? void (await writeTags({ reader, writer, root: top, doc: next })) : await writeStudyData({ reader, writer, root: top, tags: next, index: /** @type {BuiltIndex} */ (ix), by: account.email() });
+        const r = why ? void (await writeTags({ reader, writer, root: top, doc: edit })) : await writeStudyData({ reader, writer, root: top, tags: edit, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email() });
         if (r === "not ours") throw new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`);
         return r;
       });
     } catch (e) { tagsDoc = was; draw(); return say(target, /** @type {Error} */ (e).message || String(e), true); }
     say(target, said || "");
     if (of !== epoch) return;
-    if (why) msg($("#data-index"), why, true); else indexSaid(/** @type {Written} */ (done), /** @type {BuiltIndex} */ (ix));
+    if (why) msg($("#data-index"), why, true); else indexSaid(/** @type {Written} */ (done), ix ?? indexOf(tagsDoc));
   });
   /** @type {(doc: StudyTags, id: string, change: ImageRecord) => StudyTags} */
   const withImage = (doc, id, change) => {
@@ -406,19 +425,19 @@ export function dataMode(ctx) {
     if (got.error) return say(target, got.error, true);
     if (input) input.value = "";
     const line = `Saved the tag ${got.tag} to the study.`;
-    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: addTag(tagsDoc.images[target.id]?.tags || [], /** @type {string} */ (got.tag)) }), line, "", target);
-    else saveTags(withFolder(tagsDoc, target.id, addTag(folderTags(target.id), /** @type {string} */ (got.tag))), line, "", target);
+    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: addTag(d.images[target.id]?.tags || [], /** @type {string} */ (got.tag)) }), line, "", target);
+    else saveTags((d) => withFolder(d, target.id, addTag(d.folders[target.id]?.tags || [], /** @type {string} */ (got.tag))), line, "", target);
   }
   /** @param {TagTarget} target @param {string} t */
   function untag(target, t) {
     const line = "Removed the tag from the study.";
-    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: (tagsDoc.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
-    else saveTags(withFolder(tagsDoc, target.id, folderTags(target.id).filter((x) => x !== t)), line, "", target);
+    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: (d.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
+    else saveTags((d) => withFolder(d, target.id, (d.folders[target.id]?.tags || []).filter((x) => x !== t)), line, "", target);
   }
   /** @param {string} id @param {string} text */
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
-    saveTags(withImage(tagsDoc, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
+    saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
   }
   // Study images: how Load groups the study's images, and which tags hide one
   /** @param {{ images?: IndexImage[] } | null | undefined} ix */
@@ -477,6 +496,9 @@ export function dataMode(ctx) {
     if (!f) return null;
     return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : ctx.folderPreviews(n, f);
   };
+  // the study's channel order, loaded once per study
+  let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
+  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
   /** @param {Previews | null} pv @param {FolderFile} f */
   async function pictureOf(pv, f) {
@@ -523,7 +545,7 @@ export function dataMode(ctx) {
   /** @type {(n: FolderNode, s: ImageState, pv: Previews | null, shared: SharedName[]) => ImageRow} */
   const rowOf = (n, s, pv, shared) => {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[/** @type {string} */ (first?.key)];
-    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
+    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
       picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
       tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
@@ -584,9 +606,9 @@ export function dataMode(ctx) {
       const s = await setStudy({ reader, writer, root: top, changes: { hide: [...look.hide, HIDDEN] } });
       look = { group: s.group, hide: s.hide, spacing: s.spacing };
     }
-    let next = tagsDoc;
-    for (const i of images) next = withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) });
-    await saveTags(next, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
+    /** @param {StudyTags} d */
+    const hide = (d) => images.reduce((next, i) => withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) }), d);
+    await saveTags(hide, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
   }
   // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again
   /** @param {Picked[]} images */
@@ -595,7 +617,6 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return;
     const line = `Asked for a model of ${ask.length} image${ask.length === 1 ? "" : "s"}.`;
     await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
-    place.forgetIndex();
   }
   // a folder's listing read again, what the page knows of each file the listing does not give kept
   /** @param {FolderNode} n */
@@ -626,8 +647,8 @@ export function dataMode(ctx) {
           for (const [k, s] of todo.entries()) {
             tell(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
             const saved = await ctx.savedImage(s.f.id), got = (saved && !isVsiAlone(new Uint8Array(saved.bytes)) ? saved : null) || (await remote.file(s.f.id, s.f.name));
-            const src = await readImage(got.bytes);
-            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
+            const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
+            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
@@ -709,7 +730,7 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined; order = null;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
       showFrozen();
       ctx.setup?.leave();
