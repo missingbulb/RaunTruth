@@ -125,7 +125,7 @@ const ACTIONS = {
   // the folder's first image chosen, which opens nothing on Study Setup (req/setup/image)
   async image(page) {
     await page.click("#images-rows .img-row .name");
-    await page.waitForFunction(() => document.querySelector(".img-open a.lock-link"));
+    await page.waitForFunction(() => document.querySelector("#detail-pane a.lock-link"));
   },
   async offline(page) {
     await page.context().setOffline(true);
