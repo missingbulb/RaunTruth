@@ -35,7 +35,8 @@ await check(times(RAW) === 0 && !w.github.calls.length, "and for nothing of GitH
 await aspect(page, "study");
 await aspect(page, "algorithm");
 await idle(page);
-await check(SITE.every((p) => times(p) === 1) && times(RAW) === 0, "and choosing it again asks for nothing", counts());
+// the way back up passes Folders & sources, which reads GitHub's for itself; of the Algorithm's own files nothing is asked again
+await check(SITE.every((p) => times(p) === 1), "and choosing it again asks for nothing of its own", counts());
 
 // 2. the scores: one row per version, the current one in full weight and the older ones dim; a score nobody measured is a dash
 const scores = await page.evaluate(() => [...document.querySelectorAll('[data-panel="algorithm"] table.scores tbody tr')].map((tr) => ({
@@ -87,7 +88,7 @@ await expecting(/404/, async () => {
   await chosen(page);
 });
 const bare = await page.evaluate(() => ({
-  heads: [...document.querySelectorAll('[data-panel="algorithm"] h2')].map((h) => h.textContent.trim()),
+  heads: [...document.querySelectorAll('[data-panel="algorithm"] h4')].map((h) => h.textContent.trim()),
   rows: document.querySelectorAll('[data-panel="algorithm"] tbody tr').length, lines: [...document.querySelectorAll('[data-panel="algorithm"] pre')].map((p) => p.textContent.trim()),
   said: document.querySelectorAll('[data-panel="algorithm"] .err').length }));
 await check(bare.heads.length === 3 && !bare.rows && bare.lines.every((l) => !l) && !bare.said, "a study with no history file shows the three heads and no rows, and says nothing in their place", bare);

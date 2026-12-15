@@ -1,6 +1,5 @@
 @layer setup {
 /* Study Setup's Algorithm panel (data-panel=algorithm): its own rules */
-[data-panel=algorithm] { max-width: 980px; }
 [data-panel=algorithm] .table-scroll { overflow-x: auto; }
 [data-panel=algorithm] table { border-collapse: collapse; font-size: var(--fs-6); width: 100%; }
 [data-panel=algorithm] th, [data-panel=algorithm] td { padding: 3px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -13,7 +12,7 @@
 [data-panel=algorithm] .scores tr.dim { opacity: .7; }
 [data-panel=algorithm] .timeline td:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 [data-panel=algorithm] .timeline td:first-child { white-space: nowrap; }
-[data-panel=algorithm] .pseudo-part h3 { font-size: var(--fs-8); margin: 8px 0 4px; }
+[data-panel=algorithm] .pseudo-part h5 { font-size: var(--fs-8); margin: 8px 0 4px; }
 [data-panel=algorithm] pre.pseudo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-6); }
-[data-panel=algorithm] .box > .dim { margin: 6px 0 0; font-size: var(--fs-6); }
+[data-panel=algorithm] .set-part > .dim { margin: 6px 0 0; font-size: var(--fs-6); }
 }
