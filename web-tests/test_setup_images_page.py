@@ -25,3 +25,12 @@ def test_study_setup_presses_one_rail_item_scrolls_an_opened_row_into_view_keeps
     root = tmp_path / 'drive'
     root.mkdir()
     run('setup_defects_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+
+
+def test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide(answers, tmp_path):
+    """req/setup/tags-panel, req/shell/data/hidden-tags: the tags and the hidden tags listed apart with their counts, both kinds added to a
+    selection in one write each, a hide rule and the grouping from a tag's menu, a rename and a take-off-all reaching every record, a folder
+    tagged from its menu (setup_tags_driver.mjs)."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_tags_driver.mjs', answers[0], answers[1], str(root), timeout=300)
