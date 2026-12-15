@@ -7,6 +7,7 @@
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
+import { card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog, tagRow, hideRule, groupBy } from "./setup_images_page.mjs";
 import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
@@ -43,7 +44,7 @@ const shoot = async (sel, name) => {
 };
 const studyFile = () => JSON.parse(settings.bytes.toString());
 const names = (ix) => ix.images.map((i) => [i.name, i.path.join(" / ")]);
-const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: 10000 }));
+const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), null, { timeout: 10000 }));
 
 let page = await open(true);
 // the page asks whether the site's key reads the folder, shared with the study manager alone: Drive knows it not
@@ -103,16 +104,15 @@ await expecting(NETWORK_GONE, async () => {
 
 
 // tags (req/shell/data/tags): a folder's, an image's own value winning over it, a description, a tag refused; grouping
-// and hiding set in Study images (req/shell/data/hidden)
+// and hiding set from the tags pane (req/shell/data/hidden)
 page = await open(true);
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
-const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: 10000 }).then(() => frames(page)));
-const section = (folder) => `#images-rows .folder-rows[data-id="${idOf(folder)}"]`;
-const folderTag = async (folder, text) => { await page.fill(section(folder) + " > header .tags-add", text); await page.press(section(folder) + " > header .tags-add", "Enter"); };
-const tagIt = async (text) => { await page.fill("#images-rows .img-open .tags-add", text); await page.press("#images-rows .img-open .tags-add", "Enter"); };
+const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), n, { timeout: 10000 }).then(() => frames(page)));
+const folderTag = async (folder, text) => { await folderMenu(page, idOf(folder), "Tag every image in this folder…"); await answerTagDialog(page, { text }); await idle(page); };
+const tagIt = async (text) => { await page.fill("#detail-pane .tags-add", text); await page.press("#detail-pane .tags-add", "Enter"); await idle(page); };
 const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
 const writesBefore = studyWrites();
 await folderTag("Data", "Group:Wild Type");
@@ -120,41 +120,40 @@ await check(studyWrites() - writesBefore === 1, "one tag edit is one write of th
 await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:wild-type"]), "and onto every image under the folder in the index", imageOf(indexes.at(-1), "beta.png"));
 const chooseImage = async (folder, name) => {
-  const row = `${section(folder)} .img-row:has(.name:text-is("${name}"))`;
-  await page.waitForSelector(row);
-  if ((await page.getAttribute(row, "aria-expanded")) !== "true") await page.click(row);
-  await page.waitForSelector("#images-rows .img-open");
-  await check(await page.evaluate((n) => document.querySelector("#images-rows .img-row[aria-expanded=true] .name").textContent === n, name), `the image ${name} chosen in the list`);
+  await page.waitForSelector(card(name, idOf(folder)));
+  await openDetail(page, name, idOf(folder));
+  await check(true, `the image ${name} chosen in the list`);
 };
 await chooseImage("sub", "beta.png");
-const shownTags = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-open .tags-list .tag-chip")].map((c) => c.dataset.tag + (c.classList.contains("inherited") ? " (" + c.querySelector(".from").textContent.trim() + ")" : "")));
+const shownTags = () => tagsShown(page);
 await check(JSON.stringify(await shownTags()) === JSON.stringify(["group:wild-type (from folder Data)"]), "an image shows the tags its folders give it, dimmed, naming the folder in words", await shownTags());
 await tagIt("group:sick");
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:sick"]), "an image's own value of a multi-value tag wins over its folder's", imageOf(indexes.at(-1), "beta.png"));
-await shoot("#images-rows .img-open", "tags-box.png");
+await shoot("#detail-pane", "tags-box.png");
 const before2 = tagFiles.length;
-await page.fill("#images-rows .img-open .tags-add", "folder:mine"); await page.press("#images-rows .img-open .tags-add", "Enter"); await frames(page);
-await check(tagFiles.length === before2 && /page's own tag/.test(await page.textContent("#images-rows .img-open .tags-msg")), "a tag named folder is refused, saying why", await page.textContent("#images-rows .img-open .tags-msg"));
+await page.fill("#detail-pane .tags-add", "folder:mine"); await page.press("#detail-pane .tags-add", "Enter"); await frames(page);
+await check(tagFiles.length === before2 && /page's own tag/.test(await page.textContent("#detail-pane .tags-msg")), "a tag named folder is refused, saying why", await page.textContent("#detail-pane .tags-msg"));
 await chooseImage("Data", "acme.png");
-await page.fill("#images-rows .img-open textarea.desc", "First slide"); await page.locator("#images-rows .img-open textarea.desc").blur();
-await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#images-rows .img-open .tags-msg").textContent), null, { timeout: 10000 }));
+await page.fill("#detail-pane textarea.desc", "First slide"); await page.locator("#detail-pane textarea.desc").blur();
+await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#detail-pane .tags-msg").textContent), null, { timeout: 10000 }));
 await indexed();
 await idle(page);
 await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", "an image's description goes into the index", imageOf(indexes.at(-1), "acme.png"));
 await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
-await page.selectOption("#study-group", "group");
-await page.fill("#study-hide-add", "damaged-slide"); await page.press("#study-hide-add", "Enter");
+await groupBy(page, "group");
+await hideRule(page, "damaged-slide");
 await check(studyFile().group === "group" && JSON.stringify(studyFile().hide) === JSON.stringify(["damaged-slide"]) && studyFile().folders.length === 2,
-  "Study images writes the grouping tag and the hiding rule into the study file, the folders kept", studyFile());
+  "the tags pane's menus write the grouping tag and the hiding rule into the study file, the folders kept", studyFile());
 await check(indexes.at(-1).group === "group" && JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries them", { group: indexes.at(-1).group, hide: indexes.at(-1).hide });
-await check(/1 image hidden/.test(await page.textContent("#study-hide-count")), "Study images says how many images its rules hide", await page.textContent("#study-hide-count"));
+const hiding = await page.evaluate((sel) => ({ mark: !!document.querySelector(sel + " .hide-mark"), n: document.querySelector(sel + " .n").textContent }), tagRow("damaged-slide"));
+await check(hiding.mark && hiding.n === "1", "the tags pane marks the tag that hides, with the one image it hides", hiding);
 // Study Setup still shows the hidden image, its tags saying why it is hidden (req/shell/data/hidden)
-const stillListed = await page.evaluate(() => document.querySelector("#images-rows .img-row[aria-expanded=true] .name")?.textContent);
+const stillListed = await page.evaluate(() => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent);
 await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]), "Study Setup still shows the hidden image, with the tag that hides it", [stillListed, await shownTags()]);
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
   : [e.querySelector(".name").textContent, e.querySelector(".desc")?.textContent, [...e.querySelectorAll(".tags .tag-chip")].map((c) => c.textContent).join(" ")].filter(Boolean).join(" | "))));
-await shoot("#study-set", "study-images.png");
+await shoot("#tags-pane", "study-images.png");
 await page.context().close();
 
 

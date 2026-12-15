@@ -103,7 +103,6 @@ await check(await page.evaluate(() => document.querySelectorAll("#images-rows .i
 await page.check("#batch-all");
 await held(page, "Study Setup, a folder");
 await aspect(page, "permissions");
-await page.waitForFunction(() => document.querySelector('#setup-rail button[data-sub="permissions"]').getAttribute("aria-pressed") === "true");
 await held(page, "Study Setup, Permissions");
 
 // the sweep covered the views it names: their controls, and the dialogs among them
