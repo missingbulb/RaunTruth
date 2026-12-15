@@ -357,7 +357,7 @@ async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
-remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, throttle: () => throttle() });
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
 /** @type {Lent} */
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
