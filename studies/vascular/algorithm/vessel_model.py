@@ -35,8 +35,8 @@ from skimage.morphology import skeletonize, remove_small_objects
 BACKGROUND_UM = 11.0   # haze varies over tens of µm; capillaries are ~2-6 µm wide (Stefanitsch digest)
 SMOOTH_UM = 0.55       # about the lateral resolution of a 20x objective
 SEED_SIGMA, GROW_SIGMA = 5.0, 2.5   # hysteresis, in each slice's own robust noise units
-CANDIDATE_SEED_SIGMA, CANDIDATE_GROW_SIGMA = 3.5, 2.0   # a fainter hysteresis finds the low-confidence vessels the owner reviews in the viewer
-CANDIDATE_BELOW = 0.5               # a faint trace with less than half its centerline in the confident mask is a candidate
+FAINT_SEED_SIGMA, FAINT_GROW_SIGMA = 3.5, 2.0   # a fainter hysteresis finds the low-confidence vessels the owner reviews in the viewer
+FAINT_BELOW = 0.5               # a faint trace with less than half its centerline in the confident mask is a candidate
 SIGNAL_OVER_NOISE = 1.5             # a slice counts only if its top 0.1% beats pure noise (3.09 sigma) by this
 MIN_OBJECT_UM2 = 20.0  # flattened specks; Rust et al. 2020 drop objects below the same area
 SPUR_WIDTHS = 2.0      # a side branch shorter than 2 parent widths is a wall bump (Murray floor 1.29, docs/3D-STACKS.md)
@@ -298,7 +298,7 @@ def segment(vol, um, fill_lumens=False):
                 narrow = ndi.maximum(ndi.distance_transform_edt(holes), lab, range(1, n + 1)) < width
                 m = m | np.concatenate([[False], narrow])[lab]
         return m
-    confident, mask = once(vol, ('masks', um, fill_lumens), lambda: (mask_at(GROW_SIGMA, SEED_SIGMA), mask_at(CANDIDATE_GROW_SIGMA, CANDIDATE_SEED_SIGMA)))
+    confident, mask = once(vol, ('masks', um, fill_lumens), lambda: (mask_at(GROW_SIGMA, SEED_SIGMA), mask_at(FAINT_GROW_SIGMA, FAINT_SEED_SIGMA)))
     return confident, mask, depth, flat
 
 
@@ -519,13 +519,13 @@ def model(vol, um, source, z_step, fill_lumens=False):
     # the faint trace adds only what the confident one does not already hold; where it reaches a
     # confident vessel it joins it, so the two are one network
     pos, edges, dist = trace(faint)
-    add('c', pos, [e for e in edges if float(confident[e[2][:, 0], e[2][:, 1]].mean()) < CANDIDATE_BELOW], dist, 'candidate')
-    snap_candidates(E, sure, where, confident)
-    prune_candidates(E)
+    add('c', pos, [e for e in edges if float(confident[e[2][:, 0], e[2][:, 1]].mean()) < FAINT_BELOW], dist, 'candidate')
+    snap_faint(E, sure, where, confident)
+    prune_faint(E)
     return curves(E, where, um, vol.shape, source, z_step)
 
 
-def snap_candidates(E, sure, where, confident):
+def snap_faint(E, sure, where, confident):
     """Each candidate end that lies on a confident vessel is moved onto it: onto the vessel's own
     junction or tip within a pixel of it, or onto a new point that splits the vessel there."""
     pix = np.vstack([e['p'] for e in E[:sure]]) if sure else np.zeros((0, 2))
@@ -569,7 +569,7 @@ def snap_candidates(E, sure, where, confident):
     E[:] = [q for i, e in enumerate(E) for q in pieces.get(i, [e])]
 
 
-def prune_candidates(E):
+def prune_faint(E):
     """The confident trace takes the middle out of many faint ones, leaving stubs: a candidate that
     ends in nothing and is shorter than a spur, or touches nothing and is shorter than an island, goes."""
     while True:

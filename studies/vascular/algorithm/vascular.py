@@ -86,8 +86,8 @@ def size(image):
 
 
 SEEDED_BY = ['vessel_model.BACKGROUND_UM', 'vessel_model.SMOOTH_UM', 'vessel_model.SIGNAL_OVER_NOISE',
-             'vessel_model.SEED_SIGMA', 'vessel_model.GROW_SIGMA', 'vessel_model.CANDIDATE_SEED_SIGMA',
-             'vessel_model.CANDIDATE_GROW_SIGMA', 'vessel_model.MIN_OBJECT_UM2', 'v3_geodesic_bridges.RIDGE_UM']
+             'vessel_model.SEED_SIGMA', 'vessel_model.GROW_SIGMA', 'vessel_model.FAINT_SEED_SIGMA',
+             'vessel_model.FAINT_GROW_SIGMA', 'vessel_model.MIN_OBJECT_UM2', 'v3_geodesic_bridges.RIDGE_UM']
 
 
 def seeds(image):

@@ -41,7 +41,7 @@ def test_a_dangling_faint_stub_goes_and_a_bridge_stays():
         return {'a': a, 'b': b, 'p': line((0, 0), (0, L)), 'w': 3.0, 'state': state}
     E = [e('v1', 'v2', 100, 'vessel'), e('v2', 'v3', 100, 'vessel'), e('v4', 'v5', 100, 'vessel'),
          e('v2', 'c1', 4), e('v3', 'v4', 4), e('c2', 'c3', 8)]
-    vm.prune_candidates(E)
+    vm.prune_faint(E)
     kept = {(x['a'], x['b']) for x in E}
     assert ('v2', 'c1') not in kept and ('c2', 'c3') not in kept
     assert ('v3', 'v4') in kept and len(E) == 4
