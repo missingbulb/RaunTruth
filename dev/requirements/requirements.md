@@ -3383,6 +3383,22 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
   <details>
 
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every element an algorithm
+  emits is a model element, in the model and drawn by the viewer like any other; nothing is withheld and no element
+  carries a state. A run's output is `{model, hints}`: `model` of the study's schema, and `hints`, by an element's id
+  in the form the study's `approve` names it, an editing helper for the tagger, `probability` (0 to 1, a ranking where
+  uncalibrated, absent where the algorithm measures none) and an optional `reason` of the study's; an element with
+  neither has no entry. The shell checks a run's output once (`web/models/hints.js`, and the lab `lab/hints.py`): the
+  hints' keys are ids of the model's, each probability in [0, 1]; an output that fails keeps its model and loses its
+  hints. Hints live only in the run's snapshot in the history: no top-level key of the file, never scored, and the
+  shell draws, cuts and scores nothing by them. Edit Mode replays the history, the run's snapshot with its hints
+  handed to the study's `start`; a viewer reads the file's `image` and `model` and stops, with no replay and no
+  inflated snapshot, and the study's viewer render is handed neither hints nor work: a published model is its
+  publisher's responsibility, approvals and rejections included. Where what follows says the shell hands work with a
+  model shown read-only, this holds for a study whose GT actions say so (`MODEL_ONLY_VIEW`); the others (NoR, Shelves)
+  are still handed it until they take this change. Test: `web-tests/test_hints.py`, `web-tests/test_study_models.py`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+
   Set by the owner on 2026-12-07. A model is what an algorithm outputs, what ground truth is, and what an analysis
   saves: one format for all three. The schema (JSON Schema) holds the study's own fields; the fields the shell adds to
   every model (its history, who tagged it, when it was made, its image) are the shell's, defined once, and no study's
