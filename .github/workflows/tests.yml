@@ -190,14 +190,14 @@ jobs:
           name: test-reads
           path: dev/tools/test-image/test_reads.GENERATED.json
 
-  # The full set on Firefox and WebKit, nightly only; it gates no release, and other_engines.py says when an engine's
-  # failures fail the night (req/checks/other-engines).
+  # The full set on Firefox and WebKit, nightly only, each engine's split by the Chromium runners' groups; it gates no
+  # release, and other_engines.py says when an engine's failures fail the night (req/checks/other-engines).
   other-engines:
-    name: Every test on ${{ matrix.engine }}
+    name: ${{ matrix.engine }} - ${{ matrix.group }}
     needs: [groups, image]
     if: needs.groups.outputs.depth == 'nightly'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
@@ -205,6 +205,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [firefox, webkit]
+        group: ${{ fromJSON(needs.groups.outputs.names) }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -214,10 +215,11 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
-      - name: Run the full set on ${{ matrix.engine }}
+      - name: Run the group's tests on ${{ matrix.engine }}
         run: sh dev/tools/test-image/run.sh "$IMAGE" ${{ matrix.engine }}
         env:
           IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
+          GROUP: ${{ matrix.group }}
 
   # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
   prune:
