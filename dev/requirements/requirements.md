@@ -4640,6 +4640,23 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   `web-tests/test_other_engines.py`.
   </details>
 
+- `req/checks/page-loads` Each load of the study app and of Study Setup is held to its reads of Drive and of the user's app folder in rounds, to the round after which it is usable, and to how often each of its parts is drawn; none may change unseen.
+  <details>
+
+  Asked for by the owner on 2026-12-15: page loads that are shortest, predictable and parallel, with the fewest
+  updates of the page. In Chromium, on the tests' fakes, a returning signed-in user who manages the study opens: the
+  study app with no study, with a study, with an image addressed, with an image and its model addressed, and with a
+  study whose settings file, changed on another device, is answered after every read of Drive's; Study Setup with no
+  study and with a study, after a visit that left the study's files as Study Setup keeps them. Every answer from Drive
+  and from the user's app folder is held; once the page is at rest, nothing of the site's on its way and every other
+  call held, what it holds is one round, let go together. Recorded per case: each round's requests (a batch's parts
+  under it), the round after which the page is usable, and per part of the page the batches of changes to it before
+  then (from the end of the markup's parsing), the rests at which it showed something new, and the batches after it
+  until idle. Each equals what `web-tests/page_load_counts.json` holds, fewer as more; it changes only by a run asked
+  to record it (`PAGE_LOADS=update`), which plays each case three times, refuses one that differs between them, and
+  fails so the change is read. Test: `web-tests/test_page_loads_page.py`.
+  </details>
+
 - `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
   <details>
 

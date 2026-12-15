@@ -28,6 +28,7 @@
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
+//   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
 //   w.device().keepsStudyDirectory({ nor: { stage: "Analyze" } })   a device that has read every rooted study's settings file before,
@@ -295,13 +296,16 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
         // them; scopes: what the token kept may do, in place of what the user's would, as one granted before the page
         // asked for more; learned: what the page last learned from Google for them, kept with the sign-in ({ members })
         signedInAs(user, { tokenLeft = left, token, unsaved, scopes, learned } = {}) { who = user; left = tokenLeft; held = token; waiting = unsaved; granted = scopes; known = learned; return device; },
+        // the id of the signed-in user's settings file in their app folder kept from an earlier visit, as a device keeps
+        // it once it has looked the file up: the page reads the file with no lookup first
+        knowsSettingsFile() { knowsFile = true; return device; },
         // the opening popup's answer kept ("google", "anonymous"), or null for none yet; remembered: whether its
         // Remember this choice was ticked
         welcomed(answer, { remembered = true } = {}) { welcome = answer; remember = remembered; return device; },
@@ -365,7 +369,8 @@ export function world(browser, origin) {
           }
           if (who) {
             const record = google.signedIn({ email: who.email, name: who.name, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
-            seed["nor-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}) });
+            const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
+            seed["nor-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }
           const answer = welcome === undefined ? (who ? "google" : "anonymous") : welcome;
           if (answer) seed["nor-welcome"] = JSON.stringify({ choice: answer, remember });
@@ -393,7 +398,8 @@ export function world(browser, origin) {
           }, [seed, drafts, worker, cached, visit]);
           return ctx;
         },
-        // a page on the study's own address, or the site's with none; until: ready, title or none
+        // a page on the study's own address, or the site's with none; until: ready, title or none, or sent: the page
+        // given as soon as the address is answered, not let come to rest, for a test holding the answers it waits on
         opens: (study, { until = "ready" } = {}) => device.visits(`/web/${study ?? ""}`, { until }),
         // the study's Study Setup page (req/setup/page), until as opens()
         opensSetup: (study, { until = "ready" } = {}) => device.visits(`/web/setup?study=${study}`, { until }),
@@ -402,6 +408,7 @@ export function world(browser, origin) {
         async visits(address, { until = "ready", in: tab } = {}) {
           const c = await device.context(), page = tab || c.pages().find((p) => p.url() === "about:blank") || await c.newPage();
           page.setDefaultTimeout(STEP);
+          if (until === "sent") { await page.goto(origin + address, { waitUntil: "commit" }); return page; }
           await page.goto(origin + address);
           await UNTIL[until](page);
           return settle(page);
