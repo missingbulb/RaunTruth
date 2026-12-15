@@ -188,6 +188,8 @@ export function dataMode(ctx) {
         nodes.set(at.id, node);
         for (const f of all) if (f.folder) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
+      // whether the walk stopped at the cap with folders still unlisted, taken before the cellSens pairs leave nodes
+      const cut = queue.some((q) => !nodes.has(q.id));
       cellsensPairs();
       // a study folder's own name, which its listing does not give
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
@@ -197,7 +199,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       slot.done();
       draw();
-      await index(of, nodes.size >= MAX_FOLDERS);
+      await index(of, cut);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
