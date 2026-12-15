@@ -312,7 +312,7 @@ async function mountNow(id, read) {
   data.mount(manifest);
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); data.stageChanged();
   selector.draw();
-  document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
+  document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);

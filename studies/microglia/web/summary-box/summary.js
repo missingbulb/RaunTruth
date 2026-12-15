@@ -82,7 +82,7 @@ export function mount(shell, shared) {
     const n = document.createElement("span"), cd = document.createElement("span");
     n.className = "mg-sum-count"; n.textContent = `${cells.length}`;
     cd.className = "mg-sum-cd68"; cd.textContent = t ? `CD68 in cells ${pct(t.inside)}` : "";
-    box.replaceChildren(n, cd);
+    shell.redraw(box, n, cd);
     shell.summary.set({ over: masked ? "the mask" : "the whole image", rows });
   };
   const counts = /** @param {MgSnapshot} s */ (s) => ({ cells: s.model?.cells ?? null, mask: s.ui.mask });

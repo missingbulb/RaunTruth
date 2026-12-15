@@ -3,7 +3,7 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/gracious-bell-fl7v1l 0081bf5e",
+ "recorded": "claude/gallant-shannon-3nitaw 71e2bf2e",
  "scenarios": {
   "drag": {
    "10x": {
@@ -39,7 +39,7 @@
       "menu": 0,
       "minimap": 34,
       "summary": 0,
-      "tasks": 62
+      "tasks": 60
      },
      "nodes": 0,
      "recalcs": 18,
@@ -125,7 +125,7 @@
       "menu": 0,
       "minimap": 34,
       "summary": 0,
-      "tasks": 62
+      "tasks": 60
      },
      "nodes": 0,
      "recalcs": 18,
@@ -209,7 +209,7 @@
     "listeners": -2,
     "loops": 0,
     "mutations": {
-     "layer": 8,
+     "layer": 7,
      "menu": 0,
      "minimap": 13,
      "summary": 0,
@@ -251,7 +251,7 @@
     "listeners": -2,
     "loops": 0,
     "mutations": {
-     "layer": 8,
+     "layer": 7,
      "menu": 0,
      "minimap": 13,
      "summary": 0,
@@ -383,11 +383,11 @@
     "listeners": 6,
     "loops": 0,
     "mutations": {
-     "layer": 2,
+     "layer": 3,
      "menu": 0,
      "minimap": 33,
-     "summary": 12,
-     "tasks": 74
+     "summary": 13,
+     "tasks": 69
     },
     "nodes": 41,
     "recalcs": 10,
@@ -425,11 +425,11 @@
     "listeners": 6,
     "loops": 0,
     "mutations": {
-     "layer": 2,
+     "layer": 3,
      "menu": 0,
      "minimap": 33,
-     "summary": 12,
-     "tasks": 74
+     "summary": 13,
+     "tasks": 69
     },
     "nodes": 41,
     "recalcs": 10,
@@ -734,8 +734,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 340,
-     "summary": 120,
-     "tasks": 740
+     "summary": 130,
+     "tasks": 690
     },
     "nodes": 0,
     "recalcs": 156,
@@ -776,8 +776,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 340,
-     "summary": 120,
-     "tasks": 740
+     "summary": 130,
+     "tasks": 690
     },
     "nodes": 0,
     "recalcs": 156,
@@ -1083,8 +1083,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 251,
-     "tasks": 1480
+     "summary": 275,
+     "tasks": 1380
     },
     "nodes": 40,
     "recalcs": 280,
@@ -1125,8 +1125,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 251,
-     "tasks": 1480
+     "summary": 275,
+     "tasks": 1380
     },
     "nodes": 40,
     "recalcs": 280,
@@ -1257,8 +1257,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 29,
-     "tasks": 66
+     "summary": 46,
+     "tasks": 62
     },
     "nodes": -17,
     "recalcs": 13,
@@ -1299,8 +1299,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 29,
-     "tasks": 66
+     "summary": 46,
+     "tasks": 62
     },
     "nodes": -17,
     "recalcs": 13,
@@ -1344,8 +1344,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 30,
-     "tasks": 66
+     "summary": 47,
+     "tasks": 62
     },
     "nodes": 17,
     "recalcs": 14,
@@ -1386,8 +1386,8 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 30,
-     "tasks": 66
+     "summary": 47,
+     "tasks": 62
     },
     "nodes": 17,
     "recalcs": 14,

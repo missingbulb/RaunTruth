@@ -4,6 +4,7 @@
 // it is in (req/shell/status-bar/saved). It makes no call itself: whoever calls tells it when one begins and when it ends.
 "use strict";
 import { after } from "../base/pacing.js";
+import { redraw } from "../base/redrawn.js";
 
 const RECORDED = 200;
 
@@ -136,8 +137,8 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: held.label, onclick: held.run });
       wait.append(b);
     } else { wait.setAttribute("role", "progressbar"); wait.setAttribute("aria-label", says.replace(/…$/, "")); }
-    el.replaceChildren(wait);
-    return wait;
+    redraw(el, wait);
+    return /** @type {HTMLDivElement} */ (el.firstElementChild);
   }
   // A call that fills `el`: what `el` held goes at once and a progress bar stands there, saying `says` (else that `what` loads from
   // the server). The caller asks `current` before it paints, calls done() once the answer is in (false where a later call took the

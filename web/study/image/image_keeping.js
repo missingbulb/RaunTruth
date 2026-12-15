@@ -142,8 +142,12 @@ export function imageKeeping(shell) {
       still = still || pic.firstChild;
       /** @param {number} now */
       const spin = (now) => {
-        const cv = drawVolume(v, TURN + ((now - start) / 1000) * (Math.PI / 2));
-        cv.className = "turning"; pic.replaceChildren(cv);
+        const cv = drawVolume(v, TURN + ((now - start) / 1000) * (Math.PI / 2)), on = pic.firstChild;
+        // each turn is drawn into the canvas that shows, which stays
+        if (on instanceof HTMLCanvasElement && on.className === "turning" && on.width === cv.width && on.height === cv.height) {
+          const g = /** @type {CanvasRenderingContext2D} */ (on.getContext("2d"));
+          g.clearRect(0, 0, on.width, on.height); g.drawImage(cv, 0, 0);
+        } else { cv.className = "turning"; pic.replaceChildren(cv); }
         frame = requestAnimationFrame(spin);
       };
       cancelAnimationFrame(frame); frame = requestAnimationFrame(spin);

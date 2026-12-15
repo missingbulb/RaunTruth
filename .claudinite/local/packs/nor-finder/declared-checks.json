@@ -497,7 +497,7 @@
     "on_fail": "advise",
     "since": "2026-12-13",
     "failureMessage": "a list rebuilt whole drops the focus, the selection and the scroll its rows held",
-    "fix": "keep the rows with keptChildren (web/base/kept_children.js; a study takes shell.kept) where a row can hold the focus or a choice, or the list redraws while shown",
+    "fix": "draw it with redraw (web/base/redrawn.js; a study takes shell.redraw), which keeps every row standing the same, or keptChildren (web/base/kept_children.js; shell.kept) where rows have keys",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
     "matchLines": [
       {

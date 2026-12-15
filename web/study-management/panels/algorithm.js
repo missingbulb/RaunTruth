@@ -3,6 +3,7 @@
 // in a visit (req/setup/algorithm/history), and never before.
 "use strict";
 import { work } from "../../base/pending.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 
 /**
@@ -70,7 +71,7 @@ export function panel({ $, calls, status }) {
     if (measured) owner.append(dimLine(measured));
     owner.colSpan = 3;
     const version = cell("th", "Version"); version.rowSpan = 2;
-    scores.replaceChildren(
+    redraw(scores,
       heads(row(null, version, lab, owner), row(null, cell("th", "F1"), cell("th", "Precision"), cell("th", "Recall"), cell("th", "F1"))),
       body(...versions.map((v) => {
         const m = metrics?.versions?.[v.key], p = num(m?.precision), r = num(m?.recall);
@@ -83,7 +84,7 @@ export function panel({ $, calls, status }) {
     pre.algorithm.textContent = history?.pseudocode?.algorithm ?? "";
     pre.scorer.textContent = history?.pseudocode?.scorer ?? "";
 
-    timeline.replaceChildren(
+    redraw(timeline,
       heads(row(null, ...["Date", "Idea", ...COUNT_HEADS, "F1"].map((t) => cell("th", t)))),
       body(...versions.map((v) => {
         const m = metrics?.versions?.[v.key];

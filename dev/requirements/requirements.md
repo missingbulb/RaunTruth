@@ -2798,6 +2798,22 @@ nobody has decided: what the page does there is not a requirement yet.
   the NoR study's memory test checks that repeated calls leave nothing behind.
   </details>
 
+- `req/shell/rendering/no-rebuild` The page draws again only what changed: a part of the page it would put back as it was is left in place, so nothing on show blinks when the page learns something that leaves it the same.
+  <details>
+
+  Set by the owner on 2026-12-14: while Drive's logo turned in the status bar, opening the study switcher made each
+  study's icon blink between the generic one and its own. Each answer the page took from Drive drew the switcher's
+  rows again, new rows whose icons loaded anew; the owner asked for a guarantee across the page that nothing is
+  re-rendered unless it has to be. The switcher keeps
+  each study's row while the study stays listed, changes in it only what changed, and loads a study's icon again only
+  when its icon changes; once a study's own icon shows, the generic one does not come back. Across the page, every
+  page test fails when a part of the page is taken away and put back as it was; the page draws such a part again
+  through its redraw helper, which changes only what differs. A part that must be drawn anew is marked
+  `data-redraws` with its name, only once the owner approved that place, each listed with the approval in the
+  nor-finder pack's `redraws-approved.txt`. Tests: `web-tests/test_study_switcher_icons_page.py`,
+  `web-tests/test_redrawn_page.py`, and every page test.
+  </details>
+
 - `req/shell/report/action-log` The page keeps the user's last 200 actions on this device, for a problem report, and sends them nowhere.
   <details>
 

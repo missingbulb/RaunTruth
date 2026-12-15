@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "claude/remove-earlier-edits a9276819",
+ "recorded": "claude/gallant-shannon-3nitaw 71e2bf2e",
  "scenarios": {
   "drag": {
    "10x": {
@@ -43,11 +43,11 @@
        "update": 2
       }
      },
-     "layouts": 19,
+     "layouts": 18,
      "listeners": -16,
      "loops": 0,
      "mutations": {
-      "layer": 2,
+      "layer": 4,
       "menu": 0,
       "summary": 24,
       "tasks": 44
@@ -96,17 +96,17 @@
        "update": 0
       }
      },
-     "layouts": 70,
+     "layouts": 27,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 69,
+      "layer": 82,
       "menu": 0,
       "summary": 0,
       "tasks": 0
      },
      "nodes": 2,
-     "recalcs": 70,
+     "recalcs": 27,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -151,11 +151,11 @@
        "update": 2
       }
      },
-     "layouts": 19,
+     "layouts": 18,
      "listeners": -16,
      "loops": 0,
      "mutations": {
-      "layer": 2,
+      "layer": 4,
       "menu": 0,
       "summary": 24,
       "tasks": 44
@@ -204,17 +204,17 @@
        "update": 0
       }
      },
-     "layouts": 70,
+     "layouts": 27,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 69,
+      "layer": 82,
       "menu": 0,
       "summary": 0,
       "tasks": 0
      },
      "nodes": 2,
-     "recalcs": 70,
+     "recalcs": 27,
      "webgl": {
       "draws": 0,
       "frames": 0,

@@ -8,7 +8,7 @@ import { umText } from '../model/widths.js';
 
 /**
  * @typedef {{ layer(make: boolean): Element | null, el: typeof svgEl, pxPerUm(m: Model): number, zoom(): number,
- *   toImage(e: MouseEvent): number[] }} WidthsCtx
+ *   toImage(e: MouseEvent): number[], replaceChanged(parent: ParentNode & Node, ...nodes: (Node | string)[]): void }} WidthsCtx
  */
 /** @typedef {{ readonly m: Model | null, readonly box?: UmBox | null, readonly bare?: boolean, readonly hover?: number | null, readonly zoom?: number }} WidthsAt */
 /** @typedef {{ n: number, segs: number[], path: CurvePoint[], points: number[], drawn: boolean }} WidthVessel */
@@ -135,7 +135,7 @@ export function widthsLook(ctx) {
       if (hover === v.n) one.append(line(centre(v), { stroke: '#fff', opacity: .5, 'stroke-width': px, 'stroke-linejoin': 'round' }));
       kids.push(one);
     }
-    g.replaceChildren(...kids);
+    ctx.replaceChanged(g, ...kids);
   }
 
   // ---------- the pointer ----------

@@ -21,12 +21,14 @@
 import { resolve, ramp } from "../../formats/channels.js";
 import { channelRows } from "../../formats/channel_rows.js";
 import { asLoaded } from "../../base/as_loaded.js";
+import { actionsOwn } from "../actions.js";
 import { drag } from "../../base/drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "../../base/svg.js";
 import { popup } from "../../base/placement.js";
 import { el } from "../../base/dom.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
+import { redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
@@ -80,9 +82,10 @@ export function rulerText(d, unit) {
 export function rulerMarks(svg, [x1, y1], [x2, y2], text, under = () => []) {
   const len = Math.hypot(x2 - x1, y2 - y1), nx = len ? (y1 - y2) / len : 0, ny = len ? (x2 - x1) / len : 1, t = 7;
   const d = `M${x1},${y1}L${x2},${y2}M${x1 - nx * t},${y1 - ny * t}L${x1 + nx * t},${y1 + ny * t}M${x2 - nx * t},${y2 - ny * t}L${x2 + nx * t},${y2 + ny * t}`;
-  const label = make("text", { "text-anchor": "middle", "dominant-baseline": "central" });
-  label.textContent = text;
-  svg.append(...under(make, len), make("path", { class: "halo", d }), make("path", { class: "mark", d }), label);
+  const drawn = make("text", { "text-anchor": "middle", "dominant-baseline": "central" });
+  drawn.textContent = text;
+  drawAgain(svg, ...under(make, len), make("path", { class: "halo", d }), make("path", { class: "mark", d }), drawn);
+  const label = /** @type {SVGTextElement} */ (svg.lastElementChild);
   const { width: w, height: h } = label.getBBox(), s = ny > 0 ? -1 : 1, off = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
   label.setAttribute("x", String((x1 + x2) / 2 + nx * off * s)); label.setAttribute("y", String((y1 + y2) / 2 + ny * off * s));
 }
@@ -95,7 +98,7 @@ export function rulerMarks(svg, [x1, y1], [x2, y2], text, under = () => []) {
 export function viewer(shell, { zoomed = () => {} } = {}) {
   const { $, state: st, page } = shell;
   // what an image changes on the page, as it loaded: put back when none is open
-  const asBuilt = asLoaded(["#stage", "#minimap .mm-body", "#zoom-label"].map((s) => $(s)));
+  const asBuilt = asLoaded(["#stage", "#minimap .mm-body", "#zoom-label"].map((s) => $(s)), actionsOwn);
   let /** @type {Partial<ViewerHooks>} */ hooks = {}, /** @type {StudyChannel[]} */ declared = [], /** @type {ViewChannel[]} */ chans = [], /** @type {number[] | null} */ ringAt = null;
 
 
@@ -360,7 +363,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     g.dataset.box = ringAt.join(",");
     /** @param {Record<string, string | number>} attrs */
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
-    g.replaceChildren(one({ "stroke-opacity": 0.3, "stroke-width": 7 }), one({ "stroke-width": 2 }));
+    drawAgain(g, one({ "stroke-opacity": 0.3, "stroke-width": 7 }), one({ "stroke-width": 2 }));
   }
   // whether the middle of a box of the image is in view
   /** @param {readonly number[]} box */
@@ -509,8 +512,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
       return st.um && st.umY ? rulerText(Math.hypot(dx * st.um, dy * st.umY), "µm") : rulerText(Math.hypot(dx, dy), "px");
     }
     function draw() {
-      svg.replaceChildren();
-      if (!from) return;
+      if (!from) { svg.replaceChildren(); return; }
       svg.setAttribute("width", String(st.W * st.zoom)); svg.setAttribute("height", String(st.H * st.zoom));
       const a = from.map((v) => v * st.zoom);
       rulerMarks(svg, a, /** @type {number[]} */ (to).map((v) => v * st.zoom), length(), (mk, r) => live

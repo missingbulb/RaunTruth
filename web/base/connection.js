@@ -2,14 +2,16 @@
 // status bar's online icon, and each control marked data-needs-network says so and does nothing. No network is the browser saying so,
 // or the site not answering, which the page that keeps the site's copy learns from the service worker and tells through unreached().
 "use strict";
+import { owning } from "./redrawn.js";
 
 // the event each part of the page follows the network by, fired on window as it goes or comes back: detail {online}
 export const CONNECTION = "nor-connection";
 
 // an attribute the hold on a control owns while it lasts, for what puts the page back to leave as it is
 const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
-/** @type {(el: HTMLElement | SVGElement, name: string) => boolean} */
-export const holdOwns = (el, name) => el.dataset.onlineTitle !== undefined && HOLD.has(name);
+/** @type {(el: HTMLElement | SVGElement, what: string | Element) => boolean} */
+export const holdOwns = (el, what) => el.dataset.onlineTitle !== undefined && typeof what === "string" && HOLD.has(what);
+owning((el, what) => (el instanceof HTMLElement || el instanceof SVGElement) && holdOwns(el, what));
 
 // online: the status bar's icon, and its help in each state, {online, offline}; net, and netOffline: the network meter, where the
 // page has one, and its help while offline

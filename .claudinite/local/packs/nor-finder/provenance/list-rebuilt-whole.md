@@ -10,3 +10,7 @@
 - **Rejected:** blocking with a baseline of today's sites - it would force the kept list where a
   rebuild costs nothing.
 - **Retire when:** the page draws its lists through one renderer that keeps rows by key.
+
+## 2026-12-14 · reworded · the fix names the redraw helper first (#1524)
+- **Reason:** redraw keeps every unchanged row without a key per row, so it is the default fix;
+  keptChildren stays for keyed rows.
