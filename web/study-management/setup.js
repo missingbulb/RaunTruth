@@ -25,6 +25,7 @@ import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
 import { studyPlace } from "../storage/study_root.js";
+import { readKept } from "../shell/remembered_files.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
@@ -296,6 +297,12 @@ async function mountNow(id, read) {
   if (!r.ok) throw new Error(`no study "${id}"`);
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   storeRoles = null;
+  // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
+  // study; the reads below take them only where the root's listing and the settings file name the same
+  // (req/shell/study/remembered-reads)
+  if (place.root() && signIn.signedIn() && signIn.token() && !offlineNow()) {
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+  }
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;

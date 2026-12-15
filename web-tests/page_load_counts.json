@@ -306,7 +306,9 @@
    {
     "asked": [
      "app folder: read the settings file",
-     "batch"
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json"
     ],
     "batched": [
      "details of the study's folder (id)"
@@ -319,13 +321,7 @@
    },
    {
     "asked": [
-     "download rauntruth-study.json"
-    ]
-   },
-   {
-    "asked": [
-     "batch",
-     "download RaunTruth-images.json"
+     "batch"
     ],
     "batched": [
      "details of Data (capabilities(canAddChildren))",
@@ -350,7 +346,7 @@
     ]
    }
   ],
-  "usable": 5,
+  "usable": 4,
   "draws": {
    "title": 1,
    "studyMenu": 5,

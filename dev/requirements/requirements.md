@@ -3594,7 +3594,7 @@ nobody has decided: what the page does there is not a requirement yet.
   flight, every named file still asked for once and the index file first.
   </details>
 
-- `req/shell/study/remembered-reads` A later visit, signed in, reads the study's settings file and index file, and with `+model` in the address the image's model, by the ids this device kept for the account, at once beside the root's listing that validates them; nothing read so is drawn unless the normal reads name the same file.
+- `req/shell/study/remembered-reads` A later visit, signed in, to the study page or Study Setup, reads the study's settings file and index file, and on the study page with `+model` in the address the image's model, by the ids this device kept for the account, at once in its first round; nothing read so is drawn unless the normal reads name the same file.
   <details>
 
   Set by the owner on 2026-12-15, from the storage review's speculative open. A signed-in visit keeps, with the sign-in
@@ -3608,7 +3608,9 @@ nobody has decided: what the page does there is not a requirement yet.
   three, and the normal reads go on; the ids then kept are the ones they read. A read by a kept id that misses, a file
   deleted, refused or anything else, is an outcome the page expects: Drive's logo in the status bar does not say a
   failure for it, and the page reports nothing of it. Ids are kept for one account and a root,
-  and used only by that account for that root. Signed out nothing is kept or read so. Test:
+  and used only by that account for that root. Signed out nothing is kept or read so. Study Setup, extended by the owner
+  the same day, reads the settings and index files so beside the members batch, its root's listing still after that
+  batch; usable after its fourth round of Drive's answers instead of its fifth (`web-tests/page_load_counts.json`). Test:
   `web-tests/test_study_remembered_reads_page.py`, which holds every answer of the Drive fake and releases them one round
   at a time.
   </details>
