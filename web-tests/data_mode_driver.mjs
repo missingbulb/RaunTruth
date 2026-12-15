@@ -203,7 +203,8 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   drive.hold = (call) => (call.batched && call.fields === "name" ? listing.hold() : null);
   const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
   let said;
-  await expecting(new RegExp(NETWORK_GONE.source + "|previews were not read|access not read"), async () => {
+  // a request the cut catches under way fails as ERR_FAILED, not as disconnected
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
     await listing.asked;
     await other.context().setOffline(true, { cutting: true });
     drive.hold = () => null;

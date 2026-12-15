@@ -12,9 +12,11 @@ const SHOWN_WHILE_GOING = "display: block; position: fixed; inset-block: 0; over
 
 /** @param {() => boolean} still */
 export function dialogMotion(still) {
-  let pressed = /** @type {Element | null} */ (null), at = 0;
+  // weakly: a pressed button whose part of the page is replaced before any dialog opens is not kept by it
+  let pressed = /** @type {WeakRef<Element> | null} */ (null), at = 0;
   document.addEventListener("click", (e) => {
-    pressed = /** @type {Element} */ (e.target).closest?.("button, a, summary, [role=button], [role=menuitem], [role=tab]") || null;
+    const b = /** @type {Element} */ (e.target).closest?.("button, a, summary, [role=button], [role=menuitem], [role=tab]");
+    pressed = b ? new WeakRef(b) : null;
     at = performance.now();
   }, true);
 
@@ -46,7 +48,7 @@ export function dialogMotion(still) {
 
   /** @param {HTMLDialogElement} d */
   function grow(d) {
-    const from = pressed;
+    const from = pressed?.deref();
     pressed = null;
     back(d, null);
     if (!from?.isConnected || d.contains(from) || performance.now() - at > SINCE_CLICK_MS || still()) return;
