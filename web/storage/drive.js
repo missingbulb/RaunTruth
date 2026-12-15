@@ -20,7 +20,7 @@ import { work } from "../base/pending.js";
  */
 /**
  * The sign-in a writer writes as (account.js)
- * @typedef {{ forRead(): Promise<string | null>, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
+ * @typedef {{ forRead(): Promise<string | null>, signedIn(): boolean, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
  */
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
@@ -59,7 +59,8 @@ const FOLDER = "application/vnd.google-apps.folder";
 // the private property every file the page creates carries, which only this site's own reads see
 const MINE = { rauntruth: "made" };
 const THROTTLING = "Google is throttling this site's downloads";
-const RUN_OUT = "Your Google sign-in has run out: click again to renew it";
+// a read or a write for a signed-in user, offline, where Google cannot renew their sign-in
+const OFFLINE = "Offline: no internet";
 // a save over a file someone else's page made, its picker closed without picking it
 const NOT_PICKED = "Not saved: the file was not picked in Google's window, so Google lets this site save over it only for whoever made it";
 // Drive's batch endpoint, and the calls it takes in one request
@@ -140,12 +141,11 @@ export const remote = (() => {
   const signedIn = () => !!signIn?.signedIn();
   /** @param {string} url @param {RequestInit} [init] */
   const get = async (url, init = {}) => {
-    const u = new URL(url), mine = signedIn();
-    if (mine) {
-      const token = await /** @type {StoreSignIn} */ (signIn).forRead();
-      if (!token) throw new Error(RUN_OUT);
-      init = { ...init, headers: { ...init.headers, authorization: "Bearer " + token } };
-    } else u.searchParams.set("key", key);
+    const u = new URL(url), token = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null, mine = !!token;
+    // with no token, signed in, the page is offline; one signed out meanwhile is read for as anyone
+    if (mine) init = { ...init, headers: { ...init.headers, authorization: "Bearer " + token } };
+    else if (signedIn()) throw new Error(OFFLINE);
+    else u.searchParams.set("key", key);
     u.searchParams.set("supportsAllDrives", "true");
     if (u.searchParams.has("q")) u.searchParams.set("includeItemsFromAllDrives", "true");
     const r = await sent(u, init);
@@ -451,11 +451,11 @@ export const remote = (() => {
   // The writer for a study's own folders, for a signed-in user: account the sign-in (account.js)
   /** @param {StoreAccount} account */
   function writer(account) {
-    // a live token, renewed in the user's click where it has run out, else an Error asking for another click
+    // a live token, renewed in the user's click where it has run out, or once they sign back in
     const token = async () => {
       const t = await account.forRead();
       if (t) return t;
-      throw new Error(RUN_OUT);
+      throw new Error(account.signedIn() ? OFFLINE : "Signed out of Google");
     };
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
@@ -492,11 +492,11 @@ export const remote = (() => {
       /** @param {(string | null)[]} ids */
       together(ids) { const all = /** @type {string[]} */ (ids.filter(Boolean)); groups = [...groups.filter((g) => !g.some((x) => all.includes(x))), all]; },
       // "write", "view" (Drive gives the user no more than a view), "unpermitted" (the sign-in holds no per-file
-      // permission, its box unticked), or null when it cannot tell now (no live token)
+      // permission, its box unticked), or null when it cannot tell now (offline, or signed out)
       /** @param {string} id @returns {Promise<Access>} */
       async access(id) {
         if (!account.writes()) return "unpermitted";
-        if (!account.token()) return null;
+        if (!(await account.forRead())) return null;
         try {
           const f = await (await google(`${API}/${encodeURIComponent(id)}?fields=id,capabilities(canAddChildren)&supportsAllDrives=true`)).json();
           return f.capabilities?.canAddChildren ? "write" : "view";
@@ -504,6 +504,16 @@ export const remote = (() => {
           if (/** @type {StoreError} */ (e).status === 404 || /** @type {StoreError} */ (e).status === 403) return "view";
           throw e;
         }
+      },
+      // the access of each of ids, as access gives it, those whose write the visit already knows (known, by id) not asked again,
+      // the rest asked in one batch request
+      /** @param {readonly string[]} ids @param {ReadonlyMap<string, boolean>} [known] @returns {Promise<Access[]>} */
+      async accessOf(ids, known = new Map()) {
+        if (!account.writes()) return ids.map(() => "unpermitted");
+        if (!account.token()) return ids.map(() => null);
+        const asked = ids.filter((id) => !known.has(id)), got = new Map(known);
+        if (asked.length) (await canWrite(asked)).forEach((may, k) => { if (may !== null) got.set(asked[k], may); });
+        return ids.map((id) => (got.get(id) === true ? "write" : got.get(id) === false ? "view" : null));
       },
       // a new file in folder parent: its id
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
@@ -551,7 +561,7 @@ export const remote = (() => {
       async trash(id) {
         await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) }));
       },
-    }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }
 
   // the parts of a study's study.json that name Drive: whether its images open from the store, its root folder's id

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11215.247">
+<meta name="version" id="site-version" title="version 0.11215.254">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -237,6 +237,12 @@
   <ol id="guide-steps"></ol>
   <p class="hint" id="guide-wait" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary" autofocus></button></div>
+</dialog>
+<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none">
+  <h2 id="sign-in-again-title">Sign-in expired</h2>
+  <button type="button" id="sign-in-again" class="primary" autofocus><span class="provider-logo"></span>Click in to sign back in</button>
+  <p id="sign-in-again-failed" role="alert" hidden></p>
+  <button type="button" id="sign-in-again-out" class="link">Log Out</button>
 </dialog>
 <div id="tip" hidden></div>
 <div id="icons" hidden><svg class="study" viewBox="0 0 16 16"><path d="M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z"/></svg><svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><svg class="part" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>

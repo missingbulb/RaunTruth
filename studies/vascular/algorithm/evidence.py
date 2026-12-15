@@ -242,8 +242,8 @@ def fit_widths(e, nodes, um, flat, degree):
 
 
 def graph(model):
-    """Confirmed edges, node degrees over them, and adjacency (node -> [(edge index, other node)])."""
-    E = [e for e in model['edges'] if e.get('state', 'vessel') in ('vessel', 'accepted') and e['a'] != e['b']]
+    """The edges traced with confidence, node degrees over them, and adjacency (node -> [(edge index, other node)])."""
+    E = [e for e in model['edges'] if not e.get('faint') and e.get('state', 'vessel') in ('vessel', 'accepted') and e['a'] != e['b']]
     adj = {}
     for i, e in enumerate(E):
         adj.setdefault(e['a'], []).append((i, e['b'])); adj.setdefault(e['b'], []).append((i, e['a']))

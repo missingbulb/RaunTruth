@@ -156,7 +156,7 @@ class _Tubes:
 
 def read(doc):
     """A saved file as a model of the schema; the lab's provisional labels as they are."""
-    return doc if 'tiles' in doc else vessel_model.as_model(doc)
+    return doc if 'tiles' in doc else vessel_model.as_model(doc)['model']
 
 
 def _model_tubes(model):

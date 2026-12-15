@@ -25,7 +25,7 @@ export function panel(lent) {
   const framed = /** @type {SVGRectElement} */ (preview.querySelector(".framed")), circle = /** @type {SVGCircleElement} */ (preview.querySelector(".ring"));
   areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#tagging-msg")));
-  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {};
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, saving = 0;
 
   const editable = () => stageAllows("setup-data");
   // the ring's colour on the study page where the study sets none, as a colour input takes it
@@ -50,9 +50,10 @@ export function panel(lent) {
     circle.setAttribute("cx", String(side / 2)); circle.setAttribute("cy", String(side / 2)); circle.setAttribute("r", String(Math.min(side / 3, 12)));
     circle.style.stroke = ring.value;
   }
-  // the settings the study holds now, as the settings file the page read of it says them
+  // the settings the study holds now, as the settings file the page read of it says them; while a change is being saved, as made, the
+  // page's read not yet holding it
   function draw() {
-    truth = Object.fromEntries(Object.entries({ areas: manifest?.groundTruth?.areas ?? null, ring: manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
+    if (!saving) truth = Object.fromEntries(Object.entries({ areas: manifest?.groundTruth?.areas ?? null, ring: manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
     areas.value = String(truth.areas ?? 1);
     ring.value = truth.ring || pagesRing();
     for (const i of [areas, ring]) i.disabled = !editable();
@@ -64,7 +65,8 @@ export function panel(lent) {
   /** @param {SettingsDoc} changes @param {string} said */
   async function change(changes, said) {
     truth = changes.truth ?? truth;
-    const saved = await write(changes, said);
+    saving++;
+    const saved = await write(changes, said).finally(() => { saving--; });
     if (!saved) draw();
     return saved;
   }

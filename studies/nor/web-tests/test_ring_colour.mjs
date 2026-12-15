@@ -1,4 +1,4 @@
-// The ring Edit History draws round an action's candidate (study.json's groundTruth.ring) is in a colour neither the image's
+// The ring Edit History draws round an action's node (study.json's groundTruth.ring) is in a colour neither the image's
 // channels nor anything the page draws over them carries: measured against the channels' own colours and each colour nor.css
 // and nor.js use (the added NoRs' yellow is the shell's own, which is why the ring is not yellow). An image's own colours are
 // not guarded beyond its three channels. Run: node tests/test_ring_colour.mjs

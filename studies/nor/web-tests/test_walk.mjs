@@ -3,7 +3,7 @@
 // the areas alone. Run: node studies/nor/web-tests/test_walk.mjs
 import assert from 'node:assert/strict';
 import * as N from '../web/model/gt_actions.js';
-import * as C from '../web/model/candidates.js';
+import * as C from '../web/model/nodes.js';
 import * as W from '../web/model/walk.js';
 
 const frozen = (x) => { if (x && typeof x === 'object' && !ArrayBuffer.isView(x)) { Object.values(x).forEach(frozen); Object.freeze(x); } return x; };

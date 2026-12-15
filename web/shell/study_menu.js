@@ -47,7 +47,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (storeUnasked()) return;
     if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; if (wanted()) readDirectory(); return; }
     const last = /** @type {string[] | null} */ (signIn.learned("members"));
-    if (!signIn.token()) { memberIds = last; memberStale = true; return; }
+    if (!signIn.token()) { memberIds = last; memberStale = true; void signIn.signedBackIn("the study list"); return; }
     if (!listed.some((s) => s.root)) return;
     const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
     if (asking?.key !== key) {
@@ -135,7 +135,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const shownId = current()?.id;
     const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(/** @type {Shown} */ (current()).stage ? { stage: /** @type {Shown} */ (current()).stage } : {}), ...(/** @type {Shown} */ (current()).title ? { title: /** @type {Shown} */ (current()).title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
-    $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
+    $("#study-stale").textContent = `The list is as ${remote.short} last said.`;
     const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map(rowOf);
     shown.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
     while (list.children.length > shown.length) /** @type {Element} */ (list.lastElementChild).remove();

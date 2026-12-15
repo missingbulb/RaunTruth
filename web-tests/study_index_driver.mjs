@@ -12,16 +12,17 @@ import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
+import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
-const { ROOT, FILES, hidden, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
-  // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes
+const { ROOT, FILES, hidden, writes, drive, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
+  // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes, as either file is written
   uploaded: (f) => {
-    if (f.name !== "rauntruth-study.json") return;
-    const doc = JSON.parse(f.bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
+    if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
+    const doc = JSON.parse(FILES.find((g) => g.name === "rauntruth-study.json").bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
     const ix = held?.images && { built_by: held.built_by, built_at: held.built_at, folders: held.folders, images: held.images, hide: doc.hide ?? [] };
     if (ix && JSON.stringify(ix) !== JSON.stringify(indexes.at(-1))) indexes.push(ix);
     if (held?.tags && JSON.stringify(held.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(held.tags);
@@ -113,12 +114,20 @@ const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
 const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), n, { timeout: 10000 }).then(() => frames(page)));
 const folderTag = async (folder, text) => { await folderMenu(page, idOf(folder), "Tag every image in this folder…"); await answerTagDialog(page, { text }); await idle(page); };
 const tagIt = async (text) => { await page.fill("#detail-pane .tags-add", text); await page.press("#detail-pane .tags-add", "Enter"); await idle(page); };
-const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
+// the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
+// (req/setup/open-reads)
+const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images.json").length;
 const writesBefore = studyWrites();
+// what a save asked of Drive since from, once the page is at rest: no read of what it wrote, but what
+// own_write_reads_allowed.json says why it does
+const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite(drive, drive.calls.slice(from), allowedIn(name)); };
+const tagging = drive.calls.length;
 await folderTag("Data", "Group:Wild Type");
 await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
 await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:wild-type"]), "and onto every image under the folder in the index", imageOf(indexes.at(-1), "beta.png"));
+const tagReread = await rereads(tagging, "tag save");
+await check(!tagReread.length, "the tag's save reads nothing of what it wrote", tagReread);
 const chooseImage = async (folder, name) => {
   await page.waitForSelector(card(name, idOf(folder)));
   await openDetail(page, name, idOf(folder));
@@ -141,7 +150,11 @@ await idle(page);
 await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", "an image's description goes into the index", imageOf(indexes.at(-1), "acme.png"));
 await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
+await idle(page);
+const hiding0 = drive.calls.length;
 await hideRule(page, "damaged-slide");
+const hideReread = await rereads(hiding0, "hide rule save");
+await check(!hideReread.length, "the hiding rule's save reads nothing of what it wrote", hideReread);
 await check(!("group" in studyFile()) && JSON.stringify(studyFile().hide) === JSON.stringify(["damaged-slide"]) && studyFile().folders.length === 2,
   "the tags pane's menu writes the hiding rule into the study file, the folders kept, and no grouping", studyFile());
 await check(JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries it", indexes.at(-1).hide);

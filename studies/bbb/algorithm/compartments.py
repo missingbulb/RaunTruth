@@ -76,9 +76,9 @@ def igg_positive(igg, um, k=4.0, smooth_um=0.3):
 
 
 def fragments(e, contrast, um, z_step, small_um3=5.0):
-    """E's 3D connected parts, each a candidate a person reviews: its box, its voxels, its strength (the median
-    contrast along it, in robust sigmas) and whether it is uncertain (smaller than `small_um3`, or a capillary-scale
-    speck). None is removed (docs/BRIEF.md, step 1: no minimum size; flag, do not delete)."""
+    """E's 3D connected parts, each one a person reviews: its box, its voxels, its strength (the median contrast along
+    it, in robust sigmas) and whether it is small (under `small_um3`, a capillary-scale speck). None is removed
+    (docs/BRIEF.md, step 1: no minimum size; flag, do not delete)."""
     lab, n = ndi.label(e, np.ones((3, 3, 3), bool))
     out = []
     if not n:
@@ -93,7 +93,7 @@ def fragments(e, contrast, um, z_step, small_um3=5.0):
         out.append(dict(id=f'f{i}', x=round(float(xx.mean()) + sl[2].start, 1), y=round(float(yy.mean()) + sl[1].start, 1),
                         z=round(float(zz.mean()) + sl[0].start, 1),
                         box=[sl[2].start, sl[1].start, sl[0].start, sl[2].stop, sl[1].stop, sl[0].stop],
-                        voxels=int(sizes[i]), strength=round(strength, 2), uncertain=bool(vol < small_um3)))
+                        voxels=int(sizes[i]), strength=round(strength, 2), small=bool(vol < small_um3)))
     return out, lab
 
 

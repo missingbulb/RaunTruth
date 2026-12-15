@@ -8,7 +8,7 @@ import * as Mo from '../model/model.js';
 /** @import { Hit } from "../model/drawing.js" */
 
 /**
- * @typedef {{ readonly model: Model, readonly zScale: number, editing(): boolean, handles(): boolean, isCandidate(h: Hit): boolean,
+ * @typedef {{ readonly model: Model, readonly zScale: number, editing(): boolean, handles(): boolean, waiting(h: Hit): boolean,
  *   act(action: VascularAction): Model | null, ref(h: Hit): Ref, lookAt(id: number): void, splitAt(h: AtSegment): void,
  *   answers?(h: Hit): MenuItem[] }} MenuLend
  */
@@ -20,16 +20,17 @@ import * as Mo from '../model/model.js';
  */
 export function menuItems(h, k) {
   const { model, zScale, act, ref } = k, items = /** @type {MenuItem[]} */ ([]);
-  const seg = h.segment != null, cand = k.isCandidate(h);
-  // every vessel at the point counts, a low-confidence one too, as the edits see them
+  const seg = h.segment != null, open = k.waiting(h);
+  // every vessel at the point counts, as the edits see them
   const d = seg ? 0 : Mo.neighbours(model, /** @type {number} */ (h.node)).length;
   const onSeg = 'Right-click the vessel’s line, between its points';
   const onPoint = k.handles() ? 'Right-click one of the vessel’s points' : 'Zoom in to pick a vessel’s points';
   // an edit is offered in edit mode alone; the look from the side in any mode
   const opt = (/** @type {string} */ label, /** @type {boolean} */ ok, /** @type {string} */ why, /** @type {() => void} */ fn, edit = true) => { if (edit && !k.editing()) return; items.push(ok ? { label, run: fn } : { label, why }); };
-  opt('Approve this vessel (A)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: /** @type {SegmentId} */ (ref(h).segment), verdict: 'accepted' }));
-  opt('Decline this vessel (D)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: /** @type {SegmentId} */ (ref(h).segment), verdict: 'rejected' }));
-  if (cand) { const c = model.segments[/** @type {number} */ (h.segment)].confidence; if (c != null) items.push({ note: `low confidence: ${c.toFixed(2)}` }); }
+  opt('Approve this vessel (A)', open, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: /** @type {SegmentId} */ (ref(h).segment), verdict: 'accepted' }));
+  opt('Decline this vessel (D)', open, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: /** @type {SegmentId} */ (ref(h).segment), verdict: 'rejected' }));
+  // the probability the algorithm gave it, an editing helper beside the verdict
+  if (open) { const p = model.segments[/** @type {number} */ (h.segment)].probability; if (p != null) items.push({ note: `low confidence: ${p.toFixed(2)}` }); }
   opt('Delete this segment', seg, onSeg, () => act({ type: 'delete-segment', segments: [/** @type {SegmentId} */ (ref(h).segment)] }));
   opt('Split this segment here', seg, onSeg, () => k.splitAt(/** @type {AtSegment} */ (h)));
   opt('Add a curve point here', seg, onSeg, () => act({ type: 'split', segment: /** @type {SegmentId} */ (ref(h).segment), t: /** @type {number} */ (h.t) }));

@@ -1,13 +1,13 @@
-// The NoR Finder's ground-truth controls (req/shell/study/parts): the candidates' cards (cards.js), the tasks in the
+// The NoR Finder's ground-truth controls (req/shell/study/parts): the nodes' cards (cards.js), the tasks in the
 // left bar, one item at a time, area by area, the walk's area framed on the image and its areas on the minimap, how
-// finished the ground truth is, its Submit, and the image with no candidate before any finder has run. Each is drawn
+// finished the ground truth is, its Submit, and the image with no node before any finder has run. Each is drawn
 // from the shell's watched state (req/shell/study/watched); where the walk stands is computed by model/walk.js.
 import * as N from "../model/gt_actions.js";
-import * as C from "../model/candidates.js";
+import * as C from "../model/nodes.js";
 import * as W from "../model/walk.js";
 import { cards } from "./cards.js";
 /** @import { NorPartShell, NorShared, NorSnapshot } from "../nor.js" */
-/** @import { Cand } from "../model/candidates.js" */
+/** @import { NodeItem } from "../model/nodes.js" */
 /** @import { TruthDoc } from "../model/gt_actions.js" */
 /** @import { Grid, Place, Step, StepType } from "../model/walk.js" */
 /** @import { Frozen, PartHooks } from "../../../../web/study/study_contract.js" */
@@ -16,7 +16,7 @@ import { cards } from "./cards.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";
 
-/** @param {NorPartShell} shell @param {Frozen<NorShared>} shared @returns {Required<PartHooks<Cand, TruthDoc>["ground-truth-tasks"]>} */
+/** @param {NorPartShell} shell @param {Frozen<NorShared>} shared @returns {Required<PartHooks<NodeItem, TruthDoc>["ground-truth-tasks"]>} */
 export function mount(shell, shared) {
   const { stepSelected } = cards(shell, shared);
   const { $ } = shell, st = shell.state, el = shell.svg, w = shell.watched;
@@ -31,20 +31,20 @@ export function mount(shell, shared) {
   const progressOf = (s, grid, steps) =>
     W.progress(s.model, s.study.run, s.ui.tagging, steps, W.areasChecked(s.model, grid), grid?.count ?? 0, !shell.remote.owns(st.source), shell.remote.label);
   // The file Submit Ground Truth gives is the shell's: the log's model as gt_actions.js's document, with the history that made it. What it
-  // marks, for the popup: each candidate approved or rejected, each added NoR approved. A candidate nobody voted on is ambiguous and
+  // marks, for the popup: each node approved or rejected, each added NoR approved. A node nobody voted on is ambiguous and
   // is only listed.
   const submit = () => {
     const { s, grid, w: steps } = walked(), m = s.model;
-    const count = m ? m.cands.filter((c) => c.approved).length + m.deleted.length + m.added.filter((a) => a.approved).length : 0;
+    const count = m ? m.nodes.filter((c) => c.approved).length + m.deleted.length + m.added.filter((a) => a.approved).length : 0;
     shell.submitTruth({ count, items: progressOf(s, grid, steps).items,
-      empty: "Vote on candidates with the thumbs, or right-click the image to add a NoR the finder missed." });
+      empty: "Vote on nodes with the thumbs, or right-click the image to add a NoR the finder missed." });
   };
 
   // ---------- the ground-truth tasks: in the left bar, one item at a time, area by area ----------
   // A task per area of the image, then Submit; the open area's steps, its finalists and its look for missed NoRs, at its
   // head. The open step shows its current item; a verdict moves on to the next with none.
   /** @param {number} count */
-  const areaRows = (count) => Array.from({ length: count }, (_, a) => ({ key: W.areaKey(a), name: `Area ${a + 1}`, title: "Every candidate in the area decided, and the area checked for NoRs the finder missed" }));
+  const areaRows = (count) => Array.from({ length: count }, (_, a) => ({ key: W.areaKey(a), name: `Area ${a + 1}`, title: "Every node in the area decided, and the area checked for NoRs the finder missed" }));
   /** @param {number | null} n */
   const rowsOf = (n) => areaRows(n == null ? /** @type {number} */ (AREAS.count()) ** 2 : n * n);
   // the walk moved: each a patch of the view state (model/walk.js)
@@ -137,15 +137,15 @@ export function mount(shell, shared) {
     }, pick: /** @param {number} a */ (a) => go((all, p, s) => W.goArea(all, a, p, s)) });
   }, { same: w.shallow });
 
-  // the image pans to the candidate only when it is out of the middle of the view
-  /** @param {Cand} c */
+  // the image pans to the node only when it is out of the middle of the view
+  /** @param {NodeItem} c */
   function bringIntoView(c) {
     const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) shell.viewer.focus(c.cx, c.cy);
   }
   // The area the walk is in, framed on the image. It is the shell's current area, which its key 4 frames or leaves for the
   // whole image (req/shell/analysis/area-key). Annotating starts with it brought into view, filling much of it, and so does
-  // the walk going to another area or to an area's check; inside one, the image pans to the candidate only when it is out
+  // the walk going to another area or to an area's check; inside one, the image pans to the node only when it is out
   // of the middle of the view.
   /** @type {number | null} */
   let offered = null;
@@ -166,7 +166,7 @@ export function mount(shell, shared) {
     const started = !was?.tagging, moved = !!was && now.went !== was.went, go = started || (moved && (now.area !== was.area || now.sel == null));
     if (go || offered !== now.area) { offered = now.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
     if (go) shell.viewer.frame(box, 0.6);
-    const s = w.get(), c = now.sel != null ? C.candOf(s.model, s.study.run, now.sel) : null;
+    const s = w.get(), c = now.sel != null ? C.nodeOf(s.model, s.study.run, now.sel) : null;
     if (c && (started || (moved && !go))) bringIntoView(c);
   }, { same: w.shallow });
 
@@ -188,7 +188,7 @@ export function mount(shell, shared) {
   /** @type {HTMLDetailsElement} */ ($("#card-menu")).open = false; $("#task-back").before($("#card-menu"));
   shell.tasks.list(rowsOf(w.get().ui.areas),
   { submit, pick: (k) => { if (w.get().study.run && k.startsWith("a")) go((steps, p, s) => W.goArea(steps, +k.slice(1), p, s)); },
-    // a candidate on the image is its step of the walk (req/shell/ground-truth/selection)
+    // a node on the image is its step of the walk (req/shell/ground-truth/selection)
     itemsOf: (c) => walked().w.filter((x) => x.c && x.c.i === c.i).map((x) => ({ task: W.areaKey(x.a), step: x.t, item: x.key, done: x.done })),
     go: (x) => goTo(/** @type {string} */ (x.item)),
     current: () => { const { p } = walked(); return p.cur ? { task: W.areaKey(/** @type {number} */ (p.area)), step: p.t, item: p.cur } : null; },
@@ -199,7 +199,7 @@ export function mount(shell, shared) {
     } });
   /** @type {HTMLButtonElement} */ ($("#show-gt-frame")).disabled = true;
 
-  // the next candidate by number among those on show; while the study makes ground truth, the walk's next or last step
+  // the next node by number among those on show; while the study makes ground truth, the walk's next or last step
   /** @param {number} dir */
   function step(dir) {
     if (shell.makesTruth) return w.get().ui.tagging && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
@@ -209,7 +209,7 @@ export function mount(shell, shared) {
   $("#sel-next").onclick = () => step(1);
 
   return {
-    // the image alone, with no candidate
+    // the image alone, with no node
     blank: () => N.blank(image()),
     step,
   };

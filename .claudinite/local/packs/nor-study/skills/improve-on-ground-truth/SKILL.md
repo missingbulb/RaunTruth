@@ -39,10 +39,10 @@ python3 lab/items.py nor table
 A finder retired from the registry leaves `controls.FINDERS` (`studies/nor/algorithm/`) and the
 page's list, with the lock re-accepted by the owner.
 
-## 2. Missing candidates first
+## 2. Missed NoRs first
 
-A true NoR no candidate lies near, failed ones included, is one no finder proposed, whoever marked it.
-`truth.proposed` (`studies/nor/algorithm/truth.py`) counts the true NoRs left unpaired that a failed candidate lies on. For each
+A true NoR no spot lies near, filtered-out ones included, is one no finder proposed, whoever marked it.
+`truth.proposed` (`studies/nor/algorithm/truth.py`) counts the true NoRs left unpaired that a filtered-out spot lies on. For each
 of the others, open the image on the page and look at
 the region, find the detection step that lost it (no red seed, no green pair, a size or shape gate
 before the checks), and ablate the change on every image:

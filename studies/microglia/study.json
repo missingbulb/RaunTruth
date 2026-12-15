@@ -46,7 +46,7 @@
     {"kind": "toggle", "key": "mg-show-cells", "label": "Cells", "on": true, "shows": "viewing"},
     {"kind": "toggle", "key": "mg-show-rejected", "label": "Rejected by you", "on": true, "shows": "viewing"},
     {"kind": "toggle", "key": "mg-show-nums", "label": "cell numbers", "on": true, "shows": "viewing"},
-    {"kind": "toggle", "key": "mg-show-gt-cands", "label": "Candidates", "on": true, "shows": "annotating", "title": "The candidate cells waiting for your verdict, each a faint ring"},
+    {"kind": "toggle", "key": "mg-show-gt-cands", "label": "To decide", "on": true, "shows": "annotating", "title": "The cells waiting for your verdict, each a faint ring"},
     {"kind": "toggle", "key": "mg-show-gt-added", "label": "Added cells", "on": true, "shows": "annotating", "title": "The cells you added where the finder missed one"}
   ]
 }

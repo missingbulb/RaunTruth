@@ -13,6 +13,7 @@ import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { WHAT, NEXT } from "../web/shell/stages.js";
+import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -104,6 +105,7 @@ await idle(page);
 await check(study().stage === "Develop" && drive.writes.length === wrote, "Cancel writes nothing", { stage: study().stage, writes: drive.writes.slice(wrote) });
 await stageAct(page, "#stage-up");
 await asking(page);
+const promoting = drive.calls.length;
 await page.click("#stage-change-go");
 await settledStage(page, "Analyze");
 await check(await text(page, "#status") === "Moved the study to Finalize & Analyze.", "the status line says the study was moved", await text(page, "#status"));
@@ -113,6 +115,9 @@ await check(kept.on === "summary" && await page.evaluate(() => document.activeEl
 await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === LOCKED, "promoting writes the stage into the study file and keeps the rest of it", study());
 await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Finalize & Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
 await check(drive.writes.slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", drive.writes.slice(wrote));
+await idle(page);
+const reread = readsAfterOwnWrite(drive, drive.calls.slice(promoting), allowedIn("stage save"));
+await check(!reread.length, "and reads nothing of what it wrote, but what own_write_reads_allowed.json says why it does", reread);
 
 // promote to Review: a dialog names what freezes, listing nothing for it; Cancel writes nothing
 await check(await text(page, "#stage-up") === "Promote to Submitted…", "the way into Review is marked as asking", await text(page, "#stage-up"));

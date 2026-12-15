@@ -10,6 +10,7 @@ import { store as remote } from "../../storage/storage.js";
 import { work } from "../../base/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../../shell/stages.js";
+import { stageFrom } from "../../shell/study_stage.js";
 import { popup } from "../../base/placement.js";
 import { cell as csvCell } from "../../models/summary_download.js";
 import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
@@ -32,7 +33,7 @@ export const OUTBOX = "nor-gt-outbox";
 /** @param {AnalysisShell} shell */
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
+    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   // started: a model loaded (a draft, a file, the store's) carries the run it stands on, so whether the study's first step
   // was done in this visit matters only for one being made from the study's empty model
@@ -97,13 +98,28 @@ export function analysisBox(shell) {
     if (!shell.manifest || !stageAllows("annotate") || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
     await lookCommon();
   }
+  // the same look begun for an image before it opens, beside its download (req/shell/study/early-reads), which the look as it
+  // opens then takes in place of asking again: image {name, sha256, source}
+  /** @type {{ id: string, sha: string, name: string, found: ReturnType<typeof truth.holds> } | null} */
+  let early = null;
+  /** @param {{ name: string, sha256: string, source: { id: string } & SeenSource }} image */
+  function lookEarly(image) {
+    early = { id: image.source.id, sha: image.sha256, name: image.name, found: truth.holds(image) };
+    early.found.catch(() => {});
+    return early.found;
+  }
+  /** @param {string} sha */
+  const lookedEarly = (sha) => {
+    const e = early; early = null;
+    return e && e.id === st.source?.id && e.sha === sha && e.name === st.fileName ? e.found : null;
+  };
   // what the store holds of the image open, and the study file's mark on its model, GT or Official, read from the study file
   // already in hand; true once known
   async function lookCommon() {
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
     let found;
-    try { found = await truth.holds({ name: st.fileName, sha256: sha, source: st.source }); } catch (e) {
+    try { found = await (lookedEarly(sha) ?? truth.holds({ name: st.fileName, sha256: sha, source: st.source })); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${/** @type {Error} */ (e).message || e}` }; drawAnnotate(); }
       return false;
@@ -301,7 +317,9 @@ export function analysisBox(shell) {
     if (locking || !c?.id || !mayManage()) return;
     locking = true; drawLock();
     try {
-      await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id));
+      // a lock records the model's SHA-256 as the store lists it (req/shell/extractions/lock): from the listing in hand, else asked once
+      const sum = c.locked ? null : c.sha ?? (await truth.holds({ name: st.fileName, sha256: sha, source: st.source }).catch(() => null))?.model?.sha ?? null;
+      await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id, sum));
       if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
       log.add(c.locked ? "Unlocked the model" : "Locked the model");
     } catch (e) { status(`The model's lock was not changed: ${/** @type {Error} */ (e).message || e}`, true); }
@@ -408,8 +426,9 @@ export function analysisBox(shell) {
         if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
-        // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
-        const late = frozen(await readStage({ fresh: true }));
+        // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote):
+        // the stage the save's own read of the study file found
+        const late = frozen(stageFrom(shell.manifest, { stage: r.stage }));
         $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
@@ -488,5 +507,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
+  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

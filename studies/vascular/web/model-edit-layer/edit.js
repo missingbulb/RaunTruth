@@ -5,7 +5,7 @@
 // item in the view's model edit layer (req/shell/image/layers), from the shell's watched state: a dragged point is a
 // preview of the model until it is let go (req/shell/study/drag-preview), and each correction one GT action.
 import * as Mo from '../model/model.js';
-import { FLAT, HANDLES_ZOOM, MARK, PICK_POINT_PX, RIM, SURE, UNSURE_ALPHA, cameraOf, fromWorld, isCandidate, marker, overlayColour, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
+import { FLAT, HANDLES_ZOOM, MARK, PICK_POINT_PX, RIM, SURE, cameraOf, doubtAt, fromWorld, marker, overlayColour, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
 import { current, dragged, focusOf, taskMark } from '../model/walk.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */
@@ -26,6 +26,8 @@ const DOT_PX = 4;
 // While a point is dragged the rest of the picture fades: what lies within reach of it (the farthest of
 // its neighbours, times SPOT_REACH, and at least SPOT_MIN_PX) stays clear, the rest drops to the model view layer's faded.
 const SPOT_REACH = 1.25, SPOT_MIN_PX = 60;
+// a junction that waits on a doubt's verdict
+const WAITING_ALPHA = .4;
 // a missed vessel is drawn in the view each step opens with, in 3D
 const BASE3D = { content: null, flat: false };
 
@@ -73,13 +75,13 @@ export function mount(shell) {
     if (V.menuOpen) V.closeMenu();
     if (w.get().study.lit) w.set({ lit: null });
   }
-  // a press let go where it was on a faded vessel asks for its verdict, on the view's menu, as a click there does
+  // a press let go where it was on a doubt waiting for a verdict asks for it, on the view's menu, as a click there does
   /** @param {PointerEvent} e */
   function verdict(e) {
     const s = w.get(), m = shownOf(s);
     if (!m || deaf(s)) return;
     const h = pickAt(e, { segmentsOnly: true });
-    if (isCandidate(m, h) && editing(s)) { w.set({ menuFor: Object.freeze(h) }); V.menu(e); w.set({ menuFor: null }); }
+    if (doubtAt(m, h) && editing(s)) { w.set({ menuFor: Object.freeze(h) }); V.menu(e); w.set({ menuFor: null }); }
   }
 
   // ---------- drawing: the points to drag, the line being drawn and the task's item ----------
@@ -99,7 +101,7 @@ export function mount(shell) {
    */
   function drawGlyphs(c, s, { m, view, cam }, mode) {
     const { pts } = view, deg = Mo.degrees(m), seenDeg = Mo.degrees(m, visible), moving = s.study.moving, hover = hot(s), focused = focusIn(s);
-    const all = Mo.degrees(m, Mo.live), cand = Mo.degrees(m, (x) => x.state === 'candidate'), handles = handlesIn(s);
+    const all = Mo.degrees(m, Mo.live), cand = Mo.degrees(m, (x) => Mo.kind(x) === 'doubt'), handles = handlesIn(s);
     const tint = overlayColour(V.depthKey()), colour = () => (mode === 'overlay' ? tint : SURE);
     // a tube runs smoothly through its curve points, so only its ends are marked
     const tubes = mode === 'model' && s.study.showWidths;
@@ -111,15 +113,15 @@ export function mount(shell) {
       if (!p || !v || !(n.z >= V.S.z0 - .5 && n.z <= V.S.z1 + .5 && V.inClip(toWorld(m, cam, n)))) continue;
       const d = deg.get(n.id) || 0, lit = hover?.node === n.id;
       c.beginPath();
-      // a junction is where three confirmed vessels meet; one that waits on a candidate's review is faded
+      // a junction is where three vessels of the model meet; one that waits on a doubt's verdict is faded
       if (v >= 3) {
-        c.globalAlpha = d >= 3 || lit ? 1 : UNSURE_ALPHA;
+        c.globalAlpha = d >= 3 || lit ? 1 : WAITING_ALPHA;
         c.arc(p[0], p[1], lit ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = lit ? '#fff' : mode === 'overlay' ? tint : 'rgba(255,255,255,.85)'; c.lineWidth = lit ? 2 : 1.2; c.stroke();
         // in an area of the tasks, a junction already judged carries a dot
         if (focused && Mo.checkedJunction(m, n.id)) { c.beginPath(); c.arc(p[0], p[1], 1.8, 0, 2 * Math.PI); c.fillStyle = c.strokeStyle; c.fill(); }
         c.globalAlpha = 1;
       } else if (lit || (all.get(n.id) !== cand.get(n.id) && !(v === 2 && tubes))) {
-        // a candidate's own points are left undrawn, so it reads as one faded line and not as a row of dots
+        // a doubt's own points are left undrawn, so it reads as one line and not as a row of dots
         c.arc(p[0], p[1], lit ? 4.5 : (v === 1 ? 2.2 : 1.6) * (mode === 'overlay' ? .7 : 1), 0, 2 * Math.PI); c.fillStyle = lit ? '#fff' : colour(); c.fill();
       }
     }

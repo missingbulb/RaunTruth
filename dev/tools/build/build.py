@@ -13,13 +13,14 @@ writes the version history the page shows (version_history.py) and the Study Dir
 (studies.json), each study's name, stage and description as its study.json says them, the page reading each study's own settings
 file and keeping what they say on the device (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
-page (req/shell/site/landing, which lists no study); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
+page (req/shell/site/landing, which lists no study); links, in the head of each page of the app, every module its script imports (preloads.py, req/shell/site/preload); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
 loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google. The folder its dialog opens on is each study's own (the first of files.folders in its study.json).
 """
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 from html import escape
 
+import preloads
 import version_history
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
@@ -216,6 +217,10 @@ def assemble(root, out, env, listing=None):
         elif os.path.isfile(src):
             shutil.copy2(src, os.path.join(app, name))
     top = {served(rel).split('/')[1] for rel in files if served(rel).startswith(APP + '/')} | set(GENERATED)
+    for page in glob.glob(os.path.join(app, '*.html')):
+        text = preloads.preloaded(page)
+        with open(page, 'w') as f:
+            f.write(text)
     index = open(os.path.join(app, 'index.html')).read()
     listing = listing if listing is not None else studies(root)
     for page in study_pages(root, top, listing):

@@ -40,15 +40,17 @@ onmessage = ({ data: m }) => {
     postMessage({ type: "result", action: "run", meta: { ...MODEL, algorithm: ALGORITHMS.find((a) => a.key === m.args.algorithm).name, asked: m.args }, bytes: null });
 };`;
 
-// the server, on a free port: {origin, close()}
+// the server, on a free port: {origin, close(), answering(model)}, answering setting the model Execute answers with in pages
+// opened after it
 export async function serve(studies, model) {
-  const { origin, server } = await serveSite({
+  const answers = {
     "/web/worker.js": EARLY + standIn(model),
     "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
     "/web/vendor/wheels.json": "[]",
     "/web/studies.json": { file: studies },
-  });
-  return { origin, close: () => server.close() };
+  };
+  const { origin, server } = await serveSite(answers);
+  return { origin, close: () => server.close(), answering: (next) => { answers["/web/worker.js"] = EARLY + standIn(next); } };
 }
 // the study as these tests serve it, at stage, and its drawn stack's levels shown as drawn
 export function atStage(browser, stage) {

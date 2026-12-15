@@ -173,9 +173,9 @@ def score(model, truth, damaged=()):
     every = {(i, j): pair(i, j) for i in range(len(T)) for j in range(len(A))}
     done_t, done_a, pairs = set(), set(), []
 
-    def take(candidates, stage):
+    def take(options, stage):
         # the best first; a tie goes to the same pair whatever order the books came in
-        for _, _, i, j in sorted(candidates, key=lambda c: (-c[0], T[c[2]], A[c[3]])):
+        for _, _, i, j in sorted(options, key=lambda c: (-c[0], T[c[2]], A[c[3]])):
             if i not in done_t and j not in done_a:
                 done_t.add(i), done_a.add(j)
                 pairs.append(dict(truth=i, answer=j, stage=stage, **every[i, j]))

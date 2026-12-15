@@ -1,11 +1,13 @@
 @layer studies {
 /* The BBB Leakage study's ground-truth tasks: the open area's tools on its row, the walk's fragment under them, its crop
-   the box's whole width and the verdicts big and side by side under it, and the area's check. */
+   the box's whole width, the reason the run gave a hint on it and the verdicts big and side by side under it, and the
+   area's check. */
 #bbb-task-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 #bbb-task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
 #bbb-task-tools .link:disabled { opacity: .4; }
 #bbb-area-ok { width: 100%; margin-top: 6px; }
 #bbb-task-card .bbb-card { display: flex; flex-direction: column; gap: 8px; }
+#bbb-task-card .bbb-reason { font-size: 12px; color: var(--dim); text-align: center; }
 #bbb-task-card canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: var(--r-chip); background: #000; }
 #bbb-task-card .verdict { display: flex; width: 100%; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
 #bbb-task-card .verdict button { flex: 1; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0;

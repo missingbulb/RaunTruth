@@ -301,18 +301,18 @@ def test_every_fix_of_one_error_raises_the_score():
     assert falling((scores[:3] + scores[4:])[::-1]) and scores[-1] == pytest.approx(1.0, abs=1e-4)
 
 
-def test_a_candidate_of_the_answer_is_not_a_vessel_of_its_model():
+def test_an_old_file_s_unconfirmed_edge_is_not_a_vessel_of_its_model():
     truth, net = truth_of(), network()
-    unsure = model([(p, 'candidate' if k == 7 else 'vessel', r) for k, (p, _, r) in enumerate(net)])
+    unsure = model([(p, 'candidate' if k == 7 else 'vessel', r) for k, (p, _, r) in enumerate(net)])  # word-ban waived: an old file's state
     assert S.score(unsure, truth) == S.score(answer_of(net[:7] + net[8:]), truth)
-    false = model([(p, 'vessel', r) for p, _, r in net] + [(line((20, 100), (80, 160)), 'candidate', 2.0)])
+    false = model([(p, 'vessel', r) for p, _, r in net] + [(line((20, 100), (80, 160)), 'candidate', 2.0)])  # word-ban waived: an old file's state
     assert f(false, truth) == pytest.approx(1.0, abs=1e-4)
 
 
 def test_the_ground_truth_s_vessels_are_its_accepted_and_vessel_edges_and_nothing_is_undecided():
     net = network()
     with_it, without = answer_of(net), answer_of(net[:7] + net[8:])
-    for state in ('rejected', 'candidate'):
+    for state in ('rejected', 'candidate'):  # word-ban waived: an old file's state
         truth = truth_of(net[:7] + [(net[7][0], state, 6.0)] + net[8:])
         assert f(without, truth) == pytest.approx(1.0, abs=1e-4) and f(with_it, truth) < 0.95
     for state in ('vessel', 'accepted'):
@@ -343,8 +343,8 @@ def test_the_provisional_labels_are_scored_inside_their_tiles_as_vessels_without
         dict(verdict='vessel', curve_um=curve(10)), dict(verdict='vessel', curve_um=curve(30)),
         dict(verdict='not', curve_um=curve(50)), dict(verdict='unsure', curve_um=curve(70))])])
     flat = lambda y, state='vessel', x1=90: (line((10, y), (x1, y)), state, 2.5)
-    g = S.score(model([flat(10), flat(50), flat(30, 'candidate'), flat(90), flat(120, x1=190)]), truth)
-    # the judged vessel and the missed line found, the other vessel not (a candidate), the non-vessel traced;
+    g = S.score(model([flat(10), flat(50), flat(30, 'candidate'), flat(90), flat(120, x1=190)]), truth)  # word-ban waived: an old file's state
+    # the judged vessel and the missed line found, the other vessel not (one not confirmed), the non-vessel traced;
     # what lies outside the tile is not judged
     assert g['truth_um'] == pytest.approx(240, abs=0.5) and g['answer_um'] == pytest.approx(240, abs=0.5)
     assert (g['tp'], g['fn'], g['fp']) == (pytest.approx(160, abs=0.5), pytest.approx(80, abs=0.5), pytest.approx(80, abs=0.5))
@@ -356,4 +356,4 @@ def test_scoring_states_the_scorer_s_own_numbers():
     assert 'in full within one pixel across and one slice in depth' in S.SCORING
     assert 'to none two of the truth\'s radii further across, or three slices further in depth' in S.SCORING
     assert 'Widths are scored apart' in S.SCORING and 'under 5, 5 to 10, over 10 µm' in S.SCORING
-    assert 'candidate' not in S.SCORING and 'depth in slices' in S.SCORING
+    assert 'candidate' not in S.SCORING and 'depth in slices' in S.SCORING  # word-ban waived: the word is checked absent

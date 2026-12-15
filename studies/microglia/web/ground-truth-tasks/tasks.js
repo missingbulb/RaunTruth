@@ -22,7 +22,7 @@ export function mount(shell) {
   const { $ } = shell, st = shell.state, el = shell.svg, AREAS = shell.tasks.areas, w = shell.watched;
   const areaKey = /** @param {number} a */ (a) => "a" + a;
   const countOf = /** @param {number | null} n */ (n) => (n ?? 0) ** 2;
-  const areaRows = /** @param {number | null} n */ (n) => Array.from({ length: countOf(n) }, (_, a) => ({ key: areaKey(a), name: `Area ${a + 1}`, title: "Every candidate in the area decided, and the area checked for missed microglia" }));
+  const areaRows = /** @param {number | null} n */ (n) => Array.from({ length: countOf(n) }, (_, a) => ({ key: areaKey(a), name: `Area ${a + 1}`, title: "Every cell in the area decided, and the area checked for missed microglia" }));
   const tools = /** @type {HTMLElement} */ ($("#mg-task-tools")), now = /** @type {HTMLElement} */ ($("#mg-task-now")), check = /** @type {HTMLElement} */ ($("#mg-area-check"));
 
   // the walk as the snapshot has it: the field its areas cut, its steps, where it stands, how far each area has got
@@ -73,7 +73,7 @@ export function mount(shell) {
     } else if (tools.parentNode !== $("#mg-tasks")) /** @type {HTMLElement} */ ($("#mg-tasks")).append(tools, now, check);
     tools.hidden = !li || !on;
   }, { same: w.shallow });
-  // the open area's steps at its head: its candidates, how many decided, and its check
+  // the open area's steps at its head: its cells, how many decided, and its check
   w.watch("steps", (s) => {
     if (!inArea(s)) return { n: s.ui.areas, area: null };
     const x = areasOf(steps(s), s.ui.areas)[s.ui.area];
@@ -81,7 +81,7 @@ export function mount(shell) {
   }, (x) => {
     if (x.area == null) return shell.tasks.steps(null);
     shell.tasks.steps(areaKey(x.area), [
-      { key: "cand", name: "Candidates", said: x.cands ? `${x.did}/${x.cands}` : "none", done: x.did === x.cands },
+      { key: "cand", name: "Cells", said: x.cands ? `${x.did}/${x.cands}` : "none", done: x.did === x.cands },
       { key: "missed", name: "Missed", said: x.checked ? "done" : "to do", done: x.checked },
     ], x.t, (t) => move((m, f, ui, study) => goAreaStep(m, f, /** @type {StepKind} */ (t), ui, study)));
   }, { same: w.shallow });

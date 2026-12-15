@@ -5,7 +5,8 @@ scores, in words.
     read(doc) -> model                                     any file the study has saved, as a model of the schema
     score(model, truth, damaged=()) -> {tp, fp, fn, ...}   SCORING: the same, as the page shows it
 
-A cell of the truth is a person's when it is checked; one not checked is undecided. Neither reads the shell's fields.
+Every cell of the truth is a cell, and the whole image is the area. Neither reads the shell's fields, the history among
+them.
 """
 import os
 import sys
@@ -16,20 +17,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'alg
 from somata import inside  # noqa: E402  (found once its folder is on the path)
 import masks  # noqa: E402  (found once its folder is on the path)
 
-FORMAT = 'microglia-model/1'
+FORMAT = 'microglia-model/2'
 # [scale] how near two cells must lie to be one, where neither model measured a soma radius: 3.4 µm, a median soma's
 # radius (docs/DATA-REVIEW.md), at the study's 0.338 µm per pixel
 FALLBACK_REACH = 10.0
 
-SCORING = """- A cell of either is a soma centre its model lists; one the ground truth leaves unchecked is undecided, and \
-scored neither way
+SCORING = """- A cell of either is a soma centre its model lists
 - Two cells are the same cell when their centres lie within one soma radius: the truth cell's own, else the median \
 radius either model measured
 - Pair them one-to-one, the nearest first
-- tp: the truth's checked cells paired; fn: those left unpaired; fp: the answer's cells paired with no truth cell
-- An answer cell paired with an undecided one counts neither way
-- Where the ground truth lists checked areas, only cells inside them count, on both sides; elsewhere a missing cell \
-is not annotated, not absent
+- tp: the truth's cells paired; fn: those left unpaired; fp: the answer's cells paired with no truth cell
 - Cells in the image's damaged areas are left out, on both sides
 - Outlines: for each pair whose cells both carry one, the pixels both hold over the pixels either holds (IoU); \
 `outline_iou` is their mean, the overlap of the outlines alone, which precision and recall do not count"""
@@ -45,12 +42,8 @@ def _reach(truth_cells, mine):
     return float(np.median(rs)) if rs else FALLBACK_REACH
 
 
-def _counted(cells, areas, damaged):
-    def kept(c):
-        if areas and not any(x0 <= c['x'] <= x1 and y0 <= c['y'] <= y1 for x0, y0, x1, y1 in areas):
-            return False
-        return not any(inside(d, c['x'], c['y']) for d in damaged)
-    return [c for c in cells if kept(c)]
+def _counted(cells, damaged):
+    return [c for c in cells if not any(inside(d, c['x'], c['y']) for d in damaged)]
 
 
 def iou(a, b):
@@ -68,12 +61,12 @@ def iou(a, b):
 
 def score(model, truth, damaged=()):
     """{tp, fp, fn} counts of cells, `outline_iou` the mean overlap of the paired cells' outlines (None where no pair
-    carries two), and beside them `items`, every checked cell of the truth as {id, x, y, label, hit, tp, iou}, and
+    carries two), and beside them `items`, every cell of the truth as {id, x, y, label, hit, tp, iou}, and
     `answers`, every cell of the model as {id, x, y, pair, tp, fp}."""
     t, m = read(truth), read(model)
-    areas, damaged = t.get('checked_areas') or [], [[list(q) for q in p] for p in damaged or ()]
-    theirs = _counted(t['cells'], areas, damaged)
-    mine = _counted(m['cells'], areas, damaged)
+    damaged = [[list(q) for q in p] for p in damaged or ()]
+    theirs = _counted(t['cells'], damaged)
+    mine = _counted(m['cells'], damaged)
     typical = _reach(theirs, mine)
     pairs = []
     for i, a in enumerate(mine):
@@ -90,16 +83,13 @@ def score(model, truth, damaged=()):
     answers, items = [], []
     for i, a in enumerate(mine):
         j = pair.get(i)
-        real = j is not None and theirs[j].get('checked')
-        wrong = j is None
+        real, wrong = j is not None, j is None
         tp += real
         fp += wrong
         answers.append(dict(id=a.get('id'), x=a['x'], y=a['y'], pair=None if j is None else theirs[j].get('id'),
                             tp=int(real), fp=int(wrong)))
     overlaps = []
     for j, c in enumerate(theirs):
-        if not c.get('checked'):
-            continue
         hit = j in back
         fn += not hit
         o = iou(mine[back[j]]['mask'], c['mask']) if hit and c.get('mask') and mine[back[j]].get('mask') else None

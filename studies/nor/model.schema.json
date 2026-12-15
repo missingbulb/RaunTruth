@@ -24,15 +24,6 @@
           "type": "number"
         }
       }
-    },
-    "confidence": {
-      "description": "Optional: how sure a finder is of each node, 0 to 1, by the node's number.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1
-      }
     }
   },
   "examples": [

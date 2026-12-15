@@ -12,7 +12,7 @@ import { moveToData } from "./folder_index.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
-import { aspect } from "./setup_page.mjs";
+import { aspect, stageAct } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock, modelBytes } from "./world.mjs";
 
@@ -237,6 +237,24 @@ await section("Tagging settings", async () => {
   await idle(page);
   await check(writes() === n + 4 && study().truth?.areas === 4 && study().truth?.ring === "#445566", "the areas and the ring colour changed one straight after the other are both kept", study().truth);
   await check((await preview()).cells === 16 && (await preview()).ring === rgb("#445566"), "and the preview follows both", await preview());
+  // the section drawn again while the areas' save is under way, by a promotion saved first: it draws the areas asked for, and the
+  // ring colour saved after keeps them
+  {
+    const promoted = held(), saved = held();
+    let k = 0;
+    drive.hold = (c) => (c.kind !== "write" ? null : k++ === 0 ? promoted.hold() : saved.hold());
+    await stageAct(page, "#stage-up"); await unsettled(page).click("#stage-change-go");
+    await promoted.asked;
+    await unsettled(page).selectOption("#set-areas", "2");
+    promoted.release();
+    await saved.asked;
+    await page.waitForFunction(() => !$("#stage-up").disabled);
+    const shown = await value(page, "#set-areas");
+    drive.hold = () => null; saved.release(); await idle(page);
+    await check(shown === "2" && study().truth?.areas === 2, "drawn again by a stage change while the areas are saved, the section shows the areas asked for", { shown, truth: study().truth });
+    await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
+    await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
+  }
   await page.context().close();
 });
 

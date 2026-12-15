@@ -35,6 +35,7 @@
 //   drive.linkEdit   ids of the items whose link permission lets anyone edit, not only read
 //   drive.calls[k].began, .answered                    when a call arrived and when it was answered, as ticks of drive.tick(): a test says two
 //     requests were in flight together when each began before either was answered
+//   drive.calls[k].made                                the id of the file or folder a call created, which its request cannot name
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
@@ -218,7 +219,7 @@ export function driveAnswers(drive, google) {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
         const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made", by: who.email });
-        g.editor = who.name || who.email;
+        g.editor = who.name || who.email; call.made = g.id;
         drive.writes.push(["create", g.name]); drive.uploaded(g);
         return json(200, written(g));
       }
@@ -261,7 +262,7 @@ export function driveAnswers(drive, google) {
       const m = JSON.parse(req.body?.toString() || "{}");
       if (!who || !writable(m.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
       const g = drive.folder({ name: m.name, parent: m.parents[0], mine: m.appProperties?.rauntruth === "made" });
-      drive.writes.push(["folder", g.name]);
+      call.made = g.id; drive.writes.push(["folder", g.name]);
       return json(200, { id: g.id });
     }
     if (method === "PATCH") {

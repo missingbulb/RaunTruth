@@ -15,7 +15,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `created` and `base`, any `tagger` or `email` key and the image's Drive id, and keeps the rest; the lab scores that
   form too, so what it scores is what the freeze commits. Two GT files differing only in what the form drops give the
   same dataset SHA; a changed label gives another. Decided by the owner on 2026-11-26 (issue 1100): a scorer compares the model with the results alone, so the form
-  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Since 2026-12-08 the page writes
+  carries nothing read from the history (the rejected items it kept from 2026-11-23 are gone). Since 2026-12-08 the page writes
   a file as the shell's envelope (`req/shell/extractions/file`): the form of one is its `model` with its `image` beside it, as
   `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
@@ -37,6 +37,11 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
 - `req/lab/gt-marks` The lab scores against the models the study's owner locked only, reading each locked file's latest content.
   <details>
+
+  Changed by the owner on 2026-12-15 (`req/shell/extractions/lock`): a lock promises the content the owner saw. A lock
+  that records the model file's SHA-256 (`sha256`) is scored only while the file's content still has that SHA-256;
+  otherwise it is left out with the reason that the model changed since it was locked. A lock with no `sha256`, as every
+  lock before this change, follows its file's latest content as before. Test: `lab/tests/test_lab.py`.
 
   Changed by the owner on 2026-12-07 (issue 1320): GT and official marks merge into the owner's lock on an image's model
   (`req/shell/extractions/lock`), and the ground truth is the locked models alone. The GT and official marks of before are
