@@ -251,7 +251,7 @@ const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME 
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
 const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
-  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop });
+  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
 studyRequest({ $, remote, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
@@ -456,7 +456,7 @@ window.$ = $; window.shellForTests = { work, calls };
 
 selector.load();
 // with no study in the address, the switcher's list is open and nothing more (req/setup/page)
-function chooseStudy() { /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }
+function chooseStudy() { $("#title").textContent = "Select Study"; /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }
 const named = studyOf(location);
 if (named) mountStudy(named).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
 else chooseStudy();

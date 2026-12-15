@@ -401,7 +401,7 @@
   ],
   "usable": 0,
   "draws": {
-   "title": 0,
+   "title": 1,
    "studyMenu": 4,
    "userMenu": 1,
    "stage": 2,
@@ -414,7 +414,7 @@
    "status": 1
   },
   "changes": {
-   "title": 0,
+   "title": 1,
    "studyMenu": 1,
    "userMenu": 0,
    "stage": 0,

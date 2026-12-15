@@ -144,22 +144,36 @@ await expecting(NETWORK_GONE, async () => {
 }, { maybe: true });
 const stays = await page.evaluate(() => [document.documentElement.dataset.mode, $("#data-col").hidden, $("#open-setup").hidden]);
 await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and back, Study Setup still shows the folders and its way out", stays);
-// opened with no study in its address: the study switcher's list opens, and nothing more; no study comes in, nothing is said of the
-// account and Drive is asked nothing of a study's folder; a study chosen there (the Image Viewer, the one the list holds for everyone) comes in
+// opened with no study in its address: the study switcher's list opens, and nothing more; the title button says to select a study,
+// no study comes in, nothing is said of the account and Drive is asked nothing of a study's folder. The list holds only studies with
+// a settings file to manage: none without a root, the Image Viewer among them, which the study's own page still lists; a study chosen
+// there comes in
 {
   const was = drive.calls.length;
   page = await open(true, { at: `${origin}/web/setup` });
   await idle(page);
-  const bare = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: document.querySelectorAll("#study-list a[data-id]").length, title: $("#title").textContent,
+  const bare = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent,
     note: $("#setup-note").hidden ? null : $("#setup-note").textContent, folders: $("#data-col").hidden, address: location.pathname + location.search }));
   const asked = drive.calls.slice(was).filter((c) => (c.kind === "details" && /capabilities/.test(c.fields || "")) || (c.kind === "list" && c.parent === ROOT));
-  await check(bare.menu && bare.rows > 0 && bare.title === "" && bare.note === null && bare.folders && bare.address === "/web/setup",
-    "opened with no study in its address, Study Setup opens the study switcher's list, with no study in and nothing said of the account", bare);
+  await check(bare.menu && bare.rows.length > 0 && bare.title === "Select Study" && bare.note === null && bare.folders && bare.address === "/web/setup",
+    "opened with no study in its address, Study Setup opens the study switcher's list, the title saying Select Study, with no study in and nothing said of the account", bare);
+  await check(!bare.rows.includes("viewer"), "the list leaves out a study with no settings file to manage: the Image Viewer, which has no root", bare.rows);
   await check(!asked.length, "and asks Drive nothing of a study's folder", asked.map((c) => [c.kind, c.id ?? c.parent]));
-  await page.click('#study-list a[data-id="viewer"]');
+  const pick = bare.rows[0];
+  await page.click(`#study-list a[data-id="${pick}"]`);
   await idle(page);
   const chosen = await page.evaluate(() => ({ address: location.search, menu: $("#study-menu").open, title: $("#title").textContent }));
-  await check(chosen.address === "?study=viewer" && !chosen.menu && chosen.title === "Image Viewer", "a study chosen there comes in, at its own address", chosen);
+  await check(chosen.address === `?study=${pick}` && !chosen.menu && chosen.title && chosen.title !== "Select Study", "a study chosen there comes in, at its own address", chosen);
+  await page.context().close();
+  // the study's own page still lists the Image Viewer
+  page = await open(true);
+  await check(await page.evaluate(() => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
+  await page.context().close();
+  // signed out, no study is one to manage: the list holds none
+  page = await open(false, { at: `${origin}/web/setup` });
+  await idle(page);
+  const out = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent }));
+  await check(out.menu && !out.rows.length && out.title === "Select Study", "signed out, Study Setup's list holds no study", out);
   await page.context().close();
 }
 await done(0);
