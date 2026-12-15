@@ -87,7 +87,7 @@ try {
   const pictures = [image.png("first.png", { width: 96, seed: 1 }), image.png("second.png", { width: 96, seed: 2 })];
   const held = pictures.map((p) => data.holds(p)), sha = pictures.map((p) => createHash("sha256").update(p.bytes).digest("hex"));
   root.indexes(held.map((f, k) => ({ id: f.id, name: f.name, folder: data.id, path: ["Data"], size: f.bytes.length, sha: sha[k], modified: null })));
-  data.holds({ name: modelName("second.png"), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: ada.email,
+  const model = data.holds({ name: modelName("second.png"), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: ada.email,
     image: { name: "second.png", sha256: sha[1] }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }) }, { bySite: true });
   w.studies.editList(() => [{ id: "viewer", title: "Image Viewer", stage: null }, { id: STUDY, title: TITLE, stage: "Develop", root: root.id }]);
 
@@ -112,7 +112,10 @@ try {
     await expecting(/404/, async () => idle(await before.opensSetup(STUDY)));
     await before.close();
   }
-  const device = w.device().signedInAs(ada).knowsSettingsFile().keeps(seen).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
+  // a device that has opened the study and the second image's model before, and kept the ids of their files with the sign-in
+  const kept = { "files:teststudy": { by: ada.email, root: root.id, settings: root.studyFile().id,
+    index: drive.files.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").id, models: { [sha[1]]: model.id } } };
+  const device = w.device().signedInAs(ada, { learned: kept }).knowsSettingsFile().keeps(seen).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
   const ctx = await device.context();
   await ctx.addInitScript(WATCH, theCase.regions);
   const page = await ctx.newPage();

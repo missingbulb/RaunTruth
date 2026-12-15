@@ -1,12 +1,15 @@
 """req/checks/page-loads: each load of the study app and of Study Setup held to page_load_counts.json: the reads of Drive
 and of the user's app folder in their rounds, after how many rounds the page is usable, and how often each of its parts is
-drawn before then and after (page_load_driver.mjs). Any difference fails, a round or a redraw fewer as one more, so the
-baseline is recorded again whenever a load changes. Recording it is asked for, never done by a run on its own:
+drawn before then and after (page_load_driver.mjs). The rounds, the round it is usable after and the parts' changes at each
+rest must be as recorded, one fewer failing as one more, so the baseline is recorded again whenever a load changes. A part's
+draws (batches of changes) are a ceiling: two answers of one round that the page happens to take in one task make one batch
+of what is two at other times, so a count may come out lower, never higher. Recording it is asked for, never done by a run
+on its own:
 
-  PAGE_LOADS=update python3 -m pytest -q web-tests/test_page_loads_page.py
+  PAGE_LOADS=update python3 -m pytest -q -p no:xdist web-tests/test_page_loads_page.py
 
-plays each case three times, refuses a case that came out differently between them, rewrites the file keeping each case's
-why, and fails, so the diff is read before it passes."""
+plays each case five times, refuses a case whose rounds or changes came out differently between them, records each part's
+most draws over the plays, rewrites the file keeping each case's why, and fails, so the diff is read before it passes."""
 import json
 import os
 
@@ -20,7 +23,9 @@ BASELINE = os.path.join(HERE, 'page_load_counts.json')
 CASES = ('app, no study', 'app, a study', 'app, a study and an image', 'app, a study, an image and its model',
          'app, a study, the settings answered last', 'setup, no study', 'setup, a study')
 # how many plays a recorded baseline is taken over, so that a load that differs between plays is found
-RECORD_PLAYS = 3
+RECORD_PLAYS = 5
+# what may come out lower than recorded, never higher
+CEILINGS = ('draws', 'later')
 
 pytestmark = [pytest.mark.full, pytest.mark.chromium_only, pytest.mark.reached]
 
@@ -35,7 +40,8 @@ def played(case):
 
 
 def judged(got, had):
-    """What differs between a case's load now and its baseline, each said by what moved."""
+    """What differs between a case's load now and its baseline, each said by what moved; a draw count lower than recorded
+    is no difference."""
     if had is None:
         return ['not in the baseline']
     fails = []
@@ -48,7 +54,8 @@ def judged(got, had):
         fails.append(f'usable after {got["usable"]} rounds, the baseline {had["usable"]}')
     for what in ('draws', 'changes', 'later'):
         for part in sorted(set(got[what]) | set(had[what])):
-            if got[what].get(part) != had[what].get(part):
+            now, then = got[what].get(part), had[what].get(part)
+            if now != then and not (what in CEILINGS and None not in (now, then) and now < then):
                 fails.append(f'{what} of {part}: {got[what].get(part)}, the baseline {had[what].get(part)}')
     return fails
 
@@ -69,10 +76,11 @@ def test_a_page_load_asks_and_draws_as_the_baseline_says(case):
         if os.environ.get('CI'):
             pytest.fail('PAGE_LOADS=update records the loads on a working tree, never on CI')
         plays = [played(case) for _ in range(RECORD_PLAYS)]
-        unsteady = [f'play {k + 1}: {f}' for k, p in enumerate(plays[1:], 1) for f in judged(p, plays[0])]
+        top = {**plays[0], **{what: {part: max(p[what][part] for p in plays) for part in plays[0][what]} for what in CEILINGS}}
+        unsteady = [f'play {k + 1}: {f}' for k, p in enumerate(plays) for f in judged(p, top)]
         assert not unsteady, 'the load came out differently between plays, so no baseline is recorded:\n' + '\n'.join(unsteady)
         rows = dict(base or {})
-        rows[case] = {**({'why': rows[case]['why']} if 'why' in rows.get(case, {}) else {}), **plays[0]}
+        rows[case] = {**({'why': rows[case]['why']} if 'why' in rows.get(case, {}) else {}), **top}
         with open(BASELINE, 'w', encoding='utf-8') as f:
             json.dump({k: rows[k] for k in sorted(rows)}, f, indent=1)
             f.write('\n')
