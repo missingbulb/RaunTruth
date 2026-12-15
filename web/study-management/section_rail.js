@@ -48,9 +48,10 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
     else if (r.top < box.top) rail.scrollTop -= box.top - r.top;
   }
   const atEnd = () => scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
-  // the last section whose top has passed the reading line, or the last of all once the page is at its end
+  // the last section whose top has passed the reading line; the last of all once the page is at its end, the first while it is at its top
   function reading() {
     if (atEnd()) return cards[cards.length - 1]?.id ?? null;
+    if (scroller.scrollTop <= 1) return cards[0]?.id ?? null;
     const line = scroller.getBoundingClientRect().top + scroller.clientHeight * READING_LINE;
     let at = cards[0]?.id ?? null;
     for (const c of cards) if (c.getBoundingClientRect().top <= line) at = c.id;

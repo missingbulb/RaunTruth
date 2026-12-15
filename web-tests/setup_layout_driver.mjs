@@ -163,11 +163,10 @@ await idle(page);
 await page.evaluate(() => { $("#setup-page").scrollTop = 0; });
 await page.waitForFunction(() => $("#setup-page").scrollTop === 0);
 await idle(page);
-// the section the reader is in at the top: the last whose top has passed the reading line, 30% down the page
-const reading = await page.evaluate(() => { const s = $("#setup-page"), line = s.getBoundingClientRect().top + s.clientHeight * 0.3;
-  return [...s.querySelectorAll(".set-card[id]")].filter((c) => c.getBoundingClientRect().top <= line).pop()?.id; });
+// at the page's very top the reader is in its first section, however many tops sit above the reading line, 30% down the page
+const reading = await page.evaluate(() => $("#setup-page").querySelector(".set-card[id]").id);
 await page.waitForFunction((id) => document.querySelector("#setup-rail [aria-current=location]")?.dataset.section === id, reading);
-await check(reading !== "article" && (await marked(page)).join() === reading, "dragged by its scrollbar to the top, the rail marks the section read there, not the one chosen before", [reading, await marked(page)]);
+await check(reading === "about" && (await marked(page)).join() === reading, "dragged by its scrollbar to the top, the rail marks the first section, not the one chosen before", [reading, await marked(page)]);
 // a window too short for the rail: the rail scrolled to its end keeps Images & Models in sight, and a folder's bar of no locked model is not drawn
 await page.setViewportSize({ width: 1400, height: 560 });
 const railEnd = await page.evaluate(() => {
