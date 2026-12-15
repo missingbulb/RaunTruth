@@ -302,7 +302,9 @@ export function analysisBox(shell) {
     if (locking || !c?.id || !mayManage()) return;
     locking = true; drawLock();
     try {
-      await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id));
+      // a lock records the model's SHA-256 as the store lists it (req/shell/extractions/lock): from the listing in hand, else asked once
+      const sum = c.locked ? null : c.sha ?? (await truth.holds({ name: st.fileName, sha256: sha, source: st.source }).catch(() => null))?.model?.sha ?? null;
+      await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id, sum));
       if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
       log.add(c.locked ? "Unlocked the model" : "Locked the model");
     } catch (e) { status(`The model's lock was not changed: ${/** @type {Error} */ (e).message || e}`, true); }

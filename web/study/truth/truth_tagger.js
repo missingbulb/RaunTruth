@@ -121,12 +121,14 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     },
     // the study file's marks, {<image's SHA-256>: {locked}}, as read in the minute
     async marks() { return (await studyFile())?.marks || {}; },
-    // the image's model locked by its owner, file its id, or the lock taken off with null: one write to the study file (req/shell/extractions/lock)
+    // the image's model locked by its owner, file its id and sha256 its SHA-256 as locked where known, or the lock taken off with
+    // null: one write to the study file (req/shell/extractions/lock)
     /**
      * @param {string} sha
      * @param {string | null} file
+     * @param {string | null} [sha256]
      */
-    lock(sha, file) { return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email() } : null }] }); },
+    lock(sha, file, sha256 = null) { return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }); },
     // what the image's folder holds of its model (truth_folders.js lookup), null where it has none, where the image's folder is not
     // known or where another image in it shares its name: one request
     /** @param {TaggedImage} img */
