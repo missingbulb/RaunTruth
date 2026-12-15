@@ -8,7 +8,7 @@ import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, open, check, done, origin, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, drive, open, check, done, origin, EMAIL, ROOT } = await standIn({ answers, studies, rootDir });
 const T = "t@example.com";
 
 // the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
@@ -144,4 +144,22 @@ await expecting(NETWORK_GONE, async () => {
 }, { maybe: true });
 const stays = await page.evaluate(() => [document.documentElement.dataset.mode, $("#data-col").hidden, $("#open-setup").hidden]);
 await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and back, Study Setup still shows the folders and its way out", stays);
+// opened with no study in its address: the study switcher's list opens, and nothing more; no study comes in, nothing is said of the
+// account and Drive is asked nothing of a study's folder; a study chosen there (the Image Viewer, the one the list holds for everyone) comes in
+{
+  const was = drive.calls.length;
+  page = await open(true, { at: `${origin}/web/setup` });
+  await idle(page);
+  const bare = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: document.querySelectorAll("#study-list a[data-id]").length, title: $("#title").textContent,
+    note: $("#setup-note").hidden ? null : $("#setup-note").textContent, folders: $("#data-col").hidden, address: location.pathname + location.search }));
+  const asked = drive.calls.slice(was).filter((c) => (c.kind === "details" && /capabilities/.test(c.fields || "")) || (c.kind === "list" && c.parent === ROOT));
+  await check(bare.menu && bare.rows > 0 && bare.title === "" && bare.note === null && bare.folders && bare.address === "/web/setup",
+    "opened with no study in its address, Study Setup opens the study switcher's list, with no study in and nothing said of the account", bare);
+  await check(!asked.length, "and asks Drive nothing of a study's folder", asked.map((c) => [c.kind, c.id ?? c.parent]));
+  await page.click('#study-list a[data-id="viewer"]');
+  await idle(page);
+  const chosen = await page.evaluate(() => ({ address: location.search, menu: $("#study-menu").open, title: $("#title").textContent }));
+  await check(chosen.address === "?study=viewer" && !chosen.menu && chosen.title === "Image Viewer", "a study chosen there comes in, at its own address", chosen);
+  await page.context().close();
+}
 await done(0);
