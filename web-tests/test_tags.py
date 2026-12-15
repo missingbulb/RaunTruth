@@ -1,6 +1,7 @@
-"""req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images: the study's tag rules (web/formats/tags.js), under
-Node by tags_driver.mjs: what a tag may be, a multi-value tag's one value, a folder's tags on its images, hiding, and
-the groups Load study images draws."""
+"""req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images, req/shell/data/hidden-tags, req/setup/tags-panel: the
+study's tag rules (web/formats/tags.js), under Node by tags_driver.mjs: what a tag may be, a multi-value tag's one value, a
+folder's tags on its images, hiding, the groups Load study images draws, hidden tags kept from the study page, and a tag renamed,
+taken off and counted study-wide."""
 import json
 import os
 
@@ -49,3 +50,53 @@ def test_with_no_grouping_tag_one_flat_list_by_name_else_a_group_per_value_the_u
 def test_a_chip_for_each_tag_but_the_folders_and_values_of_one_tag_pass_either(out):
     assert out['chips'] == ['group:sick', 'group:wild-type', 'z']
     assert out['passes'] == {'none': ['1', '2', '3', '4'], 'word': ['4'], 'either': ['1', '2', '4'], 'both': ['4'], 'absent': []}
+
+
+def test_hidden_tags_are_dropped_from_every_record_and_empty_records_go(out):
+    """req/shell/data/hidden-tags"""
+    assert out['withoutHidden'] == {'stripped': {'images': {'a': {'tags': ['x']}}, 'folders': {}}, 'kept': True, 'kind': 'hidden_tags'}
+
+
+def test_a_rule_or_the_grouping_naming_only_hidden_tags_is_dropped_for_the_study_page(out):
+    """req/shell/data/hidden-tags: a hide rule and the grouping name tags only; one naming a word the tags carry too stays."""
+    assert out['rulesWithoutHidden'] == [{'group': None, 'hide': ['dim', 'both']}, {'group': 'group', 'hide': []}]
+
+
+def test_a_tag_is_renamed_and_taken_off_in_every_record_of_its_kind(out):
+    """req/setup/tags-panel"""
+    r = out['renamed']
+    assert r['word']['images'] == {'a': {'tags': ['faint', 'group:sick'], 'hidden_tags': ['dim', 'cohort:b'], 'description': 'A'},
+                                   'b': {'tags': ['faint', 'group:wild-type']}, 'c': {'description': 'C'}}
+    assert r['word']['folders'] == {'f': {'tags': ['group:sick'], 'hidden_tags': ['cohort:a']}, 'g': {'hidden_tags': ['cohort:b']}}
+    assert r['name']['images']['a']['tags'] == ['cohort:sick', 'dim'] and r['name']['images']['b']['tags'] == ['cohort:wild-type', 'faint']
+    assert r['name']['folders']['f']['tags'] == ['cohort:sick']
+    assert r['value']['images']['a']['tags'] == ['dim', 'group:ill'] and r['value']['images']['b']['tags'] == ['faint', 'group:wild-type']
+    assert r['value']['folders']['f']['tags'] == ['group:ill']
+    assert r['hidden']['images']['a'] == {'tags': ['dim', 'group:sick'], 'hidden_tags': ['dim', 'litter:b'], 'description': 'A'}
+    assert r['hidden']['folders'] == {'f': {'tags': ['group:sick'], 'hidden_tags': ['litter:a']}, 'g': {'hidden_tags': ['litter:b']}}
+    assert r['untouched']
+    m = out['removed']
+    assert m['word']['images'] == {'a': {'tags': ['dim', 'group:sick'], 'hidden_tags': ['dim', 'cohort:b'], 'description': 'A'},
+                                   'b': {'tags': ['group:wild-type']}, 'c': {'description': 'C'}}
+    assert m['name']['images'] == {'a': {'tags': ['dim'], 'hidden_tags': ['dim', 'cohort:b'], 'description': 'A'},
+                                   'b': {'tags': ['faint']}, 'c': {'description': 'C'}}
+    assert m['name']['folders'] == {'f': {'hidden_tags': ['cohort:a']}, 'g': {'hidden_tags': ['cohort:b']}}
+    assert m['value']['images']['a'] == {'tags': ['dim', 'group:sick'], 'hidden_tags': ['dim'], 'description': 'A'}
+    assert m['value']['folders'] == {'f': {'tags': ['group:sick'], 'hidden_tags': ['cohort:a']}}
+    assert out['studyKept']
+
+
+def test_renaming_onto_a_tag_already_held_merges_the_two(out):
+    """req/setup/tags-panel (tentative: a name already in use merges)"""
+    assert out['renamed']['word']['images']['b']['tags'] == ['faint', 'group:wild-type']
+
+
+def test_a_rename_renames_the_hide_rules_and_the_grouping_naming_it(out):
+    """req/setup/tags-panel"""
+    assert out['rules'] == [{'group': 'cohort', 'hide': ['cohort:sick', 'dim', 'cohort']}, {'group': 'group', 'hide': ['faint']},
+                            {'group': None, 'hide': ['group:ill']}]
+
+
+def test_a_tag_is_counted_once_per_image_carrying_it_the_folder_path_apart(out):
+    """req/setup/tags-panel"""
+    assert out['counts'] == [['dim', 1], ['group:sick', 2]]
