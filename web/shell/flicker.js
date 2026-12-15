@@ -16,12 +16,12 @@ const OPEN_MS = 3000;
 export function flicker({ $, why, readJSON, writeJSON }) {
   const button = $("#why-flicker"), dlg = /** @type {HTMLDialogElement} */ ($("#flicker-dlg")), off = /** @type {HTMLInputElement} */ ($("#flicker-off"));
   const closed = () => /** @type {string[]} */ (readJSON(TIPS, [])).includes(TIP);
-  $("#flicker-why").replaceChildren(...why.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
+  $("#flicker-why").append(...why.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
   let cancel = () => {};
   // shut, it slides away and is hidden once it has, or at once where nothing slides (animations off)
   const still = () => getComputedStyle(button).transitionDuration.split(",").every((d) => !parseFloat(d));
   const gone = () => { if (!button.classList.contains("open")) button.hidden = true; };
-  for (const end of ["transitionend", "transitioncancel"]) button.addEventListener(end, (e) => { if (/** @type {TransitionEvent} */ (e).propertyName === "max-width") gone(); });
+  for (const end of ["transitionend", "transitioncancel"]) button.addEventListener(end, (e) => { if (/** @type {TransitionEvent} */ (e).propertyName === "max-width") gone(); }); // ends with animations off: shut() hides it at once where no transition runs
   const shut = () => { cancel(); button.inert = true; button.classList.remove("open"); if (still()) gone(); };
   button.onclick = () => { shut(); off.checked = false; dlg.showModal(); };
   dlg.addEventListener("close", () => { if (off.checked && !closed()) writeJSON(TIPS, [.../** @type {string[]} */ (readJSON(TIPS, [])), TIP]); });

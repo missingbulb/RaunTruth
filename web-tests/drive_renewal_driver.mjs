@@ -114,6 +114,16 @@ async function click(page) {
   await ctx.close();
 }
 {
+  // animations off, a setting that follows the user: nothing slides, and the button still shuts and hides
+  tester.savedSettings({ "nor-motion": "false" });
+  const { ctx, page } = await session(-3600e3);
+  await click(page);
+  check(await page.evaluate(() => document.documentElement.dataset.motion === "off") && await flickerOpen(page), "with animations off, \"Why the flicker?\" opens after a renewal");
+  await page.clock.runFor(3100);
+  check(await page.evaluate(() => !$("#why-flicker").classList.contains("open") && $("#why-flicker").hidden), "and shuts and hides three seconds later, with nothing sliding");
+  await ctx.close(); tester.savedSettings(null);
+}
+{
   // its dialog, and its box
   const { ctx, page } = await session(-3600e3);
   await click(page);
