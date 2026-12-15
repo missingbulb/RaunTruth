@@ -5,7 +5,7 @@
 import { every } from "../base/pacing.js";
 import { popup } from "../base/placement.js";
 import { CONNECTION } from "../base/connection.js";
-import { SEEN_VERSION } from "../base/follows.js";
+import { SEEN_VERSION, UPDATE_BUBBLE } from "../base/follows.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
 
@@ -53,6 +53,7 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
   async function showHistory(since) {
     const list = $("#history-list");
     list.textContent = "Loading…";
+    /** @type {HTMLInputElement} */ ($("#history-bubble-off")).checked = !!readJSON(UPDATE_BUBBLE, null);
     /** @type {HTMLDialogElement} */ ($("#history-dlg")).showModal();
     let releases;
     try { releases = await loadHistory(); } catch { historyLoad = null; list.textContent = "The version history could not be loaded. Please try again later."; return; }
@@ -81,7 +82,9 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
     };
     $("#whats-new-open").onclick = () => { dismiss(); showHistory(seen); };
     $("#whats-new-x").onclick = dismiss;
-    if (!seen) writeJSON(SEEN_VERSION, VERSION); // a first visit has nothing to compare with
+    $("#history-bubble-off").onchange = () => writeJSON(UPDATE_BUBBLE, /** @type {HTMLInputElement} */ ($("#history-bubble-off")).checked);
+    // a first visit has nothing to compare with, and a user who turned the bubble off is never pointed at the history
+    if (!seen || readJSON(UPDATE_BUBBLE, null)) { if (seen !== VERSION) writeJSON(SEEN_VERSION, VERSION); }
     else if (seen !== VERSION && build(VERSION) > build(seen)) {
       // only an update that changed something the history names earns the bubble
       loadHistory().then((releases) => {
