@@ -97,12 +97,20 @@ export function stackPicture(buf, s, spacing = null, SIDE = 96) {
 // the turn a still picture of a stack is drawn at, in radians about the vertical axis
 export const TURN = (30 * Math.PI) / 180;
 
+// a channel's black and white points where none are set: its median and its 99.8th percentile
+/** @param {Float32Array} src @returns {[number, number]} */
+function stretched(src) {
+  const sorted = Float32Array.from(src).sort(), lo = sorted[Math.floor(0.5 * (sorted.length - 1))];
+  return [lo, Math.max(lo + 1, sorted[Math.floor(0.998 * (sorted.length - 1))])];
+}
+
 // a canvas, at most SIDE pixels a side, of a volume: per channel, Z planes of n × m (vol[c], plane-major), its
-// depth in the planes' pixels, and optionally each channel's colour as [r, g, b] of 0 or 1. Turned by `turn` about the vertical axis and tilted a little, each channel drawn
+// depth in the planes' pixels, and optionally each channel's colour as [r, g, b] of 0 to 1. Turned by `turn` about the vertical axis and tilted a little, each channel drawn
 // brightest-first along each line of sight in its own colour, with the volume's edges faint. Drawn as deep as it
 // is, every slice at its own depth; the canvas is the same size at every turn.
 /**
- * @typedef {{ vol: Float32Array[], Z: number, n: number, m: number, depth: number, colours?: number[][] }} Volume
+ * windows: each channel's black and white points on its 0–255 scale, where they are set
+ * @typedef {{ vol: Float32Array[], Z: number, n: number, m: number, depth: number, colours?: number[][], windows?: [number, number][] }} Volume
  */
 /**
  * @param {Volume} volume
@@ -110,7 +118,7 @@ export const TURN = (30 * Math.PI) / 180;
  * @param {number} [SIDE]
  * @returns {HTMLCanvasElement}
  */
-export function drawVolume({ vol, Z, n, m, depth, colours }, turn, SIDE = 96) {
+export function drawVolume({ vol, Z, n, m, depth, colours, windows }, turn, SIDE = 96) {
   const C = vol.length, D = Math.max(1, depth);
   const b = (20 * Math.PI) / 180, ca = Math.cos(turn), sa = Math.sin(turn), cb = Math.cos(b), sb = Math.sin(b);
   const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ d) => { const x1 = x * ca + d * sa, z1 = -x * sa + d * ca; return [x1, y * cb - z1 * sb]; };
@@ -120,8 +128,7 @@ export function drawVolume({ vol, Z, n, m, depth, colours }, turn, SIDE = 96) {
   const COLOURS = colours || (C === 1 ? [[1, 1, 1]] : C === 2 ? [[0, 1, 0], [1, 0, 1]] : [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 1], [1, 0, 1], [1, 1, 0]]);
   const img = new Float32Array(OW * OH * 3);
   for (let c = 0; c < C; c++) {
-    const src = vol[c], sorted = Float32Array.from(src).sort();
-    const lo = sorted[Math.floor(0.5 * (sorted.length - 1))], hi = Math.max(lo + 1, sorted[Math.floor(0.998 * (sorted.length - 1))]);
+    const src = vol[c], [lo, hi] = windows?.[c] ? [windows[c][0], Math.max(windows[c][0] + 1, windows[c][1])] : stretched(src);
     const flat = new Float32Array(OW * OH), col = COLOURS[c % COLOURS.length];
     for (let z = 0; z < Z; z++) {
       const d = ((z + 0.5) * D) / Z, base = z * n * m;

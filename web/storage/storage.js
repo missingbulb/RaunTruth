@@ -17,6 +17,7 @@ import { throttled } from "./drive_throttle.js";
 import { CONNECTION } from "../base/connection.js";
 /** @import { StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk } from "./drive.js" */
 /** @import { PreviewsFolder, PreviewsFile } from "./kept_images.js" */
+/** @import { StudyChannel } from "../formats/channels.js" */
 
 /**
  * The sign-in the layer keeps its answers per (account.js)
@@ -24,7 +25,7 @@ import { CONNECTION } from "../base/connection.js";
  */
 /**
  * What the page tells the layer of this device
- * @typedef {{ offline(): boolean, keeps(): boolean, study(): string, spacing(): number | null, stored(): void, throttle(): void }} StoreDevice
+ * @typedef {{ offline(): boolean, keeps(): boolean, study(): string, spacing(): number | null, channels(): StudyChannel[] | null, stored(): void, throttle(): void }} StoreDevice
  */
 /**
  * An image of the store, with whether it came from this device's copy
@@ -96,7 +97,14 @@ export const store = (() => {
     drop((k) => ids.some((id) => holds.get(k)?.has(id) || k.split("\0")[1] === id) || folders.some((f) => k.split("\0")[1] === f));
   };
   /** @param {string} k */
-  const sharing = (k) => /^(permissions|publicly|batch|canWrite|access)\0/.test(k);
+  const sharing = (k) => /^(permissions|publicly|batch|canWrite|access|accessOf)\0/.test(k);
+  // whether the signed-in user may write each folder a kept write question answered, by id
+  const mayWrite = () => {
+    /** @type {Map<string, boolean>} */
+    const may = new Map();
+    for (const [k, v] of kept) if (k.startsWith("canWrite\0")) k.split("\0").slice(1).forEach((id, i) => { const a = /** @type {(boolean | null)[]} */ (v)[i]; if (a !== null) may.set(id, a); });
+    return may;
+  };
   /** @param {readonly { id: string }[]} v */
   const entries = (v) => (Array.isArray(v) ? v.map((f) => f.id) : []);
   /** @param {...(string | number | boolean)} parts */
@@ -166,6 +174,7 @@ export const store = (() => {
     const named = (id) => { for (const [k, v] of kept) if (k.startsWith("file\0") && k.split("\0")[1] === id) return /** @type {StoreFile} */ (v).name; return null; };
     return work.counted({
       access: (/** @type {string} */ id) => once(key("access", id), () => w.access(id)),
+      accessOf: (/** @type {readonly string[]} */ ids) => once(key("accessOf", ...ids), () => w.accessOf(ids, mayWrite()), { ids: () => ids }),
       /** @param {string} parent @param {string} name @param {Blob} blob */
       async create(parent, name, blob) {
         const r = await w.create(parent, name, blob);
@@ -194,14 +203,15 @@ export const store = (() => {
       async trash(id) { await w.trash(id); wrote({ ids: [id] }); },
       /** @param {(string | null)[]} ids */
       together: (ids) => w.together?.(ids),
-    }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }
 
   // What the page tells the layer of this device (both pages, at their start): offline(), whether it works offline now; keeps(),
   // whether an image downloaded is kept (Auto-save images); study(), the study on show; spacing(), the µm between its stacks'
-  // slices; stored(), told this device keeps more; throttle(), told the store throttled a download
+  // slices; channels(), its channels' settings, which draw its previews; stored(), told this device keeps more; throttle(), told the store throttled a download
   /** @type {StoreDevice} */
-  let device = { offline: () => false, keeps: () => true, study: () => "", spacing: () => null, stored() {}, throttle() {} };
+  let device = { offline: () => false, keeps: () => true, study: () => "", spacing: () => null, channels: () => null, stored() {}, throttle() {} };
+  const look = () => device.channels();
   /** @param {BufferSource} b */
   const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
   /** @param {ArrayBuffer} bytes */
@@ -233,8 +243,8 @@ export const store = (() => {
   // A folder's previews file (req/shell/drive/previews), file its entry: the copy kept on this device while the store gives it the same
   // SHA-256, else downloaded and kept; offline, or with no entry to go by (undefined), the copy kept here. null for none.
   /** @param {PreviewsFolder} folder @param {PreviewsFile | null | undefined} file */
-  const previews = (folder, file) => (file === undefined || device.offline() ? keptPreviews(folder, device.spacing())
-    : file ? folderPreviews(folder, file, { spacing: device.spacing(), study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null));
+  const previews = (folder, file) => (file === undefined || device.offline() ? keptPreviews(folder, device.spacing(), look)
+    : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null));
 
   return {
     ...remote,

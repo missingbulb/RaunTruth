@@ -171,6 +171,11 @@ await section("Image View Defaults", async () => {
   first.release(); drive.hold = () => null; await idle(page);
   await check(study().channels?.[0]?.white === 251 && study().channels?.[1]?.name === "Gamma" && study().channels?.[1]?.white === 200,
     "a channel named while a moved point is being written: both are kept", study().channels);
+  // another study chosen and this one again, its channel fields drawn a second time over the ones it drew: a description typed is saved
+  for (const id of ["nor", "teststudy"]) { await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page); }
+  n = writes();
+  await page.fill('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Drawn again."); await page.press('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Enter"); await idle(page);
+  await check(writes() === n + 1 && study().channels?.[0]?.about === "Drawn again.", "the study chosen again, a channel's description typed is saved", study().channels);
   await page.context().close();
 
   // a fresh device with that Drive: the study page starts the channel at that point
@@ -227,6 +232,8 @@ await section("Models", async () => {
   await page.evaluate(() => { for (const [id, v] of [["set-areas", "4"], ["set-ring", "#445566"]]) { const i = document.querySelector(`#${id}`); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); } });
   await idle(page);
   await check(writes() === n + 4 && study().truth?.areas === 4 && study().truth?.ring === "#445566", "the areas and the ring colour changed one straight after the other are both kept", study().truth);
+  // Models chosen again, so drawn a second time over the rows it drew: the label typed next is saved all the same
+  await aspect(page, "study"); await aspect(page, "models"); await idle(page);
   n = writes() - 2;
   await page.fill("#set-measure-pixels", "Squares counted"); await page.press("#set-measure-pixels", "Enter"); await idle(page);
   await check(writes() === n + 3 && study().measures?.pixels === "Squares counted", "changing a measure's label makes one write, keyed by the measure's key", study().measures);

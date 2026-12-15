@@ -83,8 +83,8 @@ const w0 = drive.writes.length;
 await press(page);
 l = await lock(page);
 await check(l.pressed === "true" && !l.disabled && l.label === "Unlock the model", "pressed, the lock closes and offers to unlock", l);
-await check(JSON.stringify(marks()) === JSON.stringify({ locked: { file: model.id, by: EMAIL } }) && drive.writes.length - w0 === 1,
-  "the study file's marks name the model and the owner who locked it, in one write", { marks: marks(), writes: drive.writes.slice(w0) });
+await check(JSON.stringify(marks()) === JSON.stringify({ locked: { file: model.id, by: EMAIL, sha256: createHash("sha256").update(model.bytes).digest("hex") } }) && drive.writes.length - w0 === 1,
+  "the study file's marks name the model, the owner who locked it and the model's SHA-256, in one write", { marks: marks(), writes: drive.writes.slice(w0) });
 let s = await submit(page);
 await check(s.disabled && /locked by the study's owner/.test(s.help), "while the model is locked, Update Common Model is disabled, its tooltip saying why, with the edit still to send", s);
 // the study's own upload reached anyway, as by a button forced on: no upload opens, the status line says why

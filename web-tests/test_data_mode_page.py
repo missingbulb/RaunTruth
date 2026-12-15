@@ -4,15 +4,13 @@ req/shell/data/preview-images: Data Management on TestStudy, in headless Chromiu
 sums, Update previews, and an image chosen opening nothing; no Request GT and no Analysis Files."""
 import json
 import os
-import subprocess
-import sys
 
 import numpy as np
 import pytest
 import tifffile
 from PIL import Image
 
-from test_drive_previews_page import with_photo
+from test_drive_previews_page import with_photo, write
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
@@ -30,7 +28,8 @@ def folder(path):
         stack[z, 0, 30:50, 5 + 6 * z:15 + 6 * z] = 3000
     tifffile.imwrite(path / 'b stack.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
     Image.fromarray(np.stack([x * 1.5, y * 2, x + y], -1).astype(np.uint8)).save(path / 'd photo.jpg')  # a kind the study opens beside TIFFs
-    subprocess.run([sys.executable, os.path.join(HERE, '..', 'dev', 'tools', 'previews', 'make_previews.py'), str(path)], check=True, timeout=120)
+    write(path, path.parent / 'previews.tiff')
+    os.rename(path.parent / 'previews.tiff', path / 'RaunTruth-previews.tiff')
     with_photo(path / 'RaunTruth-previews.tiff', path / 'd photo.jpg')  # as a previews file made before photos were left to Drive
     with open(path / 'b stack.tif', 'ab') as f:  # changed since its preview was made
         f.write(b'\0')
@@ -53,3 +52,19 @@ def test_write_permission_from_sign_in(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
     run('drive_write_permission_driver.mjs', answers[0], answers[1], str(root))
+
+
+# about 5 s: two opens of the page, each listing answered a round at a time once the page has gone quiet over its frames
+def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, tmp_path):
+    """req/setup/folder-walk: a returning manager's open lists every folder the index names at once, at most six at a time, lists no
+    cellSens image's folder the index describes, and asks every folder's access in one batch; at 3 folders and at 15."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_walk_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+
+
+def test_a_walk_cut_short_writes_no_index(answers, tmp_path):
+    """Past the folders' cap, the index is not written, even once a cellSens pair's folders leave the list."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_mode_cut_walk_driver.mjs', answers[0], answers[1], str(root))

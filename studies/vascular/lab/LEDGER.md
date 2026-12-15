@@ -224,3 +224,15 @@ dropped by a screen when its screen F1 is under v6's by more than a margin m.
 Also measured: v6 spends 8.0 of its 8.6 s per stack in v2's and v3's stages and 0.6 s in v4-v6's own, so a variant of a
 late cut-off re-runs in under a second with that prefix cached, its output the full run's. `SIGNAL_OVER_NOISE` at 1.0
 and 2.5 gave v6's output unchanged: no slice of the four stacks sits near its bar.
+
+## The originals' empty depths (owner, 2026-12-15)
+
+The owner went back from the CD31 crops to the uncropped originals (30 slices, DAPI + CD31). The corrected model on
+frontal r1 carried over unchanged: that crop is slices 1-12 of the original's CD31, pixel for pixel. The owner's rule:
+the depths once cut away should give the model nothing, unless a vessel lies very close to the cut. Every number here
+is on frontal r1 against that model, not yet locked, so scored directly (`lab/run.py --truth drive` reads only
+locked models), and on the other three originals against the Fable labels (L1), re-keyed to them: indicative only.
+
+| id | idea (source) | mechanism | result | verdict / revisit if |
+|---|---|---|---|---|
+| L33 | The vessel slab (owner) | `noise_slice` puts each slice in its own noise units, so the blur and noise below the vessels read as signal: on frontal r1 slices 13-17 pass `SIGNAL_OVER_NOISE` (99.9th percentile 9.3 down to 4.7 units) and pull the vessels' depths and widths. Each slice's share of pixels above `SEED_SIGMA`; the run of slices around the richest keeping at least `SLAB_SHARE` of its share; v6 on that run alone, depths moved back into the whole stack | the half-peak run gives the owner's own cuts on frontal r2 and ca1 r1, one slice more on frontal r1 and three more on ca1 r2. Frontal r1: v6 on the crop P .853 R .845; v6 on the original .793 / .781; v7 (½) .838 / .820; ¼ .830 / .815; ¾ .853 / .845. Centerline below the owner's cut: v6 49 µm, v7 24 µm, the truth none. Fable labels, v6 → v7: ca1 r1 P .670 → .770 R .672 → .680; ca1 r2 .540 → .562, .776 → .791; frontal r1 .881 → .942, .907 → .893; frontal r2 .843 → .859, .844 → .850. 21 s a stack against v6's 15 s, 6 s of it the slab's own pass | kept at ½ as v7, the default: the profile's width at half its maximum, measured on the stack. ¾ matches the crop on frontal r1 only because it gives its cut; on frontal r2 it breaks the slab at slice 18, whose share dips below ¾ of the peak. The rest of the gap to the crop (−.015 P, −.025 R) is the one slice past the cut (index 12, 99.9th percentile 12.3): revisit with a second locked stack, and with a depth estimate that discounts a slice by how much of its signal is the blur of the slice above |
