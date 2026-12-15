@@ -3023,6 +3023,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_published_site.py`.
   </details>
 
+- `req/shell/site/preload` The app's page asks for all of its own modules at once.
+  <details>
+
+  Set by the owner on 2026-12-15. The build writes, into the head of each page of the app it publishes (the app's page,
+  each study's copy of it and Study Setup), a `modulepreload` link for the page's module script and every module it
+  imports, statically and through those it imports, so the browser asks for every one at once instead of an import
+  level at a time. The list is read from the modules' imports at each build and kept nowhere; JSON modules are left to
+  their importer. The same files are asked for, earlier. Test: `web-tests/test_module_preloads.py`, which holds each
+  page's list to the import graph a JavaScript parser finds.
+  </details>
+
 - `req/shell/site/published-files` The shell decides what is published.
   <details>
 
@@ -3314,6 +3325,16 @@ nobody has decided: what the page does there is not a requirement yet.
   model, so it changes once, on drop. Any change to the log ends the preview in the same draw, so a drop never
   shows the earlier model; Escape ends it with nothing changed. Test: `web-tests/test_watched_page.py` on
   TestStudy, and each study's render-cost test (its `drag` scenario).
+  </details>
+
+- `req/shell/study/files-early` Opening a study, its own files are asked for at once, as soon as the visitor may open it.
+  <details>
+
+  Set by the owner on 2026-12-15. Its page module and the parts and modules it imports, its ground truth's actions,
+  its algorithms' list and numbers and the panels its page module and parts name are asked for as soon as the check whether
+  the visitor may open the study allows it (a study refused loads none of its code, `web-tests/test_study_members_page.py`),
+  beside the reads of its Drive storage, not after them; the shell still adds and mounts them in the order `req/shell/study/parts` says. The same
+  files are asked for, earlier; its stylesheets are added when they were. Test: `web-tests/test_study_files_early_page.py`.
   </details>
 
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
