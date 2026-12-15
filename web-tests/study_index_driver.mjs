@@ -11,12 +11,13 @@ import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
+import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
-const { ROOT, FILES, hidden, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
+const { ROOT, FILES, hidden, writes, drive, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
   // the index file's index (with the grouping and hiding the study file carries) and its tags, each kept when it changes
   uploaded: (f) => {
     if (f.name !== "rauntruth-study.json") return;
@@ -115,10 +116,16 @@ const folderTag = async (folder, text) => { await page.fill(section(folder) + " 
 const tagIt = async (text) => { await page.fill("#images-rows .img-open .tags-add", text); await page.press("#images-rows .img-open .tags-add", "Enter"); };
 const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
 const writesBefore = studyWrites();
+// what a save asked of Drive since from, once the page is at rest: no read of what it wrote, but what
+// own_write_reads_allowed.json says why it does
+const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite(drive, drive.calls.slice(from), allowedIn(name)); };
+const tagging = drive.calls.length;
 await folderTag("Data", "Group:Wild Type");
 await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
 await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:wild-type"]), "and onto every image under the folder in the index", imageOf(indexes.at(-1), "beta.png"));
+const tagReread = await rereads(tagging, "tag save");
+await check(!tagReread.length, "the tag's save reads nothing of what it wrote", tagReread);
 const chooseImage = async (folder, name) => {
   const row = `${section(folder)} .img-row:has(.name:text-is("${name}"))`;
   await page.waitForSelector(row);
@@ -143,7 +150,11 @@ await idle(page);
 await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", "an image's description goes into the index", imageOf(indexes.at(-1), "acme.png"));
 await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
+await idle(page);
+const grouping = drive.calls.length;
 await page.selectOption("#study-group", "group");
+const groupReread = await rereads(grouping, "grouping save");
+await check(!groupReread.length, "the grouping's save reads nothing of what it wrote", groupReread);
 await page.fill("#study-hide-add", "damaged-slide"); await page.press("#study-hide-add", "Enter");
 await check(studyFile().group === "group" && JSON.stringify(studyFile().hide) === JSON.stringify(["damaged-slide"]) && studyFile().folders.length === 2,
   "Study images writes the grouping tag and the hiding rule into the study file, the folders kept", studyFile());

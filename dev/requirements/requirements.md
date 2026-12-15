@@ -4709,6 +4709,24 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   `web-tests/test_shell_states.py`.
   </details>
 
+- `req/checks/storage-reads` What the storage layer asks of Drive for its reads and saves is held to counts at 1, 10 and 100 of what it reads, and none may grow with that size unseen; no save is followed by a read of what it just wrote unless a listed reason allows it.
+  <details>
+
+  Asked for by the owner on 2026-12-15: keep the data storage and fetching policy optimized, with no read per item
+  where one request serves them all, no chain of reads each waiting on another that could go out together, and no
+  re-reading of what the page just wrote. Under Node, against the Drive fake, a fixed set of scenarios (the study's
+  opening read, a folder's listing with pictures, the names of folders, their write permission, a model's save, a model
+  saved twice, the Study Directory's read of every root) is played at three sizes, every answer held and released a
+  round at a time, and counted: requests by kind, the rounds (the longest chain), the most in flight at once,
+  requests asked twice, and reads of what the same scenario wrote. Each count equals the one recorded in
+  `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
+  its `why`, lets it grow linearly. A recorded count changes only by a run asked to record it
+  (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
+  Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
+  `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.
+  Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
+  </details>
+
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
   <details>
 
