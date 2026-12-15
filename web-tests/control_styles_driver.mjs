@@ -12,7 +12,9 @@ import { idle, orMissed } from "./page_until.mjs";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir, image, shots] = process.argv.slice(2);
-const { open, check, done } = await standIn({ answers, studies, rootDir });
+const { w, open, check, done } = await standIn({ answers, studies, rootDir });
+// the study's schema on GitHub, as every study has one, which Folders & sources reads once it scrolls into view beside People & sharing
+w.github.serves("teststudy", { schema: { title: "Fake model format" } });
 const SHARP = shots ? { scale: 2 } : {};
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 

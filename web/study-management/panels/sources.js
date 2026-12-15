@@ -92,7 +92,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const can = editable();
     for (const li of rows) {
       if (li.dataset.row !== "data" || !can || li.dataset.id === d.data) continue;
-      const b = el_("button", { type: "button", className: "unlist" });
+      const b = el_("button", { type: "button", className: "unlist icon" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       b.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
       b.onclick = () => change(d.listed.filter((id) => id !== li.dataset.id));
