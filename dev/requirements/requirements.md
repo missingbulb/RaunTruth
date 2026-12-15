@@ -3352,6 +3352,20 @@ nobody has decided: what the page does there is not a requirement yet.
   TestStudy, and each study's render-cost test (its `drag` scenario).
   </details>
 
+- `req/shell/study/early-reads` Opening a study, each read of its Drive storage goes out as soon as what it needs is known: the root beside the check whether the visitor may open it, the address's image as soon as the index names it, and that image's model lookup beside its download.
+  <details>
+
+  Set by the owner on 2026-12-15, from the review of the study page's load. The same requests as before, each asked
+  earlier, none added or removed: the root's listing and its settings file are read while the switcher's members batch
+  (or, signed out, the check that the root is open) is still under way, and nothing read from the root is drawn until
+  that check allows the study; an image the address names is downloaded as soon as the study index is in, while the
+  roles batch, the study's own files and the page's start (the service worker's) are still under way, and shown once
+  they are done; the look for its model in its folder goes out beside its download, not after the image is shown. A
+  study the check refuses has had its root asked for once more than before: the price of not waiting for the check.
+  Test: `web-tests/test_study_reads_order_page.py`, which holds every answer of the Drive fake and releases them one
+  round at a time.
+  </details>
+
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
   <details>
 
