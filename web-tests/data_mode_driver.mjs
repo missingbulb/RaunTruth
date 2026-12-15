@@ -121,7 +121,7 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
   };
   const opening = open(true, { setup: true, keepSettings: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
   // both requests go out together, in either order; every listing is held, so a page that waits for one never asks for the previews
-  await Promise.race([Promise.all([whenAsked, whenHeld]), new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang, which the check below says
+  await Promise.race([Promise.all([whenAsked, whenHeld]), new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang: the check below says what never came
   await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });
   drive.hold = () => null;
   gate.splice(0).forEach((ok) => ok());
