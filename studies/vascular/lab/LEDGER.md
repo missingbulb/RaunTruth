@@ -224,3 +224,37 @@ dropped by a screen when its screen F1 is under v6's by more than a margin m.
 Also measured: v6 spends 8.0 of its 8.6 s per stack in v2's and v3's stages and 0.6 s in v4-v6's own, so a variant of a
 late cut-off re-runs in under a second with that prefix cached, its output the full run's. `SIGNAL_OVER_NOISE` at 1.0
 and 2.5 gave v6's output unchanged: no slice of the four stacks sits near its bar.
+
+## Every drawn vessel in the model, its probability a hint (owner, 2026-12-15)
+
+`docs/future-directions/model-hints/README.md`: a version's run is now `{model, hints}`, and every edge it traced is
+in the model, the faint ones included; each link's hint is the share of its edge's centerline inside the confident
+mask. Nothing else in any version changed: on the lab's four stacks, the internal output of every version hashed the
+same before and after the faint passes were renamed, and the new model with its links under `FAINT_BELOW` taken out
+is the old model bit for bit (20 answers). The scores move only because the faint vessels are now scored as vessels.
+Measured with `lab/run.py vascular --write --truth drive`; "before" is the code before this change scored on the
+same truth (the people's file on Drive has changed since the row above, so its numbers are not this row's before).
+
+| version | precision | recall |
+|---|---|---|
+| v6 | .7932 → .7300 | .7812 → .7826 |
+| v5 | .7942 → .7308 | .7812 → .7826 |
+| v4 | .7703 → .6671 | .7928 → .7942 |
+| v3 | .7659 → .6641 | .7953 → .7967 |
+| v2 | .7654 → .6633 | .7902 → .7916 |
+
+Precision by the probability the hints give, each band's links scored alone against every truth of the lab's corpus
+(the people's file and the lab's provisional labels, pooled; indicative: a band's links are scored without the rest
+of the model, so a vessel split between bands is judged in pieces). No link fell between 2/3 and 1; links drawn
+across a gap take the probability of the edge they are joined into.
+
+| version | 1.0 | 1/3-2/3 | under 1/3 |
+|---|---|---|---|
+| v6 | .76 (12742 µm) | .13 (536 µm) | .05 (588 µm) |
+| v5 | .76 (12723 µm) | .13 (536 µm) | .05 (588 µm) |
+| v4 | .74 (13216 µm) | .10 (710 µm) | .02 (1328 µm) |
+| v3 | .74 (13378 µm) | .10 (710 µm) | .02 (1328 µm) |
+| v2 | .73 (13306 µm) | .10 (710 µm) | .02 (1328 µm) |
+
+The faint vessels are mostly not vessels: the probability separates them well, which is what the page's Doubts step
+(`DOUBT_BELOW` = .5) relies on.

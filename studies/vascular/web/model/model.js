@@ -38,7 +38,7 @@
 /** @typedef {CurvePoint & { id: number, width?: Width }} Point */
 /**
  * @typedef {{ id?: number, a: number, b: number, state: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number,
- *   vessel?: Json, flow?: Flow, extra?: { readonly [key: string]: unknown }, part?: number }} Segment
+ *   probability?: number, vessel?: Json, flow?: Flow, extra?: { readonly [key: string]: unknown }, part?: number }} Segment
  */
 /** @typedef {{ x: number[], y: number[], z?: number[], step?: string, area?: number, slices_seen?: number, seconds?: number }} Region */
 /** @typedef {{ polygon: [x: number, y: number][], reason?: string }} Excluded */
@@ -61,8 +61,8 @@
 /** @typedef {CurvePoint & { id: number, width?: Width }} FilePoint */
 /**
  * @typedef {{ a: number, b: number, via?: (CurvePoint & { id?: number, width?: Width })[], segment_ids?: number[],
- *   state?: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number, vessel?: Json, flow?: Flow, drawn?: boolean,
- *   checked?: boolean, id?: number, [key: string]: unknown }} FileEdge
+ *   state?: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number, probability?: number, faint?: boolean, vessel?: Json, flow?: Flow,
+ *   drawn?: boolean, checked?: boolean, id?: number, [key: string]: unknown }} FileEdge
  */
 /**
  * @typedef {{ format: string, slices: number, um_per_px: number, size_px: [W: number, H: number], nodes: FilePoint[], edges?: FileEdge[],
@@ -73,7 +73,7 @@
 /** @typedef {{ approved?: (number | [a: number, b: number])[], checked?: CheckedBox[], unclear?: number[], widths?: SaidWidth[] }} Work */
 /**
  * @typedef {{ image: { name?: string, size: [W: number, H: number, Z: number], um_per_px: number, z_step_um?: number },
- *   nodes: [id: number, x: number, y: number, z: number, width?: number][], links: [a: number, b: number, confidence?: number][],
+ *   nodes: [id: number, x: number, y: number, z: number, width?: number][], links: [a: number, b: number, unused?: unknown][],
  *   excluded?: Excluded[], work?: Work, format?: undefined }} Graph
  */
 /** @typedef {Graph | LegacyFile} ModelFile */
@@ -270,13 +270,13 @@ export function parse(j) {
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
     if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`an edge names a point that does not exist (${s.a}–${s.b})`);
-    // an edge with no state is one of the extractor's confident vessels
+    // an edge with no state is one the extractor drew, a vessel of the model whatever its probability
     const state = s.state ?? 'vessel';
     if (!STATES.includes(state)) throw new ModelError(`an edge has the unknown state "${state}" (${s.a}–${s.b})`);
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
     // a verdict in a file written before "proposed": only a candidate could take one
     const proposed = /** @type {unknown[]} */ (['vessel', 'candidate']).includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, probability: _pr, faint: _fa, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
     for (const p of s.via || []) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
@@ -289,7 +289,8 @@ export function parse(j) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
         seen.add(k);
-        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra }));
+        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence,
+          probability: Number.isFinite(s.probability) ? s.probability : undefined, vessel: s.vessel, flow, extra }));
       }
     }
   }
@@ -311,7 +312,7 @@ const isGraph = (j) => !!j && typeof j === 'object' && j.format === undefined &&
 // The graph of the model's vessels (model.schema.json): the points its confirmed segments pass, in the model's own
 // order, each [id, x, y, z, width], x, y and the width (a diameter: a person's where they gave one, else the
 // algorithm's; left out where neither is known) in pixels and z in slices, to the thousandth; each confirmed segment a
-// link [a, b], with the algorithm's confidence third where it is below 1; the damaged areas' outlines in pixels; and
+// link [a, b]; the damaged areas' outlines in pixels; and
 // in `image` the stack's size, [width, height, slices], with its calibration.
 /**
  * @param {Model} m
@@ -322,7 +323,7 @@ export function graph(m) {
   const areas = (m.excluded_regions || []).map((r) => ({ polygon: r.polygon.map(([x, y]) => /** @type {[number, number]} */ ([px(x), px(y)])), ...(r.reason != null && { reason: r.reason }) }));
   return { image: { size: [...m.size_px, m.slices], um_per_px: um, ...(m.z_step_um != null && { z_step_um: m.z_step_um }) },
     nodes: [...m.nodes.values()].filter((n) => met.has(n.id)).map((n) => { const r = radius(m, n.id); return /** @type {[number, number, number, number, number?]} */ ([n.id, px(n.x), px(n.y), milli(n.z), ...(r != null ? [px(2 * r)] : [])]); }),
-    links: links.map((s) => /** @type {[number, number, number?]} */ ([s.a, s.b, ...(Number.isFinite(s.confidence) && /** @type {number} */ (s.confidence) < 1 ? [s.confidence] : [])])),
+    links: links.map((s) => /** @type {[number, number]} */ ([s.a, s.b])),
     ...(areas.length && { excluded: areas }) };
 }
 // A file's graph as the model: every link a vessel there, its points' widths the algorithm's until `work` says whose
@@ -353,10 +354,11 @@ function fromGraph(j) {
     m.nodes.set(id, { id, x: x * um, y: y * um, z, ...(w > 0 && { r: w * um / 2 }), ...(width && { width }) });
   }
   const seen = new Set();
-  for (const [a, b, confidence] of j.links) {
+  // a third value on a link, a confidence written before, is read as nothing
+  for (const [a, b] of j.links) {
     if (!m.nodes.has(a) || !m.nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
     seen.add(key(a, b));
-    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel', confidence }));
+    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel' }));
   }
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
   return pruned(m);
@@ -413,23 +415,25 @@ const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
  * @returns {Point}
  */
 const pt = (id, p) => ({ id, x: p.x, y: p.y, z: p.z, ...(Number.isFinite(p.r) && { r: p.r }), ...(p.width && { width: p.width }) });
-// confidence is the extractor's score and vessel its guess at which branch continues a trunk; a
+// confidence is the score an old run gave, probability the share of the vessel's centerline the algorithm was sure of
+// (a run's hint, never in the file), and vessel the extractor's guess at which branch continues a trunk; a
 // segment the owner drew has neither, and stays without them
 // extra holds the edge's fields this viewer has no use for, written back as they came
 /**
  * @param {number} a
  * @param {number} b
- * @param {{ id?: number, state: SegmentState, proposed?: 'vessel' | 'candidate' | null, confidence?: number, vessel?: Json, flow?: Flow | null,
+ * @param {{ id?: number, state: SegmentState, proposed?: 'vessel' | 'candidate' | null, confidence?: number, probability?: number, vessel?: Json, flow?: Flow | null,
  *   extra?: { readonly [key: string]: unknown } | null }} like
  * @returns {Segment}
  */
-const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+const seg = (a, b, { id, state, proposed, confidence, probability, vessel, flow, extra }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+  ...(probability != null && { probability }),
   ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }) });
 /**
  * @param {Segment} p
  * @param {Segment} q
  */
-const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra;
+const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.probability === q.probability && p.vessel === q.vessel && p.extra === q.extra;
 
 // The segments at each point, rejected ones included, since a recorded "no" keeps its own ends.
 /** @param {Model} m */
@@ -578,7 +582,7 @@ export function toJSON(m, extra = {}) {
       const out = start.out ?? (end.out == null ? null : !end.out);
       return { ...e.extra, id: k + 1, segment_ids: e.segments.map((i) => m.segments[i].id), a: e.ids[0], b: e.ids.at(-1), ...(e.vessel != null && { vessel: e.vessel }), state: e.state,
         ...(e.proposed ? { proposed: e.proposed } : { drawn: true }),
-        ...(e.confidence != null && { confidence: e.confidence }),
+        ...(e.confidence != null && { confidence: e.confidence }), ...(e.probability != null && { probability: e.probability }),
         ...(out != null && { flow: out ? 'ab' : 'ba' }), via: e.ids.slice(1, -1).map(at) };
     }) };
 }

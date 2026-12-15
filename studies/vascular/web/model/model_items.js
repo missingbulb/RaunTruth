@@ -6,7 +6,7 @@ import * as Mo from './model.js';
 
 /** @typedef {'junction' | 'tip' | 'point'} EndKind */
 /**
- * @typedef {{ n: number, ids: number[], segments: number[], state: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number,
+ * @typedef {{ n: number, ids: number[], segments: number[], state: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number, probability?: number,
  *   path: CurvePoint[], length: number, width: number | null, wmin: number | null, wmax: number | null, ends: [EndKind, EndKind] }} Vessel
  */
 /**
@@ -41,7 +41,7 @@ export function build(m, zum) {
     }
     for (const p of path) if (Number.isFinite(p.r)) rs.push(2 * /** @type {number} */ (p.r));
     const end = (/** @type {number} */ id) => ((all.get(id) || 0) >= 3 ? 'junction' : (all.get(id) || 0) === 1 ? 'tip' : 'point');
-    return { n: k + 1, ids: e.ids, segments: e.segments, state: e.state, proposed: e.proposed, confidence: e.confidence, path, length: len,
+    return { n: k + 1, ids: e.ids, segments: e.segments, state: e.state, proposed: e.proposed, confidence: e.confidence, probability: e.probability, path, length: len,
       width: rs.length ? rs.reduce((a, b) => a + b) / rs.length : null, wmin: rs.length ? Math.min(...rs) : null, wmax: rs.length ? Math.max(...rs) : null,
       ends: [end(e.ids[0]), end(/** @type {number} */ (e.ids.at(-1)))] };
   });

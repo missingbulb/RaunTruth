@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as MoModule from '../web/model/model.js';
 import * as SModule from '../web/model/gt_actions.js';
 import { build } from '../web/model/model_items.js';
+import { DOUBT_BELOW, doubtful } from '../web/model/walk.js';
 import { actionLog, replay, readHistory, writeHistory } from '../../../web/models/truth_actions.js';
 import { freezing } from './frozen.mjs';
 // every model handed to an edit frozen, so one written in place throws
@@ -30,7 +31,40 @@ const start = (over) => S.start(drawn(over));
 const doc = (m) => Mo.toJSON(m);
 const act = (a) => ({ at: DAY, ...a });
 
+// a run as the algorithm now gives it: no state on its edges, a faint one marked, each traced one with its probability
+const run = () => drawn({ edges: [{ a: 1, b: 2, probability: 1, via: [{ x: 10, y: 4, z: 0, r: 2 }] }, { a: 2, b: 3, probability: 1, via: [] },
+  { a: 2, b: 4, via: [] }, { a: 5, b: 6, faint: true, probability: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] }, { a: 3, b: 8, probability: .8, via: [] }] });
+const vesselAt = (m, a, b) => build(m).vessels.find((v) => v.ids.includes(a) && (b == null || v.ids.includes(b)));
+
 const tests = {
+  'a run\'s faint vessel is a vessel of its model, its probability beside it and not in the file'() {
+    const m = S.start(run());
+    assert.ok(m.segments.every((s) => Mo.live(s) && s.state !== 'candidate'));  // word-ban waived: the old state's name
+    const g = S.document(m);
+    assert.equal(g.links.length, m.segments.length);
+    assert.ok(g.links.every((l) => l.length === 2));
+    assert.equal(vesselAt(m, 5).probability, .3);
+    assert.equal(vesselAt(m, 3, 8).probability, .8);
+  },
+  'a vessel the algorithm gave under DOUBT_BELOW is a doubt, and none other is'() {
+    const m = S.start(run());
+    assert.equal(DOUBT_BELOW, .5);
+    assert.ok(doubtful(vesselAt(m, 5)));
+    assert.ok(!doubtful(vesselAt(m, 3, 8)) && !doubtful(vesselAt(m, 4)) && !doubtful(vesselAt(m, 1)));
+    assert.ok(doubtful(vesselAt(S.start(drawn()), 5)), 'an old run\'s faint vessel stays a doubt');
+    assert.ok(!doubtful(vesselAt(S.start(drawn({ edges: drawn().edges.map((e) => ({ ...e, confidence: e.confidence ?? .2 })) })), 1)),
+      'an old run\'s confidence on a vessel it was sure of makes no doubt');
+  },
+  'a link\'s third value, written before, is read as nothing'() {
+    const g = S.document(S.start(drawn()));
+    const old = { ...g, links: g.links.map((l) => [...l, .4]) };
+    assert.deepEqual(S.document(S.load(old)), S.document(S.load(g)));
+  },
+  'the viewer reads the model alone, and a run\'s links are its hints\' ids'() {
+    assert.equal(S.MODEL_ONLY_VIEW, true);
+    const g = S.document(S.start(run()));
+    assert.deepEqual([...S.ids(g)], g.links.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`));
+  },
   'every segment has an id, none repeated, in creation order'() {
     const m = Mo.parse(file());
     assert.deepEqual(ids(m), [1, 2, 3, 4]);
@@ -218,10 +252,10 @@ Object.assign(tests, {
     assert.equal(m.segments.filter((x) => x.proposed && x.state === x.proposed).length, 4);
     assert.deepEqual(S.document(S.load(JSON.parse(JSON.stringify(file)))), file);
   },
-  'a link keeps the algorithm\'s confidence where it is below 1'() {
+  'a link carries no confidence: a vessel kept is [a, b] like any other'() {
     const m = S.run(start(), act({ type: 'review', segment: 5, verdict: 'accepted' }));
-    assert.deepEqual(S.document(m).links.filter(([a]) => a === 5 || a === 10), [[5, 10, .3], [10, 6, .3]]);
-    assert.ok(S.document(m).links.filter(([a]) => a < 5).every((l) => l.length === 2));
+    assert.deepEqual(S.document(m).links.filter(([a]) => a === 5 || a === 10), [[5, 10], [10, 6]]);
+    assert.ok(S.document(m).links.every((l) => l.length === 2));
   },
   'a file is read with the work its history says was done on it, and gives the same work back'() {
     let m = start();
@@ -426,4 +460,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { await fn(); n++; console.log('ok', name); }
-assert.equal(n, 36);
+assert.equal(n, 40);

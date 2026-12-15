@@ -134,7 +134,7 @@ export function graph(m) {
   const areas = (m.excluded_regions || []).map((r) => ({ polygon: r.polygon.map(([x, y]) => [px(x), px(y)]), ...(r.reason != null && { reason: r.reason }) }));
   return { image: { size: [...m.size_px, m.slices], um_per_px: um, ...(m.z_step_um != null && { z_step_um: m.z_step_um }) },
     nodes: [...m.nodes.values()].filter((n) => met.has(n.id)).map((n) => { const r = radius(m, n.id); return [n.id, px(n.x), px(n.y), milli(n.z), ...(r != null ? [px(2 * r)] : [])]; }),
-    links: links.map((s) => [s.a, s.b, ...(Number.isFinite(s.confidence) && s.confidence < 1 ? [s.confidence] : [])]),
+    links: links.map((s) => [s.a, s.b]),
     ...(areas.length && { excluded: areas }) };
 }
 // A file's graph as the model: every link a vessel there, its points' widths the algorithm's until `work` says whose
@@ -160,10 +160,10 @@ function fromGraph(j) {
     m.nodes.set(id, { id, x: x * um, y: y * um, z, ...(w > 0 && { r: w * um / 2 }), ...(width && { width }) });
   }
   const seen = new Set();
-  for (const [a, b, confidence] of j.links) {
+  for (const [a, b] of j.links) {
     if (!m.nodes.has(a) || !m.nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
     seen.add(key(a, b));
-    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel', confidence }));
+    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel' }));
   }
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
   prune(m);
