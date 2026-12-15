@@ -162,6 +162,6 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
       redraw(pane, !rs.length ? el("p", { className: "detail-none hint" }, "No image selected") : rs.length === 1 ? one(rs[0], typed) : many(rs, typed));
       if (typed.focus) /** @type {HTMLElement | null} */ (pane.querySelector(`.${typed.focus.split(" ")[0]}`))?.focus();
     },
-    clear() { shownAs = ""; pane.replaceChildren(); },
+    clear() { shownAs = ""; pane.removeAttribute("data-frozen"); pane.replaceChildren(); },
   };
 }
