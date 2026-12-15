@@ -56,6 +56,8 @@ await check(card("a.tif").model === "model" && /Dana R\./.test(card("a.tif").mod
   "one model icon: a model, a locked one, none; the tooltip names who last edited it", cards);
 await check(card("c.tif").wanted && /wanted/i.test(card("c.tif").strip) && !card("a.tif").wanted && !card("a.tif").strip, "the image whose ground truth is wanted shines, with a Wanted strip; the others do not", cards);
 await check(cards.every((x) => !x.shape && x.select === "none"), "no row says what its file holds, and no row's text is selectable", cards);
+// req/shell/image-cards: the rows are the image cards Study Setup draws too
+await check(await page.evaluate(() => document.querySelectorAll("#remote-list.image-cards > .item").length) === cards.length, "the rows are the shared image cards", cards.length);
 const firstCalls = w.drive.calls.slice(fromFirst);
 const batches = firstCalls.filter((x) => x.kind === "batch"), parts = firstCalls.filter((x) => x.batched);
 await check(batches.length === 1 && parts.length === 1 && parts[0].parent === data.id && JSON.stringify([...parts[0].names].sort()) === '["a_model.json","b_model.json","c_model.json"]'
