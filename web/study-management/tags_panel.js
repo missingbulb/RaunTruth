@@ -33,7 +33,7 @@ export function tagsPanel({ $, menus, on }) {
   const item = (label, act, { checked, danger } = {}) => {
     const b = el("button", { type: "button", className: "item" + (danger ? " danger" : ""), role: checked === undefined ? "menuitem" : "menuitemcheckbox" }, label);
     if (checked !== undefined) b.setAttribute("aria-checked", String(checked));
-    b.onclick = () => { /** @type {HTMLDetailsElement} */ (b.closest("details")).open = false; act(); };
+    b.onclick = (e) => { /** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest("details")).open = false; act(); };
     return b;
   };
 

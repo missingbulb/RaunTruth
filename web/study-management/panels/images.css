@@ -75,6 +75,7 @@
 #images-rows .img-row .pic { position: relative; width: 56px; height: 56px; background: var(--black); }
 #images-rows .img-row.slotted { grid-template-columns: 6px auto 56px minmax(0, 1fr) auto auto; }
 #images-rows .img-row .pic img { position: absolute; inset: 0; object-fit: contain; }
+#images-rows .img-row .label > .name:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #images-rows .img-row .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 #images-rows .img-row .pic svg.drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
 #images-rows .img-row .pic svg.drawing circle { fill: none; stroke: var(--mark); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
@@ -139,7 +140,7 @@ a:hover > .store-icon { opacity: 1; }
 #tag-dlg-hidden-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 
 /* from Review on, what changes the data is gone (req/shell/study/stage) */
-:root[data-frozen] :is(.folder-head .update-previews, .folder-head .untag, .folder-head .folder-tag, #detail-pane .tags-add-row, #detail-pane .untag, #detail-pane .give-rest, #detail-pane .desc-row, .tag-menu .item.danger) { display: none !important; }
+:root[data-frozen] :is(.folder-head .update-previews, .folder-head .untag, .folder-head .folder-tag, .folder-head .folder-update, #detail-pane .tags-add-row, #detail-pane .untag, #detail-pane .give-rest, #detail-pane .desc-row, .tag-menu .item.danger) { display: none !important; }
 
 /* the rail's folders: indented under Images & Models, each with its progress */
 #setup-rail #rail-folders button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 4px; }

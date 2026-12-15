@@ -28,6 +28,11 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
   const pane = $("#detail-pane");
   // what the pane shows now, to draw it again only when that changes
   let shownAs = "";
+  // the element a handler was called on: a redraw keeps the nodes on the page and gives them the new nodes' handlers, so a handler
+  // reaches what it acts on from there, never through the nodes it was made beside
+  const live = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (e.currentTarget);
+  // the message line of the pane on the page
+  const saysIn = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (live(e).closest(".detail")?.querySelector(".tags-msg"));
 
   // a link to the image, or to the image with its model, copied by a click (req/setup/image)
   /** @param {string} href @param {boolean} withModel */
@@ -37,12 +42,12 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
     a.onclick = (e) => {
       e.preventDefault();
-      navigator.clipboard.writeText(a.href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
+      navigator.clipboard.writeText(/** @type {HTMLAnchorElement} */ (live(e)).href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
     };
     return a;
   }
   // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw
-  /** @param {string} placeholder @param {(text: string, hidden: boolean, input: HTMLInputElement) => void} add @param {{ text: string, hidden: boolean }} typed */
+  /** @param {string} placeholder @param {(text: string, hidden: boolean, input: HTMLInputElement, e: Event) => void} add @param {{ text: string, hidden: boolean }} typed */
   function adder(placeholder, add, typed) {
     const wrap = el("div", { className: "tags-add-row" });
     const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
@@ -50,9 +55,13 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const hidden = el("input", { type: "checkbox", className: "tags-add-hidden", checked: typed.hidden });
     const kind = el("label", { className: "tags-add-kind" }, hidden, " Hidden tag");
     const go = el("button", { className: "tags-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
-    const send = () => add(input.value, hidden.checked, input);
+    const send = (/** @type {Event} */ e) => {
+      const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row"));
+      const now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add")), box = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"));
+      add(now.value, box.checked, now, e);
+    };
     go.onclick = send;
-    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } };
+    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(e); } };
     wrap.append(input, go, kind);
     return wrap;
   }
@@ -87,7 +96,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     hidden.append(...r.hidden.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: true }), true)), ...r.hiddenInherited.map((g) => tagChip(g.tag, { from: g.from, hidden: true })));
     const desc = el("textarea", { className: "desc", rows: 3, value: typed.desc ?? r.description ?? "", "aria-label": "Description" });
     desc.dataset.needsNetwork = ""; desc.dataset.logAs = "an image's description";
-    desc.onchange = () => on.describe(r.id, desc.value.trim());
+    desc.onchange = (e) => on.describe(r.id, /** @type {HTMLTextAreaElement} */ (live(e)).value.trim());
     const says = el("p", { className: "tags-msg hint", role: "status" });
     if (r.msg) { says.textContent = r.msg.text; says.classList.toggle("err", !!r.msg.err); }
     const links = el("div", { className: "detail-links" });
@@ -124,7 +133,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
       else {
         const c = tagChip(h.tag, { hidden }), rest = ids.filter((id) => !h.on.includes(id));
         const plus = el("button", { type: "button", className: "give-rest", help: "Add it to the rest" }, "+"); plus.dataset.needsNetwork = "";
-        plus.onclick = () => { const why = on.tagMany(rest, h.tag, h.kind); if (why) msg.textContent = why; };
+        plus.onclick = (e) => { const why = on.tagMany(rest, h.tag, h.kind); if (why) saysIn(e).textContent = why; };
         c.append(el("small", { className: "of" }, ` ${h.on.length} of ${n}`), plus);
         some.append(c);
       }
@@ -132,9 +141,9 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const msg = el("p", { className: "tags-msg hint", role: "status" });
     const pics = el("div", { className: "detail-pics" }, ...rs.slice(0, 3).map((r) => big(r.id)));
     box.append(el("h3", { className: "detail-name" }, `${n} images`), pics, el("h4", {}, `Tags on all ${n}`), all, el("h4", {}, "On some"), some,
-      adder(`Add a tag to the ${n} images`, (text, hidden, input) => {
-        const why = on.tagMany(ids, text, hidden ? HIDDEN_TAGS : "tags");
-        msg.textContent = why || ""; msg.classList.toggle("err", !!why);
+      adder(`Add a tag to the ${n} images`, (text, hidden, input, e) => {
+        const why = on.tagMany(ids, text, hidden ? HIDDEN_TAGS : "tags"), says = saysIn(e);
+        says.textContent = why || ""; says.classList.toggle("err", !!why);
         if (!why) input.value = "";
       }, typed), msg);
     return box;

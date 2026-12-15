@@ -219,12 +219,14 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     if (access) access.dataset.access = s.access.key;
     const update = s.stale || s.updating ? el("button", { className: "update-previews", type: "button", help: s.updateHelp },
       s.stale === 1 ? "1 preview out of date · Update" : `${s.stale} previews out of date · Update`) : null;
-    if (update) { update.dataset.needsNetwork = ""; update.onclick = (e) => { e.stopPropagation(); on.update(s.id, update); }; }
+    if (update) { update.dataset.needsNetwork = ""; update.onclick = (e) => { e.stopPropagation(); on.update(s.id, /** @type {HTMLButtonElement} */ (e.currentTarget)); }; }
     const menu = el("details", { className: "menu folder-menu" }), sum = el("summary", { "aria-label": `More for ${s.name}`, help: `More for ${s.name}` }, "⋯"), pop = el("div", { className: "pop right" });
     const tagAll = el("button", { type: "button", className: "item folder-tag" }, "Tag every image in this folder…");
-    tagAll.dataset.needsNetwork = ""; tagAll.onclick = () => { menu.open = false; on.folderTag(s.id); };
+    tagAll.dataset.needsNetwork = ""; tagAll.onclick = (e) => { /** @type {HTMLDetailsElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest("details")).open = false; on.folderTag(s.id); };
+    const refresh = el("button", { type: "button", className: "item folder-update", help: s.updateHelp, disabled: !s.stale || s.updating }, "Update previews");
+    refresh.dataset.needsNetwork = ""; refresh.onclick = (e) => { const b = /** @type {HTMLButtonElement} */ (e.currentTarget); /** @type {HTMLDetailsElement} */ (b.closest("details")).open = false; on.update(s.id, b); };
     const store = el("a", { className: "item", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
-    pop.append(tagAll, store);
+    pop.append(tagAll, refresh, store);
     menu.append(sum, pop);
     redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
