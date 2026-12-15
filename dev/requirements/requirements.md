@@ -3554,6 +3554,23 @@ nobody has decided: what the page does there is not a requirement yet.
   flight, every named file still asked for once and the index file first.
   </details>
 
+- `req/shell/study/remembered-reads` A later visit, signed in, reads the study's settings file and index file, and with `+model` in the address the image's model, by the ids this device kept for the account, at once beside the root's listing that validates them; nothing read so is drawn unless the normal reads name the same file.
+  <details>
+
+  Set by the owner on 2026-12-15, from the storage review's speculative open. A signed-in visit keeps, with the sign-in
+  (the account's `learned`, gone when they sign out), the ids of the study's settings file and index file under its root,
+  and the id of the common model loaded for each of the last 20 images. On the next visit to the study the page asks for
+  those files by id in the same round as the root's listing and the members batch; with `+model` in the address it asks
+  for the model kept for the image whose SHA-256 the address starts. The reads that follow are the same as on a first
+  visit: each asks for the file the root's listing, the settings file or the model's lookup names, and the storage layer
+  answers one already asked for from that read, so a file read by a kept id is used only where it is the one named. A
+  kept id that no longer names the study's file (a file replaced, moved, or another account's) costs its read, at most
+  three, and the normal reads go on; the ids then kept are the ones they read. Ids are kept for one account and a root,
+  and used only by that account for that root. Signed out nothing is kept or read so. Test:
+  `web-tests/test_study_remembered_reads_page.py`, which holds every answer of the Drive fake and releases them one round
+  at a time.
+  </details>
+
 - `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 

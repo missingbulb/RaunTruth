@@ -121,9 +121,11 @@ try {
   check(!["download of settings", "download of index", "download of model"].some(waiting), "and reads nothing by the ids kept for another account", heldNow());
   release(...heldNow());
   check(await drain(other.page, (t) => !!document.querySelector("#title")?.textContent.includes(t), TITLE), "and opens the study");
+  // what the page asks after it goes unheld
+  drive.hold = () => null;
+  release(...heldNow());
   await idle(other.page);
   await other.page.context().close();
-  drive.hold = () => null;
 } finally {
   await browser.close();
   server.close();

@@ -55,6 +55,7 @@ import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../models/lock.js";
 import { studyPlace, readFolders } from "../storage/study_root.js";
+import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -1575,6 +1576,12 @@ async function mountNow(id, read, address = false) {
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
+  // beside it, the study's files and the address's model by the ids this device keeps for the account, which the reads below
+  // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
+  if (readsRoot() && signIn.signedIn()) {
+    const at = address ? imageAddress.parse(location.hash) : null;
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => place.reader.text(f) }), "the study's kept files read");
+  }
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
