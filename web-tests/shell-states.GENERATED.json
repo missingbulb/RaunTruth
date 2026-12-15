@@ -13261,7 +13261,7 @@
       "Clear the selection": "on",
       "How many are selected": "on",
       "Tag the selected": "on",
-      "Take a tag off the selected": "on",
+      "Take a tag off the selected": "off",
       "Request a model for the selected": "on",
       "Hide the selected": "on",
       "The run's message": "gone",

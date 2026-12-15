@@ -4136,7 +4136,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Shift-click, on a card or its checkbox, selects from the last one clicked through this one, across folders, over
   what is listed. A folder's checkbox selects its listed images (ticked for all, a dash for some), and the list's
   select-all what the filter lists. On the keyboard, ↑/↓ move, Shift+↑/↓ extend, Space toggles, Ctrl/Cmd+A selects
-  all listed and Esc none. The selection survives scrolling, the filters and the rail. **The bar**, docked at the
+  all listed and Esc none. The selection survives scrolling and the rail; a filter that takes a selected image out of the list takes it out of the selection, so the bar counts, the detail pane shows and the bar acts on the same images. With no card to range from, Shift-click adds that card and ranges from it next; a range keeps what a folder's checkbox or Select all selected. Take a tag off… is off while no selected image holds a tag of its own. **The bar**, docked at the
   list's foot and there only while something is selected: a button clearing the selection, "N selected", Add a
   tag…, Take a tag off…, Request a model (off, saying why, with an image whose model is locked selected, as before)
   and Hide. Add a tag… writes the tag, or a hidden tag (`req/shell/data/hidden-tags`), on each selected image, and
@@ -4611,6 +4611,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/tagging` Tagging settings holds the areas per image and the ring colour, each with hover help, and a preview showing both.
   <details>
 
+  **Tentative** (after the verification of 2026-12-15): Where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+
   Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
   Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
   actions that bring an image to fully tagged and ready to lock. **Areas per image**, how many areas the ground
@@ -4648,6 +4650,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/settings-page` Study Setup's settings are one scrolling page of sections grouped by the stage they belong to, each group in its stage's colour; the rail lists them, follows the scroll, and each section has an address.
   <details>
+
+  **Tentative** (after the verification of 2026-12-15): The rail leaves a chosen section's mark once the page moves from where it came to rest, a dragged scrollbar included.
 
   Set by the owner on 2026-12-15, in place of the sub-tabs (`req/setup/aspects`), as Google Calendar's settings are
   laid out. Groups, in the stages' order, and their sections: **Initialize**: About (Name, Description), People &

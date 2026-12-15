@@ -758,7 +758,8 @@
                                 },
                                 {"name": "Take a tag off the selected", "select": "#batch-untag", "control": true, "req": "req/setup/batch",
                                   "rule": [
-                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"},
+                                    {"is": "disabled", "approval": "tentative", "about": "off while no selected image holds a tag of its own, and no path tags one"}
                                   ]
                                 },
                                 {"name": "Request a model for the selected", "select": "#batch-request", "control": true, "req": "req/setup/batch",
