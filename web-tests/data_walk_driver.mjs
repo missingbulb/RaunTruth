@@ -1,5 +1,5 @@
 // Drives req/setup/folder-walk in headless Chromium on TestStudy against the stand-in Google of stand_in_drive.mjs: a returning
-// manager opens Study Setup on a study of 3 folders, then of 15 and a cellSens image, its index up to date. Every listing of
+// manager opens Study Setup on a study of 3 folders, then of 15 and a cellSens image, each named in its index. Every listing of
 // the walk is held and the held ones answered together each time the page has gone quiet, so the rounds it takes until the
 // rows are drawn count the listings that waited on another's answer. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/data_walk_driver.mjs ANSWERS STUDIES ROOT
@@ -8,9 +8,11 @@ import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
 import { image } from "./images.mjs";
 import { check } from "./checks.mjs";
+import { folderImages } from "./folder_index.mjs";
+import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, drive, open, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { root, drive, open, done } = await standIn({ answers, studies, rootDir, gt: false });
 const KINDS = { files: { from: ["drive"], accept: ".png,.vsi" } };
 // the most listings the walk keeps in flight at once
 const AT_ONCE = 6;
@@ -26,14 +28,8 @@ const grow = (n) => {
 const rowsOn = (page, n) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 const walking = (c) => c.kind === "list" && /thumbnailLink/.test(c.url);
 
-// the manager's visit that writes the index of the study as it is now
-async function prepared(rows) {
-  const page = await open(true, { setup: true, study: KINDS });
-  await rowsOn(page, rows);
-  await page.waitForFunction(() => /^Study index: /.test(document.querySelector("#data-index").textContent));
-  await idle(page);
-  await page.context().close();
-}
+// the study index as the last visit left it: every folder's images, and the cellSens image with its .ets where given
+const indexed = (pair) => root.indexes([...folders.flatMap((f) => folderImages(drive.files, f.id, f.name)), ...(pair ? [pair] : [])]);
 
 // the next visit with every listing of the walk held: the rounds of answers until the rows are drawn, the walk's listings
 // with when each began and was answered, and what the open asked of Drive
@@ -68,15 +64,14 @@ async function measured(rows) {
 const peak = (listings) => Math.max(0, ...listings.map((c) => listings.filter((d) => d.began <= c.began && c.began < d.answered).length));
 
 grow(3);
-await prepared(3);
+indexed();
 const small = await measured(3);
 
 grow(15);
-const vsi = data.holds({ name: "scan.vsi", bytes: Buffer.from("vsi") }), pair = data.folder("_scan_"), stack = pair.folder("stack1");
-stack.holds({ name: "frame_t_0.ets", bytes: Buffer.from("ets") });
-await prepared(16);
-await mustHold(!!JSON.parse(drive.files.find((f) => f.id === root.study().index_file).bytes.toString()).images.find((i) => i.id === vsi.id)?.ets,
-  "the visit before wrote the cellSens image into the index with its .ets");
+const bytes = Buffer.from("vsi"), vsi = data.holds({ name: "scan.vsi", bytes }), pair = data.folder("_scan_"), stack = pair.folder("stack1");
+const ets = stack.holds({ name: "frame_t_0.ets", bytes: Buffer.from("ets") });
+indexed({ id: vsi.id, name: vsi.name, folder: data.id, path: [data.name], size: bytes.length + ets.bytes.length, sha: createHash("sha256").update(bytes).digest("hex"),
+  modified: vsi.modified, ets: ets.id });
 const large = await measured(16);
 
 const rounds = { small: small.rounds, large: large.rounds }, wanted = { small: Math.ceil(3 / AT_ONCE), large: Math.ceil(15 / AT_ONCE) };
