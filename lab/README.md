@@ -65,7 +65,8 @@ crops.
 - **Fetching** (`fetch.py`): the model file each lock names, and the images those locks are on, downloaded by
   the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
   study's images. Each locked file is read afresh each run (`req/lab/gt-marks`), so a lock follows its file's
-  latest content, and all of it lands in `studies/STUDY/data/raw/`,
+  latest content, unless the lock records the SHA-256 the file had when it was locked: a file that no longer has it
+  is refused as changed since it was locked. All of it lands in `studies/STUDY/data/raw/`,
   which git never holds. Only locked models are scored, never the GT and official marks of before. A file is kept in its model-only form
   (`model_only`: no history, tagger, creation time or email), and the dataset SHA covers that form
   (`req/lab/dataset-sha`).

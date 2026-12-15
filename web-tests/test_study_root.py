@@ -43,12 +43,12 @@ def test_the_index_is_written_into_the_study_file_only_when_it_differs_and_never
                             'by': 'dm@acme.example', 'at': '2026-11-07T10:00:00.000Z', 'images': 2,
                             'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                             'writes': [['create', 'RaunTruth-images.json'], ['create', 'rauntruth-study.json'],
-                                       ['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+                                       ['replace', 'RaunTruth-images.json']],
                             'hand': 'not ours', 'handWrites': 0, 'none': None}
 
 
 def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_study_file_keeps_grouping_and_hiding(out):
-    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json']],
                            'back': {'images': 0, 'folder': ['dim']}, 'indexImages': 1, 'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                            'refused': True, 'handWrites': 0,
                            'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': 'group', 'readHide': ['damaged-slide']}}
@@ -74,6 +74,23 @@ def test_a_study_keeps_two_files_the_settings_with_no_index_or_tags_naming_the_i
 def test_read_gives_the_same_shapes_from_two_file_reads(out):
     """req/shell/study/one-file: the settings file and the index file, nothing else downloaded"""
     assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
+
+
+def test_a_lock_records_the_model_s_sha_and_every_save_keeps_it(out):
+    """req/shell/extractions/lock"""
+    s1 = {'locked': {'file': 'E1', 'by': 'owner@lab.example', 'sha256': 'H1'}}
+    s0 = {'locked': {'file': 'E0', 'by': 'owner@lab.example'}}
+    assert out['lockSha']['locked'] == {'S0': s0, 'S1': s1}
+    both = {'S0': s0, 'S1': s1, 'S2': {'locked': {'file': 'E2', 'by': 'owner@lab.example'}}}
+    assert out['lockSha']['kept'] == both and out['lockSha']['read'] == both
+
+
+def test_the_marks_and_stage_now_are_one_download_of_the_settings_file_the_visit_read(out):
+    """req/shell/extractions/lock"""
+    now = out['marksNow']
+    assert now['now'] == {'marks': {'S1': {'locked': {'file': 'E1', 'by': 'o@x', 'sha256': 'H1'}}}, 'stage': 'Review'}
+    assert [k for k, _ in now['asked']] == ['text']
+    assert now['unread'] == {'marks': {}, 'stage': 'Analyze', 'asked': ['all', 'text']}
 
 
 def test_only_the_lock_is_read_of_an_image_s_marks_and_a_save_keeps_no_other(out):

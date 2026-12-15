@@ -801,9 +801,14 @@ nobody has decided: what the page does there is not a requirement yet.
   and writes to none. The same press brings the folder's model summary up
   to date (`req/shell/extractions/summary`).
 
+  Changed by the owner on 2026-12-15: the page is the only maker of previews, the computer-side previews tool
+  retired. Update previews opens each image it makes a preview of as the study's viewer opens it, with the study's
+  view settings and its channel order (`req/shell/image/open`), and keeps each channel 8-bit on the viewer's own scale
+  (`req/shell/drive/previews`).
+
   Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
   lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
-  the browser as `dev/tools/previews/make_previews.py` does (`req/shell/drive/previews`; a flat image at
+  the browser (`req/shell/drive/previews`; a flat image at
   most 256 px a side, a stack at most 96 px and 24 slices), keeps every still-valid preview of a TIFF as it was,
   and writes the folder's previews file (`req/shell/drive/previews`) into the study root's `Previews` folder, made
   there when the root has none: a new file, or the page's own one replaced. Nothing is written into the data
@@ -992,23 +997,27 @@ nobody has decided: what the page does there is not a requirement yet.
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
   `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
-  The file is made by Update previews (`req/shell/data/update-previews`), or by `dev/tools/previews/make_previews.py`
-  on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
-  deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
-  and its pages. A flat image has one colour page; a stack has a mini-volume, one 8-bit page per
-  slice and channel, each channel in the file's own colour rounded to the nearest pure one (set by the owner on
-  2026-12-09). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
+  The file is made by Update previews (`req/shell/data/update-previews`): a multi-page TIFF, its pages
+  deflate-compressed, whose first page's description is a JSON index (version 2) naming each image, its SHA-256,
+  its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
+  follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
+  does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
+  each other in the study's colour (else the file's, else its place's) between its black and white points. So each
+  channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
+  white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
+  slice and channel, each slice the brightest of its group. An image in a file of an older version has no
+  preview, Update previews making it again (where before, set by the owner on 2026-12-09, a flat image had one
+  colour page and a stack's channels came in the file's own colours). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
   2026-12-09: the Microglia images had no previews); a photo is shown by Drive's own small picture of it, and a
   picture of one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
   once, in one request, and keeps it in the browser until Drive gives the file a different SHA-256.
   An image the index names with the SHA-256 Drive gives for it now shows its preview and, a TIFF, what it
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
-  turned a little, its channels in their own colours, and turning while the pointer is over its row. A stack's
+  turned a little, its channels as the study's settings draw them, and turning while the pointer is over its row. A stack's
   mini-volume is as deep, for its width, as the stack is: its slices' spacing over its pixels' width, the file's
   spacing first and the study's (its study file's z-step, `req/setup/z-step`) when the file gives none, the slices as far apart as the pixels
   are wide while either is unknown (set by the owner on 2026-11-27: the vascular stacks' previews did not look
-  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm, and an entry from an
-  older file that lacks them is stale, Update previews making it again.
+  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
@@ -1172,8 +1181,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-07, merging the GT and official marks (`req/setup/marks`) into one lock. The study file's
-  marks are `marks: {<image's SHA-256>: {locked: {file, by}}}`: the model's Drive id and the email of the owner who
-  locked it (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
+  marks are `marks: {<image's SHA-256>: {locked: {file, by, sha256}}}`: the model's Drive id, the email of the owner who
+  locked it and the model file's SHA-256 as it was locked (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
   the page nor the lab, and the next save drops it (set by the owner on 2026-12-13). Locking is not a setting; every study works this way. Beside Update Common Model, on
   the study's own page, a lock icon button locks the image's common model (`req/shell/extractions/model`) or unlocks it,
   for the study's owner (whoever Drive lets write the root), one write merged into the study file as it is now; the
@@ -1202,6 +1211,19 @@ nobody has decided: what the page does there is not a requirement yet.
   the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
   `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
+
+  Changed by the owner on 2026-12-15: a lock promises the content the owner saw. The lock also records the model
+  file's SHA-256 as the store gave it when the owner locked it, `{locked: {file, by, sha256}}`, from the image's model
+  listing the page already holds, else from one lookup of the model's name in its folder; where the store gives no
+  SHA-256 the lock holds none. A lock without `sha256`, as every lock before this change, names its file alone and
+  keeps working as it did. Every upload of a model, the Upload dialog's and a save waiting on the device, reads the
+  study file afresh just before it writes, one request for that file alone, so a lock set since the page read the
+  study file, from another page or another device, refuses the save as a lock read at load does; that same read
+  gives the stage that says whether an upload after the freeze counts (`req/setup/promote`), which the page no longer
+  reads again after the upload. Any save of the page keeps the `sha256` of every lock it does not change. The lab
+  refuses a lock whose file no longer has the SHA-256 the lock recorded, saying the model changed since it was locked
+  (`req/lab/gt-marks`). Tests: `web-tests/test_study_root.py`, `web-tests/test_model_lock_stale_page.py`,
+  `lab/tests/test_lab.py`.
   </details>
 
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
@@ -4218,6 +4240,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`.
   </details>
 
+- `req/setup/open-reads` Study Setup's open reads the study root's listing, settings file and index file once, shared by everything the open does, and writes the index and settings files only when what it would write differs.
+  <details>
+
+  Set by the owner on 2026-12-15. The page's mount, the sharing check made on opening and the index's own check after the
+  folders are listed share the one read of the root the mount makes; the sharing check reads afresh only when pressed (Check
+  again), after a Fix and after a stage change. The index built from the listings is compared with the one read, and the save,
+  with its fresh read and merge before the write (`req/shell/drive/storage`), happens only when they differ. A save writes the
+  index file only when the index or the tags changed, and the settings file only when its own document did; the answer a save
+  built is what the page reads next, with no listing of the root after it. A returning manager's open of a study whose index
+  is up to date asks Drive nothing twice and writes nothing. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_open_driver.mjs`.
+  </details>
+
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
 
@@ -4712,6 +4747,24 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   study) gives them in `studies/<id>/states.json`, grafted into the shell's tree under the element it names.
   Removing a study's folder removes its requirements with it. Test: `web-tests/test_requirement_tags.py`,
   `web-tests/test_shell_states.py`.
+  </details>
+
+- `req/checks/storage-reads` What the storage layer asks of Drive for its reads and saves is held to counts at 1, 10 and 100 of what it reads, and none may grow with that size unseen; no save is followed by a read of what it just wrote unless a listed reason allows it.
+  <details>
+
+  Asked for by the owner on 2026-12-15: keep the data storage and fetching policy optimized, with no read per item
+  where one request serves them all, no chain of reads each waiting on another that could go out together, and no
+  re-reading of what the page just wrote. Under Node, against the Drive fake, a fixed set of scenarios (the study's
+  opening read, a folder's listing with pictures, the names of folders, their write permission, a model's save, a model
+  saved twice, the Study Directory's read of every root) is played at three sizes, every answer held and released a
+  round at a time, and counted: requests by kind, the rounds (the longest chain), the most in flight at once,
+  requests asked twice, and reads of what the same scenario wrote. Each count equals the one recorded in
+  `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
+  its `why`, lets it grow linearly. A recorded count changes only by a run asked to record it
+  (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
+  Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
+  `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.
+  Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
