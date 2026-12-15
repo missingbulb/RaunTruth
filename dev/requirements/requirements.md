@@ -3988,8 +3988,7 @@ nobody has decided: what the page does there is not a requirement yet.
   shows is unchanged; the trigger is no longer a sub-tab chosen. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
-  (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
-  on its rail entry. What follows is the requirement before it, kept for the record.
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
   a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by a model,
@@ -4184,8 +4183,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Study Setup. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
-  (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
-  on its rail entry. What follows is the requirement before it, kept for the record.
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
@@ -4306,8 +4304,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is gone. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
-  (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
-  on its rail entry. What follows is the requirement before it, kept for the record.
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-25: the folder named Literature in the study's root holds the papers the repo's summaries came from, and a
   simple list of its files, with which have a summary and which summaries have no paper, is enough. The rail's Literature aspect, when it is
@@ -4611,12 +4608,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `#sources`, `#image-view`, `#literature`, `#tagging`, `#results`, `#algorithm`, `#article`, and `#images` for Images
   & Models; the page opened at one shows it; an address it does not know opens Images & Models. **What a section
   reads**: People & sharing reads as the page opens, as before; Results only on Show results; About, Image view
-  defaults, Tagging settings and Article from the settings file the open already read. **Tentative, awaiting the
-  owner's approval** (it moves when a read is made, not what is read, nor how often): each of Folders & sources,
-  Literature and Algorithm reads once per study in a visit, when its section first comes into view or is the one asked
+  defaults, Tagging settings and Article from the settings file the open already read. Approved by the owner on
+  2026-12-15 (it moves when a read is made, not what is read, nor how often): each of Folders & sources, Literature
+  and Algorithm reads once per study in a visit, when its section first comes into view or is the one asked
   for, by its rail entry or its address; a place not yet read keeps its room and shows the page's waiting control
-  (`req/setup/loading`). The page opens on Images & Models, so opening Study Setup makes none of those reads. If the
-  owner declines, each of the three shows that control with a button and reads on that press or on its rail entry.
+  (`req/setup/loading`). The page opens on Images & Models, so opening Study Setup makes none of those reads.
   From Submitted on, the fields that change the study's data are disabled where they stand (`req/setup/promote`). On
   a window narrower than 700px the rail is one row across the top. Approved by the owner on 2026-12-15: the
   sections' names, Submitted & Published as a group's name, and every other new word on the page. Test:
@@ -4663,8 +4659,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Initialize group (`req/setup/settings-page`); what it lists is unchanged. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
-  (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
-  on its rail entry. What follows is the requirement before it, kept for the record.
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Images & Models lists the folders again after one is added or taken out here. Approved by the owner as drawn on
   2026-12-09, with one change: Open ↗ appears once per section, not on every row. **Google Drive**: the root, the data
