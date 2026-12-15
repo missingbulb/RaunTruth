@@ -168,6 +168,9 @@ const byName = (items, names) => {
 };
 /** @param {SettingsDoc} doc */
 const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" });
+// a document as text with every object's keys in order, so that two holding the same compare equal however their keys came
+/** @param {unknown} doc */
+const sameText = (doc) => JSON.stringify(doc, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v));
 /** @param {RootReads} reader @param {string} id */
 const parsed = async (reader, id) => { try { return JSON.parse(await reader.text(id)); } catch { return null; } };
 /** @template T @param {T} v @returns {(T & object) | null} */
@@ -425,7 +428,8 @@ async function write({ reader, writer, root, was, doc: changedDoc, before }) {
   const doc = settled({ ...rest, ...(indexFile ? { index_file: indexFile } : {}), format: FORMAT }, root);
   /** @type {{ id: string } | ListedItem | null} */
   let file = was.file ? { id: was.file } : null;
-  if (was.file) await writer.replace(was.file, json(doc));
+  // the settings file written only where its document changed (req/setup/open-reads)
+  if (was.file) { if (sameText(doc) !== sameText(was.doc)) await writer.replace(was.file, json(doc)); }
   else {
     file = { id: (await writer.create(root, SETTINGS, json(doc))).id, name: SETTINGS, folder: false };
     madeBy(writer).set(file.id, true); items.push(file);
@@ -530,11 +534,13 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
 // tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags) built from the tags as they
 // are to be written: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
+// checked: compared first with the visit's copy of the root, "same" with no read where nothing differs from it, and saved,
+// reading afresh, only where something does (req/setup/open-reads).
 /**
- * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), index?: BuiltIndex | ((tags: StudyTags) => BuiltIndex), by?: string | null, at?: Date }} set
+ * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), index?: BuiltIndex | ((tags: StudyTags) => BuiltIndex), by?: string | null, at?: Date, checked?: boolean }} set
  * @returns {Promise<Written>}
  */
-export function writeStudyData({ reader, writer, root, tags: asked, index: built, by, at = new Date() }) {
+export function writeStudyData({ reader, writer, root, tags: asked, index: built, by, at = new Date(), checked = false }) {
   /** @type {Change} */
   const change = (d, was) => {
     const tags = typeof asked === "function" ? asked(tagsOf(d.tags)) : asked;
@@ -551,6 +557,8 @@ export function writeStudyData({ reader, writer, root, tags: asked, index: built
       ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
       ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };
   };
+  const held = checked && !running.has(root) && !waiting.has(root) ? known.get(root)?.value : null;
+  if (held && change(structuredClone(whole(held)), held) === null) return Promise.resolve("same");
   return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, change, guard: false, result: "written" }));
 }
 

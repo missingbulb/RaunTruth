@@ -40,7 +40,9 @@ const study = () => {
 };
 const record = () => study().tags?.images?.[ACME] ?? {};
 const entry = () => study().index.images.find((i) => i.id === ACME);
-const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
+// the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
+// (req/setup/open-reads)
+const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images.json").length;
 
 // an image of the study's store opened from Load study images, its study data drawn, the Image box open again after it
 async function opened(page, name) {

@@ -51,24 +51,21 @@ const chips = (page) => page.evaluate(() => [...document.querySelectorAll("#imag
 const listed = (page, n = 5) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 const pick = (n) => `#images-rows .img-row:has(.name:text-is("${n}")) .pick`;
 
-// every answer the study file's own read waits for is held until all of them are asked: the two summaries and the index file, past the page's
-// first read of the index file, which the page's start needs answered
-const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
+// the two summaries are held until both are asked: neither waits on the other's answer
 const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
 const gate = [];
-let indexReads = 0;
 let allAsked;
 const whenAsked = new Promise((ok) => { allAsked = ok; });
 drive.hold = (call) => {
-  if (!(call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)))) return null;
+  if (!(call.kind === "download" && [sumA.id, sumB.id].includes(call.id))) return null;
   const kept = new Promise((ok) => gate.push({ call, ok }));
-  if ([sumA.id, sumB.id, indexId].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
+  if ([sumA.id, sumB.id].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
   return kept;
 };
 const opening = open(true, { setup: true, study: KINDS });
 await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits on one read never asks for the next, and the check below says so
 const held = gate.map((g) => g.call);
-await check([sumA.id, sumB.id, indexId].every((id) => held.some((c) => c.id === id)), "the two summaries and the index file are all asked before any is answered: none waited on another's answer", held.map((c) => [c.id === indexId ? "index" : "summary", c.began]));
+await check([sumA.id, sumB.id].every((id) => held.some((c) => c.id === id)), "the two summaries are both asked before either is answered: neither waited on the other's answer", held.map((c) => [c.id, c.began]));
 drive.hold = () => null;
 gate.splice(0).forEach((g) => g.ok());
 const page = await opening;

@@ -4226,6 +4226,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`.
   </details>
 
+- `req/setup/open-reads` Study Setup's open reads the study root's listing, settings file and index file once, shared by everything the open does, and writes the index and settings files only when what it would write differs.
+  <details>
+
+  Set by the owner on 2026-12-15. The page's mount, the sharing check made on opening and the index's own check after the
+  folders are listed share the one read of the root the mount makes; the sharing check reads afresh only when pressed (Check
+  again), after a Fix and after a stage change. The index built from the listings is compared with the one read, and the save,
+  with its fresh read and merge before the write (`req/shell/drive/storage`), happens only when they differ. A save writes the
+  index file only when the index or the tags changed, and the settings file only when its own document did; the answer a save
+  built is what the page reads next, with no listing of the root after it. A returning manager's open of a study whose index
+  is up to date asks Drive nothing twice and writes nothing. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_open_driver.mjs`.
+  </details>
+
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
 

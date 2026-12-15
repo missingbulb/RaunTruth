@@ -276,7 +276,7 @@ export function dataMode(ctx) {
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
   function indexSaid(done, ix) {
-    place.forgetIndex(); drawStudySet(ix); ctx.setup?.indexed();
+    drawStudySet(ix); ctx.setup?.indexed();
     if (done === "written" && ix.images.some((i) => !indexed.has(i.id))) work.during(learnShas(epoch), "the images' addresses");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
     msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
@@ -290,7 +290,7 @@ export function dataMode(ctx) {
     indexed = shasOf(ix);
     draw();
   }
-  // the index written when it differs from the one there
+  // the index written when it differs from the one the open read, which is then read afresh to merge into (req/setup/open-reads)
   /** @param {number} of @param {boolean} [cut] */
   async function index(of, cut) {
     const top = place.root(), say = (/** @type {string} */ t, /** @type {boolean} */ err) => msg($("#data-index"), t, err);
@@ -299,7 +299,7 @@ export function dataMode(ctx) {
     if (why) return say(why, true);
     let ix = null;
     try {
-      const done = await writeStudyData({ reader, writer, root: top, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email() });
+      const done = await writeStudyData({ reader, writer, root: top, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email(), checked: true });
       if (of === epoch) indexSaid(done, ix ?? indexOf(tagsDoc));
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
@@ -570,7 +570,6 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return;
     const line = `Asked for a model of ${ask.length} image${ask.length === 1 ? "" : "s"}.`;
     await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
-    place.forgetIndex();
   }
   // a folder's listing read again, what the page knows of each file the listing does not give kept
   /** @param {FolderNode} n */
