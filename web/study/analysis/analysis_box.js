@@ -10,6 +10,7 @@ import { store as remote } from "../../storage/storage.js";
 import { work } from "../../base/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../../shell/stages.js";
+import { stageFrom } from "../../shell/study_stage.js";
 import { popup } from "../../base/placement.js";
 import { cell as csvCell } from "../../models/summary_download.js";
 import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
@@ -32,7 +33,7 @@ export const OUTBOX = "nor-gt-outbox";
 /** @param {AnalysisShell} shell */
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
+    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   // started: a model loaded (a draft, a file, the store's) carries the run it stands on, so whether the study's first step
   // was done in this visit matters only for one being made from the study's empty model
@@ -408,8 +409,9 @@ export function analysisBox(shell) {
         if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
-        // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
-        const late = frozen(await readStage({ fresh: true }));
+        // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote):
+        // the stage the save's own read of the study file found
+        const late = frozen(stageFrom(shell.manifest, { stage: r.stage }));
         $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");

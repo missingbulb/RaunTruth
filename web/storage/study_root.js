@@ -493,6 +493,22 @@ export function writeMarks({ reader, writer, root, changes }) {
   } });
 }
 
+// The marks and the stage as the settings file says them now (req/shell/extractions/lock), {marks, stage}: one download of the
+// file, by the id the visit read it by, past the visit's copy, which takes them; a root the visit has not read is listed first
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @returns {Promise<{ marks: Record<string, import("../formats/marks.js").Locked>, stage: string | null }>}
+ */
+export async function readMarksNow(reader, root) {
+  const id = known.get(root)?.value.file;
+  const doc = id ? await parsed(past(reader, true), id) : (await readHead(reader, root, true)).doc;
+  const now = { marks: locksOf(doc?.marks), stage: typeof doc?.stage === "string" ? doc.stage : null };
+  const kept = known.get(root);
+  if (kept && id) kept.value = { ...kept.value, ...now };
+  return now;
+}
+
 // The tags in the index file (req/shell/data/tags): {format, images: {id: {tags, description}}, folders: {id: {tags}}},
 // empty while there are none, from the read of the visit
 /**
@@ -670,6 +686,8 @@ export function studyPlace(remote, manifest) {
       remote.indexed(ix?.images);
       return ix;
     },
+    // the marks and the stage as the settings file says them now (readMarksNow); null for a study with no root
+    marksNow: async () => (root() ? readMarksNow(reader, /** @type {string} */ (root())) : null),
     // what was written into the settings or index file, read afresh next time
     forgetIndex() { if (root()) forget(/** @type {string} */ (root())); },
     // {manager, tagger}: whether the store lets the signed-in user write to the root and to every listed folder, all asked in one

@@ -58,6 +58,14 @@ export function applySettings(manifest, file) {
 const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null,
   channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null } });
 
+// the study's stage from what its study file says, {stage}, as readStage gives it: none for a study with no stage
+/**
+ * @param {Pick<ShownStudy, "stage"> | null} manifest
+ * @param {{ stage?: unknown } | null} file
+ * @returns {Stage | null}
+ */
+export const stageFrom = (manifest, file) => (!manifest || manifest.stage == null ? manifest?.stage ?? null : stageOf(file, manifest));
+
 // the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
 // minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
 // it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
@@ -68,7 +76,7 @@ const kept = (file) => ({ title: file.title ?? null, description: file.descripti
  * @returns {Promise<Stage | null>}
  */
 export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
-  if (!manifest || manifest.stage == null) return manifest?.stage ?? null;
+  if (!manifest || manifest.stage == null) return stageFrom(manifest, null);
   const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
   if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
