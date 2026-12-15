@@ -4,7 +4,8 @@ it reads (storage_read_bench.mjs), held to storage_read_counts.json. Recording i
   STORAGE_READ_COUNTS=update python3 -m pytest -q web-tests/test_storage_read_cost.py
 
 rewrites the counts from the run, keeping each scenario's grows and why, and fails, so the diff is read before it passes.
-grows is a person's: which counts may grow with the size, each "linear", every other count the same at every size."""
+grows is a person's: which counts may grow with the size, each "linear", or "capped" for one that grows up to a ceiling
+and is the same at the two largest sizes; every other count the same at every size."""
 import json
 import os
 
@@ -13,7 +14,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASELINE = os.path.join(HERE, 'storage_read_counts.json')
-GROWTHS = ('linear',)
+GROWTHS = ('linear', 'capped')
 
 
 def bench():
@@ -40,6 +41,8 @@ def grown(sizes, grows):
             out.append(f'{q} grows {dict(zip(ns, v))}, and grows does not let it')
         elif how == 'linear' and any((v[k + 1] - v[k]) * (int(ns[k]) - int(ns[k - 1])) != (v[k] - v[k - 1]) * (int(ns[k + 1]) - int(ns[k])) for k in range(1, len(v) - 1)):
             out.append(f'{q} grows {dict(zip(ns, v))}, not linearly')
+        elif how == 'capped' and (v != sorted(v) or v[-1] != v[-2]):
+            out.append(f'{q} grows {dict(zip(ns, v))}, not up to a ceiling')
     return out
 
 

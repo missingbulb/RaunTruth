@@ -240,7 +240,8 @@ problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
 // ---------- the study's address, and the switcher ----------
 // the site's own folder: the study page's address is a study's id there, the default study's the folder itself
 const HOME = new URL("../", import.meta.url).pathname;
-const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
+// the study the address names, null where it names none (req/setup/page)
+const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study");
 const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where the switcher takes this page: the other study's setup
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
@@ -262,6 +263,7 @@ addEventListener("popstate", () => swap());
 function swap() {
   swapping = swapping.then(async () => {
     const id = studyOf(location), was = manifest?.id;
+    if (!id) return chooseStudy();
     if (id === was) return;
     // a study whose file cannot be read does not come in, and the one on show stays, at its own address
     let read;
@@ -443,4 +445,8 @@ $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsEle
 window.$ = $; window.shellForTests = { work, calls };
 
 selector.load();
-mountStudy(studyOf(location)).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+// with no study in the address, the switcher's list is open and nothing more (req/setup/page)
+function chooseStudy() { /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }
+const named = studyOf(location);
+if (named) mountStudy(named).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+else chooseStudy();
