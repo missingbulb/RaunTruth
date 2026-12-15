@@ -98,6 +98,11 @@ export const document = (model) => Mo.graph(model);
 export const work = (model) => Mo.work(model);
 /** @type {GtActions['load']} */
 export const load = (doc) => Mo.identify(Mo.parse(doc));
+// a model shown outside Edit Mode is drawn from its file alone, with nothing a person did on it
+export const MODEL_ONLY_VIEW = true;
+// the ids a run's hints name the model's elements by: its links', the lower point's id first
+/** @param {unknown} model */
+export const ids = (model) => /** @type {Graph} */ (model).links.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`);
 
 // ---------- how far the tagger's work has got ----------
 // an area done is kept with its last step; a file from the earlier three steps did it with all of these
@@ -246,8 +251,8 @@ const region = ({ box, slices }, step, a) => ({ x: [box.x0, box.x1], y: [box.y0,
   // an older file's answer came once every slice was seen, and says how many and how long it took
   ...(a.seen != null && { slices_seen: a.seen }), ...(a.seconds != null && { seconds: a.seconds }) });
 
-// an area done in its four steps: its box kept, its vessels left as the algorithm drew them accepted, its faint ones
-// nobody kept declined; a width nobody said stays unsaid
+// an area done in its four steps: its box kept, and every vessel the algorithm drew there that still waits for a
+// verdict accepted, a doubt nobody answered too (req/vascular/truth/tasks); a width nobody said stays unsaid
 /**
  * @param {Model} m
  * @param {{ box: UmBox, slices: [number, number] }} at
@@ -258,9 +263,9 @@ function areaDone(m, at, a) {
   /** @type {Model} */
   let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), region(at, STEP, a)] };
   for (const v of build(m, 1).vessels) {
-    if (!inBox(m, at.box, v.path[v.path.length >> 1]) || !v.proposed) continue;
-    const open = v.segments.filter((i) => o.segments[i].state === v.proposed);
-    if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
+    if (!inBox(m, at.box, v.path[v.path.length >> 1])) continue;
+    const open = v.segments.filter((i) => Mo.unanswered(o.segments[i]));
+    if (open.length) o = Mo.decide(o, open, 'accepted');
   }
   return o;
 }

@@ -104,7 +104,7 @@ try {
     for (const e of model.edges) for (const id of [e.a, e.b]) deg.set(id, (deg.get(id) || 0) + 1);
     for (const e of model.edges) for (const [tip, next] of [[e.a, e.via[0]?.id ?? e.b], [e.b, e.via.at(-1)?.id ?? e.a]]) {
       const p = points[tip], q = points[next];
-      if (deg.get(tip) === 1 && e.state !== "rejected" && inArea(tip) && inArea(next) && inView(p) && inView(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 12) return { tip, next, p, q, kinds: [kinds[tip], kinds[next]] };
+      if (deg.get(tip) === 1 && e.verdict !== "rejected" && inArea(tip) && inArea(next) && inView(p) && inView(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 12) return { tip, next, p, q, kinds: [kinds[tip], kinds[next]] };
     }
     return null;
   }, [W, H]);

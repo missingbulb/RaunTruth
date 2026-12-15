@@ -23,7 +23,7 @@ const NONE = Object.freeze([]);
 // the view state of a walk not begun
 export const restart = Object.freeze({ task: null, started: false, back: NONE });
 
-// The steps, area by area, so a whole region of the image is done before the next: in each area its candidates, then
+// The steps, area by area, so a whole region of the image is done before the next: in each area its cells to decide, then
 // the cells added there, each top to bottom, and last the area's check. Each step: {key, a, t, c, done}, key "c:<cell>"
 // or "a:<area>", t "cand" or "missed". The same model and field give the same list.
 /** @type {WeakMap<Model, Map<string, readonly Step[]>>} */
@@ -101,7 +101,7 @@ export function goArea(model, field, a, ui, study) {
   return goTo(w, x ? x.key : null, ui, study);
 }
 
-// the walk's area's candidates ("cand") or its check ("missed"): the first not done, else the first; none, nowhere
+// the walk's area's cells ("cand") or its check ("missed"): the first not done, else the first; none, nowhere
 /** @param {Model | null} model @param {Field | null} field @param {StepKind} t @param {WalkUi} ui @param {WalkView} study @returns {WalkPatch | null} */
 export function goAreaStep(model, field, t, ui, study) {
   const w = walk(model, field), s = w.filter((x) => x.a === ui.area && x.t === t), x = s.find((y) => !y.done) || s[0];
@@ -143,7 +143,7 @@ export function progress(model, w, count) {
   const open = model ? model.cells.filter((c) => !c.verdict).length : 0, left = count - w.filter((x) => x.key.startsWith("a:") && x.done).length;
   /** @type {TruthCheck[]} */
   const items = [
-    { level: "warn", grade: true, ok: !open, text: open ? `Decide every candidate: ${open} left` : "Decide every candidate" },
+    { level: "warn", grade: true, ok: !open, text: open ? `Decide every cell: ${open} left` : "Decide every cell" },
     { level: "warn", grade: true, ok: !left, text: left ? `Check every area for missed microglia: ${left} of ${count} left` : "Check every area for missed microglia" },
   ];
   return { state: !model ? "todo" : final(model) ? "done" : w.some((x) => x.done) ? "part" : "todo", items };

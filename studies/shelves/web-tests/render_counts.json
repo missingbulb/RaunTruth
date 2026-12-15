@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "claude/serene-lamport-pkxskx-pressed-leak 16c4a34e",
+ "recorded": "claude/serene-lamport-pkxskx-setup-label-redraw 49a8ceaa",
  "scenarios": {
   "drag": {
    "10x": {
@@ -29,7 +29,8 @@
       "page/dragged": 1,
       "summary-box/count": 2,
       "summary-box/current": 0,
-      "summary-box/list": 2
+      "summary-box/list": 2,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -82,7 +83,8 @@
       "page/dragged": 1,
       "summary-box/count": 0,
       "summary-box/current": 0,
-      "summary-box/list": 0
+      "summary-box/list": 0,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -137,7 +139,8 @@
       "page/dragged": 1,
       "summary-box/count": 2,
       "summary-box/current": 0,
-      "summary-box/list": 2
+      "summary-box/list": 2,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -190,7 +193,8 @@
       "page/dragged": 1,
       "summary-box/count": 0,
       "summary-box/current": 0,
-      "summary-box/list": 0
+      "summary-box/list": 0,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -247,7 +251,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -300,7 +305,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -356,7 +362,8 @@
      "page/dragged": 0,
      "summary-box/count": 10,
      "summary-box/current": 10,
-     "summary-box/list": 10
+     "summary-box/list": 10,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -409,7 +416,8 @@
      "page/dragged": 0,
      "summary-box/count": 10,
      "summary-box/current": 10,
-     "summary-box/list": 10
+     "summary-box/list": 10,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -465,7 +473,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -518,7 +527,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -574,7 +584,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -627,7 +638,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -683,7 +695,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -736,7 +749,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -792,7 +806,8 @@
      "page/dragged": 0,
      "summary-box/count": 20,
      "summary-box/current": 20,
-     "summary-box/list": 20
+     "summary-box/list": 20,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -845,7 +860,8 @@
      "page/dragged": 0,
      "summary-box/count": 20,
      "summary-box/current": 20,
-     "summary-box/list": 20
+     "summary-box/list": 20,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -901,7 +917,8 @@
      "page/dragged": 0,
      "summary-box/count": 1,
      "summary-box/current": 0,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -954,7 +971,8 @@
      "page/dragged": 0,
      "summary-box/count": 1,
      "summary-box/current": 0,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1010,7 +1028,8 @@
      "page/dragged": 0,
      "summary-box/count": 1,
      "summary-box/current": 1,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1063,7 +1082,8 @@
      "page/dragged": 0,
      "summary-box/count": 1,
      "summary-box/current": 1,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1119,7 +1139,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1172,7 +1193,8 @@
      "page/dragged": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {

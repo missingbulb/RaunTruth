@@ -15,7 +15,6 @@ const RECORDED = 200;
 /** @typedef {((err?: unknown) => void) & { says: (now: string) => void }} CallEnd */
 // a place a call fills: current while the call holds it; done, failed and superseded each say whether they settled it
 /** @typedef {{ readonly current: boolean, done(): boolean, failed(err?: unknown): boolean, superseded(): boolean }} Slot */
-/** @typedef {{ label: string, run: (e: MouseEvent) => void }} Held */
 /** @typedef {ReturnType<typeof networkCalls>} NetworkCalls */
 
 // bar: the element the calls in flight show in; servers: {key: {name, logo: SVG markup, own}}, own for a server whose client tells
@@ -120,23 +119,17 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     const end = begin(key, what, opts);
     return Promise.resolve().then(run).then((v) => { end(); return v; }, (e) => { end(e); throw e; });
   }
-  // the page's one waiting control, in place of what `el` held: a progress bar over what is being done, or, `held` for a wait on the
-  // person rather than a server, no bar and the button that ends it
+  // the page's one waiting control, in place of what `el` held: a progress bar over what is being done
   /**
    * @param {Element} el
    * @param {string} says
-   * @param {Held} [held]
    */
-  function waitIn(el, says, held) {
+  function waitIn(el, says) {
     const wait = document.createElement("div");
     wait.className = "net-wait";
     wait.innerHTML = '<span class="net-bar"></span><span class="net-say"></span>';
     /** @type {Element} */ (wait.querySelector(".net-say")).textContent = says;
-    if (held) {
-      wait.classList.add("held"); /** @type {Element} */ (wait.querySelector(".net-bar")).remove();
-      const b = Object.assign(document.createElement("button"), { type: "button", textContent: held.label, onclick: held.run });
-      wait.append(b);
-    } else { wait.setAttribute("role", "progressbar"); wait.setAttribute("aria-label", says.replace(/…$/, "")); }
+    wait.setAttribute("role", "progressbar"); wait.setAttribute("aria-label", says.replace(/…$/, ""));
     redraw(el, wait);
     return /** @type {HTMLDivElement} */ (el.firstElementChild);
   }
@@ -177,17 +170,6 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     holder.set(el, slot);
     return slot;
   }
-  // A place that waits for the person before a call can be made (a sign-in to renew in their click): the waiting control, saying
-  // `says`, with a button `label` whose click runs run(); what next fills or paints the place replaces it
-  /**
-   * @param {Element} el
-   * @param {string} says
-   * @param {Held} held
-   */
-  function awaiting(el, says, { label, run }) {
-    holder.get(el)?.superseded(); holder.delete(el); el.removeAttribute("aria-busy");
-    waitIn(el, says, { label, run });
-  }
   // A change a person made, written to `key`'s server by run(): shown as a call that saves and, once it is in, said on the status line
   // in `said`'s words; one that fails is said not to have been saved, and fails as run() did
   /**
@@ -204,5 +186,5 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
   // a file handed to the person's computer
   /** @param {string} name */
   const downloaded = (name) => say(`Saved ${name}.`);
-  return { begin, during, fill, awaiting, saving, downloaded, say, record };
+  return { begin, during, fill, saving, downloaded, say, record };
 }

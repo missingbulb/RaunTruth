@@ -11,15 +11,12 @@ spec.loader.exec_module(scorer)
 UM = 0.2  # 2 µm is 10 pixels
 
 
-def frag(i, x, y, z=5, vessel=True, checked=True):
-    return dict(id=f'f{i}', x=x, y=y, z=z, vessel=vessel, checked=checked)
+def frag(i, x, y, z=5, vessel=True):
+    return dict(id=f'f{i}', x=x, y=y, z=z, vessel=vessel)
 
 
-def model(*fragments, added=(), areas=None):
-    out = dict(format='bbb-model/1', um=UM, fragments=list(fragments), added=[dict(id=f'u{i + 1}', x=x, y=y) for i, (x, y) in enumerate(added)])
-    if areas is not None:
-        out['checked_areas'] = areas
-    return out
+def model(*fragments, added=()):
+    return dict(format='bbb-model/2', um=UM, fragments=list(fragments), added=[dict(id=f'u{i + 1}', x=x, y=y) for i, (x, y) in enumerate(added)])
 
 
 def counts(answer, truth, **kw):
@@ -40,9 +37,10 @@ def test_a_fragment_the_truth_says_is_no_vessel_is_a_false_positive_and_none_sai
     assert counts(model(frag(1, 100, 100, vessel=False), frag(2, 300, 300)), truth) == (1, 0, 0)
 
 
-def test_an_undecided_truth_fragment_counts_neither_way():
-    truth = model(frag(1, 100, 100, checked=False), frag(2, 300, 300, vessel=False, checked=False))
-    assert counts(model(frag(1, 100, 100), frag(2, 300, 300)), truth) == (0, 0, 0)
+def test_every_truth_fragment_counts_by_its_vessel_and_no_history_is_read():
+    truth = model(frag(1, 100, 100), frag(2, 300, 300, vessel=False))
+    worked = dict(truth, work=dict(approved=[]), history=dict(lines=[], snapshots={}))
+    assert counts(model(frag(1, 100, 100), frag(2, 300, 300)), truth) == counts(model(frag(1, 100, 100), frag(2, 300, 300)), worked) == (1, 1, 0)
 
 
 def test_an_added_vessel_is_a_vessel_on_either_side_paired_across_whatever_its_plane():
@@ -59,10 +57,10 @@ def test_pairs_are_one_to_one_the_nearest_first():
     assert scorer.score(model(frag(1, 108, 100)), truth)['answers'][0]['pair'] == 'f2', 'the nearer of the two'
 
 
-def test_only_the_checked_areas_count_where_the_truth_lists_any():
-    truth = model(frag(1, 100, 100), areas=[[0, 0, 150, 150]])
-    assert counts(model(frag(1, 100, 100), frag(2, 400, 400)), truth) == (1, 0, 0)
-    assert counts(model(frag(1, 100, 100), frag(2, 400, 400)), dict(truth, checked_areas=[])) == (1, 1, 0)
+def test_the_whole_image_is_the_area_a_boxes_list_of_before_changes_nothing():
+    truth = model(frag(1, 100, 100))
+    assert counts(model(frag(1, 100, 100), frag(2, 400, 400)), truth) == (1, 1, 0)
+    assert counts(model(frag(1, 100, 100), frag(2, 400, 400)), dict(truth, checked_areas=[[0, 0, 150, 150]])) == (1, 1, 0)
 
 
 def test_the_damaged_areas_are_left_out_on_both_sides():

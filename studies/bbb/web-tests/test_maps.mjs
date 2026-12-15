@@ -27,7 +27,7 @@ assert.deepEqual(faint.slice(0, 3), COLOURS.outside.slice(0, 3), "a column posit
 assert.ok(faint[3] > 0 && faint[3] < COLOURS.outside[3] / 2, `and fainter by its share of the map's most planes: ${faint[3]}`);
 assert.deepEqual(px(paint(m, { vessels: false, inside: true, outside: false }), 1, 1), COLOURS.inside, "IgG inside in its colour, alone");
 // a fragment's ring marks where it is, never its whole reach: a fragment spanning the field is ringed no wider than a small one's few times
-const wide = radius({ id: "f1", x: 500, y: 500, z: 3, box: [0, 0, 0, 1000, 1000, 30], voxels: 9, uncertain: false, vessel: true, checked: false });
-const small = radius({ id: "f2", x: 5, y: 5, z: 3, box: [3, 3, 0, 7, 8, 4], voxels: 9, uncertain: true, vessel: false, checked: false });
+const wide = radius({ id: "f1", x: 500, y: 500, z: 3, box: [0, 0, 0, 1000, 1000, 30], voxels: 9, vessel: true });
+const small = radius({ id: "f2", x: 5, y: 5, z: 3, box: [3, 3, 0, 7, 8, 4], voxels: 9, vessel: true });
 assert.ok(wide <= 3 * REACH && small >= REACH / 2, `rings ${wide} and ${small}`);
 console.log("ok");

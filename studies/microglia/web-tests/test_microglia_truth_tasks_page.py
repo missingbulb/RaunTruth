@@ -1,5 +1,5 @@
 """req/microglia/truth/tasks, req/microglia/truth/add, req/microglia/truth/keys: the Microglia Finder's ground-truth tasks
-in the left bar, one candidate cell at a time, area by area, answered by click or key, a missed cell added by a click,
+in the left bar, one cell at a time, area by area, answered by click or key, a missed cell added by a click,
 and the model the walk leaves. Drives web/ in headless Chromium against a stand-in worker whose run finds four of the
 drawn image's five somata (truth_tasks_page_driver.mjs)."""
 import json

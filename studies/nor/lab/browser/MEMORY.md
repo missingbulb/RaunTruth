@@ -10,7 +10,7 @@ Measured on the reference slide (1200 x 1200, three channels) with two tools her
 - `mem_breakdown.mjs` runs the same steps under Pyodide in Node (the same V8 and WebAssembly
   runtime), where each part can be read directly: WebAssembly memory, the in-memory filesystem,
   V8's heap. `--lazy` measures the install proposed below, and it prints a hash of the page's
-  outputs (candidates, segments, first refilter) so two install methods can be compared.
+  outputs (candidates, segments, first refilter) so two install methods can be compared. <!-- word-ban waived: the finder's internal stage, generic computer vision -->
 
 Earlier notes quoted "about 1 GB before any finder runs". That was the sum of each Chromium
 process's resident set, which counts shared libraries once per process. By PSS it is about
@@ -72,11 +72,11 @@ about 945 MB, every Find about 13 s instead of 3.5 s after the first.
      fill 169 → 143. In Chromium the WebAssembly memory after one Find goes tl 418 → 290 MB,
      rf 348 → 290 (it is 168 MB after the slide opens). All five finders identical.
    - Left: tl's peak is now the watershed (129) and `FibreAngle` (124) over ~95 MB of arrays the
-     candidate loop needs (cn, rn, cs_, rs_, the fibre-angle halves). `FibreAngle` could filter
+     candidate loop needs (cn, rn, cs_, rs_, the fibre-angle halves). `FibreAngle` could filter <!-- word-ban waived: the finder's internal stage, generic computer vision -->
      only the rows it is asked for (~35 MB), but the watershed peak would then lead.
 
    What a Find leaves behind (Ariel, 2026-10-07): Python holds 4 MB more than before it (the
-   candidates); the rest of the growth is WebAssembly memory that is free inside the tab but can
+   candidates); the rest of the growth is WebAssembly memory that is free inside the tab but can <!-- word-ban waived: the finder's internal stage, generic computer vision -->
    never be handed back to the browser. Repeated Finds do not grow it (`mem_growth_live.mjs`,
    five rounds). The status bar's figure also counts the page's JavaScript heap, which climbs
    between the browser's garbage collections and falls back after one: that is the small rise

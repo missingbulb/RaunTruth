@@ -67,10 +67,11 @@ def test_the_file_is_the_model_python_makes_of_the_same_vessels(files):
     def unordered(doc):
         return dict(doc, nodes=sorted(doc['nodes']), links=sorted(sorted(l[:2]) + l[2:] for l in doc['links']))
     for name, f in files.items():
-        made = vessel_model.as_model(copy.deepcopy(f['raw']))
-        # a run's model is the same list; after a person's edits the page keeps each point where it was, and the model
+        made = vessel_model.as_model(copy.deepcopy(f['raw']))['model']
+        # a real run's model is the same list; where the page joins a run's edges into one (the small run's two meeting
+        # at a point of nothing else) or after a person's edits, the page keeps each point where it was, and the model
         # written whole, which Python reads here, lists a vessel's ends before its curve
-        assert (f['file'] == made) if name in ('run', 'a real run') else (unordered(f['file']) == unordered(made)), name
+        assert (f['file'] == made) if name == 'a real run' else (unordered(f['file']) == unordered(made)), name
 
 
 def test_a_run_saved_as_it_came_is_the_model_of_the_run():
@@ -79,7 +80,7 @@ def test_a_run_saved_as_it_came_is_the_model_of_the_run():
         answer = json.load(f)
     r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), timeout=120, check=False)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert json.loads(r.stdout)['a real run']['file'] == vascular.model(answer)
+    assert json.loads(r.stdout)['a real run']['file'] == vascular.model(answer)['model']
 
 
 def test_what_a_person_decided_is_the_work_on_the_model_and_what_is_undecided_or_declined_is_not_in_the_file(files):
@@ -93,7 +94,7 @@ def test_what_a_person_decided_is_the_work_on_the_model_and_what_is_undecided_or
     assert not link('run', 5, 10) and 5 not in [n[0] for n in run['file']['nodes']], 'a faint vessel nobody kept is a hint, not in the file'
     assert approved('accept') == [[1, 9], [9, 2]] and files['accept']['file'] == run['file'], 'a vessel accepted is the same model'
     assert not link('reject', 2, 3), 'a vessel declined is in the history alone'
-    assert link('a faint vessel kept', 5, 10) == [[5, 10, .3]] and [5, 10] in approved('a faint vessel kept')
+    assert link('a faint vessel kept', 5, 10) == [[5, 10]] and [5, 10] in approved('a faint vessel kept')
     assert not link('a faint vessel declined', 5, 10)
     assert link('add', 4, 11) and approved('add') == [[4, 11]], 'a vessel a person drew is theirs'
     widths = {n[0]: n[4] for n in files['width change']['file']['nodes']}

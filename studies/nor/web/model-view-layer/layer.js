@@ -1,18 +1,18 @@
-// The NoR Finder's model view layer (req/shell/study/parts): the candidates' outlines, numbers and measuring lines over the
-// image, the NoRs added by hand, the selection ring, a candidate's tip under the pointer, the Show menu's look of all
+// The NoR Finder's model view layer (req/shell/study/parts): the nodes' outlines, numbers and measuring lines over the
+// image, the NoRs added by hand, the selection ring, a node's tip under the pointer, the Show menu's look of all
 // these, and a curated ground truth's NoRs. Each is drawn from the shell's watched state (req/shell/study/watched), a
-// candidate alone as its verdict or lines change.
+// node alone as its verdict or lines change.
 import * as N from "../model/gt_actions.js";
-import * as C from "../model/candidates.js";
+import * as C from "../model/nodes.js";
 import * as W from "../model/walk.js";
 /** @import { NorPartShell, NorShared, NorSnapshot, ShowSettings } from "../nor.js" */
-/** @import { AddedCand, Cand, FoundCand, Run } from "../model/candidates.js" */
-/** @import { Lines, ModelCand, NorModel, TruthDoc, LabelsDoc, NodesDoc } from "../model/gt_actions.js" */
+/** @import { AddedNode, NodeItem, FoundNode, Run } from "../model/nodes.js" */
+/** @import { Lines, ModelNode, NorModel, TruthDoc, LabelsDoc, NodesDoc } from "../model/gt_actions.js" */
 /** @import { Frozen, PartHooks, PageImage } from "../../../../web/study/study_contract.js" */
 /** @import { Stringifying, SetsAnyAttribute } from "../dom_strings.js" */
 /**
- * @typedef {Readonly<{ c: FoundCand, mc: ModelCand | null, tagging: boolean }>} Item a run's candidate as drawn
- * @typedef {Readonly<{ c: AddedCand, tagging: boolean, n: number }>} AddedItem an added NoR as drawn
+ * @typedef {Readonly<{ c: FoundNode, mc: ModelNode | null, tagging: boolean }>} Item a run's node as drawn
+ * @typedef {Readonly<{ c: AddedNode, tagging: boolean, n: number }>} AddedItem an added NoR as drawn
  * @typedef {{ g: SVGGElement, lines: SVGGElement, cls: string | null, L: string | undefined }} Drawn
  */
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
@@ -23,50 +23,50 @@ export const on2d = true;
 export const on3d = false;
 /** @type {readonly never[]} */
 const NONE = Object.freeze([]);
-/** @param {NorPartShell} shell @param {Frozen<NorShared>} shared @returns {PartHooks<Cand, TruthDoc>["model-view-layer"]} */
+/** @param {NorPartShell} shell @param {Frozen<NorShared>} shared @returns {PartHooks<NodeItem, TruthDoc>["model-view-layer"]} */
 export function mount(shell, { SHOW }) {
   const { $, writeJSON } = shell, w = shell.watched, el = shell.svg, st = shell.state;
   // a listener outside the study's own panels lasts only while the study is on show
   const here = { signal: shell.signal };
-  // the study's own drawing over the image (req/shell/image/layers): the model, its candidates, added NoRs and the selection ring
+  // the study's own drawing over the image (req/shell/image/layers): the model, its nodes, added NoRs and the selection ring
   const drawing = () => shell.viewer.layer("nor", "model");
   /** @type {[key: keyof Lines, cls: string][]} */
   const MEASURED = /** @type {(keyof Lines)[]} */ (["length", "width", "red"]).map((k) => [k, k === "red" ? "r" : ""]);
   /** @param {Lines} L */
   const lineEls = (L) => MEASURED.map(([k, cls]) => { const [[x1, y1], [x2, y2]] = L[k]; return el("line", { x1, y1, x2, y2, ...(cls ? { class: cls } : {}) }); });
 
-  // ---------- the run's candidates ----------
+  // ---------- the run's nodes ----------
   // the run's outlines, built again for each run; the ring over them
   let /** @type {SVGElement | null} */ into = null, /** @type {(SVGCircleElement & SetsAnyAttribute) | null} */ ring = null;
   /** @type {Map<number, Drawn>} */
   const drawn = new Map();
-  // a run's candidate as the layer holds it, beside the ring and the marks of others
-  const isCand = (/** @type {Element} */ n) => n.localName === "g" && n.hasAttribute("data-i");
+  // a run's node as the layer holds it, beside the ring and the marks of others
+  const isNodeMark = (/** @type {Element} */ n) => n.localName === "g" && n.hasAttribute("data-i");
   w.watch("overlay", (s) => s.study.run, () => {
     const svg = drawing(); drawn.clear();
-    // a run on the same layer keeps the candidates drawn, for the run's own to be drawn over them (req/shell/rendering/no-rebuild)
-    if (svg === into && ring?.isConnected) { for (const n of [...svg.children]) if (n !== ring && !isCand(n) && !n.matches(".added-marks")) n.remove(); return; }
+    // a run on the same layer keeps the nodes drawn, for the run's own to be drawn over them (req/shell/rendering/no-rebuild)
+    if (svg === into && ring?.isConnected) { for (const n of [...svg.children]) if (n !== ring && !isNodeMark(n) && !n.matches(".added-marks")) n.remove(); return; }
     svg.replaceChildren();
     ring = el("circle", { class: "ring", hidden: "" });
     svg.append(ring); into = svg;
   });
-  // a run's candidate as drawn: itself, the model's own of it (its verdict and lines), and the mode
-  /** @type {WeakMap<FoundCand, Item>} */
+  // a run's node as drawn: itself, the model's own of it (its verdict and lines), and the mode
+  /** @type {WeakMap<FoundNode, Item>} */
   const items = new WeakMap();
-  /** @param {FoundCand} c @param {ModelCand | null} mc @param {boolean} tagging @returns {Item} */
+  /** @param {FoundNode} c @param {ModelNode | null} mc @param {boolean} tagging @returns {Item} */
   const itemOf = (c, mc, tagging) => {
     let it = items.get(c);
     if (!it || it.mc !== mc || it.tagging !== tagging) items.set(c, (it = Object.freeze({ c, mc, tagging })));
     return it;
   };
-  const listed = w.memo((/** @type {NorModel | null} */ m, /** @type {Run | null} */ run, /** @type {boolean} */ tagging) => (run ? Object.freeze(run.order.map((c) => itemOf(c, C.modelCand(m, c.i), tagging))) : NONE));
-  // each candidate as a finalist or rejected by the user, and while the study makes ground truth, as reviewed or not
-  /** @param {NorModel | null} m @param {FoundCand} c @param {boolean} tagging */
+  const listed = w.memo((/** @type {NorModel | null} */ m, /** @type {Run | null} */ run, /** @type {boolean} */ tagging) => (run ? Object.freeze(run.order.map((c) => itemOf(c, C.modelNode(m, c.i), tagging))) : NONE));
+  // each node as a finalist or rejected by the user, and while the study makes ground truth, as reviewed or not
+  /** @param {NorModel | null} m @param {FoundNode} c @param {boolean} tagging */
   const classOf = (m, c, tagging) => {
     const v = C.verdicts(m).get(c.i);
     return (C.result(m, c.i) === null ? "pass" : "fail") + (v ? " forced" : "") + (tagging ? " " + C.reviewed(v) : "");
   };
-  /** @param {FoundCand} c @param {Run} run @returns {Drawn} */
+  /** @param {FoundNode} c @param {Run} run @returns {Drawn} */
   function made(c, run) {
     const g = el("g", { "data-i": c.i });
     g.append(el("path", { class: "red", d: C.outline(c, c.blk, 1) }), el("path", { d: C.outline(c, c.blk, 2) }));
@@ -76,8 +76,8 @@ export function mount(shell, { SHOW }) {
     const [a, b, cc, d] = c.bb; g.append(el("rect", { class: "hit", x: a, y: b, width: cc - a, height: d - b }));
     return { g, lines, cls: null, L: undefined };
   }
-  // a candidate's look and lines, each set where it changed
-  /** @param {Drawn} e @param {FoundCand} c @param {NorSnapshot} s */
+  // a node's look and lines, each set where it changed
+  /** @param {Drawn} e @param {FoundNode} c @param {NorSnapshot} s */
   function styled(e, c, s) {
     const cls = classOf(s.model, c, s.ui.tagging);
     if (cls !== e.cls) { e.g.setAttribute("class", cls); e.cls = cls; }
@@ -86,7 +86,7 @@ export function mount(shell, { SHOW }) {
   }
   /** @type {Item[]} */
   let changed = [];
-  w.watchEach("candidates", (s) => listed(s.model, s.study.run, s.ui.tagging), (it) => it.c.i, {
+  w.watchEach("nodes", (s) => listed(s.model, s.study.run, s.ui.tagging), (it) => it.c.i, {
     enter: (it) => changed.push(it), update: (it) => changed.push(it),
     exit: (it) => { drawn.get(it.c.i)?.g.remove(); drawn.delete(it.c.i); },
     done: (list, s) => {
@@ -95,9 +95,9 @@ export function mount(shell, { SHOW }) {
       const run = /** @type {Run} */ (s.study.run);
       if (!drawn.size) {
         const fresh = list.map(({ c }) => { const e = made(c, run); styled(e, c, s); drawn.set(c.i, e); return e.g; });
-        const others = [...into.children].filter((n) => n !== ring && !isCand(n));
+        const others = [...into.children].filter((n) => n !== ring && !isNodeMark(n));
         shell.replaceChanged(into, ...fresh, /** @type {SVGCircleElement} */ (ring), ...others);
-        // each candidate is the node the layer kept
+        // each node is the DOM element the layer kept
         [...drawn.values()].forEach((e, k) => { e.g = /** @type {SVGGElement} */ (into?.children[k]); e.lines = /** @type {SVGGElement} */ (e.g.querySelector(":scope > .lines")); });
         return;
       }
@@ -113,10 +113,10 @@ export function mount(shell, { SHOW }) {
     },
   });
 
-  // the selection ring round the selected candidate, its gap as wide on screen at every zoom
+  // the selection ring round the selected node, its gap as wide on screen at every zoom
   w.watch("ring", (s) => {
     const { p } = W.walkOf(s, shell.tasks.areas);
-    return { c: C.candOf(s.model, s.study.run, p.sel), zoom: s.ui.zoom, run: s.study.run };
+    return { c: C.nodeOf(s.model, s.study.run, p.sel), zoom: s.ui.zoom, run: s.study.run };
   }, ({ c, zoom }) => {
     if (!ring) return;
     ring.toggleAttribute("hidden", !c);
@@ -127,15 +127,15 @@ export function mount(shell, { SHOW }) {
   }, { same: w.shallow });
 
   // ---------- the NoRs added by hand, on the image: the lines, and until the user decides, the circle, glowing ----------
-  /** @type {WeakMap<AddedCand, AddedItem>} */
+  /** @type {WeakMap<AddedNode, AddedItem>} */
   const addedItems = new WeakMap();
-  /** @param {AddedCand} c @param {boolean} tagging @param {number} n @returns {AddedItem} */
+  /** @param {AddedNode} c @param {boolean} tagging @param {number} n @returns {AddedItem} */
   const addedItem = (c, tagging, n) => {
     let it = addedItems.get(c);
     if (!it || it.tagging !== tagging || it.n !== n) addedItems.set(c, (it = Object.freeze({ c, tagging, n })));
     return it;
   };
-  const addedListed = w.memo((/** @type {NorModel | null} */ m, /** @type {Run | null} */ run, /** @type {boolean} */ tagging, /** @type {PageImage | null} */ image) => (image ? Object.freeze(C.addedCands(m).map((c) => addedItem(c, tagging, C.numOf(run, c)))) : NONE));
+  const addedListed = w.memo((/** @type {NorModel | null} */ m, /** @type {Run | null} */ run, /** @type {boolean} */ tagging, /** @type {PageImage | null} */ image) => (image ? Object.freeze(C.addedNodes(m).map((c) => addedItem(c, tagging, C.numOf(run, c)))) : NONE));
   /** @param {AddedItem} item */
   function addedMark({ c, tagging, n }) {
     const v = c.verdict, r = C.radiusOf(c), a = el("g", { "data-i": c.i, class: "added" + (tagging ? " " + C.reviewed(v) : "") });
@@ -164,13 +164,13 @@ export function mount(shell, { SHOW }) {
 
   // ---------- the tip under the pointer ----------
   /** @param {MouseEvent} e */
-  function candAt(e) {
+  function nodeAt(e) {
     const g = /** @type {(SVGElement & { dataset: { i: string } }) | null} */ (/** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest("g[data-i]")), s = w.get();
-    return g ? C.candOf(s.model, s.study.run, g.dataset.i[0] === "u" ? g.dataset.i : +g.dataset.i) : null;
+    return g ? C.nodeOf(s.model, s.study.run, g.dataset.i[0] === "u" ? g.dataset.i : +g.dataset.i) : null;
   }
   /** @param {MouseEvent} e */
   function tip(e) {
-    const c = candAt(e), t = $("#tip"), s = w.get(), run = s.study.run;
+    const c = nodeAt(e), t = $("#tip"), s = w.get(), run = s.study.run;
     if (!c || $("#scroller").classList.contains("dragging")) { t.hidden = true; return; }
     const r = C.result(s.model, c.i);
     let text = `${C.nameOf(run, c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : C.BY_YOU);
@@ -208,12 +208,12 @@ export function mount(shell, { SHOW }) {
   }
 
   return {
-    pickAt: candAt,
-    // annotating, the shell opens the candidate's step of the walk (req/shell/ground-truth/selection)
+    pickAt: nodeAt,
+    // annotating, the shell opens the node's step of the walk (req/shell/ground-truth/selection)
     pick: (c) => { if (!shell.makesTruth) w.set({ selected: c && w.get().ui.selected !== c.i ? c.i : null }); },
     open: (c) => { if (!shell.makesTruth) w.set({ selected: c.i }); },
     // a curated ground truth's final results (req/shell/ground-truth/view): each NoR it marks, ringed, numbered as in its
-    // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out): the NoRs a person approved; a file
+    // file, and none of the tasks' marks (no areas, no rejected nodes, nothing blacked out): the NoRs a person approved; a file
     // of labels, its labels marked right, and what it judged not NoRs
     showTruth(doc) {
       $("#overlay").querySelector(".truth-marks")?.remove();
@@ -221,7 +221,7 @@ export function mount(shell, { SHOW }) {
       let /** @type {{ id?: number | string | null, x: number, y: number, r?: number, added?: boolean }[]} */ nors, added, /** @type {number | null} */ not = null;
       if (!Array.isArray(doc.labels)) {
         const m = N.load(/** @type {NodesDoc} */ (doc));
-        nors = [...m.cands.filter((c) => c.approved).map((c) => ({ id: c.n, x: c.x, y: c.y })),
+        nors = [...m.nodes.filter((c) => c.approved).map((c) => ({ id: c.n, x: c.x, y: c.y })),
           ...m.added.filter((a) => a.approved).map((a) => { const [[p, q], [r, t]] = a.lines.length; return { id: N.numberOf(m, a.id), x: (p + r) / 2, y: (q + t) / 2, added: true }; })];
         added = nors.filter((x) => x.added).length;
       } else {
@@ -235,7 +235,7 @@ export function mount(shell, { SHOW }) {
         g.append(el("circle", { cx: L.x, cy: L.y, r }), t);
       }
       svg.append(g);
-      return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} candidate${not === 1 ? "" : "s"} judged not NoRs`}`;
+      return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} node${not === 1 ? "" : "s"} rejected`}`;
     },
     // what showTruth drew let go, as the model shown read-only is taken into edit mode
     dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
