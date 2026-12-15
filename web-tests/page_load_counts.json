@@ -305,10 +305,12 @@
   "rounds": [
    {
     "asked": [
+     "GET permissions of the study's folder",
      "app folder: read the settings file",
      "batch",
      "download RaunTruth-images.json",
-     "download rauntruth-study.json"
+     "download rauntruth-study.json",
+     "list the study's folder"
     ],
     "batched": [
      "details of the study's folder (id)"
@@ -316,37 +318,21 @@
    },
    {
     "asked": [
-     "list the study's folder"
-    ]
-   },
-   {
-    "asked": [
-     "batch"
-    ],
-    "batched": [
-     "details of Data (capabilities(canAddChildren))",
-     "details of the study's folder (capabilities(canAddChildren))"
-    ]
-   },
-   {
-    "asked": [
+     "GET permissions of Data",
+     "GET permissions of RaunTruth-images.json",
+     "GET permissions of rauntruth-study.json",
+     "batch",
      "batch",
      "list Data"
     ],
     "batched": [
-     "details of Data (name)"
-    ]
-   },
-   {
-    "asked": [
-     "GET permissions of Data",
-     "GET permissions of RaunTruth-images.json",
-     "GET permissions of rauntruth-study.json",
-     "GET permissions of the study's folder"
+     "details of Data (capabilities(canAddChildren))",
+     "details of Data (name)",
+     "details of the study's folder (capabilities(canAddChildren))"
     ]
    }
   ],
-  "usable": 4,
+  "usable": 2,
   "draws": {
    "title": 1,
    "studyMenu": 5,
@@ -365,12 +351,12 @@
    "studyMenu": 1,
    "userMenu": 0,
    "stage": 1,
-   "rail": 2,
+   "rail": 1,
    "folders": 1,
    "note": 2,
    "tags": 1,
-   "chips": 2,
-   "rows": 2,
+   "chips": 1,
+   "rows": 1,
    "status": 1
   },
   "later": {
