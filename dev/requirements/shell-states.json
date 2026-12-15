@@ -938,6 +938,11 @@
             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
           ]
         },
+        {"name": "Why the flicker?", "select": "#why-flicker", "control": true, "req": "req/shell/account/flicker", "unwalked": "slides open only for three seconds after Google's window renewed the sign-in",
+          "rule": [
+            {"is": "hidden"}
+          ]
+        },
         {"name": "Version", "select": "#sb-version", "control": true, "req": "req/shell/version-history", "steady": "always shown"},
         {"name": "What's new", "select": "#whats-new", "req": "req/shell/version-history", "unwalked": "pops up only for a version the user has not seen",
           "rule": [

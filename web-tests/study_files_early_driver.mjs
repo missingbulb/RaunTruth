@@ -38,9 +38,12 @@ try {
   const held = [];
   drive.hold = (call) => call.batched ? null : new Promise((ok) => { held.push({ call, ok }); wake(); });
   const { page, asked } = await visit("none");
-  check(await heard(() => held.length > 0), "the page asks Drive whether Ada may open the study");
-  const members = held.shift();
-  check(members.call.kind === "batch" && !asked.length, "and asks for none of the study's own files before it is told", { kind: members.call.kind, asked });
+  // the members batch, asked beside the study's root listing in either order
+  const batch = () => held.find((h) => h.call.kind === "batch");
+  check(await heard(batch), "the page asks Drive whether Ada may open the study", held.map((h) => h.call.kind));
+  check(!asked.length, "and asks for none of the study's own files before it is told", asked);
+  const members = batch();
+  held.splice(held.indexOf(members), 1);
   members.ok();
   // the page module, its parts and the rest each come once the one naming it has: each wave asked while Drive is held
   check(await heard(() => asked.some((p) => p.endsWith("/teststudy.js")) && asked.filter((p) => p.endsWith(".html")).length === 5

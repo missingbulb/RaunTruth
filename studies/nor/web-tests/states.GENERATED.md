@@ -255,6 +255,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;Online icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● | ● |
+| &nbsp;&nbsp;Why the flicker? | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Version | ● | ● | ● | ● |
 | &nbsp;&nbsp;What's new | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;What's new, open | ⊘ | ⊘ | ⊘ | ⊘ |
@@ -517,6 +518,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;Online icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● | ● |
+| &nbsp;&nbsp;Why the flicker? | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Version | ● | ● | ● | ● |
 | &nbsp;&nbsp;What's new | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;What's new, open | ⊘ | ⊘ | ⊘ | ⊘ |
@@ -779,6 +781,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● |
 | &nbsp;&nbsp;Online icon | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● |
+| &nbsp;&nbsp;Why the flicker? | ○ | ○ | ○ |
 | &nbsp;&nbsp;Version | ● | ● | ● |
 | &nbsp;&nbsp;What's new | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;What's new, open | ⊘ | ⊘ | ⊘ |

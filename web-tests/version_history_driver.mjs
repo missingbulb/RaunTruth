@@ -37,8 +37,8 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 const shot = async (page, name, sel) => { if (shots) await (sel ? page.locator(sel) : page).screenshot({ path: path.join(shots, name + ".png") }); };
 
 // a page whose browser last saw `seen` (null: never visited)
-async function open(seen, theme = "dark") {
-  const device = w.device().keeps({ "nor-theme": theme, ...(seen ? { "nor-seen-version": JSON.stringify(seen) } : {}) });
+async function open(seen, theme = "dark", keeps = {}) {
+  const device = w.device().keeps({ "nor-theme": theme, ...(seen ? { "nor-seen-version": JSON.stringify(seen) } : {}), ...keeps });
   await watchReads(await device.context(), ["version_history.json"]);
   const page = await device.opens(undefined, { until: "none" });
   await historyRead(page);
@@ -120,6 +120,29 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await mustHold(since.includes("v" + seen), `and names the version seen: "${since}"`);
   await mustHold(!(await bubble(page)) && await stored(page) === VERSION, "the bubble is gone and this version remembered");
   await shot(page, "history_new_light", "#history-dlg");
+  await ctx.close();
+}
+
+// ---- the history's "Don't show the popup after updates" turns the bubble off ----
+const bubbleOff = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-update-bubble-off")));
+const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
+{
+  const { ctx, page } = await open(VERSION);
+  await page.click("#sb-version");
+  await mustHold(await page.evaluate(() => $("#history-never").textContent.trim()) === "Don't show the popup after updates" && !(await offBox(page)),
+    "the history offers \"Don't show the popup after updates\", unticked");
+  await page.click("#history-bubble-off");
+  await mustHold(await bubbleOff(page) === true, "ticking it remembers that");
+  await shot(page, "history_bubble_off", "#history-dlg");
+  await page.click("#history-bubble-off");
+  await mustHold(await bubbleOff(page) === false, "and unticking it, that too");
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open("0.10928.2", "dark", { "nor-update-bubble-off": "true" });
+  await mustHold(!(await bubble(page)) && await stored(page) === VERSION, "with it ticked, an update shows no bubble, and the version is remembered");
+  await page.click("#sb-version");
+  await mustHold(await offBox(page), "and the history shows it ticked");
   await ctx.close();
 }
 

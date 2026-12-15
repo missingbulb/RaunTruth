@@ -9,7 +9,7 @@ import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
-import { account } from "../shell/account.js";
+import { account, FLICKER_WHY } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -29,6 +29,7 @@ import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
+import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
 import { helps } from "../base/help.js";
 import { esc, sizeText } from "../base/text.js";
@@ -111,7 +112,9 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
+const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
 const signIn = account({
+  renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
