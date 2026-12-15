@@ -230,6 +230,9 @@ const offlineNow = new WeakSet();
 // away every other request leaving this machine; a test's own route is asked before the request goes there
 // world: the outside systems' state a browser's contexts share, one Google for all of them as for a person's devices
 async function install(ctx, world, outside) {
+  // #1466's diagnostic, never merged
+  await ctx.addInitScript({ path: new URL("./ro_probe.js", import.meta.url).pathname });
+  ctx.on("console", (m) => { if (m.text().startsWith("RO-PROBE")) process.stderr.write(m.text() + "\n"); });
   onSitePages(ctx); leaves(ctx); closesHeard(ctx);
   live.add(ctx); ctx.on("close", () => live.delete(ctx));
   // offline as its test sets it: the fakes answer nothing then, on an engine whose offline leaves a proxy reachable too
