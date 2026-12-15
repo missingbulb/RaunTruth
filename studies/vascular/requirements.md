@@ -310,13 +310,15 @@ owner's decisions on the stacks and the vessel model, are
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
   layer. In edit mode a vessel nobody has approved is drawn thin in cyan over the dark rim; over a channel coloured by
   depth, in the colour chosen for that palette (`unverifiedColour`: of a wheel of 30° hues, the one furthest from the
-  palette's stops, its overlay colour, the channels, the dense areas' amber, the model's white and the hover's teal,
-  green for each of the four), kept apart from the stack's own bright pixels; an approved one as the viewer draws it.
+  palette's stops, its overlay colour, the channels alone and together, and the dense areas' amber, green for each of
+  the four), so kept apart from the stack's own bright pixels; an approved one as the viewer draws it.
   On the vessels not yet approved of the open task, its vessel, else its area, the algorithm's probability shows as
   the line's dash: under a third dotted, from a third to two thirds short dashes,
-  over two thirds long dashes, solid where it gave none. Where what follows says the low-confidence vessels show
+  over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
+  it; the viewer never shows it. Where what follows says the low-confidence vessels show
   faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
-  `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+  `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_unverified_colour.mjs`,
+  `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
   by depth, is coloured along each vessel by its depth there, in the colours the stack's own signal takes at that depth,
