@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="base/tokens.css">
 <link rel="stylesheet" href="base/base.css">
 <link rel="stylesheet" href="shell/shell.css">
+<link rel="stylesheet" href="shell/image_cards.css">
 <link rel="stylesheet" href="formats/channels.css">
 <link rel="stylesheet" href="study-management/setup.css">
 <link rel="stylesheet" href="study-management/panels/study.css">
@@ -112,18 +113,6 @@
           </div>
           <aside id="detail-pane" aria-label="The images selected"></aside>
         </div>
-      </div>
-      <!-- what Data Management still reaches until the tags pane takes the hide rules and the grouping tag over, never shown -->
-      <div id="setup-legacy" hidden>
-        <span id="setup-aspect" data-aspect="images"></span>
-        <section id="study-set" aria-labelledby="study-set-title" data-waiting>
-        <h3 id="study-set-title">Study images</h3>
-        <label class="study-row"><span>Group Load by</span><select id="study-group" data-needs-network data-log-as="the tag Load groups by"></select></label>
-        <div class="study-row"><span>Hide images tagged</span><div id="study-hide-list" data-log-as="a tag that hides images"></div></div>
-        <div class="tags-add-row"><input id="study-hide-add" type="text" spellcheck="false" autocomplete="off" placeholder="A tag or a value" aria-label="A tag whose images to hide" data-log-as="a tag typed to hide" data-needs-network><button id="study-hide-go" type="button" data-needs-network>Hide</button></div>
-        <p id="study-hide-count" class="hint"></p>
-        <p id="study-msg" class="hint" role="status"></p>
-        </section>
       </div>
     </div>
     <!-- the study's settings, one scrolling page of sections grouped by the stage each belongs to (req/setup/settings-page); a group's

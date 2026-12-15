@@ -5,7 +5,6 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { menusIn } from "../base/placement.js";
 import { imageCards } from "../shell/image_cards.js";
 /** @import { Lent } from "./setup_parts.js" */
 /** @import { SummaryEntry } from "./model_summary.js" */
@@ -110,11 +109,12 @@ export const openPage = (href) => {
 /** @param {"t" | "f" | "h" | "hf"} kind @param {string} tag @param {string} [from] */
 const cardTag = (kind, tag, from = "") => `${kind}|${tag}|${from}`;
 
-// ctx: $, esc; short: what the page calls the store; selected(id); pictured(id): an image's thumbnail read; on: what the person did
+// ctx: $, esc; short: what the page calls the store; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
+// on: what the person did
 /**
- * @param {Pick<Lent, "$" | "esc"> & { short: string, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
+ * @param {Pick<Lent, "$" | "esc"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
  */
-export function imagesList({ $, esc, short, selected, pictured, on }) {
+export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
@@ -230,7 +230,7 @@ export function imagesList({ $, esc, short, selected, pictured, on }) {
     const said = el("p", { className: "folder-msg hint", role: "status" });
     if (s.msg) { said.textContent = s.msg.text; said.classList.toggle("err", !!s.msg.err); }
     redraw(notes, ...s.shared.map((x) => banner(s, x)), said);
-    menusIn(h);
+    menus(h);
   }
 
   /** @param {ImageRow} r @returns {CardFile} */

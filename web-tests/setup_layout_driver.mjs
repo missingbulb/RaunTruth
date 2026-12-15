@@ -13,6 +13,7 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { expecting } from "./harness.mjs";
 import { aspect } from "./setup_page.mjs";
+import { folderMenu, answerTagDialog, openDetail } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, root, drive, open, check, done, origin, SUB, studyFile } = await standIn({ answers, studies, rootDir });
@@ -77,7 +78,7 @@ await folders(page);
 await idle(page);
 const layout = await page.evaluate(() => {
   const rail = document.querySelector("#setup-rail");
-  const items = [...rail.children].map((e) => e.matches("a[data-section]") ? ["entry", e.dataset.section, e.textContent.trim()] : e.id === "rail-folders" ? ["folders", e.querySelectorAll("[data-folder]").length]
+  const items = [...rail.children].map((e) => e.matches("a[data-section]") ? ["entry", e.dataset.section, e.firstChild.textContent.trim()] : e.id === "rail-folders" ? ["folders", e.querySelectorAll("[data-folder]").length]
     : ["group", e.dataset.stage, e.querySelector(".rail-stage")?.textContent.trim(), [...e.querySelectorAll("a[data-section]")].map((a) => a.textContent.trim())]);
   // a stage's colour, as its token gives it
   const token = (stage) => { const p = document.createElement("span"); p.style.color = `var(--stage-${stage})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
@@ -85,7 +86,7 @@ const layout = await page.evaluate(() => {
   const heads = [...document.querySelectorAll("#setup-page .set-group")].map((g) => [getComputedStyle(g.querySelector(".set-group-name"), "::before").backgroundColor, token(g.dataset.stage), g.querySelector(".set-group-name").textContent]);
   const scroller = document.querySelector("#setup-page");
   return {
-    items, dots, heads, subs: document.querySelectorAll("[data-sub], [data-aspect]:not(#setup-legacy *)").length,
+    items, dots, heads, subs: document.querySelectorAll("[data-sub], [data-aspect]").length,
     sections: [...scroller.querySelectorAll(".set-card")].map((c) => [c.id, c.hidden || !!c.closest("[hidden]:not(#setup-page)")]),
     current: [...rail.querySelectorAll("[aria-current=location]")].map((a) => a.dataset.section),
     images: !$("#images-view").hidden, page: !scroller.hidden,
@@ -94,6 +95,7 @@ const layout = await page.evaluate(() => {
 });
 await check(layout.items[0].join() === "entry,images,Images & Models" && layout.items[1][0] === "folders" && layout.items[1][1] === 2,
   "the rail opens with Images & Models, its folders under it", layout.items.slice(0, 2));
+await check(await page.evaluate(() => document.querySelector("#rail-count").textContent === String(document.querySelectorAll("#images-rows .img-row").length)), "Images & Models in the rail counts the study's images");
 await check(JSON.stringify(layout.items.slice(2)) === JSON.stringify(GROUPS.map(([stage, name, list]) => ["group", stage, name, list])),
   "then the stages' groups in their order, Initialize, Tag & Optimize, Finalize & Analyze, Submitted & Published, each listing its sections", layout.items.slice(2));
 await check(layout.dots.length === 4 && layout.dots.every(([dot, token]) => dot === token) && layout.heads.every(([dot, token]) => dot === token),
@@ -189,9 +191,9 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
 {
   const w = held();
   drive.hold = (call) => (call.kind === "write" ? w.hold() : null);
-  const section = `#images-rows .folder-rows[data-id="${top}"]`;
-  await page.fill(section + " .tags-add", "acme-tag");
-  await unsettled(page).click(section + " .tags-add-go");
+  await folderMenu(page, top, "Tag every image in this folder…");
+  await page.fill("#tag-dlg-text", "acme-tag");
+  await unsettled(page).click("#tag-dlg-go");
   await w.asked;
   const saving = await chip(page);
   await check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
@@ -199,32 +201,32 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   drive.hold = () => null; w.release();
   await idle(page);
   await check(await page.textContent("#status") === "Saved the tag acme-tag to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
-  await page.click("#images-rows .img-row .name");
-  const onRow = await page.evaluate(() => [...document.querySelectorAll(".img-open .tags-list .tag-chip.inherited")].map((t) => t.textContent).join());
+  await page.click("#images-rows .img-row .label .name");
+  const onRow = await page.evaluate(() => [...document.querySelectorAll("#detail-pane .tags-list .tag-chip.inherited")].map((t) => t.dataset.tag).join());
   await check(/acme-tag/.test(onRow), "and the folder's images show it at once, with no reading of the folder again", onRow);
   await shot(page, "6-tag-saved");
-  await page.click("#images-rows .img-row .name");
+  await page.click("#batch-clear");
   // a write the store refuses is said not to be saved
   drive.outage = "writes";
-  await page.fill(section + " .tags-add", "acme-refused");
-  await expecting(/./, async () => { await page.click(section + " .tags-add-go"); await idle(page); }, { maybe: true });
+  await folderMenu(page, top, "Tag every image in this folder…");
+  await expecting(/./, async () => { await answerTagDialog(page, { text: "acme-refused" }); await idle(page); }, { maybe: true });
   await check(/^Not saved to Google Drive: /.test(await page.textContent("#status")), "a write the store refuses is said not to be saved", await page.textContent("#status"));
   drive.outage = null;
 }
 
-// an image's row opened: its links lead to the study page, and nothing of the image is read
-await check(!(await seen(page, ".img-open")), "with no row opened there are no facts");
+// an image selected: its card's links lead to the study page, and nothing of the image is read
+await check(!(await seen(page, "#detail-pane .detail.one")), "with no image selected the detail pane holds no facts");
 const readFrom = drive.calls.length, saidBefore = await page.evaluate(() => $("#status").textContent);
-await page.click("#images-rows .img-row .name");
+await page.click("#images-rows .img-row .label .name");
 await idle(page);
-const link = await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
+const link = await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open-page"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
 const to = link.href ? new URL(link.href) : null;
 await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === imageAddress(link.id) && link.target === "_blank" && /noopener/.test(link.rel),
-  "a row's Open ↗ shows, a link opening the study page in a new page at an address for the image", link);
+  "a card's Open on the study page shows, a link opening the study page in a new page at an address for the image", link);
 const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
 const read = drive.calls.slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));
-await check(!read.length, "opening a row reads nothing of the image or its previews", { previews, read });
-await check((await seen(page, "#images-rows .img-row[aria-expanded=true]")) && !(await seen(page, "#view")), "the row is opened where it is and no viewer shows", await cells(page));
+await check(!read.length, "selecting an image reads nothing of the image or its previews", { previews, read });
+await check((await seen(page, "#detail-pane .detail.one")) && !(await seen(page, "#view")), "the image selected shows in the detail pane and no viewer shows", await cells(page));
 await check(!(await page.evaluate(() => !!document.querySelector("#image-dlg, dialog #view"))), "the page has no dialog to show the image in");
 const said = await page.evaluate(() => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);

@@ -98,13 +98,9 @@
   #stage-steps > li[aria-current] .stage-name { font-size: var(--fs-12); }
 }
 #stage-msg { margin: 6px 2px 0; }
-#study-hide-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
-#study-set { padding: 8px 4px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: var(--fs-8); }
-#study-set h3 { font-size: var(--fs-6); margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 /* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
-:root[data-frozen] #study-set { display: none !important; }
-/* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
+:root[data-frozen] /* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
 #sharing-box { font-size: var(--fs-8); }
 .sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 #sharing-box h4 { margin: 0; color: var(--dim); font-weight: 500; }

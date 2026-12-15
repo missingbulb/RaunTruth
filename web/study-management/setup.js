@@ -34,7 +34,6 @@ import { helps } from "../base/help.js";
 import { esc, sizeText } from "../base/text.js";
 import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
-import { setupBatch } from "./setup_batch.js";
 import { setupStage } from "./setup_stage.js";
 import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
@@ -55,7 +54,6 @@ import { imageAddress } from "../shell/image_address.js";
 /** @import { StudyJson, Json } from "../study/study_contract.js" */
 /** @import { SetupStudy, Lent, Part, Panel } from "./setup_parts.js" */
 /** @import { DataContext } from "./data_mode.js" */
-/** @import { Picked } from "./setup_batch.js" */
 /**
  * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
  * @typedef {{ work: typeof work, calls: typeof calls }} SetupForTests
@@ -373,22 +371,18 @@ const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, 
   // (req/setup/image); null for an image the index does not hold
   imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };
 
-// the selection's actions (req/setup/batch), told what Data Management has chosen
+// the stage box, and what Study Setup does when Data Management has written the index or a folder of the rail was chosen
 const sd = remote.writer(signIn), reader = place.reader;
 /** @type {ReturnType<typeof setupStage> | null} */
 let stage = null;
-const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), request: (images) => dm.requestModels(images) }, allows: stageAllows });
 const setup = {
-  // the images listed now: those of the folders and the chip chosen
-  listed: (/** @type {{ images: Picked[] }} */ info) => batch.chose("folder", info),
   // a folder chosen in the rail shows the Images & Models view
-  folderChosen: () => rail.images(),
   viewChosen: () => rail.images(),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
-  leave() { batch.leave(); },
+  leave() {},
 };
-const dm = dataMode({ ...lent, setup, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
+const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
@@ -413,7 +407,7 @@ const saveFile = (name, text, type) => {
   calls.downloaded(name);
 };
 attach(setupResults({ $, reader, place, saveFile, calls }));
-attach({ stageChanged() { batch.stageChanged(); sharing.recheck(); } });
+attach({ stageChanged() { sharing.recheck(); } });
 
 // the study's papers (req/setup/literature), listed when their section is first seen
 const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.id ?? null,
@@ -484,7 +478,6 @@ const reads = sectionReads(views.page, (name) => {
 // every folder's images
 const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
   onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
-$("#setup-rail").addEventListener("click", (e) => { if (/** @type {Element} */ (e.target).closest('a[data-section="images"]')) dm.choose(null); });
 // an address naming a section opens the page there; one it does not know, Images & Models
 let addressed = false;
 const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });

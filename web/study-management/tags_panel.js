@@ -6,7 +6,6 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { menusIn } from "../base/placement.js";
 import { nameOf, HIDDEN_TAGS } from "../formats/tags.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { TagKind } from "../formats/tags.js" */
@@ -25,9 +24,9 @@ const EYE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" 
 const GROUPED = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 3.5h12M4 6.5h10M4 9.5h10M2 12.5h12"/></svg>';
 
 /**
- * @param {{ $: Query, on: TagActions }} deps
+ * @param {{ $: Query, menus: (root: ParentNode) => void, on: TagActions }} deps
  */
-export function tagsPanel({ $, on }) {
+export function tagsPanel({ $, menus, on }) {
   const lists = { tags: $("#tags-list"), [HIDDEN_TAGS]: $("#hidden-tags-list") };
 
   /** @param {string} label @param {() => void} act @param {{ checked?: boolean, danger?: boolean }} [o] */
@@ -96,7 +95,7 @@ export function tagsPanel({ $, on }) {
       none.onclick = () => on.filter(["none|"]);
       redraw(lists.tags, ...rowsOf("tags", shown.tags, shown), ...(shown.untagged ? [el("div", { className: "tag-row tag-untagged", "data-id": "none|" }, none)] : []));
       redraw(lists[HIDDEN_TAGS], ...rowsOf(HIDDEN_TAGS, shown.hidden, shown));
-      menusIn($("#tags-pane"));
+      menus($("#tags-pane"));
     },
     clear() { lists.tags.replaceChildren(); lists[HIDDEN_TAGS].replaceChildren(); },
   };

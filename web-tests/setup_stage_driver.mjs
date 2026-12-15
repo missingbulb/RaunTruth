@@ -132,8 +132,8 @@ await aspect(page, "images");
 await page.click("#setup-rail [data-folder]");
 await page.click('#images-rows .img-row:has(.name:text-is("img1.png")) .name');
 await idle(page);
-await check(await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].some((c) => c.querySelector(".name").textContent === "img1.png" && c.querySelector(".lock")?.dataset.state === "locked")), "after the freeze the locked model's image still shows its lock");
-await check(await page.evaluate(() => document.querySelector("#set-areas").disabled && document.querySelector("#set-ring").disabled) && !(await visible(page, ".folder-rows .update-previews")), "and the data controls are gone");
+await check(await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].some((c) => c.querySelector(".name").textContent === "img1.png" && c.querySelector(".model")?.dataset.state === "locked")), "after the freeze the locked model's image still shows its lock");
+await check(await page.evaluate(() => document.querySelector("#set-areas").disabled && document.querySelector("#set-ring").disabled) && !(await visible(page, ".folder-head .update-previews")), "and the data controls are gone");
 await check(await page.evaluate(() => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
 
 // moving back reopens them

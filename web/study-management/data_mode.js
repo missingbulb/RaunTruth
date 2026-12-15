@@ -43,7 +43,7 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing
  */
 /**
  * What the page lends Data Management
- * @typedef {Lent & { setup?: SetupHooks, modeChanged(open: boolean): void, relabel(): void }} DataContext
+ * @typedef {Lent & { setup?: SetupHooks, menus(root: ParentNode): void, modeChanged(open: boolean): void, relabel(): void }} DataContext
  */
 /**
  * A file of a folder's listing; a cellSens image's carries its .ets and the pair's size
@@ -549,7 +549,7 @@ export function dataMode(ctx) {
       ? groupsOf(all.filter((r) => !isHidden(r.visible, look.hide)).map((r) => ({ ...r, tags: r.visible })), look.group).map((g) => ({ key: "as:" + g.label, label: g.label, flat: g.flat, rows: g.items, folder: null }))
       : built.map((b) => ({ key: b.n.id, label: b.section.path, flat: false, rows: b.rows, folder: b.section }));
     list.draw({ groups, as, pass, chip, counts });
-    $("#images-count").textContent = images(all.length);
+    $("#images-count").textContent = images(all.length); $("#rail-count").textContent = String(all.length);
     listedIds = list.order();
     batch.keep([...rowsById.keys()]);
     paint();
@@ -566,7 +566,7 @@ export function dataMode(ctx) {
     batch.draw(listedIds.map((id) => /** @type {ImageRow} */ (rowsById.get(id))));
     detail.draw(batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r), { editable: editable() });
   }
-  const list = imagesList({ $, esc, short: remote.short, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+  const list = imagesList({ $, esc, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
     choose(id, e) { if (as === "folder") batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
@@ -576,7 +576,7 @@ export function dataMode(ctx) {
     chip(name) { chip = name; draw(); },
   } });
   list.wire();
-  const tags = tagsPanel({ $, on: {
+  const tags = tagsPanel({ $, menus: ctx.menus, on: {
     filter(keys, only) {
       const all = keys.every((k) => tagFilter.has(k));
       if (only) tagFilter = new Set(keys);
@@ -756,7 +756,7 @@ export function dataMode(ctx) {
       asStarted();
       list.clear(); list.forget();
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; delete $("#images-count").dataset.help;
+      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = ""; delete $("#images-count").dataset.help;
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     /** @param {ReadonlyMap<string, string> | null} [known] */
