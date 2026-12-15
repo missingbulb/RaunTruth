@@ -56,7 +56,7 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
   /** @param {CardFile} f */
   const labelOf = (f) => {
     const chips = (f.marks || []).map((m) => `<span class="tag-chip${m.className ? " " + esc(m.className) : ""}"${m.help ? ` data-help="${esc(m.help)}"` : ""}>${esc(m.text)}</span>`).join("")
-      + (f.tags || []).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("");
+      + (f.tags || []).map((t) => `<span class="tag-chip" data-id="tag:${esc(t)}">${esc(t)}</span>`).join("");
     return `${chips ? `<span class="tags">${chips}</span>` : ""}<span class="name">${esc(f.name)}</span>${f.description ? `<span class="desc">${esc(f.description)}</span>` : ""}`;
   };
   /** @param {CardFile} f */
@@ -64,12 +64,13 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
     const [n, unit] = f.size == null ? ["", ""] : sizeParts(f.size);
     return `${n}${unit ? `<span class="unit">${unit}</span>` : ""}`;
   };
-  /** @type {(f: CardFile, card: HTMLElement) => void} */
-  const chipsFor = (f, card) => {
-    const box = card.querySelector(".label .tags");
+  // the host's chip in place of each tag's, keyed by its tag as the plain one is, so that a card drawn again keeps the chips that stay
+  /** @type {(f: CardFile, label: ParentNode) => void} */
+  const chipsFor = (f, label) => {
+    const box = label.querySelector(".tags");
     if (!tagChip || !box) return;
     const own = /** @type {HTMLElement[]} */ ([...box.children]).slice((f.marks || []).length);
-    (f.tags || []).forEach((t, i) => { const c = tagChip(t, f); if (c) own[i].replaceWith(c); });
+    (f.tags || []).forEach((t, i) => { const c = tagChip(t, f); if (c) { c.dataset.id = own[i].dataset.id; own[i].replaceWith(c); } });
   };
   /** @type {(f: CardFile, card: HTMLElement) => void} */
   const slots = (f, card) => {
@@ -88,7 +89,7 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
     card.innerHTML = `<span class="strip" aria-hidden="true"></span>${slotted ? cell("lead") + "</span>" : ""}${cell("pic")}</span>${cell("label")}${labelOf(f)}</span>`
       + `${cell("side")}<span class="line"><span class="kept"></span><span class="meta">${metaOf(f)}</span></span><span class="line">${f.ago || ""}<span class="model"></span></span></span>`
       + (slotted ? cell("trail") + "</span>" : "");
-    chipsFor(f, card); slots(f, card); able(f, card);
+    chipsFor(f, /** @type {HTMLElement} */ (card.querySelector(":scope > .label"))); slots(f, card); able(f, card);
     const now = () => /** @type {CardFile} */ (files.get(f.id));
     // a click on a host's control in a slot is the control's, not the card's
     const inSlot = (/** @type {Event} */ e) => !!(/** @type {Element} */ (e.target).closest?.(".lead, .trail"));
@@ -106,7 +107,11 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
   /** @type {(card: HTMLElement, f: CardFile, was: CardFile) => void} */
   const refreshCard = (card, f, was) => {
     const label = /** @type {HTMLElement} */ (card.querySelector(":scope > .label"));
-    if (labelOf(f) !== labelOf(was)) { redrawHTML(label, labelOf(f)); chipsFor(f, card); }
+    if (labelOf(f) !== labelOf(was)) {
+      const t = document.createElement("template"); t.innerHTML = labelOf(f);
+      chipsFor(f, t.content);
+      redraw(label, ...t.content.childNodes);
+    }
     const meta = /** @type {HTMLElement} */ (card.querySelector(".meta"));
     if (metaOf(f) !== metaOf(was)) redrawHTML(meta, metaOf(f));
     if ((f.ago || "") !== (was.ago || "")) {
