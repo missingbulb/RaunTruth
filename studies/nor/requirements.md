@@ -235,7 +235,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   node: a run's candidate keeps its run number after the nodes a person carried over the run, a node a person adds
   takes the largest plus one, and the list is never renumbered or reordered. The finder's output
   (`nor_finder.model`), the page's file and the scorer's two sides are all of this form, and the model says nothing of
-  who made a node, how sure a finder was (an optional `confidence` by id apart) or what a person did with it.
+  who made a node, how sure a finder was or what a person did with it.
 
   The controls still draw three lines, and a node's three lines are read back from its shape: the red and the width
   lines cross at the rectangle's middle. A line a person drags is kept as drawn while the session lasts and saved as
