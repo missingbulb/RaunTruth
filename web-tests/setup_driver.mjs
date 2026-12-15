@@ -8,7 +8,7 @@ import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { drive, open, check, done, origin } = await standIn({ answers, studies, rootDir });
+const { w, drive, open, check, done, origin, EMAIL } = await standIn({ answers, studies, rootDir });
 const T = "t@example.com";
 
 // the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
@@ -79,6 +79,32 @@ await page.context().close();
   await page.waitForFunction(() => /may not/.test($("#setup-note").textContent));
   await check(await page.evaluate(() => !$("#setup-note").hasAttribute("aria-busy") && !$("#setup-note [role=progressbar]")), "Drive's answer replaces the waiting control with the verdict");
   await page.context().close();
+}
+
+// the owner's first visit to Study Setup on this device, nothing learned of their roles here: the settings another device of theirs left
+// on Drive coming in while Drive is asked for the roles give no verdict, the roles still unknown, and Drive's answer shows them the folders
+{
+  const roles = held();
+  w.user(EMAIL).named("Tester").savedSettings({ "nor-theme": "dark" });
+  drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
+  page = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true, prepare: (ctx) => ctx.addInitScript(() => {
+    window.notesSaid = [];
+    new MutationObserver(() => { const n = document.querySelector("#setup-note"); if (n && !n.hidden) window.notesSaid.push(n.textContent); })
+      .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  }) });
+  await roles.asked;
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  const asking = await page.evaluate(() => ({ text: $("#setup-note").textContent, said: [...new Set(window.notesSaid)] }));
+  await check(!/may not/.test(asking.text) && !asking.said.some((s) => /may not/.test(s)),
+    "the owner's settings applied while Drive is asked on a first visit, they are never told this account may not", asking);
+  drive.hold = () => null; roles.release();
+  await idle(page);
+  const after = await page.evaluate(() => ({ folders: document.querySelectorAll("#setup-rail [data-folder]").length, note: $("#setup-note").hidden,
+    said: [...new Set(window.notesSaid)] }));
+  await check(after.folders === 2 && after.note && !after.said.some((s) => /may not/.test(s)),
+    "Drive's answer shows the owner the folders, having never said this account may not", after);
+  await page.context().close();
+  w.user(EMAIL).named("Tester").savedSettings(null);
 }
 
 // the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the note
