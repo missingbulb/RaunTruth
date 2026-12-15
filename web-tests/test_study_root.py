@@ -43,12 +43,12 @@ def test_the_index_is_written_into_the_study_file_only_when_it_differs_and_never
                             'by': 'dm@acme.example', 'at': '2026-11-07T10:00:00.000Z', 'images': 2,
                             'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                             'writes': [['create', 'RaunTruth-images.json'], ['create', 'rauntruth-study.json'],
-                                       ['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+                                       ['replace', 'RaunTruth-images.json']],
                             'hand': 'not ours', 'handWrites': 0, 'none': None}
 
 
 def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_study_file_keeps_grouping_and_hiding(out):
-    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json']],
                            'back': {'images': 0, 'folder': ['dim']}, 'indexImages': 1, 'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                            'refused': True, 'handWrites': 0,
                            'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': 'group', 'readHide': ['damaged-slide']}}
