@@ -158,7 +158,7 @@ try {
   const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
     inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
     inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
-    hider: !!$("#m-candidates"),
+    hider: !!$("#m-candidates"),  // word-ban waived: the id of the option that hid them, asserted gone
     loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
   check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
     `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
@@ -193,7 +193,7 @@ try {
     const along = await page.evaluate(() => {
       const m = window.vascular.model(), at = m.at, pts = m.points, cv = document.querySelector("#mcv"), k = cv.width / cv.clientWidth;
       // each vessel as its points on screen, end to end
-      const chains = m.model.edges.filter((e) => e.state !== "declined").map((e) => [e.a, ...e.via.map((v) => v.id), e.b])
+      const chains = m.model.edges.filter((e) => e.verdict !== "rejected").map((e) => [e.a, ...e.via.map((v) => v.id), e.b])
         .filter((c) => c.length >= 5 && c.every((id) => pts[id]));
       const dz = (c) => Math.abs(at[c[1]].z - at[c.at(-2)].z), chain = chains.sort((p, q) => dz(q) - dz(p))[0];
       const d = testCopy(cv).getImageData(0, 0, cv.width, cv.height).data;

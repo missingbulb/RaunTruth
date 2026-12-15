@@ -123,7 +123,7 @@ This study is one of the page's studies; the repo's own map, and what the shell 
 
 ```
 web/         the study's page: panels, script, style, algorithm_metrics.json (the lab's numbers)
-web/model/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a candidate has an id
+web/model/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a node has an id
              (c1, c2, … the finder's, kept by place across runs; u1, u2, … the tagger's added NoRs); the file is the study's model (`nor/2`, model.schema.json: `nodes`, each a number, a line and a red rectangle; the ids c… and u… are the page's own, numbers in the file and the history)
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
 lab/         the research records: STATE.md, ledger.md, the lab's labels (truth/), browser measurements
@@ -143,9 +143,9 @@ docs/
 
 **Ground truth.** The tagger's work (approve, reject = delete, lengths moved, NoRs added, areas checked) is GT actions in the shell's log
 (`shell.gt`, `gt_actions.js`); the page derives `st.forced`, `st.edits`, `st.added` and `st.areas` from the log's model (`sync` in `nor.js`), so
-the readers are the old ones. Each Find Candidates is a new `run`, its output the NoRs the finder passes; it holds
-no pixel masks, so a draft loaded with no Find Candidates draws each candidate from its box with no outline. The lab reads the file
-through `truth.labels_of` (`algorithm/truth.py`): `/2` as it always was, `/3` as its approved candidates and added NoRs, and a label 0 for each candidate of the
+the readers are the old ones. Each Find Nodes is a new `run`, its output the NoRs the finder passes; it holds
+no pixel masks, so a draft loaded with no Find Nodes draws each node from its box with no outline. The lab reads the file
+through `truth.labels_of` (`algorithm/truth.py`): `/2` as it always was, `/3` as its approved nodes and added NoRs, and a label 0 for each node of the
 history's last run that a `delete` in the history names and the file no longer lists (one absent with no delete is not known, and no label).
 
 `algorithm/` is **the pipeline**: the finders the page runs and the lab scores; the lab tooling is the

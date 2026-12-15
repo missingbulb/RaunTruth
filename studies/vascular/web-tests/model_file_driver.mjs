@@ -12,12 +12,14 @@ const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`,
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
 
-// a junction at 2 where three vessels meet (one with a curve point), a tip 8 under 3, and a low-confidence vessel 5 - 6
+// a junction at 2 where three vessels meet (one with a curve point), a tip 8 under 3, and a low-confidence vessel 5 - 6:
+// a run of before, its edges with the states it wrote
+const OLD_DOUBT = 'candidate';  // word-ban waived: an old run's own state
 const drawn = () => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1, z_step_um: null, score: { seconds: 3 },
   dense_regions: [], image: { name: 'acme.tif' },
   nodes: [[1, 0, 0], [2, 20, 0], [3, 20, 20], [4, 40, 0], [5, 60, 60], [6, 80, 60], [8, 20, 40]].map(([id, x, y]) => ({ id, x, y, z: 0, r: 2 })),
   edges: [{ id: 1, a: 1, b: 2, vessel: 1, state: 'vessel', confidence: .9, via: [{ x: 10, y: 4, z: 0, r: 2 }] }, { id: 2, a: 2, b: 3, vessel: 2, state: 'vessel', confidence: .8, via: [] },
-    { id: 3, a: 2, b: 4, vessel: 1, state: 'vessel', confidence: .7, bridged: true, via: [] }, { id: 4, a: 5, b: 6, vessel: 3, state: 'candidate', confidence: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] },
+    { id: 3, a: 2, b: 4, vessel: 1, state: 'vessel', confidence: .7, bridged: true, via: [] }, { id: 4, a: 5, b: 6, vessel: 3, state: OLD_DOUBT, confidence: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] },
     { id: 5, a: 3, b: 8, vessel: 2, state: 'vessel', confidence: .6, via: [] }] });
 
 const steps = (m, ...actions) => actions.reduce((o, a) => { const r = S.run(o, act(a)); if ('skip' in r) throw new Error(`${a.type}: ${r.skip}`); return r; }, m);

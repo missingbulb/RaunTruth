@@ -114,15 +114,24 @@ FIELDS = ('title', 'author', 'publisher', 'volume', 'library')
 
 
 def model(answer):
-    """An answer as the model the page saves of it (model.schema.json): its books numbered from 1 in the order found,
-    each one's corners from the one at its text's top left (the answer's turn, quarter turns clockwise that set the
-    book upright, says which); a book whose text is a title alone keeps no fields, its text the title."""
-    out = []
+    """An answer as {model, hints}: the model the page saves of it (model.schema.json), its books numbered from 1 in
+    the order found, each one's corners from the one at its text's top left (the answer's turn, quarter turns
+    clockwise that set the book upright, says which), a book whose text is a title alone keeping no fields, its text
+    the title; and beside it, by book id, the reader's confidence in each book as its hint's probability."""
+    out, hints = [], {}
     for i, b in enumerate(answer['books']):
         f = b.get('fields') or {'title': b.get('title') or b.get('text') or ''}
         f = {k: f[k] for k in FIELDS if f.get(k)}
         text = dict(fields=f) if set(f) - {'title'} else dict(text=f.get('title', ''))
         k = b.get('turn') or 0
         out.append(dict(id=i + 1, corners=[list(b['corners'][(j - k) % 4]) for j in range(4)], **text))
+        p = b.get('confidence')
+        if isinstance(p, (int, float)) and 0 <= p <= 1:
+            hints[str(i + 1)] = dict(probability=float(p))
     size = dict(image=dict(size=[answer['W'], answer['H']])) if answer.get('W') is not None and answer.get('H') is not None else {}
-    return dict(size, books=out)
+    return dict(model=dict(size, books=out), hints=hints)
+
+
+def ids(model):
+    """The ids a run's hints name the model's books by: each one's id, as its approve names it."""
+    return [str(b['id']) for b in model.get('books', [])]

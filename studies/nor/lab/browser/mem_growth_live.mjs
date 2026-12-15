@@ -1,6 +1,6 @@
 // The whole page's memory growth, Pyodide and the real finders included (tests/test_memory.py checks
 // each layer on its own in seconds). Drives the real page (web/) in headless Chromium: opens the
-// reference slide and finds candidates, first once to warm up and then over and over,
+// reference slide and finds nodes, first once to warm up and then over and over,
 // and after each round measures what the page, its worker and the Python inside the worker still
 // hold once garbage is collected.
 //

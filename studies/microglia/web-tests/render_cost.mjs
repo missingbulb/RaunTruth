@@ -78,7 +78,7 @@ const undo = (page, n = 1) => presses(page, "Control+z", n);
 const home = async (page) => { await tap(page, await cellAt(page, 1)); await idle(page); };
 
 export const scenarios = [
-  // the walk's candidate approved with its key, the walk moving on
+  // the walk's cell approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
   { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another cell picked on the image, which opens its step

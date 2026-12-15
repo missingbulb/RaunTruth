@@ -19,7 +19,7 @@ import build
 
 STUDIES = [os.path.join(d, 'study.json') for d in build.study_dirs()]
 # the NoR study's own words: none of them may appear in the shell
-STUDY_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfinders?\b|\bcandidates?\b|paranode', re.I)
+STUDY_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfinders?\b|\bcandidates?\b|paranode', re.I)  # word-ban waived: the words a study's own text must keep out of the shell
 
 
 def manifest(path):

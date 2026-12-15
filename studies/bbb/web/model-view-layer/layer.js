@@ -1,8 +1,8 @@
 // The BBB Leakage study's model view layer (req/shell/study/parts): while viewing, the last run's maps over the image (V's
-// edge, IgG inside V and IgG outside it, each its own colour); each fragment a thin ring at its centre, dashed where the
-// algorithm was unsure of it, and each vessel the tagger added a magenta ring, drawn alone as it enters, changes or
-// leaves; the walk's item ringed in magenta; the Model menu's look of these; a click on an item; and a curated ground
-// truth's vessels.
+// edge, IgG inside V and IgG outside it, each its own colour); each fragment a thin ring at its centre, and each vessel
+// the tagger added a magenta ring, drawn alone as it enters, changes or leaves; the walk's item ringed in magenta, the
+// ring dashed while annotating where the run gave a hint on it; the Model menu's look of these; a click on an item; and
+// a curated ground truth's vessels.
 import * as G from "../model/gt_actions.js";
 import { radius, item, itemAt, itemsOf } from "../model/fragments.js";
 import { paint } from "../model/maps.js";
@@ -33,9 +33,9 @@ export function mount(shell, shared) {
   const { $ } = shell, st = shell.state, el = shell.svg, w = shell.watched;
   const drawing = () => shell.viewer.layer("bbb", "model");
 
-  // an item's state as the overlay styles it: the tagger's verdict, or todo; added by the tagger, or a fragment, and unsure
+  // an item's state as the overlay styles it: the tagger's verdict, or todo; added by the tagger, or a fragment
   const kind = /** @param {Item} c */ (c) => G.isAdded(c.id) ? "item added" :
-    ["item found", /** @type {Fragment} */ (c).verdict === "yes" ? "yes" : /** @type {Fragment} */ (c).verdict === "no" ? "no" : "todo", /** @type {Fragment} */ (c).uncertain ? "unsure" : ""].join(" ").trim();
+    `item found ${/** @type {Fragment} */ (c).verdict === "yes" ? "yes" : /** @type {Fragment} */ (c).verdict === "no" ? "no" : "todo"}`;
   const make = /** @param {Item} c */ (c) => el("circle", { class: kind(c), "data-item": c.id, cx: c.x, cy: c.y, r: radius(c) });
 
   // the maps, three pictures laid over the image, made anew as a run brings others
@@ -85,9 +85,9 @@ export function mount(shell, shared) {
   // the walk's item, or the one picked: a magenta ring round it
   /** @type {SVGCircleElement | null} */
   let ring = null;
-  w.watch("ring", (s) => ({ c: item(s.shown, s.ui.selected), zoom: s.ui.zoom }), ({ c, zoom }) => {
+  w.watch("ring", (s) => ({ c: item(s.shown, s.ui.selected), zoom: s.ui.zoom, hinted: !!s.model && s.ui.selected != null && !!G.hintOf(s.model, s.ui.selected) }), ({ c, zoom, hinted }) => {
     if (!c) { ring?.remove(); ring = null; return; }
-    const next = el("circle", { class: "bbb-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
+    const next = el("circle", { class: hinted ? "bbb-ring hinted" : "bbb-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
     if (ring?.isConnected) ring.replaceWith(next); else drawing().append(next);
     ring = next;
   }, { same: w.shallow });

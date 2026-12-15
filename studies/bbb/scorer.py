@@ -5,12 +5,12 @@ words.
     read(doc) -> model                                     any file the study has saved, as a model of the schema
     score(model, truth, damaged=()) -> {tp, fp, fn, ...}   SCORING: the same, as the page shows it
 
-A vessel of either model is a fragment it says is one (`vessel`) or one a person added. A fragment of the truth is a
-person's when it is checked; one not checked is undecided. Neither reads the shell's fields.
+A vessel of either model is a fragment it says is one (`vessel`) or one a person added; every fragment of the truth
+counts by its `vessel`, and the whole image is the area. Neither reads the shell's fields, the history among them.
 """
 import numpy as np
 
-FORMAT = 'bbb-model/1'
+FORMAT = 'bbb-model/2'
 # how near two centres must lie to be one vessel: across, in µm, and deep, in planes
 REACH_UM = 2.0
 REACH_PLANES = 2.0
@@ -18,15 +18,11 @@ REACH_PLANES = 2.0
 FALLBACK_UM = 0.1746
 
 SCORING = """- A vessel of either model is a fragment it says is a vessel, or one a person added
-- A fragment the ground truth leaves unchecked is undecided, and scored neither way
 - Two are the same when their centres lie within 2 µm across and 2 planes deep (across alone where either gives no \
 plane)
 - Pair them one-to-one, the nearest first
 - tp: the truth's vessels paired; fn: those left unpaired; fp: the answer's vessels paired with no truth fragment, \
 or with one the truth says is not a vessel
-- An answer vessel paired with an undecided fragment counts neither way
-- Where the ground truth lists checked areas, only centres inside them count, on both sides; elsewhere a missing \
-vessel is not annotated, not absent
 - Centres in the stack's damaged areas are left out, on both sides"""
 
 
@@ -52,17 +48,13 @@ def _inside(poly, x, y):
     return hit
 
 
-def _kept(items, areas, damaged):
-    def kept(c):
-        if areas and not any(x0 <= c['x'] <= x1 and y0 <= c['y'] <= y1 for x0, y0, x1, y1 in areas):
-            return False
-        return not any(_inside(d, c['x'], c['y']) for d in damaged)
-    return [c for c in items if kept(c)]
+def _kept(items, damaged):
+    return [c for c in items if not any(_inside(d, c['x'], c['y']) for d in damaged)]
 
 
 def _truth_items(t):
-    """The truth's fragments and added vessels, each with its label: 1 a vessel, 0 not one, None undecided."""
-    out = [dict(f, label=(1 if f.get('vessel') else 0) if f.get('checked') else None) for f in t.get('fragments') or ()]
+    """The truth's fragments and added vessels, each with its label: 1 a vessel, 0 not one."""
+    out = [dict(f, label=1 if f.get('vessel') else 0) for f in t.get('fragments') or ()]
     return out + [dict(a, label=1) for a in t.get('added') or ()]
 
 
@@ -71,13 +63,13 @@ def _answer_vessels(m):
 
 
 def score(model, truth, damaged=()):
-    """{tp, fp, fn} counts of vessels, and beside them `items`, every vessel the truth decided as {id, x, y, label, hit,
+    """{tp, fp, fn} counts of vessels, and beside them `items`, every vessel of the truth as {id, x, y, label, hit,
     tp}, and `answers`, every vessel of the model as {id, x, y, pair, tp, fp}."""
     t, m = read(truth), read(model)
     um = _um(t, m)
-    areas, damaged = t.get('checked_areas') or [], [[list(q) for q in p] for p in damaged or ()]
-    theirs = _kept(_truth_items(t), areas, damaged)
-    mine = _kept(_answer_vessels(m), areas, damaged)
+    damaged = [[list(q) for q in p] for p in damaged or ()]
+    theirs = _kept(_truth_items(t), damaged)
+    mine = _kept(_answer_vessels(m), damaged)
     pairs = []
     for i, a in enumerate(mine):
         for j, c in enumerate(theirs):

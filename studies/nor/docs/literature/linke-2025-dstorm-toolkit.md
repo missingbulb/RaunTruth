@@ -30,7 +30,7 @@ images of [`appeltshauser-2022-polyneuropathy.md`](appeltshauser-2022-polyneurop
 an empty background; ours is a two-channel geometric relation in a dense field, and 100% recall
 there says nothing here. The learned route stays gated until the lightweight finders are
 exhausted. Where it could fit is as a **per-channel Caspr/Nav segmenter** feeding the explicit
-triplet checks, keeping the decision rule inspectable — a candidate to score against the current
+triplet checks, keeping the decision rule inspectable — an option to score against the current
 segmentation, nothing more.
 
 **Not stated:** any false-positive rate (the failure that matters in a dense field), variance or

@@ -5,12 +5,12 @@ items on.
 A node of a model (model.schema.json) is [id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]: its whole-length line and two
 opposite corners of its red rectangle, which lies along that line; pixels, to the nearest tenth.
 
-A file is the page's (norfinder-ground-truth/4: the candidates that remain, the NoRs added and the boxes checked for
+A file is the page's (norfinder-ground-truth/4: the nodes that remain, the NoRs added and the boxes checked for
 missed NoRs; /3: the same with the areas checked of its `grid`; /2: its `labels`) or the lab's own
 (its `labels`, as /2 has them).
 
 A ground-truth element is read for its own state only: a NoR, not a NoR, or undecided; where it came from (a finder's
-candidate, a mark somebody added) changes nothing.
+spot, a mark somebody added) changes nothing.
 """
 import math
 
@@ -30,7 +30,7 @@ REACH = 1.0
 # call: 0 scores finding alone).
 MEASURE_SHARE = 0.5
 # The agreement (smaller over larger) two unrelated NoRs' lengths reach by chance: the mean over every pair of
-# passing candidates of the five finders on the reference slide (docs/scoring.md). An agreement at this
+# passing spots of the five finders on the reference slide (docs/scoring.md). An agreement at this
 # level earns nothing.
 CHANCE = dict(length=0.83, red=0.73, width=0.78)
 LINES = ('length', 'red', 'width')
@@ -110,7 +110,7 @@ def truth_of(doc):
             out.append(_element(state, L.get('id'), L['x'], L['y'], L.get('lines'), sizes))
         return out
     out = []
-    for e in (doc.get('candidates') or []) + (doc.get('added') or []):
+    for e in (doc.get('candidates') or []) + (doc.get('added') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
         lines = dict(e.get('lines') or {}, **(e.get('edited') or {})) or None
         out.append(_element('nor' if e.get('approved') else 'undecided', e.get('id'), e.get('x'), e.get('y'), lines))
     return out
@@ -162,7 +162,7 @@ def undone(doc, work=()):
         return None if _covered(boxes, W, H) else 'part of the image is not checked for missed NoRs'
     if doc.get('format') not in FORMATS[1:]:
         return 'its labels were never checked for missed NoRs'
-    if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):
+    if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
         return 'a finalist has no verdict'
     if any(not a.get('approved') for a in doc.get('added') or []):
         return 'an added NoR has no verdict'
@@ -177,10 +177,10 @@ def undone(doc, work=()):
     return None if set(range(grid * grid)) <= set(doc.get('areas') or []) else 'an area is not checked for missed NoRs'
 
 
-def answer_of(cands):
-    """The answer's candidates as elements: state 'nor' for a pass, 'failed' for the rest."""
+def answer_of(spots):
+    """The answer's spots as elements: state 'nor' for a pass, 'failed' for the rest."""
     out = []
-    for c in cands:
+    for c in spots:
         m = c.get('m') or {}
         sizes = dict(length=m.get('length'), red=m.get('red_length'), width=m.get('width'))
         out.append(_element('nor' if c.get('fail') is None else 'failed', c.get('i'), c['cx'], c['cy'], c.get('lines'), sizes))
@@ -251,12 +251,12 @@ def refused_items(model, doc, damaged=()):
             for j, t in enumerate(nots)]
 
 
-def proposed(cands, doc, items, damaged=()):
-    """How many true NoRs left unpaired a failed candidate of the answer lies on, by closeness: the NoRs a finder
+def proposed(spots, doc, items, damaged=()):
+    """How many true NoRs left unpaired a filtered-out spot of the answer lies on, by closeness: the NoRs a finder
     proposed and its filters then lost. items: the scorer's graded items of the answer's model on doc, whose tp is 0
     on an unpaired NoR."""
     damaged = [[list(q) for q in p] for p in damaged or ()]
-    failed = [e for e in answer_of(cands) if e['state'] == 'failed' and not _in_any(damaged, e['x'], e['y'])]
+    failed = [e for e in answer_of(spots) if e['state'] == 'failed' and not _in_any(damaged, e['x'], e['y'])]
     if not failed:
         return 0.0
     unpaired = {it['id'] for it in items if it['label'] == 1 and it['tp'] == 0}

@@ -4,7 +4,7 @@
   "default": true,
   "title": "3D compartments",
   "icon": "🧊",
-  "about": "- Find the CD31 wall in 3D: CD31 over its plane's background, kept where it joins a strong wall\n- Fill each plane's lumens no wider than a vessel: the vascular compartment\n- Mark IgG standing well above its plane's background\n- Measure IgG inside the vascular compartment and outside it, voxel by voxel\n- List every 3D piece of the CD31 wall for review, the small ones marked unsure; none is removed"
+  "about": "- Find the CD31 wall in 3D: CD31 over its plane's background, kept where it joins a strong wall\n- Fill each plane's lumens no wider than a vessel: the vascular compartment\n- Mark IgG standing well above its plane's background\n- Measure IgG inside the vascular compartment and outside it, voxel by voxel\n- List every 3D piece of the CD31 wall for review, the small ones noted as small; none is removed"
  },
  {
   "key": "v2",

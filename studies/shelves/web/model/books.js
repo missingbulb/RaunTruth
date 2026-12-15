@@ -14,7 +14,6 @@ import { inPlace, clockwise, final, pictured, shape, joined } from "./gt_actions
  * @property {Fields} [fields]
  * @property {Regions} [regions]
  * @property {"right" | "wrong" | null} [verdict]
- * @property {number | null} [confidence]
  * @property {string | null} [reader]
  * @typedef {{ readonly id: BookRef }} HasId
  * @typedef {{ readonly id: BookRef, readonly corners: readonly Point[], readonly verdict?: string | null }} Walked

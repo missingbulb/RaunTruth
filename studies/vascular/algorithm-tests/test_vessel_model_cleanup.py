@@ -37,11 +37,11 @@ def test_two_junctions_inside_one_vessels_width_become_one():
 
 
 def test_a_dangling_faint_stub_goes_and_a_bridge_stays():
-    def e(a, b, L, state='candidate'):
-        return {'a': a, 'b': b, 'p': line((0, 0), (0, L)), 'w': 3.0, 'state': state}
-    E = [e('v1', 'v2', 100, 'vessel'), e('v2', 'v3', 100, 'vessel'), e('v4', 'v5', 100, 'vessel'),
+    def e(a, b, L, faint=True):
+        return {'a': a, 'b': b, 'p': line((0, 0), (0, L)), 'w': 3.0, 'faint': faint}
+    E = [e('v1', 'v2', 100, False), e('v2', 'v3', 100, False), e('v4', 'v5', 100, False),
          e('v2', 'c1', 4), e('v3', 'v4', 4), e('c2', 'c3', 8)]
-    vm.prune_candidates(E)
+    vm.prune_faint(E)
     kept = {(x['a'], x['b']) for x in E}
     assert ('v2', 'c1') not in kept and ('c2', 'c3') not in kept
     assert ('v3', 'v4') in kept and len(E) == 4
@@ -55,7 +55,7 @@ def test_a_knot_of_junctions_is_marked_and_an_even_network_is_not():
         if knot:
             P += [(500 + 6 * np.cos(t), 500 + 6 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 6, endpoint=False)]
         nodes = [{'id': i + 1, 'x': x, 'y': y, 'r': 2.0} for i, (x, y) in enumerate(P)]
-        edges = [{'a': i + 1, 'b': len(P) + 1, 'state': 'vessel'} for i in range(len(P)) for _ in range(3)]
+        edges = [{'a': i + 1, 'b': len(P) + 1} for i in range(len(P)) for _ in range(3)]
         return vm.dense_regions(nodes + [{'id': len(P) + 1, 'x': 0, 'y': 0, 'r': 2.0}], edges, 1000 * 1000)
     assert model(False) == []
     marked = model(True)

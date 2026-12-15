@@ -53,8 +53,8 @@
     {"kind": "toggle", "key": "bbb-show-vessels", "label": "Vessels", "on": true, "shows": "viewing", "title": "The vascular compartment's edge: CD31 with its lumens filled, in any plane"},
     {"kind": "toggle", "key": "bbb-show-igg-in", "label": "IgG inside", "on": true, "shows": "viewing", "title": "IgG-positive in some plane inside the vascular compartment"},
     {"kind": "toggle", "key": "bbb-show-igg-out", "label": "IgG outside", "on": true, "shows": "viewing", "title": "IgG-positive in some plane outside the vascular compartment"},
-    {"kind": "toggle", "key": "bbb-show-fragments", "label": "Fragments", "on": true, "shows": "viewing", "title": "Each 3D piece of the CD31 wall, a thin ring; dashed where the algorithm is unsure"},
-    {"kind": "toggle", "key": "bbb-show-gt-cands", "label": "Candidates", "on": true, "shows": "annotating", "title": "The fragments waiting for your verdict, each a faint ring; dashed where the algorithm is unsure"},
+    {"kind": "toggle", "key": "bbb-show-fragments", "label": "Fragments", "on": true, "shows": "viewing", "title": "Each 3D piece of the CD31 wall, a thin ring"},
+    {"kind": "toggle", "key": "bbb-show-gt-cands", "label": "To decide", "on": true, "shows": "annotating", "title": "The fragments waiting for your verdict, each a faint ring"},
     {"kind": "toggle", "key": "bbb-show-gt-added", "label": "Added vessels", "on": true, "shows": "annotating", "title": "The vessels you added where the algorithm missed one"}
   ]
 }

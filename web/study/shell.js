@@ -1589,6 +1589,7 @@ async function mountNow(id, read, address = false) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
+  const own = studyFiles(manifest, base);
   const staged = readStage();
   if (address) work.during(staged.then(addressEarly, () => {}), "the address's image begun");
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]); imageData?.draw();
@@ -1603,20 +1604,17 @@ async function mountNow(id, read, address = false) {
   // a study's page module declares its view state (req/shell/study/watched); one that declares none is refused, as a part
   // with no slot is, and the study opens with no page code of its own
   /** @type {StudyPageModule<{}, object, GtAction, ModelDoc>} */
-  let pageModule = await import(new URL(base + manifest.page, location.href).href);
+  let pageModule = await own.page;
   if (!("viewState" in pageModule)) {
     console.warn(`the study's page module declares no viewState: ${manifest.page}`);
     pageModule = { viewState: {} };
   }
   const parts = pageModule.parts || {};
   for (const part of Object.keys(parts)) if (!PARTS[/** @type {PartName} */ (part)]) console.warn(`the study names a part the shell has no slot for: ${part}`);
-  /** @type {{ dir: string, style?: string, panels?: string }[]} */
-  const webOf = [{ dir: "web/", ...pageModule }, .../** @type {PartName[]} */ (Object.keys(PARTS)).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
-  css = webOf.filter((w) => w.style).map((w) => {
+  css = webOf(pageModule).filter((w) => w.style).map((w) => {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
   });
-  const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
-    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.dir + w.panels))).text(), "text/html")));
+  const panelsOf = await Promise.all((await own.panels).map(async (r) => new DOMParser().parseFromString(await r.text(), "text/html")));
   for (const panels of panelsOf) {
     for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-slot]"))) {
       const nodes = [...document.importNode(t.content, true).childNodes];
@@ -1654,9 +1652,9 @@ async function mountNow(id, read, address = false) {
   draws3d = !layers.length || layers.some((l) => /** @type {NonNullable<typeof l>} */ (l).on3d);
 
   view.channels(manifest.channels);
-  algorithms.mount(manifest, base, lifetime.signal);
+  algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
-  gtSession.mount(manifest.groundTruth?.actions ? await import(new URL(base + manifest.groundTruth.actions, location.href).href) : null);
+  gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
@@ -1693,6 +1691,35 @@ const PARTS = {
   "summary-box": [],
   "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
+// the folders of the study's web/ that name panels and a stylesheet: the page module's, then each of its parts' in the
+// parts' order
+/**
+ * @param {StudyPageModule<{}, object, GtAction, ModelDoc>} pageModule
+ * @returns {{ dir: string, style?: string, panels?: string }[]}
+ */
+function webOf(pageModule) {
+  const parts = pageModule.parts || {};
+  return [{ dir: "web/", ...pageModule }, .../** @type {PartName[]} */ (Object.keys(PARTS)).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
+}
+// the study's own files, each asked for at once, once the study may be opened and before the reads of its storage answer
+// (req/shell/study/files-early): its page module and the panels it and its parts name (none where it declares no viewState),
+// its ground truth's actions and its algorithms' files; the study is put together from them in its own order
+/**
+ * @param {StudyManifest} m
+ * @param {string} at  the study's folder
+ */
+function studyFiles(m, at) {
+  const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
+  /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
+  const page = import(url(m.page));
+  const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
+    .map((w) => calls.during("site", "the study's panels", () => fetch(at + w.dir + w.panels)))));
+  const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
+  /** @type {Record<string, Promise<Response>>} */
+  const algorithms = Object.fromEntries((m.algorithms ? [m.algorithms.list, m.algorithms.metrics] : []).filter(Boolean).map((rel) => [rel, fetch(at + rel)]));
+  for (const p of [page, panels, actions, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
+  return { page, panels, actions, algorithms };
+}
 /** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
 async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];

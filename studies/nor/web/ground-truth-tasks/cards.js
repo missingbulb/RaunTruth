@@ -1,12 +1,12 @@
-// The NoR Finder's cards (req/shell/study/parts, the ground-truth tasks): one per candidate, as a task's item and, in view mode,
-// as the selected candidate's card over the image's corner, its measuring lines' ends dragged on its crop
+// The NoR Finder's cards (req/shell/study/parts, the ground-truth tasks): one per node, as a task's item and, in view mode,
+// as the selected node's card over the image's corner, its measuring lines' ends dragged on its crop
 // (req/nor/cards/adjusters), and the cards' Options menu, remembered in this browser. Each card is drawn from the shell's
 // watched state; a line's drag stays on its card until it is dropped, one GT action.
-import * as C from "../model/candidates.js";
+import * as C from "../model/nodes.js";
 import * as W from "../model/walk.js";
 import { dragLines, movedLines } from "../model/lines.js";
 /** @import { CardOptions, NorPartShell, NorShared, NorSnapshot, ShowSettings } from "../nor.js" */
-/** @import { Cand, CandIndex } from "../model/candidates.js" */
+/** @import { NodeItem, NodeIndex } from "../model/nodes.js" */
 /** @import { LineKey, Lines, Point } from "../model/gt_actions.js" */
 /** @import { Frozen } from "../../../../web/study/study_contract.js" */
 /** @import { Stringifying, SetsAnyAttribute } from "../dom_strings.js" */
@@ -19,11 +19,11 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   const { $, writeJSON } = shell, w = shell.watched, st = shell.state, el = shell.svg;
   const walked = () => { const s = w.get(); return { s, ...W.walkOf(s, shell.tasks.areas) }; };
 
-  // ---------- cards: one per candidate, as the selection and as a task's item ----------
+  // ---------- cards: one per node, as the selection and as a task's item ----------
   // The crop, turned so the NoR lies level when "align to horizon" is on, with its outlines, bars and
-  // length handles drawn over it. Cached for the run until the options or the candidate's lengths change.
+  // length handles drawn over it. Cached for the run until the options or the node's lengths change.
   let /** @type {Map<string, { key: string, node: HTMLDivElement }>} */ crops = new Map(), /** @type {NorSnapshot["study"]["run"]} */ cropsOf = null;
-  /** @param {Cand} c @param {number} size @param {NorSnapshot} s */
+  /** @param {NodeItem} c @param {number} size @param {NorSnapshot} s */
   function crop(c, size, s) {
     if (cropsOf !== s.study.run) { crops = new Map(); cropsOf = s.study.run; }
     const m = s.model, o = /** @type {Readonly<CardOptions>} */ (s.study.opt), show = /** @type {Readonly<ShowSettings>} */ (s.study.show), r = C.result(m, c.i);
@@ -41,7 +41,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     const toUV = ([x, y]) => [(x - cx) * ax[0] + (y - cy) * ax[1], (x - cx) * nv[0] + (y - cy) * nv[1]];
     /** @type {Turned["toXY"]} */
     const toXY = ([u, v]) => [cx + u * ax[0] + v * nv[0], cy + u * ax[1] + v * nv[1]];
-    // extent: every pixel of the candidate, and its lines
+    // extent: every pixel of the node, and its lines
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
     /** @param {readonly number[]} p */
     const take = (p) => { const [u, v] = toUV(p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); };
@@ -71,7 +71,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
 
   // bars, length labels and draggable ends over a crop, in its own turned coordinates; a handle dragged moves the lines
   // on this crop alone, and its drop is the one GT action
-  /** @param {Cand} c @param {Lines} L @param {Turned} g @param {Readonly<CardOptions>} o @param {string | null} r */
+  /** @param {NodeItem} c @param {Lines} L @param {Turned} g @param {Readonly<CardOptions>} o @param {string | null} r */
   function cropMarks(c, L, g, o, r) {
     const f = st.um || 1, svg = el("svg", { class: "marks", viewBox: `${g.u0} ${g.v0} ${g.uw} ${g.vw}`, width: g.uw * g.s, height: g.vw * g.s });
     const px = 1 / g.s, line = /** @param {LineKey} k @param {string} cls */ (k, cls) => { const [[a, b], [p, q]] = L[k].map(g.toUV); return el("line", { x1: a, y1: b, x2: p, y2: q, class: cls }); };
@@ -126,7 +126,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   // a fixed part of a card, from the part's templates
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (shell.template(name).firstElementChild);
-  /** @param {Cand} c @param {"task" | "selected"} where @param {NorSnapshot} s */
+  /** @param {NodeItem} c @param {"task" | "selected"} where @param {NorSnapshot} s */
   function card(c, where, s) {
     const m = s.model, run = s.study.run, r = C.result(m, c.i), f = C.verdictOf(m, c), d = part("nor-card"), no = C.numOf(run, c);
     d.className = "card " + (r === null ? "pass" : "fail") + (f === "in" ? " approved" : f === "out" ? " byyou" : "") + (c.added ? " added" : "");
@@ -139,12 +139,12 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     const btn = /** @param {string} cls @param {boolean} on @param {string} title @param {"approve" | "reject" | null} d_ */ (cls, on, title, d_) => {
       const b = /** @type {HTMLElement & SetsAnyAttribute} */ (part("nor-thumb")); b.className = cls + (on ? " on" : "");
       b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
-      // on a task's card, a verdict moves on to the task's next candidate
+      // on a task's card, a verdict moves on to the task's next node
       b.onclick = (e) => {
         e.stopPropagation(); w.set({ selected: c.i });
-        const run = w.get().study.run, cc = C.candOf(w.get().model, run, c.i);
+        const run = w.get().study.run, cc = C.nodeOf(w.get().model, run, c.i);
         if (cc) shell.gt.act(C.verdictAction(cc, d_));
-        const m = w.get().model, now = C.candOf(m, run, c.i);
+        const m = w.get().model, now = C.nodeOf(m, run, c.i);
         if (where === "task" && now && C.verdictOf(m, now)) moveOn();
       }; acts.append(b);
     };
@@ -177,16 +177,16 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     }
     return d;
   }
-  // a card's look: the candidate, the model's own of it, its number, the options and the colours
-  /** @param {NorSnapshot} s @param {Cand | null} c */
-  const looks = (s, c) => ({ c, mc: c && !c.added ? C.modelCand(s.model, c.i) : null, n: c ? C.numOf(s.study.run, c) : null,
+  // a card's look: the node, the model's own of it, its number, the options and the colours
+  /** @param {NorSnapshot} s @param {NodeItem | null} c */
+  const looks = (s, c) => ({ c, mc: c && !c.added ? C.modelNode(s.model, c.i) : null, n: c ? C.numOf(s.study.run, c) : null,
     opt: s.study.opt, passC: /** @type {Readonly<ShowSettings>} */ (s.study.show).passC, failC: /** @type {Readonly<ShowSettings>} */ (s.study.show).failC });
 
   // ---------- selection ----------
-  // the selected candidate's card over the image's corner, shown only while one is selected and the study does not make
+  // the selected node's card over the image's corner, shown only while one is selected and the study does not make
   // ground truth, its previous and next buttons over the bottom of its crop
   w.watch("selected", (s) => {
-    const { p } = W.walkOf(s, shell.tasks.areas), c = s.ui.tagging ? null : C.candOf(s.model, s.study.run, p.sel);
+    const { p } = W.walkOf(s, shell.tasks.areas), c = s.ui.tagging ? null : C.nodeOf(s.model, s.study.run, p.sel);
     return { ...looks(s, c), some: !!s.study.run?.order.length || !!s.model?.added.length };
   }, ({ c, some }, _was, s) => {
     $("#selected-box").hidden = !c;
@@ -195,11 +195,11 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     if (c) $("#selected .crop-wrap").append($("#sel-step"));
     /** @type {HTMLButtonElement} */ ($("#sel-prev")).disabled = /** @type {HTMLButtonElement} */ ($("#sel-next")).disabled = !some;
   }, { same: w.shallow });
-  // the next candidate by number among those on show
+  // the next node by number among those on show
   /** @param {number} dir */
   function stepSelected(dir) {
     const s = w.get(), m = s.model, show = /** @type {Readonly<ShowSettings>} */ (s.study.show), run = s.study.run;
-    const list = [...C.addedCands(m), ...(run?.order ?? [])].filter((c) => (C.result(m, c.i) === null ? show.pass : show.fails));
+    const list = [...C.addedNodes(m), ...(run?.order ?? [])].filter((c) => (C.result(m, c.i) === null ? show.pass : show.fails));
     if (!list.length) return;
     const k = list.findIndex((c) => c.i === s.ui.selected);
     const c = list[k < 0 ? (dir > 0 ? 0 : list.length - 1) : (k + dir + list.length) % list.length];
@@ -207,9 +207,9 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   }
 
   // ---------- the task's card ----------
-  // the open step's candidate on its card, sliding in over the last one's, which slides out the other way
+  // the open step's node on its card, sliding in over the last one's, which slides out the other way
   w.watch("card", (s) => {
-    const { p } = W.walkOf(s, shell.tasks.areas), c = s.study.run && s.ui.tagging && p.sel != null ? C.candOf(s.model, s.study.run, p.sel) : null;
+    const { p } = W.walkOf(s, shell.tasks.areas), c = s.study.run && s.ui.tagging && p.sel != null ? C.nodeOf(s.model, s.study.run, p.sel) : null;
     return { ...looks(s, c), went: s.study.went };
   }, ({ c, went }, was, s) => {
     $("#card-menu").hidden = !c; $("#task-now").hidden = !c;
@@ -249,7 +249,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     sum.innerHTML = COG; sum.dataset.help = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
-  // for the study's page tests, which drive it from outside: a candidate's card as the page makes it
-  if (window.nor) window.nor.card = /** @param {Cand} c @param {"task" | "selected"} where */ (c, where) => card(c, where, w.get());
+  // for the study's page tests, which drive it from outside: a node's card as the page makes it
+  if (window.nor) window.nor.card = /** @param {NodeItem} c @param {"task" | "selected"} where */ (c, where) => card(c, where, w.get());
   return { stepSelected };
 }

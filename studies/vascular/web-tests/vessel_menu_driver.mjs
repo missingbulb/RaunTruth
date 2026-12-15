@@ -75,7 +75,7 @@ try {
   await page.keyboard.press("Escape");
   // a low-confidence vessel hovered: its A approves nothing in view mode, and a right-drag between two points connects nothing
   const before0 = JSON.stringify(await doc());
-  const [vx, vy] = await canvas(), faded = Object.keys(s.kinds).find((k) => s.kinds[k] === "candidate-curve" && onScreen(s.points[k]));
+  const [vx, vy] = await canvas(), faded = Object.keys(s.kinds).find((k) => s.kinds[k] === "doubt-curve" && onScreen(s.points[k]));
   await page.mouse.move(vx + s.points[faded][0], vy + s.points[faded][1]);
   await page.keyboard.press("a");
   const [p0, p1] = Object.keys(s.kinds).filter((k) => onScreen(s.points[k]) && s.kinds[k].endsWith("-end")).map((k) => s.points[k]);
@@ -96,7 +96,7 @@ try {
   const ids = Object.keys(s.kinds), n0 = await actions();
 
   // a low-confidence vessel's curve point: Keep and Reject, the junction's answers greyed
-  const bend = ids.find((k) => s.kinds[k] === "candidate-curve" && onScreen(s.points[k]) && inArea(s.at[k]));
+  const bend = ids.find((k) => s.kinds[k] === "doubt-curve" && onScreen(s.points[k]) && inArea(s.at[k]));
   check(!!bend, "a low-confidence vessel's curve point in the area, on screen");
   let m = await menuAt(bend);
   check(ANSWERS.every((l) => item(m, l)) && !item(m, "Keep").off && !item(m, "Reject").off && item(m, "Junction").off && !!item(m, "Junction").why && item(m, "Area done").off && !!item(m, "Area done").why,
@@ -104,10 +104,10 @@ try {
   const via = (d, id) => d.edges.find((e) => e.via?.some((p) => Math.hypot(p.x - s.at[id].x, p.y - s.at[id].y) < 1e-6 && p.z === s.at[id].z));
   await choose(bend, "Keep");
   let d = await doc();
-  check(via(d, bend)?.state === "accepted" && await actions() === n0 + 1 && /^Approved /.test(await latest()), `Keep is the card's: the vessel accepted, one GT action: ${via(d, bend)?.state}, ${await latest()}`);
+  check(via(d, bend)?.verdict === "accepted" && await actions() === n0 + 1 && /^Approved /.test(await latest()), `Keep is the card's: the vessel accepted, one GT action: ${via(d, bend)?.state}, ${await latest()}`);
   await choose(bend, "Reject");
   d = await doc();
-  check(via(d, bend)?.state === "rejected" && await actions() === n0 + 2 && /^Declined /.test(await latest()), `Reject is the card's: the vessel declined, one GT action: ${via(d, bend)?.state}, ${await latest()}`);
+  check(via(d, bend)?.verdict === "rejected" && await actions() === n0 + 2 && /^Declined /.test(await latest()), `Reject is the card's: the vessel declined, one GT action: ${via(d, bend)?.state}, ${await latest()}`);
 
   // a junction of the area: Junction, Take back the verdict and Can't tell
   s = await shown();
@@ -170,7 +170,7 @@ try {
     `on the vessel the width card asks about, Agree with this width and Can't tell this width: ${JSON.stringify(m.slice(-4))}`);
   // the widths a person said at an edge's curve points
   const saidOn = (e) => (e?.via ?? []).map((p) => p.width ?? null);
-  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.state !== "rejected" && insideOf(x) && saidOn(x).every((w) => !w));
+  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.verdict !== "rejected" && insideOf(x) && saidOn(x).every((w) => !w));
   const mo = await menuAt(insideOf(otherEdge));
   check(!item(mo, "Agree with this width").off && !item(mo, "Can't tell this width").off,
     `on another vessel they are offered too: ${JSON.stringify(mo.slice(-4))}`);

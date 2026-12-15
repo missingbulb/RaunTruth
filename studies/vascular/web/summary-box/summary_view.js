@@ -75,7 +75,7 @@ function facts(m, edits) {
   const s = Mo.stats(m), v = Mo.pieceCounts(m);
   return `${m.status === 'corrected' ? 'Corrected' : 'Draft'} model of ${m.source}: ` +
     `${v.vessel + v.accepted} vessel edges, ${s.junctions} junctions, ${s.tips} tips, ${m.slices} slices. ` +
-    (v.candidate || v.accepted || v.rejected ? `${v.candidate} low-confidence vessel${v.candidate === 1 ? '' : 's'} to review` +
+    (v.doubtful || v.accepted || v.rejected ? `${v.doubtful} low-confidence vessel${v.doubtful === 1 ? '' : 's'} to review` +
       `${s.pendingJunctions ? ` (they would add up to ${s.pendingJunctions} junctions)` : ''}, ${v.accepted} approved, ${v.rejected} declined. ` : '') +
     (m.dense_regions?.length ? `${m.dense_regions.length} area${m.dense_regions.length === 1 ? '' : 's'} with far more junctions ` +
       'than the rest of the stack, likely traced wrong, outlined in amber. ' : '') +

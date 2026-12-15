@@ -1,5 +1,5 @@
 """An image with nothing to find in it (blank, one flat level, saturated, half saturated, or red spots with no green
-beside them): every finder finds no candidate, and the filters run on that answer as on any other."""
+beside them): every finder finds no spot, and the filters run on that answer as on any other."""
 import os
 import sys
 
@@ -51,6 +51,6 @@ def image(request, tmp_path_factory):
 @pytest.mark.parametrize('finder', list(nor_finder.VERSIONS))
 def test_a_finder_finds_nothing_where_there_is_nothing(image, finder):
     found = nor_finder.VERSIONS[finder](image)
-    assert found['cands'] == [] and found.cands == [] and found['segments'].size == 0
+    assert found['cands'] == [] and found.spots == [] and found['segments'].size == 0
     # every filter on, as the lab's presets run them
     assert nor_finder.refilter(image, found, {'values': {}, 'off': []}) == []

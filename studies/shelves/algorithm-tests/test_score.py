@@ -20,7 +20,7 @@ from shelves import model
 
 def score(answer, truth, damaged=()):
     """An answer scored as the lab scores it: as the model the page saves of it."""
-    return scorer.score(model(answer), truth, damaged)
+    return scorer.score(model(answer)['model'], truth, damaged)
 
 TITLES = ['פרנק הרברט / חולית', 'פרנק הרברט / משיח חולית', 'RIAN MALAN MY TRAITOR’S HEART', 'אלן דין פוסטר הנוסע השמיני', '',
           'ג׳ון לה קארה המתופפת הקטנה', 'Seth Godin Small Is the New Big', '', 'רוברט סילברברג | האיש במבוך', 'מעוף הדרקון']
