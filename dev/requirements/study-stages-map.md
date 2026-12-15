@@ -38,7 +38,7 @@ Requirements, tests and build plan: [`study-stages-spec.md`](study-stages-spec.m
 - **Study Setup** is a page of the same site, opened from the profile menu's "Study Setup...", sharing the shell's
   code, study files and sign-in. The aim is simpler code, tests and requirements, not only a simpler screen. All
   of Data Management moves there: folders, Drive access, ground-truth setup, previews, tags and descriptions, hide
-  rules, the grouping tag, areas of interest, damaged areas, Needs GT. It shows images in the shell's plain view
+  rules, areas of interest, damaged areas, Needs GT. It shows images in the shell's plain view
   (no study algorithm, steps or item view), is online-only, and has its own requirement prefix (`setup/*`)
   and test folder; what both apps share stays under `req/shell`.
 - Marking an image's inputs is its own step before annotating: short, purely human work, where annotating is the

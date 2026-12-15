@@ -14,7 +14,7 @@
 #data-msg:empty { display: none; }
 #data-msg, #data-index { margin: 6px 16px 0; }
 
-/* the tags pane: Tags, then Hidden tags, each a row a tag with its count and its menu, a multi-value tag's values indented under it */
+/* the tags pane: Tags, then Hidden tags, each a row a tag with its count and its menu */
 #tags-pane { min-height: 0; overflow-y: auto; padding: 10px 8px 10px 12px; border-right: 1px solid var(--line); font-size: var(--fs-8); }
 #tags-pane h3 { display: flex; align-items: center; gap: 4px; margin: 4px 4px 6px; font-size: var(--fs-4); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
 #hidden-tags-title { margin-top: 16px !important; }
@@ -25,13 +25,10 @@
 .tag-row .tag-pick, #tags-pane .tag-none { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border: 0; background: none; color: var(--text); text-align: left; font-size: inherit; }
 .tag-row .tag-pick[aria-pressed=true], #tags-pane .tag-none[aria-pressed=true] { color: var(--accent); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
 .tag-row .tag-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag-row.tag-name-row .tag-name { font-weight: 600; }
-.tag-row.tag-value .tag-pick { padding-left: 22px; }
 .tag-row .tag-name.off-page::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1px dashed var(--dim); border-radius: 2px; vertical-align: 0; }
 .tag-row .n, #tags-pane .tag-none .n { flex: none; color: var(--dim); font-variant-numeric: tabular-nums; }
 .tag-row .tag-mark { flex: none; display: inline-flex; color: var(--dim); }
 .tag-row .hide-mark { color: var(--err); }
-.tag-row .group-mark { color: var(--accent); }
 #tags-pane .tag-untagged .tag-name { font-style: italic; color: var(--dim); }
 /* a ⋯ menu: the tags', the folders' */
 .tag-menu > summary, .folder-menu > summary { padding: 0 6px; height: 24px; line-height: 22px; border-color: transparent; background: none; color: var(--dim); font-weight: 700; }

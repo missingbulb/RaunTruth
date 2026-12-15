@@ -436,7 +436,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-15, after the build was verified. The dialog lists the study's images as Open Image
   does, one flat list sorted by name, with no grouping (`req/shell/load/study-images`), under one checkbox that picks or
-  unpicks them all. What follows is the requirement before it, kept for the record.
+  unpicks them all, labelled "All images" (approved by the owner on 2026-12-15). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-07, moving the batch run off Study Setup (`req/setup/batch`) onto the study's own page. The
   avatar's menu holds **Batch run…** for whoever may save a model (signed in, and a tagger of the study,
@@ -712,6 +712,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-tags` A study keeps hidden tags beside its tags, set in Study Setup alone; the study page never reads, shows or uses one.
   <details>
 
+  Changed by the owner on 2026-12-15, a third time. Hidden is a property of the tag, study-wide: a string is a hidden tag
+  on every image and folder holding it, or a tag on every one, and is listed once (`req/setup/tags-panel`). Adding a
+  string the study holds, to an image, a selection or a folder, adds it as the kind the study holds it as, the Hidden tag
+  box showing that kind and not changing it; the box decides only for a string the study holds nowhere, which then is
+  that kind study-wide. Renaming a tag onto a string the study holds makes it that string, of that string's kind.
+  Nothing is refused for its kind any more. The file keeps the two lists as before; a string some record of before holds
+  as both counts as hidden. The study page still never sees a hidden tag. What follows is the requirement before it,
+  kept for the record.
+
   Changed by the owner on 2026-12-15, after the build was verified. Tags and hidden tags are one set of tag strings,
   each written as a tag is (`req/shell/data/tags`), with no name and value. An image or a folder holds a string as a tag
   or as a hidden tag, never both: adding one it holds as the other kind is refused, saying so. Renaming a tag, or taking
@@ -847,6 +856,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/tags` A study owner tags images and folders and describes each image; a folder's tags apply to every image in it.
   <details>
+
+  Changed by the owner on 2026-12-15, a third time. Whether a tag is hidden is the study's, not an image's or a folder's:
+  a string is a tag everywhere or a hidden tag everywhere, a folder's as an image's (`req/shell/data/hidden-tags`). What
+  follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15, after the build was verified. A tag is a simple string: words of lower-case
   letters and digits joined by hyphens or colons, a colon an ordinary character with no name and value in it, so
@@ -4217,6 +4230,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click or checkbox, and acts on the selection from a bar at the list's foot: adds or takes off a tag, requests a model, hides.
   <details>
 
+  Changed by the owner on 2026-12-15, a third time. Add a tag… adds a tag the study holds as the kind it holds it as,
+  its Hidden tag box showing that kind and not changing it, and refuses nothing for its kind
+  (`req/shell/data/hidden-tags`). Approved by the owner on 2026-12-15: a filter that takes a selected image out of the
+  list takes it out of the selection, so the bar counts, the detail pane shows and the bar acts on the same images; and
+  Take a tag off… is off while no selected image holds a tag of its own. Fixed on 2026-12-15 after verification: with
+  no card to range from, Shift-click adds that card and ranges from it next, and a range keeps what a folder's checkbox
+  or Select all selected; a Hide that fails keeps the selection and says why in the line under the bar. What follows is
+  the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-15, after the build was verified. Add a tag… is refused, saying so, where a selected
   image holds the tag as the other kind (`req/shell/data/hidden-tags`). A tag dialog stays open until its save is done;
   a save that fails says so in the dialog, in an error line, and keeps what was typed.
@@ -4226,7 +4248,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Shift-click, on a card or its checkbox, selects from the last one clicked through this one, across folders, over
   what is listed. A folder's checkbox selects its listed images (ticked for all, a dash for some), and the list's
   select-all what the filter lists. On the keyboard, ↑/↓ move, Shift+↑/↓ extend, Space toggles, Ctrl/Cmd+A selects
-  all listed and Esc none. The selection survives scrolling and the rail; a filter that takes a selected image out of the list takes it out of the selection, so the bar counts, the detail pane shows and the bar acts on the same images. With no card to range from, Shift-click adds that card and ranges from it next; a range keeps what a folder's checkbox or Select all selected. Take a tag off… is off while no selected image holds a tag of its own. **The bar**, docked at the
+  all listed and Esc none. The selection survives scrolling and the rail. **The bar**, docked at the
   list's foot and there only while something is selected: a button clearing the selection, "N selected", Add a
   tag…, Take a tag off…, Request a model (off, saying why, with an image whose model is locked selected, as before)
   and Hide. Add a tag… writes the tag, or a hidden tag (`req/shell/data/hidden-tags`), on each selected image, and
@@ -4379,12 +4401,13 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-15, after the build was verified. As members see it lists the images as Open Image
-  does, flat and sorted by name, with no grouping; switching to it clears the selection, nothing is selected there, and
-  the detail pane shows its empty line. A folder's heading shows while nothing filters the list, or while it holds
-  folders, even with no image of its own, so Tag every image in this folder… is there for a folder of folders. A save of
-  a tag that fails says so in an error line, keeping what was typed. The detail pane clears its Hidden tag box once a
-  tag is added, and shows its Tags on all and On some headings only over tags. What follows is the requirement before
-  it, kept for the record.
+  does, flat and sorted by name, with no grouping. Fixed on 2026-12-15 after verification: switching to As members see
+  it clears the selection, nothing is selected there, and the detail pane shows its empty line. A folder's heading
+  shows while nothing filters the list, or while it holds folders, even with no image of its own, so Tag every image in
+  this folder… is there for a folder of folders. A save of a tag that fails says so in an error line, keeping what was
+  typed. The detail pane clears its Hidden tag box once a tag is added, and shows its Tags on all and On some headings
+  only over tags. The selection's bar keeps to one row at 1400 px in the widest font the tests' machines draw. What
+  follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. Images & Models is a view of its own (`req/setup/aspects`) in three panes:
   the study's tags (`req/setup/tags-panel`), at the left; its images, in the middle; and what is selected, at the right.
@@ -4727,7 +4750,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/tagging` Tagging settings holds the areas per image and the ring colour, each with hover help, and a preview showing both.
   <details>
 
-  **Tentative** (after the verification of 2026-12-15): Where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
 
   Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
   Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
@@ -4768,6 +4791,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   **Tentative** (after the verification of 2026-12-15): The rail leaves a chosen section's mark once the page moves from where it came to rest, a dragged scrollbar included.
+  Fixed on 2026-12-15 after verification: at the page's very top the rail marks its first section, About, however many
+  sections' tops sit above the reading line. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
 
   Set by the owner on 2026-12-15, in place of the sub-tabs (`req/setup/aspects`), as Google Calendar's settings are
   laid out. Groups, in the stages' order, and their sections: **Initialize**: About (Name, Description), People &
@@ -4857,6 +4882,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/tags-panel` Images & Models lists every tag and hidden tag flat with its count; a tag filters the list, and its menu hides its images from members, renames it or takes it off every image.
   <details>
+
+  Changed by the owner on 2026-12-15, a third time. Each string is listed once, under Tags or under Hidden tags as the
+  study holds it (`req/shell/data/hidden-tags`), counting every image holding it, its own or a folder's. Renaming a tag
+  onto a string the study holds gives it that string's kind. Fixed on 2026-12-15 after verification: a filter on a tag
+  that no image carries and no rule names any more, taken off the selection or every image, is let go, and one on a
+  tag renamed follows it, so the list never stays empty with nothing pressed to clear it. Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_tags_driver.mjs`. What follows is the requirement before
+  it, kept for the record.
 
   Changed by the owner on 2026-12-15, after the build was verified. The panel lists the tags flat, one row per tag, with
   no heading over values: a colon is part of a tag's text. The menu has no Group Open Image by this tag, and no row

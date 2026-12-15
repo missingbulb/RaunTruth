@@ -59,6 +59,10 @@ out.removed = {
 out.studyKept = JSON.stringify(study) === studyBefore;
 out.rules = [t.renameRule({ hide: ["group:sick", "dim", "group"] }, "group", "cohort"),
   t.renameRule({ hide: ["dim", "faint"] }, "dim", "faint"), t.renameRule({ hide: ["group:sick"] }, "group:sick", "group:ill")];
+// a tag's kind is the study's (req/shell/data/hidden-tags): renamed onto a string the study holds, every record takes that string in the
+// kind the study holds it as; a string held as both by records of before counts as hidden
+out.renamedKind = t.renameTag({ images: { a: { tags: ["dim", "x"] }, b: { hidden_tags: ["faint"] } }, folders: { f: { tags: ["dim"] } } }, "dim", "faint");
+out.studyKind = ["faint", "group:sick", "cohort:a", "nothing"].map((x) => t.studyKind(study, x));
 // which kind an image or folder holds a string as already, the one it may not be added as
 out.heldAs = [t.heldAs({ tags: ["x"], hidden_tags: ["y"] }, "y"), t.heldAs({ tags: ["x"], hidden_tags: ["y"] }, "x"), t.heldAs({ tags: ["x"] }, "z"), t.heldAs(undefined, "z")];
 // what a tag is counted: each image once, its own and its folders' alike, every tag alike

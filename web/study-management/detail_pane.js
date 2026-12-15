@@ -22,9 +22,9 @@ const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : Strin
 
 /**
  * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, short: string,
- *   picture: (id: string) => string | null | undefined, on: DetailActions }} deps
+ *   picture: (id: string) => string | null | undefined, known: (text: string) => TagKind | null, on: DetailActions }} deps
  */
-export function detailPane({ $, sizeText, status, short, picture, on }) {
+export function detailPane({ $, sizeText, status, short, picture, known, on }) {
   const pane = $("#detail-pane");
   // what the pane shows now, to draw it again only when that changes
   let shownAs = "";
@@ -46,24 +46,32 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     };
     return a;
   }
-  // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw. Once add answers,
-  // the field and the box are cleared, or what was typed is put back and why it was not added said in the pane's line, as an error
+  // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw. A tag the study
+  // holds shows its kind in the box, which then cannot change it. Once add answers, the field and the box are cleared, or what was typed
+  // is put back and why it was not added said in the pane's line, as an error
   /** @param {string} placeholder @param {(text: string, hidden: boolean) => Promise<string | null>} add @param {{ text: string, hidden: boolean }} typed */
   function adder(placeholder, add, typed) {
     const wrap = el("div", { className: "tags-add-row" });
     const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
     input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
     const hidden = el("input", { type: "checkbox", className: "tags-add-hidden", checked: typed.hidden });
+    // the box as the owner left it, for a tag the study does not hold
+    hidden.dataset.chosen = String(typed.hidden);
+    /** @param {HTMLInputElement} field @param {HTMLInputElement} box */
+    const kindShown = (field, box) => { const k = known(field.value); box.disabled = !!k; box.checked = k ? k === HIDDEN_TAGS : box.dataset.chosen === "true"; };
+    hidden.onchange = (e) => { const box = /** @type {HTMLInputElement} */ (live(e)); if (!box.disabled) box.dataset.chosen = String(box.checked); };
+    input.oninput = (e) => { const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row")); kindShown(/** @type {HTMLInputElement} */ (live(e)), /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"))); };
+    kindShown(input, hidden);
     const kind = el("label", { className: "tags-add-kind" }, hidden, " Hidden tag");
     const go = el("button", { className: "tags-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {
       const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row")), says = saysIn(e);
       const now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add")), box = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"));
       const text = now.value, hidden = box.checked;
-      now.value = ""; box.checked = false;
+      now.value = ""; box.checked = false; box.disabled = false; box.dataset.chosen = "false";
       const why = await add(text, hidden);
       if (!why) return;
-      if (!now.value) { now.value = text; box.checked = hidden; }
+      if (!now.value) { now.value = text; box.dataset.chosen = String(hidden); kindShown(now, box); }
       if (says?.isConnected) { says.textContent = why; says.classList.add("err"); }
     };
     go.onclick = send;

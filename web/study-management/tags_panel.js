@@ -41,7 +41,7 @@ export function tagsPanel({ $, menus, on }) {
   function row(kind, tag, n, shown) {
     const visible = kind === "tags", key = `${kind}|${tag}`, pressed = shown.filter.has(key), all = shown.either.get(tag) ?? n;
     const hidden = visible && shown.hide.includes(tag);
-    const line = el("div", { className: "tag-row tag-word", "data-id": key });
+    const line = el("div", { className: "tag-row", "data-id": key });
     line.dataset.tag = tag; line.dataset.kind = kind;
     const pick = el("button", { type: "button", className: "tag-pick", "aria-pressed": String(pressed) });
     pick.append(el("span", { className: "tag-name" + (visible ? "" : " off-page") }, tag));

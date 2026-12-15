@@ -67,12 +67,20 @@ const listOf = (r, kind) => (Array.isArray(r?.[kind]) ? /** @type {string[]} */ 
 /** @param {TaggedRecord | undefined} record @param {string} tag @returns {TagKind | null} */
 export const heldAs = (record, tag) => KINDS.find((k) => listOf(record, k).includes(tag)) ?? null;
 
-// records with each of the kinds' lists as edit(list, other) makes it (other: the record's list of the other kind as it was), the
+// The kind the study holds a string as, on any image's or folder's record, null where none holds it: a string is a tag everywhere or
+// a hidden tag everywhere. One records of before hold as both counts as hidden, kept from those who tag.
+/** @param {Partial<TagRecords> | null | undefined} tags @param {string} tag @returns {TagKind | null} */
+export function studyKind(tags, tag) {
+  const records = [...Object.values(tags?.images ?? {}), ...Object.values(tags?.folders ?? {})];
+  return records.some((r) => listOf(r, HIDDEN_TAGS).includes(tag)) ? HIDDEN_TAGS : records.some((r) => listOf(r, "tags").includes(tag)) ? "tags" : null;
+}
+
+// records with each of the kinds' lists as edit(list, other, kind) makes it (other: the record's list of the other kind as it was), the
 // key gone where nothing is left and the record where it holds nothing else; a record edit leaves as it was is kept as it is
 /**
  * @param {Record<string, TaggedRecord> | undefined} records
  * @param {TagKind[]} kinds
- * @param {(list: string[], other: string[]) => string[]} edit
+ * @param {(list: string[], other: string[], kind: TagKind) => string[]} edit
  */
 function eachRecord(records, kinds, edit) {
   /** @type {Record<string, TaggedRecord>} */
@@ -80,9 +88,10 @@ function eachRecord(records, kinds, edit) {
   for (const [id, r] of Object.entries(records ?? {})) {
     let next = r;
     for (const kind of kinds) {
-      if (!Array.isArray(r?.[kind])) continue;
-      const was = listOf(r, kind), now = edit(was, listOf(r, kind === HIDDEN_TAGS ? "tags" : HIDDEN_TAGS));
-      if (now.length && JSON.stringify(now) === JSON.stringify(was)) continue;
+      const otherKind = kind === HIDDEN_TAGS ? "tags" : HIDDEN_TAGS;
+      if (!Array.isArray(r?.[kind]) && !Array.isArray(r?.[otherKind])) continue;
+      const was = listOf(r, kind), now = edit(was, listOf(r, otherKind), kind);
+      if (JSON.stringify(now) === JSON.stringify(was) && (now.length || !(kind in (r ?? {})))) continue;
       next = Object.fromEntries(Object.entries(next).filter(([k]) => k !== kind));
       if (now.length) next[kind] = now;
     }
@@ -90,26 +99,29 @@ function eachRecord(records, kinds, edit) {
   }
   return out;
 }
-/** @param {Partial<TagRecords> | null | undefined} tags @param {TagKind[]} kinds @param {(list: string[], other: string[]) => string[]} edit @returns {TagRecords} */
+/** @param {Partial<TagRecords> | null | undefined} tags @param {TagKind[]} kinds @param {(list: string[], other: string[], kind: TagKind) => string[]} edit @returns {TagRecords} */
 const everyRecord = (tags, kinds, edit) => ({ images: eachRecord(tags?.images, kinds, edit), folders: eachRecord(tags?.folders, kinds, edit) });
 
 // the study's tags with no hidden tag in them; a record that held hidden tags alone is gone
 /** @type {(tags: Partial<TagRecords> | null | undefined) => TagRecords} */
 export const withoutHidden = (tags) => everyRecord(tags, [HIDDEN_TAGS], () => []);
 
-// The study's tags with a tag renamed in every image's and folder's record, whichever kind holds it; onto a string the record
-// holds already, the two merge in the kind it was held as
+// The study's tags with a tag renamed in every image's and folder's record, whichever kind holds it; onto a string the study holds
+// already, the two merge in the kind the study holds it as
 /**
  * @param {Partial<TagRecords>} tags
  * @param {string} from
  * @param {string} to
  * @returns {TagRecords}
  */
-export const renameTag = (tags, from, to) => everyRecord(tags, KINDS, (list, other) => {
-  if (!list.includes(from)) return list;
-  const rest = list.filter((t) => t !== from);
-  return other.includes(to) && !other.includes(from) ? rest : addTag(rest, to);
-});
+export function renameTag(tags, from, to) {
+  const into = studyKind(tags, to);
+  return everyRecord(tags, KINDS, (list, other, kind) => {
+    if (!list.includes(from) && !other.includes(from)) return list;
+    const rest = list.filter((t) => t !== from);
+    return (into ?? (list.includes(from) ? kind : null)) === kind ? addTag(rest, to) : rest;
+  });
+}
 
 // The study's tags with a tag taken off every image and folder, whichever kind holds it
 /**

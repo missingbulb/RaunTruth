@@ -6,8 +6,9 @@
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
-import { parseTag } from "../formats/tags.js";
+import { parseTag, HIDDEN_TAGS } from "../formats/tags.js";
 /** @import { Query } from "../shell/page.js" */
+/** @import { TagKind } from "../formats/tags.js" */
 
 /**
  * What the dialog is asked: its mode and what that mode names; go is handed the tag and its kind, and answers why it was not done, or null
@@ -16,8 +17,9 @@ import { parseTag } from "../formats/tags.js";
  *   | { mode: "rename", tag: string, hidden: boolean } | { mode: "takeoff", tag: string, hidden: boolean, n: number })} TagAsk
  */
 
-/** @param {{ $: Query }} deps */
-export function tagDialog({ $ }) {
+// known(text): the kind the study holds the text typed as, null for a new tag, which the Hidden tag box shows and cannot change
+/** @param {{ $: Query, known: (text: string) => TagKind | null }} deps */
+export function tagDialog({ $, known }) {
   const dlg = /** @type {HTMLDialogElement} */ ($("#tag-dlg")), text = /** @type {HTMLInputElement} */ ($("#tag-dlg-text")), pick = $("#tag-dlg-pick");
   const hiddenRow = $("#tag-dlg-hidden-row"), hidden = /** @type {HTMLInputElement} */ ($("#tag-dlg-hidden")), msg = $("#tag-dlg-msg"), go = /** @type {HTMLButtonElement} */ ($("#tag-dlg-go"));
   /** @type {TagAsk | null} */
@@ -50,6 +52,11 @@ export function tagDialog({ $ }) {
     asked = null;
     dlg.close();
   }
+  // the box as the owner left it, for a tag the study does not hold
+  let chosen = false;
+  hidden.onchange = () => { if (!hidden.disabled) chosen = hidden.checked; };
+  const kindShown = () => { const k = known(text.value); hidden.disabled = !!k; hidden.checked = k ? k === HIDDEN_TAGS : chosen; };
+  text.oninput = kindShown;
   go.onclick = send;
   text.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } };
   dlg.addEventListener("close", () => { asked = null; });
@@ -62,7 +69,7 @@ export function tagDialog({ $ }) {
       const typing = a.mode === "add" || a.mode === "folder" || a.mode === "rename";
       text.hidden = !typing; text.value = a.mode === "rename" ? a.tag : "";
       text.setAttribute("aria-label", a.mode === "rename" ? "The tag's new name" : "The tag");
-      hiddenRow.hidden = !(a.mode === "add" || a.mode === "folder"); hidden.checked = false;
+      hiddenRow.hidden = !(a.mode === "add" || a.mode === "folder"); chosen = false; kindShown();
       $("#tag-dlg-title").textContent = a.mode === "add" ? `Add a tag to ${images(a.n)}` : a.mode === "untag" ? `Take a tag off ${images(a.n)}`
         : a.mode === "folder" ? `Tag every image in ${a.name}` : a.mode === "rename" ? `Rename ${a.tag}` : `Take ${a.tag} off all ${images(a.n)}?`;
       $("#tag-dlg-what").textContent = a.mode === "folder" ? "Images added to the folder later get it too." : "";

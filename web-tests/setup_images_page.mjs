@@ -24,10 +24,11 @@ export async function openDetail(page, name, inFolder) {
 // the tags the detail pane shows for the image in it: each tag, with " (from folder X)" for a folder's, and "hidden " before a hidden tag
 export const shownTags = (page) => page.evaluate(() => [...document.querySelectorAll("#detail-pane .tags-list .tag-chip")].map((c) =>
   (c.classList.contains("off-page") ? "hidden " : "") + c.dataset.tag + (c.classList.contains("inherited") ? ` (${c.querySelector(".from").textContent.trim()})` : "")));
-// a tag typed into the detail pane's field and added, of the kind asked
+// a tag typed into the detail pane's field and added, of the kind asked where the Hidden tag box lets it be chosen: a tag the study holds
+// keeps its kind
 export async function addInDetail(page, text, { hidden = false } = {}) {
   await page.fill("#detail-pane .tags-add", text);
-  if (hidden) await page.check("#detail-pane .tags-add-hidden"); else await page.uncheck("#detail-pane .tags-add-hidden");
+  if (await page.isEnabled("#detail-pane .tags-add-hidden")) { if (hidden) await page.check("#detail-pane .tags-add-hidden"); else await page.uncheck("#detail-pane .tags-add-hidden"); }
   await page.click("#detail-pane .tags-add-go");
 }
 // an item of a folder's ⋯ menu pressed
@@ -35,11 +36,12 @@ export async function folderMenu(page, id, item) {
   await page.click(`${head(id)} .folder-menu > summary`);
   await page.click(`${head(id)} .folder-menu .pop >> text="${item}"`);
 }
-// the tag dialog answered: text typed (and Hidden tag ticked) or a choice of its list picked, then its button pressed
+// the tag dialog answered: text typed (and Hidden tag ticked, where the box lets it be chosen) or a choice of its list picked, then its button
+// pressed
 export async function answerTagDialog(page, { text, hidden = false, choose } = {}) {
   await page.waitForFunction(() => document.querySelector("#tag-dlg").open);
   if (text !== undefined) await page.fill("#tag-dlg-text", text);
-  if (await page.isVisible("#tag-dlg-hidden-row")) { if (hidden) await page.check("#tag-dlg-hidden"); else await page.uncheck("#tag-dlg-hidden"); }
+  if (await page.isVisible("#tag-dlg-hidden-row") && await page.isEnabled("#tag-dlg-hidden")) { if (hidden) await page.check("#tag-dlg-hidden"); else await page.uncheck("#tag-dlg-hidden"); }
   if (choose) await page.check(`#tag-dlg-pick input[value="${choose}"]`);
   await page.click("#tag-dlg-go");
 }
@@ -49,7 +51,7 @@ export async function tagFolder(page, id, tag, { hidden = false } = {}) {
   await answerTagDialog(page, { text: tag, hidden });
   await idle(page);
 }
-// a row of the tags pane, by its kind ("tags" or "hidden_tags") and tag or multi-value name
+// a row of the tags pane, by its kind ("tags" or "hidden_tags") and tag
 export const tagRow = (tag, kind = "tags") => `#tags-pane .tag-row[data-kind="${kind}"][data-tag="${tag}"]`;
 // an item of a tag's ⋯ menu pressed
 export async function tagMenu(page, tag, item, kind = "tags") {

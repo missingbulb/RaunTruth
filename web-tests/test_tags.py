@@ -63,7 +63,8 @@ def test_a_rule_naming_only_hidden_tags_is_dropped_for_the_study_page(out):
 def test_a_tag_is_renamed_and_taken_off_as_a_string_in_every_record_of_either_kind(out):
     """req/setup/tags-panel, req/shell/data/hidden-tags"""
     r = out['renamed']
-    assert r['word']['images'] == {'a': {'tags': ['faint', 'group:sick'], 'hidden_tags': ['cohort:b'], 'description': 'A'},
+    # faint is a hidden tag of the study (d's), so dim renamed to it becomes hidden wherever it was held
+    assert r['word']['images'] == {'a': {'tags': ['group:sick'], 'hidden_tags': ['cohort:b', 'faint'], 'description': 'A'},
                                    'b': {'tags': ['faint', 'group:wild-type']}, 'c': {'description': 'C'},
                                    'd': {'hidden_tags': ['faint']}}
     assert r['word']['folders'] == {'f': {'tags': ['group:sick'], 'hidden_tags': ['cohort:a']}, 'g': {'hidden_tags': ['cohort:b', 'faint']}}
@@ -89,6 +90,13 @@ def test_renaming_onto_a_tag_already_held_merges_the_two_in_the_kind_it_was_held
     it there, never holding one string as both kinds"""
     assert out['renamed']['word']['images']['b']['tags'] == ['faint', 'group:wild-type']
     assert out['renamed']['word']['images']['d'] == {'hidden_tags': ['faint']}
+
+
+def test_a_tag_renamed_onto_one_the_study_holds_takes_the_kind_the_study_holds_it_as(out):
+    """req/shell/data/hidden-tags: a tag's kind is the study's, every record and folder alike"""
+    assert out['renamedKind'] == {'images': {'a': {'tags': ['x'], 'hidden_tags': ['faint']}, 'b': {'hidden_tags': ['faint']}},
+                                  'folders': {'f': {'hidden_tags': ['faint']}}}
+    assert out['studyKind'] == ['hidden_tags', 'tags', 'hidden_tags', None]
 
 
 def test_a_rename_renames_the_one_hide_rule_naming_that_tag(out):

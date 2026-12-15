@@ -19,7 +19,7 @@ import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
-import { parseTag, addTag, effective, isHidden, byName, passes, tagCounts, renameTag, removeTag, renameRule, heldAs, HIDDEN_TAGS } from "../formats/tags.js";
+import { parseTag, addTag, effective, isHidden, byName, passes, tagCounts, renameTag, removeTag, renameRule, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { imagesList, lockState } from "./images_list.js";
 import { tagsPanel } from "./tags_panel.js";
 import { detailPane } from "./detail_pane.js";
@@ -449,15 +449,14 @@ export function dataMode(ctx) {
   };
   /** @param {boolean | undefined} hidden @returns {TagKind} */
   const kindOf = (hidden) => (hidden ? HIDDEN_TAGS : "tags");
-  // why a string may not be added as kind to the records of these ids: one holds it as the other kind already (req/shell/data/hidden-tags)
-  /** @param {"image" | "folder"} what @param {string[]} ids @param {string} t @param {TagKind} kind @returns {string | null} */
-  const heldOther = (what, ids, t, kind) => {
-    const records = what === "image" ? tagsDoc.images : tagsDoc.folders, n = ids.filter((id) => heldAs(records[id], t) === kindOf(kind !== HIDDEN_TAGS)).length;
-    if (!n) return null;
-    const as = kind === HIDDEN_TAGS ? "a tag" : "a hidden tag";
-    return `${ids.length === 1 ? `This ${what} holds` : n === 1 ? "1 of these images holds" : `${n} of these images hold`} ${t} as ${as} already.`;
-  };
-  // a record's list of a kind with t added, unless the record holds t as the other kind, as another page may have made it since
+  // the kind a string is added as: the kind the study holds it as, in the tags the save finds, and only a new one the kind asked
+  // (req/shell/data/hidden-tags)
+  /** @param {StudyTags} d @param {string} t @param {TagKind} asked @returns {TagKind} */
+  const kindTo = (d, t, asked) => studyKind(d, t) ?? asked;
+  // the kind the study holds the text typed as, null for a new tag or text no tag: what the Hidden tag box shows and cannot change
+  /** @param {string} text @returns {TagKind | null} */
+  const known = (text) => { const got = parseTag(text); return got.tag ? studyKind(tagsDoc, got.tag) : null; };
+  // a record's list of a kind with t added, unless the record holds t as the other kind, as a record of before may
   /** @param {import("../formats/tags.js").TaggedRecord | undefined} r @param {string} t @param {TagKind} kind */
   const added = (r, t, kind) => (heldAs(r, t) && heldAs(r, t) !== kind ? r?.[kind] || [] : addTag(r?.[kind] || [], t));
   // a tag of a kind added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a
@@ -465,12 +464,12 @@ export function dataMode(ctx) {
   /** @param {TagTarget} target @param {string} text @param {{ hidden?: boolean }} [o] @returns {Promise<string | null>} */
   async function tag(target, text, { hidden } = {}) {
     const why = await (async () => {
-      const got = parseTag(text), kind = kindOf(hidden);
+      const got = parseTag(text), asked = kindOf(hidden);
       if (got.error) return got.error;
       const t = /** @type {string} */ (got.tag), line = `Saved the tag ${t} to the study.`;
-      return heldOther(target.kind, [target.id], t, kind) ?? (target.kind === "image"
-        ? saveTags((d) => withImage(d, target.id, { [kind]: added(d.images[target.id], t, kind) }), line, "", target, { quiet: true })
-        : saveTags((d) => withFolder(d, target.id, { [kind]: added(d.folders[target.id], t, kind) }), line, "", target, { quiet: true }));
+      return target.kind === "image"
+        ? saveTags((d) => { const kind = kindTo(d, t, asked); return withImage(d, target.id, { [kind]: added(d.images[target.id], t, kind) }); }, line, "", target, { quiet: true })
+        : saveTags((d) => { const kind = kindTo(d, t, asked); return withFolder(d, target.id, { [kind]: added(d.folders[target.id], t, kind) }); }, line, "", target, { quiet: true });
     })();
     if (why && target.kind === "image") say(target, why, true);
     return why;
@@ -482,17 +481,24 @@ export function dataMode(ctx) {
     else saveTags((d) => withFolder(d, target.id, { [kind]: (d.folders[target.id]?.[kind] || []).filter((x) => x !== t) }), line, "", target);
   }
   const images = (/** @type {number} */ n) => (n === 1 ? "1 image" : `${n} images`);
-  // a tag of a kind given to each of the images, or taken off their own records: one save (req/setup/batch); why it was refused or not
-  // saved, or null
-  /** @param {string[]} ids @param {string} t @param {TagKind} kind @returns {Promise<string | null>} */
-  const tagMany = async (ids, t, kind) => heldOther("image", ids, t, kind)
-    ?? saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { [kind]: added(doc.images[id], t, kind) }), d), `Saved the tag ${t} to ${images(ids.length)}.`, "", null, { quiet: true });
+  // a tag given to each of the images, of the kind asked where the study holds it nowhere, or one of a kind taken off their own records:
+  // one save (req/setup/batch); why it was not saved, or null
+  /** @param {string[]} ids @param {string} t @param {TagKind} asked @returns {Promise<string | null>} */
+  const tagMany = (ids, t, asked) => saveTags((d) => { const kind = kindTo(d, t, asked); return ids.reduce((doc, id) => withImage(doc, id, { [kind]: added(doc.images[id], t, kind) }), d); },
+    `Saved the tag ${t} to ${images(ids.length)}.`, "", null, { quiet: true });
   /** @param {string[]} ids @param {string} t @param {TagKind} kind */
   const untagMany = (ids, t, kind) => saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { [kind]: (doc.images[id]?.[kind] || []).filter((x) => x !== t) }), d),
     `Took the tag ${t} off ${images(ids.length)}.`, "", null, { quiet: true });
-  // a tag renamed on every image and folder, whichever kind holds it, and in the hide rule naming it: one save (req/setup/tags-panel)
+  // a tag renamed on every image and folder, whichever kind holds it, and in the hide rule naming it: one save (req/setup/tags-panel); a
+  // filter on it follows it, and goes back with it where the save fails
   /** @param {string} from @param {string} to */
-  const rename = (from, to) => saveTags((d) => renameTag(d, from, to), `Renamed ${from} to ${to}.`, "", null, { relook: (l) => renameRule(l, from, to), quiet: true });
+  const rename = async (from, to) => {
+    const was = tagFilter;
+    tagFilter = new Set([...tagFilter].map((k) => (k.endsWith(`|${from}`) && !k.startsWith("none|") ? k.slice(0, -from.length) + to : k)));
+    const why = await saveTags((d) => renameTag(d, from, to), `Renamed ${from} to ${to}.`, "", null, { relook: (l) => renameRule(l, from, to), quiet: true });
+    if (why) { tagFilter = was; draw(); }
+    return why;
+  };
   // a tag taken off every image and folder, whichever kind holds it, and the hide rule naming it with it
   /** @param {string} t */
   const takeOffAll = (t) => saveTags((d) => removeTag(d, t), `Took ${t} off every image.`, "", null, { relook: (l) => ({ hide: l.hide.filter((r) => r !== t) }), quiet: true });
@@ -590,14 +596,15 @@ export function dataMode(ctx) {
     for (const name of repeated(imagesOf(n).map((f) => f.name))) groups.set(modelName(name), [...(groups.get(modelName(name)) || []), name]);
     return [...groups.values()].map((files) => ({ name: stemOf(files[0]), count: files.length, files }));
   }
-  // whether a row passes the tags chosen in the tags pane: of each kind, as Open Image's chips pass (req/shell/load/study-images);
-  // "No tags" an image carrying none
+  // whether a row passes the tags chosen in the tags pane, as Open Image's chips pass (req/shell/load/study-images), a string whichever
+  // kind a record of before holds it as; "No tags" an image carrying none
   /** @param {ImageRow} r */
   const tagPass = (r) => {
     /** @type {Record<string, string[]>} */
     const by = { tags: [], [HIDDEN_TAGS]: [], none: [] };
     for (const k of tagFilter) { const at = k.indexOf("|"); by[k.slice(0, at)]?.push(k.slice(at + 1)); }
-    return (!by.none.length || !r.visible.length) && passes(r.visible, by.tags) && passes(r.hiddenAll, by[HIDDEN_TAGS]);
+    const held = [...r.visible, ...r.hiddenAll];
+    return (!by.none.length || !r.visible.length) && passes(held, by.tags) && passes(held, by[HIDDEN_TAGS]);
   };
   // every image of the study, by id, as last drawn
   /** @type {Map<string, ImageRow>} */
@@ -620,6 +627,16 @@ export function dataMode(ctx) {
     /** @type {Record<Chip, number>} */
     const counts = { all: 0, locked: 0, unlocked: 0, none: 0 };
     for (const r of all) { counts.all++; counts[kinds(r)]++; }
+    // each string listed once, under the kind the study holds it as (req/shell/data/hidden-tags)
+    const either = tagCounts(all.map((r) => ({ tags: [...r.visible, ...r.hiddenAll] }))), untagged = all.filter((r) => !r.visible.length).length;
+    const visible = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) !== HIDDEN_TAGS)), hidden = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) === HIDDEN_TAGS));
+    // a filter on a tag no image carries and no rule names any more is let go, one on a tag now of the other kind follows it
+    /** @param {string} t */
+    const rowKind = (t) => (hidden.has(t) ? HIDDEN_TAGS : visible.has(t) || look.hide.includes(t) ? "tags" : null);
+    tagFilter = new Set([...tagFilter].flatMap((k) => {
+      const t = k.slice(k.indexOf("|") + 1), kind = k.startsWith("none|") ? (untagged ? "none" : null) : rowKind(t);
+      return kind ? [`${kind}|${t}`] : [];
+    }));
     const pass = (/** @type {ImageRow} */ r) => (chip === "all" || kinds(r) === chip) && tagPass(r);
     // as a member sees it: what the hide rules hide gone, flat by name, the tags as the index gives them
     const members = byName(all.filter((r) => !isHidden(r.visible, look.hide)));
@@ -632,9 +649,7 @@ export function dataMode(ctx) {
     batch.keep([...rowsById.keys()]);
     paint();
     list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length, repeated: !!b.section.shared.length, repeatHelp: tf.REPEATED(remote) })));
-    const visible = tagCounts(all.map((r) => ({ tags: r.visible }))), hidden = tagCounts(all.map((r) => ({ tags: r.hiddenAll })));
-    const either = tagCounts(all.map((r) => ({ tags: [...r.visible, ...r.hiddenAll] })));
-    tags.draw({ tags: visible, hidden, either, untagged: all.filter((r) => !r.visible.length).length, hide: look.hide, filter: tagFilter, editable: editable() });
+    tags.draw({ tags: visible, hidden, either, untagged, hide: look.hide, filter: tagFilter, editable: editable() });
   }
   // the ids listed now, in order, which the selection ranges over
   /** @type {string[]} */
@@ -667,12 +682,12 @@ export function dataMode(ctx) {
     rename(kind, t) { dialog.open({ mode: "rename", tag: t, hidden: kind === HIDDEN_TAGS, go: ({ tag: to }) => rename(t, to) }); },
     takeOff(kind, t, n) { dialog.open({ mode: "takeoff", tag: t, n, hidden: kind === HIDDEN_TAGS, go: () => takeOffAll(t) }); },
   } });
-  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), on: {
+  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), known, on: {
     tag: (id, text, o) => tag({ kind: "image", id }, text, o), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
     tagMany: async (ids, text, kind) => { const got = parseTag(text); return got.error ?? tagMany(ids, /** @type {string} */ (got.tag), kind); },
     untagMany,
   } });
-  const dialog = tagDialog({ $ });
+  const dialog = tagDialog({ $, known });
   const batch = setupBatch({ $, allows: (a) => ctx.stageAllows(a), order: () => (as === "folder" ? listedIds : []), changed: paint, focus: (id) => list.focus(id),
     writes: { hide: (rows) => hideImages(rows), request: (rows) => requestModels(rows) },
     ask: (mode, picked) => {
@@ -700,12 +715,13 @@ export function dataMode(ctx) {
   };
 
   // ---------- the folder's actions ----------
-  // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules in the same save
-  /** @param {Picked[]} rows */
+  // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules in the same save;
+  // why it was not saved, or null
+  /** @param {Picked[]} rows @returns {Promise<string | null>} */
   async function hideImages(rows) {
-    if (!place.root() || offline() || !editable() || !rows.length) return;
-    await saveTags((d) => rows.reduce((doc, i) => withImage(doc, i.id, { tags: addTag(doc.images[i.id]?.tags || [], HIDDEN) }), d), `Hid ${images(rows.length)} from the study.`, "", null,
-      { relook: (l) => (l.hide.includes(HIDDEN) ? {} : { hide: [...l.hide, HIDDEN] }) });
+    if (!place.root() || offline() || !editable() || !rows.length) return null;
+    return saveTags((d) => rows.reduce((doc, i) => withImage(doc, i.id, { tags: addTag(doc.images[i.id]?.tags || [], HIDDEN) }), d), `Hid ${images(rows.length)} from the study.`, "", null,
+      { relook: (l) => (l.hide.includes(HIDDEN) ? {} : { hide: [...l.hide, HIDDEN] }), quiet: true });
   }
   // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again
   /** @param {Picked[]} rows */
