@@ -152,10 +152,11 @@ export function foldersOn(drive) {
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },
       // an image and, beside it, its common model, a model's document as the page holds one (web/models/model_file.js),
-      // in the file Save names for the image; the image's record
-      async holdsWithModel(image, doc) {
+      // in the file Save names for the image; editedBy: the name Drive gives as the model's last editor; the image's record
+      async holdsWithModel(image, doc, { editedBy } = {}) {
         const held = f.holds(image);
-        f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
+        const model = f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
+        if (editedBy) model.editor = editedBy;
         return held;
       },
       // an image or file (images.mjs) in it; id, createdTime: Drive's, when the test names them; alsoIn: other

@@ -312,8 +312,16 @@ export function loadBox(shell) {
     return h < 1 ? "<1h" : h < 24 ? `${Math.floor(h)}h` : d < 30 ? `${Math.floor(d)}d` : d < 365 ? `${Math.floor(d / 30)}mo` : `${Math.floor(d / 365)}y`;
   }
 
-  /** @param {number | null | undefined} at */
-  const agoTag = (at) => (at == null ? "" : `<span class="age" data-help="Opened ${esc(new Date(at).toLocaleString())}">${ago(at)}</span>`);
+  // how long ago, in words: "within the hour", "3 hours ago", "6 days ago"
+  /** @param {number} at */
+  function agoWords(at) {
+    const h = (Date.now() - at) / 3600000, d = h / 24;
+    const n = (/** @type {number} */ k, /** @type {string} */ unit) => `${k} ${unit}${k === 1 ? "" : "s"} ago`;
+    return h < 1 ? "within the hour" : h < 24 ? n(Math.floor(h), "hour") : d < 30 ? n(Math.floor(d), "day") : d < 365 ? n(Math.floor(d / 30), "month") : n(Math.floor(d / 365), "year");
+  }
+  // when an image was opened, short ("6d") or in words with a clock (Open Image's rows)
+  /** @type {(at: number | null | undefined, long?: boolean) => string} */
+  const agoTag = (at, long = false) => (at == null ? "" : `<span class="age${long ? " long" : ""}" data-help="Opened ${esc(new Date(at).toLocaleString())}">${long ? agoWords(at) : ago(at)}</span>`);
   function showRecent() {
     const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
     const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;
@@ -370,5 +378,5 @@ export function loadBox(shell) {
   }
   page.watch("image", () => showRecent());
   addEventListener(CONNECTION, () => keptRecents());
-  return { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad };
+  return { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad };
 }

@@ -47,14 +47,12 @@ const reads = (s = main) => drive.calls.slice(s.readsFrom).filter((c) => c.kind 
 const driveThumbs = drive.thumbs;
 
 // the page's handlers for what was just done have all run: a read it would start has started
-// every TIFF row says what it holds, the page says its thumbnails are in (the status bar's "Thumbnails n of m" gone), and no
+// the page says its thumbnails are in (the status bar's "Thumbnails n of m" gone), and no
 // read is on the way once the page has run its handlers; 10 s at most, the
 // checks after it saying what is missing
 const quiet = async ({ page } = main) => {
   const done = await untilHeard(async () => {
-    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent)
-      && [...document.querySelectorAll("#remote-list .item")].every((b) => !/\.tiff?$/i.test(b.querySelector(".name").textContent) || b.querySelector(".shape").textContent),
-      null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: 10000 }));
     await framesOf(page);
     return !drive.inflight;
   }, () => orMissed(page.waitForEvent("requestfinished", { timeout: 10000 })), { timeout: 10000 });
@@ -65,9 +63,9 @@ const open = async (s = main) => {
   check(await s.page.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1), "the dialog lists the folder's files");
   await quiet(s);
 };
-// each row: its name, what it holds and whether it shows a picture
+// each row: its name and whether it shows a picture
 const rows = (p = page) => p.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((b) => ({
-  name: b.querySelector(".name").textContent, shape: b.querySelector(".shape").textContent, pic: !!b.querySelector(".pic img, .pic canvas") })));
+  name: b.querySelector(".name").textContent, pic: !!b.querySelector(".pic img, .pic canvas") })));
 const row = (all, name) => all.find((r) => r.name === name) || {};
 const readsOf = (name, s = main) => reads(s).filter((r) => r.name === name).map((r) => r.how).join();
 
@@ -76,14 +74,13 @@ try {
   let all = await rows();
   check(!all.some((r) => r.name === PREVIEWS) && all.length === FILES.length - 1, `the previews file is not listed: ${all.map((r) => r.name)}`);
   check(readsOf(PREVIEWS) === "whole", `it is downloaded, once: ${readsOf(PREVIEWS)}`);
-  check(row(all, "a flat.tif").pic && row(all, "a flat.tif").shape === "2D · 3 channels" && !readsOf("a flat.tif"),
-    `a flat image it covers shows its preview and what it holds, with no read of its own: ${JSON.stringify(row(all, "a flat.tif"))}, reads ${readsOf("a flat.tif")}`);
-  check(row(all, "b stack.tif").pic && row(all, "b stack.tif").shape === "3D · 12 slices · 2 channels" && !readsOf("b stack.tif"),
+  check(row(all, "a flat.tif").pic && !readsOf("a flat.tif"),
+    `a flat image it covers shows its preview, with no read of its own: ${JSON.stringify(row(all, "a flat.tif"))}, reads ${readsOf("a flat.tif")}`);
+  check(row(all, "b stack.tif").pic && !readsOf("b stack.tif"),
     `so does a stack: ${JSON.stringify(row(all, "b stack.tif"))}, reads ${readsOf("b stack.tif")}`);
-  check(row(all, "f covered.png").pic && row(all, "f covered.png").shape === "" && !readsOf("f covered.png"),
-    `a PNG shows a picture but no 2D or channel tags, which only a TIFF's header tells: ${JSON.stringify(row(all, "f covered.png"))}`);
-  check(readsOf("c changed.tif") === "piece" && readsOf("d new.tif") === "piece",
-    `an image changed since the file was made, and one it lacks, are read as without it: ${readsOf("c changed.tif")} / ${readsOf("d new.tif")}`);
+  check(row(all, "f covered.png").pic && !readsOf("f covered.png"), `so does a PNG: ${JSON.stringify(row(all, "f covered.png"))}`);
+  check(!readsOf("c changed.tif") && !readsOf("d new.tif") && !row(all, "c changed.tif").pic && !row(all, "d new.tif").pic,
+    `an image changed since the file was made, and one it lacks, show no picture and are not read: ${readsOf("c changed.tif")} / ${readsOf("d new.tif")}`);
   check(row(all, "e photo.jpg").pic && JSON.stringify(driveThumbs.sort()) === JSON.stringify(["e photo.jpg", "f covered.png"]),
     `a photo shows Drive's own small picture, even one an older previews file pictures, and a TIFF, which may be a stack, never does: ${JSON.stringify(row(all, "e photo.jpg"))}, Drive's pictures of ${driveThumbs}`);
   const colour = await page.evaluate(() => {

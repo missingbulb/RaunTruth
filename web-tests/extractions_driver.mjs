@@ -86,8 +86,9 @@ await opened(page, image);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-file").checkVisibility());
 await idle(page);
 await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
-// req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other folder
-const asks = drive.calls.filter((c) => c.kind === "list" && c.names?.includes(modelOf(image)));
+// req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other
+// folder; Open Image's batched search for its rows' models apart
+const asks = drive.calls.filter((c) => c.kind === "list" && !c.batched && c.names?.includes(modelOf(image)));
 await check(asks.length === 1 && asks[0].parent === DATA && !drive.calls.some((c) => c.parent === leftover.id || c.parent === sub.id),
   "an image opening makes one request for its model, a query by name on the image's own folder, and asks nothing of the Analysis folder of before", asks.map((c) => [c.parent, c.names]));
 await fromScratch(page, "#run");
