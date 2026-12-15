@@ -178,7 +178,8 @@ SETTINGS = {f: dict({p: dict(values=controls.preset_values(f, p), off=[]) for p 
 NOTES = {f: 'with one filter on, not stick-like' for f in FINDERS}
 
 def model(answer):
-    """An answer as the model the page saves of it (model.schema.json): the spots its filters pass, each a node
+    """An answer as its run's output, {model, hints}, with no hint (no finder measures a probability). The model is
+    the one the page saves of it (model.schema.json): the spots its filters pass, each a node
     under its number among all the spots, its lines as the node's line and rectangle or, where it has none, its
     place alone; a spot filtered out is the finder's doubt, not a NoR."""
     nodes = []
@@ -186,7 +187,12 @@ def model(answer):
         if c.get('fail') is not None:
             continue
         nodes.append([n + 1] + (truth.to_shape(c['lines']) if c.get('lines') else truth.point_shape(c['cx'], c['cy'])))
-    return dict(nodes=nodes)
+    return dict(model=dict(nodes=nodes), hints={})
+
+
+def ids(model):
+    """The ids a run's hints would name the model's elements by: its nodes' numbers."""
+    return [str(n[0]) for n in model.get('nodes') or ()]
 
 
 refused_items = truth.refused_items

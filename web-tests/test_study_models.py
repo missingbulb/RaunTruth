@@ -87,20 +87,19 @@ def test_a_run_output_is_its_model_with_hints_naming_its_elements(d):
     """A study that names its elements' ids (its algorithm's `ids`) takes {model, hints}: every example model with a
     hint on each of its elements is a sound run output, and one naming an element it does not hold is not."""
     mod = build.study_layout.read(d)
+    sys.path.insert(0, os.path.join(HERE, '..', 'lab'))
+    import hints
+    # a study's ids may import its own modules when called, so its paths stay on until the examples are read
     sys.path[:0] = [os.path.normpath(os.path.join(d, p)) for p in mod['python']['paths']]
     try:
         algorithm = importlib.import_module(mod['python']['entry'])
+        for e in schema(d)['examples']:
+            element_ids = list(algorithm.ids(e))
+            assert element_ids and all(isinstance(i, str) for i in element_ids)
+            assert hints.problems({'model': e, 'hints': {i: {'probability': .5} for i in element_ids}}, element_ids) == []
+            assert hints.problems({'model': e, 'hints': {'no such element': {}}}, element_ids) != []
     finally:
         del sys.path[:len(mod['python']['paths'])]
-    if not hasattr(algorithm, 'ids'):
-        pytest.skip('this study has not taken {model, hints} yet')
-    sys.path.insert(0, os.path.join(HERE, '..', 'lab'))
-    import hints
-    for e in schema(d)['examples']:
-        element_ids = list(algorithm.ids(e))
-        assert element_ids and all(isinstance(i, str) for i in element_ids)
-        assert hints.problems({'model': e, 'hints': {i: {'probability': .5} for i in element_ids}}, element_ids) == []
-        assert hints.problems({'model': e, 'hints': {'no such element': {}}}, element_ids) != []
 
 
 @pytest.mark.parametrize('d', MODELLED, ids=ids)

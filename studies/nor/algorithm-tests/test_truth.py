@@ -24,7 +24,7 @@ _spec.loader.exec_module(scorer)
 
 def score(spots, doc, damaged=()):
     """An answer's spots scored as the lab scores them: as the model the page saves of them."""
-    return scorer.score(nor_finder.model(dict(cands=spots)), doc, damaged)
+    return scorer.score(nor_finder.model(dict(cands=spots))["model"], doc, damaged)
 
 RED, LENGTH, WIDTH = 10.0, 26.0, 5.0
 # a grid of NoRs far enough apart that none reaches another
@@ -223,7 +223,7 @@ def test_a_model_s_file_scores_as_the_file_of_before_holding_the_same_nors():
     new, old = score(spots, nodes()), score(spots, three())
     assert all(new[k] == pytest.approx(old[k]) for k in ('tp', 'fp', 'fn', 'measured', 'red_err', 'length_err'))
     assert F(right(), nodes()) == pytest.approx(1.0)
-    assert nor_finder.model(dict(cands=right(PLACES[:2]) + [cand(100.0, 100.0, fail='dim'), cand(140.0, 140.0)])) == {
+    assert nor_finder.model(dict(cands=right(PLACES[:2]) + [cand(100.0, 100.0, fail='dim'), cand(140.0, 140.0)]))['model'] == {
         'nodes': [[1] + S.to_shape(lines_at(*PLACES[0])), [2] + S.to_shape(lines_at(*PLACES[1])), [4] + S.to_shape(lines_at(140.0, 140.0))]}
 
 
@@ -254,7 +254,7 @@ def test_where_an_element_came_from_changes_nothing():
 
 def test_a_filtered_out_spot_is_no_nor_of_the_model():
     spots = right()[2:] + [cand(*PLACES[0], fail='dim')]
-    assert len(nor_finder.model(dict(cands=spots))['nodes']) == len(spots) - 1
+    assert len(nor_finder.model(dict(cands=spots))["model"]['nodes']) == len(spots) - 1
     c = score(spots, three())
     assert c['fn'] == pytest.approx(2.0) and c['fp'] == 0
     # ...and told apart: the one true NoR it lies on is one the finder proposed and its filters lost
@@ -378,7 +378,7 @@ def test_a_two_file_and_a_lab_file_read_alike():
 
 def test_the_graded_items_say_what_the_answer_keeps():
     doc = two(PLACES[:3], nots=[(100.0, 100.0), (300.0, 100.0)], unsure=[(200.0, 100.0)])
-    model = nor_finder.model(dict(cands=[cand(*PLACES[0]), cand(PLACES[1][0] + 8, PLACES[1][1]), cand(100.0, 101.0), cand(200.0, 100.0)]))
+    model = nor_finder.model(dict(cands=[cand(*PLACES[0]), cand(PLACES[1][0] + 8, PLACES[1][1]), cand(100.0, 101.0), cand(200.0, 100.0)]))['model']
     got = scorer.score(model, doc)['items'] + nor_finder.refused_items(model, doc)
     assert [(it['label'], it['hit']) for it in got] == [(1, True), (1, False), (1, False), (0, True), (0, False)]
     assert score([cand(*PLACES[0])], doc)['tp'] == 1.0

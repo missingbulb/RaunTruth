@@ -65,5 +65,12 @@ VERSIONS = {
 
 
 def model(answer):
-    """An answer as the model the page saves of it (model.schema.json): its count, and no marks."""
-    return dict(labels=[dict(threshold=answer['threshold'], count=answer['count'])], marks=[], checked=False)
+    """An answer as its run's output, {model, hints}: the model the page saves of it (model.schema.json), its count
+    and no marks, and no hint."""
+    return dict(model=dict(labels=[dict(threshold=answer['threshold'], count=answer['count'])], marks=[], checked=False),
+                hints={})
+
+
+def ids(model):
+    """The ids a run's hints would name the model's elements by: its marks'."""
+    return [m['id'] for m in model.get('marks') or ()]

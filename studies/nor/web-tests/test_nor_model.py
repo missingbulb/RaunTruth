@@ -62,7 +62,7 @@ def test_its_shapes_are_what_the_scorer_reads_the_file_before_as(cases):
 def test_a_runs_file_is_the_finders_model_of_its_answer(cases):
     c = cases['a run']
     answer = dict(cands=[dict(c, cx=c['x'], cy=c['y']) for c in c['output']['cands']])
-    assert study_fields(c['doc']) == nor_finder.model(answer)
+    assert study_fields(c['doc']) == nor_finder.model(answer)['model']
 
 
 def test_the_nodes_a_person_left_are_in_the_file_and_what_they_did_is_not(cases):
