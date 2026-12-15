@@ -29,4 +29,39 @@ out.names = t.multiNames(images);
 out.chips = t.chipTags(images);
 const pass = (on) => images.filter((i) => t.passes(i.tags, on)).map((i) => i.id);
 out.passes = { none: pass([]), word: pass(["z"]), either: pass(["group:sick", "group:wild-type"]), both: pass(["group:sick", "z"]), absent: pass(["nope"]) };
+// hidden tags (req/shell/data/hidden-tags): dropped from every record, a record left with nothing dropped, the input kept as it was
+const held = { images: { a: { tags: ["x"], hidden_tags: ["h"] }, b: { hidden_tags: ["h"] } }, folders: { f: { hidden_tags: ["h"] } } };
+const heldBefore = JSON.stringify(held);
+out.withoutHidden = { stripped: t.withoutHidden(held), kept: JSON.stringify(held) === heldBefore, kind: t.HIDDEN_TAGS };
+// a rule or the grouping naming what hidden tags alone carry is dropped; one naming a tag too stays
+out.rulesWithoutHidden = [
+  t.rulesWithoutHidden({ group: "cohort", hide: ["cohort", "secret", "dim", "both"] },
+    { images: { a: { tags: ["dim"], hidden_tags: ["cohort:b", "secret", "both"] } }, folders: { f: { hidden_tags: ["litter:3"] } } }, [["dim", "both:x"]]),
+  t.rulesWithoutHidden({ group: "group", hide: ["litter:3"] }, { images: {}, folders: { f: { hidden_tags: ["litter:3"] } } }, [["group:sick"]]),
+];
+// a tag renamed and taken off in every record of its kind (req/setup/tags-panel): a multi-value name renames every value, a name
+// already used merges, the other kind untouched
+const study = { images: {
+  a: { tags: ["dim", "group:sick"], hidden_tags: ["dim", "cohort:b"], description: "A" },
+  b: { tags: ["faint", "group:wild-type"] },
+  c: { description: "C" } },
+  folders: { f: { tags: ["group:sick"], hidden_tags: ["cohort:a"] }, g: { hidden_tags: ["cohort:b"] } } };
+const studyBefore = JSON.stringify(study);
+out.renamed = {
+  word: t.renameTag(study, "tags", "dim", "faint"),
+  name: t.renameTag(study, "tags", "group", "cohort"),
+  value: t.renameTag(study, "tags", "group:sick", "group:ill"),
+  hidden: t.renameTag(study, "hidden_tags", "cohort", "litter"),
+  untouched: t.renameTag(study, "tags", "nothing", "else") === study || JSON.stringify(t.renameTag(study, "tags", "nothing", "else")) === studyBefore,
+};
+out.removed = {
+  word: t.removeTag(study, "tags", "faint"),
+  name: t.removeTag(study, "tags", "group"),
+  value: t.removeTag(study, "hidden_tags", "cohort:b"),
+};
+out.studyKept = JSON.stringify(study) === studyBefore;
+out.rules = [t.renameRule({ group: "group", hide: ["group:sick", "dim", "group"] }, "group", "cohort"),
+  t.renameRule({ group: "group", hide: ["dim", "faint"] }, "dim", "faint"), t.renameRule({ group: null, hide: ["group:sick"] }, "group:sick", "group:ill")];
+// what a tag is counted: each image once, its own and its folders' alike, the folder path apart
+out.counts = [...t.tagCounts([{ tags: ["folder:Data", "group:sick", "dim"] }, { tags: ["folder:Data", "group:sick", "group:sick"] }, {}])].sort();
 console.log(JSON.stringify(out));

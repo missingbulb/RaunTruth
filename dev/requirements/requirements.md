@@ -845,9 +845,14 @@ nobody has decided: what the page does there is not a requirement yet.
   and writes to none. The same press brings the folder's model summary up
   to date (`req/shell/extractions/summary`).
 
+  Changed by the owner on 2026-12-15: the page is the only maker of previews, the computer-side previews tool
+  retired. Update previews opens each image it makes a preview of as the study's viewer opens it, with the study's
+  view settings and its channel order (`req/shell/image/open`), and keeps each channel 8-bit on the viewer's own scale
+  (`req/shell/drive/previews`).
+
   Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
   lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
-  the browser as `dev/tools/previews/make_previews.py` does (`req/shell/drive/previews`; a flat image at
+  the browser (`req/shell/drive/previews`; a flat image at
   most 256 px a side, a stack at most 96 px and 24 slices), keeps every still-valid preview of a TIFF as it was,
   and writes the folder's previews file (`req/shell/drive/previews`) into the study root's `Previews` folder, made
   there when the root has none: a new file, or the page's own one replaced. Nothing is written into the data
@@ -1039,23 +1044,27 @@ nobody has decided: what the page does there is not a requirement yet.
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
   `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
-  The file is made by Update previews (`req/shell/data/update-previews`), or by `dev/tools/previews/make_previews.py`
-  on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
-  deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
-  and its pages. A flat image has one colour page; a stack has a mini-volume, one 8-bit page per
-  slice and channel, each channel in the file's own colour rounded to the nearest pure one (set by the owner on
-  2026-12-09). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
+  The file is made by Update previews (`req/shell/data/update-previews`): a multi-page TIFF, its pages
+  deflate-compressed, whose first page's description is a JSON index (version 2) naming each image, its SHA-256,
+  its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
+  follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
+  does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
+  each other in the study's colour (else the file's, else its place's) between its black and white points. So each
+  channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
+  white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
+  slice and channel, each slice the brightest of its group. An image in a file of an older version has no
+  preview, Update previews making it again (where before, set by the owner on 2026-12-09, a flat image had one
+  colour page and a stack's channels came in the file's own colours). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
   2026-12-09: the Microglia images had no previews); a photo is shown by Drive's own small picture of it, and a
   picture of one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
   once, in one request, and keeps it in the browser until Drive gives the file a different SHA-256.
   An image the index names with the SHA-256 Drive gives for it now shows its preview and, a TIFF, what it
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
-  turned a little, its channels in their own colours, and turning while the pointer is over its row. A stack's
+  turned a little, its channels as the study's settings draw them, and turning while the pointer is over its row. A stack's
   mini-volume is as deep, for its width, as the stack is: its slices' spacing over its pixels' width, the file's
   spacing first and the study's (its study file's z-step, `req/setup/z-step`) when the file gives none, the slices as far apart as the pixels
   are wide while either is unknown (set by the owner on 2026-11-27: the vascular stacks' previews did not look
-  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm, and an entry from an
-  older file that lacks them is stale, Update previews making it again.
+  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:

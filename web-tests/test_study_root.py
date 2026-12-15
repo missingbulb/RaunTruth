@@ -1,4 +1,4 @@
-"""shell/study/one-file, req/shell/data/roles, req/shell/data/folders, req/shell/data/index, req/shell/data/tags, req/shell/data/hidden, req/shell/ground-truth/folders, req/shell/ground-truth/setup: a study's root and its settings
+"""shell/study/one-file, req/shell/data/roles, req/shell/data/folders, req/shell/data/index, req/shell/data/tags, req/shell/data/hidden, req/shell/ground-truth/folders, req/shell/ground-truth/setup, req/shell/data/hidden-tags, req/setup/tags-panel: a study's root and its settings
 file (web/storage/study_root.js, under Node by study_root_driver.mjs against an in-memory store). The store stands in for
 Google's, so these cases cannot catch Drive refusing a write; the page test against the stand-in Drive does."""
 import json
@@ -170,3 +170,28 @@ def test_saves_asked_together_go_out_as_one_more_write(out):
     """req/shell/drive/storage: saves asked for while one is under way go out together: five asked at once are one write, or two
     where the first began alone."""
     assert out['together']['writes'] in (1, 2)
+
+
+def test_a_place_without_hidden_tags_never_answers_one_and_its_saves_keep_them(out):
+    """req/shell/data/hidden-tags"""
+    h = out['hiddenTags']
+    p = h['page']
+    assert {k: p[k] for k in ('settings', 'index', 'told', 'fresh', 'again')} == {'settings': [], 'index': [], 'told': [], 'fresh': [], 'again': []}
+    assert p['tags']['images'] == {'I1': {'tags': ['group:sick'], 'description': 'First'}} and list(p['tags']['folders'].values()) == [{'tags': ['dim']}]
+    assert (p['group'], p['hide'], p['ixGroup'], p['ixHide']) == (None, ['dim'], None, ['dim'])
+    assert p['entries'] == [['dim', 'group:sick'], ['dim']]
+    s = h['setup']
+    assert s['images']['I1']['hidden_tags'] == ['cohort:b', 'secret-word'] and s['images']['I2'] == {'hidden_tags': ['second-pass']}
+    assert [f.get('hidden_tags') for f in s['folders'].values()] == [['litter:3']]
+    assert (s['group'], s['hide'], s['ixGroup']) == ('cohort', ['second-pass', 'dim', 'litter'], 'cohort')
+    saved = h['saved']
+    assert saved['images']['I1'] == {'tags': ['group:well'], 'hidden_tags': ['cohort:b', 'secret-word'], 'description': 'First'}
+    assert saved['images']['I2'] == {'hidden_tags': ['second-pass']}
+    assert [f.get('hidden_tags') for f in saved['folders'].values()] == [['litter:3']]
+
+
+def test_a_rename_writes_tags_rules_and_index_in_one_save(out):
+    """req/setup/tags-panel, req/shell/study/one-file"""
+    assert out['renameSave'] == {'same': 'same', 'renamed': 'written',
+                                 'writes': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+                                 'group': 'group', 'hide': ['faint', 'group:sick'], 'asBefore': True, 'hidden': False}
