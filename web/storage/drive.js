@@ -505,12 +505,15 @@ export const remote = (() => {
           throw e;
         }
       },
-      // the access of each of ids, as access gives it, all asked in one batch request
-      /** @param {readonly string[]} ids @returns {Promise<Access[]>} */
-      async accessOf(ids) {
+      // the access of each of ids, as access gives it, those whose write the visit already knows (known, by id) not asked again,
+      // the rest asked in one batch request
+      /** @param {readonly string[]} ids @param {ReadonlyMap<string, boolean>} [known] @returns {Promise<Access[]>} */
+      async accessOf(ids, known = new Map()) {
         if (!account.writes()) return ids.map(() => "unpermitted");
         if (!account.token()) return ids.map(() => null);
-        return (await canWrite(ids)).map((may) => (may === true ? "write" : may === false ? "view" : null));
+        const asked = ids.filter((id) => !known.has(id)), got = new Map(known);
+        if (asked.length) (await canWrite(asked)).forEach((may, k) => { if (may !== null) got.set(asked[k], may); });
+        return ids.map((id) => (got.get(id) === true ? "write" : got.get(id) === false ? "view" : null));
       },
       // a new file in folder parent: its id
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
