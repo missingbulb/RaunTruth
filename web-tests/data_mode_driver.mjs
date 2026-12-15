@@ -194,8 +194,8 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   let said;
   await expecting(/access not read|ERR_FAILED/, async () => { said = await accessSaid(other); await idle(other); await other.context().close(); });
   drive.fails = () => false;
-  await check(said.key === "failed" && said.text === "Not known" && /Failed to fetch/.test(said.help) && !/sign/i.test(said.help),
-    "with Drive not answering, each folder says its access is not known with the error, and nothing of a sign-in", said);
+  await check(said.key === "failed" && said.text === "Not known" && NETWORK_GONE.test(said.help) && /[^.]\.$/.test(said.help) && !/sign/i.test(said.help),
+    "with Drive not answering, each folder says its access is not known with the error, one full stop ending it, and nothing of a sign-in", said);
 }
 {
   // the study folder's name asked, just before the folders' access, and the network gone as it is answered

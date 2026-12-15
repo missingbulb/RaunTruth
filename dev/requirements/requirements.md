@@ -4701,7 +4701,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
 
   Set by the owner on 2026-11-03. The nightly full run (the workflow's own schedule) runs the full
   set again on Playwright's Firefox and on its WebKit, standing for Safari; a push to main does not, and
-  neither gates a release. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
+  neither gates a release. Each engine's set is split across runners by the groups the Chromium set is (`shard.py`), so
+  no engine's night waits on one runner. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
   its failures as a warning on the run and the night stays green; once its browser is listed, a failure
   fails the night as any other test does. A test that needs what only Playwright's Chromium offers is marked
   `chromium_only` and left out of those runs: the page's memory, read through Chromium's DevTools, and working
