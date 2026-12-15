@@ -3,7 +3,8 @@
 // the common model it loaded; a later visit on a device keeping them reads all three in the first round, beside the root's
 // listing that validates them, and asks Drive for nothing twice. A remembered id that no longer names the study's file
 // costs its wasted read, the page then reads the right file and never draws the wrong one; one of a file since deleted
-// fails quietly, Drive's logo never saying a failure; another account's ids are never used. Exits 1 on a failed check.
+// fails quietly, Drive's logo never saying a failure; another account's ids are never used. Study Setup reads by the same
+// ids in its first round, under the same checks. Exits 1 on a failed check.
 //   node web-tests/study_remembered_reads_driver.mjs
 import { createHash } from "node:crypto";
 import { idle, untilHeard, orMissed } from "./page_until.mjs";
@@ -47,11 +48,12 @@ try {
   const held = [];
   let wake = () => {};
   const next = () => new Promise((ok) => { wake = ok; });
-  drive.hold = (call) => {
+  const holding = (call) => {
     if (call.batched) return null;
     call.what = what(call);
     return new Promise((ok) => { held.push({ call, ok }); wake(); });
   };
+  drive.hold = holding;
   const waiting = (name) => held.find((h) => h.call.what === name);
   const asked = (...names) => untilHeard(() => names.every(waiting), next, { timeout: STEP });
   const release = (...names) => {
@@ -70,7 +72,7 @@ try {
   };
   const modelShown = () => window.shellForTests?.page?.get("analysis") === "view";
   // a visit to the image's address with its model: the device, and what it asked of Drive
-  const visit = async (device, { watch = false } = {}) => {
+  const visit = async (device, { watch = false, setup = false } = {}) => {
     settingsAnswered = false;
     const ctx = await device.context();
     if (watch) await ctx.addInitScript((t) => {
@@ -79,7 +81,8 @@ try {
       const look = () => { if (document.title.includes(t) || document.querySelector("#title")?.textContent.includes(t)) window.staleDrawn = true; requestAnimationFrame(look); };
       requestAnimationFrame(look);
     }, STALE);
-    const from = drive.calls.length, page = await device.opens(`teststudy#${sha.slice(0, 7)}+model`, { until: "none" });
+    const from = drive.calls.length, page = setup ? await device.visits("/web/setup?study=teststudy", { until: "none" })
+      : await device.opens(`teststudy#${sha.slice(0, 7)}+model`, { until: "none" });
     return { page, from, calls: () => drive.calls.slice(from).filter((c) => !c.batched).map((c) => c.what).sort() };
   };
   const firstRound = ["listing of root", "members batch"];
@@ -148,6 +151,40 @@ try {
   release(...heldNow());
   await idle(other.page);
   await other.page.context().close();
+
+  // ---- Study Setup: the same reads by the same ids in its first round, beside the members batch, under the same checks.
+  // Its sharing check asks Drive by the site's key whether the study's files are shared by link, which in this world they
+  // are not: the browser's own line for each 404 is all that may come of it
+  await expecting(/status of 404/, async () => {
+    drive.hold = holding;
+    const titled = (t) => !!document.querySelector("#title")?.textContent.includes(t);
+    const setup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": kept } }), { setup: true });
+    check(await asked("members batch", "download of settings", "download of index"), "Study Setup reads the settings and index files by the ids it keeps, beside the members batch", heldNow());
+    check(await drain(setup.page, titled, TITLE), "and opens the study");
+    drive.hold = () => null;
+    release(...heldNow());
+    await idle(setup.page);
+    check(["download of settings", "download of index"].every((c) => setup.calls().filter((x) => x === c).length === 1), "asking for each once", setup.calls());
+    await setup.page.context().close();
+    drive.hold = holding;
+    const staleSetup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": { ...kept, settings: oldSettings.id, index: oldIndex.id } } }), { watch: true, setup: true });
+    check(await asked("members batch", "download of old settings", "download of old index"), "Study Setup reads ids that no longer name the study's files all the same", heldNow());
+    check(await drain(staleSetup.page, titled, TITLE), "then opens the study as its own settings file says");
+    drive.hold = () => null;
+    release(...heldNow());
+    await idle(staleSetup.page);
+    check(!(await staleSetup.page.evaluate(() => window.staleDrawn)), "never drawing what the old one said");
+    await staleSetup.page.context().close();
+    drive.hold = holding;
+    const otherSetup = await visit(w.device().signedInAs(bob, { learned: { "files:teststudy": kept } }), { setup: true });
+    check(await asked("members batch"), "another account's Study Setup asks the members batch", heldNow());
+    check(!["download of settings", "download of index"].some(waiting), "and reads nothing by the ids kept for another account", heldNow());
+    check(await drain(otherSetup.page, titled, TITLE), "and opens the study");
+    drive.hold = () => null;
+    release(...heldNow());
+    await idle(otherSetup.page);
+    await otherSetup.page.context().close();
+  }, { maybe: true });
 } finally {
   await browser.close();
   server.close();
