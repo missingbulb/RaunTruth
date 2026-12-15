@@ -1,12 +1,12 @@
 // The NoR Finder's GT actions: pure functions the shell's action log replays, with no page and no clock (the time an action
-// carries is its own, `at`). In the page a candidate is named c1, c2, … as the finder listed it and a NoR the tagger adds
+// carries is its own, `at`). In the page a node is named c1, c2, … as the finder listed it and a NoR the tagger adds
 // u1, u2, …; in the file and in the history each is a whole number, its own for good: the finder's are 1, 2, … and one
 // added comes after them, one more than the largest the model has had (`num`, `named`). A NoR added on the image alone,
 // before the finder answered, keeps its number, and the finder's are numbered after it.
 //
 // A run's output is {image: {name, sha256, width, height, um_per_px, location}, finder, finder_settings, filters, numbered, cands: [{id, i, n, x, y, bb, lines, m, fail}]}:
-// the candidates the page numbers, with no pixel masks. The model is
-// {meta, cands, deleted, added: [{id, lines, approved?}], checked: [box], nextC, nextU}; a candidate carries `approved` once
+// the nodes the page numbers, with no pixel masks. The model is
+// {meta, nodes, deleted, added: [{id, lines, approved?}], checked: [box], nextC, nextU}; a node carries `approved` once
 // approved and `edited` ({length, red, width}, those the tagger moved); a rejected one is in `deleted`. A box is
 // [x0, y0, x1, y1] in whole image pixels, x1 and y1 not in it; `checked` covers the pixels checked for missed NoRs.
 // The file is a model of the study's schema (model.schema.json), the nodes there, each its whole-length line and its red
@@ -28,8 +28,8 @@
  * @typedef {{ readonly [name: string]: unknown }} Settings
  */
 /**
- * A candidate of a run's output, as the log records it.
- * @typedef {object} OutputCand
+ * A node of a run's output, as the log records it.
+ * @typedef {object} OutputNode
  * @property {string} [id]
  * @property {number} i
  * @property {number} n
@@ -48,13 +48,13 @@
  * @property {Settings} finder_settings
  * @property {Settings} [filters]
  * @property {number} numbered
- * @property {readonly OutputCand[]} cands
+ * @property {readonly OutputNode[]} cands
  */
-/** @typedef {Omit<RunOutput, "cands"> & { cands: (OutputCand & { id: string })[] }} IdentifiedOutput */
+/** @typedef {Omit<RunOutput, "cands"> & { cands: (OutputNode & { id: string })[] }} IdentifiedOutput */
 /** @typedef {Omit<RunOutput, "cands"> & { size: [width: number, height: number], grid?: number }} Meta */
 /**
- * A finder's candidate in the model.
- * @typedef {object} ModelCand
+ * A finder's node in the model.
+ * @typedef {object} ModelNode
  * @property {string} id
  * @property {number} i
  * @property {number} n
@@ -72,8 +72,8 @@
  * The log's model of the tagger's work.
  * @typedef {object} NorModel
  * @property {Meta} meta
- * @property {ModelCand[]} cands
- * @property {ModelCand[]} deleted
+ * @property {ModelNode[]} nodes
+ * @property {ModelNode[]} deleted
  * @property {AddedNoR[]} added
  * @property {Rect[]} checked
  * @property {number} nextC
@@ -128,7 +128,7 @@
 /** @typedef {{ format: "norfinder-ground-truth/2", image: NorImage, finder?: string | null, finder_settings?: Settings, filters?: Settings, labels?: OldLabel[], nodes?: undefined }} LabelsDoc */
 /**
  * A file the page saved of its whole state, a /3 one by its grid's areas.
- * @typedef {Meta & { format?: string, candidates: ModelCand[], added?: AddedNoR[], areas?: number[], grid?: number, checked?: Rect[], next?: { c?: number, u?: number }, nodes?: undefined, labels?: undefined }} StateDoc
+ * @typedef {Meta & { format?: string, candidates: ModelNode[], added?: AddedNoR[], areas?: number[], grid?: number, checked?: Rect[], next?: { c?: number, u?: number }, nodes?: undefined, labels?: undefined }} StateDoc word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
  */
 /** @typedef {NodesDoc | ModelDoc | LabelsDoc | StateDoc} TruthDoc a file of the model, or one saved before the schema */
 /** @typedef {GtActionsModule<NorModel, NorAction, TruthDoc, RunOutput>} NorGtActions */
@@ -141,7 +141,7 @@ export const VERSION = 2;
 const MISSED = "missed";
 
 /** @type {Skip} */
-const GONE = { skip: "its candidate is gone" }, SAME = { skip: "nothing to change" }, TAKEN = { skip: "its id is taken" };
+const GONE = { skip: "its node is gone" }, SAME = { skip: "nothing to change" }, TAKEN = { skip: "its id is taken" };
 const NO_LINES = { skip: "it has no lines" };
 /** @param {unknown} r @returns {r is Skip} */
 const isSkip = (r) => !!r && typeof r === "object" && "skip" in r;
@@ -191,45 +191,45 @@ const snapped = (lines) => fromShape(toShape(lines));
 /** @param {Shape} shape @returns {Point} */
 const middleOf = (shape) => [(shape[4] + shape[6]) / 2, (shape[5] + shape[7]) / 2];
 
-// ---------- a candidate's number ----------
-// m.pre: the NoRs added before the finder answered; m.found: the finder's candidates
+// ---------- a node's number ----------
+// m.pre: the NoRs added before the finder answered; m.found: the finder's nodes
 /** @param {NorModel} m @param {string | number | undefined} id @returns {number | undefined} */
 const num = (m, id) => { if (typeof id !== "string") return id; const k = number(id); return id[0] === "c" ? m.pre + k : k <= m.pre ? k : m.found + k; };
 /** @param {NorModel} m @param {string | number | undefined} n @returns {string | undefined} */
 const named = (m, n) => (typeof n !== "number" ? n : n <= m.pre ? `u${n}` : n <= m.pre + m.found ? `c${n - m.pre}` : `u${n - m.found}`);
 
 // ---------- a run's model ----------
-// The output with an id on every candidate, c1, c2, … in the finder's order.
+// The output with an id on every node, c1, c2, … in the finder's order.
 /** @param {RunOutput} output @returns {IdentifiedOutput} */
 export function identify(output) {
   return { ...output, cands: output.cands.map((c, k) => ({ ...c, id: `c${k + 1}` })) };
 }
 
-// The algorithm's output as a model. An output whose candidates have ids keeps them (the page stamps them as the run is
-// recorded, so that the history the lab reads has them); one without is given them. A candidate's lines are a node's:
+// The algorithm's output as a model. An output whose nodes have ids keeps them (the page stamps them as the run is
+// recorded, so that the history the lab reads has them); one without is given them. A node's lines are as its file keeps them:
 // to the tenth of a pixel, the red and the width along and across its length.
 /** @param {RunOutput} output @returns {NorModel} */
 export function start(output) {
   const given = output.cands.length > 0 && output.cands.every((c) => c.id != null);
-  const { cands } = /** @type {IdentifiedOutput} */ (given ? output : identify(output));
+  const { cands: rows } = /** @type {IdentifiedOutput} */ (given ? output : identify(output));
   const { cands: _, ...rest } = output;
   /** @type {Meta} */
   const meta = { ...rest, size: [rest.image.width, rest.image.height] };
-  /** @type {ModelCand[]} */
-  const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: /** @type {Measures} */ ({ ...m }) } : {}), fail: fail ?? null }));
-  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1, pre: 0, found: largest(cands, "c") };
+  /** @type {ModelNode[]} */
+  const fresh = rows.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: /** @type {Measures} */ ({ ...m }) } : {}), fail: fail ?? null }));
+  return { meta, nodes: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(rows, "c") + 1, pre: 0, found: largest(rows, "c") };
 }
 
-// the file of an image on which no finder has run, with no NoR: what the log starts from when a NoR is added before Find Candidates
+// the file of an image on which no finder has run, with no NoR: what the log starts from when a NoR is added before Find Nodes
 /** @param {NorImage} image @returns {NodesDoc} */
 export const blank = (image) => document(start({ image, finder: null, finder_settings: {}, filters: {}, numbered: 0, cands: [] }));
 
 // ---------- the model and its file ----------
-/** @param {ModelCand} c */
+/** @param {ModelNode} c */
 const isNoR = (c) => c.fail == null || !!c.approved;
 /** @param {NorModel} m @param {string} id @param {number} x @param {number} y @param {Lines | null | undefined} lines @returns {NodeRow} */
 const node = (m, id, x, y, lines) => [/** @type {number} */ (num(m, id)), ...(lines ? toShape(lines) : pointShape(x, y))];
-/** @param {ModelCand} c @returns {Lines | null} */
+/** @param {ModelNode} c @returns {Lines | null} */
 const linesNow = (c) => (c.lines || c.edited ? /** @type {Lines} */ ({ ...c.lines, ...c.edited }) : null);
 
 // the file: the nodes there, the finder's in its order and then those added, with the image the shell keeps beside
@@ -237,12 +237,12 @@ const linesNow = (c) => (c.lines || c.edited ? /** @type {Lines} */ ({ ...c.line
 /** @param {NorModel} model @returns {NodesDoc} */
 export function document(model) {
   return { image: model.meta.image,
-    nodes: [...model.cands.filter(isNoR).map((c) => node(model, c.id, c.x, c.y, linesNow(c))), ...model.added.map((a) => node(model, a.id, /** @type {number} */ (a.x), /** @type {number} */ (a.y), a.lines))] };
+    nodes: [...model.nodes.filter(isNoR).map((c) => node(model, c.id, c.x, c.y, linesNow(c))), ...model.added.map((a) => node(model, a.id, /** @type {number} */ (a.x), /** @type {number} */ (a.y), a.lines))] };
 }
 
 // what a person did on the model that its file does not hold: the nodes approved, and the boxes checked for a missed NoR
 /** @param {NorModel} model @returns {Work} */
-export const work = (model) => ({ approved: /** @type {number[]} */ ([...model.cands.filter((c) => c.approved), ...model.added.filter((a) => a.approved)].map((c) => num(model, c.id))),
+export const work = (model) => ({ approved: /** @type {number[]} */ ([...model.nodes.filter((c) => c.approved), ...model.added.filter((a) => a.approved)].map((c) => num(model, c.id))),
   checked: model.checked.map((b) => ({ kind: MISSED, box: [...b] })) });
 
 /** @param {Segment} segment */
@@ -253,7 +253,7 @@ const boxOf = (lines) => { const pts = Object.values(lines).flat(); return [Math
 const measuresOf = (lines) => ({ length: dist(lines.length), red_length: dist(lines.red), width: dist(lines.width) });
 
 // the file read again as the model, with the work done on it where the shell hands that (`work`): each node a
-// candidate under its number, in the file's order, numbered top to bottom for the tagger; who made a node the file
+// node under its number, in the file's order, numbered top to bottom for the tagger; who made a node the file
 // does not say, and the next added comes after the largest it holds. A file that holds no nodes is refused.
 /** @param {NodesDoc} doc @returns {NorModel} */
 export function load(doc) {
@@ -266,7 +266,7 @@ export function load(doc) {
   const rank = new Map([...found].sort((a, b) => a.y - b.y || a.x - b.x).map((c, k) => [c.i, k + 1]));
   const last = largest(found, "c");
   return { meta: { image: doc.image, size: [width, height], finder: null, finder_settings: {}, filters: {}, numbered: found.length },
-    cands: found.map((c) => ({ ...c, n: /** @type {number} */ (rank.get(c.i)) })), deleted: [], added: [],
+    nodes: found.map((c) => ({ ...c, n: /** @type {number} */ (rank.get(c.i)) })), deleted: [], added: [],
     checked: (doc.work?.checked ?? []).filter((c) => c.kind === MISSED).map((c) => [...c.box]), nextC: last + 1, nextU: 1, pre: 0, found: last };
 }
 
@@ -301,13 +301,13 @@ function takeOut(boxes, b) {
 
 // ---------- an action done ----------
 // level lines centred on a place that the tagger adds a NoR at are the page's to make; an added NoR's own are its lines
-/** @typedef {{ cand: ModelCand, where: "cands" | "deleted", k: number }} Found */
+/** @typedef {{ node: ModelNode, where: "nodes" | "deleted", k: number }} Found */
 /** @param {NorModel} m @param {string | number | undefined} id @returns {Found | null} */
 const finder = (m, id) => {
-  const k = m.cands.findIndex((c) => c.id === id);
-  if (k >= 0) return { cand: m.cands[k], where: "cands", k };
+  const k = m.nodes.findIndex((c) => c.id === id);
+  if (k >= 0) return { node: m.nodes[k], where: "nodes", k };
   const d = m.deleted.findIndex((c) => c.id === id);
-  return d >= 0 ? { cand: m.deleted[d], where: "deleted", k: d } : null;
+  return d >= 0 ? { node: m.deleted[d], where: "deleted", k: d } : null;
 };
 /** @param {NorModel} m @param {string | number | undefined} id */
 const addedAt = (m, id) => m.added.findIndex((a) => a.id === id);
@@ -316,25 +316,25 @@ const swap = (list, k, c) => list.map((x, j) => (j === k ? c : x));
 /** @template {{ approved?: boolean }} T @param {T} c @returns {Omit<T, "approved">} */
 const without = ({ approved: _a, ...rest }) => rest;
 
-// a finder's candidate put back among those that remain, with `change` applied
-/** @param {NorModel} m @param {string | undefined} id @param {(c: ModelCand) => ModelCand} change @returns {NorModel} */
+// a finder's node put back among those that remain, with `change` applied
+/** @param {NorModel} m @param {string | undefined} id @param {(c: ModelNode) => ModelNode} change @returns {NorModel} */
 function restored(m, id, change) {
   const f = /** @type {Found} */ (finder(m, id));
-  if (f.where === "cands") return { ...m, cands: swap(m.cands, f.k, change(f.cand)) };
-  return { ...m, deleted: m.deleted.filter((c) => c.id !== id), cands: [...m.cands, change(f.cand)].sort(byRun) };
+  if (f.where === "nodes") return { ...m, nodes: swap(m.nodes, f.k, change(f.node)) };
+  return { ...m, deleted: m.deleted.filter((c) => c.id !== id), nodes: [...m.nodes, change(f.node)].sort(byRun) };
 }
 
 // ---------- an action as it is recorded ----------
-// The page hands an action by the candidate's name and its lines; the history keeps it as the file would: the node's
+// The page hands an action by the node's name and its lines; the history keeps it as the file would: the node's
 // number, its shape to the tenth of a pixel, an approval the shell's own `approve` and `unapprove`, an area looked over
 // for missed NoRs the shell's `checked` of its box. Lines moved are the node's whole shape after the move. An action
-// recorded already is returned as it is, and so is one whose candidate is gone.
+// recorded already is returned as it is, and so is one whose node is gone.
 /** @param {NorModel} m @param {string | undefined} id @returns {Lines | null} */
 const fullLines = (m, id) => {
   const k = addedAt(m, id);
   if (k >= 0) return m.added[k].lines;
   const f = finder(m, id);
-  return f ? linesNow(f.cand) : null;
+  return f ? linesNow(f.node) : null;
 };
 /** @param {NorModel} m @param {NorAction} a @returns {NorAction} */
 export function recorded(m, a) {
@@ -364,14 +364,14 @@ function apply(m, a) {
       if (k >= 0) return m.added[k].approved ? SAME : { ...m, added: swap(m.added, k, { ...m.added[k], approved: true }) };
       const f = finder(m, id);
       if (!f) return GONE;
-      return f.where === "cands" && f.cand.approved ? SAME : restored(m, id, (c) => ({ ...c, approved: true }));
+      return f.where === "nodes" && f.node.approved ? SAME : restored(m, id, (c) => ({ ...c, approved: true }));
     }
     case "unapprove": {
       const id = named(m, a.id), k = addedAt(m, id);
       if (k >= 0) return m.added[k].approved ? { ...m, added: swap(m.added, k, without(m.added[k])) } : SAME;
       const f = finder(m, id);
       if (!f) return GONE;
-      return f.where === "cands" && !f.cand.approved ? SAME : restored(m, id, without);
+      return f.where === "nodes" && !f.node.approved ? SAME : restored(m, id, without);
     }
     case "delete": {
       const id = named(m, a.node), k = addedAt(m, id);
@@ -379,16 +379,16 @@ function apply(m, a) {
       const f = finder(m, id);
       if (!f) return GONE;
       if (f.where === "deleted") return SAME;
-      return { ...m, cands: m.cands.filter((c) => c.id !== id), deleted: [...m.deleted, without(f.cand)].sort(byRun) };
+      return { ...m, nodes: m.nodes.filter((c) => c.id !== id), deleted: [...m.deleted, without(f.node)].sort(byRun) };
     }
     case "reset": {
       const id = named(m, a.node);
       if (addedAt(m, id) >= 0) return NO_LINES;
       const f = finder(m, id);
       if (!f) return GONE;
-      if (!f.cand.lines) return NO_LINES;
-      if (!f.cand.edited) return SAME;
-      const { edited: _e, ...rest } = f.cand;
+      if (!f.node.lines) return NO_LINES;
+      if (!f.node.edited) return SAME;
+      const { edited: _e, ...rest } = f.node;
       return { ...m, [f.where]: swap(m[f.where], f.k, rest) };
     }
     case "move": {
@@ -399,12 +399,12 @@ function apply(m, a) {
       }
       const f = finder(m, id);
       if (!f) return GONE;
-      if (!f.cand.lines || !lines) return NO_LINES;
+      if (!f.node.lines || !lines) return NO_LINES;
       // the lines the tagger's shape draws otherwise than the finder's
-      const moved = Object.fromEntries(Object.entries(lines).filter(([key, seg]) => JSON.stringify(seg) !== JSON.stringify(/** @type {Record<string, Segment>} */ (f.cand.lines)[key])));
-      const { edited: _e, ...rest } = f.cand;
+      const moved = Object.fromEntries(Object.entries(lines).filter(([key, seg]) => JSON.stringify(seg) !== JSON.stringify(/** @type {Record<string, Segment>} */ (f.node.lines)[key])));
+      const { edited: _e, ...rest } = f.node;
       const now = Object.keys(moved).length ? { ...rest, edited: moved } : rest;
-      if (JSON.stringify(now) === JSON.stringify(f.cand)) return SAME;
+      if (JSON.stringify(now) === JSON.stringify(f.node)) return SAME;
       return { ...m, [f.where]: swap(m[f.where], f.k, now) };
     }
     case "add": {
@@ -429,11 +429,11 @@ export function run(model, action) {
   return r === model ? SAME : r;
 }
 
-// whether the model's candidates, kept and rejected, are those of the page, [{i, id, x, y}]: each by its id at its place, and none more
-/** @param {NorModel} m @param {readonly { i: number, id?: string, x: number, y: number }[]} cands */
-export function holds(m, cands) {
-  const all = [...m.cands, ...m.deleted], at = new Map(cands.map((c) => [c.i, c]));
-  return all.length === cands.length && all.every((c) => at.get(c.i)?.id === c.id && place(/** @type {{ x: number, y: number }} */ (at.get(c.i))) === place(c));
+// whether the model's nodes, kept and rejected, are those of the page, [{i, id, x, y}]: each by its id at its place, and none more
+/** @param {NorModel} m @param {readonly { i: number, id?: string, x: number, y: number }[]} places */
+export function holds(m, places) {
+  const all = [...m.nodes, ...m.deleted], at = new Map(places.map((c) => [c.i, c]));
+  return all.length === places.length && all.every((c) => at.get(c.i)?.id === c.id && place(/** @type {{ x: number, y: number }} */ (at.get(c.i))) === place(c));
 }
 
 // the id the NoR added next is given
@@ -441,14 +441,14 @@ export function holds(m, cands) {
 export const nextAdded = (m) => `u${m.nextU}`;
 
 // ---------- how far the tagger's work has got ----------
-// the verdicts the model holds: waiting, the added NoRs with none yet; voted, the candidates and added NoRs with one;
-// open, the finder's candidates with none, filtered out or not
+// the verdicts the model holds: waiting, the added NoRs with none yet; voted, the nodes and added NoRs with one;
+// open, the finder's nodes with none, filtered out or not
 /** @param {NorModel} m */
 export function tally(m) {
   const waiting = m.added.filter((a) => !a.approved).length;
-  return { waiting, voted: m.cands.filter((c) => c.approved).length + m.deleted.length + m.added.length - waiting, open: m.cands.filter((c) => !c.approved).length };
+  return { waiting, voted: m.nodes.filter((c) => c.approved).length + m.deleted.length + m.added.length - waiting, open: m.nodes.filter((c) => !c.approved).length };
 }
-// whether the model is final (req/shell/ground-truth/final): a verdict on every candidate and every added NoR, at least
+// whether the model is final (req/shell/ground-truth/final): a verdict on every node and every added NoR, at least
 // one given, and every pixel of the image checked for missed NoRs, whatever the areas it was checked in
 /** @param {NorModel} m */
 export function final(m) {
@@ -457,28 +457,28 @@ export function final(m) {
 }
 
 // ---------- how an action reads, and where it is ----------
-// the number the tagger sees: the finder's candidates are numbered top to bottom, the added NoRs after them in the order added
+// the number the tagger sees: the finder's nodes are numbered top to bottom, the added NoRs after them in the order added
 /** @param {NorModel} m @param {string | number | undefined} id @returns {number | null} */
 export function numberOf(m, id) {
   const k = addedAt(m, id);
   if (k >= 0) return m.meta.numbered + k + 1;
-  return finder(m, id)?.cand.n ?? null;
+  return finder(m, id)?.node.n ?? null;
 }
 /** @type {Record<LineKey, string>} */
 const LINE = { length: "length", red: "red length", width: "width" };
 /** @param {NorAction} given @param {number} [count] @param {NorModel | null} [model] @returns {string} */
 export function describe(given, count = 1, model = null) {
   const a = model ? recorded(model, given) : given, id = a.id ?? a.node ?? a.cand, name = typeof given.cand === "string" ? given.cand : model && typeof id === "number" ? named(model, id) : id;
-  const n = model && name != null ? numberOf(model, name) : null, who = n != null ? `#${n}` : String(name ?? "")[0] === "u" ? "an added NoR" : "a candidate";
+  const n = model && name != null ? numberOf(model, name) : null, who = n != null ? `#${n}` : String(name ?? "")[0] === "u" ? "an added NoR" : "a node";
   const many = (/** @type {string} */ one, /** @type {string} */ more) => (count > 1 ? more : one);
   switch (a.type) {
-    case "run": return `${a.output?.cands?.length ?? 0} candidates`;
-    case "approve": return many(`Approved ${who}`, `Approved ${count} candidates`);
+    case "run": return `${a.output?.cands?.length ?? 0} nodes`;
+    case "approve": return many(`Approved ${who}`, `Approved ${count} nodes`);
     case "unapprove": case "undecide": return many(`Took back the verdict on ${who}`, `Took back ${count} verdicts`);
-    case "delete": return many(`Deleted ${who}`, `Deleted ${count} candidates`);
+    case "delete": return many(`Deleted ${who}`, `Deleted ${count} nodes`);
     case "reset": return many(`Reset the lines of ${who}`, `Changed lines ${count} times`);
     case "move": case "set-lines": {
-      // the rows folded may be of one candidate
+      // the rows folded may be of one node
       if (count > 1) return `Changed lines ${count} times`;
       const keys = a.line ? [a.line] : [];
       return keys.length === 1 ? `Moved the ${LINE[keys[0]]} line of ${who}` : `Moved the lines of ${who}`;
@@ -501,5 +501,5 @@ export function where(given, m) {
   if (id == null) return null;
   const k = addedAt(m, id);
   if (k >= 0) return boxOf(m.added[k].lines);
-  return /** @type {Box | null} */ (finder(m, id)?.cand.bb ?? null);
+  return /** @type {Box | null} */ (finder(m, id)?.node.bb ?? null);
 }

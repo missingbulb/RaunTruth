@@ -18,12 +18,12 @@
     </div>
 </template>
 <template data-slot="docked">
-    <section id="selected-box" data-dock="top-right" hidden aria-label="The selected candidate">
-      <div class="stepper" id="sel-step"><button id="sel-prev" data-help="Previous candidate" aria-label="Previous candidate" disabled>‹</button><button id="sel-next" data-help="Next candidate" aria-label="Next candidate" disabled>›</button></div>
+    <section id="selected-box" data-dock="top-right" hidden aria-label="The selected node">
+      <div class="stepper" id="sel-step"><button id="sel-prev" data-help="Previous node" aria-label="Previous node" disabled>‹</button><button id="sel-next" data-help="Next node" aria-label="Next node" disabled>›</button></div>
       <div id="selected"></div>
     </section>
 </template>
-<!-- a candidate's card and its fixed parts; its thumbs up and down and the user-plus of a NoR the user added are Lucide's
+<!-- a node's card and its fixed parts; its thumbs up and down and the user-plus of a NoR the user added are Lucide's
      (ISC licence) -->
 <template data-template="nor-card"><div class="card"><div class="head"><span class="num"></span><span class="state"></span>
       <span class="verdict" role="group" aria-label="Your verdict"></span></div></div></template>

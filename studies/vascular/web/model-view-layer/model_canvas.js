@@ -3,7 +3,8 @@
 // shell's watched state as the frame finds it. A frame is asked for only when what the canvas shows has changed, and the
 // view draws a run of asks once.
 import * as Mo from '../model/model.js';
-import { FLAT, SAMPLES, cameraOf, isCandidate, marker, overlayColour, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, SURE, UNSURE_ALPHA } from '../model/drawing.js';
+import { FLAT, SAMPLES, UNVERIFIED, cameraOf, dashesOf, marker, overlayColour, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, SURE } from '../model/drawing.js';
+import { inBox } from '../model/model_items.js';
 import { drawOverlay, rim } from './overlay_look.js';
 /** @import { PageValues } from "../../../../web/study/study_contract.js" */
 /** @import { Model, UmBox } from "../model/model.js" */
@@ -11,8 +12,9 @@ import { drawOverlay, rim } from './overlay_look.js';
 /** @import { Pen, ScreenLine } from "./overlay_look.js" */
 /** @import { VascularPart, VascularSnapshot } from "../vascular.js" */
 
+// vessel: the segments of the vessel the task holds open, by their ids joined, so a frame is a new one only as they change
 /**
- * @typedef {{ m: Model | null, mode: ViewMode, hot: Hit | null, showWidths: boolean, making: boolean,
+ * @typedef {{ m: Model | null, mode: ViewMode, hot: Hit | null, showWidths: boolean, editing: boolean, vessel: string | null,
  *   analysis: PageValues['analysis'], area: UmBox | null, focused: UmBox | null }} CanvasFrame
  */
 /** @typedef {{ line: CurveAt[], r: number[], tint: string }} Piece */
@@ -21,9 +23,11 @@ import { drawOverlay, rim } from './overlay_look.js';
 const DENSE = '#ffb020';
 // areas left out of the analysis are hatched in grey: damage has no colour of its own to compete with
 const EXCLUDED = '#b8b8b8';
-// beside the stack, a vessel more opaque than a low-confidence one, a low-confidence one a paler blue, and the vessel under
-// the pointer cyan
-const SURE_ALPHA = .8, UNSURE = '#9db8ff', LIT = '#4fd1d9';
+// every vessel of the model in one colour and one alpha: beside the stack white, over it the overlay's colour; the vessel
+// under the pointer teal beside the stack, white over it
+const SURE_ALPHA = .8, OVER_ALPHA = .7, LIT = '#4fd1d9';
+// in Edit Mode a vessel waiting for a verdict: a line in its own colour, wide enough for its dashes to read
+const WAITING_PX = 1.5;
 // a tube's shading from its wall to its core, and the narrowest it is drawn, in screen pixels
 const TUBE_SHADES = [.5, .7, .85, 1], TUBE_MIN_PX = 1;
 // While a point is dragged the rest of the picture fades: what lies within reach of it stays clear, the rest drops to FADED.
@@ -35,8 +39,9 @@ const hex = (/** @type {readonly number[]} */ rgb) => '#' + rgb.map((v) => Math.
 const shade = (/** @type {string} */ hex, /** @type {number} */ f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
 // shell: the part's shell; cv: the canvas; at(s): what a snapshot of the watched state shows, {m, mode, hot, showWidths,
-// making, area, focused}: the model shown, the view's mode, the item lit under the pointer or the menu, whether widths
-// show, whether the study makes ground truth now, the area being checked and the area alone in view, boxes in µm
+// editing, task, area, focused}: the model shown, the view's mode, the item lit under the pointer or the menu, whether
+// widths show, whether the model is edited now (Edit Mode), the task at hand's item and area, the area being checked and
+// the area alone in view, boxes in µm
 /**
  * @param {VascularPart} shell
  * @param {HTMLCanvasElement} cv
@@ -143,39 +148,68 @@ export function modelCanvas(shell, cv, at) {
     const x = Math.min(Math.max((z + .5 - V.S.z0) / Math.max(V.S.z1 + 1 - V.S.z0, 1), 0), 1);
     return hex(palette(Math.round(x * DEPTH_STEPS) / DEPTH_STEPS));
   };
+  // In Edit Mode, the segments of the task at hand: its vessel's, else those of its area; empty outside Edit Mode
+  /**
+   * @param {Model} m
+   * @param {readonly number[]} order
+   * @returns {Set<number>}
+   */
+  function taskSegments(m, order) {
+    const fr = /** @type {CanvasFrame} */ (f), box = fr.area;
+    if (!fr.editing) return new Set();
+    if (fr.vessel) return new Set(fr.vessel.split(',').map(Number));
+    return new Set(box ? order.filter((i) => inBox(m, box, samples(m, i)[SAMPLES >> 1])) : []);
+  }
+  // A vessel waiting for a verdict, in Edit Mode: one stroke in its own colour, like any vessel's; in the task at hand
+  // dashed by the probability the algorithm gave it
+  /**
+   * @param {CanvasRenderingContext2D} c
+   * @param {readonly (readonly number[])[]} line
+   * @param {string} tint
+   * @param {readonly number[]} dash
+   * @param {number} alpha
+   */
+  function waitingLine(c, line, tint, dash, alpha) {
+    c.globalAlpha = alpha; c.setLineDash(dash); c.strokeStyle = tint; c.lineWidth = WAITING_PX;
+    c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
+    c.setLineDash([]); c.globalAlpha = 1;
+  }
   /** @param {CanvasRenderingContext2D} c */
   function drawModel(c) {
-    const dpr = window.devicePixelRatio || 1, m = /** @type {Model} */ (/** @type {CanvasFrame} */ (f).m), hover = /** @type {CanvasFrame} */ (f).hot;
+    const dpr = window.devicePixelRatio || 1, fr = /** @type {CanvasFrame} */ (f), m = /** @type {Model} */ (fr.m), hover = fr.hot;
     const { pts } = /** @type {View} */ (view);
-    const hot = new Set(isCandidate(m, hover) ? Mo.piece(m, /** @type {number} */ (/** @type {Hit} */ (hover).segment)) : hover?.segment != null ? [hover.segment] : []);
+    const hot = new Set(waiting(m, hover) ? Mo.piece(m, /** @type {number} */ (/** @type {Hit} */ (hover).segment)) : hover?.segment != null ? [hover.segment] : []);
     // far segments first, so nearer vessels draw over the ones they pass in front of
     const order = m.segments.map((s, i) => i).filter((i) => /** @type {View} */ (view).curves.has(i) && shown(m, /** @type {Camera} */ (cam), m.segments[i]));
     order.sort((i, j) => (/** @type {ScreenPoint} */ (pts.get(m.segments[j].a))[2] + /** @type {ScreenPoint} */ (pts.get(m.segments[j].b))[2]) - (/** @type {ScreenPoint} */ (pts.get(m.segments[i].a))[2] + /** @type {ScreenPoint} */ (pts.get(m.segments[i].b))[2]));
     c.lineCap = 'round'; c.lineJoin = 'round';
-    const unsure = (/** @type {number} */ i) => m.segments[i].state === 'candidate';
-    if (/** @type {CanvasFrame} */ (f).mode === 'model') {
-      // On its own the model is a picture: confident vessels white and nearly opaque, or in the depth colours
-      // while the view colours by depth, low-confidence ones faded. Each kind is drawn opaque on a layer of its own
-      // and laid on once, so the pieces of a vessel never stack into beads.
-      const rs = runs(m, /** @type {View} */ (view), new Set(order)), lit = (/** @type {Run} */ run) => run.segs.some((i) => hot.has(i)), palette = V.depthPalette();
-      for (const [which, tint, alpha] of /** @type {[boolean, string, number][]} */ ([[true, UNSURE, UNSURE_ALPHA], [false, SURE, SURE_ALPHA]])) {
-        const layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
-        const l = /** @type {CanvasRenderingContext2D} */ (layer.getContext('2d')); l.scale(dpr, dpr); l.lineCap = 'round'; l.lineJoin = 'round';
-        for (const run of rs) if (unsure(run.segs[0]) === which && !lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : tint); }
-        c.globalAlpha = alpha; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
-      }
+    // in Edit Mode a vessel waiting for a verdict is drawn apart; outside it every vessel is the model's, drawn alike
+    const open = (/** @type {number} */ i) => fr.editing && Mo.unanswered(m.segments[i]);
+    const inTask = taskSegments(m, order);
+    const dashOf = (/** @type {readonly number[]} */ segs) => (segs.some((i) => inTask.has(i)) ? dashesOf(m.segments[segs[0]].probability) : []);
+    if (fr.mode === 'model') {
+      // On its own the model is a picture: its vessels white and nearly opaque, or in the depth colours while the view
+      // colours by depth, drawn opaque on a layer and laid on once, so the pieces of a vessel never stack into beads.
+      const all = runs(m, /** @type {View} */ (view), new Set(order.filter((i) => !open(i)))), lit = (/** @type {Run} */ run) => run.segs.some((i) => hot.has(i)), palette = V.depthPalette();
+      const layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
+      const l = /** @type {CanvasRenderingContext2D} */ (layer.getContext('2d')); l.scale(dpr, dpr); l.lineCap = 'round'; l.lineJoin = 'round';
+      for (const run of all) if (!lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : SURE); }
+      c.globalAlpha = SURE_ALPHA; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
+      const waits = runs(m, /** @type {View} */ (view), new Set(order.filter(open)));
+      for (const run of waits) if (!lit(run)) waitingLine(c, run.line, UNVERIFIED, dashOf(run.segs), nearness(run.line) * damageFade(run.segs));
       c.globalAlpha = 1;
-      for (const run of rs) if (lit(run)) { c.globalAlpha = nearness(run.line); vessel(c, run, LIT); }
+      for (const run of [...all, ...waits]) if (lit(run)) { c.globalAlpha = nearness(run.line); vessel(c, run, LIT); }
       c.globalAlpha = 1;
     } else {
-      // over the stack the lines stay thin and let the signal under them show through, a low-confidence one fainter
-      // still, and one the owner has decided faint; how each vessel is drawn follows its width on screen
-      const colour = overlayColour(V.depthKey());
-      drawOverlay(c, order.map((i) => {
-        const line = /** @type {CurveAt[]} */ (/** @type {View} */ (view).curves.get(i)), lit = hot.has(i);
-        return { line, r: (/** @type {CanvasFrame} */ (f).showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : colour, width: lit ? 3 : 1.1,
-          alpha: (lit ? 1 : (unsure(i) ? .35 : /** @type {CanvasFrame} */ (f).making && Mo.decided(m.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line) };
+      // over the stack the lines stay thin and let the signal under them show through; how each vessel is drawn
+      // follows its width on screen
+      const colour = overlayColour(V.depthKey()), curve = (/** @type {number} */ i) => /** @type {CurveAt[]} */ (/** @type {View} */ (view).curves.get(i));
+      drawOverlay(c, order.filter((i) => !open(i) || hot.has(i)).map((i) => {
+        const line = curve(i), lit = hot.has(i);
+        return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : colour, width: lit ? 3 : 1.1,
+          alpha: (lit ? 1 : OVER_ALPHA * damageFade([i])) * nearness(line) };
       }));
+      for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), UNVERIFIED, dashOf([i]), damageFade([i]) * nearness(curve(i)));
     }
     c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash([6, 4]); c.strokeStyle = DENSE; c.lineWidth = 1.5;
     for (const b of /** @type {View} */ (view).boxes) { c.beginPath(); b.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.stroke(); }
@@ -206,6 +240,7 @@ export function modelCanvas(shell, cv, at) {
   }
   V.onDraw(draw, signal);
   V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal);
-  // what the canvas shows changed: a frame asked for
-  shell.watched.watch('canvas', (s) => at(s), () => V.redraw(), { same: shell.watched.shallow });
+  // what the canvas shows changed: a frame asked for. The open vessel moves with the task's mark, whose own watch asks
+  // for the frame that draws it.
+  shell.watched.watch('canvas', (s) => ({ ...at(s), vessel: null }), () => V.redraw(), { same: shell.watched.shallow });
 }

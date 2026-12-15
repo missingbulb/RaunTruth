@@ -120,7 +120,7 @@ end-to-end node detector.
 **Reuse their quality filter for measurable nodes.** Appeltshauser et al.'s criteria for an "intact
 looking" node: (1) two Caspr blocks, (2) homogeneous staining, (3) rectangular form.
 
-Both remain **candidates to prototype and score against the naive baseline**, not design decisions.
+Both remain **options to prototype and score against the naive baseline**, not design decisions.
 
 ## Baseline the MVP must beat
 

@@ -53,7 +53,7 @@ const at = new Map(), node = (p) => { const k = p.join(); if (!at.has(k)) at.set
 const model = {
   format: "vessel-model/2", status: "draft", source: "acme-steps.tif", slices: Z, size_px: [SIDE, SIDE], um_per_px: UM, z_step_um: 1,
   edges: LINES.map((l, k) => ({ id: k + 1, a: node(l.a), b: node(l.b), via: [],
-    ...(l.drawn ? { state: "vessel", drawn: true } : { state: l.faint ? "candidate" : "vessel", proposed: l.faint ? "candidate" : "vessel", confidence: l.faint ? .3 : .9 }) })),
+    ...(l.drawn ? { drawn: true } : { ...(l.faint && { faint: true }), probability: l.faint ? .3 : .9 }) })),
   reviewed_regions: [],
 };
 model.nodes = [...at.values()].map((n) => ({ ...n, r: 1.5 }));
@@ -134,7 +134,7 @@ try {
   await page.focus('#gt-tasks .gt-steps button[data-step="doubts"]');
   await page.evaluate(() => { window.__step = document.activeElement; });
   await press("j");
-  check(edgeOf(await doc(), [40, 115], [100, 115]).state === "rejected", "J rejects the faint vessel");
+  check(edgeOf(await doc(), [40, 115], [100, 115]).verdict === "rejected", "J rejects the faint vessel");
   const kept = await page.evaluate(() => ({ same: window.__step.isConnected && document.activeElement === window.__step,
     done: window.__step.classList.contains("done"), text: window.__step.textContent, active: document.activeElement?.outerHTML.slice(0, 80) }));
   check(kept.same && kept.done, `the Doubts step's button, done now, is the same button and keeps the keyboard: ${JSON.stringify(kept)}`);
@@ -239,7 +239,7 @@ try {
   check(wide?.how === "nudge" && Math.abs(wide.um - (answered[1].measured[0] + .25)) < UM / 1000 && Math.abs(answered[1].measured[0] - 5) <= .8,
     `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide)} from ${answered[1].measured}`);
   check(lower?.how === "unclear" && !("um" in lower), `Q records can't tell, with no µm: ${JSON.stringify(lower)}`);
-  check(four.state === "rejected" && !widthAt(d, [20, 90]), `J declines the vessel: ${four.state}`);
+  check(four.verdict === "rejected" && !widthAt(d, [20, 90]), `J declines the vessel: ${four.verdict}`);
   check(drawn.every((w) => w?.how === "nudge"), `the drawn vessel keeps the widths its points were set to: ${JSON.stringify(drawn)}`);
   check(!widthAt(d, [110, 40]), "the junction carries no width");
 

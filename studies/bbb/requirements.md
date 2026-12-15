@@ -10,14 +10,14 @@ Set by the owner on 2026-12-14 (`docs/BRIEF.md`): spinning-disk confocal z-stack
 DAPI, CD31, IgG by place, 16-bit), the vascular compartment reconstructed in 3D from CD31 and IgG measured inside
 it and outside it, the outside a surrogate of blood-brain barrier leakage. The vascular segmentation is inspected and
 corrected by a person before IgG is quantified, since a missed capillary inflates extravascular IgG. The model
-(`model.schema.json`) lists every fragment of the CD31 mask with a person's verdict, the vessels a person added, the
-areas checked and the stack's numbers.
+(`model.schema.json`) lists every fragment of the CD31 mask with its class, a person's no where they said one, the
+vessels a person added and the stack's numbers; what a person approved and the areas they checked are the history's.
 
 - `req/bbb/algorithm` Run algorithm reconstructs the stack's vascular compartment and measures IgG inside and outside it in the browser, with the default of the study's algorithms; their precision and recall are unknown until there is ground truth.
   <details>
 
   **Tentative**: a first version, not a tuned one. The study's Python (`algorithm/bbb.py`, numpy, scipy and
-  scikit-image, tifffile reading the stack) returns a `bbb-model/1` answer: its fragments, its metrics and four
+  scikit-image, tifffile reading the stack) returns an answer: its fragments, its metrics and four
   [Y, X] maps counting the planes where each column is in E, in V, IgG-positive inside V and IgG-positive outside it,
   which travel to the page as bytes. `web/algorithms.json` lists `v1` (the default, 3D compartments), `v2` (the same
   with the IgG that bleeds into CD31 taken out first) and `mip` (the lab's Fiji protocol on the flattened stack, the 2D
@@ -26,11 +26,13 @@ areas checked and the stack's numbers.
   `algorithm-tests/test_bbb_finder.py`.
   </details>
 
-- `req/bbb/algorithm/compartments` Each 3D version finds the CD31 wall as fragments, none removed and the small ones flagged unsure, fills the lumens into the vascular compartment, and measures IgG inside it and outside it, a missing value null beside a QC flag, never 0.
+- `req/bbb/algorithm/compartments` Each 3D version finds the CD31 wall as fragments, none removed, each a vessel of the model and the small ones a hint "small", fills the lumens into the vascular compartment, and measures IgG inside it and outside it, a missing value null beside a QC flag, never 0.
   <details>
 
   The brief's workflow, steps 1 to 4 (`docs/BRIEF.md`): no minimum object size, flag rather than delete; IgG measured
-  on the raw signal. On a drawn stack: it says nothing of the algorithm's quality on the study's stacks. Test:
+  on the raw signal. The run's output is `{model, hints}` (`req/shell/study/model-schema`): a `bbb-model/2` model and,
+  by a fragment's id, `{"reason": "small"}` for one under a capillary's piece, with no probability, since the
+  algorithm measures none. On a drawn stack: it says nothing of the algorithm's quality on the study's stacks. Test:
   `algorithm-tests/test_bbb_finder.py`.
   </details>
 
@@ -38,9 +40,10 @@ areas checked and the stack's numbers.
   <details>
 
   **Tentative**. `scorer.py` (`req/shell/study/scorer`): a vessel is a fragment a model says is one, or one a person
-  added; a truth fragment unchecked is undecided and counts neither way; one the truth says is not a vessel paired
-  with an answer's vessel is a false positive. Where the truth lists checked areas only centres inside them count;
-  the damaged areas are left out. The pixel size is the model's `um`, else the study's 0.1746 µm. Test:
+  added; every truth fragment counts by its `vessel`, and one the truth says is not a vessel paired with an answer's
+  vessel is a false positive. The whole image is the area, and no history is read: a half-tagged file is left out
+  whole by the lab (`undone`), never scored in part. The damaged areas are left out. The pixel size is the model's
+  `um`, else the study's 0.1746 µm. Test:
   `algorithm-tests/test_bbb_scorer.py`.
   </details>
 
@@ -52,14 +55,17 @@ areas checked and the stack's numbers.
   `web-tests/test_study_contract.py`.
   </details>
 
-- `req/bbb/truth/actions` The tagger's work is GT actions on fragments named by id: a verdict, a vessel added, an area checked; the file holds every fragment, a verdict's checked, and the vessels added.
+- `req/bbb/truth/actions` The tagger's work is GT actions on fragments named by id: a verdict, a vessel added, an area checked; the file holds every fragment with its class and the vessels added, and the history the rest.
   <details>
 
   **Tentative**: built before the owner walked it. `web/model/gt_actions.js`: the fragments keep the algorithm's ids
   (f1, f2, …), a vessel the tagger adds is u1, u2, … and their no removes it; a no on a fragment stays in the file,
-  checked and not a vessel, which the scorer counts. The model is final (`req/shell/ground-truth/final`) once every
-  fragment has a verdict and every pixel of the plane is checked for missed vessels. Test:
-  `web-tests/test_bbb_gt_actions.py`.
+  not a vessel, which the scorer counts. A yes is the shell's `approve` and an area checked the shell's `checked`, kept
+  in the history and handed back as `work` (`req/shell/study/model-schema`); a fragment's hint is the run's alone,
+  never in the file. The lab leaves out a ground-truth file with a fragment neither approved nor said to be no vessel,
+  or part of the image not checked (`bbb.py`'s `undone`). The model is final (`req/shell/ground-truth/final`) once every
+  fragment has a verdict and every pixel of the plane is checked for missed vessels. Tests:
+  `web-tests/test_bbb_gt_actions.py`, `algorithm-tests/test_bbb_undone.py`.
   </details>
 
 - `req/bbb/truth/add` While annotating, a click on no fragment in the walk's area adds a vessel the algorithm missed there, a point on it; the right-click menu adds one anywhere.
@@ -78,7 +84,7 @@ areas checked and the stack's numbers.
   Test: `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
 
-- `req/bbb/truth/marks` While viewing, the run's maps lie over the image, the vascular compartment's edge white, IgG inside it blue and IgG outside it magenta, and each fragment is a thin ring, dashed where the algorithm is unsure; while annotating the maps go, a fragment waiting is a faint ring, a decided one's goes, an added vessel's is magenta, and the walk's item and area are ringed and framed in magenta.
+- `req/bbb/truth/marks` While viewing, the run's maps lie over the image, the vascular compartment's edge white, IgG inside it blue and IgG outside it magenta, and each fragment is a thin ring; while annotating the maps go, a fragment waiting is a faint ring, a decided one's goes, an added vessel's is magenta, and the walk's item and area are ringed and framed in magenta, the item's ring dashed where the run noted it as small.
   <details>
 
   Approved by the owner on 2026-12-14, with the Model menu's six hover texts, on a screenshot of the first stack. An
@@ -88,7 +94,8 @@ areas checked and the stack's numbers.
   pixels as shown (DAPI hidden), magenta's median cosine similarity in RGB is 0.09, blue's 0, white's 0.65, against
   0.70 for cyan and 0.79 for yellow (measured 2026-12-14 on `4.2.26.sld - CD312_488_IGG_555_197-5_2B.tif`). Magenta
   is also the ring of Edit History (`groundTruth.ring`). The Model menu switches Vessels, IgG inside, IgG outside and
-  Fragments while viewing, Candidates and Added vessels while annotating. Tests: `web-tests/test_bbb_gt_actions.py`
+  Fragments while viewing, To decide and Added vessels while annotating, their hover texts as approved on
+  2026-12-15. Tests: `web-tests/test_bbb_gt_actions.py`
   (the maps), `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
 
@@ -101,14 +108,14 @@ areas checked and the stack's numbers.
   `web-tests/test_bbb_truth_tasks_page.py`.
   </details>
 
-- `req/bbb/truth/tasks` While annotating, the tasks are one walk, area by area, one fragment at a time in the left bar, the unsure ones first, each area ending with its check for missed vessels.
+- `req/bbb/truth/tasks` While annotating, the tasks are one walk, area by area, one fragment at a time in the left bar, those with a hint first, each area ending with its check for missed vessels.
   <details>
 
   **Tentative**: the Microglia Finder's walk (`req/microglia/truth/tasks`) for a fragment. The image is cut into the
-  shell's areas, 4 × 4 at first; in each, its unsure fragments, then the rest, each top to bottom, the vessels added
+  shell's areas, 4 × 4 at first; in each, its fragments the run gave a hint on, then the rest, each top to bottom, the vessels added
   there, then its check. The open area's row alone is listed, its steps Fragments 1/3 and Missed at its head, Back and
   Skip on its row; the fragment shows under them as a crop of the flattened image, ringed, with A vessel and Not a
-  vessel side by side under it. A verdict moves on to the walk's next step not done, and once none is left to Save.
+  vessel side by side under it, and above them the hint's reason, the word "small" alone. A verdict moves on to the walk's next step not done, and once none is left to Save.
   The hover texts of the verdict buttons, the area row and Save's items were approved by the owner on 2026-12-14; the
   walk itself stays tentative. Test: `web-tests/test_bbb_truth_tasks_page.py`.
   </details>

@@ -23,7 +23,7 @@ import * as summaryBox from "./summary-box/summary.js";
  * @typedef {{$bytes: number[], dtype: string, shape: number[]}} MetaArray
  * @typedef {{box: number[], runs: number[]}} MetaMask
  * @typedef {{area?: number | null, soma_area?: number | null, primary?: number | null, tips?: number | null, junctions?: number | null, length?: number | null, sholl_max?: number | null, shell_max?: number | null, solidity?: number | null}} CellShape
- * @typedef {{id: string, x: number, y: number, r?: number, nucleus?: number[], mask?: MetaMask, shape?: CellShape}} MetaCell
+ * @typedef {{id: string, x: number, y: number, r?: number, strength?: number, nucleus?: number[], mask?: MetaMask, shape?: CellShape}} MetaCell
  * @typedef {{cells?: MetaCell[], cd68?: MetaArray, iba1?: MetaArray, um?: number}} FinderMeta
  * @typedef {FinderMeta & {cd68: MetaArray, iba1: MetaArray, um: number}} MapsMeta
  * @typedef {CellShape & {of?: MetaMask}} FoundShape
@@ -95,7 +95,9 @@ export function mount(shell) {
       found.maps = cd68 && iba1 ? { cd68, iba1, W: /** @type {MapsMeta} */ (meta).cd68.shape[1], H: /** @type {MapsMeta} */ (meta).cd68.shape[0], um: /** @type {MapsMeta} */ (meta).um } : null;
       found.shapes = new Map((meta?.cells ?? []).filter((c) => c.shape).map((c) => [c.id, { ...c.shape, of: c.mask }]));
       said();
-      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: {} }, output: { image: imageOf(st), cells: (meta?.cells ?? []).map(({ shape: _, ...c }) => c) } });
+      // the run's output, {model, hints} (microglia_finder.py's model): its cells without the finder's strength, no hint
+      const cells = (meta?.cells ?? []).map(({ shape: _s, strength: _t, ...c }) => c);
+      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: {} }, output: { model: { format: G.FORMAT, image: imageOf(st), cells }, hints: {} } });
     },
     error() { shell.busy(false); },
   };

@@ -21,14 +21,15 @@ def near(f, x, y, reach=6):
     return abs(f['x'] - x) <= reach and abs(f['y'] - y) <= reach
 
 
-def test_every_vessel_and_the_speck_is_a_fragment_the_speck_unsure(answer):
-    fr = answer['fragments']
+def test_every_vessel_and_the_speck_is_a_fragment_the_speck_noted_as_small(answer):
+    run = bbb.model(answer)
+    fr, hints = run['model']['fragments'], run['hints']
     up = [f for f in fr if near(f, *S.UPRIGHT[:2])]
     across = [f for f in fr if abs(f['y'] - S.ACROSS[0]) <= 4 and f['box'][3] - f['box'][0] > 60]
     speck = [f for f in fr if near(f, *S.SPECK[:2], reach=3)]
-    assert len(up) == 1 and not up[0]['uncertain'], fr
-    assert len(across) == 1 and not across[0]['uncertain'], fr
-    assert len(speck) == 1 and speck[0]['uncertain'], 'no minimum size: the speck is kept, flagged unsure'
+    assert len(up) == 1 and up[0]['id'] not in hints, fr
+    assert len(across) == 1 and across[0]['id'] not in hints, fr
+    assert len(speck) == 1 and hints[speck[0]['id']] == {'reason': 'small'}, 'no minimum size: the speck is kept, its hint small'
 
 
 def test_igg_in_the_lumen_is_inside_and_the_blob_outside(answer):
@@ -44,9 +45,11 @@ def test_igg_in_the_lumen_is_inside_and_the_blob_outside(answer):
 def test_the_maps_and_the_model_travel(answer):
     for k in ('e_planes', 'v_planes', 'g_inside', 'g_outside'):
         assert answer[k].shape == (S.H, S.W) and answer[k].dtype.name == 'uint8', k
-    m = bbb.model(answer)
-    assert m['format'] == 'bbb-model/1' and m['um'] == S.UM and m['added'] == [] and m['checked_areas'] == []
-    assert all(not f['checked'] and f['vessel'] == (not f['uncertain']) for f in m['fragments'])
+    run = bbb.model(answer)
+    m = run['model']
+    assert m['format'] == 'bbb-model/2' and m['um'] == S.UM and m['added'] == [] and 'checked_areas' not in m
+    assert all(f['vessel'] is True and not {'checked', 'uncertain', 'small', 'strength'} & set(f) for f in m['fragments'])
+    assert set(run['hints']) <= set(bbb.ids(m)) and all(h == {'reason': 'small'} for h in run['hints'].values())
 
 
 def test_a_volume_is_missing_with_its_flag_while_the_z_step_is_unknown():

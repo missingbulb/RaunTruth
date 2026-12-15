@@ -76,7 +76,7 @@ def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
     said = own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json')
     a = json.loads((tmp_path / 'answers.json').read_text())
-    # a NoR image whose first area holds a candidate the finder finds, so the walk opens on a candidate's card
+    # a NoR image whose first area holds a NoR the finder finds, so the walk opens on its card
     a['files']['nor']['image'] = nor_image(str(tmp_path / 'nor.tif'), side=200, n=20, seed=21)
     a['microglia'] = {'image': section(str(tmp_path / 'section.png')),
                       'cells': [{'id': f'c{k + 1}', 'x': x, 'y': y, 'r': 5, 'checked': False} for k, (x, y) in enumerate(CELLS)]}

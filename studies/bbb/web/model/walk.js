@@ -3,7 +3,7 @@
 // is the view state's task (the step's key), selected (its item), area (its area), and the study's own started (whether
 // it has begun), back (the keys gone through, newest last), moved (how many times the tagger moved it) and frame
 // (whether the last move enters an area, which the image frames). A move is a patch of those keys.
-import { covered, final } from "./gt_actions.js";
+import { covered, final, hintOf } from "./gt_actions.js";
 /** @import { Model, Item, Fragment } from "./gt_actions.js" */
 /** @import { Field } from "./fragments.js" */
 /** @import { TruthCheck } from "../../../../web/study/study_contract.js" */
@@ -22,8 +22,8 @@ const NONE = Object.freeze([]);
 // the view state of a walk not begun
 export const restart = Object.freeze({ task: null, started: false, back: NONE });
 
-// The steps, area by area, so a whole region of the stack is done before the next: in each area its fragments, the
-// uncertain ones first, then the vessels added there, each top to bottom, and last the area's check. Each step: {key, a,
+// The steps, area by area, so a whole region of the stack is done before the next: in each area its fragments, those the
+// run gave a hint on first, then the vessels added there, each top to bottom, and last the area's check. Each step: {key, a,
 // t, c, done}, key "c:<item>" or "a:<area>", t "cand" or "missed". The same model and field give the same list.
 /** @type {WeakMap<Model, Map<string, readonly Step[]>>} */
 const made = new WeakMap();
@@ -40,13 +40,13 @@ export function walk(model, field) {
 const downward = (p, q) => p.y - q.y || p.x - q.x;
 /** @param {Model} m @param {Field} field @returns {readonly Step[]} */
 function steps(m, field) {
-  const by = Array.from({ length: field.count }, () => ({ unsure: /** @type {Fragment[]} */ ([]), sure: /** @type {Fragment[]} */ ([]), added: /** @type {Item[]} */ ([]) }));
-  for (const f of m.fragments) by[field.areaOf(f)][f.uncertain ? "unsure" : "sure"].push(f);
+  const by = Array.from({ length: field.count }, () => ({ hinted: /** @type {Fragment[]} */ ([]), rest: /** @type {Fragment[]} */ ([]), added: /** @type {Item[]} */ ([]) }));
+  for (const f of m.fragments) by[field.areaOf(f)][hintOf(m, f.id) ? "hinted" : "rest"].push(f);
   for (const v of m.added) by[field.areaOf(v)].added.push(v);
   /** @type {Step[]} */
   const out = [];
   by.forEach((g, a) => {
-    for (const f of [...g.unsure.sort(downward), ...g.sure.sort(downward)]) out.push(Object.freeze({ key: "c:" + f.id, a, t: /** @type {StepKind} */ ("cand"), c: f, done: !!f.verdict }));
+    for (const f of [...g.hinted.sort(downward), ...g.rest.sort(downward)]) out.push(Object.freeze({ key: "c:" + f.id, a, t: /** @type {StepKind} */ ("cand"), c: f, done: !!f.verdict }));
     for (const v of g.added.sort(downward)) out.push(Object.freeze({ key: "c:" + v.id, a, t: /** @type {StepKind} */ ("missed"), c: v, done: true }));
     out.push(Object.freeze({ key: "a:" + a, a, t: /** @type {StepKind} */ ("missed"), done: areaChecked(m, field, a) }));
   });
@@ -104,7 +104,7 @@ export function goArea(model, field, a, ui, study) {
   return goTo(w, x ? x.key : null, ui, study);
 }
 
-// the walk's area's candidates ("cand") or its check ("missed"): the first not done, else the first; none, nowhere
+// the walk's area's fragments ("cand") or its check ("missed"): the first not done, else the first; none, nowhere
 /** @param {Model | null} model @param {Field | null} field @param {StepKind} t @param {WalkUi} ui @param {WalkView} study @returns {WalkPatch | null} */
 export function goAreaStep(model, field, t, ui, study) {
   const w = walk(model, field), s = w.filter((x) => x.a === ui.area && x.t === t), x = s.find((y) => !y.done) || s[0];

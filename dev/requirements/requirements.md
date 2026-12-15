@@ -233,7 +233,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the algorithms by themselves. It should also allow the users to not run the algorithm and start marking elements. So
   clicking it should probably automatically enter edit mode." Start and Start over are one button, read Start over
   where the device keeps a draft of the image. Where the stage lets the user annotate (Setup, Develop, Analyze), it runs
-  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no candidate,
+  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no node,
   Shelves' photo with no book, Vascular's stack with no vessel (none where the stack records no µm per pixel, which only
   a run can give it). The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
   run or something is marked (`req/shell/processing/runner`; since 2026-12-13, `req/shell/ground-truth/run-first`). In a stage that does not annotate (Review, Public), Start runs the default
@@ -1322,7 +1322,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-13: whether Update Common Model is on is judged by the model loaded against the
   store's copy, never by what was done in the page: a model loaded from the device's draft, from a file or from the store
-  carries the run it stands on, so a study's first step not done in this visit (NoR's Find Candidates) does not keep the
+  carries the run it stands on, so a study's first step not done in this visit (NoR's Find Nodes) does not keep the
   button off. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
@@ -1523,7 +1523,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §4). Each study's GT actions module
   says it, `final(model)`, a pure function its tasks use too, so the page in view mode and in edit mode agrees with
   the tasks:
-  - **NoR**: a verdict on every candidate the finder numbered, filtered out or not, at least one verdict given, every
+  - **NoR**: a verdict on every node the finder numbered, filtered out or not, at least one verdict given, every
     NoR the tagger added approved, and every pixel of the image checked for missed NoRs, whatever the areas.
   - **Shelves**: at least one book, every book right (a wrong one is taken out), and None missed.
   - **Vascular**: every area of the field done, whatever the areas it was walked in; a file from the earlier steps
@@ -2119,7 +2119,7 @@ nobody has decided: what the page does there is not a requirement yet.
   group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
   kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
   itself. What each study puts where: TestStudy's counted pixels and marks are model, its selected mark's ring
-  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
+  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's nodes,
   added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
   its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
   model, its points, the line being drawn and the task's item edit, its area frame, axes and slice note tools.
@@ -2206,7 +2206,7 @@ nobody has decided: what the page does there is not a requirement yet.
   no drag selects or drags the page's text (set by the owner on 2026-10-31). Only a glyph of a study's
   drawing that the user drags (a book's corner, say) moves alone, the image staying still under it, in
   every study and viewer (set by the owner on 2026-11-07; `studies/shelves/web-tests/test_shelves_page.py`). Scrolling up and down zooms around the pointer in small steps;
-  scrolling sideways steps to the study's previous or next item (for NoR, the candidate). The main
+  scrolling sideways steps to the study's previous or next item (for NoR, the node). The main
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
@@ -2287,7 +2287,7 @@ nobody has decided: what the page does there is not a requirement yet.
     gesture is under way (a lasso, a book's corners) and names how it is given up: the line then ends with "Esc
     cancels", a button doing what the key does. One instruction at a time; a new one replaces it.
   - **dock**: a column down each side of the image area, its top and its bottom corners: the minimap top left, the
-    keys legend bottom left (`req/shell/image/keys`), a study's item card top right (NoR's selected candidate) and
+    keys legend bottom left (`req/shell/image/keys`), a study's item card top right (NoR's selected node) and
     Edit History bottom right. A side's panels stack and never overlap: the bottom one shrinks first, scrolling
     inside. A study names the corner of each panel it has, as data on the panel; the shell puts it there. The
     `over-image` slot is retired.
@@ -2315,7 +2315,7 @@ nobody has decided: what the page does there is not a requirement yet.
   controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
   declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
-  toolbar slot with a menu of its own. Set by the owner the same day: NoR's candidate card keeps its own Options menu.
+  toolbar slot with a menu of its own. Set by the owner the same day: NoR's node card keeps its own Options menu.
   Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
 
   What follows was set before, kept for the record.
@@ -3059,6 +3059,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_published_site.py`.
   </details>
 
+- `req/shell/site/preload` The app's page asks for all of its own modules at once.
+  <details>
+
+  Set by the owner on 2026-12-15. The build writes, into the head of each page of the app it publishes (the app's page,
+  each study's copy of it and Study Setup), a `modulepreload` link for the page's module script and every module it
+  imports, statically and through those it imports, so the browser asks for every one at once instead of an import
+  level at a time; on a visit the app's service worker serves, which answers from the device, none is added, as Chromium
+  may refuse such a preload, fetching the module again and warning. The list is read from the modules' imports at each build and kept nowhere; JSON modules are left to
+  their importer. The same files are asked for, earlier. Test: `web-tests/test_module_preloads.py`, which holds each
+  page's list to the import graph a JavaScript parser finds.
+  </details>
+
 - `req/shell/site/published-files` The shell decides what is published.
   <details>
 
@@ -3366,6 +3378,16 @@ nobody has decided: what the page does there is not a requirement yet.
   round at a time.
   </details>
 
+- `req/shell/study/files-early` Opening a study, its own files are asked for at once, as soon as the visitor may open it.
+  <details>
+
+  Set by the owner on 2026-12-15. Its page module and the parts and modules it imports, its ground truth's actions,
+  its algorithms' list and numbers and the panels its page module and parts name are asked for as soon as the check whether
+  the visitor may open the study allows it (a study refused loads none of its code, `web-tests/test_study_members_page.py`),
+  beside the reads of its Drive storage, not after them; the shell still adds and mounts them in the order `req/shell/study/parts` says. The same
+  files are asked for, earlier; its stylesheets are added when they were. Test: `web-tests/test_study_files_early_page.py`.
+  </details>
+
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
   <details>
 
@@ -3441,6 +3463,24 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
   <details>
+
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every element an algorithm
+  emits is a model element, in the model and drawn by the viewer like any other; nothing is withheld and no element
+  carries a state. A run's output is `{model, hints}`: `model` of the study's schema, and `hints`, by an element's id
+  in the form the study's `approve` names it, an editing helper for the tagger, `probability` (0 to 1, a ranking where
+  uncalibrated, absent where the algorithm measures none) and an optional `reason` of the study's; an element with
+  neither has no entry. The shell checks a run's output once (`web/models/hints.js`, and the lab `lab/hints.py`): the
+  hints' keys are ids of the model's, each probability in [0, 1]; an output that fails keeps its model and loses its
+  hints. Hints live only in the run's snapshot in the history: no top-level key of the file, never scored, and the
+  shell draws, cuts and scores nothing by them. Edit Mode replays the history, the run's snapshot with its hints
+  handed to the study's `start`; a viewer reads the file's `image` and `model` and stops, with no replay and no
+  inflated snapshot, and the study's viewer render is handed neither hints nor work: a published model is its
+  publisher's responsibility, approvals and rejections included. Whether such a model is final
+  (`req/shell/ground-truth/final`) is told from the file's model with the areas its history checked and unchecked run
+  on it, the history's other lines and its snapshots unread. Where what follows says the shell hands work with a
+  model shown read-only, this holds for a study whose GT actions say so (`MODEL_ONLY_VIEW`); the others (NoR, Shelves)
+  are still handed it until they take this change. Test: `web-tests/test_hints.py`, `web-tests/test_study_models.py`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_hints_page.py`.
 
   Set by the owner on 2026-12-07. A model is what an algorithm outputs, what ground truth is, and what an analysis
   saves: one format for all three. The schema (JSON Schema) holds the study's own fields; the fields the shell adds to
@@ -3565,7 +3605,9 @@ nobody has decided: what the page does there is not a requirement yet.
   visit: each asks for the file the root's listing, the settings file or the model's lookup names, and the storage layer
   answers one already asked for from that read, so a file read by a kept id is used only where it is the one named. A
   kept id that no longer names the study's file (a file replaced, moved, or another account's) costs its read, at most
-  three, and the normal reads go on; the ids then kept are the ones they read. Ids are kept for one account and a root,
+  three, and the normal reads go on; the ids then kept are the ones they read. A read by a kept id that misses, a file
+  deleted, refused or anything else, is an outcome the page expects: Drive's logo in the status bar does not say a
+  failure for it, and the page reports nothing of it. Ids are kept for one account and a root,
   and used only by that account for that root. Signed out nothing is kept or read so. Test:
   `web-tests/test_study_remembered_reads_page.py`, which holds every answer of the Drive fake and releases them one round
   at a time.
@@ -4138,7 +4180,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/setup/folder-walk` Images & Models lists the study's folders in parallel, at most six listings at once, starting with every folder the study index names, and asks every folder's access in one request.
+- `req/setup/folder-walk` Images & Models lists the study's folders in parallel and reads their previews files, at most six of those listings and downloads at once, starting with every folder the study index names, and asks every folder's access in one request.
   <details>
 
   Set by the owner on 2026-12-15. The listed folders and every folder an image of the index is in are asked for together as the
@@ -4147,8 +4189,11 @@ nobody has decided: what the page does there is not a requirement yet.
   index (`req/shell/data/index`) stay as they were: a walk is cut when folders are still waiting to be listed at the cap. A
   cellSens image's folder (`req/shell/image/cellsens`) is not listed where the index holds the image with its .ets and the
   .vsi is unchanged since. Each folder's access (Writable, View only) is asked for every folder in one batch request. A study
-  of up to six folders the index names takes one round of listings, whatever its depth. Test:
-  `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs`.
+  of up to six folders the index names takes one round of listings, whatever its depth. The previews files share the six
+  (the owner's choice of 2026-12-15 for the study's opening fan-out): those the settings file names with their SHA-256 are
+  asked for once the listings of the folders the index names are, ahead of the subfolders found on the way; those found by
+  a listing after the walk. Test: `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs` and
+  `web-tests/setup_previews_cap_driver.mjs`, which counts what is in flight as the page sends it.
   </details>
 
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
@@ -4436,7 +4481,7 @@ nobody has decided: what the page does there is not a requirement yet.
   columns its `study.json` names under `results.measures` (`{title, path}` for a number in the extraction's document, `{title, count}` for
   the lengths of the lists at those paths added), the totals last (the images and each measure summed). An image with no official mark has no
   row. Download CSV saves the same rows and totals from the page as a file, asking the network for nothing. Decided by the owner, 2026-11-23: the measures
-  declared for NoR (candidates kept and NoRs added), vascular (branch segments) and shelves (books) count what each extraction's document
+  declared for NoR (nodes kept and NoRs added), vascular (branch segments) and shelves (books) count what each extraction's document
   holds and are not the studies' final numbers; the box shows in every stage. Test: `web-tests/test_setup_page.py` with
   `web-tests/setup_results_driver.mjs`.
   </details>

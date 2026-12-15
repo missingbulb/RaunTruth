@@ -1,20 +1,20 @@
 // The NoR Finder's walk through its ground-truth tasks (req/nor/truth/order): area by area, in each its finalists and
 // the NoRs added there, each top to bottom, and last the area's check. Where the walk stands is the shell's view state:
-// `task` the step's key ("c:<candidate>" or "a:<area>"), "submit" past the last step and null before the walk starts;
-// `area` the step's area; `selected` its candidate; and the study's `back`, the steps it was on before, newest last.
+// `task` the step's key ("c:<node>" or "a:<area>"), "submit" past the last step and null before the walk starts;
+// `area` the step's area; `selected` its node; and the study's `back`, the steps it was on before, newest last.
 // Going somewhere is a patch of that state, computed here from the model, the run and the areas alone.
 import * as N from "./gt_actions.js";
-import { addedCands, verdictOf, finalists } from "./candidates.js";
+import { addedNodes, verdictOf, finalists } from "./nodes.js";
 /** @import { NorModel } from "./gt_actions.js" */
-/** @import { Cand, CandIndex, Run } from "./candidates.js" */
+/** @import { NodeItem, NodeIndex, Run } from "./nodes.js" */
 /** @import { NorSnapshot, NorView } from "../nor.js" */
 /** @import { Box, TaskAreas, TruthCheck } from "../../../../web/study/study_contract.js" */
 /**
  * @typedef {"pass" | "missed"} StepType
  * @typedef {{ n: number, count: number, of: (c: { cx: number, cy: number }) => number, box: (a: number) => Box }} Grid
- * @typedef {{ key: string, a: number, t: StepType, c?: Cand, done: boolean }} Step
- * @typedef {{ cur: string | null | undefined, t: StepType | "submit" | null, area: number | null, sel: CandIndex | null }} Place
- * @typedef {{ task: string | null, area: number | null, selected: CandIndex | null }} WalkKeys
+ * @typedef {{ key: string, a: number, t: StepType, c?: NodeItem, done: boolean }} Step
+ * @typedef {{ cur: string | null | undefined, t: StepType | "submit" | null, area: number | null, sel: NodeIndex | null }} Place
+ * @typedef {{ task: string | null, area: number | null, selected: NodeIndex | null }} WalkKeys
  * @typedef {WalkKeys & { back: readonly string[], dir: number, went: number }} Gone where a move puts the walk
  * @typedef {{ state: "todo" | "part" | "done", items: TruthCheck[] }} Progress
  */
@@ -33,7 +33,7 @@ const last = (fn) => {
 /** @param {number} a */
 export const areaKey = (a) => "a" + a;
 
-// the image's areas at a count each way: count, how many; of(c), the area a candidate's middle is in; box(a), an
+// the image's areas at a count each way: count, how many; of(c), the area a node's middle is in; box(a), an
 // area's box in whole pixels, [x0, y0, x1, y1], a pixel in the area its column and row fall in. areas: the shell's
 // (areaAt, box); null with no count or no image
 /** @type {(areas: Pick<TaskAreas, "areaAt" | "box">, n: number | null, W: number | undefined, H: number | undefined) => Readonly<Grid> | null} */
@@ -45,14 +45,14 @@ export const gridOf = last((areas, n, W, H) => (n == null || !W ? null : Object.
 /** @type {(m: NorModel | null, grid: Readonly<Grid> | null) => Set<number>} */
 export const areasChecked = last((m, grid) => (grid ? new Set(Array.from({ length: grid.count }, (_, a) => a).filter((a) => N.covered(m ? m.checked : [], grid.box(a)))) : new Set()));
 
-// The tasks as one walk: each step {key, a, t, c (a candidate's), done}; none before a run
+// The tasks as one walk: each step {key, a, t, c (a node's), done}; none before a run
 /** @type {(m: NorModel | null, run: Run | null, grid: Readonly<Grid> | null) => readonly Step[]} */
 export const walk = last((m, run, grid) => {
   if (!run || !grid) return Object.freeze([]);
   const checked = areasChecked(m, grid);
-  /** @type {{ pass: Cand[], missed: Cand[] }[]} */
+  /** @type {{ pass: NodeItem[], missed: NodeItem[] }[]} */
   const by = Array.from({ length: grid.count }, () => ({ pass: [], missed: [] }));
-  for (const c of [...run.order, ...addedCands(m)]) by[grid.of(c)][c.added ? "missed" : "pass"].push(c);
+  for (const c of [...run.order, ...addedNodes(m)]) by[grid.of(c)][c.added ? "missed" : "pass"].push(c);
   /** @type {Step[]} */
   const out = [];
   by.forEach((g, a) => {
@@ -64,9 +64,9 @@ export const walk = last((m, run, grid) => {
   return Object.freeze(out);
 });
 
-// the candidates of a task: the finder's NoRs in the walk's order, or the NoRs added
-/** @param {readonly Step[]} w @param {NorModel | null} m @param {StepType} t @returns {readonly Cand[]} */
-export const taskItems = (w, m, t) => (t === "missed" ? addedCands(m) : /** @type {Cand[]} */ (w.filter((x) => x.c && x.t === t).map((x) => x.c)));
+// the nodes of a task: the finder's NoRs in the walk's order, or the NoRs added
+/** @param {readonly Step[]} w @param {NorModel | null} m @param {StepType} t @returns {readonly NodeItem[]} */
+export const taskItems = (w, m, t) => (t === "missed" ? addedNodes(m) : /** @type {NodeItem[]} */ (w.filter((x) => x.c && x.t === t).map((x) => x.c)));
 // the walk's next step not done after key (from the start when key is null), else null
 /** @param {readonly Step[]} w @param {string | null | undefined} key @param {StepType | null} [t] @returns {Step | null} */
 export function nextOpen(w, key, t = null) {
@@ -75,7 +75,7 @@ export function nextOpen(w, key, t = null) {
 }
 // an added NoR in area a with no verdict yet: the area waits for it
 /** @param {NorModel | null} m @param {Readonly<Grid>} grid @param {number} a */
-export const waitingIn = (m, grid, a) => addedCands(m).find((c) => !c.verdict && grid.of(c) === a);
+export const waitingIn = (m, grid, a) => addedNodes(m).find((c) => !c.verdict && grid.of(c) === a);
 
 // how far each area has got: [{did, of}], of the steps in it
 /** @type {(w: readonly Step[], grid: Readonly<Grid> | null) => readonly Readonly<{ did: number, of: number }>[]} */
@@ -102,7 +102,7 @@ export function place(w, on, { task, area, selected }) {
   if (on && cur && !w.some((x) => x.key === cur)) return { cur: "a:" + area, t: "missed", area, sel: null };
   return { cur, t: cur === undefined ? null : typeOf(cur), area, sel: selected };
 }
-/** @type {(w: readonly Step[], on: boolean, task: string | null, area: number | null, selected: CandIndex | null) => Readonly<Place>} */
+/** @type {(w: readonly Step[], on: boolean, task: string | null, area: number | null, selected: NodeIndex | null) => Readonly<Place>} */
 const placed = last((w, on, task, area, selected) => Object.freeze(place(w, on, { task, area, selected })));
 // a snapshot of the page's watched state walked by the shell's areas: grid, its areas; w, its steps; p, where it stands
 // (place(), walked while annotating once there is a run)
@@ -117,7 +117,7 @@ export function settled(p, { task, area, selected }) {
   const now = { task: p.cur === undefined ? null : p.cur === null ? "submit" : p.cur, area: p.area, selected: p.sel };
   return now.task === task && now.area === area && now.selected === selected ? null : now;
 }
-// Going to a step: its candidate selected, its area the walk's, where it stood remembered for Back; dir, the way it
+// Going to a step: its node selected, its area the walk's, where it stood remembered for Back; dir, the way it
 // went (1 on, -1 back); went counts the moves. A key not in the walk is Submit.
 /** @param {readonly Step[]} w @param {string | null | undefined} key @param {{ dir?: number, remember?: boolean }} how @param {Place} p @param {Pick<NorView, "back" | "went">} s @returns {Gone} */
 export function goTo(w, key, { dir = 1, remember = true } = {}, p, { back, went }) {
@@ -149,7 +149,7 @@ export function goAreaStep(w, t, p, s) {
 }
 
 // How finished the user's ground truth is, as a checklist of every issue it can have, each resolved or not (the graded
-// ones set the button's state): "done" when every finalist has a verdict, "part" when some candidates have one but a
+// ones set the button's state): "done" when every finalist has a verdict, "part" when some nodes have one but a
 // finalist does not, "todo" when none has one yet or an added NoR still waits for one. tagging: whether the study makes
 // ground truth now; checked, the areas checked; count, the areas there are; local, whether the image is kept on this
 // device; label, the name of where images are kept.
@@ -161,7 +161,7 @@ export const progress = last((m, run, tagging, w, checked, count, local, label) 
   // instructions to the user, crossed out once done; the added NoRs show only when there are any
   const items = /** @type {TruthCheck[]} */ ([
     m?.added.length && { level: "error", grade: true, ok: !waiting, text: waiting ? `Approve or reject the ${waiting} NoR${s(waiting)} you added` : "Approve or reject the NoRs you added" },
-    { level: "error", grade: true, ok: voted > 0, text: "Vote on at least one candidate" },
+    { level: "error", grade: true, ok: voted > 0, text: "Vote on at least one node" },
     { level: "warn", grade: true, ok: voted > 0 && !open, text: open ? `Vote on every finalist: ${open} of ${finals.length} have no vote and won't be uploaded` : "Vote on every finalist" },
     tagging && { level: "warn", grade: true, ok: checked.size === count, text: checked.size === count ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${count - checked.size} of ${count} left` },
     { level: "warn", ok: !local, text: `Only images from ${label} can be uploaded` },

@@ -48,7 +48,7 @@ export function widthsLook(ctx) {
       if (!Mo.live(e)) return;
       const path = e.segments.flatMap((i, j) => { const p = Mo.sampleSegment(m, i, SAMPLES); return (m.segments[i].a === e.ids[j] ? p : p.reverse()).slice(j ? 1 : 0); });
       if (!path.some((p) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1)) return;
-      out.push({ n: k + 1, segs: e.segments, path, points: Mo.widthPoints(m, e.segments), drawn: !e.proposed });
+      out.push({ n: k + 1, segs: e.segments, path, points: Mo.widthPoints(m, e.segments), drawn: !!e.drawn });
     });
     vessels = { m, box, list: out };
     return out;

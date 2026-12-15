@@ -118,7 +118,7 @@ const PICK_GUIDE = {
 // had them, learned {name: what the page last learned from Google for this user under it}
 export const SIGNED_IN = "nor-google-sign-in";
 // what the Storage tab calls that key
-export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour, and the ids of the study files read as them";
+export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour, and what was last read from Drive as them: the studies they may open, their roles, each study's stage, settings and file ids";
 
 // keys: the browser keys whose settings follow the user; applied(): runs once Drive's settings have replaced them;
 // changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as

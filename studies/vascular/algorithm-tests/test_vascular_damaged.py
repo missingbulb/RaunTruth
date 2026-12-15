@@ -46,5 +46,5 @@ def test_the_scorer_leaves_out_what_lies_in_a_damaged_area_on_both_sides():
     # the band y 180-260 µm, in the stack's pixels
     um = truth_of()['um_per_px']
     band = [[x / um, y / um] for x, y in [[0, 180], [400, 180], [400, 260], [0, 260]]]
-    g = scorer.score(S.model(answer), truth_of(), damaged=[band])
+    g = scorer.score(S.model(answer)['model'], truth_of(), damaged=[band])
     assert (g['fn'], g['fp']) == (pytest.approx(0, abs=0.05), pytest.approx(0, abs=0.05))

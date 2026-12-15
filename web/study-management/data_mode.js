@@ -186,13 +186,9 @@ export function dataMode(ctx) {
       marks = s?.marks || {};
       indexed = shasOf(s?.index);
       summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(/** @type {SummaryFile | null | undefined} */ (doc))]));
-      // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
-      const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
-      early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
-        .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
-      // the folders listed at most AT_ONCE at once: the listed folders and every folder an image of the index is in asked for at
-      // once, a subfolder the index does not name as soon as its parent's listing names it, then read in the walk's own order
-      // (req/setup/folder-walk)
+      // the folders listed and their previews read at most AT_ONCE at once: the listed folders and every folder an image of the
+      // index is in asked for at once, a subfolder the index does not name as soon as its parent's listing names it, then read
+      // in the walk's own order (req/setup/folder-walk)
       /** @type {Map<string, Promise<{ all: FolderFile[], error?: string }>>} */
       const listing = new Map(), limit = limiter(AT_ONCE);
       /** @param {string} id @param {boolean} [walked] */
@@ -204,6 +200,14 @@ export function dataMode(ctx) {
       const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
       for (const id of roots) ask(id);
       for (const i of held.values()) if (i.folder) ask(i.folder);
+      // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings, after
+      // the folders the index names
+      const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
+      early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
+        .map(([folder, id]) => {
+          const f = { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] };
+          return [folder, { id, sha: f.sha, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
+        }));
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
@@ -228,7 +232,7 @@ export function dataMode(ctx) {
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
       try { (await remote.names(unnamed)).forEach((r, k) => { if (r) folderNames.set(unnamed[k], r); }); } catch (e) { console.warn("the folders' names were not read:", e); }
       for (const id of roots) if (nodes.has(id) && folderNames.has(id)) /** @type {FolderNode} */ (nodes.get(id)).name = /** @type {string} */ (folderNames.get(id));
-      await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
+      await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n, false, limit).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
       if (of !== epoch) return;
       slot.done();
       draw();
@@ -477,11 +481,12 @@ export function dataMode(ctx) {
   // fresh: read past the minute's copy; one the settings file names and the folder no longer holds is none
   /** @param {FolderNode} n */
   const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
-  /** @param {FolderNode} n @returns {Promise<Previews | null>} */
-  const previewsOf = async (n, fresh = false) => {
+  // run: what the read is sent through, the open's cap on what is in flight where it is part of the open
+  /** @param {FolderNode} n @param {boolean} [fresh] @param {(read: () => Promise<Previews | null>) => Promise<Previews | null>} [run] @returns {Promise<Previews | null>} */
+  const previewsOf = async (n, fresh = false, run = (read) => read()) => {
     const f = await previewsFile(n, fresh), asked = fresh ? null : early.get(n.id);
     if (!f) return null;
-    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : ctx.folderPreviews(n, f);
+    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
   // the study's channel order, loaded once per study
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;

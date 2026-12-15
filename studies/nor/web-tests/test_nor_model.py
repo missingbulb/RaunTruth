@@ -1,6 +1,6 @@
 """req/shell/study/model-schema: the file the NoR Finder page saves (gt_actions.js document) is a model of the study's
 schema, model.schema.json: the nodes there, each finder's finalist still standing and each added NoR, as a number, its
-length line and its red rectangle; no candidate, no rejected one, no finder's doubt, and nothing a person did. It reads
+length line and its red rectangle; no filtered-out spot, no rejected node, no finder's doubt, and nothing a person did. It reads
 back to itself, its shapes are what the scorer reads the file the page saved of the same model before as, and a run's
 is the finder's own model of it (nor_finder.model). Under Node (nor_model_driver.mjs)."""
 import importlib.util
@@ -40,12 +40,12 @@ def study_fields(doc):
     return {k: v for k, v in doc.items() if k not in SHELL_KEYS}
 
 
-def test_every_saved_file_is_a_model_of_the_schema_with_no_candidate(cases):
+def test_every_saved_file_is_a_model_of_the_schema_with_no_candidate(cases):  # word-ban waived: a guard that the word is gone
     for name, c in cases.items():
         doc = study_fields(c['doc'])
         assert set(doc) <= set(SCHEMA['properties']), f'{name}: fields outside the schema: {sorted(set(doc) - set(SCHEMA["properties"]))}'
         jsonschema.validate(doc, SCHEMA)
-        assert 'candidate' not in json.dumps(c['doc']).lower(), name
+        assert 'candidate' not in json.dumps(c['doc']).lower(), name  # word-ban waived: a guard that the word is gone
         assert c['doc']['image']['name'] == 'slide.tif', 'the image block is kept'
 
 
@@ -62,13 +62,13 @@ def test_its_shapes_are_what_the_scorer_reads_the_file_before_as(cases):
 def test_a_runs_file_is_the_finders_model_of_its_answer(cases):
     c = cases['a run']
     answer = dict(cands=[dict(c, cx=c['x'], cy=c['y']) for c in c['output']['cands']])
-    assert study_fields(c['doc']) == nor_finder.model(answer)
+    assert study_fields(c['doc']) == nor_finder.model(answer)['model']
 
 
 def test_the_nodes_a_person_left_are_in_the_file_and_what_they_did_is_not(cases):
     c = cases['approved, rejected, added, edited and checked']
     nodes = {n[0]: n[1:] for n in c['doc']['nodes']}
-    assert sorted(nodes) == [1, 2, 4, 6, 7], 'a rejected candidate and one failed by a filter are absent; an added one counts on from the run\'s'
+    assert sorted(nodes) == [1, 2, 4, 6, 7], 'a rejected node and a spot filtered out are absent; an added one counts on from the run\'s'
     assert nodes[4][:4] == [23, 70, 37, 70], 'the length line the tagger moved stands over the finder\'s'
     assert nodes[6][4:] == [197, 98, 203, 102], 'the red rectangle: 6 long on the line, 4 across'
     assert set(study_fields(c['doc'])) == {'nodes'}, 'no verdict and no checked area'

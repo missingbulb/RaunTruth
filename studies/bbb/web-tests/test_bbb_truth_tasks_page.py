@@ -16,7 +16,7 @@ pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 W, H = 240, 160
-# the fragments the stand-in gives: (x, y, unsure); the second, in the first area, unsure
+# the fragments the stand-in gives: (x, y, small); the second, in the first area, small
 FRAGMENTS = [(40, 30, False), (90, 60, True), (200, 40, False), (180, 120, False)]
 # what the stand-in measured: the outside empty, so its numbers are missing with their flag
 METRICS = {'primary': {'igg_positive_pct_inside': 49.446, 'igg_positive_pct_outside': None, 'igg_mean_inside': 286.08, 'igg_mean_outside': None},
@@ -43,6 +43,6 @@ def test_truth_tasks_page(tmp_path):
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(ROOT)))
     png = drawn(str(tmp_path / 'drawn.png'))
-    fragments = [{'id': f'f{k + 1}', 'x': x, 'y': y, 'z': 3, 'box': [x - 5, y - 5, 0, x + 6, y + 6, 6], 'voxels': 300, 'uncertain': u}
+    fragments = [{'id': f'f{k + 1}', 'x': x, 'y': y, 'z': 3, 'box': [x - 5, y - 5, 0, x + 6, y + 6, 6], 'voxels': 300, 'small': u}
                  for k, (x, y, u) in enumerate(FRAGMENTS)]
     run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(fragments), json.dumps(METRICS), timeout=180)

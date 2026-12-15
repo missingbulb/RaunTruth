@@ -10,8 +10,9 @@
 
 /** @type {string[] | undefined} */
 let handlers;
+// the element's on* handlers, but Firefox's prefixed ones, which warn as they are read and which the page never sets
 const HANDLERS = () => (handlers ??= [...new Set(Object.getOwnPropertyNames(HTMLElement.prototype).concat(Object.getOwnPropertyNames(Element.prototype))
-  .filter((k) => k.startsWith("on")))]);
+  .filter((k) => k.startsWith("on") && !k.startsWith("onmoz")))]);
 
 /** @type {((el: Element, what: string | Element) => boolean)[]} */
 const owners = [];

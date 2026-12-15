@@ -20,7 +20,6 @@
  * @property {View} view
  * @property {number} turn
  * @property {boolean} turnSet
- * @property {number | null} confidence
  * @property {string | null} reader
  * @property {"found" | "missed"} source
  * @property {"right" | null} verdict
@@ -36,10 +35,13 @@
  * @property {number | undefined} H
  * @property {string | null} reader
  * @property {Book[]} books
+ * @property {Hints} hints
  * @property {boolean} noneMissed
  * @property {number} last
  * @property {undefined} [skip]
  * @typedef {{ readonly size: [W: number, H: number] }} ModelImage
+ * @typedef {{ readonly probability?: number }} Hint
+ * @typedef {{ readonly [id: string]: Hint }} Hints
  * @typedef {object} OutputBook
  * @property {Point[]} corners
  * @property {View} view
@@ -215,7 +217,8 @@ const withFields = (b, fields, typedFields = /** @type {Book["typedFields"]} */ 
   typedFields, typed: !empty(typedFields), regions: boxes(regions) });
 
 // ---------- a run's model ----------
-// The finder's and the reader's output as a model, its books numbered from 1 in the order the finder gives them
+// The finder's and the reader's output as a model, its books numbered from 1 in the order the finder gives them; the
+// reader's confidence in a book, a ranking and not calibrated, is the book's hint, beside the model
 /**
  * @param {Output} output
  * @returns {Model}
@@ -226,19 +229,30 @@ export function start(output) {
     const { corners, turn, regions } = pictured(b);
     return withFields({
       id: pre + i + 1, corners, view: b.view, turn, turnSet: false,
-      confidence: b.confidence ?? null, reader: b.reader ?? output.reader ?? null, source: "found", verdict: null,
+      reader: b.reader ?? output.reader ?? null, source: "found", verdict: null,
       proposed: { corners: copy(corners), text: joined(fieldsOf(b)), fields: fieldsOf(b) } }, fieldsOf(b), {}, regions);
   });
-  return { image: output.image, W: output.W, H: output.H, reader: output.reader ?? null, books, noneMissed: false,
+  const hints = Object.fromEntries(output.books.flatMap((b, i) => (sure(b.confidence) ? [[String(pre + i + 1), { probability: b.confidence }]] : [])));
+  return { image: output.image, W: output.W, H: output.H, reader: output.reader ?? null, books, hints, noneMissed: false,
     last: pre + books.length };
 }
+
+// a reader's confidence that can be a probability: a number from 0 to 1
+/** @type {(p: unknown) => p is number} */
+const sure = (p) => typeof p === "number" && p >= 0 && p <= 1;
+// the ids a run's hints name the model's books by: each one's id, as its approve names it
+/** @param {unknown} model */
+export const ids = (model) => (/** @type {{ books?: { id: BookRef }[] }} */ (model).books ?? []).map((b) => String(b.id));
+// how sure the reader was of a book's text, 0 to 1, null where it said nothing
+/** @type {(m: Model | null | undefined, id: BookRef) => number | null} */
+export const sureOf = (m, id) => m?.hints?.[String(id)]?.probability ?? null;
 
 // ---------- the model and its file ----------
 // the file is a model of model.schema.json: the photo's size and every book there, in the model's own order, its
 // corners from the one at its text's top left, its text `fields` where set field by field and `text` where it is a title
 // alone, never both. Nothing of the tagger's work is in
-// it (work() says it, and the history keeps it); what the finder proposed and the reader's confidence stay in the page's
-// model, and a book marked not a book is no book
+// it (work() says it, and the history keeps it); what the finder proposed stays in the page's model and the reader's
+// confidence beside it, and a book marked not a book is no book
 /** @type {(b: Book, f: Fields) => { text: string } | { fields: Fields }} */
 const textKept = (b, f) => (titleAlone(f) ? { text: b.text ?? "" } : { fields: { ...f } });
 /**
@@ -276,10 +290,10 @@ export function load(doc) {
   const typedOf = (f) => Object.fromEntries(FIELDS.filter((k) => !!f[k]).map((k) => [k, true]));
   const books = doc.books.map((b) => {
     const { corners, turn, regions } = pictured(b);
-    return withFields({ id: /** @type {number} */ (b.id), corners, view: shape(corners), turn, turnSet: true, confidence: null, reader: null, source: "found",
+    return withFields({ id: /** @type {number} */ (b.id), corners, view: shape(corners), turn, turnSet: true, reader: null, source: "found",
       verdict: approved.has(/** @type {number} */ (b.id)) ? "right" : null, proposed: null }, fieldsOf(b), typedOf(fieldsOf(b)), regions);
   });
-  return { image: doc.image, W: doc.image?.size?.[0], H: doc.image?.size?.[1], reader: null, books,
+  return { image: doc.image, W: doc.image?.size?.[0], H: doc.image?.size?.[1], reader: null, books, hints: {},
     noneMissed: (doc.work?.checked ?? []).some((c) => c.kind === MISSED), last: Math.max(0, ...books.map((b) => b.id)) };
 }
 
@@ -296,6 +310,13 @@ const edit = (m, id, fn) => {
 // the model's reader is the one that read last
 /** @type {(r: Model | Skip, reader: string) => Model | Skip} */
 const withReader = (r, reader) => (isSkip(r) || r.reader === reader ? r : { ...r, reader });
+// a book read again: its hint the reader's confidence this time, none where it gave none
+/** @type {(r: Model | Skip, id: BookRef, p: unknown) => Model | Skip} */
+const withHint = (r, id, p) => {
+  if (isSkip(r) || sureOf(r, id) === (sure(p) ? p : null)) return r;
+  const { [String(id)]: _, ...rest } = r.hints;
+  return { ...r, hints: sure(p) ? { ...rest, [String(id)]: { probability: p } } : rest };
+};
 
 // the fields given set and marked the tagger's, the book unchanged when every one already is
 /**
@@ -342,7 +363,7 @@ function apply(m, given) {
       const given = a.fields ?? (a.text !== undefined ? { title: a.text } : null), now = given ? typed(b, given) : b;
       return b.verdict === "right" && now === b ? b : { ...now, verdict: "right" };
     });
-    case "read": return withReader(edit(m, a.book, (b) => {
+    case "read": return withHint(withReader(edit(m, a.book, (b) => {
       const said = fieldsOf(a), fields = { ...b.fields }, regions = { ...b.regions };
       for (const k of FIELDS) {
         if (b.typedFields[k]) continue;
@@ -350,13 +371,13 @@ function apply(m, given) {
         if (a.regions?.[k]) regions[k] = a.regions[k]; else delete regions[k];
       }
       const proposed = b.proposed ?? (b.source === "found" ? { corners: copy(b.corners), text: joined(said), fields: said } : null);
-      const now = { ...withFields(b, fields, b.typedFields, regions), confidence: a.confidence ?? null, reader: a.reader, turn: a.turn ?? b.turn, proposed };
-      return JSON.stringify(now) === JSON.stringify(b) ? b : now;
-    }), a.reader);
+      const now = { ...withFields(b, fields, b.typedFields, regions), reader: a.reader, turn: a.turn ?? b.turn, proposed };
+      return JSON.stringify(now) === JSON.stringify(b) && sure(a.confidence) === (sureOf(m, b.id) != null) && (!sure(a.confidence) || a.confidence === sureOf(m, b.id)) ? b : now;
+    }), a.reader), a.book, a.confidence);
     case "add": {
       if (m.books.some((b) => b.id === a.book)) return THERE;
       const corners = clockwise(a.corners);
-      const b = withFields({ id: a.book, corners, view: shape(corners), turn: 0, turnSet: false, confidence: null, reader: null, source: "missed", verdict: null, proposed: null }, {}, {}, {});
+      const b = withFields({ id: a.book, corners, view: shape(corners), turn: 0, turnSet: false, reader: null, source: "missed", verdict: null, proposed: null }, {}, {}, {});
       return { ...m, books: [...m.books, b], noneMissed: false, last: Math.max(m.last, a.book) };
     }
     case "delete": return m.books.some((b) => b.id === a.book) ? { ...m, books: m.books.filter((b) => b.id !== a.book) } : GONE;

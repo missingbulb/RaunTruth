@@ -1,4 +1,4 @@
-"""Red-first candidate finder.
+"""Red-first finder.
 
 Told to a child: first look only at the red picture and find every red spot. Grow each spot
 outwards, a little at a time, and stop growing as soon as it stops looking like a small brick
@@ -8,7 +8,7 @@ going away from the brick. Any two greens on opposite sides of the brick make a 
 red brick can give several possible NoRs. Each one goes through the usual checks, and the best
 one that passes wins; no pixel can belong to two NoRs.
 
-Only at the very end are candidates sitting on a nucleus (blue) thrown out ('in nucleus'), so the
+Only at the very end are spots sitting on a nucleus (blue) thrown out ('in nucleus'), so the
 blue mask no longer changes the thresholds or the picture the finder sees.
 All sizes are in units (median half-length of a green blob)."""
 import math, numpy as np
@@ -33,7 +33,7 @@ PR = dict(nor3.P3, min_green_balance=0.25, rim=2,
           # switches kept so each change can be re-tested against its alternative (see lab/ledger.md)
           blue='post',        # 'pre': blank nuclei before finding (old way)
           multi=True,         # False: first green pair found wins (old way)
-          split=False,        # True (dropped by ablation): split a hill touching on two sides. False: one candidate green per green hill, even if it wraps the red
+          split=False,        # True (dropped by ablation): split a hill touching on two sides. False: one spot's green per green hill, even if it wraps the red
           nucleus_rule='red') # 'all': fail on 50% of all NoR pixels or the centre on the mask   # post-hoc: fail if this much of the red lies on a nucleus
 
 nor3.REASONS.setdefault('red not rectangular', ('K', (255, 220, 0)))
@@ -62,10 +62,10 @@ def box_shape(m):
     return a / (12 * math.sqrt(l1 * l2)), perimeter(crop) / (2 * math.sqrt(a) * (math.sqrt(r) + 1 / math.sqrt(r)))
 
 
-def posthoc_blue(cands, bm, p):
-    """Fail passing candidates whose node (the red) lies mostly on the blue mask. A NoR whose
+def posthoc_blue(spots, bm, p):
+    """Fail passing spots whose node (the red) lies mostly on the blue mask. A NoR whose
     paranode brushes a nucleus edge is kept."""
-    for c in cands:
+    for c in spots:
         if c['fail'] is None and p.get('nucleus_rule') == 'all':
             y0, x0 = c['box']; u = c['red'].copy()
             for g in c['greens']:
@@ -111,7 +111,7 @@ def segment_rf(caspr, nav, bm, p=PR, gone=None):
     touch = max(1, int(round(p['touch_u'] * unit))); reach = p['g_reach_u'] * unit
     pad = int(math.ceil(touch + reach + 2 * unit)) + 2
     min_red = p['min_area_u2'] * unit ** 2; min_g = p['min_green_u2'] * unit ** 2
-    blobs = []                       # per red blob: list of alternative candidates
+    blobs = []                       # per red blob: list of alternative spots
     for bi, sl in enumerate(ndi.find_objects(rbasin), start=1):
         if sl is None:
             continue
@@ -249,7 +249,7 @@ def segment_rf(caspr, nav, bm, p=PR, gone=None):
                 continue
             u = c['red'] | gs[0] | gs[1]
         cl |= u; won[k] = c
-    cands = []
+    spots = []
     for k, alts in enumerate(blobs):
         if k in won:
             c = won[k]
@@ -257,8 +257,8 @@ def segment_rf(caspr, nav, bm, p=PR, gone=None):
             c = max(alts, key=lambda c: c.get('snr', 0))
             if c['fail'] is None:
                 c['fail'] = 'shares a segment'
-        c['n_alts'] = len(alts); cands.append(c)
-    return cands, dict(unit=unit, n_red=len(blobs), n_alts=sum(len(a) for a in blobs))
+        c['n_alts'] = len(alts); spots.append(c)
+    return spots, dict(unit=unit, n_red=len(blobs), n_alts=sum(len(a) for a in blobs))
 
 
 # the settings the page shows first for this finder; the rest sit under Advanced

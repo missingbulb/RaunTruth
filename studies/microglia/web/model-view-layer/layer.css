@@ -19,7 +19,7 @@
 #overlay.no-cells .mg-cells .cell:not(.no), #overlay.no-rejected .mg-cells .no, #overlay.no-nums .mg-cells text { display: none; }
 #overlay .mg-ring { stroke: #fff; stroke-width: 1.25; pointer-events: none; }
 #overlay .mg-truth circle { stroke: var(--mg-c); stroke-width: 1.5; }
-/* annotating: a candidate waiting is a faint thin white ring, a decided one's goes; a cell the tagger added keeps a thin
+/* annotating: a cell waiting is a faint thin white ring, a decided one's goes; a cell the tagger added keeps a thin
    magenta ring; the walk's cell has a magenta ring and its area a dashed magenta frame */
 #overlay.mg-gt .mg-cells text { display: none; }
 #overlay.mg-gt .mg-cells .found.todo circle { stroke: #fff; stroke-opacity: .7; }

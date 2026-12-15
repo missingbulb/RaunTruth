@@ -19,8 +19,6 @@ const CARD_PX = 168;           // a picture, CSS pixels square, unless asked for
 const MIN_HALF_UM = 12;        // the least the picture shows around its item, each way
 // the model in green and the item in white, as the overlay draws them
 const MODEL = 'rgba(0,255,0,.75)', ITEM = '#fff';
-// how much a low-confidence vessel is faded against a confident one
-const FADED = .4;
 
 // ---------- a card's picture ----------
 // image µm to volume pixels: the model's own size against the volume's, so binning never matters
@@ -73,8 +71,6 @@ function picture(cv, m, box, mark, px = CARD_PX, byDepth = false) {
     if (!Mo.live(s)) return;
     const a = /** @type {Point} */ (m.nodes.get(s.a)), b = /** @type {Point} */ (m.nodes.get(s.b));
     if (Math.max(a.x, b.x) < cx - half || Math.min(a.x, b.x) > cx + half || Math.max(a.y, b.y) < cy - half || Math.min(a.y, b.y) > cy + half) return;
-    // a low-confidence vessel fainter
-    c.globalAlpha = s.state === 'candidate' ? FADED : 1;
     const pts = Mo.sampleSegment(m, i, SAMPLES).map(at);
     c.beginPath(); c.moveTo(...pts[0]); for (const p of pts) c.lineTo(...p); c.stroke();
   });
@@ -103,7 +99,7 @@ export function vesselPicture(cv, m, v, px) {
       }
       c.globalAlpha = .18; c.drawImage(band, 0, 0); c.globalAlpha = 1;
     }
-    c.strokeStyle = ITEM; c.globalAlpha = .85 * (v.state === 'candidate' ? FADED : 1); c.lineWidth = dpr;
+    c.strokeStyle = ITEM; c.globalAlpha = .85; c.lineWidth = dpr;
     c.beginPath(); c.moveTo(...at(v.path[0])); for (const p of v.path) c.lineTo(...at(p)); c.stroke(); c.globalAlpha = 1;
     for (const [p, e] of /** @type {[CurvePoint, EndKind][]} */ ([[v.path[0], v.ends[0]], [v.path.at(-1), v.ends[1]]])) {
       const [x, y] = at(p); c.beginPath();
@@ -161,7 +157,6 @@ export function junctionPicture(cv, m, j, px, byDepth = false) {
     c.strokeStyle = ITEM; c.lineWidth = 1.5 * dpr;
     m.segments.forEach((s, i) => {
       if (!Mo.live(s) || (s.a !== j.id && s.b !== j.id)) return;
-      c.globalAlpha = s.state === 'candidate' ? FADED : 1;
       const pts = Mo.sampleSegment(m, i, SAMPLES).map(at);
       c.beginPath(); c.moveTo(...pts[0]); for (const p of pts) c.lineTo(...p); c.stroke();
     });

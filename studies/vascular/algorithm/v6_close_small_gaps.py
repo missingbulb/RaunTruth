@@ -89,7 +89,7 @@ def close_small_gaps(m, flat, depth):
             target = v2.split_edge(m, e, k, depth)
         if target is None or target == n:
             continue
-        new = {'id': 0, 'a': n, 'b': target, 'vessel': None, 'state': 'vessel', 'via': [], 'bridged': True}
+        new = {'id': 0, 'a': n, 'b': target, 'vessel': None, 'via': [], 'bridged': True}
         m['edges'].append(new)
         E, adj = ev.graph(m)
         nodes = v2.nodes_of(m)

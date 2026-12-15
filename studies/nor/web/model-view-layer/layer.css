@@ -1,5 +1,5 @@
 @layer studies {
-/* The NoR Finder study's own styles, after the shell's in the cascade: the candidates on the image, the cards, the
+/* The NoR Finder study's own styles, after the shell's in the cascade: the nodes on the image, the cards, the
    summary, the mask and the ground-truth button. */
 #overlay { --pass-c: var(--pink); --fail-c: var(--blue); --pass-w: 1px; --fail-w: 1px; }
 #overlay path { fill: none; vector-effect: non-scaling-stroke; stroke-opacity: .6; }
@@ -32,7 +32,7 @@
 #overlay .added.out .lines, #overlay.no-lines .added .lines { display: none; }
 #overlay .added text { fill: var(--miss); }
 #settings-box .reset-row { display: flex; justify-content: flex-end; margin-top: 4px; }
-/* the image while the study makes ground truth: a candidate waiting is a thin white outline with the cross of its
+/* the image while the study makes ground truth: a node waiting is a thin white outline with the cross of its
    length and width, the current one has a yellow ring; the area being checked for missed NoRs is framed */
 #overlay.gt .num, #overlay.gt .red, #overlay.gt .lines line.r, #overlay.gt .added text { display: none; }
 #overlay.gt g[data-i] path { stroke: #fff; stroke-width: 1px; stroke-opacity: .8; stroke-dasharray: none; }

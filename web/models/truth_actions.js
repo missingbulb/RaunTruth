@@ -216,12 +216,14 @@ export async function writeHistory(actions, { named = true, columns } = {}) {
   return { lines, snapshots };
 }
 
+// only: the types read, where given, the others' lines passed over unread
 /**
  * @param {LinedHistory} history
  * @param {Columns | undefined} columns
+ * @param {Set<string>} [only]
  * @returns {Promise<GtAction[]>}
  */
-async function readLines({ lines, snapshots = {} }, columns) {
+async function readLines({ lines, snapshots = {} }, columns, only) {
   /** @type {Map<string, unknown>} */
   const held = new Map();
   /** @param {string | null} key */
@@ -245,6 +247,7 @@ async function readLines({ lines, snapshots = {} }, columns) {
       continue;
     }
     const [dt, type] = line;
+    if (only && !only.has(type)) { if (t !== null) t += dt * 1000; continue; }
     let fields;
     if (type === "run") {
       const [, , key, params, version, snap, rest = {}] = /** @type {RunLine} */ (line), output = await value(snap);
@@ -269,6 +272,16 @@ async function readLines({ lines, snapshots = {} }, columns) {
  */
 export async function readHistory(h, { columns } = {}) {
   return Array.isArray(h?.lines) ? readLines(/** @type {LinedHistory} */ (h), columns) : [];
+}
+
+// the areas a stored history checked and unchecked, as its actions, none of its snapshots inflated
+/**
+ * @param {StoredHistory} h
+ * @param {{columns?: Columns}} [options]
+ * @returns {Promise<GtAction[]>}
+ */
+export async function readAreas(h, { columns } = {}) {
+  return Array.isArray(h?.lines) ? readLines(/** @type {LinedHistory} */ (h), columns, AREA) : [];
 }
 
 // a stored history's lines as they are written now
