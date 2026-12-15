@@ -34,7 +34,8 @@ on the one stack in Drive; a fragment-review tagging task on the page; no ground
 ## The owner's answers (2026-12-14)
 
 1. **z-step: 1 µm** between planes (not in the TIF). It reaches a run through the study file's `spacing`, set in
-   Study Setup; until it is set there, volumes stay missing. Voxel 0.1746 × 0.1746 × 1 µm.
+   Study Setup; the owner set it there on 2026-12-15 (`spacing: {um: 1}`), so a run gives volumes. Voxel
+   0.1746 × 0.1746 × 1 µm.
 2. **The mice were perfused.** Yet IgG fills about half of V on the first stack, so the IgG left in the vessels is
    not plain blood IgG: an incomplete wash, or IgG held by the endothelium (`literature/SYNTHESIS.md`). The inside
    metrics are read as such.

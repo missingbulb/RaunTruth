@@ -64,3 +64,11 @@ def test_the_results_are_read_on_a_press_alone_and_listed_one_row_per_image(answ
     """req/setup/results: locked models seeded on two images; before the press nothing of theirs is read; after it, two rows and the totals, the
     CSV the same rows; an image with no locked model, or only the GT and official marks of before, has no row."""
     run('setup_results_driver.mjs', answers[0], answers[1], str(three), timeout=240)
+
+
+def test_study_setup_reads_the_studys_files_once_as_it_opens(answers, tmp_path):
+    """req/setup/open-reads: a returning manager's open reads the root's listing, the settings file and the index file once, shared by
+    the page's mount, the sharing check and the index's own check, asks Drive nothing twice and writes nothing."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_open_driver.mjs', answers[0], answers[1], str(root), timeout=240)

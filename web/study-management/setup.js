@@ -161,15 +161,15 @@ $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out
 let manifest = null;
 const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study (req/shell/data/roles), read as the study comes in; while the sign-in's
-// token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed
-/** @type {StoreRoles} */
-let storeRoles = { manager: false, tagger: false };
+// token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed; null while unknown
+/** @type {StoreRoles | null} */
+let storeRoles = null;
 // Study Setup works online only: opened offline it says so and asks the store nothing; once its folders were on show, the network
 // going leaves them as they are, their controls waiting for it as the page's do everywhere
 let live = false;
 const offlineNow = () => !live && net.isOffline();
-const maySave = () => signIn.signedIn() && storeRoles.tagger;
-const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
+const maySave = () => signIn.signedIn() && !!storeRoles?.tagger;
+const mayManage = () => signIn.signedIn() && !!storeRoles?.manager && remote.ready;
 /** @returns {Promise<StoreRoles>} */
 async function readRoles() {
   if (offlineNow()) return { manager: false, tagger: false };
@@ -200,10 +200,10 @@ function setStage(stage) {
   showStage($, manifest); data.stageChanged();
 }
 // the user's access, or the study, changed: the page shows to those the store lets write the root, on the store's answer alone, never
-// on one kept from before the sign-in ran out
+// on one kept from before the sign-in ran out, and on none while the store has not yet answered for this study
 function showAccess() {
-  if (!manifest) return;
-  const manage = mayManage() && !offlineNow() && (live || !storeRoles.stale);
+  if (!manifest || (!storeRoles && signIn.signedIn() && !offlineNow())) return;
+  const manage = mayManage() && !offlineNow() && (live || !storeRoles?.stale);
   const link = $("#open-setup");
   link.hidden = !manage;
   link.setAttribute("href", studyAddress(manifest.id));
@@ -216,8 +216,8 @@ function note(manage) {
   // no verdict on the account but the store's: with the sign-in run out it is asked once the person signs back in
   // (req/shell/account/sign-in-again)
   const says = offlineNow() ? "Study Setup needs the internet: you are offline."
-    : manage ? "" : signIn.signedIn() && storeRoles.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
-    : storeRoles.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
+    : manage ? "" : signIn.signedIn() && storeRoles?.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : storeRoles?.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
     : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
   n.textContent = says; n.hidden = !says;
 }
@@ -244,7 +244,7 @@ const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search)
 const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where the switcher takes this page: the other study's setup
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
-const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
+const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop });
 studyRequest({ $, remote, signIn });
@@ -293,6 +293,7 @@ async function mountNow(id, read) {
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
   if (!r.ok) throw new Error(`no study "${id}"`);
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
+  storeRoles = null;
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
@@ -348,7 +349,7 @@ async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
-remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, throttle: () => throttle() });
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
 /** @type {Lent} */
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it

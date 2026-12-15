@@ -4,7 +4,7 @@
 
 import { LOCKED } from "../formats/marks.js";
 export { LOCKED };
-/** @typedef {{file: string, by: string | null}} Lock */
+/** @typedef {{file: string, by: string | null, sha256?: string}} Lock */
 /** @typedef {{locked?: Lock}} ImageMarks */
 /** @typedef {Record<string, ImageMarks>} Marks */
 

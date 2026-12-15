@@ -1926,7 +1926,7 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, cal
     return out;
   } });
 // what the storage layer keeps on this device, and when it answers from it (req/shell/drive/storage)
-remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null,
+remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null,
   stored: () => diskBar(), throttle: () => throttle() });
 // What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.

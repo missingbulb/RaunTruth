@@ -139,29 +139,31 @@ export function sharingPanel(ctx) {
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
-  // read afresh, past what the storage layer keeps: a check is a press for what the store says now (req/shell/drive/storage)
-  async function read() {
-    const s = await place.settings({ fresh: true });
+  // fresh: past what the storage layer keeps, for a press asking what the store says now (req/shell/drive/storage); else from the
+  // read of the root the page's open made (req/setup/open-reads)
+  /** @param {boolean} fresh */
+  async function read(fresh) {
+    const s = await place.settings({ fresh });
     const top = place.root();
     if (!top || !s) return null;
-    const folders = (s.folders || []).filter((id) => id !== top);
-    const names = await remote.fresh.names(folders).catch(() => folders.map(() => null));
+    const folders = (s.folders || []).filter((id) => id !== top), reads = fresh ? remote.fresh : remote;
+    const names = await reads.names(folders).catch(() => folders.map(() => null));
     const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
       ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])]);
-    const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await remote.fresh.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));
+    const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await reads.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));
     return { stage: stageOf(s, manifest), items };
   }
 
-  // the study's sharing read afresh and drawn; the one place the page asks the store about sharing
-  function check() {
+  // the study's sharing read and drawn, afresh unless fresh is false; the one place the page asks the store about sharing
+  function check(fresh = true) {
     if (offline() || !manifest) return Promise.resolve();
     const of = ++epoch;
     box.dataset.state = "checking"; /** @type {HTMLButtonElement} */ ($("#sharing-recheck")).disabled = true; say("Checking the study's sharing…");
     return work.during((async () => {
       let got = null;
-      try { got = await calls.during("store", "the study's sharing", read); } catch (e) { if (of === epoch) say(/** @type {Error} */ (e).message || String(e), true); }
+      try { got = await calls.during("store", "the study's sharing", () => read(fresh)); } catch (e) { if (of === epoch) say(/** @type {Error} */ (e).message || String(e), true); }
       if (of !== epoch) return;
       last = got;
       draw();
@@ -274,9 +276,10 @@ export function sharingPanel(ctx) {
       box.dataset.state = "checking"; box.dataset.checks = "0"; draw();
     },
     signedIn() { if (manifest && account.email() !== who) this.mount(manifest); },
-    // Study Setup's page opened for someone the store lets write the root, or not: the sharing is checked on opening
+    // Study Setup's page opened for someone the store lets write the root, or not: the sharing is checked on opening, from the
+    // open's own read of the root
     /** @param {boolean} on */
-    open(on) { const was = shownOn; shownOn = !!on; if (on && !was) check(); },
+    open(on) { const was = shownOn; shownOn = !!on; if (on && !was) check(false); },
     // the stage changed, by a promotion or a move back: the sharing is checked again
     recheck: () => (shownOn ? check() : Promise.resolve()),
     get on() { return false; },

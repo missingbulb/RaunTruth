@@ -51,7 +51,7 @@ projected pixel. Kept to compare with the 3D route on the same stack; its "insid
 ## Open items
 
 1. Ground truth: none. The page's fragment review (vessel / not a vessel, area by area) is the first task.
-2. z-step: not in the file. Volumes wait on it; fractions and means do not.
+2. z-step: not in the TIF; 1 µm, from the study file's `spacing`, set by the owner in Study Setup on 2026-12-15.
 3. Lumen fill adds almost nothing: inspect orthogonal views; may need a 3D or tube-model fill.
 4. IgG threshold: a per-plane noise rule, not an approved batch threshold.
 5. Distance bands, boundary band, IgG clusters, vessel morphology: not built.
