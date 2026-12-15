@@ -14,14 +14,14 @@
       const site = (new Error().stack.split("\n").slice(1).find((l) => !l.includes("ro_probe")) || "?").trim().replace(/https?:\/\/[^/]+\//, "");
       super((entries, obs) => {
         const t = performance.now().toFixed(1), min = Math.min(...entries.map((x) => depth(x.target)));
-        const before = new Map([...targets.keys()].map((e) => [e, box(e)]));
+        const before = new Map([...targets.keys()].filter((e) => e.isConnected && depth(e) <= min).map((e) => [e, box(e)]));
         recent.push(`${t} ${site} delivered ${entries.map((x) => `${name(x.target)}@${depth(x.target)}=${Math.round(x.contentRect.width)}x${Math.round(x.contentRect.height)}`).join(", ")}`);
         if (recent.length > 40) recent.shift();
         inLoop = { site, min };
         cb(entries, obs);
         let n = 0;
         const check = () => {
-          if (++n < 200) return queueMicrotask(check);
+          if (++n < 20) return queueMicrotask(check);
           inLoop = null;
           for (const [e, b] of before) { const now = box(e); if (now !== b) say(`${t} after ${site} (delivered min depth ${min}) the box of ${name(e)}@${depth(e)} went ${b} -> ${now}, watched by ${[...targets.get(e)].join(" | ")}`); }
         };
