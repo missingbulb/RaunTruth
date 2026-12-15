@@ -590,7 +590,7 @@ def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_
 
 
 def test_a_frozen_nor_file_is_its_model_alone():
-    """issue 1100: the frozen form carries no rejected candidates read from the history, so the dataset SHA is the model's."""
+    """issue 1100: the frozen form carries no rejected items read from the history, so the dataset SHA is the model's."""
     sys.path.insert(0, os.path.join(lab_study.STUDIES, 'nor', 'algorithm-tests'))
     import test_truth as nor_truth
     frozen = fetch.model_only(nor_truth.three(deleted=[(300, 300)]))

@@ -24,12 +24,12 @@ function shaped(m, id) {
   return sorted([...out].map((s) => s.id));
 }
 const m0 = model(), mid = inside(m0), deg = Mo.degrees(m0, Mo.live);
-// a curve point whose neighbours are curve points too, a tip, a junction of three, a candidate and a confident vessel
+// a curve point whose neighbours are curve points too, a tip, a junction of three, an old run's doubt and a vessel
 const bend = [...mid].find((id) => at(m0, id).every((s) => mid.has(s.a === id ? s.b : s.a)));
 const tip = [...deg].find(([, k]) => k === 1)[0];
 const junction = [...deg].find(([, k]) => k === 3)[0];
-const candidate = m0.segments.findIndex((s) => s.state === 'candidate');
-const vessel = m0.segments.findIndex((s) => s.state === 'vessel' && mid.has(s.a) && mid.has(s.b));
+const doubt = m0.segments.findIndex((s) => Mo.kind(s) === 'doubt');
+const vessel = m0.segments.findIndex((s) => Mo.kind(s) === 'vessel' && mid.has(s.a) && mid.has(s.b));
 
 const tests = {
   'moving a point makes it new, and the segments whose curve it shapes'() {
@@ -46,8 +46,8 @@ const tests = {
     const m = model(), o = Mo.decide(m, [vessel], 'accepted');
     assert.deepEqual(fresh(m, o), { nodes: [], segments: [m.segments[vessel].id] });
     assert.equal(o.nodes, m.nodes, 'the same points');
-    const r = Mo.review(m, candidate, 'rejected');
-    assert.deepEqual(fresh(m, r), { nodes: [], segments: Mo.piece(m, candidate).map((k) => m.segments[k].id).sort((a, b) => a - b) });
+    const r = Mo.review(m, doubt, 'rejected');
+    assert.deepEqual(fresh(m, r), { nodes: [], segments: Mo.piece(m, doubt).map((k) => m.segments[k].id).sort((a, b) => a - b) });
     assert.equal(r.nodes, m.nodes);
   },
   'a junction found right, or not to be told, keeps every point and segment'() {

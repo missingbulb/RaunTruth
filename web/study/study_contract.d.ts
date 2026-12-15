@@ -298,6 +298,11 @@ export interface GtActionsModule<Model, Action extends GtAction, Doc extends obj
   where?(action: Action, model: Model): Box | null;
   readonly COLUMNS?: { readonly [type: string]: readonly string[] };
   readonly VERSION?: number;
+  // the ids a run output's hints may name, of the run's model (req/shell/study/model-schema)
+  ids?(model: unknown): Iterable<string>;
+  // a viewer of the study reads a file's image and model alone, handed no work (req/shell/study/model-schema); a study
+  // without it is still handed the work its history says, until it takes that change
+  readonly MODEL_ONLY_VIEW?: true;
 }
 
 // ---------- the watched state (req/shell/study/watched) ----------

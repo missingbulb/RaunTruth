@@ -47,7 +47,7 @@ for (const a of keys) {
   const r = (await ask({ type: "call", action: "run", args: { algorithm: a } })).find((m) => m.type === "result");
   const m = r?.meta;
   console.log(`${a}: ${m?.cells?.length} cells, ${(Date.now() - t) / 1000} s`);
-  if (!m || m.format !== "microglia-model/1" || m.cells.length !== Number(drawn) || m.cells.some((c) => !(c.x >= 0 && c.y >= 0) || c.checked !== false))
+  if (!m || m.format !== "microglia-model/2" || m.cells.length !== Number(drawn) || m.cells.some((c) => !(c.x >= 0 && c.y >= 0) || "checked" in c))
     problems.push(`run ${a}: ${JSON.stringify(m && { format: m.format, cells: m.cells?.length })}`);
 }
 for (const p of problems) console.error(p);

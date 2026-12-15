@@ -43,5 +43,5 @@ export function truthOf(m, edits) {
   if (!m) return null;
   const stem = String(m.source || 'vessels').replace(/\.tiff?$/i, ''), v = Mo.pieceCounts(m);
   return { file: `${stem}.vessels.corrected.json`, edits, stem,
-    items: [{ level: 'warn', ok: !v.candidate, text: v.candidate ? `${v.candidate} low-confidence vessel${v.candidate === 1 ? '' : 's'} still to approve or decline` : 'Every low-confidence vessel has your verdict' }] };
+    items: [{ level: 'warn', ok: !v.doubtful, text: v.doubtful ? `${v.doubtful} low-confidence vessel${v.doubtful === 1 ? '' : 's'} still to approve or decline` : 'Every low-confidence vessel has your verdict' }] };
 }

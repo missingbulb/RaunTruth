@@ -109,7 +109,7 @@ per-image factor.
 That factor is **read from the file's own acquisition metadata, never measured and never assumed**.
 Native microscope formats record physical pixel size — CZI, LIF, ND2 and OME-TIFF all carry it —
 so this is a field lookup, not a calibration step. *(Which Python reader to use is unverified until
-we have a real file in hand; candidates are `bioio`/`aicsimageio`, `readlif`, `czifile`. Do not
+we have a real file in hand; options are `bioio`/`aicsimageio`, `readlif`, `czifile`. Do not
 commit to one on this note's say-so.)*
 
 It is a **measurement of that input**, not a project constant: never borrowed from a neighbouring
@@ -192,7 +192,7 @@ why. Why Drive rather than git, LFS or a Release:
 
 Set by the owner (2026-09-25 to 09-27) while reviewing renders; each is a named check in
 [`studies/nor/algorithm/nor3.py`](../algorithm/nor3.py) (`CHECKS`, letters A-J, plus K and N in
-[`studies/nor/algorithm/nor_rf.py`](../algorithm/nor_rf.py)), so every rejected candidate says which rule
+[`studies/nor/algorithm/nor_rf.py`](../algorithm/nor_rf.py)), so every spot filtered out says which rule
 removed it.
 
 - **Shape of the object.** A green-red-green triplet between nuclei: a short, thick stick
@@ -220,7 +220,7 @@ removed it.
   labels only. On an image whose passes are all real it costs about one real NoR in ten.
 - **Nuclei are not NoRs.** Blue (DAPI) mask: blur σ=2, above 0.45× Otsu (to catch the dim rim),
   drop blobs under 30 px, fill holes, dilate 2 px. The owner approved it on Slide5 (it covers about
-  14% of the image). Since 2026-09-27 it is applied after finding: a candidate fails when at
+  14% of the image). Since 2026-09-27 it is applied after finding: a spot fails when at
   least 80% of its red lies on the mask (N).
 
 The thresholds are the owner's or were chosen from data with the owner's consent; changing one is
@@ -255,7 +255,7 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
   each GT mark's extraction file afresh, so a mark follows the file's latest content, in its model-only form (no
   history, tagger or creation time), then keeps it under `data/raw/truth/`, never git. It leaves out, with its reason,
   a mark whose file names another image. Official marks are never scored. The tests read only what is already on disk.
-  The scorer reads the model alone, so a candidate the tagger rejected, known before only from the file's `history`,
+  The scorer reads the model alone, so a node the tagger rejected, known before only from the file's `history`,
   is no longer known to it (an open call of the owner's, `lab/requirements.md` `req/lab/dataset-sha`).
 - **No study data in tests.** Set by the owner on 2026-11-07: no test downloads an image or ground truth, in CI
   or anywhere; a test needing a NoR image draws one (`algorithm-tests/synthetic_nor.py`).
@@ -268,14 +268,14 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
   it wins over the lab's own labels at the same spot. (The shared lab scores each ground-truth file on its
   own and does not merge them yet; `lab/run.py --truth drive` scores on the GT marks alone.)
 - **The ground truth is right, whatever made it.** Set by the owner on 2026-11-18: the scorer reads an element's
-  state (a NoR, not a NoR, undecided) and never its origin, so an added NoR and an approved candidate score alike.
+  state (a NoR, not a NoR, undecided) and never its origin, so an added NoR and an approved node score alike.
   How an answer is scored against it is [`scoring.md`](scoring.md).
 
 ## R11 — Every finder's precision and recall are on record, as the page runs it and per filter preset
 
 Set by the owner on 2026-10-06. [`studies/nor/web/algorithm_metrics.json`](../web/algorithm_metrics.json)
 holds, for every finder the page offers, the precision and recall summed over every ground-truth image
-(R10), run the way the page runs it, at two stages kept apart: the finder's own candidates before any
+(R10), run the way the page runs it, at two stages kept apart: the finder's own spots before any
 filter, and what passes the filters after it at three filter presets (precise, balanced = the
 finder's own values, recalling). Changed by the owner on 2026-11-20: the page runs each finder with its filters off
 but "not stick-like" (the page's requirement `req/nor/find/nors-only`), and that is a version's default; the three

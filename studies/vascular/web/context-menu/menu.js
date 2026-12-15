@@ -1,7 +1,7 @@
 // The vascular study's right-click menu in its 3D view (req/vascular/truth/menu), the shell's menu (req/shell/image/menu):
 // on a vessel or a point, the same options in one order (menu3d.js), the vessel lit while the menu is open; on the image
 // in an area of the tasks, Draw a missed vessel there.
-import { FLAT, HANDLES_ZOOM, cameraOf, fromWorld, isCandidate, pick, projection, ref, sideView, viewMode } from "../model/drawing.js";
+import { FLAT, HANDLES_ZOOM, cameraOf, fromWorld, pick, projection, ref, sideView, waiting, viewMode } from "../model/drawing.js";
 import { modelOf, shownOf } from "../model/seen.js";
 import { focusOf, ioOf, menuAnswers, onOf } from "../model/walk.js";
 import { menuItems } from "./menu3d.js";
@@ -91,7 +91,7 @@ export function mount(shell) {
       }
       if (!h) return offerDrawing(e, s, at);
       const items = menuItems(h, { model: at.m, zScale: V.S.zs, editing: () => editing(s), handles: () => handlesIn(s),
-        isCandidate: (x) => isCandidate(at.m, x), act, ref: (x) => ref(at.m, x), lookAt, splitAt,
+        waiting: (x) => waiting(at.m, x), act, ref: (x) => ref(at.m, x), lookAt, splitAt,
         answers: (x) => menuAnswers(io, onOf(shell), x) }).map(acting);
       if (items.length) w.set({ lit: Object.freeze(h) });
       return items;

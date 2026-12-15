@@ -17,7 +17,7 @@ _Last updated 2026-11-26._
    `data/raw/runs/` and run again only when `algorithm/` changes.
 
 ## Where things stand
-- **Default finder: traffic light** (`nor_tl.py`, spec `tl`). 206 passes from 463 candidates.
+- **Default finder: traffic light** (`nor_tl.py`, spec `tl`). 206 passes from 463 spots.
   On the labels, as the page runs it: 46 real found, 5 false (P 0.90, R 0.64); the finder run with the blue
   mask applied before finding (the old lab path) found 47 / 4. Since
   2026-11-04 it fails its image's faintest tenth of passes (R7, ledger §6 M1a; `red_floor_q=0` turns it off).
@@ -29,7 +29,7 @@ _Last updated 2026-11-26._
 - **Labels:** `lab/truth/claude_v1.json`, 200 spots labelled by Claude's eye (72 real, 93 not,
   35 unsure), **not by Ariel**. How an answer is scored against them: `../docs/scoring.md` (soft, one-to-one counts since 2026-11-18; numbers recorded before that day, here and in the ledger, are under the old rule, a pass within 5 px of a spot). With 72 real
   spots, a difference of 1-2 is noise.
-- **Ground truth marked on Drive** (R10): people mark candidates (thumbs up/down) and missed NoRs on the page
+- **Ground truth marked on Drive** (R10): people mark nodes (thumbs up/down) and missed NoRs on the page
   and save them as extractions; the study owner marks one per image GT in the study file. `lab/fetch.py` reads
   each GT mark's file, afresh, in its model-only form, into `data/raw/truth/`, never git; `lab/run.py` scores
   every finder on every image with ground truth. The stage is the study file's (`python3 lab/stage.py nor`); no
@@ -57,7 +57,7 @@ _Last updated 2026-11-26._
   `controls.FINDERS` with a `MAIN`, and to `web/algorithms.json`, is all the page needs.
 
 ## Owner preferences that are fixed (Ariel)
-- **The review render is an API.** It drew every candidate with a pink (pass) or blue (fail) 1-px
+- **The review render is an API.** It drew every spot with a pink (pass) or blue (fail) 1-px
   outline around each segment at 3×, a reason letter, numbers running top to bottom, white measuring
   lines, and a legend and list panel, zoom x 900-2100, y 1200-2400. Its script (`render_std.py`) left
   with the move to the shared lab (2026-11-18, git history keeps it); the page draws the same overlay
@@ -81,7 +81,7 @@ _Last updated 2026-11-26._
 0. **Mutation sweeps** (ledger §6): `python3 lab/mutate.py nor sweep` splices the repo's trick pool into tl and
    reports what no finder does, above a chance bar of null mutants; the nor-study `mutation-sweep`
    task runs it weekly. M1a (a red floor relative to the image's own passes) is tl's default; grow
-   M2 (band-passed Caspr at the candidate stage) once submitted ground truth arrives.
+   M2 (band-passed Caspr at the detection stage) once submitted ground truth arrives.
 1. The 20 labelled real NoRs that both finders miss (ledger §2 and v10 REPORT): mostly faint
    one-sided paranodes and "not found" spots.
 2. Retry C10 (node = red outshining green) once there are more labels.

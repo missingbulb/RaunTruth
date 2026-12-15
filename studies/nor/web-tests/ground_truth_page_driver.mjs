@@ -3,11 +3,11 @@
 // be sent; a right click adds a NoR, with measuring lines to correct on its task's card, glowing on the image
 // until the user decides; the measuring ends drag freely and keep the NoR on one axis; the
 // Ground truth button's colour follows the verdicts (red while an added NoR waits for one) and opens a popup that
-// names what is missing; the file holds only the candidates voted on, the added NoR once approved; for an image
+// names what is missing; the file holds only the nodes voted on, the added NoR once approved; for an image
 // from Google Drive (a stand-in Drive API), for a tagger whose sign-in lacks Drive's per-file permission, its box
 // left unticked, Submit stays off and says why (web-tests/test_gt_drive_page.py submits to them). In a Review
 // study, where the summary is (req/nor/layout), it checks the summary mask: lassoed areas,
-// combined by exclusive or, limit the summary and the CSVs but not the ground truth. And the study's steps in the status bar: Run algorithm shines with Find Candidates until the finder has run
+// combined by exclusive or, limit the summary and the CSVs but not the ground truth. And the study's steps in the status bar: Run algorithm shines with Find Nodes until the finder has run
 // chosen, then Review all items until every finalist has a verdict. Exits 1 on a failed check, 2
 // when it cannot run.
 //   node tests/ground_truth_page_driver.mjs ANSWERS IMAGE
@@ -120,7 +120,7 @@ async function escapedDrag(page, [x, y], dx, dy, during) {
   await page.keyboard.press("Escape"); await page.mouse.move(x + dx + 10, y + dy + 10, { steps: 2 }); await page.mouse.up();
   return seen;
 }
-// how far the four ends of a candidate's length and red lines are from one straight line, in pixels
+// how far the four ends of a node's length and red lines are from one straight line, in pixels
 const offAxis = (L) => {
   const [A, B] = L.length, n = Math.hypot(B[0] - A[0], B[1] - A[1]);
   return Math.max(...L.red.map((p) => Math.abs((B[0] - A[0]) * (A[1] - p[1]) - (A[0] - p[0]) * (B[1] - A[1])) / n));
@@ -149,7 +149,7 @@ async function markAndVote(page) {
   await page.mouse.click(m.sx, m.sy, { button: "right" });
   mustHold(await page.isVisible("#point-menu") && (await page.textContent('#point-menu [role="menuitem"]')) === "Add a NoR Here", "a right click on the image offers Add a NoR Here");
   await page.click('#point-menu [role="menuitem"]');
-  const added = await page.evaluate(() => ({ sel: nor.state.sel, c: nor.candOf(nor.state.sel) }));
+  const added = await page.evaluate(() => ({ sel: nor.state.sel, c: nor.nodeOf(nor.state.sel) }));
   mustHold(added.sel === "u1" && Math.hypot(added.c.cx - m.x, added.c.cy - m.y) < 1, `the added NoR is centred where clicked and selected (${added.c.cx}, ${added.c.cy})`);
   mustHold(await page.$$eval("#overlay .added .glow", (c) => c.length) === 1, "it glows on the image");
   mustHold(await page.$$eval("#task-card .card.added", (c) => c.length) === 1 && await page.$$eval("#task-card .handle", (h) => h.length) === 6,
@@ -159,40 +159,40 @@ async function markAndVote(page) {
   const grip = await handle(page, "length", 1), before = await cardAt();
   const under = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && `${e.tagName.toLowerCase()}#${e.id}.${[...e.classList].join(".")}`; }, grip);
   await drag(page, grip, 0, -40);
-  let L = await page.evaluate(() => nor.candOf("u1").lines);
+  let L = await page.evaluate(() => nor.nodeOf("u1").lines);
   mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) < 0.05, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`,
     { grip, under, card: [before, await cardAt()], lines: L.length });
   // a width end sets the width
-  const w0 = await page.evaluate(() => nor.candOf("u1").m.width);
+  const w0 = await page.evaluate(() => nor.nodeOf("u1").m.width);
   await drag(page, await handle(page, "width", 0), 0, -25);
-  const w1 = await page.evaluate(() => nor.candOf("u1").m.width);
+  const w1 = await page.evaluate(() => nor.nodeOf("u1").m.width);
   mustHold(w1 > w0 + 1, `a dragged width end widens the NoR (${w0.toFixed(1)} to ${w1.toFixed(1)} px)`);
   // Escape in the middle of a handle's drag puts it back, and the NoR keeps its lines
   {
-    const lines = () => page.evaluate(() => JSON.stringify(nor.candOf("u1").lines)), kept = await lines(), at = await handle(page, "width", 0);
+    const lines = () => page.evaluate(() => JSON.stringify(nor.nodeOf("u1").lines)), kept = await lines(), at = await handle(page, "width", 0);
     const mid = await escapedDrag(page, at, 0, -25, () => handle(page, "width", 0));
     const back = await handle(page, "width", 0);
     mustHold(Math.abs(mid[1] - at[1]) > 10 && Math.hypot(back[0] - at[0], back[1] - at[1]) < 1 && await lines() === kept,
       "Escape mid-drag puts a handle back where it was, the NoR's lines unchanged", { at, mid, back });
   }
-  // with another candidate voted on, only the added NoR keeps the button red
+  // with another node voted on, only the added NoR keeps the button red
   await page.evaluate(() => nor.decide(nor.state.order[0].i, "approve"));
   const waiting = await page.$eval("#gt-submit", (b) => ({ state: b.dataset.state, why: b.dataset.help }));
   await page.evaluate(() => nor.decide(nor.state.order[0].i, null));
   mustHold(waiting.state === "todo" && /Approve or reject the 1 NoR you added/.test(waiting.why), `an added NoR without a verdict keeps the button red: "${waiting.why}"`);
   await page.click("#task-card .verdict .up");
   mustHold(await page.$$eval("#overlay .added .glow", (c) => c.length) === 0, "approving it stops the glow");
-  // in the finalists' task, a thumbs up on the first candidate, a thumbs down on the third; the second, skipped, stays undecided
+  // in the finalists' task, a thumbs up on the first node, a thumbs down on the third; the second, skipped, stays undecided
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
   await page.click("#task-card .verdict .up");
   await page.click("#task-skip");
   // the area's check may come next, so the finalists' task is asked for its next one again
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
-  // a found candidate's red end dragged off the axis only slides along it: the green ends stay put
-  L = await page.evaluate(() => nor.linesOf(nor.candOf(nor.state.sel)));
+  // a found node's red end dragged off the axis only slides along it: the green ends stay put
+  L = await page.evaluate(() => nor.linesOf(nor.nodeOf(nor.state.sel)));
   if (L) {
     await drag(page, await handle(page, "red", 0), 15, 20);
-    const M = await page.evaluate(() => nor.linesOf(nor.candOf(nor.state.sel)));
+    const M = await page.evaluate(() => nor.linesOf(nor.nodeOf(nor.state.sel)));
     const moved = Math.hypot(M.red[0][0] - L.red[0][0], M.red[0][1] - L.red[0][1]);
     mustHold(offAxis(M) < 0.05 && JSON.stringify(M.length) === JSON.stringify(L.length) && moved > 0.5,
       `a red end dragged off the axis slides along it (${moved.toFixed(1)} px), the green ends unmoved (${offAxis(M).toFixed(3)} px off)`);
@@ -226,7 +226,7 @@ async function download(page) {
   await page.click("#gt-close");
   await page.click("#analysis-dl");
   const offered = await page.evaluate(() => [...document.querySelectorAll("#analysis-dl-menu:not([hidden]) [role=menuitem]")].map((b) => b.textContent.trim()));
-  mustHold(offered.join("|") === "Analysis (JSON)|Candidates (CSV)", `Download Analysis opens a menu of the analysis and the candidates' table (${offered.join("|")})`);
+  mustHold(offered.join("|") === "Analysis (JSON)|Nodes (CSV)", `Download Analysis opens a menu of the analysis and the nodes' table (${offered.join("|")})`);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="analysis"]')]);
   mustHold(await page.isHidden("#analysis-dl-menu"), "which shuts once one is chosen");
   return { said, name: dl.suggestedFilename(), gt: parseModel(fs.readFileSync(await dl.path(), "utf8")) };
@@ -264,13 +264,13 @@ async function mask(page) {
   const fit = await page.evaluate(() => ({ w: st.W * st.zoom, h: st.H * st.zoom, sw: $("#scroller").clientWidth, sh: $("#scroller").clientHeight }));
   mustHold(fit.w <= fit.sw + 1 && fit.h <= fit.sh + 1, `Add mask shows the whole image (${JSON.stringify(fit)})`);
   // what the summary should count: the finalists whose centre lies in the middle square
-  const inside = (page) => page.evaluate(() => [...nor.addedCands(), ...nor.state.order].filter((c) => {
+  const inside = (page) => page.evaluate(() => [...nor.addedNodes(), ...nor.state.order].filter((c) => {
     const x = c.cx / st.W, y = c.cy / st.H, mid = x > 0.25 && x < 0.75 && y > 0.25 && y < 0.75, hole = x > 0.4 && x < 0.6 && y > 0.4 && y < 0.6;
     return nor.state.mask.length > 1 ? mid && !hole : mid;
   }).map((c) => [c.i, nor.result(c.i) === null]));
   let want = await inside(page);
   const head = () => page.textContent("#summary > div");
-  mustHold(want.length > 0 && want.length < (await page.evaluate(() => nor.state.order.length)), `the lasso holds some candidates and not others (${want.length})`);
+  mustHold(want.length > 0 && want.length < (await page.evaluate(() => nor.state.order.length)), `the lasso holds some nodes and not others (${want.length})`);
   mustHold((await head()).startsWith(`${want.filter(([, p]) => p).length} NoRs inside the mask`) && passes > want.filter(([, p]) => p).length,
     `the summary counts only the finalists inside the mask: "${await head()}"`);
   mustHold(await page.isVisible("#mask-clear"), "Clear mask shows while a mask is on");
@@ -314,26 +314,26 @@ async function mask(page) {
   const yes = new Set();
   for (const a of logged) if (a.type === "approve" || a.type === "unapprove") for (const id of [a.id].flat()) a.type === "approve" ? yes.add(id) : yes.delete(id);
   mustHold(!("format" in gt) && found.length === total - 1 && added.length === 1 && yes.has(miss[0]) && found.filter((n) => yes.has(n[0])).length === 1
-    && gt.nodes.every((n) => n.length === 9) && undecided > 0 && !/candidate|approved|checked/.test(JSON.stringify({ ...gt, history: null })),
+    && gt.nodes.every((n) => n.length === 9) && undecided > 0 && !/candidate|approved|checked/.test(JSON.stringify({ ...gt, history: null })),  // word-ban waived: a guard that the word is gone
     `the file lists the nodes there, the rejected one absent, and no verdict; its history says one found and the added NoR were approved (${found.length} found; ${undecided} undecided are listed like the rest)`, [...yes]);
   const gone = out.cands.filter((c) => !found.some((n) => "c" + n[0] === c.id));
   mustHold(Array.isArray(gt.history.lines) && kinds[0] === "run" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")
     && gone.length === 1 && logged.some((a) => a.type === "delete" && "c" + a.node === gone[0].id) && out.cands.every((c) => /^c\d+$/.test(c.id) && !("blk" in c) && !("mask" in c)),
-    `the history holds the run, with no masks, and the delete of the rejected candidate ${gone[0]?.id} (${kinds.join(", ")})`);
+    `the history holds the run, with no masks, and the delete of the rejected node ${gone[0]?.id} (${kinds.join(", ")})`);
   mustHold(miss[0] === out.numbered + 1 && Math.hypot(miss[3] - miss[1], miss[4] - miss[2]) > 0 && miss[5] !== miss[7], `an added NoR has the next number and its shape (${miss[0]})`);
-  // one number per candidate, finalists and rejected alike, the added NoR after the found ones; the image and the cards
-  // name a candidate by it, and the file each NoR by the id of the candidate at its place
+  // one number per node, finalists and rejected alike, the added NoR after the found ones; the image and the cards
+  // name a node by it, and the file each NoR by the id of the node at its place
   const nums = await page.evaluate(() => {
-    const cs = [...nor.addedCands(), ...nor.state.order], on = (c) => $(`#overlay g[data-i="${c.i}"] text`).firstChild.textContent;
+    const cs = [...nor.addedNodes(), ...nor.state.order], on = (c) => $(`#overlay g[data-i="${c.i}"] text`).firstChild.textContent;
     return { found: nor.state.order.length, image: cs.map(on), cards: cs.map((c) => [on(c), nor.card(c, "list").querySelector(".num").textContent]),
       at: Object.fromEntries(cs.map((c) => [on(c), [c.cx, c.cy]])), byId: Object.fromEntries(nor.state.order.map((c) => [c.id, [c.cx, c.cy]])) };
   });
   const all = Array.from({ length: nums.found + 1 }, (_, k) => String(k + 1));
-  mustHold(JSON.stringify([...nums.image].sort()) === JSON.stringify([...all].sort()), `the image numbers every candidate once, 1 to ${nums.found}, the added NoR ${nums.found + 1}`);
-  mustHold(nums.cards.every(([n, shown]) => shown === "#" + n), "each card shows its candidate's number");
+  mustHold(JSON.stringify([...nums.image].sort()) === JSON.stringify([...all].sort()), `the image numbers every node once, 1 to ${nums.found}, the added NoR ${nums.found + 1}`);
+  mustHold(nums.cards.every(([n, shown]) => shown === "#" + n), "each card shows its node's number");
   const mid = [(miss[1] + miss[3]) / 2, (miss[2] + miss[4]) / 2], placeOf = (n) => [(n[5] + n[7]) / 2, (n[6] + n[8]) / 2];
   mustHold(found.every((n) => nums.byId["c" + n[0]]) && Math.hypot(nums.at[nums.found + 1][0] - mid[0], nums.at[nums.found + 1][1] - mid[1]) < .11,
-    `the file names each node by its candidate's number, the added NoR numbered ${nums.found + 1} on the image`, found.filter((n) => !nums.byId["c" + n[0]]).map(placeOf));
+    `the file names each node by its node's number, the added NoR numbered ${nums.found + 1} on the image`, found.filter((n) => !nums.byId["c" + n[0]]).map(placeOf));
   mustHold(gt.image.location.source === "local", "the file says the image was local");
   mustHold(!("mask" in gt), "the file holds no mask");
   await popup(page);
@@ -341,7 +341,7 @@ async function mask(page) {
   mustHold(send.off && /local files/.test(send.why), `Upload is off for a local image, and says why: "${send.why}"`);
   await page.click("#gt-close");
   await page.evaluate(() => nor.state.order.filter((c) => !nor.state.forced.has(c.i)).forEach((c) => nor.decide(c.i, "approve")));
-  mustHold(await gtColour(page) === "part", "with every candidate voted on but the areas not checked the button is orange");
+  mustHold(await gtColour(page) === "part", "with every node voted on but the areas not checked the button is orange");
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.key.startsWith("a:") && !x.done)?.key ?? null));
   // every area checked by its own button, clicked in the page one after another with no draw awaited between: the walk
   // by hand, area by area, is the tasks test's
@@ -376,22 +376,22 @@ async function mask(page) {
   mustHold(!(await page.$("#summary table")) && hists.length >= 3 && hists.every((h) => h.said && h.where && h.axis),
     `each histogram names its mean, draws it where it falls and has a count axis, and no table repeats them (${JSON.stringify(hists)})`);
   mustHold(csvAt.every(Boolean), `Download Summary is an icon on the Summary box's header (${csvAt})`);
-  // a stage with no edit mode offers no edit: a right-click adds no NoR (req/nor/candidates/add-missed)
+  // a stage with no edit mode offers no edit: a right-click adds no NoR (req/nor/nodes/add-missed)
   await page.mouse.click(...(await (async () => { const m = await middle(page); return [m.sx, m.sy]; })()), { button: "right" });
   mustHold(await page.isHidden("#point-menu"), "a Review study's right-click opens no menu: Add a NoR Here is an edit, and it has no edit mode");
   await page.keyboard.press("Escape");
   await mask(page);
-  const gt = await page.evaluate(() => ({ doc: nor.document(), approved: nor.model().cands.filter((c) => c.approved).length }));
+  const gt = await page.evaluate(() => ({ doc: nor.document(), approved: nor.model().nodes.filter((c) => c.approved).length }));
   mustHold(gt.doc.nodes.length > 0 && !gt.approved && !("mask" in gt.doc), "the ground truth ignores the mask");
   const all = await page.evaluate(() => Array.from({ length: nor.state.order.length + nor.state.added.length }, (_, k) => String(k + 1)));
   await page.click("#mask-clear");
   mustHold(await page.evaluate(() => !nor.state.mask.length) && await page.isHidden("#mask-clear") && !(await page.$("#overlay .mask-marks .edge")), "Clear mask removes the mask");
-  // the candidates' table, from Download Analysis's menu
+  // the nodes' table, from Download Analysis's menu
   await page.click("#analysis-dl");
-  const [got] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="candidates"]')]);
+  const [got] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="nodes"]')]);
   const table = fs.readFileSync(await got.path(), "utf8").trim().split("\n"), ns = table.slice(1).map((r) => r.split(",")[0]);
-  mustHold(/_candidates\.csv$/.test(got.suggestedFilename()) && table[0].startsWith("n,x_px,y_px,decision,lengths,"), "Download Analysis's Candidates (CSV) saves the candidates' table, a CSV with its columns named", [got.suggestedFilename(), table[0]]);
-  mustHold(ns.length === all.length && new Set(ns).size === ns.length && ns.every((n) => all.includes(n)), "it names each candidate by its number", ns);
+  mustHold(/_nodes\.csv$/.test(got.suggestedFilename()) && table[0].startsWith("n,x_px,y_px,decision,lengths,"), "Download Analysis's Nodes (CSV) saves the nodes' table, a CSV with its columns named", [got.suggestedFilename(), table[0]]);
+  mustHold(ns.length === all.length && new Set(ns).size === ns.length && ns.every((n) => all.includes(n)), "it names each node by its number", ns);
   await device.close();
 }
 

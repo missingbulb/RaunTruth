@@ -44,7 +44,7 @@
 .card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .card td { color: var(--dim); }
  .card td:last-child { color: var(--text); }
-/* the selected candidate: its card alone, over the image's top right corner, with previous and next hovering
+/* the selected node: its card alone, over the image's top right corner, with previous and next hovering
    over the bottom of its crop */
 #selected-box { position: relative; max-width: 100%; box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
 #selected .card { background: var(--panel); margin: 0; }

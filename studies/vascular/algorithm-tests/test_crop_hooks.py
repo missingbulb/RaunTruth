@@ -39,16 +39,16 @@ def test_a_crop_runs_on_the_seeds_it_carries():
 
 def test_a_seeded_crop_of_the_whole_stack_is_the_whole_stack_s_model():
     img = image()
-    full = S.model(S.VERSIONS['v6'](img))
+    full = S.model(S.VERSIONS['v6'](img))['model']
     whole = (0, 0) + S.size(img)
-    crop = S.uncrop(S.model(S.VERSIONS['v6'](S.crop(img, whole, S.seeds(img)))), whole, img)
+    crop = S.uncrop(S.model(S.VERSIONS['v6'](S.crop(img, whole, S.seeds(img))))['model'], whole, img)
     assert crop['nodes'] == full['nodes'] and crop['links'] == full['links']
 
 
 def test_a_crop_s_model_comes_back_in_the_whole_stack_s_pixels():
     img = image()
     box = (40, 20, 200, 100)
-    m = S.uncrop(S.model(S.VERSIONS['v6'](S.crop(img, box, S.seeds(img)))), box, img)
+    m = S.uncrop(S.model(S.VERSIONS['v6'](S.crop(img, box, S.seeds(img))))['model'], box, img)
     assert m['nodes'] and all(40 <= n[1] <= 200 and 20 <= n[2] <= 100 for n in m['nodes'])
     assert m['image']['size'] == [240, 120, 3]
 

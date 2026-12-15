@@ -71,7 +71,7 @@ def test_the_outline_reads_back_pixel_for_pixel():
 
 def test_the_model_keeps_each_outline_and_nucleus_and_is_one_of_the_study():
     a = mf.VERSIONS['blobs'](image(cells(side_um=SIDE, n=8)))
-    m = mf.model(a)
+    m = mf.model(a)['model']
     jsonschema.validate(m, SCHEMA)
     assert all(c['mask']['runs'] and c['nucleus'] for c in m['cells'])
     assert all('shape' not in c for c in m['cells'])

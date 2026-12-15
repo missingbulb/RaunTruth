@@ -52,7 +52,7 @@ finds test-first, fixes small gaps, and brings the owner only the calls that are
 
 - Switching study while offline leaves no study loaded; Load image then throws in `openRemote`, and leaving the page
   throws in `makesTruth` (bug; shrunk reproduction in the explorer's first run).
-- NoR's Find Candidates raises `h = 0 is ambiguous` from `h_maxima` on some images (bug, study code).
+- NoR's Find Nodes raises `h = 0 is ambiguous` from `h_maxima` on some images (bug, study code).
 - Focus falls to the page body when several dialogs close (gap).
 - Phone-width cut-off controls (call: phones are not supported, `req/shell/browsers/supported`).
 - The fake Drive answers 404 to `fields=appProperties` for a file the site did not make, where Drive answers 200

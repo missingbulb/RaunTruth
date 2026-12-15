@@ -183,6 +183,8 @@ try {
     const titles = await page.$$eval("#bs-list li", (l) => l.map((x) => x.textContent));
     // a tall spine reads across once turned a quarter, so its crop is read as its height by its width
     check(titles.join() === "Title 240x35,Title 260x40,Title 180x180", "each book is read at the turn that reads across, listed in the order found", titles);
+    const helps = await page.$$eval("#bs-list li", (l) => l.map((x) => x.dataset.help));
+    check(helps.join() === "spine,spine,cover", "a viewer's row says the book's view, not how sure its reading is", helps);
     check(await page.evaluate(() => $("#tasks-box").hidden && !$("#summary-box").hidden), "a viewer has no ground-truth box: Summary lists the titles");
     check(await page.evaluate(() => !document.querySelector("#bs-continue") && !document.querySelector("#gt-continue")), "a viewer is offered no ground truth to continue");
     check(await page.evaluate(() => ["#ruler-btn"].every((s) => getComputedStyle($(s)).display === "none") && getComputedStyle($("#zoom-in")).display !== "none"),
@@ -300,6 +302,8 @@ try {
     await page.keyboard.press("Enter");
     check((await rowsOf(page))[0] === "1/3 Books" && await valueOf(page) === "Title 240x35" && await confirm() === "",
       "a second Enter approves it as read and moves on, as Right does", [await rowsOf(page), await valueOf(page)]);
+    const sure = await page.$$eval("#bs-list li", (l) => Object.fromEntries(l.map((x) => [x.textContent, x.dataset.help])));
+    check(sure["Title 260x40"] === "spine" && sure["Title 240x35"] === "spine, 90% sure", "annotating, a book not yet approved says how sure its reading is, an approved one does not", sure);
     // the next title is selected a frame after its book is drawn: typed before then, its first letters would be typed over
     await page.waitForFunction(() => { const t = $(".bs-item input"); return document.activeElement === t && t.selectionStart === 0 && t.selectionEnd === t.value.length; });
     check(await unsaved(page) === 1, "the verdict is one GT action", await history(page));

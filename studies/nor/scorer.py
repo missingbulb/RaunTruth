@@ -41,8 +41,8 @@ def _node(eid, x, y, lines):
 
 def read(doc):
     """A saved file as a model of the schema: its nodes. A file of the model's first version listed each NoR as a
-    point and three lines. One before it (norfinder-ground-truth/4, /3) listed the finder's candidates beside the NoRs a
-    person added: a candidate that failed the filters and nobody approved is no NoR, the rest are. /2 and the lab's
+    point and three lines. One before it (norfinder-ground-truth/4, /3) listed the finder's spots beside the NoRs a
+    person added: a spot the filters failed and nobody approved is no NoR, the rest are. /2 and the lab's
     labels: a label 1 is a NoR; a 0, a person's no, and one left undecided are none. A NoR of such a file with no lines
     is a place alone."""
     if 'nodes' in doc:
@@ -54,7 +54,7 @@ def read(doc):
             x, y = (n['x'], n['y']) if n.get('x') is not None and n.get('y') is not None else (None, None)
             nodes.append(_node(n.get('id'), x, y, lines))
     elif doc.get('format') in FORMATS[1:]:
-        for e in (doc.get('candidates') or []) + (doc.get('added') or []):
+        for e in (doc.get('candidates') or []) + (doc.get('added') or []):  # word-ban waived: the key of the old norfinder-ground-truth/3 and /4 files
             if e.get('fail') is not None and not e.get('approved'):
                 continue
             lines = dict(e.get('lines') or {}, **(e.get('edited') or {})) or None

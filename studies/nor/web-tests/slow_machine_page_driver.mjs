@@ -122,11 +122,11 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   if (edits) await fromScratch(page, "#run", { run: false });
   const detected = answered(page, "run");
   await unsettled(page).click(edits ? "#run" : "#annotate-scratch");
-  mustHold(await held(page, "#run"), "Find Candidates is held at once, with its spinner");
+  mustHold(await held(page, "#run"), "Find Nodes is held at once, with its spinner");
   await shot(page, "find_working", ".row:has(#run)");
   await detected;
   await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
-  mustHold(await page.evaluate(() => nor.state.meta && !!nor.state.passes), "it lets go once the candidates are drawn");
+  mustHold(await page.evaluate(() => nor.state.meta && !!nor.state.passes), "it lets go once the nodes are drawn");
   const playing = () => page.evaluate(() => $("#far").getAnimations({ subtree: true })[0].playState);
   await page.evaluate(() => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
   await page.waitForFunction(() => $("#far").classList.contains("offscreen"));
@@ -161,7 +161,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
-  mustHold(await page.evaluate(() => !$("#run").disabled), "Find Candidates is free again after the failure");
+  mustHold(await page.evaluate(() => !$("#run").disabled), "Find Nodes is free again after the failure");
   await device.close();
 }
 // ---- an image opened before the study's code has come: once the study is in, the image is loaded and its first
