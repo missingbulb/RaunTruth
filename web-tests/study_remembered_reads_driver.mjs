@@ -164,7 +164,11 @@ try {
     drive.hold = () => null;
     release(...heldNow());
     await idle(setup.page);
-    check(["download of settings", "download of index"].every((c) => setup.calls().filter((x) => x === c).length === 1), "asking for each once", setup.calls());
+    // up to the root's second listing, where a save reads it afresh to merge into it
+    const sent = drive.calls.slice(setup.from).filter((c) => !c.batched);
+    const listings = sent.flatMap((c, i) => (c.kind === "list" && c.parent === root.id ? [i] : []));
+    const opening = sent.slice(0, listings[1] ?? sent.length).filter((c) => c.kind === "download").map((c) => c.id);
+    check([SETTINGS, INDEX].every((id) => opening.filter((x) => x === id).length === 1), "asking for each once as it opens", opening.map(said));
     await setup.page.context().close();
     drive.hold = holding;
     const staleSetup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": { ...kept, settings: oldSettings.id, index: oldIndex.id } } }), { watch: true, setup: true });
