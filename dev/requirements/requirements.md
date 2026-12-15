@@ -3914,7 +3914,8 @@ nobody has decided: what the page does there is not a requirement yet.
   [`web/version_history.md`](../../web/version_history.md). The browser remembers the version last seen; when the page has been
   updated since and the history names a change in between, a bubble points at the version saying
   "Click here to see what was updated since v…", until the user opens the history or closes the
-  bubble with its ×. The history then marks the releases that are new
+  bubble with its ×. The history then marks the releases that are new. Its "Don't show the popup after updates"
+  box turns that bubble off for good, a setting that follows the user and Settings also offers (owner, 2026-12-15)
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
   </details>
 
