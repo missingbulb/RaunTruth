@@ -374,19 +374,19 @@ await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosav
 line = await page.evaluate(() => ({ upload: !!$("#gt-submit").checkVisibility(), download: $("#analysis-dl").checkVisibility(), say: $("#left .gt-access").textContent.trim() }));
 await check(!line.upload && line.download && /ask the study owner/i.test(line.say), "signed in without the right to upload, there is no Upload, Download Analysis is there and the line says to ask the study owner", line);
 await page.context().close();
-// the token run out by the page's own record and an image from this device annotated: Drive cannot be asked without a click, so the
-// line waits for a renewed sign-in, offering Renew sign-in, and gives no verdict; its click renews the token and Drive's answer shows
+// the token run out by the page's own record: Drive cannot be asked without a click, so the page asks to sign back in
+// (req/shell/account/sign-in-again) and the line gives no verdict meanwhile; once signed back in, an image from this device
+// annotated, Drive's answer shows
 page = await open(true, { email: OTHER, until: Date.now() - 1000 });
+await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: 20000 });
+line = await page.evaluate(() => ({ access: $("#left .gt-access").dataset.access || null, say: $("#left .gt-access").textContent.trim() }));
+await check(!line.access && !/ask the study owner/i.test(line.say), "with the token run out, the page asks to sign back in and the line says no verdict", line);
+await page.click("#sign-in-again");
 await page.setInputFiles("#file", image);
 await loaded(page, path.basename(image));
 await scratch(page);
-await page.waitForFunction(() => $("#left .gt-access").dataset.access);
-line = await page.evaluate(() => ({ access: $("#left .gt-access").dataset.access, say: $("#left .gt-access").textContent.trim(), button: $("#left .gt-access button")?.textContent.trim() || null }));
-await check(line.access === "renew" && line.button === "Renew sign-in" && !/ask the study owner/i.test(line.say),
-  "with the token run out, the line waits for a renewed sign-in, offering Renew sign-in, and says no verdict", line);
-await page.click("#left .gt-access button");
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave", null, { timeout: 20000 })
-  .catch(async () => check(false, "Renew sign-in renews the token and Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
+  .catch(async () => check(false, "signed back in, Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
 await page.context().close();
 viewOnly.delete(DATA);
 

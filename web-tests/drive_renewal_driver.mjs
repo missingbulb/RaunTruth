@@ -2,8 +2,8 @@
 // holding one private folder only the user's token reaches. Checks req/shell/drive/renewal: with the token run out, a
 // click that reads Drive renews it once, silently, and the read goes on with the new token; a click in the token's
 // last ten minutes renews it while the read goes on at once; a click with a fresh token asks nothing; a read with no
-// click behind it opens nothing and says to click again, as does one whose click Google's window answered with no
-// token.
+// click behind it opens nothing and waits for the user to sign back in (req/shell/account/sign-in-again), as does one
+// whose click Google's window answered with no token.
 // The control clicked is one the test adds, reading Drive the way any of the page's controls does: the renewal
 // belongs to the read, not to a list of controls.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -34,10 +34,13 @@ const answerAfterRead = () => {
   google.answerAfter = () => back;
 };
 
-// a signed-in page whose token lasts `left` ms more (negative: ran out that long ago); reads(): the bearer of each
-// read of the private folder; asked(): what Google's window was asked since it opened
+// a signed-in page whose token lasts `left` ms more (negative: ran out that long ago, while the page was open, the page's
+// clock moved on past it: a page opened with it run out asks at once, req/shell/account/sign-in-again); reads(): the
+// bearer of each read of the private folder; asked(): what Google's window was asked since it opened
+const OPENED = 50 * 60e3;
 async function session(left) {
-  const device = w.device().signedInAs(tester, { tokenLeft: left, token: OLD }), ctx = await device.context();
+  const device = w.device().signedInAs(tester, { tokenLeft: left < 0 ? OPENED : left, token: OLD }), ctx = await device.context();
+  if (left < 0) await ctx.clock.install();
   const calls = drive.calls.length, asks = google.asked.length;
   const listings = () => drive.calls.slice(calls).filter((c) => c.kind === "list" && c.parent === PRIVATE);
   const reads = () => listings().map((c) => c.token);
@@ -52,6 +55,7 @@ async function session(left) {
     });
   }, PRIVATE);
   const page = await device.opens("viewer", { until: "title" });
+  if (left < 0) await page.clock.fastForward(OPENED - left);
   page.asked = asked;
   return { ctx, page, reads, listings };
 }
@@ -95,14 +99,18 @@ async function click(page) {
 {
   const { ctx, page, reads } = await session(-3600e3);
   // a read once the user activation a test's evaluate itself carries (5 s) is over: no click behind it
-  const err = await page.evaluate((id) => new Promise((ok) => setTimeout(ok, 5500)) // waits on purpose (user activation): the browser's 5 s user activation lapses, which no clock moves
-    .then(() => import(location.origin + "/web/storage/drive.js")).then(({ remote }) => remote.list(id, ".png")).then(() => "listed", (e) => e.message), PRIVATE);
+  await page.evaluate((id) => { window.late = new Promise((ok) => setTimeout(ok, 5500)) // waits on purpose (user activation): the browser's 5 s user activation lapses, which no clock moves
+    .then(() => import(location.origin + "/web/storage/drive.js")).then(({ remote }) => remote.list(id, ".png")).then((l) => l.map((f) => f.name).join(), (e) => e.message); }, PRIVATE);
+  await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: 15000 });
   const asked = page.asked().length;
-  check(/click again/.test(err) && asked === 0 && reads().length === 0, "a read with no click behind it opens nothing and says to click again", { err, asked, reads: reads() });
+  check(asked === 0 && reads().length === 0, "a read with no click behind it opens nothing and waits for the user to sign back in, the page asking", { asked, reads: reads() });
   google.answer = "closed";
-  const refused = await expecting(/sign-in window/, () => click(page));
+  await expecting(/sign-in window/, async () => { await page.click("#sign-in-again"); await page.waitForFunction(() => !$("#sign-in-again-failed").hidden); });
   google.answer = "grant";
-  check(/^error: .*click again/.test(refused.got) && refused.asked.length === 1 && reads().length === 0, "a click Google's window answers with no token fails saying to click again", { refused, reads: reads() });
+  check(page.asked().length === 1 && reads().length === 0 && await page.evaluate(() => $("#sign-in-again-dlg").open), "a click Google's window answers with no token leaves the read waiting", { asked: page.asked(), reads: reads() });
+  await page.click("#sign-in-again");
+  const got = await page.evaluate(() => window.late);
+  check(got === "private.png" && reads().at(-1) === NEW, "and the next one signs back in, the read going on with the renewed token", { got, reads: reads() });
   await ctx.close();
 }
 
@@ -111,8 +119,8 @@ async function click(page) {
   const { ctx, page } = await session(-3600e3);
   await ctx.setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  const { asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
-  check(asked.length === 0, "offline, with the token run out, a click that reads Drive opens no Google window", asked);
+  const { got, asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
+  check(asked.length === 0 && /^error: Offline/.test(got), "offline, with the token run out, a click that reads Drive opens no Google window and fails saying the page is offline", { got, asked });
   await ctx.setOffline(false);
   await ctx.close();
 }

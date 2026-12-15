@@ -33,7 +33,7 @@ await check(await page.evaluate(() => !document.querySelector("#sb-res, #usage-d
 await page.context().close();
 
 // the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict
-// but waits for Renew sign-in, and its click renews the token and the folders show, with no refused read
+// but asks to sign back in (req/shell/account/sign-in-again), and its click renews the token and the folders show, with no refused read
 {
   const main = await open(true, { prepare: (ctx) => ctx.clock.install() });
   await main.click("#user-menu summary");
@@ -41,12 +41,12 @@ await page.context().close();
   const refused = [];
   main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });
   const [late] = await Promise.all([main.waitForEvent("popup"), main.click("#open-setup")]);
-  await late.waitForSelector("#setup-note button");
+  await late.waitForFunction(() => document.querySelector("#sign-in-again-dlg")?.open, null, { timeout: 20000 });
   const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
-  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens waiting for Renew sign-in, with no verdict", says);
-  await late.click("#setup-note button");
+  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens asking to sign back in, with no verdict", says);
+  await late.click("#sign-in-again");
   await late.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
-    .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
+    .catch(async () => check(false, "signing back in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
   await idle(late);
   await check(!refused.length, "no read was refused", refused);
   await main.context().close();
@@ -107,16 +107,16 @@ await page.context().close();
   w.user(EMAIL).named("Tester").savedSettings(null);
 }
 
-// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the note
-// waits with a Renew sign-in button and gives no verdict; its click renews the token and the folders show
+// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the page
+// asks to sign back in and the note gives no verdict; signing back in renews the token and the folders show
 page = await open(true, { setup: true, until: Date.now() - 1000 });
 await idle(page);
-const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, button: $("#setup-note button")?.textContent.trim() || null, data: $("#data-col").hidden }));
-await check(!/may not/.test(ran.text) && /sign-in/.test(ran.text) && ran.button === "Renew sign-in" && ran.data,
-  "with the token run out, the note waits for a renewed sign-in, offering Renew sign-in, and says no verdict", ran);
-await page.click("#setup-note button");
+const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, asked: $("#sign-in-again-dlg").open, data: $("#data-col").hidden }));
+await check(!/may not/.test(ran.text) && /^Checking/.test(ran.text) && ran.asked && ran.data,
+  "with the token run out, the page asks to sign back in, and the note says what it checks and no verdict", ran);
+await page.click("#sign-in-again");
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
-  .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
+  .catch(async () => check(false, "signing back in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await page.context().close();
 
 // offline: it says it needs the internet and asks Drive nothing

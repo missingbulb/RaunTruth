@@ -297,6 +297,12 @@
   <p class="hint" id="guide-wait" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary" autofocus></button></div>
 </dialog>
+<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none">
+  <h2 id="sign-in-again-title">Sign-in expired</h2>
+  <button type="button" id="sign-in-again" class="primary" autofocus><span class="provider-logo"></span>Click in to sign back in</button>
+  <p id="sign-in-again-failed" role="alert" hidden></p>
+  <button type="button" id="sign-in-again-out" class="link">Log Out</button>
+</dialog>
 <dialog id="usage-dlg" aria-labelledby="usage-title">
   <form method="dialog">
     <h2 id="usage-title">Resource Usage</h2>
