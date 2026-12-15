@@ -258,11 +258,16 @@ await check(said === saidBefore, "the status line tells of no image loaded", [sa
 await shot(page, "4-image");
 
 // the selection's bar is one row at the window's width and two at most on a phone; there the rail's entries stand apart, none over another
-const oneRow = (page) => page.evaluate(() => {
-  const bar = $("#batch-bar"), tops = [...bar.querySelectorAll("button, #batch-for")].filter((b) => b.checkVisibility()).map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+// wide: the bar's words drawn in DejaVu Sans, the widest of the fonts the tests' machines draw system-ui in, its font put back after
+const oneRow = (page, { wide = false } = {}) => page.evaluate((wide) => {
+  const bar = $("#batch-bar"), font = (f) => { for (const x of [bar, ...bar.querySelectorAll("button, #batch-for")]) x.style.fontFamily = f; };
+  if (wide) font("DejaVu Sans");
+  const tops = [...bar.querySelectorAll("button, #batch-for")].filter((b) => b.checkVisibility()).map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
   const rows = $("#images-rows").getBoundingClientRect(), b = bar.getBoundingClientRect();
-  return { shown: !bar.hidden, rows: 1 + tops.sort((a, b) => a - b).filter((t, k) => k && t - tops[k - 1] > 8).length, out: [...bar.querySelectorAll("button")].filter((x) => x.checkVisibility() && x.getBoundingClientRect().right > innerWidth).length, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
-});
+  const got = { shown: !bar.hidden, rows: 1 + tops.sort((a, b) => a - b).filter((t, k) => k && t - tops[k - 1] > 8).length, out: [...bar.querySelectorAll("button")].filter((x) => x.checkVisibility() && x.getBoundingClientRect().right > innerWidth).length, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
+  if (wide) font("");
+  return got;
+}, wide);
 // in the dark theme the description's field is drawn as the tag field beside it is
 const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
 await page.click("#theme");
@@ -270,7 +275,7 @@ if ((await theme()) !== "dark") await page.click("#theme");
 const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tags-add")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
 await check((await theme()) === "dark" && JSON.stringify(fields[0]) === JSON.stringify(fields[1]), "in the dark theme the description's field takes the tag field's colours", fields);
 await page.click("#theme");
-{ const b = await oneRow(page); await check(b.shown && b.inside && b.width && b.rows === 1 && !b.out, "at 1400 px the selection's bar is one row inside the list", b); }
+for (const wide of [false, true]) { const b = await oneRow(page, { wide }); await check(b.shown && b.inside && b.width && b.rows === 1 && !b.out, `at 1400 px the selection's bar is one row inside the list${wide ? ", in the widest font too" : ""}`, b); }
 await page.setViewportSize({ width: 390, height: 844 });
 { const b = await oneRow(page); await check(b.shown && b.inside && b.width && b.rows <= 2 && !b.out, "at 390 px the selection's bar takes two rows at most, every control inside the window", b); }
 const apart = await page.evaluate(() => {
