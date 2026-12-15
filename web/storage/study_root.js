@@ -508,16 +508,20 @@ export async function readTags(reader, root) {
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
 const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "n"]);
 
-// The tags written into the index file from doc ({images, folders}), with the study index too where index is given
+// The tags written into the index file from tags ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
+// tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags) built from the tags as they
+// are to be written: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
 /**
- * @param {Place & { tags?: StudyTags, index?: BuiltIndex, by?: string | null, at?: Date }} set
+ * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), index?: BuiltIndex | ((tags: StudyTags) => BuiltIndex), by?: string | null, at?: Date }} set
  * @returns {Promise<Written>}
  */
-export function writeStudyData({ reader, writer, root, tags, index: computed, by, at = new Date() }) {
+export function writeStudyData({ reader, writer, root, tags: asked, index: built, by, at = new Date() }) {
   /** @type {Change} */
   const change = (d, was) => {
+    const tags = typeof asked === "function" ? asked(tagsOf(d.tags)) : asked;
+    const computed = typeof built === "function" ? built(tags ?? tagsOf(d.tags)) : built;
     // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
     const extras = new Map((d.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
     const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
@@ -533,9 +537,10 @@ export function writeStudyData({ reader, writer, root, tags, index: computed, by
   return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, change, guard: false, result: "written" }));
 }
 
-// The tags written from doc, the index file replaced or made; a settings file the page did not make is left alone
+// The tags written from doc, or doc(now) of those the save finds, the index file replaced or made; a settings file the page did
+// not make is left alone
 /**
- * @param {Place & { doc: StudyTags }} set
+ * @param {Place & { doc: StudyTags | ((now: StudyTags) => StudyTags) }} set
  * @returns {Promise<void>}
  */
 export async function writeTags({ reader, writer, root, doc }) {
