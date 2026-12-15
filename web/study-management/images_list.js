@@ -47,7 +47,7 @@ import { imageCards } from "../shell/image_cards.js";
  * A folder's heading: its path, the names its images share, its access, its previews out of date, its tags and hidden tags
  * @typedef {{ id: string, name: string, path: string, shared: { name: string, count: number }[], storeLink: string, storeName: string, repeatHelp: string,
  *   access: { key: string, text: string, help: string }, rows: ImageRow[], stale: number, updating: boolean, updateHelp: string, tags: string[], hidden: string[],
- *   inherited: GivenTag[], hiddenInherited: GivenTag[], msg: Said | null }} FolderSection
+ *   inherited: GivenTag[], hiddenInherited: GivenTag[], msg: Said | null, headed: boolean }} FolderSection
  */
 /**
  * A group of the list: a folder's images under its heading, or a group Open Image would show
@@ -228,6 +228,8 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     const store = el("a", { className: "item", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
     pop.append(tagAll, refresh, store);
     menu.append(sum, pop);
+    // a folder holding only folders has the next heading right below it, stuck at the same height
+    menu.addEventListener("toggle", () => { h.style.zIndex = menu.open ? "var(--z-float)" : ""; });
     redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
     if (s.msg) { said.textContent = s.msg.text; said.classList.toggle("err", !!s.msg.err); }
@@ -253,6 +255,8 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
       folders = new Map(groups.filter((g) => g.folder).map((g) => [g.key, /** @type {FolderSection} */ (g.folder)]));
       cards.set(groups.map((g) => ({ key: g.key, label: g.label, flat: g.flat, items: g.rows.map(cardOf) })));
       order = cards.filter((f) => pass(/** @type {ImageRow} */ (rows.get(f.id)))).map((f) => f.id);
+      // a folder with no image listed keeps its heading where it is to be headed: one holding folders, or the list unfiltered
+      for (const g of groups) { const h = g.folder?.headed ? rowsEl.querySelector(`.folder-head[data-id="${CSS.escape(g.key)}"]`) : null; if (h instanceof HTMLElement) h.hidden = false; }
       for (const g of groups) for (const r of g.rows) {
         const card = /** @type {HTMLElement} */ (cards.card(r.id));
         card.classList.add("img-row"); card.dataset.folder = r.folder;

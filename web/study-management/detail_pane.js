@@ -12,9 +12,9 @@ import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
 /** @import { ImageRow } from "./images_list.js" */
 
 /**
- * What the person did in the pane; tagMany answers why a tag was refused, or null
- * @typedef {{ tag(id: string, text: string, o: { hidden: boolean, input: HTMLInputElement }): void, untag(id: string, tag: string, o: { hidden: boolean }): void,
- *   describe(id: string, text: string): void, tagMany(ids: string[], text: string, kind: TagKind): string | null, untagMany(ids: string[], tag: string, kind: TagKind): void }} DetailActions
+ * What the person did in the pane; tag and tagMany answer why a tag was refused or not saved, or null
+ * @typedef {{ tag(id: string, text: string, o: { hidden: boolean }): Promise<string | null>, untag(id: string, tag: string, o: { hidden: boolean }): void,
+ *   describe(id: string, text: string): void, tagMany(ids: string[], text: string, kind: TagKind): Promise<string | null>, untagMany(ids: string[], tag: string, kind: TagKind): void }} DetailActions
  */
 
 const NONE = "—";
@@ -46,8 +46,9 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     };
     return a;
   }
-  // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw
-  /** @param {string} placeholder @param {(text: string, hidden: boolean, input: HTMLInputElement, e: Event) => void} add @param {{ text: string, hidden: boolean }} typed */
+  // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw. Once add answers,
+  // the field and the box are cleared, or what was typed is put back and why it was not added said in the pane's line, as an error
+  /** @param {string} placeholder @param {(text: string, hidden: boolean) => Promise<string | null>} add @param {{ text: string, hidden: boolean }} typed */
   function adder(placeholder, add, typed) {
     const wrap = el("div", { className: "tags-add-row" });
     const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
@@ -55,10 +56,15 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     const hidden = el("input", { type: "checkbox", className: "tags-add-hidden", checked: typed.hidden });
     const kind = el("label", { className: "tags-add-kind" }, hidden, " Hidden tag");
     const go = el("button", { className: "tags-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
-    const send = (/** @type {Event} */ e) => {
-      const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row"));
+    const send = async (/** @type {Event} */ e) => {
+      const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row")), says = saysIn(e);
       const now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add")), box = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"));
-      add(now.value, box.checked, now, e);
+      const text = now.value, hidden = box.checked;
+      now.value = ""; box.checked = false;
+      const why = await add(text, hidden);
+      if (!why) return;
+      if (!now.value) { now.value = text; box.checked = hidden; }
+      if (says?.isConnected) { says.textContent = why; says.classList.add("err"); }
     };
     go.onclick = send;
     input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(e); } };
@@ -109,7 +115,7 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
         ["Made by", "maker", cur ? dash(cur.made_by) : NONE], ["Last saved", "saved", m ? day(m.modified) : NONE], ["Started", "started", cur ? dash(cur.started) : NONE],
         ["Reviewed", "reviewed", cur && typeof cur.reviewed === "boolean" ? (cur.reviewed ? "Yes" : "No") : NONE],
         ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE]]),
-      tags, hidden, adder("Add a tag", (text, h, input) => on.tag(r.id, text, { hidden: h, input }), typed),
+      tags, hidden, adder("Add a tag", (text, h) => on.tag(r.id, text, { hidden: h }), typed),
       el("label", { className: "desc-row" }, el("span", { className: "hint" }, "Description"), desc), says, links);
     return box;
   }
@@ -133,19 +139,17 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
       else {
         const c = tagChip(h.tag, { hidden }), rest = ids.filter((id) => !h.on.includes(id));
         const plus = el("button", { type: "button", className: "give-rest", help: "Add it to the rest" }, "+"); plus.dataset.needsNetwork = "";
-        plus.onclick = (e) => { const why = on.tagMany(rest, h.tag, h.kind); if (why) saysIn(e).textContent = why; };
-        c.append(el("small", { className: "of" }, ` ${h.on.length} of ${n}`), plus);
+        plus.onclick = async (e) => { const says = saysIn(e), why = await on.tagMany(rest, h.tag, h.kind); if (why && says?.isConnected) { says.textContent = why; says.classList.add("err"); } };
+        // a no-break space, as a chip's flex lays out its parts with no space between them
+        c.append(el("small", { className: "of" }, `\u00a0${h.on.length} of ${n}`), plus);
         some.append(c);
       }
     }
     const msg = el("p", { className: "tags-msg hint", role: "status" });
     const pics = el("div", { className: "detail-pics" }, ...rs.slice(0, 3).map((r) => big(r.id)));
-    box.append(el("h3", { className: "detail-name" }, `${n} images`), pics, el("h4", {}, `Tags on all ${n}`), all, el("h4", {}, "On some"), some,
-      adder(`Add a tag to the ${n} images`, (text, hidden, input, e) => {
-        const why = on.tagMany(ids, text, hidden ? HIDDEN_TAGS : "tags"), says = saysIn(e);
-        says.textContent = why || ""; says.classList.toggle("err", !!why);
-        if (!why) input.value = "";
-      }, typed), msg);
+    box.append(el("h3", { className: "detail-name" }, `${n} images`), pics, ...(all.childElementCount ? [el("h4", {}, `Tags on all ${n}`), all] : []),
+      ...(some.childElementCount ? [el("h4", {}, "On some"), some] : []),
+      adder(`Add a tag to the ${n} images`, (text, hidden) => on.tagMany(ids, text, hidden ? HIDDEN_TAGS : "tags"), typed), msg);
     return box;
   }
 

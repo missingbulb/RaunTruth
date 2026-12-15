@@ -234,7 +234,9 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   drive.outage = "writes";
   await folderMenu(page, top, "Tag every image in this folder…");
   await expecting(/./, async () => { await answerTagDialog(page, { text: "acme-refused" }); await idle(page); }, { maybe: true });
-  await check(/^Not saved to Google Drive: /.test(await page.textContent("#status")), "a write the store refuses is said not to be saved", await page.textContent("#status"));
+  const refused = await page.evaluate(() => ({ open: $("#tag-dlg").open, msg: $("#tag-dlg-msg").textContent, text: $("#tag-dlg-text").value }));
+  await check(refused.open && /^Not saved to Google Drive: /.test(refused.msg) && refused.text === "acme-refused", "a write the store refuses is said not to be saved, in the dialog, the tag typed kept", refused);
+  await page.click('#tag-dlg button[value="close"]');
   drive.outage = null;
 }
 

@@ -11,7 +11,7 @@ import { image } from "./images.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { held as answerHeld } from "./held.mjs";
 import { CLIPBOARD } from "./engine.mjs";
-import { card, pickOf, head, listed, openDetail, addInDetail, hideRule, groupBy } from "./setup_images_page.mjs";
+import { card, pickOf, head, listed, openDetail, addInDetail, hideRule } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -157,10 +157,21 @@ const both = () => page.evaluate(() => ({ head: document.querySelector("#detail-
   all: [...document.querySelectorAll("#detail-pane .on-all .tag-chip")].map((c) => c.dataset.tag), some: [...document.querySelectorAll("#detail-pane .on-some .tag-chip")].map((c) => c.textContent.replace(/\s+/g, " ").trim()) }));
 let many = await both();
 await check(many.head === "2 images" && !many.all.length && many.some.length === 1 && /^stained 1 of 2/.test(many.some[0]), "two selected: the pane says 2 images, and a tag one of them holds is on some, 1 of 2", many);
+// the tag and its count stand apart: a gap between the tag's last letter and the count's first digit
+const gap = await page.evaluate(() => {
+  const chip = document.querySelector("#detail-pane .on-some .tag-chip"), of = chip.querySelector(".of"), word = [...chip.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+  const at = (node, from, to) => { const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to); return r.getBoundingClientRect(); };
+  const digit = of.firstChild.textContent.search(/\d/);
+  return at(of.firstChild, digit, digit + 1).left - at(word, word.textContent.length - 1, word.textContent.length).right;
+});
+await check(gap >= 2, "on some, the tag and its count stand apart", gap);
+const headings = () => page.evaluate(() => [...document.querySelectorAll("#detail-pane h4")].map((h) => h.textContent));
+await check(JSON.stringify(await headings()) === '["On some"]', "with no tag on all of them, only On some is headed", await headings());
 await page.click("#detail-pane .on-some .give-rest");
 await idle(page);
 many = await both();
 await check(many.all.join() === "stained" && !many.some.length, "+ gives it to the rest: then it is on all", many);
+await check(JSON.stringify(await headings()) === '["Tags on all 2"]', "with nothing on some, no On some heading stands over nothing", await headings());
 await page.click("#batch-clear");
 
 // 4: chips by model state
@@ -194,26 +205,34 @@ await check(!heads[A.id].update && !heads[B.id].update, "with every summary up t
 const menu = await page.evaluate((id) => [...document.querySelectorAll(`#images-rows .folder-head[data-id="${id}"] .folder-menu .pop .item`)].map((i) => i.textContent.trim() + (i.disabled ? " (off)" : "")), A.id);
 await check(menu.join("|") === "Tag every image in this folder…|Update previews (off)|Show in Drive", "a folder's ⋯ menu: Tag every image in this folder…, Update previews, off with nothing to do, and Show in Drive", menu);
 
-// As members see it: the hide rules applied, grouped by the grouping tag, no checkbox and no hidden tag; By folder again restores the selection
+// As members see it: the hide rules applied, flat by name, no checkbox and no hidden tag; nothing selected there; By folder again
 await openDetail(page, "a1.png");
 await addInDetail(page, "secret-word", { hidden: true });
 await idle(page);
+await check(!(await page.isChecked("#detail-pane .tags-add-hidden")) && !(await page.inputValue("#detail-pane .tags-add")), "once a hidden tag is added, the field and its Hidden tag box are cleared");
 await openDetail(page, "a3.png");
 await addInDetail(page, "group:sick");
 await idle(page);
 await hideRule(page, "stained");
-await groupBy(page, "group");
 await page.click(pickOf("b1.png"));
 await page.click('#images-as button[data-as="members"]');
-const members = await page.evaluate(() => ({ names: [...document.querySelectorAll("#images-rows .img-row")].filter((c) => !c.hidden).map((c) => c.querySelector(".label .name").textContent),
-  heads: [...document.querySelectorAll("#images-rows .group")].map((h) => h.textContent.replace(/\s+/g, " ").trim()), picks: document.querySelectorAll("#images-rows .pick, #images-rows .pick-folder").length,
-  text: document.querySelector("#images-rows").textContent }));
-await check(!members.names.includes("b1.png") && !members.names.includes("b2.png") && members.names.length === 3, "a rule-hidden image is absent as members see it", members.names);
-await check(members.heads.some((h) => /^group: sick/.test(h)) && members.picks === 0 && !/secret-word/.test(members.text), "grouped by the grouping tag, with no checkbox and no hidden tag", members);
+const asMembers = () => page.evaluate(() => ({ names: [...document.querySelectorAll("#images-rows .img-row")].filter((c) => !c.hidden).map((c) => c.querySelector(".label .name").textContent),
+  heads: [...document.querySelectorAll("#images-rows .group")].filter((h) => !h.hidden).map((h) => h.textContent.replace(/\s+/g, " ").trim()), picks: document.querySelectorAll("#images-rows .pick, #images-rows .pick-folder").length,
+  text: document.querySelector("#images-rows").textContent, selected: document.querySelectorAll('#images-rows [aria-selected="true"]').length,
+  bar: !document.querySelector("#batch-bar").hidden, pane: document.querySelector("#detail-pane .detail-none")?.textContent ?? null }));
+let members = await asMembers();
+await check(JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "a rule-hidden image is absent as members see it, the rest flat by name", members.names);
+await check(!members.heads.length && members.picks === 0 && !/secret-word/.test(members.text), "no head over them, no checkbox and no hidden tag", members);
+await check(members.selected === 0 && !members.bar && members.pane === "No image selected", "switching to it lets the selection go: no card selected, no bar, the detail pane's empty line", members);
+await page.click(`${card("a2.png")} .label .name`);
+await page.focus(`${card("a1.png")}`);
+await page.keyboard.press("ArrowDown");
+await page.keyboard.press("Shift+ArrowDown");
+members = await asMembers();
+await check(members.selected === 0 && !members.bar && members.pane === "No image selected", "a click or an arrow selects nothing as members see it", members);
 await page.click('#images-as button[data-as="folder"]');
-await check(await page.evaluate(() => document.querySelectorAll("#images-rows .pick").length === 5) && await page.evaluate(() => document.querySelector("#batch-for").textContent) === "2 selected",
-  "By folder again shows the checkboxes, the selection kept");
-await page.click("#batch-clear");
+await check(await page.evaluate(() => document.querySelectorAll("#images-rows .pick").length === 5 && !document.querySelectorAll("#images-rows .pick:checked").length) && await page.evaluate(() => document.querySelector("#batch-bar").hidden),
+  "By folder again shows the checkboxes, nothing selected");
 
 // 7: the selection's actions write as before
 await page.click(pickOf("a3.png")); await page.click(pickOf("b2.png"));

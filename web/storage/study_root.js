@@ -1,5 +1,5 @@
 // A study's root folder in the remote store (req/shell/data/roles, req/shell/study/one-file): the one folder its study.json
-// names, and the two files at its top. The settings file holds the folders under it by id, the hide and grouping rules, the
+// names, and the two files at its top. The settings file holds the folders under it by id, the hide rules, the
 // marks, the stage, the settings the owner changes (req/shell/study/settings) and the id of every other file kept for the
 // study: the index file and, per data folder, its previews file and model summary (req/shell/study/reads). The index file
 // holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
@@ -47,11 +47,11 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /**
  * The study index as the page builds it, to be written
- * @typedef {{ folders: IndexFolder[], images: IndexImage[], group?: string | null, hide?: string[] }} BuiltIndex
+ * @typedef {{ folders: IndexFolder[], images: IndexImage[], hide?: string[] }} BuiltIndex
  */
 /**
- * The study index as read, with the settings file's grouping tag and hide rules
- * @typedef {StudyIndex & { group: string | null, hide: string[] }} ReadIndex
+ * The study index as read, with the settings file's hide rules
+ * @typedef {StudyIndex & { hide: string[] }} ReadIndex
  */
 /**
  * An image's own record in the tags, each key there only while it holds something; hidden_tags its hidden tags
@@ -78,8 +78,8 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /** @typedef {{ areas: number | null, ring: string | null }} Truth */
 /**
- * The study's grouping tag and hide rules (req/shell/data/hidden, req/shell/load/study-images)
- * @typedef {{ group: string | null, hide: string[] }} Look
+ * The study's hide rules (req/shell/data/hidden)
+ * @typedef {{ hide: string[] }} Look
  */
 /**
  * The study's measures, their titles by key
@@ -101,7 +101,7 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, group: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
 /**
@@ -232,11 +232,11 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
   return { data, folders: listed || [data || root] };
 }
 
-// {root, data, file, doc, folders, group, hide, stage, tags, marks, index,
+// {root, data, file, doc, folders, hide, stage, tags, marks, index,
 // indexFile, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
-// names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
+// names none; hide its hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
 // null. The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
@@ -279,7 +279,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
-    group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
+    spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
@@ -519,7 +519,7 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
 // tags may be an edit, tags(now) the tags to write of those the save finds, and index index(tags) built from the tags as they
 // are to be written: so a save changes what it was asked to, and keeps what another page wrote since this one read the file.
-// look, look(now): the grouping tag and hide rules to write of those the save finds, written in the same save, and handed to index.
+// look, look(now): the hide rules to write of those the save finds, written in the same save, and handed to index.
 /**
  * @param {Place & { tags?: StudyTags | ((now: StudyTags) => StudyTags), look?: (now: Look) => Partial<Look>, index?: BuiltIndex | ((tags: StudyTags, look: Look) => BuiltIndex), by?: string | null, at?: Date }} set
  * @returns {Promise<Written>}
@@ -529,21 +529,21 @@ export function writeStudyData({ reader, writer, root, tags: asked, look: relook
   const change = (d, was) => {
     const tags = typeof asked === "function" ? asked(tagsOf(d.tags)) : asked;
     /** @type {Look} */
-    const now = { group: typeof d.group === "string" ? d.group : null, hide: Array.isArray(d.hide) ? d.hide : [] };
+    const now = { hide: Array.isArray(d.hide) ? d.hide : [] };
     const look = relook ? { ...now, ...relook(now) } : null;
     const computed = typeof built === "function" ? built(tags ?? tagsOf(d.tags), look ?? now) : built;
     // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
     const extras = new Map((d.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
     const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
     /** @param {BuiltIndex} x */
-    const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), group: x.group ?? null, hide: x.hide ?? [] });
-    const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, group: d.group, hide: d.hide }) === held(index));
+    const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), hide: x.hide ?? [] });
+    const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, hide: d.hide }) === held(index));
     const sameTags = !tags || (d.tags && JSON.stringify(tagsOf(d.tags)) === JSON.stringify(tagsOf(tags)));
-    const sameLook = !look || JSON.stringify([look.group, look.hide]) === JSON.stringify([now.group, now.hide]);
+    const sameLook = !look || JSON.stringify(look.hide) === JSON.stringify(now.hide);
     if (sameIndex && sameTags && sameLook && was.doc?.format === FORMAT) return null;
     return { ...d,
       ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
-      ...(look && !sameLook ? { group: look.group, hide: look.hide } : {}),
+      ...(look && !sameLook ? { hide: look.hide } : {}),
       ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };
   };
   return /** @type {Promise<Written>} */ (inTurn({ reader, writer, root, change, guard: false, result: "written" }));
@@ -593,7 +593,7 @@ export function writeRequested({ reader, writer, root, ids }) {
   return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? { ...i, requested: true } : i)) } } : d) });
 }
 
-// The study index in the index file (req/shell/data/index), {folders, images, group, hide}, or null while there is none. fresh: the
+// The study index in the index file (req/shell/data/index), {folders, images, hide}, or null while there is none. fresh: the
 // index file read again by the id the settings file gave, where the visit's copy would otherwise answer, and the settings file
 // with it where that copy names none (req/shell/drive/dialog); an index file that cannot be read leaves the copy
 /**
@@ -610,10 +610,10 @@ export async function readIndex(reader, root, { fresh = false } = {}) {
     const held = await parsed(past(reader, true), /** @type {string} */ (s.indexFile)), index = indexOf(held);
     if (index) {
       kept.value = { ...kept.value, index, ...(held.tags ? { tags: tagsOf(held.tags), tagsHeld: true } : {}) };
-      return { ...index, group: s.group, hide: s.hide };
+      return { ...index, hide: s.hide };
     }
   }
-  return s.index ? { ...s.index, group: s.group, hide: s.hide } : null;
+  return s.index ? { ...s.index, hide: s.hide } : null;
 }
 
 // The study index written from index ({folders, images}): "written" when it differs from the one there, "same" when it
@@ -632,18 +632,18 @@ export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? 
 // An index's entries with no hidden tags key, which the page never writes there and a file edited by hand may hold
 /** @template {{ images: IndexImage[] }} I @param {I} ix @returns {I} */
 const entriesWithoutHidden = (ix) => ({ ...ix, images: ix.images.map((i) => ("hidden_tags" in i ? Object.fromEntries(Object.entries(i).filter(([k]) => k !== "hidden_tags")) : i)) });
-// The study as the study page may hold it (req/shell/data/hidden-tags): no hidden tag in its tags or its index, and no hide rule or
-// grouping naming what hidden tags alone carry; tags, the study's raw tags, hidden tags and all
+// The study as the study page may hold it (req/shell/data/hidden-tags): no hidden tag in its tags or its index, no hide rule naming
+// what hidden tags alone carry, and no group key of before, which nothing reads; tags, the study's raw tags, hidden tags and all
 /** @param {Look} look @param {StudyTags} tags @param {IndexImage[] | undefined} images @returns {Look} */
 const lookWithoutHidden = (look, tags, images) => rulesWithoutHidden(look, tags, (images ?? []).map((i) => i.tags ?? []));
 /** @param {StudySettings} s @returns {StudySettings} */
 function settingsWithoutHidden(s) {
-  const look = lookWithoutHidden({ group: s.group, hide: s.hide }, s.tags, s.index?.images);
+  const look = lookWithoutHidden({ hide: s.hide }, s.tags, s.index?.images);
   /** @type {SettingsDoc | null} */
   let doc = s.doc;
   if (doc) {
     doc = { ...doc };
-    if ("group" in doc) doc.group = look.group;
+    delete doc.group;
     if ("hide" in doc) doc.hide = look.hide;
     if (doc.tags) doc.tags = withoutHidden(doc.tags);
     if (doc.index) doc.index = entriesWithoutHidden(doc.index);
