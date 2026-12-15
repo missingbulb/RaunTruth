@@ -911,6 +911,19 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
 
+  Set by the owner on 2026-12-15: each row shows only what differs between a study's images, and reads as a card.
+  Left, the thumbnail; beside it the image's tags, large and in the text's colour, wrapping onto as many lines as they
+  take, and under them its name, small and dim (an image with no tags shows its name in the tags' place). Right, two
+  lines: whether the image is kept on this device, then its size, the unit small beside the number and no decimals
+  below 1 GB ("165 MB", "1.2 GB"); and under them, where either is known, how long since it was opened here, with a
+  clock, and one model icon: a cube where the image has a model, a gold cube with a lock where its model is locked
+  (`req/shell/extractions/lock`), its tooltip saying who last edited the model, where Drive says, and when. An image
+  whose ground truth is wanted (`req/setup/batch`) draws the eye: its row shines as a step's button does when it is
+  next (`req/shell/steps`), and a strip down its left edge reads "Wanted". The dialog no longer says what a file holds
+  (2D, 3D, slices, channels): a study's images are alike in that. The rows' text is not selectable. Whether each image
+  has a model is read by one batch request per open, a search of each image folder for its images' model files
+  (approved by the owner on 2026-12-15). Test: `web-tests/test_image_dialog_page.py`.
+
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1391), replacing the folder browsing and the pasted link of
   2026-11-04: the dialog, titled Open Image, lists the study index's images (`req/shell/load/study-images`), grouped by
   the study's grouping tag, with the study's tags as filter chips over the list; it has no folder trail, no folder rows
@@ -1016,8 +1029,12 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
-- `req/shell/drive/stacks` The Drive dialog tells a 3D stack from a flat image, and shows a stack in 3D once opened.
+- `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
+
+  Changed by the owner on 2026-12-15 (`req/shell/drive/dialog`): the dialog no longer says what a file holds, and
+  reads no file's first 64 KB for it; a stack's thumbnail is still the small 3D picture below. What follows is the
+  requirement before it, kept for the record.
 
   Each TIFF row in the Google Drive dialog says what the file holds, "3D · 24 slices" for a stack
   ("3D · 30 slices · 2 channels" when it has more than one channel) and "2D · 3 channels" for a flat
@@ -1069,7 +1086,7 @@ nobody has decided: what the page does there is not a requirement yet.
   file's details (a failure where both fail is shown as the error it is). From then on, for 15
   minutes, the Drive dialog shows a large notice, "Google is throttling this site's downloads. Try
   again in 15 minutes.", with a red countdown from 15:00, and makes no call to Drive: its link, Go,
-  Open, the list, its thumbnails and badges all wait. The wait is kept in the browser, so reloading
+  Open, the list, its thumbnails and its search for models all wait. The wait is kept in the browser, so reloading
   the page does not end it. An image kept on this device (`req/shell/drive/kept-images`) still opens, from the device. When
   the countdown ends, the notice goes and the dialog lists its link again. Test:
   `web-tests/test_drive_throttle_page.py`, and, of telling throttling from another failure, `web-tests/test_drive_reads.py`.
@@ -1189,6 +1206,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
+
+  Changed by the owner on 2026-12-15 (`req/shell/drive/dialog`): in Open Image, an image's model and its lock are one
+  icon, shown for every image that has a model, and ground truth wanted marks the whole row; the image selector's
+  recents keep their tag as below.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Whether an image has a model is read
   from its folder's listing, a file named `<stem>_model.json` beside it (`req/shell/extractions/layout`).
