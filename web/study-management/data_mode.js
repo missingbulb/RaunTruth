@@ -8,7 +8,7 @@
 import { PREVIEWS } from "../storage/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
-import { readImage } from "../formats/image_open.js";
+import { openImage, inOrder } from "../formats/image_open.js";
 import { CONNECTION } from "../base/connection.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -28,6 +28,7 @@ import { redraw } from "../base/redrawn.js";
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
 /** @import { SummaryEntry, SummaryFile, StudyDraw } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
+/** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
 /** @import { StoreItem, Access, StoreError } from "../storage/drive.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
@@ -85,21 +86,36 @@ const ACCESS = {
   unknown: ["Checking…", "Your sign-in is being renewed."],
 };
 
-// a preview as an ImageJ TIFF a study's Python opens: a flat image's three colour planes, a stack's slices
+// a preview as an ImageJ TIFF a study's Python opens: a flat image's channels, a stack's slices
 /**
  * @param {PreviewEntry} e
  * @param {PreviewPage[]} pages
  * @returns {ArrayBuffer}
  */
 export function previewTiff(e, pages) {
-  const { W, H } = pages[0];
-  if (e.kind !== "stack") {
-    const rgb = pages[0].data, planes = [0, 1, 2].map((j) => Uint8Array.from({ length: W * H }, (_, i) => rgb[i * 3 + j]));
-    return writeTiff({ w: W, h: H, bps: 1, planes, description: "ImageJ=1.11a\nimages=3\nchannels=3\nmode=composite\n" }).buffer;
-  }
+  const { W, H } = pages[0], planes = pages.map((p) => p.data);
+  if (e.kind !== "stack") return writeTiff({ w: W, h: H, bps: 1, planes, description: `ImageJ=1.11a\nimages=${e.channels}\nchannels=${e.channels}\nmode=composite\n` }).buffer;
   const [Z, C] = e.volume, spacing = e.spacing ? (e.spacing * e.slices) / Z : null;
-  return writeTiff({ w: W, h: H, bps: 1, planes: pages.map((p) => p.data),
+  return writeTiff({ w: W, h: H, bps: 1, planes,
     description: `ImageJ=1.11a\nimages=${Z * C}\nchannels=${C}\nslices=${Z}\nhyperstack=true\nmode=composite\n${spacing ? `spacing=${spacing}\nunit=micron\n` : ""}` }).buffer;
+}
+
+// the rule that puts an image's channels in a study's order (req/shell/image/open), from its page module's channel display; null
+// for a study with none, or whose rule could not be loaded
+/**
+ * @param {string} base the study's folder, its page module's URL relative to it
+ * @param {string | undefined} page
+ * @returns {Promise<((im: OpenedImage) => number[] | null | undefined) | null>}
+ */
+export async function studyOrder(base, page) {
+  if (!page) return null;
+  try {
+    const part = (await import(new URL(page, base).href)).parts?.["channel-display"];
+    return (await part?.mount?.())?.order || null;
+  } catch (e) {
+    console.warn("the study's channel order could not be loaded:", e);
+    return null;
+  }
 }
 
 // ctx: what the shell lends it, named below where it is used
@@ -428,6 +444,9 @@ export function dataMode(ctx) {
     if (!f) return null;
     return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : ctx.folderPreviews(n, f);
   };
+  // the study's channel order, loaded once per study
+  let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
+  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
   /** @param {Previews | null} pv @param {FolderFile} f */
   async function pictureOf(pv, f) {
@@ -474,7 +493,7 @@ export function dataMode(ctx) {
   /** @type {(n: FolderNode, s: ImageState, pv: Previews | null, shared: SharedName[]) => ImageRow} */
   const rowOf = (n, s, pv, shared) => {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[/** @type {string} */ (first?.key)];
-    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
+    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
       picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
       tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
@@ -577,8 +596,8 @@ export function dataMode(ctx) {
           for (const [k, s] of todo.entries()) {
             tell(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
             const saved = await ctx.savedImage(s.f.id), got = (saved && !isVsiAlone(new Uint8Array(saved.bytes)) ? saved : null) || (await remote.file(s.f.id, s.f.name));
-            const src = await readImage(got.bytes);
-            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
+            const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
+            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
@@ -660,7 +679,7 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined; order = null;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
       showFrozen();
       ctx.setup?.leave();
