@@ -95,7 +95,9 @@ a:hover > .store-icon { opacity: 1; }
 .image-cards .item .tags .tag-chip .from { margin-left: 2px; }
 
 /* the selection's bar, docked at the list's foot while something is selected */
-#batch-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 12px 10px; padding: 8px 12px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
+/* one row at any width: what a narrow list has no room for scrolls sideways inside the bar, never over the cards */
+#batch-bar { display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 6px; margin: 0 12px 10px; padding: 8px 12px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
+#batch-bar > * { flex: none; }
 #batch-bar #batch-for { font-weight: 600; margin-right: 6px; white-space: nowrap; }
 #batch-bar button { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--white) 30%, transparent); }
 #batch-bar button:disabled { opacity: .45; }
@@ -126,7 +128,7 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .tags-add { flex: 1; min-width: 120px; }
 #detail-pane .tags-add-kind { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); }
 #detail-pane .desc-row { display: flex; flex-direction: column; gap: 2px; }
-#detail-pane textarea.desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+#detail-pane textarea.desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 4px var(--field-pad); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 #detail-pane .tags-msg { margin: 0; }
 #detail-pane .tags-msg:empty { display: none; }
 #detail-pane .detail-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -147,6 +149,8 @@ a:hover > .store-icon { opacity: 1; }
 #setup-rail #rail-folders .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #setup-rail #rail-folders .bar { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
 #setup-rail #rail-folders .bar > span { display: block; height: 100%; background: var(--yes); }
+/* a folder with no locked model yet keeps its bar's room, the bar not drawn */
+#setup-rail #rail-folders .bar[aria-valuenow="0"] { visibility: hidden; }
 
 /* a name a folder holds twice (req/setup/images-models/repeated-names): the banner under its heading, and the ⚠ on a card's thumbnail and in the rail */
 .folder-head .repeat-banner { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 6px 8px; border: 1px solid var(--warn); border-radius: var(--r-chip); color: var(--warn); font-size: var(--fs-8); }
@@ -166,7 +170,6 @@ a:hover > .store-icon { opacity: 1; }
   #list-pane > #images-rows { flex: none; }
   #images-rows .folder-head .folder-tags { flex-basis: 100%; order: 1; }
   #images-rows .folder-head .folder-notes { order: 2; }
-  #batch-bar { margin: 0 4px 6px; }
-  #batch-bar button { flex: none; }
+  #batch-bar { margin: 0 4px 6px; padding: 6px 8px; gap: 4px; }
 }
 }

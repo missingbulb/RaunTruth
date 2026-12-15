@@ -155,6 +155,30 @@ for (let k = 0; k < 60 && !(await placed(page, "article")).end; k++) { await pag
 await page.waitForFunction(() => document.querySelector("#setup-rail [aria-current=location]")?.dataset.section === "article");
 await check((await marked(page)).join() === "article", "at the page's end the rail marks Article, the last section", await marked(page));
 await shot(page, "5-end");
+// a section chosen, then the page dragged back to its top by its scrollbar: the rail lets the section chosen go and follows
+await page.click('#setup-rail a[data-section="article"]');
+await arrived(page, "article");
+await idle(page);
+// (the headless browser's scrollbars overlay the page and take no press, so the drag is the scroll it makes, with no wheel, touch or key)
+await page.evaluate(() => { $("#setup-page").scrollTop = 0; });
+await page.waitForFunction(() => $("#setup-page").scrollTop === 0);
+await idle(page);
+// the section the reader is in at the top: the last whose top has passed the reading line, 30% down the page
+const reading = await page.evaluate(() => { const s = $("#setup-page"), line = s.getBoundingClientRect().top + s.clientHeight * 0.3;
+  return [...s.querySelectorAll(".set-card[id]")].filter((c) => c.getBoundingClientRect().top <= line).pop()?.id; });
+await page.waitForFunction((id) => document.querySelector("#setup-rail [aria-current=location]")?.dataset.section === id, reading);
+await check(reading !== "article" && (await marked(page)).join() === reading, "dragged by its scrollbar to the top, the rail marks the section read there, not the one chosen before", [reading, await marked(page)]);
+// a window too short for the rail: the rail scrolled to its end keeps Images & Models in sight, and a folder's bar of no locked model is not drawn
+await page.setViewportSize({ width: 1400, height: 560 });
+const railEnd = await page.evaluate(() => {
+  const rail = $("#setup-rail"); rail.scrollTop = rail.scrollHeight;
+  const box = rail.getBoundingClientRect(), images = rail.querySelector('a[data-section="images"]').getBoundingClientRect(), hit = document.elementFromPoint(images.left + images.width / 2, images.top + images.height / 2);
+  return { scrolls: rail.scrollHeight > rail.clientHeight, top: images.top - box.top, bottom: box.bottom - images.bottom, onTop: !!hit?.closest('a[data-section="images"]'),
+    bars: [...rail.querySelectorAll("#rail-folders .bar")].map((b) => [b.getAttribute("aria-valuenow"), b.checkVisibility({ visibilityProperty: true })]) };
+});
+await check(railEnd.top >= -1 && railEnd.bottom >= 0 && railEnd.onTop, "in a short window, the rail scrolled to its end still shows Images & Models, nothing over it", railEnd);
+await check(railEnd.bars.length && railEnd.bars.every(([n, shown]) => shown === (n !== "0")), "a folder's progress bar is drawn only once it has a locked model", railEnd.bars);
+await page.setViewportSize({ width: 1400, height: 900 });
 
 // Images & Models again, every folder's images listed; each view keeps its own scroll while the other shows
 await page.click('#setup-rail a[data-section="images"]');
@@ -231,6 +255,34 @@ await check(!(await page.evaluate(() => !!document.querySelector("#image-dlg, di
 const said = await page.evaluate(() => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
 await shot(page, "4-image");
+
+// the selection's bar is one row, at the window's width and a phone's; on a phone the rail's entries stand apart, none over another
+const oneRow = (page) => page.evaluate(() => {
+  const bar = $("#batch-bar"), tops = [...bar.querySelectorAll("button, #batch-for")].filter((b) => b.checkVisibility()).map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+  const rows = $("#images-rows").getBoundingClientRect(), b = bar.getBoundingClientRect();
+  return { shown: !bar.hidden, rows: Math.max(...tops) - Math.min(...tops) <= 2 ? 1 : 2, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
+});
+// in the dark theme the description's field is drawn as the tag field beside it is
+const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+await page.click("#theme");
+if ((await theme()) !== "dark") await page.click("#theme");
+const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tags-add")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
+await check((await theme()) === "dark" && JSON.stringify(fields[0]) === JSON.stringify(fields[1]), "in the dark theme the description's field takes the tag field's colours", fields);
+await page.click("#theme");
+await check(Object.entries(await oneRow(page)).every(([k, v]) => k === "overList" || v === true || (k === "rows" && v === 1)), "at 1400 px the selection's bar is one row inside the list", await oneRow(page));
+await page.setViewportSize({ width: 390, height: 844 });
+await check(Object.entries(await oneRow(page)).every(([k, v]) => k === "overList" || v === true || (k === "rows" && v === 1)), "at 390 px the selection's bar is still one row inside the list, the page no wider than the window", await oneRow(page));
+const apart = await page.evaluate(() => {
+  const items = [...document.querySelectorAll("#setup-rail a[data-section], #setup-rail #rail-folders button, #setup-rail .rail-stage")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
+  const clash = [];
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const [a, r] = items[i], [b, q] = items[j];
+    if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) clash.push([a, b]);
+  }
+  return { clash, tops: [...new Set(items.map(([, r]) => Math.round(r.top + r.height / 2)))].length };
+});
+await check(!apart.clash.length, "at 390 px no entry of the rail lies over another", apart);
+await shot(page, "5-phone");
 
 // a narrow window: the rail is one row across the top, the view under it
 await page.setViewportSize({ width: 600, height: 900 });

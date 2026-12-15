@@ -34,8 +34,8 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
   const entries = /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll("a[data-section]")]);
 
   // the section the rail marks; the one chosen, until the page has brought it to its top; whether the mark stays on the one chosen until
-  // the reader scrolls
-  let /** @type {string} */ current = "images", /** @type {string | null} */ held = null, pinned = false, framed = false;
+  // the reader scrolls, and where the page came to rest with it
+  let /** @type {string} */ current = "images", /** @type {string | null} */ held = null, pinned = false, framed = false, rest = 0;
   /** @param {string} id */
   function mark(id) {
     current = id;
@@ -65,9 +65,11 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
     if (held) {
       const top = scroller.querySelector(`#${CSS.escape(held)}`)?.getBoundingClientRect().top ?? 0;
       if (Math.abs(top - scroller.getBoundingClientRect().top) > 1 && !atEnd()) return;
-      held = null;
+      held = null; rest = scroller.scrollTop;
       return void onSeen?.();
     }
+    // the page moved from where it came to rest, however the reader moved it (a scrollbar dragged says nothing else)
+    if (pinned && Math.abs(scroller.scrollTop - rest) > 1) pinned = false;
     if (at !== current && !pinned) mark(at);
     onSeen?.();
   }
