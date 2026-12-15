@@ -116,7 +116,10 @@ def test_a_flat_image_has_no_cells():
 
 def test_the_answer_is_saved_as_a_model_of_the_study():
     a = mf.VERSIONS['blobs'](image(cells(side_um=SIDE, n=14)))
-    m = mf.model(a)
+    run = mf.model(a)
+    m = run['model']
     jsonschema.validate(m, SCHEMA)
-    assert [c['id'] for c in m['cells']] == [f'c{i + 1}' for i in range(len(a['cells']))]
-    assert not any(c['checked'] for c in m['cells']) and all('strength' not in c for c in m['cells'])
+    assert [c['id'] for c in m['cells']] == [f'c{i + 1}' for i in range(len(a['cells']))] == list(mf.ids(m))
+    assert all(not {'checked', 'strength'} & set(c) for c in m['cells']) and 'checked_areas' not in m
+    assert run['hints'] == {}, 'the finder measures no probability: its strength is in sigmas'
+
