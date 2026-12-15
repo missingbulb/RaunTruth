@@ -29,10 +29,10 @@
    "studyMenu": 6,
    "userMenu": 2,
    "imageBox": 7,
-   "analysisBox": 9,
+   "analysisBox": 8,
    "summaryBox": 5,
-   "toolbar": 6,
-   "imageView": 7,
+   "toolbar": 5,
+   "imageView": 6,
    "status": 1
   },
   "changes": {
@@ -93,12 +93,12 @@
   "draws": {
    "title": 1,
    "studyMenu": 6,
-   "userMenu": 3,
-   "imageBox": 19,
-   "analysisBox": 15,
+   "userMenu": 2,
+   "imageBox": 18,
+   "analysisBox": 13,
    "summaryBox": 8,
-   "toolbar": 7,
-   "imageView": 11,
+   "toolbar": 6,
+   "imageView": 10,
    "status": 3
   },
   "changes": {
@@ -160,12 +160,12 @@
   "draws": {
    "title": 1,
    "studyMenu": 6,
-   "userMenu": 3,
-   "imageBox": 20,
-   "analysisBox": 19,
+   "userMenu": 2,
+   "imageBox": 19,
+   "analysisBox": 17,
    "summaryBox": 11,
-   "toolbar": 8,
-   "imageView": 13,
+   "toolbar": 7,
+   "imageView": 12,
    "status": 4
   },
   "changes": {
@@ -225,10 +225,10 @@
    "studyMenu": 6,
    "userMenu": 2,
    "imageBox": 7,
-   "analysisBox": 9,
+   "analysisBox": 8,
    "summaryBox": 5,
-   "toolbar": 6,
-   "imageView": 7,
+   "toolbar": 5,
+   "imageView": 6,
    "status": 1
   },
   "changes": {
@@ -292,9 +292,9 @@
   "later": {
    "title": 0,
    "studyMenu": 1,
-   "userMenu": 1,
-   "imageBox": 1,
-   "analysisBox": 1,
+   "userMenu": 0,
+   "imageBox": 0,
+   "analysisBox": 0,
    "summaryBox": 0,
    "toolbar": 0,
    "imageView": 0,
