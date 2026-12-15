@@ -48,7 +48,7 @@ for (const c of asked.filter((x) => x.kind !== "batch")) { const k = `${c.method
 const twice = [...seen].filter(([, n]) => n > 1);
 check(!twice.length, "no request is asked of Drive twice in the open", twice);
 // the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first
-const EXPECTED = { list: 4, download: 2, details: 8, batch: 3, write: 0 };
+const EXPECTED = { list: 4, download: 2, details: 5, batch: 4, write: 0 };
 check(JSON.stringify(kinds) === JSON.stringify(EXPECTED), "Study Setup's open asks Drive for these and no more", { kinds, expected: EXPECTED, asked: requests.map(what) });
 await page.context().close();
 

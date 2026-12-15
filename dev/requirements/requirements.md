@@ -4080,6 +4080,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
+- `req/setup/folder-walk` Images & Models lists the study's folders in parallel, at most six listings at once, starting with every folder the study index names, and asks every folder's access in one request.
+  <details>
+
+  Set by the owner on 2026-12-15. The listed folders and every folder an image of the index is in are asked for together as the
+  study comes in; a subfolder the index does not name is asked for as soon as its parent's listing names it. The folders are
+  then read in the same order as before, so the cap on the folders listed (200) and what a walk cut short by it means for the
+  index (`req/shell/data/index`) stay as they were: a walk is cut when folders are still waiting to be listed at the cap. A
+  cellSens image's folder (`req/shell/image/cellsens`) is not listed where the index holds the image with its .ets and the
+  .vsi is unchanged since. Each folder's access (Writable, View only) is asked for every folder in one batch request. A study
+  of up to six folders the index names takes one round of listings, whatever its depth. Test:
+  `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs`.
+  </details>
+
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
   <details>
 

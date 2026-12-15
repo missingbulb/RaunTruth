@@ -76,6 +76,20 @@ import { redraw } from "../base/redrawn.js";
  */
 
 const MAX_FOLDERS = 200;
+// the most folder listings in flight at once
+const WALK = 6;
+// at most `most` of the runs given under way at once, each next one starting as one ends
+/** @param {number} most @returns {<T>(run: () => Promise<T>) => Promise<T>} */
+function limiter(most) {
+  let running = 0;
+  /** @type {(() => void)[]} */
+  const waiting = [];
+  const next = () => { if (running < most) waiting.shift()?.(); };
+  return (run) => new Promise((ok, fail) => {
+    waiting.push(() => { running++; run().then(ok, fail).finally(() => { running--; next(); }); });
+    next();
+  });
+}
 // the tag Hide gives the images selected, and the hide rule that goes with it
 const HIDDEN = "hidden";
 // what each access means beside a folder
@@ -189,23 +203,39 @@ export function dataMode(ctx) {
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
         .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
+      // the folders listed at most WALK at once: the listed folders and every folder an image of the index is in asked for at
+      // once, a subfolder the index does not name as soon as its parent's listing names it, then read in the walk's own order
+      // (req/setup/folder-walk)
+      /** @type {Map<string, Promise<{ all: FolderFile[], error?: string }>>} */
+      const listing = new Map(), limit = limiter(WALK);
+      /** @param {string} id @param {boolean} [walked] */
+      const ask = (id, walked = false) => {
+        if (!listing.has(id) && (walked || listing.size < MAX_FOLDERS)) listing.set(id, limit(() => remote.all(id, { pictures: true }))
+          .then((all) => ({ all }), (e) => ({ all: [], error: /** @type {Error} */ (e).message || String(e) })));
+        return listing.get(id);
+      };
+      const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
+      for (const id of roots) ask(id);
+      for (const i of held.values()) if (i.folder) ask(i.folder);
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
         const at = /** @type {QueuedFolder} */ (queue.shift());
         if (nodes.has(at.id)) continue;
-        /** @type {FolderFile[]} */
-        let all;
-        try { all = await remote.all(at.id, { pictures: true }); } catch (e) { if (of !== epoch) return; all = []; at.error = /** @type {Error} */ (e).message || String(e); }
+        const { all, error } = await /** @type {Promise<{ all: FolderFile[], error?: string }>} */ (ask(at.id, true));
         if (of !== epoch) return;
+        const pairs = described(at.id, all, held);
         /** @type {FolderNode} */
-        const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: at.error || null, files: all.filter((f) => !f.folder),
-          folders: all.filter((f) => f.folder).map((f) => f.id), access: null };
+        const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: error || null, files: all.filter((f) => !f.folder),
+          folders: all.filter((f) => f.folder && !pairs.has(f.id)).map((f) => f.id), access: null };
         nodes.set(at.id, node);
-        for (const f of all) if (f.folder) queue.push({ id: f.id, parent: at.id, name: f.name });
+        for (const f of all) if (f.folder && !pairs.has(f.id)) { queue.push({ id: f.id, parent: at.id, name: f.name }); ask(f.id); }
       }
       // whether the walk stopped at the cap with folders still unlisted, taken before the cellSens pairs leave nodes
       const cut = queue.some((q) => !nodes.has(q.id));
+      // a listing asked for a folder the walk did not reach ends before the page goes on
+      await Promise.all(listing.values());
+      if (of !== epoch) return;
       cellsensPairs();
       // a study folder's own name, which its listing does not give
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
@@ -235,10 +265,27 @@ export function dataMode(ctx) {
       drop(folder.id);
     }
   }
+  // a cellSens image's folder in a listing whose image the index holds with its .ets, its .vsi unchanged since: the .vsi given
+  // the .ets and the pair's size from the index, and the folder, which need not be listed, by id
+  /** @param {string} folder @param {FolderFile[]} all @param {Map<string, IndexImage>} held @returns {Set<string>} */
+  function described(folder, all, held) {
+    const out = new Set();
+    for (const f of all) {
+      const was = isVsi(f.name) ? held.get(f.id) : null, pair = was && all.find((g) => g.folder && g.name === etsPath(f.name).split("/")[0]);
+      if (!was?.ets || !pair || was.sha !== f.sha || was.modified !== f.modified) continue;
+      Object.assign(f, { ets: was.ets, size: was.size ?? null });
+      remote.indexed([{ id: f.id, name: f.name, folder, ets: was.ets }]);
+      out.add(pair.id);
+    }
+    return out;
+  }
+  // every folder's access, in one request
   async function checkAccess() {
-    await Promise.all([...nodes.values()].map(async (n) => {
-      try { n.access = (await sd.access(n.id)) || "unknown"; } catch (e) { console.warn("access not read:", e); n.access = "unknown"; }
-    }));
+    const all = [...nodes.values()];
+    /** @type {Access[]} */
+    let got;
+    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; }
+    all.forEach((n, k) => { n.access = got[k] || "unknown"; });
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
