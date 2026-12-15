@@ -54,7 +54,7 @@ import { truthHistory } from "./truth/truth_history.js";
 import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../models/lock.js";
-import { studyPlace } from "../storage/study_root.js";
+import { studyPlace, readFolders } from "../storage/study_root.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -187,6 +187,7 @@ const signIn = account({
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
+  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
@@ -241,16 +242,9 @@ async function readRoles() {
 }
 // whether the roles held are the store's answer to this sign-in, not a guess kept from before
 const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
-// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
-/** @param {MouseEvent} e */
-function renewSignIn(e) {
-  const b = /** @type {HTMLButtonElement} */ (e.currentTarget); b.disabled = true; b.classList.add("working");
-  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
-}
 const truth = truthTagger({ account: signIn, remote, place,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(),
-  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined),
-  awaiting: (el, says) => calls.awaiting(el, says, { label: "Renew sign-in", run: renewSignIn }) });
+  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined) });
 
 /**
  * @template [T=Json]
@@ -432,6 +426,9 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // What the stage opens (req/shell/study/stage): the one table of stages.js read for the study on show, whose stage is its study file's
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
 const stageAllows = (/** @type {import("../shell/stages.js").Action} */ action) => !!manifest && allows(manifest.stage, action);
+// whether opening the study reads its root: the roles do for a sign-in that holds a token, the stage for a visitor not signed in
+const readsRoot = () => !!manifest && !!place.root() && (signIn.signedIn() ? !!signIn.token()
+  : manifest.stage != null && remote.ready && !document.documentElement.classList.contains("offline"));
 const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
@@ -504,7 +501,7 @@ function showAccess() {
   wantList();
   drawAnnotate();
 }
-// the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in
+// the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
 $("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
@@ -1267,7 +1264,7 @@ const icon = (/** @type {string} */ name) =>
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => watched?.setByShell(patch), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -1554,18 +1551,20 @@ let lifetime = new AbortController(), /** @type {ChildNode[]} */ mounted = [], /
 // its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
-// read: its study.json's answer, where the caller has it already
+// read: its study.json's answer, where the caller has it already; address: whether the address's image is opened once it is in
 /**
  * @param {string} id
  * @param {Response} [read]
+ * @param {boolean} [address]
  */
-const mountStudy = (id, read) => (studyIn = work.during(mountNow(id, read), `study ${id} coming in`));
+const mountStudy = (id, read, address = false) => (studyIn = work.during(mountNow(id, read, address), `study ${id} coming in`));
 /**
  * @param {string} id
  * @param {Response} [read]
+ * @param {boolean} [address]
  * @returns {Promise<void>}
  */
-async function mountNow(id, read) {
+async function mountNow(id, read, address = false) {
   if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
   base = `../studies/${id}/`;
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
@@ -1573,6 +1572,9 @@ async function mountNow(id, read) {
   manifest = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+  // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
+  // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
+  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
@@ -1580,7 +1582,9 @@ async function mountNow(id, read) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
-  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
+  const staged = readStage();
+  if (address) work.during(staged.then(addressEarly, () => {}), "the address's image begun");
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]); imageData?.draw();
   selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
@@ -1932,7 +1936,7 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, cal
     return out;
   } });
 // what the storage layer keeps on this device, and when it answers from it (req/shell/drive/storage)
-remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null,
+remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null,
   stored: () => diskBar(), throttle: () => throttle() });
 // What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.
@@ -2063,6 +2067,18 @@ function unloadImageHeld(again) {
     return r;
   });
 }
+// The image the address names, and the look for its model, begun as soon as the study index names it, while the study
+// still comes in (req/shell/study/early-reads): its open from the address takes them over. stage: the study's, as read.
+/** @param {import("../shell/stages.js").Stage | null} stage */
+async function addressEarly(stage) {
+  const want = imageAddress.parse(location.hash);
+  if (!want || !manifest || st.img || throttled() || offlineCopy.offline()) return;
+  const entry = (await place.index().catch(() => null))?.images?.find((i) => imageAddress.names(want, i));
+  if (!entry || !manifest) return;
+  const opening = remote.begin(entry.id, entry.name, entry.path || []);
+  const looking = entry.sha && signIn.signedIn() && allows(stage, "annotate") ? lookEarly({ name: entry.name, sha256: entry.sha, source: remote.source(entry.id) }) : null;
+  await Promise.all([opening, looking].map((p) => p?.catch(() => {})));
+}
 // the page made to be what the address names, at the start and after Back or Forward
 async function openAddress() {
   applying = null;
@@ -2107,6 +2123,6 @@ if ((new URLSearchParams(location.search).has("study") || location.pathname.ends
 selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
-const first = mountStudy(studyOf(location));
+const first = mountStudy(studyOf(location), undefined, true);
 swapping = first.catch(() => {});
-first.then(start).then(openAddress).catch((e) => status("Error: " + (e.message || e), true));
+first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));

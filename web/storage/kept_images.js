@@ -5,7 +5,7 @@
 import { readPreviews } from "./previews.js";
 import { store as remote } from "./storage.js";
 import { throttled } from "./drive_throttle.js";
-/** @import { Previews } from "./previews.js" */
+/** @import { Previews, StudyLook } from "./previews.js" */
 /** @import { StoreError } from "./drive.js" */
 
 /**
@@ -24,7 +24,7 @@ import { throttled } from "./drive_throttle.js";
  * A folder's previews file, as a listing or the settings file gives it
  * @typedef {{ id: string, name: string, sha?: string | null }} PreviewsFile
  */
-/** @typedef {{ spacing?: number | null, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions */
+/** @typedef {{ spacing?: number | null, look?: StudyLook, study?: string, throttle?: () => void, stored?: () => void }} PreviewsOptions */
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
 // in the headers
@@ -91,16 +91,16 @@ export function folderPreviews(folder, f, options = {}) {
  * @param {PreviewsOptions} [options]
  * @returns {Promise<Previews | null>}
  */
-async function readFolderPreviews(folder, f, { spacing = null, study = "", throttle = () => {}, stored = () => {} } = {}) {
+async function readFolderPreviews(folder, f, { spacing = null, look, study = "", throttle = () => {}, stored = () => {} } = {}) {
   const url = keptPreviewsUrl(folder);
   try {
     const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);
-    if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing);
+    if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing, look);
     if (throttled()) return null;
     const got = await remote.file(f.id, f.name);
     await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "" } }));
     stored();
-    return readPreviews(got.bytes, spacing);
+    return readPreviews(got.bytes, spacing, look);
   } catch (e) {
     if (/** @type {StoreError} */ (e).throttled) throttle();
     // a file the settings file names and the store holds no longer is no previews, not a failure
@@ -112,8 +112,9 @@ async function readFolderPreviews(folder, f, { spacing = null, study = "", throt
 /**
  * @param {{ id: string }} folder
  * @param {number | null} [spacing]
+ * @param {StudyLook} [look]
  * @returns {Promise<Previews | null>}
  */
-export async function keptPreviews(folder, spacing = null) {
-  try { const kept = await (await caches.open(FOLDER_PREVIEWS)).match(keptPreviewsUrl(folder)); return kept ? readPreviews(await kept.arrayBuffer(), spacing) : null; } catch { return null; }
+export async function keptPreviews(folder, spacing = null, look) {
+  try { const kept = await (await caches.open(FOLDER_PREVIEWS)).match(keptPreviewsUrl(folder)); return kept ? readPreviews(await kept.arrayBuffer(), spacing, look) : null; } catch { return null; }
 }

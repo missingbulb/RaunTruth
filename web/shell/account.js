@@ -8,10 +8,11 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { multipart } from "../storage/drive.js";
+import { everyPage, multipart } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
+import { signInAgain } from "./sign_in_again.js";
 /** @import { Guide, GuideDialog } from "./guide.js" */
 
 // what the page knows of the user from Google
@@ -38,6 +39,14 @@ const MARGIN_MS = 60 * 1000;
 // a token this close to running out is renewed by a click that reads Drive, while still used (req/shell/drive/renewal)
 const EARLY_MS = 10 * 60 * 1000;
 const SAVE_AFTER_MS = 400;
+// Google's "G", on the button that signs back in (req/shell/account/sign-in-again)
+const LOGO = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+// Google's window giving no token, as the user is told it (req/shell/account/sign-in-again)
+/** @type {Record<string, string>} */
+const WINDOW = {
+  popup_closed: "Google's window was closed before it answered.",
+  popup_failed_to_open: "Google's window did not open: let this site open pop-ups, then click again.",
+};
 // The guide to Google's windows (req/shell/account/consent-guide, web/shell/guide.js): while the site is unverified Google
 // hides the way in. The screenshots are other apps' screens on Google, published where each step's from says.
 /** @param {string} name */
@@ -114,11 +123,12 @@ export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token
 // keys: the browser keys whose settings follow the user; applied(): runs once Drive's settings have replaced them;
 // changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
 // each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
-// as a save of the settings is first asked for, it returns what ends it once Drive has them or the save is given up
+// as a save of the settings is first asked for, it returns what ends it once Drive has them or the save is given up; waits(what): told
+// as work in the background begins to wait for the user to sign back in, it returns what ends the wait
 /**
- * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void }} deps
+ * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void }} deps
  */
-export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide, watched = () => () => {}, owed = () => () => {} }) {
+export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {} }) {
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
@@ -133,8 +143,13 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
   let renewal = null;
-  /** @param {string | null} token */
-  const settle = (token) => { const r = renewal; renewal = null; r?.done(token); };
+  // what went wrong the last time Google was asked for a token and gave none, as the user is told it
+  let failure = "";
+  /**
+   * @param {string | null} token
+   * @param {string} [why]
+   */
+  const settle = (token, why = "") => { failure = why; const r = renewal; renewal = null; r?.done(token); };
   /**
    * @param {"ok" | "fail"} how
    * @param {string} [why]
@@ -180,7 +195,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   async function fileId() {
     if (/** @type {SignedIn} */ (me).fileId) return /** @type {SignedIn} */ (me).fileId;
     const who = me, q = encodeURIComponent(`name = '${FILE_NAME}'`);
-    const found = (await (await google(`${FILES}?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files;
+    const found = /** @type {{ id: string }[]} */ (await everyPage(async (u) => (await google(u)).json(), `${FILES}?spaces=appDataFolder&q=${q}&fields=nextPageToken,files(id)`));
     const id = found.length ? found[0].id : null;
     if (me === who) /** @type {SignedIn} */ (me).fileId = id;
     return id;
@@ -277,7 +292,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
       client = /** @type {typeof window & { google: GoogleIdentity }} */ (window).google.accounts.oauth2.initTokenClient({
         client_id: clientId, scope: SCOPES,
         callback: work.counting("the account's details", async (/** @type {TokenResponse} */ t) => {
-          if (t.error) { console.warn("Google gave no token:", t.error); settle(null); return answered("fail", t.error); }
+          if (t.error) { console.warn("Google gave no token:", t.error); settle(null, `Google did not sign you back in (${t.error}).`); return answered("fail", t.error); }
           const first = !me || !me.user;
           me = { ...(me || {}), token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || SCOPES, asked: SCOPES };
           if (first) {
@@ -286,10 +301,10 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
               me.user = { name: u.name || u.email, email: u.email, picture: u.picture || null };
             } catch (e) { me = null; keep(); console.warn("Google gave no account details:", /** @type {Error} */ (e).message); settle(null); return answered("fail", /** @type {Error} */ (e).message); }
           }
-          keep(); show(); syncing(); settle(me.token); answered("ok");
+          keep(); show(); syncing(); settle(me.token); answered("ok"); resume(me.token);
         }),
         // Google's window did not open, or was closed before it answered
-        error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null); answered("fail", e.type); },
+        error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null, WINDOW[e.type] || `Google's window: ${e.type}.`); answered("fail", e.type); },
       });
     })
     .catch((e) => { script = null; console.warn("Google sign-in did not load:", e); }));
@@ -334,7 +349,57 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   const signOut = () => {
     saving.cancel();
     me = null; keep(); show(); menu.open = false;
+    resume(null);
   };
+
+  // Signing back in (req/shell/account/sign-in-again): the work waiting for a token, each told it once Google gives one, or
+  // null once the user signed out; the overlay asks for the click while any the user waits on (shows) is there, online
+  /** @type {{ ok: (token: string | null) => void, shows: boolean, end: () => void }[]} */
+  let waiters = [];
+  const offline = () => !navigator.onLine || document.documentElement.classList.contains("offline");
+  const overlay = signInAgain(/** @type {HTMLDialogElement} */ (document.getElementById("sign-in-again-dlg")), { logo: LOGO,
+    // in the overlay's click: Google asked, as a click that reads Drive asks it
+    async again() {
+      if (live()) { resume(/** @type {SignedIn} */ (me).token); return ""; }
+      if (!client) { await ready(); return client ? "Google's sign-in is ready now: click again." : "Google's sign-in did not load: check the connection, then click again."; }
+      if (!renew()) return "";
+      const token = await /** @type {{ promise: Promise<string | null> }} */ (renewal).promise;
+      return token ? "" : failure;
+    },
+    logOut() { signOut(); location.reload(); },
+  });
+  const drawOverlay = () => { if (me?.user && !offline() && waiters.some((w) => w.shows)) { ready(); overlay.show(); } else overlay.hide(); };
+  // a wait for the user to sign back in, the page idle meanwhile: it is the user's to end
+  /**
+   * @param {boolean} shows
+   * @param {string} [what]
+   * @returns {Promise<string | null>}
+   */
+  const wait = (shows, what = "") => work.asking(new Promise((ok) => {
+    waiters.push({ ok, shows, end: what ? waits(what) : () => {} });
+    drawOverlay();
+  }));
+  /** @param {string | null} token */
+  function resume(token) {
+    const all = waiters;
+    waiters = [];
+    for (const w of all) { w.end(); w.ok(token); }
+    drawOverlay();
+  }
+  // the token for work the user waits on: one held, or renewed in the user's click; else, signed in and online, the one Google
+  // gives once the overlay's click has asked for it; null signed out, or offline, where Google cannot be asked
+  /** @returns {Promise<string | null>} */
+  async function whenSignedIn() {
+    // while the overlay asks, Google is asked by its button alone
+    if (!waiters.some((w) => w.shows)) {
+      if (me && !fresh() && !client && !offline() && navigator.userActivation?.isActive) await ready().catch(() => {});
+      renew();
+      if (!live() && renewal) await renewal.promise;
+    }
+    if (live()) return /** @type {SignedIn} */ (me).token;
+    if (!me?.user || offline()) return null;
+    return wait(true);
+  }
   $("#sign-in").onclick = () => { signIn().catch(() => {}); };
   menu.addEventListener("toggle", () => { if (menu.open && clientId && !me) ready(); });
   $("#sign-out").onclick = signOut;
@@ -343,16 +408,20 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   show();
   if (live()) syncing();
   else if (me) ready(); // so a click that needs Google can ask at once
+  // the page's start needs Drive: with the token run out, the user is asked at once to sign back in
+  if (me?.user && !live()) void wait(true);
   // another tab signed in or out: this one follows, so its next save cannot undo that
   addEventListener("storage", (e) => {
     if (e.key !== SIGNED_IN && e.key !== null) return;
     me = clientId ? read() : null;
     if (!me) saving.cancel();
     show();
+    if (!me?.user) resume(null); else if (live()) resume(me.token);
   });
   // a change made offline waits for the network, then syncs while the token lasts; with none, Google's script
   // loads so the next click can ask for one
   addEventListener(CONNECTION, (e) => {
+    drawOverlay();
     if (!e.detail.online) return;
     if (live()) syncing();
     else if (me) ready();
@@ -398,14 +467,16 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     email: () => (me && me.user && me.user.email) || null,
     // the token while it lasts, else null; renewing it needs the user's click (renew)
     token: () => (live() ? /** @type {SignedIn} */ (me).token : null),
-    // for a Drive read: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); the
-    // token once Google has answered when the one held has run out, else the one held; null with none
-    async forRead() {
-      if (me && !fresh() && !client && navigator.userActivation?.isActive) await ready().catch(() => {});
-      renew();
-      if (!live() && renewal) await renewal.promise;
-      return live() ? /** @type {SignedIn} */ (me).token : null;
-    },
+    // for a Drive read: in the user's click, a token run out or soon to is renewed (req/shell/drive/renewal); with none behind
+    // it, a token run out waits for the user to sign back in (req/shell/account/sign-in-again); null signed out, or offline
+    forRead: whenSignedIn,
+    // for work in the background, what it waits on named: the token once the user signs back in, asking nothing of them; null
+    // once they sign out
+    /**
+     * @param {string} what
+     * @returns {Promise<string | null>}
+     */
+    signedBackIn: (what) => (live() ? Promise.resolve(/** @type {SignedIn} */ (me).token) : me?.user ? wait(false, what) : Promise.resolve(null)),
     // Google refused the token: forgotten, to be renewed on the next click
     refused() { if (me) { me.token = null; keep(); } },
     renew,

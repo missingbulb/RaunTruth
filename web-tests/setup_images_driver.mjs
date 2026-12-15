@@ -51,24 +51,21 @@ const chips = (page) => page.evaluate(() => [...document.querySelectorAll("#imag
 const listed = (page, n = 5) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 const pick = (n) => `#images-rows .img-row:has(.name:text-is("${n}")) .pick`;
 
-// every answer the study file's own read waits for is held until all of them are asked: the two summaries and the index file, past the page's
-// first read of the index file, which the page's start needs answered
-const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
+// the two summaries are held until both are asked: neither waits on the other's answer
 const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
 const gate = [];
-let indexReads = 0;
 let allAsked;
 const whenAsked = new Promise((ok) => { allAsked = ok; });
 drive.hold = (call) => {
-  if (!(call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)))) return null;
+  if (!(call.kind === "download" && [sumA.id, sumB.id].includes(call.id))) return null;
   const kept = new Promise((ok) => gate.push({ call, ok }));
-  if ([sumA.id, sumB.id, indexId].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
+  if ([sumA.id, sumB.id].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
   return kept;
 };
 const opening = open(true, { setup: true, study: KINDS });
 await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits on one read never asks for the next, and the check below says so
 const held = gate.map((g) => g.call);
-await check([sumA.id, sumB.id, indexId].every((id) => held.some((c) => c.id === id)), "the two summaries and the index file are all asked before any is answered: none waited on another's answer", held.map((c) => [c.id === indexId ? "index" : "summary", c.began]));
+await check([sumA.id, sumB.id].every((id) => held.some((c) => c.id === id)), "the two summaries are both asked before either is answered: neither waited on the other's answer", held.map((c) => [c.id, c.began]));
 drive.hold = () => null;
 gate.splice(0).forEach((g) => g.ok());
 const page = await opening;
@@ -315,4 +312,27 @@ const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name ==
 await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) === "half a sentence",
   "pressing the row's Open ↗ with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
+
+// 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
+// here writes that tag, never the page's copy of the rest, and the index rebuilt by a change of the list's settings takes each
+// image's tags and description from the study file as it is then
+await idle(fresh);
+root.annotatedElsewhere(rec.b2, { tags: ["elsewhere"], description: "said in another tab" });
+await fresh.click('#images-rows .img-row:has(.name:text-is("a3.png")) .name');
+await fresh.fill(".img-open .tags-add", "acme-here");
+await fresh.click(".img-open .tags-add-go");
+await idle(fresh);
+const kept11 = (id) => { const s = study(); return { own: s.tags?.images?.[id] ?? {}, entry: s.index?.images?.find((i) => i.id === id) ?? {} }; };
+let b2 = kept11(rec.b2.id), a3 = kept11(rec.a3.id);
+await check((b2.own.tags || []).includes("elsewhere") && b2.own.description === "said in another tab" && (b2.entry.tags || []).includes("elsewhere") && b2.entry.description === "said in another tab",
+  "a tag saved here keeps the tag and description another device saved since the page loaded, in the tags and the index", b2);
+await check((a3.own.tags || []).includes("acme-here") && (a3.entry.tags || []).includes("acme-here"), "and the tag saved here is written too", a3);
+root.annotatedElsewhere(rec.b1, { description: "said later" });
+await fresh.fill("#study-hide-add", "scratch");
+await fresh.click("#study-hide-go");
+await idle(fresh);
+const b1 = kept11(rec.b1.id);
+b2 = kept11(rec.b2.id);
+await check(b1.own.description === "said later" && b1.entry.description === "said later" && (b2.entry.tags || []).includes("elsewhere") && (study().hide || []).includes("scratch"),
+  "the index rebuilt by a hide rule keeps the description another device saved since, and what it saved before", { b1, b2 });
 await done(0);

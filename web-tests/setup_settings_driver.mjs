@@ -237,6 +237,21 @@ await section("Models", async () => {
   await page.waitForFunction(() => document.querySelectorAll("#results-scroll table thead th").length);
   const head = await page.evaluate(() => [...document.querySelectorAll("#results-scroll table thead th")].map((c) => c.textContent.trim()));
   await check(head.at(-1) === "Squares counted", "Results' column head shows the new label", head);
+  await aspect(page, "models");
+  // the sub-tab drawn again while the areas' save is under way: it draws the areas asked for, and the ring colour saved after keeps them
+  {
+    const write = held();
+    drive.hold = (c) => (c.kind === "write" ? write.hold() : null);
+    await unsettled(page).selectOption("#set-areas", "2");
+    await write.asked;
+    await aspect(unsettled(page), "study"); await aspect(unsettled(page), "models");
+    await page.waitForFunction(() => !document.querySelector("[data-panel=models]").hidden);
+    const shown = await value(page, "#set-areas");
+    drive.hold = () => null; write.release(); await idle(page);
+    await check(shown === "2" && study().truth?.areas === 2, "drawn again while the areas are saved, the sub-tab shows the areas asked for", { shown, truth: study().truth });
+    await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
+    await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
+  }
   await page.context().close();
 });
 

@@ -302,6 +302,18 @@ owner's decisions on the stacks and the vessel model, are
   the truth ends. Test: `studies/vascular/algorithm-tests/test_small_gaps.py`.
   </details>
 
+- `req/vascular/model/vessel-slab` The default extraction draws nothing from the depths beyond the slices that carry the vessels, unless a vessel lies very close to them.
+  <details>
+
+  Set by the owner on 2026-12-15, going back from the CD31 crops to the uncropped originals: "the area that was
+  cropped out should not create any model elements (unless something very close to the cut is detected)". The
+  slices that carry the vessels are measured on each stack: each slice's share of pixels as bright as a confident
+  vessel, and the run of slices around the richest that keep at least half its share. On the four originals it gives
+  the slices the owner kept by eye, or one to three more beyond the cut; the model's depths stay those of the whole
+  stack. **Tentative**: half the peak share, measured on four stacks (`lab/LEDGER.md`, L33). Test:
+  `studies/vascular/algorithm-tests/test_vessel_slab.py`.
+  </details>
+
 - `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
 

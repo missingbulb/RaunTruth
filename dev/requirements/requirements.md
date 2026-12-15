@@ -92,6 +92,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_site_config.py`.
   </details>
 
+- `req/shell/account/sign-in-again` A Google sign-in that has run out asks for one click on a page-wide overlay, then the work that waited for it carries on as planned.
+  <details>
+
+  Approved by the owner on 2026-12-15. Google gives a new token only in the user's own click
+  (`req/shell/account/sign-in`), so on both pages, the study's and Study Setup, one overlay asks for that click
+  whenever work the user is waiting on needs Drive and the token has run out with no click behind it: the page's
+  start, known from the token's expiry kept on the device (shown before any dialog opens or any read fails, an
+  image named in the address included), and anything the user asked for (opening an image, Load Common Model, an
+  upload, a batch run, Study Setup's checks and saves). Work in the background (keeping the site offline, reading
+  the study list) shows no overlay: it waits, the status bar's Drive call saying so, and goes on once the user is
+  signed in again. The page behind is blurred; centered, the heading "Sign-in expired" and one big button with
+  Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
+  and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
+  button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
+  it would have with a live token, making the same requests: an address naming an image and its model opens the
+  study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
+  overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
+  (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
+  its own asking for another click or a Renew sign-in button. Test: `web-tests/test_sign_in_again_page.py`.
+  </details>
+
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
   <details>
 
@@ -394,7 +415,7 @@ nobody has decided: what the page does there is not a requirement yet.
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
   ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
   on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
-  the line is the page's waiting control with Renew sign-in (`req/setup/loading`); where Drive did not answer, it says so. Test:
+  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Test:
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
@@ -435,8 +456,8 @@ nobody has decided: what the page does there is not a requirement yet.
   image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
   SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
   5: <image>…" while it runs, and "Done: 3 models saved, 2 already had one." or "Stopped: …" at the end; a sign-in run
-  out holds the run, "Your sign-in ran out: the run is held (…). Click Run to go on from here.", and the next Run renews
-  it; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
+  out holds the run until the user signs back in (`req/shell/account/sign-in-again`), and it goes on from the image it
+  was at; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
   Analysis folder set up runs nothing and says so; the status line says each image as it runs and "The batch run is
   over: 3 models saved." at the end. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_batch_run_page.py`.
   </details>
@@ -801,9 +822,14 @@ nobody has decided: what the page does there is not a requirement yet.
   and writes to none. The same press brings the folder's model summary up
   to date (`req/shell/extractions/summary`).
 
+  Changed by the owner on 2026-12-15: the page is the only maker of previews, the computer-side previews tool
+  retired. Update previews opens each image it makes a preview of as the study's viewer opens it, with the study's
+  view settings and its channel order (`req/shell/image/open`), and keeps each channel 8-bit on the viewer's own scale
+  (`req/shell/drive/previews`).
+
   Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
   lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
-  the browser as `dev/tools/previews/make_previews.py` does (`req/shell/drive/previews`; a flat image at
+  the browser (`req/shell/drive/previews`; a flat image at
   most 256 px a side, a stack at most 96 px and 24 slices), keeps every still-valid preview of a TIFF as it was,
   and writes the folder's previews file (`req/shell/drive/previews`) into the study root's `Previews` folder, made
   there when the root has none: a new file, or the page's own one replaced. Nothing is written into the data
@@ -901,7 +927,8 @@ nobody has decided: what the page does there is not a requirement yet.
   see opens whether or not it is shared publicly, a shared drive's included, and one it cannot see is refused as
   Google refuses it. Signed out, the same reads carry the site's API key alone, and reach only what is shared as
   "Anyone with the link". A signed-in user whose token has run out is not read for with the key: the next click on
-  a Drive control renews the token (`req/shell/drive/renewal`), and a read with none says to click again. Sign-in asks Google for read access
+  a Drive control renews the token (`req/shell/drive/renewal`), and a read with none waits for the user to sign back
+  in (`req/shell/account/sign-in-again`). Sign-in asks Google for read access
   to the user's Drive (`drive.readonly`) along with the rest (`req/shell/account/sign-in`); a token from before
   that, lacking it, is renewed on the next click on a Drive control. `drive.readonly` is a restricted scope: until
   Google verifies the site, Google shows an "unverified app" screen on signing in and lets in at most 100 new users
@@ -992,23 +1019,27 @@ nobody has decided: what the page does there is not a requirement yet.
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
   `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
-  The file is made by Update previews (`req/shell/data/update-previews`), or by `dev/tools/previews/make_previews.py`
-  on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
-  deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
-  and its pages. A flat image has one colour page; a stack has a mini-volume, one 8-bit page per
-  slice and channel, each channel in the file's own colour rounded to the nearest pure one (set by the owner on
-  2026-12-09). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
+  The file is made by Update previews (`req/shell/data/update-previews`): a multi-page TIFF, its pages
+  deflate-compressed, whose first page's description is a JSON index (version 2) naming each image, its SHA-256,
+  its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
+  follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
+  does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
+  each other in the study's colour (else the file's, else its place's) between its black and white points. So each
+  channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
+  white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
+  slice and channel, each slice the brightest of its group. An image in a file of an older version has no
+  preview, Update previews making it again (where before, set by the owner on 2026-12-09, a flat image had one
+  colour page and a stack's channels came in the file's own colours). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
   2026-12-09: the Microglia images had no previews); a photo is shown by Drive's own small picture of it, and a
   picture of one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
   once, in one request, and keeps it in the browser until Drive gives the file a different SHA-256.
   An image the index names with the SHA-256 Drive gives for it now shows its preview and, a TIFF, what it
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
-  turned a little, its channels in their own colours, and turning while the pointer is over its row. A stack's
+  turned a little, its channels as the study's settings draw them, and turning while the pointer is over its row. A stack's
   mini-volume is as deep, for its width, as the stack is: its slices' spacing over its pixels' width, the file's
   spacing first and the study's (its study file's z-step, `req/setup/z-step`) when the file gives none, the slices as far apart as the pixels
   are wide while either is unknown (set by the owner on 2026-11-27: the vascular stacks' previews did not look
-  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm, and an entry from an
-  older file that lacks them is stale, Update previews making it again.
+  1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
@@ -1024,8 +1055,9 @@ nobody has decided: what the page does there is not a requirement yet.
   that has run out, silently for the same user, waits for Google's answer and goes on with the new token: one click
   does what it was for, never "press again". In the token's last ten minutes such a click renews it too, the read
   going on at once with the token it still has. Google is asked once however many reads the click starts. A read
-  with no click behind it opens nothing and, with the token run out, fails saying to click again; so does one whose
-  click Google's window answered with no token. Offline, no click asks Google: its window could show only the
+  with no click behind it opens nothing and, with the token run out, waits for the user to sign back in, as does one
+  whose click Google's window answered with no token (`req/shell/account/sign-in-again`, changed by the owner on
+  2026-12-15). Offline, no click asks Google: its window could show only the
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
@@ -1172,8 +1204,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-07, merging the GT and official marks (`req/setup/marks`) into one lock. The study file's
-  marks are `marks: {<image's SHA-256>: {locked: {file, by}}}`: the model's Drive id and the email of the owner who
-  locked it (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
+  marks are `marks: {<image's SHA-256>: {locked: {file, by, sha256}}}`: the model's Drive id, the email of the owner who
+  locked it and the model file's SHA-256 as it was locked (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
   the page nor the lab, and the next save drops it (set by the owner on 2026-12-13). Locking is not a setting; every study works this way. Beside Update Common Model, on
   the study's own page, a lock icon button locks the image's common model (`req/shell/extractions/model`) or unlocks it,
   for the study's owner (whoever Drive lets write the root), one write merged into the study file as it is now; the
@@ -1202,6 +1234,19 @@ nobody has decided: what the page does there is not a requirement yet.
   the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
   `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
+
+  Changed by the owner on 2026-12-15: a lock promises the content the owner saw. The lock also records the model
+  file's SHA-256 as the store gave it when the owner locked it, `{locked: {file, by, sha256}}`, from the image's model
+  listing the page already holds, else from one lookup of the model's name in its folder; where the store gives no
+  SHA-256 the lock holds none. A lock without `sha256`, as every lock before this change, names its file alone and
+  keeps working as it did. Every upload of a model, the Upload dialog's and a save waiting on the device, reads the
+  study file afresh just before it writes, one request for that file alone, so a lock set since the page read the
+  study file, from another page or another device, refuses the save as a lock read at load does; that same read
+  gives the stage that says whether an upload after the freeze counts (`req/setup/promote`), which the page no longer
+  reads again after the upload. Any save of the page keeps the `sha256` of every lock it does not change. The lab
+  refuses a lock whose file no longer has the SHA-256 the lock recorded, saying the model changed since it was locked
+  (`req/lab/gt-marks`). Tests: `web-tests/test_study_root.py`, `web-tests/test_model_lock_stale_page.py`,
+  `lab/tests/test_lab.py`.
   </details>
 
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
@@ -3307,6 +3352,20 @@ nobody has decided: what the page does there is not a requirement yet.
   TestStudy, and each study's render-cost test (its `drag` scenario).
   </details>
 
+- `req/shell/study/early-reads` Opening a study, each read of its Drive storage goes out as soon as what it needs is known: the root beside the check whether the visitor may open it, the address's image as soon as the index names it, and that image's model lookup beside its download.
+  <details>
+
+  Set by the owner on 2026-12-15, from the review of the study page's load. The same requests as before, each asked
+  earlier, none added or removed: the root's listing and its settings file are read while the switcher's members batch
+  (or, signed out, the check that the root is open) is still under way, and nothing read from the root is drawn until
+  that check allows the study; an image the address names is downloaded as soon as the study index is in, while the
+  roles batch, the study's own files and the page's start (the service worker's) are still under way, and shown once
+  they are done; the look for its model in its folder goes out beside its download, not after the image is shown. A
+  study the check refuses has had its root asked for once more than before: the price of not waiting for the check.
+  Test: `web-tests/test_study_reads_order_page.py`, which holds every answer of the Drive fake and releases them one
+  round at a time.
+  </details>
+
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
   <details>
 
@@ -4042,8 +4101,8 @@ nobody has decided: what the page does there is not a requirement yet.
   document that makes (the model and the log that made it, with the version of the site and of the study's code, and no person's name) to
   the image's subfolder of the Analysis folder as `run_<algorithm>__<code version>.json`. An image whose subfolder already holds that file
   is skipped, so a stopped run goes on from where it was; a run that has run, or skipped, an image has reached it. The study's code
-  version is the first eight characters of its hash, or `unknown` where Python did not tell it. A token that has run out stops the run
-  before the next image, says so, and the next click on Run analysis renews it and goes on; any other failure stops it naming the image.
+  version is the first eight characters of its hash, or `unknown` where Python did not tell it. A token that has run out holds the run
+  until the user signs back in (`req/shell/account/sign-in-again`), and it goes on; any other failure stops it naming the image.
   While it runs the tree, the cells and the selection wait. As each image is run its result is listed under the bar, the study's
   measures (`req/setup/results`) read from the document the run made and from no file; an image skipped says it already had one. Once
   a run has reached images the bar says to mark them official to see them in Results, and **Mark official** marks each official, in one
@@ -4074,6 +4133,19 @@ nobody has decided: what the page does there is not a requirement yet.
   marked on the study page since 2026-12-08 (`req/shell/data/annotations`), where Open image… leads (`req/setup/image`). Set up Analysis Files makes the one folder they are kept in
   (`req/shell/ground-truth/setup`). The study's own drawers, item view and steps do not show on Study Setup. Test:
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
+  </details>
+
+- `req/setup/folder-walk` Images & Models lists the study's folders in parallel, at most six listings at once, starting with every folder the study index names, and asks every folder's access in one request.
+  <details>
+
+  Set by the owner on 2026-12-15. The listed folders and every folder an image of the index is in are asked for together as the
+  study comes in; a subfolder the index does not name is asked for as soon as its parent's listing names it. The folders are
+  then read in the same order as before, so the cap on the folders listed (200) and what a walk cut short by it means for the
+  index (`req/shell/data/index`) stay as they were: a walk is cut when folders are still waiting to be listed at the cap. A
+  cellSens image's folder (`req/shell/image/cellsens`) is not listed where the index holds the image with its .ets and the
+  .vsi is unchanged since. Each folder's access (Writable, View only) is asked for every folder in one batch request. A study
+  of up to six folders the index names takes one round of listings, whatever its depth. Test:
+  `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs`.
   </details>
 
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
@@ -4191,8 +4263,8 @@ nobody has decided: what the page does there is not a requirement yet.
   being read (the images newer than their GT, which kept one too, are gone, changed by the owner on 2026-12-07, `req/setup/promote`), and are named in the status bar while they are. It adds no call and moves none. Changed by the owner on 2026-11-29: this
   is the page's one waiting control, on Study Setup and the study's own page alike, for whatever is being checked before the page can
   say it, a permission included: it stands in the place and says what is being done, and the answer replaces it; a default is never
-  shown first and corrected after. A wait on the person, such as a sign-in to renew, shows the same control with no bar and the button
-  that ends it. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
+  shown first and corrected after. A sign-in run out is not waited for here: the page asks for it once, over the whole page
+  (`req/shell/account/sign-in-again`). Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
   </details>
 
 - `req/setup/marks` Retired: Study Setup has no Analysis Files box; an image's one model shows on its row of Images & Models.
@@ -4222,13 +4294,26 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`.
   </details>
 
+- `req/setup/open-reads` Study Setup's open reads the study root's listing, settings file and index file once, shared by everything the open does, and writes the index and settings files only when what it would write differs.
+  <details>
+
+  Set by the owner on 2026-12-15. The page's mount, the sharing check made on opening and the index's own check after the
+  folders are listed share the one read of the root the mount makes; the sharing check reads afresh only when pressed (Check
+  again), after a Fix and after a stage change. The index built from the listings is compared with the one read, and the save,
+  with its fresh read and merge before the write (`req/shell/drive/storage`), happens only when they differ. A save writes the
+  index file only when the index or the tags changed, and the settings file only when its own document did; the answer a save
+  built is what the page reads next, with no listing of the root after it. A returning manager's open of a study whose index
+  is up to date asks Drive nothing twice and writes nothing. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_open_driver.mjs`.
+  </details>
+
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
 
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
-  folder…"; with the sign-in run out, which Google renews only in a click, the note waits for it, its Renew sign-in button renewing
-  it and Drive then asked; the folders never show on roles kept from before. The avatar's item opens Study Setup by its link alone, a
+  folder…"; with the sign-in run out, which Google renews only in a click, the page asks for that click
+  (`req/shell/account/sign-in-again`) and Drive is asked once it is given; the folders never show on roles kept from before. The avatar's item opens Study Setup by its link alone, a
   click being allowed one window, which replaces the walk of 2026-11-25's opening of an empty page while the sign-in was renewed.
 
   Set by the owner on 2026-11-22. The avatar's menu of the study's own page holds Study Setup…, for someone Drive
@@ -4716,6 +4801,24 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   study) gives them in `studies/<id>/states.json`, grafted into the shell's tree under the element it names.
   Removing a study's folder removes its requirements with it. Test: `web-tests/test_requirement_tags.py`,
   `web-tests/test_shell_states.py`.
+  </details>
+
+- `req/checks/storage-reads` What the storage layer asks of Drive for its reads and saves is held to counts at 1, 10 and 100 of what it reads, and none may grow with that size unseen; no save is followed by a read of what it just wrote unless a listed reason allows it.
+  <details>
+
+  Asked for by the owner on 2026-12-15: keep the data storage and fetching policy optimized, with no read per item
+  where one request serves them all, no chain of reads each waiting on another that could go out together, and no
+  re-reading of what the page just wrote. Under Node, against the Drive fake, a fixed set of scenarios (the study's
+  opening read, a folder's listing with pictures, the names of folders, their write permission, a model's save, a model
+  saved twice, the Study Directory's read of every root) is played at three sizes, every answer held and released a
+  round at a time, and counted: requests by kind, the rounds (the longest chain), the most in flight at once,
+  requests asked twice, and reads of what the same scenario wrote. Each count equals the one recorded in
+  `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
+  its `why`, lets it grow linearly. A recorded count changes only by a run asked to record it
+  (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
+  Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
+  `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.
+  Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.

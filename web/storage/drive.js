@@ -20,7 +20,7 @@ import { work } from "../base/pending.js";
  */
 /**
  * The sign-in a writer writes as (account.js)
- * @typedef {{ forRead(): Promise<string | null>, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
+ * @typedef {{ forRead(): Promise<string | null>, signedIn(): boolean, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
  */
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
@@ -33,7 +33,7 @@ import { work } from "../base/pending.js";
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
  * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
- * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[] }} DriveAnswer
+ * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[], nextPageToken?: string }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
  * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
  * @typedef {{ id: string, sha256Checksum?: string }} Written
@@ -59,7 +59,8 @@ const FOLDER = "application/vnd.google-apps.folder";
 // the private property every file the page creates carries, which only this site's own reads see
 const MINE = { rauntruth: "made" };
 const THROTTLING = "Google is throttling this site's downloads";
-const RUN_OUT = "Your Google sign-in has run out: click again to renew it";
+// a read or a write for a signed-in user, offline, where Google cannot renew their sign-in
+const OFFLINE = "Offline: no internet";
 // a save over a file someone else's page made, its picker closed without picking it
 const NOT_PICKED = "Not saved: the file was not picked in Google's window, so Google lets this site save over it only for whoever made it";
 // Drive's batch endpoint, and the calls it takes in one request
@@ -89,6 +90,24 @@ export async function multipart(details, file, type) {
 // A media upload (uploadType=media): the file's content alone, a Blob. {headers, body}.
 /** @param {Blob} blob */
 const media = async (blob) => ({ headers: { "content-type": blob.type || "application/octet-stream" }, body: await blob.arrayBuffer() });
+
+// Every page of a Drive listing, which Drive answers in pages, an empty or partial one possibly before the end: url the
+// request of the first page, its fields asking for nextPageToken; read(url) a page's JSON; the entries under key of
+// them all, from the page that token gives (the first, with none)
+/**
+ * @param {(url: string) => Promise<{ nextPageToken?: string } & Record<string, unknown>>} read
+ * @param {string} url
+ * @param {{ key?: string, token?: string }} [from]
+ * @returns {Promise<unknown[]>}
+ */
+export async function everyPage(read, url, { key = "files", token = "" } = {}) {
+  const out = [];
+  for (let page = token; ; ) {
+    const got = await read(url + (page && "&pageToken=" + encodeURIComponent(page)));
+    out.push(.../** @type {unknown[]} */ (got[key] || []));
+    if (!(page = got.nextPageToken || "")) return out;
+  }
+}
 
 export const remote = (() => {
   const key = GOOGLE.apiKey || "";
@@ -122,18 +141,21 @@ export const remote = (() => {
   const signedIn = () => !!signIn?.signedIn();
   /** @param {string} url @param {RequestInit} [init] */
   const get = async (url, init = {}) => {
-    const u = new URL(url), mine = signedIn();
-    if (mine) {
-      const token = await /** @type {StoreSignIn} */ (signIn).forRead();
-      if (!token) throw new Error(RUN_OUT);
-      init = { ...init, headers: { ...init.headers, authorization: "Bearer " + token } };
-    } else u.searchParams.set("key", key);
+    const u = new URL(url), token = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null, mine = !!token;
+    // with no token, signed in, the page is offline; one signed out meanwhile is read for as anyone
+    if (mine) init = { ...init, headers: { ...init.headers, authorization: "Bearer " + token } };
+    else if (signedIn()) throw new Error(OFFLINE);
+    else u.searchParams.set("key", key);
     u.searchParams.set("supportsAllDrives", "true");
     if (u.searchParams.has("q")) u.searchParams.set("includeItemsFromAllDrives", "true");
     const r = await sent(u, init);
     if (mine && r.status === 401) /** @type {StoreSignIn} */ (signIn).refused();
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
+  // every page of the listing at url, as everyPage reads it, each page read as the user or by the site's key; what: what
+  // a refusal names
+  /** @param {string} url @param {string} what @param {string} [token] @returns {Promise<DriveFile[]>} */
+  const listed = async (url, what, token) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await get(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
 
   // {kind: "file" | "folder", id} from any Drive link, a Docs editor's included; a bare id is looked up
   /**
@@ -255,10 +277,9 @@ export const remote = (() => {
     need();
     const opens = accepts(accept);
     const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
-    const r = await get(`${API}?q=${q}&fields=files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`);
-    if (!r.ok) throw refused(r, "folder");
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`, "folder");
     /** @type {ListedFile[]} */
-    const all = (await r.json()).files
+    const all = files
       .map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
         size: f.size == null ? null : +f.size, created: f.createdTime ? new Date(f.createdTime) : null,
         preview: driveThumb(f), sha: f.sha256Checksum || null }))
@@ -292,9 +313,7 @@ export const remote = (() => {
   /** @param {string} folder @param {string} name @returns {Promise<string>} */
   async function child(folder, name) {
     const q = encodeURIComponent(`'${folder}' in parents and trashed = false`);
-    const r = await get(`${API}?q=${q}&fields=files(id,name)&pageSize=1000`);
-    if (!r.ok) throw refused(r, "folder");
-    const f = (await r.json()).files.find((/** @type {DriveFile} */ x) => x.name === name);
+    const f = (await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name)&pageSize=1000`, "folder")).find((/** @type {DriveFile} */ x) => x.name === name);
     if (!f) throw new Error(`${name} is missing from this cellSens image's folder.`);
     return f.id;
   }
@@ -313,7 +332,7 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names */
   const namedQuery = (folder, names) => {
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
-    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
+    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=nextPageToken,files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
   };
   // the entries a listing's files hold, of those names, as named gives them
   /** @param {DriveFile[]} files @param {readonly string[]} names @returns {NamedEntry[]} */
@@ -324,9 +343,7 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names @returns {Promise<NamedEntry[]>} */
   async function named(folder, names) {
     need();
-    const r = await get(`${API}?${namedQuery(folder, names)}`);
-    if (!r.ok) throw refused(r, "folder");
-    return namedEntries((await r.json()).files, names);
+    return namedEntries(await listed(`${API}?${namedQuery(folder, names)}`, "folder"), names);
   }
 
   // [{id, name, folder, size, sha, modified, properties, preview}] every file and folder in a folder, whatever its kind,
@@ -335,15 +352,10 @@ export const remote = (() => {
   /** @param {string} id @param {{ pictures?: boolean }} [options] @returns {Promise<StoreItem[]>} */
   async function all(id, { pictures = false } = {}) {
     need();
-    const q = encodeURIComponent(`'${id}' in parents and trashed = false`), out = [];
-    for (let page = ""; ; ) {
-      const r = await get(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name${page && "&pageToken=" + page}`);
-      if (!r.ok) throw refused(r, "folder");
-      const got = await r.json();
-      out.push(...got.files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
-        size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f) })));
-      if (!(page = got.nextPageToken)) return out;
-    }
+    const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder");
+    return files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
+      size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f) }));
   }
 
   // whether the signed-in user may add files to each folder of ids, as Drive answers their token, all asked in one batch
@@ -384,6 +396,13 @@ export const remote = (() => {
       const answer = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), { status: +(/** @type {RegExpMatchArray} */ (p.match(/HTTP\/1\.1 (\d+)/)))[1], body: held(p) }]));
       for (let k = 0; k < part.length; k++) out.push(answer.get(String(k)) ?? null);
     }
+    // a listing a batch answered a page of, its next pages asked alone, each as a request of its own: a batch's answer
+    // is final, and a part cannot ask on
+    await Promise.all(out.map(async (a, k) => {
+      if (a?.status !== 200 || !a.body?.nextPageToken) return;
+      const { nextPageToken, ...body } = a.body;
+      a.body = { ...body, files: [...(body.files || []), ...(await listed(`${API.replace(/files$/, "")}${calls[k]}`, "folder", nextPageToken))] };
+    }));
     return out;
   }
   // the HTTP status of each of calls, asked in one batch request, in order (null for one the answer lacks)
@@ -395,16 +414,12 @@ export const remote = (() => {
   /** @param {string} id @returns {Promise<Permission[]>} */
   async function permissions(id) {
     need();
-    /** @type {Permission[]} */
-    const out = [];
-    for (let page = ""; ;) {
-      const r = await get(`${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100${page}`);
+    const all = /** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }[]} */ (await everyPage(async (u) => {
+      const r = await get(u);
       if (!r.ok) throw Object.assign(refused(r, "sharing"), { status: r.status });
-      const got = await r.json();
-      out.push(...(got.permissions || []).map((/** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }} */ p) => ({ id: p.id, type: p.type, role: p.role, emailAddress: p.emailAddress, name: p.displayName })));
-      if (!got.nextPageToken) return out;
-      page = "&pageToken=" + encodeURIComponent(got.nextPageToken);
-    }
+      return r.json();
+    }, `${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100`, { key: "permissions" }));
+    return all.map((p) => ({ id: p.id, type: p.type, role: p.role, emailAddress: p.emailAddress, name: p.displayName }));
   }
 
   // the names of files or folders, in order, all asked in one batch request; null where the store gives none
@@ -436,11 +451,11 @@ export const remote = (() => {
   // The writer for a study's own folders, for a signed-in user: account the sign-in (account.js)
   /** @param {StoreAccount} account */
   function writer(account) {
-    // a live token, renewed in the user's click where it has run out, else an Error asking for another click
+    // a live token, renewed in the user's click where it has run out, or once they sign back in
     const token = async () => {
       const t = await account.forRead();
       if (t) return t;
-      throw new Error(RUN_OUT);
+      throw new Error(account.signedIn() ? OFFLINE : "Signed out of Google");
     };
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
@@ -477,11 +492,11 @@ export const remote = (() => {
       /** @param {(string | null)[]} ids */
       together(ids) { const all = /** @type {string[]} */ (ids.filter(Boolean)); groups = [...groups.filter((g) => !g.some((x) => all.includes(x))), all]; },
       // "write", "view" (Drive gives the user no more than a view), "unpermitted" (the sign-in holds no per-file
-      // permission, its box unticked), or null when it cannot tell now (no live token)
+      // permission, its box unticked), or null when it cannot tell now (offline, or signed out)
       /** @param {string} id @returns {Promise<Access>} */
       async access(id) {
         if (!account.writes()) return "unpermitted";
-        if (!account.token()) return null;
+        if (!(await account.forRead())) return null;
         try {
           const f = await (await google(`${API}/${encodeURIComponent(id)}?fields=id,capabilities(canAddChildren)&supportsAllDrives=true`)).json();
           return f.capabilities?.canAddChildren ? "write" : "view";
@@ -489,6 +504,16 @@ export const remote = (() => {
           if (/** @type {StoreError} */ (e).status === 404 || /** @type {StoreError} */ (e).status === 403) return "view";
           throw e;
         }
+      },
+      // the access of each of ids, as access gives it, those whose write the visit already knows (known, by id) not asked again,
+      // the rest asked in one batch request
+      /** @param {readonly string[]} ids @param {ReadonlyMap<string, boolean>} [known] @returns {Promise<Access[]>} */
+      async accessOf(ids, known = new Map()) {
+        if (!account.writes()) return ids.map(() => "unpermitted");
+        if (!account.token()) return ids.map(() => null);
+        const asked = ids.filter((id) => !known.has(id)), got = new Map(known);
+        if (asked.length) (await canWrite(asked)).forEach((may, k) => { if (may !== null) got.set(asked[k], may); });
+        return ids.map((id) => (got.get(id) === true ? "write" : got.get(id) === false ? "view" : null));
       },
       // a new file in folder parent: its id
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
@@ -536,7 +561,7 @@ export const remote = (() => {
       async trash(id) {
         await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) }));
       },
-    }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }
 
   // the parts of a study's study.json that name Drive: whether its images open from the store, its root folder's id
