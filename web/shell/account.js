@@ -391,8 +391,8 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     // the picker on the files ids, after its guide: the ids the person picked, none where either was closed
     /** @param {string[]} ids */
     async permit(ids) {
-      try { await guide.open(PICK_GUIDE); } catch { return []; }
-      try { return await pick({ ids, token: me?.token ?? "", key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId }); }
+      try { await work.asking(guide.open(PICK_GUIDE)); } catch { return []; }
+      try { return await work.asking(pick({ ids, token: me?.token ?? "", key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId })); }
       catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
     },
     email: () => (me && me.user && me.user.email) || null,

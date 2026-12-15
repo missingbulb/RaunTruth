@@ -22,6 +22,7 @@
 //   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
+//   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
@@ -98,6 +99,12 @@ export function foldersOn(drive) {
       // its owner stops sharing it with these users: they neither read it nor add to it any more
       unsharedWith(...users) {
         for (const e of users.map((u) => u.email ?? u)) { drive.readers.get(record.id)?.delete(e); drive.writers.get(record.id)?.delete?.(e); }
+        return f;
+      },
+      // the files it holds now, its folders' left out, made by this user's page: Google's per-file permission lets no
+      // one else's page change them until they pick them (req/shell/data/drive-access)
+      filesMadeBy(user) {
+        for (const g of drive.files) if (g.parent === record.id && !g.folder) g.by = user.email ?? user;
         return f;
       },
       folder: (name, options = {}) => on.folder(name, { ...options, in: record }),
