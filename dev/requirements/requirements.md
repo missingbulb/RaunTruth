@@ -3533,7 +3533,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
   </details>
 
-- `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
+- `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage is asked for at once, at most six in flight together and the index file first: the settings file names each file by id, and no read waits on what another read holds.
   <details>
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. The lab reads the same two files (`req/lab/study-file`). The owner's rule of 2026-12-09: no
@@ -3545,9 +3545,13 @@ nobody has decided: what the page does there is not a requirement yet.
   folder by hand, say) is found by the listing of its folder the page makes anyway, used, and named in the settings
   file by the next ordinary write of it (`req/shell/study/settings`), never looked for by a read of its own. What a
   person's own choice sets off later, opening an image or loading its model, is one request each, addressed from what
-  is already loaded. The lab follows the same rule (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
+  is already loaded. The lab follows the same rule (`req/lab/study-file`). The owner's choice of 2026-12-15: the files the
+  settings file names are asked for in one go but no more than six of them in flight at once, each next one sent as one
+  answers, in the same order as before: the index file, then the previews files, then the model summaries; so a study of
+  many data folders no longer sends two requests per folder together. Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_settings_page.py`, which assert on the fake Drive that the requests after the settings file
-  were all in flight together.
+  were all in flight together; `web-tests/test_opening_read.py`, which holds a study of 20 data folders to at most six in
+  flight, every named file still asked for once and the index file first.
   </details>
 
 - `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
@@ -4796,7 +4800,7 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   round at a time, and counted: requests by kind, the rounds (the longest chain), the most in flight at once,
   requests asked twice, and reads of what the same scenario wrote. Each count equals the one recorded in
   `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
-  its `why`, lets it grow linearly. A recorded count changes only by a run asked to record it
+  its `why`, lets it grow linearly, or up to a ceiling it holds at the two larger sizes (`capped`). A recorded count changes only by a run asked to record it
   (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
   Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
   `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.

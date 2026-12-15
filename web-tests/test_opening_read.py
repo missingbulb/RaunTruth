@@ -2,7 +2,10 @@
 most six in flight at once (opening_read_driver.mjs, under Node with no browser)."""
 import os
 
+import pytest
 from drivers import run_driver
+
+pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

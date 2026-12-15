@@ -6,6 +6,7 @@
 // files it creates.
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
+import { AT_ONCE, limiter } from "../storage/in_flight.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
 import { openImage, inOrder } from "../formats/image_open.js";
@@ -76,20 +77,6 @@ import { redraw } from "../base/redrawn.js";
  */
 
 const MAX_FOLDERS = 200;
-// the most folder listings in flight at once
-const WALK = 6;
-// at most `most` of the runs given under way at once, each next one starting as one ends
-/** @param {number} most @returns {<T>(run: () => Promise<T>) => Promise<T>} */
-function limiter(most) {
-  let running = 0;
-  /** @type {(() => void)[]} */
-  const waiting = [];
-  const next = () => { if (running < most) waiting.shift()?.(); };
-  return (run) => new Promise((ok, fail) => {
-    waiting.push(() => { running++; run().then(ok, fail).finally(() => { running--; next(); }); });
-    next();
-  });
-}
 // the tag Hide gives the images selected, and the hide rule that goes with it
 const HIDDEN = "hidden";
 // what each access means beside a folder
@@ -203,11 +190,11 @@ export function dataMode(ctx) {
       const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
       early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
         .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
-      // the folders listed at most WALK at once: the listed folders and every folder an image of the index is in asked for at
+      // the folders listed at most AT_ONCE at once: the listed folders and every folder an image of the index is in asked for at
       // once, a subfolder the index does not name as soon as its parent's listing names it, then read in the walk's own order
       // (req/setup/folder-walk)
       /** @type {Map<string, Promise<{ all: FolderFile[], error?: string }>>} */
-      const listing = new Map(), limit = limiter(WALK);
+      const listing = new Map(), limit = limiter(AT_ONCE);
       /** @param {string} id @param {boolean} [walked] */
       const ask = (id, walked = false) => {
         if (!listing.has(id) && (walked || listing.size < MAX_FOLDERS)) listing.set(id, limit(() => remote.all(id, { pictures: true }))

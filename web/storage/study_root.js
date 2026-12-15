@@ -10,6 +10,7 @@
 // the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
 "use strict";
 import { locksOf } from "../formats/marks.js";
+import { AT_ONCE, limiter } from "./in_flight.js";
 /** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy } from "./drive.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 
@@ -258,12 +259,14 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
-  // every file the settings file names is asked for at once, none waiting on another's contents
+  // every file the settings file names is asked for at once, none waiting on another's contents, at most AT_ONCE in flight:
+  // the index file first, then the previews files, then the summaries
+  const limit = limiter(AT_ONCE);
   /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
   const [held, previewData, summaryData] = await Promise.all([
-    indexFile ? parsed(reader, indexFile) : null,
-    previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
-    summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await parsed(reader, id)])).then(Object.fromEntries) : null,
+    indexFile ? limit(() => parsed(reader, indexFile)) : null,
+    previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await limit(() => attempt(() => reader.bytes(id)))])).then(Object.fromEntries) : null,
+    summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await limit(() => parsed(reader, id))])).then(Object.fromEntries) : null,
   ]);
   const index = indexOf(held), tags = held?.tags ? tagsOf(held.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
