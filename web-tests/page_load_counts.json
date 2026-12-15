@@ -27,9 +27,9 @@
   "draws": {
    "title": 1,
    "studyMenu": 6,
-   "userMenu": 3,
-   "imageBox": 8,
-   "analysisBox": 10,
+   "userMenu": 2,
+   "imageBox": 7,
+   "analysisBox": 9,
    "summaryBox": 5,
    "toolbar": 6,
    "imageView": 7,
