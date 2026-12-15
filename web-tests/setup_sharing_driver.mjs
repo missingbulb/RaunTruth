@@ -10,6 +10,8 @@ import { idle } from "./page_until.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root: studyRoot, drive, open, check, done, ROOT, studyFile, EMAIL } = await standIn({ answers, studies, rootDir });
+// the settings page shows Folders & sources beside the sharing, which reads the model format from GitHub
+w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const Y = "y@example.com", Z = "z@example.com";
 
 // the root's Data folder, as a study keeps it, a second data folder the settings file may list, the settings file and the index file

@@ -2,7 +2,8 @@
 // (three images): locked models seeded on two of them, one an algorithm's extraction and one a person's, and the third carrying a GT and
 // an official mark of before. Study Setup's Results box reads nothing until Show results is pressed; then it lists one row per image with a
 // locked model (the image, the algorithm and version or "by hand", the study's measures) and the totals last; Download CSV saves the same
-// rows from the page, asking nothing of the network; each press reads the locks afresh.
+// rows from the page, asking nothing of the network; each press reads the locks afresh. A measure's column is titled by the study's own
+// title of it, whatever label a settings file of before still holds.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_results_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
@@ -30,7 +31,7 @@ const run1 = subOf("img1.png").holds({ name: "run_above__abcdef01.json",
   bytes: await body("img1.png", { created: undefined, history: await writeHistory([{ type: "run", at: "2026-11-01T10:00:00.000Z", algorithm: { key: "above", params: { threshold: 128 } }, version: { site: "1.0", code: "abcdef0123456789" }, output: {} }]) }, 7) }, { bySite: true });
 const own2 = subOf("img2.png").holds({ name: await personFile(Y), bytes: await body("img2.png", { tagger: Y }, 5) }, { bySite: true });
 const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: await body("img3.png", { tagger: Y }, 9) }, { bySite: true });
-studyFile({ stage: "Analyze", marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
+studyFile({ stage: "Analyze", measures: { pixels: "Squares" }, marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
   [shaOf("img3.png")]: { gt: { file: own3.id, by: Y }, official: { file: own3.id, by: Y } } } });
 const locked = new Set([run1.id, own2.id]);
 const readsOf = (ids) => drive.calls.filter((c) => c.kind === "download" && ids.has(c.id));
@@ -44,14 +45,15 @@ const page = await open(true, { setup: true });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await aspect(page, "results");
-await check(await page.evaluate(() => document.querySelector("#results-box")?.checkVisibility() === true), "Study Setup has a Results box, in its own aspect");
-await check(await page.evaluate(() => document.querySelector("#results-show")?.textContent.trim()) === "Show results", "it offers a Show results button");
+await check(await page.evaluate(() => document.querySelector("#results-box")?.checkVisibility() === true && !!document.querySelector("#results-box").closest("#results")), "Study Setup has Results, a section of its own");
+const show = await page.evaluate(() => [document.querySelector("#results-show")?.textContent.trim(), document.querySelector("#results-show")?.dataset.help, document.querySelectorAll("#results .hint:not(#results-msg)").length]);
+await check(show[0] === "Show results" && show[1] === "Reads each image's locked model, only when you press it." && !show[2], "it offers a Show results button, saying what it reads in its hover help rather than a line", show);
 await check(await page.evaluate(() => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
 await check(readsOf(locked).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(locked).map((c) => c.id));
 
 await page.click("#results-show");
 let t = await table(page);
-await check(JSON.stringify(t.head) === JSON.stringify(["Image", "Algorithm", "Pixels counted"]), "the table's columns are the image, the algorithm and the study's measures", t.head);
+await check(JSON.stringify(t.head) === JSON.stringify(["Image", "Algorithm", "Pixels counted"]), "the table's columns are the image, the algorithm and the study's measures, by the study's own titles", t.head);
 await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"], ["img2.png", "by hand", "5"]]), "one row per image with a locked model, none for the image with only the GT and official marks of before", t.rows);
 await check(JSON.stringify(t.total) === JSON.stringify(["Total (2 images)", "", "12"]), "the totals come last", t.total);
 await check(readsOf(locked).length === 2 && readsOf(new Set([own3.id])).length === 0, "the press read the two locked models and nothing else", readsOf(new Set([own3.id])).length);

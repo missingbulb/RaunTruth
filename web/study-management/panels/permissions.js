@@ -8,6 +8,6 @@
  * @returns {Panel}
  */
 export function panel({ $ }) {
-  const el = $('#setup-aspect > [data-panel="permissions"]');
-  return { el, mount() {}, open() {}, stageChanged() {}, show(on) { el.hidden = !on; } };
+  const el = $('[data-panel="permissions"]');
+  return { el, mount() {}, open() {}, stageChanged() {}, show() {} };
 }

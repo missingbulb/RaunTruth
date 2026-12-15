@@ -1,6 +1,6 @@
 // Results (req/setup/results): Study Setup's box for the study's numbers over its images. Nothing is read until Show results is pressed;
 // then each image whose model its owner locked (req/shell/extractions/lock) has that model read and listed as one row (the image, the algorithm and version that
-// made it or "by hand", and the study's measures, which its study.json names under `results.measures`), the totals last, and Download CSV
+// made it or "by hand", and the study's measures, which its study.json names and titles under `results.measures`), the totals last, and Download CSV
 // saves the same rows from the page, asking the network for nothing.
 "use strict";
 import { cell } from "../models/summary_download.js";
@@ -78,7 +78,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
   const box = $("#results-box"), msg = $("#results-msg"), csv = $("#results-csv"), scroll = $("#results-scroll"), table = /** @type {HTMLTableElement & { tHead: HTMLTableSectionElement, tFoot: HTMLTableSectionElement }} */ ($("#results-scroll table"));
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([box], holdOwns);
-  let /** @type {StudyMeasure[]} */ measures = [], /** @type {Record<string, string>} */ labels = {}, /** @type {ResultRow[] | null} */ shown = null, epoch = 0, busy = false;
+  let /** @type {StudyMeasure[]} */ measures = [], /** @type {ResultRow[] | null} */ shown = null, epoch = 0, busy = false;
   /** @param {string} t @param {boolean} [err] */
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
   const plural = (/** @type {number} */ n, /** @type {string} */ w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -91,7 +91,6 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
   // [{name, how, values}] of the images with a locked model, by name, read from the study file now and each file
   async function read() {
     const s = await place.settings({ fresh: true });
-    labels = s?.measures ?? {};
     const names = new Map((s?.index?.images || []).filter((i) => i.sha).map((i) => [i.sha, i.name]));
     const marked = /** @type {[string, string][]} */ (Object.entries(s?.marks || {}).map(([sha, m]) => [sha, lockedFile(m)]).filter(([, file]) => file));
     const /** @type {ResultRow[]} */ out = [], /** @type {string[]} */ failed = [];
@@ -112,7 +111,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     return v.length ? v.reduce((a, b) => a + b, 0) : null;
   });
   /** @type {(rows: ResultRow[]) => ResultLine[]} */
-  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => (typeof labels[m.key] === "string" && labels[m.key] ? labels[m.key] : m.title))],
+  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => m.title)],
     ...rows.map(/** @returns {ResultLine} */ (r) => [r.name, r.how, ...r.values]), [`Total (${plural(rows.length, "image")})`, "", ...totals(rows)]];
 
   function draw() {
@@ -127,7 +126,10 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
   }
 
   async function show() {
-    const mine = ++epoch;
+    const mine = ++epoch, button = /** @type {HTMLButtonElement} */ ($("#results-show")), head = /** @type {HTMLElement} */ ($("#results-title"));
+    // the keyboard on the button waits on the section's heading while the button is held, never sent elsewhere on the page
+    const had = document.activeElement === button;
+    if (had) head.focus({ preventScroll: true });
     busy = true; say(""); draw();
     try {
       const got = await calls.during("store", "the locked models", read);
@@ -137,6 +139,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     } catch (e) { if (mine === epoch) say("The results could not be read: " + (/** @type {Error} */ (e).message || e), true); }
     if (mine === epoch) busy = false;
     draw();
+    if (had && document.activeElement === head) button.focus({ preventScroll: true });
   }
   $("#results-show").onclick = () => work.during(show(), "the results read");
   csv.onclick = () => {
