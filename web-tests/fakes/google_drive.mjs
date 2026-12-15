@@ -8,7 +8,8 @@
 //   drive.file({ id, name, parent, bytes, mimeType, createdTime, also, by });   also: other folders it is in, as Drive has
 //     let a file sit in several; by: whose page made it, which the per-file permission (drive.file) lets change it
 //     alone, as Drive does; with none, anyone's may; drive.files: every item, a test may change it
-//     ({id, name, parent, folder, bytes, mine, by, props, modified}); drive.get(id)
+//     ({id, name, parent, folder, bytes, mine, by, props, modified, editor}); drive.get(id); editor: the name Drive gives
+//     as the file's last modifying user, the writer's on each write
 //   drive.granted                                      per email, the ids of files the user picked for the site in Google's
 //     picker (google_picker.mjs), which the per-file permission then lets their page change too
 //   drive.viewOnly                                     the folders Drive's sharing lets the user only view
@@ -178,6 +179,7 @@ export function driveAnswers(drive, google) {
     ...(!f.folder && drive.checksums && fields.includes("sha256Checksum") ? { sha256Checksum: sha(f.bytes) } : {}),
     ...(!f.folder && fields.includes("thumbnailLink") ? { thumbnailLink: THUMB + f.id } : {}),
     ...(fields.includes("parents") ? { parents: [f.parent, ...(f.also || [])].filter(Boolean) } : {}),
+    ...(f.editor && fields.includes("lastModifyingUser") ? { lastModifyingUser: { displayName: f.editor } } : {}),
   });
 
   async function answer(req, call) {
@@ -200,6 +202,7 @@ export function driveAnswers(drive, google) {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
         const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made", by: who.email });
+        g.editor = who.name || who.email;
         drive.writes.push(["create", g.name]); drive.uploaded(g);
         return json(200, written(g));
       }
@@ -207,7 +210,7 @@ export function driveAnswers(drive, google) {
       if (!changes(f, who)) return NOT_GRANTED(f);
       f.revisions.push({ id: String(f.revisions.length + 1), bytes: f.bytes, modifiedTime: f.modified, keepForever: !!f.keepsHead });
       f.keepsHead = u.searchParams.get("keepRevisionForever") === "true";
-      f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); drive.writes.push(["replace", f.name]); drive.uploaded(f);
+      f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); f.editor = who.name || who.email; drive.writes.push(["replace", f.name]); drive.uploaded(f);
       if (u.searchParams.get("keepRevisionForever") === "true") drive.keptForever.push(f.name);
       return json(200, written(f));
     }

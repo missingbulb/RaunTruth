@@ -15,6 +15,7 @@
 // slice of every channel, channel by channel.
 "use strict";
 import { asLoaded } from "../../base/as_loaded.js";
+import { actionsOwn } from "../actions.js";
 import { drag } from "../../base/drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
@@ -601,13 +602,12 @@ export function viewer3d(shell, flat) {
   const topSlice = () => half[2] * (1 - (2 * S.z0) / /** @type {Volume3d} */ (vol).Z);
   /** @param {Mat4} vp */
   function rulerDraw(vp) {
-    rulerSvg.replaceChildren();
-    if (!R.from) return;
+    if (!R.from) { rulerSvg.replaceChildren(); return; }
     const W = cv.clientWidth, H = cv.clientHeight;
     rulerSvg.setAttribute("width", String(W)); rulerSvg.setAttribute("height", String(H));
     const P = (/** @type {readonly number[]} */ p) => { const v = M.xf(vp, p); return v[3] > 0 ? [((v[0] / v[3] + 1) / 2) * W, ((1 - v[1] / v[3]) / 2) * H] : null; };
     const a = P(R.from), b = P(/** @type {Vec3} */ (R.to)), reach = Math.hypot(/** @type {Vec3} */ (R.to)[0] - R.from[0], /** @type {Vec3} */ (R.to)[1] - R.from[1]);
-    if (!a || !b) return;
+    if (!a || !b) { rulerSvg.replaceChildren(); return; }
     const rim = R.live && P(R.from.map((v, i) => v + reach * S.rot[0][i]));
     rulerMarks(rulerSvg, a, b, rulerText(reach * perWorld, page.get("image")?.um ? "µm" : "px"), (mk) => {
       if (!rim) return [];
@@ -684,7 +684,7 @@ export function viewer3d(shell, flat) {
       : `${S.zs} µm between slices is a guess: the file does not record it. Judge shapes, not depth in µm.`;
   }
   // the 3D parts on the page while this is the study's viewer, each as it was built when it comes back; none while not
-  const asBuilt = asLoaded([tools, stage, palettes]);
+  const asBuilt = asLoaded([tools, stage, palettes], actionsOwn);
   /** @param {boolean} on */
   function placed(on) {
     if (!on) { for (const el of [tools, stage, palettes]) el.remove(); return; }

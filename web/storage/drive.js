@@ -32,7 +32,7 @@ import { work } from "../base/pending.js";
  * @typedef {(buffer: ArrayBuffer, got: number, total: number | null) => void} OnChunk
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
- * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null }} NamedEntry
+ * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
  * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[] }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
  * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
@@ -48,7 +48,7 @@ import { work } from "../base/pending.js";
 /** @typedef {{ name: string, folder?: string, ets?: string, parent?: string }} Pair */
 /**
  * A file as Drive's API answers it, of the fields asked
- * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string> }} DriveFile
+ * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string>, lastModifyingUser?: { displayName?: string } }} DriveFile
  */
 
 const GOOGLE = (window.NOR_CONFIG && window.NOR_CONFIG.google) || {};
@@ -313,14 +313,14 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names */
   const namedQuery = (folder, names) => {
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
-    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=files(id,name,mimeType,modifiedTime,sha256Checksum)&pageSize=100`;
+    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
   };
   // the entries a listing's files hold, of those names, as named gives them
   /** @param {DriveFile[]} files @param {readonly string[]} names @returns {NamedEntry[]} */
   const namedEntries = (files, names) => files.filter((f) => names.includes(f.name))
-    .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null, sha: f.sha256Checksum || null }));
-  // [{id, name, folder, modified, sha}] the folder's entries of those names, whatever their kind: one request, the search narrowed to the
-  // names; sha the file's SHA-256 where the store gives one, else null
+    .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null, sha: f.sha256Checksum || null, by: f.lastModifyingUser?.displayName || null }));
+  // [{id, name, folder, modified, sha, by}] the folder's entries of those names, whatever their kind: one request, the search narrowed to the
+  // names; sha the file's SHA-256 where the store gives one, else null; by the name of who last changed it, where the store says
   /** @param {string} folder @param {readonly string[]} names @returns {Promise<NamedEntry[]>} */
   async function named(folder, names) {
     need();

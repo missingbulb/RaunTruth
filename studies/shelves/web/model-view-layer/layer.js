@@ -51,7 +51,8 @@ export function mount(shell) {
   let into = null, /** @type {[ShownBook, number][]} */ entering = [], /** @type {BookRef | null} */ current = null;
   w.watchEach("books", books, (b) => b.id, {
     enter: (b, i) => entering.push([b, i]),
-    update: (b) => { const was = drawn.get(b.id); if (!was) return; const k = book(b, current); was.replaceWith(k); drawn.set(b.id, k); },
+    // a book drawn again is the same group, changed where it differs (req/shell/rendering/no-rebuild)
+    update: (b) => { const was = drawn.get(b.id); if (!was) return; const k = book(b, current); was.setAttribute("class", /** @type {string} */ (k.getAttribute("class"))); shell.replaceChanged(was, ...k.childNodes); },
     exit: (b) => { drawn.get(b.id)?.remove(); drawn.delete(b.id); },
     done: (items) => {
       if (!into?.isConnected && !items.length) { into = null; drawn.clear(); entering = []; return; }

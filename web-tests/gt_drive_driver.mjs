@@ -66,9 +66,9 @@ let said = await asTagger(page);
 await check(said.access === "write" && !said.text && !said.room, "writable: the line says nothing and takes no room", said);
 await page.evaluate(() => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
-const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || null, beta.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
-const wanted = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", png.id);
-await check(!wanted && other === "GT wanted", "the Drive dialog tags GT wanted the image whose index entry holds a request, and not the one with a Needs GT marker in the Analysis folder of before, which is no longer read", { wanted, other });
+const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item.wanted[data-id="${id}"] .strip`)?.textContent || null, beta.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
+const wanted = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), png.id);
+await check(!wanted && other === "Wanted", "the Drive dialog marks Wanted the image whose index entry holds a request, and not the one with a Needs GT marker in the Analysis folder of before, which is no longer read", { wanted, other });
 await page.keyboard.press("Escape");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").dataset.help);
@@ -131,16 +131,19 @@ await check(await page.evaluate(() => new Promise((ok) => { const q = indexedDB.
 // device kept shows its old tag until the folder's listing comes, and draws it again then
 const tagAs = (row, want) => page.waitForFunction(([r, w]) => document.querySelector(r)?.textContent === w, [row, want], { timeout: STEP })
   .then(() => want, () => page.evaluate((r) => document.querySelector(r)?.textContent ?? "", row));
-const dialogTag = async (want, as = tagAs) => {
+// the dialog's model icon once its state is want ("model", "locked"), or the state it has once the step's time is up
+const iconAs = (row, want) => page.waitForFunction(([r, w]) => document.querySelector(r)?.dataset.state === w, [row, want], { timeout: STEP })
+  .then(() => want, () => page.evaluate((r) => document.querySelector(r)?.dataset.state ?? "", row));
+const dialogTag = async (want) => {
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
-  const row = `#remote-list .item[data-id="${png.id}"] .gt-tag`;
-  const tag = await as(row, want);
+  const row = `#remote-list .item[data-id="${png.id}"] .model`;
+  const tag = await iconAs(row, want);
   await page.keyboard.press("Escape");
   return tag;
 };
-let tag = await dialogTag("yours: saved");
-await check(tag === "yours: saved", "the Drive dialog says the saved image has an extraction of yours", tag);
+let tag = await dialogTag("model");
+await check(tag === "model", "the Drive dialog shows the saved image's model", tag);
 const recentTag = async (want) => {
   await page.evaluate(() => { $("#image-menu").open = true; });
   const row = `#recent .recent[data-id="${png.id}"] .gt-tag`;
@@ -168,14 +171,11 @@ await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
 await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: 8000 });
 await check(!!(await page.$(cell + " .lock[data-state=locked] .lock-icon")), "an image whose model is locked shows the lock");
-// the tag's state once it is want, the lock drawn in it; or its state and text once the step's time is up
-const stateAs = (row, want) => page.waitForFunction(([r, w]) => { const t = document.querySelector(r); return t?.dataset.state === w && !!t.querySelector(".lock-icon"); }, [row, want], { timeout: STEP })
-  .then(() => want, () => page.evaluate((r) => { const t = document.querySelector(r); return `${t?.dataset.state ?? ""}: ${t?.textContent ?? ""}`; }, row));
 // the Drive dialog is the study page's
 await page.context().close();
 page = await open(true);
-tag = await dialogTag("locked", stateAs);
-await check(tag === "locked", "its model locked, the Drive dialog shows the lock in place of yours: saved", tag);
+tag = await dialogTag("locked");
+await check(tag === "locked", "its model locked, the Drive dialog shows the locked model", tag);
 await page.context().close();
 
 // req/shell/annotate/choice, req/shell/extractions/outsiders: someone not signed in loads the image and, from Drive, the locked model, with no algorithm run

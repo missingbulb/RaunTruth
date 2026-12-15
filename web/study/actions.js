@@ -2,6 +2,7 @@
 // viewer adds of its own, wired to the keys here, each listed in the keys legend at the image's bottom left while it
 // acts. A study hands over only its handlers and the states its actions wait on.
 import { el } from "../base/dom.js";
+import { owning } from "../base/redrawn.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
 /**
  * @typedef {{ code: string, mods: string[] }} ParsedKey
@@ -18,6 +19,10 @@ const NAMES = { Space: "Space", Backspace: "⌫", Enter: "Enter", NumpadEnter: "
 /** @type {{ [mod: string]: [held: "ctrlKey" | "altKey" | "shiftKey" | "metaKey", is: RegExp] }} */
 const MODS = { Ctrl: ["ctrlKey", /^Control/], Alt: ["altKey", /^Alt/], Shift: ["shiftKey", /^Shift/], Meta: ["metaKey", /^Meta/] };
 const nameOf = (/** @type {string} */ code) => NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, "");
+// what an action puts on its control, for what puts the page back to leave as it is
+/** @type {(el: Element, what: string | Element) => boolean} */
+export const actionsOwn = (el, what) => (typeof what === "string" ? what === "aria-keyshortcuts" : what.matches("kbd.key-on"));
+owning(actionsOwn);
 // "Alt+ArrowLeft" → {code: "ArrowLeft", mods: ["Alt"]}
 /**
  * @param {string} key
@@ -54,6 +59,8 @@ export function actions(legend) {
   /** @type {Action[]} */
   const list = [];
   let /** @type {{ [id: string]: ActionHandler }} */ handlers = {}, /** @type {{ [state: string]: boolean }} */ state = {}, painting = 0;
+  /** @type {Set<Element>} */
+  const left = new Set();
 
   const down = new Set();
   // a declared condition, "name" or "!name", over the states reported
@@ -99,7 +106,11 @@ export function actions(legend) {
     const listed = list.filter((x) => x.spec.legend);
     tray.append(...listed.filter((x) => x.tile).map((x) => x.row));
     legend.prepend(...listed.filter((x) => !x.tile).map((x) => x.row));
-    signal?.addEventListener("abort", () => { list.splice(list.indexOf(a), 1); a.row.remove(); a.control()?.querySelector(":scope > kbd.key-on")?.remove(); });
+    signal?.addEventListener("abort", () => {
+      list.splice(list.indexOf(a), 1); a.row.remove();
+      const c = a.control();
+      if (c) { left.add(c); later(); }
+    });
     paint();
     return a;
   }
@@ -117,7 +128,10 @@ export function actions(legend) {
     if (c && phase !== "up") c.click();
   }
   // every row shown or not, filled or not, and each control carrying its key
-  function paint() {
+  function paint(framed = false) {
+    // a control no action has any more loses its hint once a frame, so one registered again within it keeps it (req/shell/rendering/no-rebuild)
+    if (framed) for (const c of left) if (!list.some((b) => b.control() === c)) c.querySelector(":scope > kbd.key-on")?.remove();
+    if (framed) left.clear();
     for (const a of list) {
       const on = a.active();
       if (a.row.hidden === on) a.row.hidden = !on;
@@ -134,7 +148,7 @@ export function actions(legend) {
     }
   }
   // the page changes under the actions: once a frame at most, their rows and controls follow
-  const later = () => { if (!painting) painting = requestAnimationFrame(() => { painting = 0; paint(); }); };
+  const later = () => { if (!painting) painting = requestAnimationFrame(() => { painting = 0; paint(true); }); };
   new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled", "hidden", "aria-pressed", "open", "class"] });
 
   addEventListener("keydown", (e) => {
@@ -180,6 +194,6 @@ export function actions(legend) {
       handle(fns) { handlers = { ...handlers, ...fns }; paint(); },
       report(s) { state = { ...state, ...s }; paint(); },
     },
-    refresh: paint,
+    refresh: () => paint(),
   };
 }

@@ -20,6 +20,7 @@ import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
+import { redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -62,7 +63,7 @@ import { actions } from "./actions.js";
 import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
-import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image/image_keeping.js";
+import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
 import { imageDialog, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
@@ -306,7 +307,7 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, get view() { return view; }, get manifest() { return manifest; } });
+const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, turning, imageUrl } = imageKeeping({ st, diskBar, get view() { return view; }, get manifest() { return manifest; } });
 let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, /** @type {StudyManifest | null} */ manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 /** @type {string | null} */
@@ -380,7 +381,7 @@ function ramList() {
     ["Compiled code and the browser", "An estimate: a page cannot read it", UNREAD_MB * 2 ** 20],
   ];
   $("#ram-total").textContent = total == null ? "Python is still loading." : `This tab holds about ${mbOf(total)} MB` + (gb ? ` of this computer's ${gb} GB.` : ".");
-  $("#ram-list").replaceChildren(...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
+  redraw($("#ram-list"), ...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
 }
 // a row of a tab: a name, what it is beneath, and a size
 /**
@@ -840,7 +841,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -976,7 +977,7 @@ const putTruthTag = (tag, g) => {
 };
 
 const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
-  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
+  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
@@ -988,7 +989,7 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1136,7 +1137,7 @@ async function listStorage(fresh) {
   };
   let total = settings + overhead;
   const heading = (/** @type {string} */ text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
-  list.replaceChildren(...sections.flatMap((x, k) => {
+  redraw(list, ...sections.flatMap((x, k) => {
     const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
@@ -1174,7 +1175,7 @@ async function listStorage(fresh) {
   showDisk(total);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings", textContent: "Settings" });
   link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
-  $("#storage-total").replaceChildren(`This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
+  redraw($("#storage-total"), `This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
     (est?.quota ? `; the browser allows it up to ${sizeText(est.quota)}.` : "."));
   $("#storage-cache").textContent = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
     "The site can neither measure nor clear that cache; the browser's own \"clear browsing data\" for cached files does.";
@@ -1581,7 +1582,7 @@ async function mountNow(id, read) {
   }
   [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
   selector.draw();
-  document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
+  document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
@@ -1882,7 +1883,7 @@ const shell = {
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
-  kept: keptChildren,
+  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);

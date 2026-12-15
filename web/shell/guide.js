@@ -4,6 +4,7 @@
 // told the window answered. The steps and their words are the caller's: {title, go, wait, steps: [{text (HTML), shot
 // (an image's URL), from (where the screenshot was published)}]}.
 "use strict";
+import { redrawHTML } from "../base/redrawn.js";
 
 /** @typedef {{ text: string, shot?: string, from?: string }} GuideStep */
 /** @typedef {{ title: string, go: string, wait: string, steps: GuideStep[] }} Guide */
@@ -24,10 +25,10 @@ export function guide(dialog) {
     $("#guide-title").textContent = g.title;
     $("#guide-go").textContent = g.go;
     $("#guide-wait").textContent = g.wait;
-    $("#guide-steps").innerHTML = g.steps.map((s) => {
+    redrawHTML($("#guide-steps"), g.steps.map((s) => {
       const pic = s.shot ? `<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
       return `<li><p>${s.text}</p>${pic}</li>`;
-    }).join("");
+    }).join(""));
     dialog.classList.remove("waiting");
   };
 

@@ -1,21 +1,19 @@
-// What the page keeps on this device of the images it opened from the remote store: each one's thumbnail and what its file holds
+// What the page keeps on this device of the images it opened from the remote store: each one's thumbnail
 // (req/shell/drive/dialog), and the images the offline download keeps (req/shell/drive/kept-images), as the storage layer keeps them
-// (storage.js). It needs of the shell its settings' storage, the viewer's
+// (storage.js). It needs of the shell the viewer's
 // picture of the image open and the study on show.
 "use strict";
-import { holds, shape, stackPicture, drawVolume, TURN } from "../../formats/stack.js";
+import { shape, stackPicture, drawVolume, TURN } from "../../formats/stack.js";
 import { IMAGES, IMAGE_NAME, IMAGE_AT, imageUrl, keepImage } from "../../storage/kept_images.js";
-/** @import { TiffShape, Volume } from "../../formats/stack.js" */
+/** @import { Volume } from "../../formats/stack.js" */
 /** @import { KeptWhere } from "../../storage/kept_images.js" */
-/** @import { Json, ShellState, StudyManifest } from "../study_contract.js" */
+/** @import { ShellState, StudyManifest } from "../study_contract.js" */
 
 // what the keeping needs of the shell
 /**
  * @typedef {{
  *   st: Pick<ShellState, "W" | "H" | "pictured">,
  *   diskBar: () => unknown,
- *   readJSON: <T = Json>(key: string, fallback?: T) => Json | T,
- *   writeJSON: (key: string, value: unknown) => void,
  *   view: { picture(): HTMLCanvasElement } | null,
  *   manifest?: Pick<StudyManifest, "spacing"> | null,
  * }} KeepingShell
@@ -25,8 +23,8 @@ import { IMAGES, IMAGE_NAME, IMAGE_AT, imageUrl, keepImage } from "../../storage
 const OLD_THUMB = "nor-drive-thumb:";
 const OLD_THUMBS = "nor-drive-thumbs-saved";
 const OLD_THUMB_NAMES = "nor-drive-thumb-names";
-// {remote id: what the file holds, "3D · 8 slices" or "" when it cannot tell}, oldest first
-export const HOLDS = "nor-drive-holds";
+// what each remote file held, which a page before 2026-12-15 kept for Open Image's rows, dropped (req/shell/drive/dialog)
+const OLD_HOLDS = "nor-drive-holds";
 // the path its thumbnails are kept under, + remote id
 const THUMB_PATH = "drive-thumb/";
 // Cache Storage, + remote id: a JPEG of an image opened from the remote store, its file name (URI-encoded) and when it was saved in the headers
@@ -34,7 +32,7 @@ export const THUMBS_CACHE = "nor-thumbs-v1";
 
 /** @param {KeepingShell} shell */
 export function imageKeeping(shell) {
-  const { st, diskBar, readJSON, writeJSON } = shell;
+  const { st, diskBar } = shell;
   // the open image's thumbnail, every colour on show, for the remote files dialog to show next time without a download;
   // shrunk and brightened as the studies' ready-made ones are, and only the latest few hundred are kept
   /**
@@ -92,29 +90,16 @@ export function imageKeeping(shell) {
     diskBar();
     return kept;
   }
-  // what a page before 2026-11-17 kept of the thumbnails in the settings' storage, a few MB a browser may still hold
+  // what a page before 2026-11-17 kept of the thumbnails in the settings' storage, a few MB a browser may still hold, and
+  // what one before 2026-12-15 kept of what each file held
   function dropOldThumbs() {
     try {
-      for (const k of [...Object.keys(localStorage).filter((k) => k.startsWith(OLD_THUMB)), OLD_THUMBS, OLD_THUMB_NAMES]) localStorage.removeItem(k);
+      for (const k of [...Object.keys(localStorage).filter((k) => k.startsWith(OLD_THUMB)), OLD_THUMBS, OLD_THUMB_NAMES, OLD_HOLDS]) localStorage.removeItem(k);
     } catch { /* nothing kept */ }
   }
 
-  // what each remote file holds, remembered so it is read once; the latest KEEP. Returns its words for the row.
-  /**
-   * @param {string} id
-   * @param {TiffShape | null} s
-   * @returns {string}
-   */
-  function know(id, s) {
-    const KEEP = 1000, said = holds(s), all = /** @type {Record<string, string>} */ (readJSON(HOLDS));
-    delete all[id]; all[id] = said;
-    const ids = Object.keys(all);
-    for (const old of ids.slice(0, Math.max(0, ids.length - KEEP))) delete all[old];
-    writeJSON(HOLDS, all);
-    return said;
-  }
-  // a remote image about to open: what it holds is remembered, and a stack's 3D thumbnail is saved at once, drawn
-  // from the bytes in hand; a flat image's waits until it shows
+  // a remote image about to open: a stack's 3D thumbnail is saved at once, drawn from the bytes in hand; a flat image's
+  // waits until it shows
   // the µm between a stack's slices the study states, for a file that does not record it
   const studySpacing = () => shell.manifest?.spacing?.um || null;
   /**
@@ -124,7 +109,7 @@ export function imageKeeping(shell) {
    */
   function picture(id, name, bytes) {
     const s = shape(bytes);
-    know(id, s); st.pictured = null;
+    st.pictured = null;
     const url = s && /** @type {number} */ (s.slices) > 1 && stackPicture(bytes, s, studySpacing());
     if (url) { keepThumb(id, name, url); st.pictured = id; }
   }
@@ -142,8 +127,12 @@ export function imageKeeping(shell) {
       still = still || pic.firstChild;
       /** @param {number} now */
       const spin = (now) => {
-        const cv = drawVolume(v, TURN + ((now - start) / 1000) * (Math.PI / 2));
-        cv.className = "turning"; pic.replaceChildren(cv);
+        const cv = drawVolume(v, TURN + ((now - start) / 1000) * (Math.PI / 2)), on = pic.firstChild;
+        // each turn is drawn into the canvas that shows, which stays
+        if (on instanceof HTMLCanvasElement && on.className === "turning" && on.width === cv.width && on.height === cv.height) {
+          const g = /** @type {CanvasRenderingContext2D} */ (on.getContext("2d"));
+          g.clearRect(0, 0, on.width, on.height); g.drawImage(cv, 0, 0);
+        } else { cv.className = "turning"; pic.replaceChildren(cv); }
         frame = requestAnimationFrame(spin);
       };
       cancelAnimationFrame(frame); frame = requestAnimationFrame(spin);
@@ -170,5 +159,5 @@ export function imageKeeping(shell) {
     await keepImage(id, name, bytes, where);
     diskBar();
   }
-  return { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl };
+  return { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, turning, imageUrl };
 }

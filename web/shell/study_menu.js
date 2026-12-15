@@ -7,6 +7,7 @@
 import { members, memberCalls, readable, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
+import { redraw } from "../base/redrawn.js";
 import { throttled } from "../storage/drive_throttle.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
@@ -15,6 +16,10 @@ import { throttled } from "../storage/drive_throttle.js";
 /** @import { ListedStudy, BatchAnswer } from "./study_directory.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { store } from "../storage/storage.js" */
+
+// a holder showing a study's icon, left as it is while it shows the same study's same icon (req/shell/rendering/no-rebuild)
+/** @type {WeakMap<Element, string>} */
+const iconShown = new WeakMap();
 
 // what the switcher is handed of its page; offlineCopy, markOffline and markOf come together, on a page that keeps studies for
 // offline: M is what marks a row as kept offline, F a study's files as that page keeps them
@@ -131,25 +136,46 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(/** @type {Shown} */ (current()).stage ? { stage: /** @type {Shown} */ (current()).stage } : {}), ...(/** @type {Shown} */ (current()).title ? { title: /** @type {Shown} */ (current()).title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
     $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
-    $("#study-list").replaceChildren(...drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
+    const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map(rowOf);
+    shown.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
+    while (list.children.length > shown.length) /** @type {Element} */ (list.lastElementChild).remove();
+    for (const id of rowsOf.keys()) if (!shown.some((a) => a.dataset.id === id)) rowsOf.delete(id);
+    markCurrent();
+    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
+    if (/** @type {HTMLDetailsElement} */ ($("#study-menu")).open) { filterStudies(); markOfflineRows(); }
+    if (current()) showStage();
+  }
+  // each listed study's row, kept while the study stays listed and changed only where it differs (req/shell/rendering/no-rebuild):
+  // its icon loads again only when the study's icon is another
+  /** @type {Map<string, { a: HTMLAnchorElement, icon: string | undefined }>} */
+  const rowsOf = new Map();
+  /** @param {ListedStudy} s */
+  function rowOf(s) {
+    let row = rowsOf.get(s.id);
+    if (!row) {
       const a = document.createElement("a");
-      a.href = addressOf(s.id); a.dataset.id = s.id;
+      a.dataset.id = s.id;
       a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
-      /** @type {Element} */ (a.querySelector(".name")).textContent = s.title;
       a.prepend(...studyIcon(s.id, s.icon));
-      const tag = /** @type {HTMLElement} */ (a.querySelector(".stage-tag"));
-      stageTag(tag, s.stage); stageHover(tag);
+      stageHover(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")));
       a.onclick = (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault(); goTo(s.id);
       };
       a.onmouseenter = () => mark(a);
-      return a;
-    }));
-    markCurrent();
-    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
-    if (/** @type {HTMLDetailsElement} */ ($("#study-menu")).open) { filterStudies(); markOfflineRows(); }
-    if (current()) showStage();
+      row = { a, icon: s.icon };
+      rowsOf.set(s.id, row);
+    } else if (row.icon !== s.icon) {
+      // the icon is what stands before the name: the generic glyph and the image
+      while (row.a.firstElementChild && !row.a.firstElementChild.matches(".name")) row.a.firstElementChild.remove();
+      row.a.prepend(...studyIcon(s.id, s.icon));
+      row.icon = s.icon;
+    }
+    const { a } = row, href = addressOf(s.id), name = /** @type {Element} */ (a.querySelector(".name"));
+    if (a.getAttribute("href") !== href) a.href = href;
+    if (name.textContent !== s.title) name.textContent = s.title;
+    stageTag(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")), s.stage);
+    return a;
   }
   /** @param {string} n */
   const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
@@ -163,10 +189,22 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const generic = /** @type {Element} */ (Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild);
     if (!icon) return [generic];
     const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
-    img.onload = () => { img.hidden = false; generic.setAttribute("hidden", ""); };
-    img.onerror = () => img.remove();
+    // on the image that loads, the one a redraw kept or this one: the generic glyph beside it is hidden once it shows
+    img.onload = (e) => { const i = /** @type {HTMLImageElement} */ (e.target); i.hidden = false; i.parentNode?.querySelector(":scope > svg")?.setAttribute("hidden", ""); };
+    img.onerror = (e) => /** @type {HTMLImageElement} */ (/** @type {Event} */ (e).target).remove();
     img.src = new URL(`../studies/${id}/${icon}`, location.origin + HOME).href;
     return [generic, img];
+  }
+  /**
+   * @param {Element} holder
+   * @param {string} id
+   * @param {string} [icon]
+   */
+  function showIcon(holder, id, icon) {
+    const key = icon ? `${id}/${icon}` : "";
+    if (iconShown.get(holder) === key) return;
+    iconShown.set(holder, key);
+    redraw(holder, ...studyIcon(id, icon));
   }
   const rows = () => [.../** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)].filter((a) => !a.hidden);
   /** @param {Element | null | undefined} a */
@@ -206,6 +244,6 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     }
   };
 
-  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, markCurrent,
+  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, showIcon, markCurrent,
     get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
 }

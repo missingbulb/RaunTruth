@@ -14,7 +14,7 @@ export function mount(shell) {
   const link = () => /** @type {HTMLInputElement} */ ($("#viewer-link"));
   const drawTrail = () => {
     /** @type {HTMLElement} */ ($("#viewer-path")).hidden = !trail.length;
-    /** @type {HTMLElement} */ ($("#viewer-trail")).replaceChildren(...trail.map((t, k) => {
+    shell.redraw(/** @type {HTMLElement} */ ($("#viewer-trail")), ...trail.map((t, k) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: t.name });
       b.onclick = () => { trail = trail.slice(0, k + 1); show(); };
       return b;

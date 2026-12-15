@@ -6,6 +6,7 @@
 // req/shell/data/area-of-interest) are drawn here too, whoever views it: its damaged areas, which no summary counts,
 // and its area of interest, which the summary starts from; a mask of the viewer's own in its place is warned of.
 import { svgEl } from "../../base/svg.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { PageImage, StudyManifest, StudyViewer } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { drag as dragFn } from "../../base/drag.js" */
@@ -100,13 +101,13 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
   // ---------- drawing: on the flat image in its own pixels, over the 3D view following it as it turns ----------
   function draw() {
     const v = viewer(); if (!v) return;
-    // the layer only while there is something to draw on it: a page with no mask is as it was
-    v.overlay?.querySelector('g[data-layer="summary-mask"]')?.remove();
-    over3d?.replaceChildren();
-    drawAreas(v);
-    const live = lasso?.pts;
-    if (!image() || (!mask.length && !live) || (!shows() && !live)) return;
+    // each layer only while there is something to draw on it, so a page with no mask is as it was; drawn again, each
+    // changes only what differs (req/shell/rendering/no-rebuild)
+    const areas = drawAreas(v), live = lasso?.pts;
+    const none = !image() || (!mask.length && !live) || (!shows() && !live);
     if (stack()) {
+      v.overlay?.querySelector('g[data-layer="summary-mask"]')?.remove();
+      if (none && !areas) { over3d?.replaceChildren(); return; }
       if (!over3d) over3d = svgEl("svg", { id: "mask-3d" });
       if (!listening) { listening = true; /** @type {MaskThree} */ (three()).onDraw(draw); }
       if (over3d.parentNode !== /** @type {MaskThree} */ (three()).stage) /** @type {MaskThree} */ (three()).stage.append(over3d);
@@ -115,26 +116,36 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       /** @type {(pts: Point[], closed: boolean) => string} */
       const path = (pts, closed) => { const q = screen(pts); return q.every(Boolean) ? "M" + /** @type {Point[]} */ (q).map((v) => v.join(" ")).join("L") + (closed ? "Z" : "") : ""; };
       const marks = svgEl("g", { class: "mask-marks" });
-      if (mask.length && complex(mask)) marks.append(svgEl("path", { class: "fill", d: mask.map((p) => path(p, true)).join(""), "fill-rule": "evenodd" }));
-      for (const p of mask) { const d = path(p, true); marks.append(svgEl("path", { class: "edge under", d }), svgEl("path", { class: "edge", d })); }
-      if (live) marks.append(svgEl("path", { class: "lasso-live", d: path(live, false) }));
-      over3d.append(marks);
+      if (!none) {
+        if (mask.length && complex(mask)) marks.append(svgEl("path", { class: "fill", d: mask.map((p) => path(p, true)).join(""), "fill-rule": "evenodd" }));
+        for (const p of mask) { const d = path(p, true); marks.append(svgEl("path", { class: "edge under", d }), svgEl("path", { class: "edge", d })); }
+        if (live) marks.append(svgEl("path", { class: "lasso-live", d: path(live, false) }));
+      }
+      redraw(over3d, ...(areas ? [areas] : []), ...(none ? [] : [marks]));
       return;
     }
-    const g = v.layer("summary-mask", "tools"), d = /** @param {Point[]} p */ (p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z";
+    over3d?.replaceChildren();
+    if (none) { v.overlay?.querySelector('g[data-layer="summary-mask"]')?.remove(); return; }
+    const d = /** @param {Point[]} p */ (p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z";
     const marks = svgEl("g", { class: "mask-marks" });
     if (mask.length && complex(mask)) marks.append(svgEl("path", { class: "fill", d: mask.map(d).join(""), "fill-rule": "evenodd" }));
     for (const p of mask) marks.append(svgEl("path", { class: "edge under", d: d(p) }), svgEl("path", { class: "edge", d: d(p) }));
-    g.append(marks);
-    if (live) g.append(svgEl("polyline", { class: "lasso-live", points: live.map((q) => q.join(",")).join(" ") }));
+    const g = v.layer("summary-mask", "tools");
+    redraw(g, marks, ...(live ? [svgEl("polyline", { class: "lasso-live", points: live.map((q) => q.join(",")).join(" ") })] : []));
+    // the areas lie under the mask
+    const under = v.overlay?.querySelector('g[data-layer="study-areas"]');
+    if (under && g.compareDocumentPosition(under) & Node.DOCUMENT_POSITION_FOLLOWING) g.before(under);
   }
 
-  // the study owner's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined
-  /** @param {MaskViewer} v */
+  // the study owner's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined. On the
+  // flat image they are drawn on their own layer; on a stack, the group to put in the 3D view's overlay is returned
+  /**
+   * @param {MaskViewer} v
+   * @returns {SVGGElement | null}
+   */
   function drawAreas(v) {
-    v.overlay?.querySelector('g[data-layer="study-areas"]')?.remove();
     const interest = drawn.interest ? owned.interest : [], damaged = drawn.damaged ? owned.damaged : [];
-    if (!image() || (!damaged.length && !interest.length)) return;
+    if (!image() || (!damaged.length && !interest.length)) { v.overlay?.querySelector('g[data-layer="study-areas"]')?.remove(); return null; }
     /** @param {(p: Point[]) => string} path */
     const shapes = (path) => {
       const g = svgEl("g", { class: "study-areas" });
@@ -143,15 +154,13 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       return g;
     };
     if (stack()) {
-      if (!over3d) over3d = svgEl("svg", { id: "mask-3d" });
-      if (!listening) { listening = true; /** @type {MaskThree} */ (three()).onDraw(draw); }
-      if (over3d.parentNode !== /** @type {MaskThree} */ (three()).stage) /** @type {MaskThree} */ (three()).stage.append(over3d);
+      v.overlay?.querySelector('g[data-layer="study-areas"]')?.remove();
       /** @param {Point[]} pts */
       const path = (pts) => { const q = pts.map((p) => /** @type {MaskThree} */ (three()).toScreen(...p)); return q.every(Boolean) ? "M" + /** @type {Point[]} */ (q).map((x) => x.join(" ")).join("L") + "Z" : ""; };
-      over3d.prepend(shapes(path));
-      return;
+      return /** @type {SVGGElement} */ (shapes(path));
     }
-    v.layer("study-areas", "tools").append(shapes((p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z"));
+    redraw(v.layer("study-areas", "tools"), shapes((p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z"));
+    return null;
   }
 
   // ---------- Add mask: the whole image in view, from straight above on a stack, then a lasso by dragging ----------

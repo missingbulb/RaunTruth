@@ -22,6 +22,7 @@ import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, re
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../formats/tags.js";
 import { imagesList, lockState } from "./images_list.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing } from "./model_summary.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 /** @import { Picked } from "./setup_batch.js" */
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
@@ -377,9 +378,9 @@ export function dataMode(ctx) {
     const names = multiNames(ix?.images || []), sel = /** @type {HTMLSelectElement} */ ($("#study-group"));
     // no grouping tag lists the images flat (req/shell/load/study-images)
     const want = ["", ...new Set([...names, ...(look.group && look.group !== FOLDER ? [look.group] : [])])];
-    sel.replaceChildren(...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "No grouping" })));
+    redraw(sel, ...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "No grouping" })));
     sel.value = look.group && look.group !== FOLDER ? look.group : "";
-    $("#study-hide-list").replaceChildren(...look.hide.map((t) => {
+    redraw($("#study-hide-list"), ...look.hide.map((t) => {
       const b = Object.assign(document.createElement("span"), { className: "tag-chip" }); b.textContent = t; b.dataset.tag = t;
       const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Stop hiding images tagged ${t}`;
       x.dataset.needsNetwork = ""; x.onclick = () => setLook({ hide: look.hide.filter((h) => h !== t) }); b.append(x);

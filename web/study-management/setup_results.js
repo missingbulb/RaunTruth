@@ -10,6 +10,7 @@ import { holdOwns } from "../base/connection.js";
 import { readHistory } from "../models/truth_actions.js";
 import { lockedFile } from "../models/lock.js";
 import { parseModel } from "../models/model_file.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { ModelDoc } from "../models/model_file.js" */
 /** @import { GtAction, AlgorithmRef, RunVersion } from "../models/truth_actions.js" */
 /** @import { StudyMeasure } from "../study/study_contract.js" */
@@ -120,9 +121,9 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     csv.hidden = !shown; scroll.hidden = !shown;
     if (!shown) { table.tHead.replaceChildren(); table.tBodies[0].replaceChildren(); table.tFoot.replaceChildren(); return; }
     const [head, ...rest] = lines(shown), foot = rest.pop();
-    table.tHead.replaceChildren(row(head, "th"));
-    table.tBodies[0].replaceChildren(...rest.map((cells) => { const tr = row(cells); tr.dataset.name = cells[0]; return tr; }));
-    table.tFoot.replaceChildren(row(/** @type {ResultLine} */ (foot)));
+    redraw(table.tHead, row(head, "th"));
+    redraw(table.tBodies[0], ...rest.map((cells) => { const tr = row(cells); tr.dataset.name = cells[0]; return tr; }));
+    redraw(table.tFoot, row(/** @type {ResultLine} */ (foot)));
   }
 
   async function show() {

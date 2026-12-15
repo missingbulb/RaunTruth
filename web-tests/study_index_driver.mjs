@@ -184,13 +184,13 @@ await page.context().close();
   page = await open(true);
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: 10000 }));
-  await orMissed(page.waitForFunction(() => !!document.querySelector("#remote-list .item .gt-tag .lock-icon"), null, { timeout: 10000 }));
+  await orMissed(page.waitForFunction(() => !!document.querySelector('#remote-list .item .model[data-state="locked"] svg'), null, { timeout: 10000 }));
   const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => {
-    const t = e.querySelector(".gt-tag");
-    return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector(".lock-icon"), t.textContent];
+    const t = e.querySelector(".model");
+    return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector("svg")];
   }));
-  await check(JSON.stringify(tags) === JSON.stringify([["beta.png", "", false, ""], ["acme.png", "locked", true, ""]]),
-    "each row shows the lock where its model is locked, and nothing for marks of before", tags);
+  await check(JSON.stringify(tags) === JSON.stringify([["beta.png", "", false], ["acme.png", "locked", true]]),
+    "each row shows the locked model where its model is locked, and nothing for marks of before", tags);
   await page.context().close();
 }
 

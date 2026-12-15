@@ -7,6 +7,7 @@ import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel
 import { el as el_ } from "../../base/dom.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
@@ -86,7 +87,7 @@ export function panel(lent) {
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
     started = asShown();
     channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush() });
-    fields.replaceChildren(...chans.map(fieldsOf));
+    redraw(fields, ...chans.map(fieldsOf));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
     for (const i of [step, ...host.querySelectorAll("input"), ...fields.querySelectorAll("input")]) i.disabled = !editable();

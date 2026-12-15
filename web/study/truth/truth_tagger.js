@@ -7,6 +7,7 @@ import { asLoaded } from "../../base/as_loaded.js";
 import { writeMarks } from "../../storage/study_root.js";
 import { LOCKED, lockedFile } from "../../models/lock.js";
 import { parseModel } from "../../models/model_file.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Columns } from "../../models/truth_actions.js" */
 /** @import { Moved, Refused } from "../../models/truth_folders.js" */
@@ -91,10 +92,10 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       el.dataset.access = access || "";
       // a tagger who may write, or whose access is still being read, is told nothing
       el.hidden = !on() || !SAY[/** @type {keyof typeof SAY} */ (access)];
-      if (el.hidden) { el.replaceChildren(); continue; }
+      // while the access is read again the line is only hidden, so the same line said again is not drawn anew (req/shell/rendering/no-rebuild)
+      if (el.hidden) { if (access !== null || !on()) el.replaceChildren(); continue; }
       if (access === "renew") { awaiting(el, SAY.renew); continue; }
-      el.innerHTML = `<span class="gt-say"></span>`;
-      /** @type {HTMLElement} */ (el.querySelector(".gt-say")).textContent = SAY[/** @type {keyof typeof SAY} */ (access)];
+      redraw(el, Object.assign(document.createElement("span"), { className: "gt-say", textContent: SAY[/** @type {keyof typeof SAY} */ (access)] }));
     }
   }
   // the line drawn again, its access read afresh

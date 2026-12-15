@@ -9,6 +9,7 @@ import { el as el_ } from "../../base/dom.js";
 import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
 import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { ModelFormat } from "../../storage/github.js" */
 /** @import { StudySettings } from "../../storage/study_root.js" */
@@ -104,14 +105,14 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
       li.append(b);
       return li;
     }) : [];
-    store.replaceChildren(head(remote.label, d.rootId ? remote.sharing.link("folder", d.rootId) : null), el_("ul", { className: "rows" }, ...rows, ...out), ...(can ? [el_("div", { className: "add-row" }, link, add), message] : []));
+    redraw(store, head(remote.label, d.rootId ? remote.sharing.link("folder", d.rootId) : null), el_("ul", { className: "rows" }, ...rows, ...out), ...(can ? [el_("div", { className: "add-row" }, link, add), message] : []));
     store.classList.remove("busy");
   }
 
   /** @param {ModelFormat | null | "failed"} format */
   function drawGithub(format) {
     const study = /** @type {SetupStudy} */ (manifest).id, name = format === "failed" ? `${githubLabel} did not answer` : format ? [format.title ?? DASH, format.version == null ? null : `version ${format.version}`].filter(Boolean).join(", ") : DASH;
-    github.replaceChildren(head(githubLabel, githubLink(study, "")), el_("ul", { className: "rows" },
+    redraw(github, head(githubLabel, githubLink(study, "")), el_("ul", { className: "rows" },
       item("folder", "Study folder", `studies/${study}`), item("study", "Study file", "study.json"), ...(/** @type {SetupStudy} */ (manifest).python ? [item("algorithm", "Algorithm", "algorithm/")] : []),
       item("format", "Model format", name), item("scorer", "Scorer", "scorer.py"), item("ui", "UI controls", "web/")));
   }
@@ -168,7 +169,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     el,
     mount(m) {
       manifest = m; started = false; epoch++; last = null; names.clear(); delete el.dataset.read;
-      store.replaceChildren(head(remote.label)); github.replaceChildren(head(githubLabel));
+      redraw(store, head(remote.label)); redraw(github, head(githubLabel));
     },
     /** @param {boolean} [on] */
     open(on) { managing = !!on; if (last) { drawStore(last); offer(); } },

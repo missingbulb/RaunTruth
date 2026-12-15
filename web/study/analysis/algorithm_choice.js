@@ -2,6 +2,7 @@
 // is the one the page runs, with no choice of it on the page. A (?) beside Run algorithm opens a popup saying how it works,
 // how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
 // one it is; whoever runs each of them in turn (a batch, req/setup/batch) chooses through the same reading.
+import { redraw } from "../../base/redrawn.js";
 /** @import { StudyAlgorithm, StudyManifest } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @typedef {{precision?: number, recall?: number, note?: string, stamp?: StudyAlgorithm["stamp"]}} MeasuredVersion */
@@ -45,13 +46,13 @@ export function algorithmChoice({ $, outline, status, repo }) {
   // the stamp of the one that runs, beside its numbers
   function stamped() {
     const el = $("#algorithm-stamp"), t = chosen()?.stamp;
-    el.hidden = !t; el.replaceChildren();
-    if (!t) return;
-    el.append(`Frozen ${t.frozen} · algorithm version ${t.version ?? /** @type {StudyAlgorithm} */ (chosen()).key} · data set ${t.dataset_sha256.slice(0, 8)}`);
+    el.hidden = !t;
+    if (!t) { el.replaceChildren(); return; }
+    const said = `Frozen ${t.frozen} · algorithm version ${t.version ?? /** @type {StudyAlgorithm} */ (chosen()).key} · data set ${t.dataset_sha256.slice(0, 8)}`;
     if (typeof t.commit === "string" && t.commit) {
       const link = Object.assign(document.createElement("a"), { href: `https://github.com/${repo}/commit/${t.commit}`, target: "_blank", rel: "noopener", textContent: `ground truth ${t.commit.slice(0, 8)}` });
-      el.append(" · ", link);
-    }
+      redraw(el, said, " · ", link);
+    } else redraw(el, said);
   }
   /** @param {string | null} k */
   function choose(k) {

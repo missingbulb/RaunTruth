@@ -40,8 +40,13 @@ export function mount(shell, { SHOW }) {
   let /** @type {SVGElement | null} */ into = null, /** @type {(SVGCircleElement & SetsAnyAttribute) | null} */ ring = null;
   /** @type {Map<number, Drawn>} */
   const drawn = new Map();
+  // a run's candidate as the layer holds it, beside the ring and the marks of others
+  const isCand = (/** @type {Element} */ n) => n.localName === "g" && n.hasAttribute("data-i");
   w.watch("overlay", (s) => s.study.run, () => {
-    const svg = drawing(); svg.replaceChildren(); drawn.clear();
+    const svg = drawing(); drawn.clear();
+    // a run on the same layer keeps the candidates drawn, for the run's own to be drawn over them (req/shell/rendering/no-rebuild)
+    if (svg === into && ring?.isConnected) { for (const n of [...svg.children]) if (n !== ring && !isCand(n) && !n.matches(".added-marks")) n.remove(); return; }
+    svg.replaceChildren();
     ring = el("circle", { class: "ring", hidden: "" });
     svg.append(ring); into = svg;
   });
@@ -77,7 +82,7 @@ export function mount(shell, { SHOW }) {
     const cls = classOf(s.model, c, s.ui.tagging);
     if (cls !== e.cls) { e.g.setAttribute("class", cls); e.cls = cls; }
     const L = C.linesOf(s.model, c), key = JSON.stringify(L);
-    if (key !== e.L) { e.lines.replaceChildren(...(L ? lineEls(L) : [])); e.L = key; }
+    if (key !== e.L) { shell.replaceChanged(e.lines, ...(L ? lineEls(L) : [])); e.L = key; }
   }
   /** @type {Item[]} */
   let changed = [];
@@ -89,9 +94,11 @@ export function mount(shell, { SHOW }) {
       if (!into?.isConnected) return;
       const run = /** @type {Run} */ (s.study.run);
       if (!drawn.size) {
-        const frag = document.createDocumentFragment();
-        for (const { c } of list) { const e = made(c, run); styled(e, c, s); drawn.set(c.i, e); frag.append(e.g); }
-        into.insertBefore(frag, ring);
+        const fresh = list.map(({ c }) => { const e = made(c, run); styled(e, c, s); drawn.set(c.i, e); return e.g; });
+        const others = [...into.children].filter((n) => n !== ring && !isCand(n));
+        shell.replaceChanged(into, ...fresh, /** @type {SVGCircleElement} */ (ring), ...others);
+        // each candidate is the node the layer kept
+        [...drawn.values()].forEach((e, k) => { e.g = /** @type {SVGGElement} */ (into?.children[k]); e.lines = /** @type {SVGGElement} */ (e.g.querySelector(":scope > .lines")); });
         return;
       }
       for (const { c } of todo) {
@@ -143,7 +150,8 @@ export function mount(shell, { SHOW }) {
   const marks = new Map();
   w.watchEach("added", (s) => addedListed(s.model, s.study.run, s.ui.tagging, s.page.image), (it) => it.c.id, {
     enter: (it, k) => { if (group?.isConnected) { const a = addedMark(it); marks.set(it.c.id, a); group.insertBefore(a, group.children[k] ?? null); } },
-    update: (it) => { const a = addedMark(it); marks.get(it.c.id)?.replaceWith(a); marks.set(it.c.id, a); },
+    // a mark drawn again is the same group, changed where it differs (req/shell/rendering/no-rebuild)
+    update: (it) => { const a = addedMark(it), was = marks.get(it.c.id); if (!was) return; was.setAttribute("class", /** @type {string} */ (a.getAttribute("class"))); shell.replaceChanged(was, ...a.childNodes); },
     exit: (it) => { marks.get(it.c.id)?.remove(); marks.delete(it.c.id); },
     done: (list) => {
       if (group?.isConnected || !list.length) return;

@@ -5,6 +5,7 @@
 "use strict";
 import { store as remote } from "../storage/storage.js";
 import { every } from "../base/pacing.js";
+import { redraw, replaceChanged } from "../base/redrawn.js";
 
 /** @import { Query } from "../shell/page.js" */
 /**
@@ -85,7 +86,8 @@ export function statusResources(shell) {
     const v = /** @type {HTMLElement} */ (item.querySelector(".v")), was = v.textContent;
     if (text === was) return;
     if (!was) { v.textContent = text; return; }
-    v.replaceChildren(...[...text].map((ch, i) => {
+    // a roll already showing the same change goes on as it is; another is a new one, so its animation plays from its start
+    replaceChanged(v, ...[...text].map((ch, i) => {
       const from = was[was.length - text.length + i] ?? "";
       if (from === ch || ch === " ") return ch;
       const roll = document.createElement("span"), d = document.createElement("span");
@@ -141,7 +143,7 @@ export function statusResources(shell) {
   function netList(n, rate) {
     const off = document.documentElement.classList.contains("offline") ? "Offline: no internet. " : "";
     $("#net-total").textContent = `${off}This tab is downloading ${speedText(rate)} and has downloaded ${sizeText(n.total)} since it opened.`;
-    $("#net-list").replaceChildren(
+    redraw($("#net-list"),
       entry("The page", "Its own files; what this browser had kept counts nothing", sizeText(n.page)),
       entry("Python", "Python, its packages and the study's Python", sizeText(n.python)),
       entry(remote.label, "Images and folder lists; not its small pictures of images", sizeText(n.store)));
@@ -172,7 +174,7 @@ export function statusResources(shell) {
   /** @param {ReturnType<typeof cpuNow>} c */
   function cpuList(c) {
     $("#cpu-total").textContent = `This tab's threads are using about ${pct(c.total)} of one core.`;
-    $("#cpu-list").replaceChildren(
+    redraw($("#cpu-list"),
       entry("The page", c.page == null ? "Unknown: only Chrome and Edge report it" : "Its long tasks: an estimate", pct(c.page)),
       entry("Python", "The time it spent working", pct(c.python)));
   }

@@ -2,6 +2,9 @@
 // images with tags. Checks req/shell/drive/dialog and req/shell/load/study-images: no link to paste and no folder rows; with no
 // grouping tag one flat list by name; the tags as chips that filter it; grouped by a tag, heads with no folder icon; each open
 // reads the index file afresh, one request, so an image indexed since shows; a root with no index lists nothing and says so.
+// Each row as a card: tags before the name, the kept mark beside the size, one model icon (locked or not) whose tooltip names
+// the model's last editor, a row whose ground truth is wanted shining with a Wanted strip, no word of what a file holds,
+// its text not selectable; the models found by one batch request per open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_dialog_driver.mjs
 import { pressDrive } from "./drive_open.mjs";
@@ -10,16 +13,20 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { idle, orMissed } from "./page_until.mjs";
+import { createHash } from "node:crypto";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withoutGoogleClient();
 const root = w.folder("Study root").public(), data = root.folder("Data").public();
 w.studies.rootedAt("teststudy", root.id);
-const entry = (f, tags) => ({ id: f.id, name: f.name, folder: data.id, path: ["Data"], size: f.bytes.length, sha: null, modified: null, tags });
-const c = data.holds(image.bytes("c.tif", 100)), a = data.holds(image.bytes("a.tif", 100)), b = data.holds(image.bytes("b.tif", 100));
-const three = [entry(c, ["folder:Data", "group:sick"]), entry(a, ["folder:Data", "group:wild-type", "damaged-slide"]), entry(b, ["folder:Data", "group:wild-type"])];
-root.saysStudy({ folders: [data.id] }).indexes(three);
+const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex");
+const entry = (f, tags, more = {}) => ({ id: f.id, name: f.name, folder: data.id, path: ["Data"], size: f.bytes.length, sha: shaOf(f), modified: null, tags, ...more });
+// a: a model Dana last edited; b: a model its owner locked; c: ground truth wanted, no model
+const a = await data.holdsWithModel(image.bytes("a.tif", 100), {}, { editedBy: "Dana R." }), b = await data.holdsWithModel(image.bytes("b.tif", 101), {});
+const c = data.holds(image.bytes("c.tif", 102));
+const three = [entry(c, ["folder:Data", "group:sick"], { requested: true }), entry(a, ["folder:Data", "group:wild-type", "damaged-slide"]), entry(b, ["folder:Data", "group:wild-type"])];
+root.saysStudy({ folders: [data.id], marks: { [shaOf(b)]: { locked: { file: "F1", by: "owner@lab.example" } } } }).indexes(three);
 
 const device = w.device(), page = await device.opens("teststudy", { until: "title" });
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].filter((e) => e.checkVisibility() || (e.classList.contains("group") && !e.hidden))
@@ -29,7 +36,31 @@ const chip = (t) => page.click(`#remote-chips .chip:text-is("${t}")`);
 const opened = async () => { await pressDrive(page); await idle(page); };
 const close = async () => { await page.evaluate(() => document.querySelector("#remote-dlg").close()); await idle(page); };
 
+const fromFirst = w.drive.calls.length;
 await opened();
+await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item .model[data-state]").length === 2, null, { timeout: 10000 }));
+// req/shell/drive/dialog (2026-12-15): each row as a card
+const cards = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => {
+  const tags = r.querySelector(".tags"), name = r.querySelector(".name"), meta = r.querySelector(".meta"), kept = r.querySelector(".kept"), model = r.querySelector(".model");
+  const size = (e) => parseFloat(getComputedStyle(e).fontSize);
+  return { name: name.textContent, tagsFirst: !!(tags && tags.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING),
+    tagsLarger: !!tags && size(tags.querySelector(".tag-chip")) > size(name), tagsColour: !!tags && getComputedStyle(tags.querySelector(".tag-chip")).color === getComputedStyle(document.body).color,
+    keptBySize: !!kept && kept.parentElement === meta.parentElement && kept.nextElementSibling === meta, unitSmall: !!meta.querySelector(".unit") && size(meta.querySelector(".unit")) < size(meta),
+    model: model?.dataset.state ?? "", modelHelp: model?.dataset.help ?? "", wanted: r.classList.contains("wanted") && r.classList.contains("shine"),
+    strip: r.querySelector(".strip")?.textContent ?? "", shape: !!r.querySelector(".shape"), select: getComputedStyle(r).userSelect };
+}));
+const card = (n) => cards.find((x) => x.name === n) || {};
+await check(cards.every((x) => x.tagsFirst && x.tagsLarger && x.tagsColour), "each row's tags come before its name, larger and in the text's colour", cards);
+await check(cards.every((x) => x.keptBySize && x.unitSmall), "the kept mark sits beside the size, whose unit is smaller", cards);
+await check(card("a.tif").model === "model" && /Dana R\./.test(card("a.tif").modelHelp) && card("b.tif").model === "locked" && card("c.tif").model === "",
+  "one model icon: a model, a locked one, none; the tooltip names who last edited it", cards);
+await check(card("c.tif").wanted && /wanted/i.test(card("c.tif").strip) && !card("a.tif").wanted && !card("a.tif").strip, "the image whose ground truth is wanted shines, with a Wanted strip; the others do not", cards);
+await check(cards.every((x) => !x.shape && x.select === "none"), "no row says what its file holds, and no row's text is selectable", cards);
+const firstCalls = w.drive.calls.slice(fromFirst);
+const batches = firstCalls.filter((x) => x.kind === "batch"), parts = firstCalls.filter((x) => x.batched);
+await check(batches.length === 1 && parts.length === 1 && parts[0].parent === data.id && JSON.stringify([...parts[0].names].sort()) === '["a_model.json","b_model.json","c_model.json"]'
+  && !firstCalls.some((x) => x.piece), "the models are found by one batch request, a search of the image folder for its images' models, and no file is read in part",
+  firstCalls.map((x) => ({ kind: x.kind, batched: x.batched, piece: !!x.piece, names: x.names })));
 await check(!(await page.evaluate(() => document.querySelector("#remote-link")?.checkVisibility() ?? false)) && !(await page.evaluate(() => !!document.querySelector("#remote-list .item.folder"))),
   "the dialog has no link to paste and no folder rows");
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "with no grouping tag, one flat list by name, no group heads", await rows());
@@ -69,8 +100,8 @@ root.indexes([...three, entry(d, ["folder:Data", "group:sick"])]);
 const from = w.drive.calls.length;
 await opened();
 await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].some((n) => n.textContent === "d.tif"), null, { timeout: 10000 }));
-// a TIFF's head read to say what it holds is a piece of the image, not a read of the index
-const calls = w.drive.calls.slice(from).filter((c) => !c.piece).map((c) => c.kind);
+// the batch request finding the models, and its search, are not reads of the index
+const calls = w.drive.calls.slice(from).filter((c) => c.kind !== "batch" && !c.batched).map((c) => c.kind);
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif","d.tif"]', "each open reads the index afresh: the image indexed since is listed", await rows());
 await check(calls.filter((k) => k === "list").length === 0 && calls.filter((k) => k === "download").length === 1, "by one download of the index file, and no listing", calls);
 // a chip left on whose tag no image carries any more goes, and filters nothing

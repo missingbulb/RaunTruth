@@ -92,7 +92,9 @@ export async function readStage({ manifest, remote, signIn, place, offline, fres
  * @param {string | null | undefined} stage
  */
 export function stageTag(tag, stage) {
-  tag.textContent = NAME[/** @type {Stage} */ (stage)] || ""; tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[/** @type {Stage} */ (stage)] || "";
+  const name = NAME[/** @type {Stage} */ (stage)] || "";
+  if (tag.textContent !== name) tag.textContent = name;
+  tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[/** @type {Stage} */ (stage)] || "";
 }
 
 // the page's stage drawn: on the page's root, and on the study's tag in the switcher

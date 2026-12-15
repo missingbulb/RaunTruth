@@ -6,6 +6,10 @@
 "use strict";
 import { popup } from "./placement.js";
 import { settle as debounce } from "./pacing.js";
+import { owning } from "./redrawn.js";
+
+// what the help puts on an element it describes, which drawing the element again leaves as it is
+owning((el, what) => what === "data-help-id" || what === "aria-describedby");
 
 // the controls beside el in its row: its siblings shown level with it
 /** @param {HTMLElement} el */

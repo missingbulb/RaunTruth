@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "claude/funny-hawking-xj38md 3c1794e5",
+ "recorded": "claude/gallant-shannon-3nitaw 71e2bf2e",
  "scenarios": {
   "add": {
    "10x": {
@@ -49,8 +49,8 @@
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 12,
-     "tasks": 143
+     "summary": 14,
+     "tasks": 134
     },
     "nodes": 218,
     "recalcs": 36,
@@ -103,8 +103,8 @@
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 12,
-     "tasks": 143
+     "summary": 14,
+     "tasks": 134
     },
     "nodes": 218,
     "recalcs": 36,
@@ -154,17 +154,17 @@
       "update": 0
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 147
+     "summary": 11,
+     "tasks": 138
     },
     "nodes": 39,
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -208,17 +208,17 @@
       "update": 0
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 147
+     "summary": 11,
+     "tasks": 138
     },
     "nodes": 39,
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -382,8 +382,8 @@
     "mutations": {
      "layer": 77,
      "menu": 0,
-     "summary": 120,
-     "tasks": 1819
+     "summary": 110,
+     "tasks": 1744
     },
     "nodes": 0,
     "recalcs": 80,
@@ -436,8 +436,8 @@
     "mutations": {
      "layer": 77,
      "menu": 0,
-     "summary": 120,
-     "tasks": 1819
+     "summary": 110,
+     "tasks": 1744
     },
     "nodes": 0,
     "recalcs": 80,
@@ -494,8 +494,8 @@
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 10,
-      "tasks": 27
+      "summary": 11,
+      "tasks": 19
      },
      "nodes": 164,
      "recalcs": 5,
@@ -549,7 +549,7 @@
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 600
+      "tasks": 120
      },
      "nodes": 2,
      "recalcs": 61,
@@ -604,8 +604,8 @@
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 10,
-      "tasks": 27
+      "summary": 11,
+      "tasks": 19
      },
      "nodes": 164,
      "recalcs": 5,
@@ -659,7 +659,7 @@
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 600
+      "tasks": 120
      },
      "nodes": 2,
      "recalcs": 61,
@@ -1044,17 +1044,17 @@
       "update": 20
      }
     },
-    "layouts": 122,
+    "layouts": 103,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 240,
-     "tasks": 2780
+     "summary": 220,
+     "tasks": 2581
     },
     "nodes": 630,
-    "recalcs": 163,
+    "recalcs": 144,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1098,17 +1098,17 @@
       "update": 20
      }
     },
-    "layouts": 122,
+    "layouts": 103,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 240,
-     "tasks": 2780
+     "summary": 220,
+     "tasks": 2581
     },
     "nodes": 630,
-    "recalcs": 163,
+    "recalcs": 144,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1161,8 +1161,8 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 130
+     "summary": 11,
+     "tasks": 124
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1215,8 +1215,8 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 130
+     "summary": 11,
+     "tasks": 124
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1272,8 +1272,8 @@
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 140
+     "summary": 11,
+     "tasks": 131
     },
     "nodes": 35,
     "recalcs": 9,
@@ -1326,8 +1326,8 @@
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 140
+     "summary": 11,
+     "tasks": 131
     },
     "nodes": 35,
     "recalcs": 9,

@@ -1,5 +1,5 @@
 // The Open Image dialog (req/shell/drive/dialog, req/shell/load/study-images): the study index's images by their tags, grouped
-// by the study's grouping tag or in one flat list, filtered by chips; each row's thumbnail, tags and standing; the index as last
+// by the study's grouping tag or in one flat list, filtered by chips; each row a card of its thumbnail, tags, model and size; the index as last
 // read and the images kept here, offline; and the wait once the store throttles the site's downloads (req/shell/drive/throttle).
 // A study bringing its own image browser (the image-browser part, req/shell/study/parts) shows that instead, drawing its rows and
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
@@ -13,14 +13,14 @@ import { keptChildren } from "../../base/kept_children.js";
 import { markOffline } from "../offline.js";
 import { holdOwns, CONNECTION } from "../../base/connection.js";
 import { isVsi } from "../../formats/vsi.js";
-import { HOLDS } from "./image_keeping.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_images.js";
 import { isPreviews } from "../../storage/previews.js";
 import { isHidden, groupsOf, chipTags, passes } from "../../formats/tags.js";
-import { shape, holds } from "../../formats/stack.js";
-import { isTiff, keptByPage } from "../../formats/accepts.js";
+import { keptByPage } from "../../formats/accepts.js";
 import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
+import { modelName } from "../../formats/image_names.js";
+import { sizeParts } from "../../base/text.js";
 
 /** @import { esc } from "../../base/text.js" */
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
@@ -53,8 +53,10 @@ export const STUDY_INDEX = "nor-study-index";
 /** @typedef {{ key: string, on: boolean }} Chip */
 /** @typedef {{ el: HTMLElement, f: DialogFile & { tags: string[] } }} ListedRow */
 /** @typedef {{ g: ImageGroup<IndexImage & { hidden: boolean }>, head: HTMLButtonElement | null, rows: ListedRow[] }} DrawnGroup */
-// a row awaiting its ready-made thumbnail or what its file holds
-/** @typedef {{ at: number, row: HTMLElement, f: DialogFile, thumb: boolean, holds: boolean, asked: boolean, done: boolean }} ThumbRow */
+// a row awaiting its ready-made thumbnail
+/** @typedef {{ at: number, row: HTMLElement, f: DialogFile, asked: boolean, done: boolean }} ThumbRow */
+// an image's model as its folder's search found it: when it last changed and who changed it, where the store says
+/** @typedef {{ modified: string | null, by: string | null }} FoundModel */
 // the previews a row is shown from: one file's, or each image's folder's
 /** @typedef {Promise<Previews | null> | ((f: DialogFile) => Promise<Previews | null> | undefined)} Cover */
 // what the dialog needs of the shell
@@ -82,12 +84,11 @@ export const STUDY_INDEX = "nor-study-index";
  *   RECENT: string,
  *   place: Pick<ReturnType<typeof studyPlace>, "index" | "previewsOf" | "root">,
  *   agoTag: LoadBox["agoTag"],
+ *   agoWords: LoadBox["agoWords"],
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string) => Standing | null,
- *   putTruthTag: (tag: HTMLElement, g: Standing | null) => void,
  *   signIn: { signedIn(): boolean },
  *   say: () => void,
- *   know: Keeping["know"],
  *   turning: Keeping["turning"],
  *   manifest: StudyManifest,
  *   offlineCopy: { offline(): boolean },
@@ -101,7 +102,7 @@ export const STUDY_INDEX = "nor-study-index";
 /** @param {DialogShell} shell */
 export function imageDialog(shell) {
   const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
-    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
@@ -230,8 +231,7 @@ export function imageDialog(shell) {
       msg(kept.length ? "You are offline: the images kept on this device" : "No image is kept here: Make Available Offline, in Manage storage, keeps a study's.");
       for (const f of kept) {
         const b = document.createElement("button"); b.type = "button"; b.className = "item"; b.setAttribute("aria-selected", "false");
-        const meta = [sizeText(f.size), [remote.label, ...f.path].join(" / ")].join(" · ");
-        b.innerHTML = `<span class="pic"></span><span class="name">${esc(f.name)}</span><span class="kept"></span><span class="shape">${esc(/** @type {Record<string, string>} */ (readJSON(HOLDS))[f.id] || "")}</span><span class="meta">${esc(meta)}</span>`;
+        b.innerHTML = card({ name: f.name, desc: [remote.label, ...f.path].join(" / "), size: f.size });
         markOffline(/** @type {Element} */ (b.querySelector(".kept")), "image", true);
         const pic = await thumbUrl(f.id);
         if (pic) /** @type {Element} */ (b.querySelector(".pic")).append(Object.assign(new Image(), { alt: "", src: pic, onload: () => URL.revokeObjectURL(pic), onerror: () => URL.revokeObjectURL(pic) }));
@@ -246,18 +246,23 @@ export function imageDialog(shell) {
     openStored = (id, path, name = "") => take(id, name, path || [], undefined, false);
     // the studies whose index is kept on this device, the latest read first
     const KEEP_INDEXES = 5;
+    // a row as a card (req/shell/drive/dialog): the Wanted strip's place, the thumbnail, the tags over the name and
+    // description, and at the right the kept mark beside the size over when it was opened and the model's icon
+    /** @type {(c: { name: string, desc?: string, tags?: string, size?: number | null, ago?: string }) => string} */
+    const card = ({ name, desc, tags = "", size, ago = "" }) => {
+      const [n, unit] = size == null ? ["", ""] : sizeParts(size);
+      return `<span class="strip" aria-hidden="true"></span><span class="pic"></span><span class="label">${tags ? `<span class="tags">${tags}</span>` : ""}<span class="name">${esc(name)}</span>${desc ? `<span class="desc">${esc(desc)}</span>` : ""}</span>`
+        + `<span class="side"><span class="line"><span class="kept"></span><span class="meta">${n}${unit ? `<span class="unit">${unit}</span>` : ""}</span></span><span class="line">${ago}<span class="model"></span></span></span>`;
+    };
     // one row of the list, appended: a folder or an image; offline, an image not kept here and a folder are greyed and open nothing
     /** @type {(f: DialogFile, o: { kept: Set<string>, opened: Record<string, number | undefined>, off: boolean }) => void} */
     const row = (f, { kept, opened, off }) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "item" + (f.folder ? " folder" : "");
       b.setAttribute("aria-selected", "false");
-      const meta = f.size == null ? "" : sizeText(f.size);
-      // what only some rows show sits inward, what every image shows at the row's edge
-      // an index row's description under its name, its tags and whether it is hidden inward (req/shell/load/study-images)
-      const label = `<span class="label"><span class="name">${esc(f.name)}</span>${f.description ? `<span class="desc">${esc(f.description)}</span>` : ""}</span>`;
+      // an index row's tags, whether it is hidden among them, and its description under its name (req/shell/load/study-images)
       const tags = (f.hidden ? '<span class="tag-chip hidden-mark" data-help="Hidden from viewers and taggers by the study\'s hiding rules">hidden</span>' : "")
         + (f.tags || []).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("");
-      b.innerHTML = `<span class="pic"></span>${label}${f.folder ? "" : agoTag(opened[f.id])}${tags ? `<span class="tags">${tags}</span>` : ""}<span class="gt-tag"></span><span class="kept"></span><span class="shape">${esc(/** @type {Record<string, string>} */ (readJSON(HOLDS))[f.id] || "")}</span><span class="meta">${esc(meta)}</span>`;
+      b.innerHTML = card({ name: f.name, desc: f.description, tags, size: f.size, ago: f.folder ? "" : agoTag(opened[f.id], true) });
       if (!f.folder) { b.dataset.id = f.id; markOffline(/** @type {Element} */ (b.querySelector(".kept")), "image", kept.has(f.id)); }
       if (off && (f.folder || !kept.has(f.id))) {
         b.disabled = true; b.dataset.help = f.folder ? "A folder is listed only with the internet." : "Not kept on this device: it needs the internet.";
@@ -322,7 +327,7 @@ export function imageDialog(shell) {
         }
         drawn.push({ g, head, rows });
       }
-      if (!off) markTruth(items, asked);
+      const marking = off ? null : markTruth(items, asked);
       // the listing through the chips on, in place (req/shell/kept-lists): a group none of whose images passes is hidden, a
       // lone group open, a flat list has no head; an image chosen that no longer passes is chosen no more
       refilter = () => {
@@ -343,16 +348,49 @@ export function imageDialog(shell) {
         thumbs.later();
       };
       refilter();
+      await marking;
     });
-    // each image's standing: its model locked, saved from here, or ground truth wanted
-    /** @type {(items: DialogFile[], asked: number) => Promise<void>} */
-    const markTruth = async (items, asked) => {
-      let /** @type {Map<string, { needed: boolean }>} */ map, /** @type {Marks} */ marks;
-      try { [map, marks] = await Promise.all([truth.status(), truth.marks()]); } catch (e) { console.warn("extractions not read:", e); return; }
+    // each image's model, as its folder's search finds it, by the image's id: one batch request of a search per folder (an
+    // image's own, else the folder listed), of at most NAMES models' names each; null where the store did not answer
+    const NAMES = 40;
+    /** @type {(items: DialogFile[], folder: string | null) => Promise<Map<string, FoundModel> | null>} */
+    const modelsOf = async (items, folder) => {
+      const byDir = /** @type {Map<string, DialogFile[]>} */ (new Map());
+      for (const f of items) { const dir = f.dir || folder; if (!f.folder && dir) byDir.set(dir, [...(byDir.get(dir) || []), f]); }
+      const asks = [...byDir].flatMap(([dir, fs]) => Array.from({ length: Math.ceil(fs.length / NAMES) }, (_, k) => ({ dir, fs: fs.slice(k * NAMES, (k + 1) * NAMES) })));
+      if (!asks.length) return null;
+      try {
+        const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)), out = new Map();
+        asks.forEach((a, k) => {
+          const answer = answers[k];
+          if (answer?.status !== 200) return;
+          const found = new Map(remote.namedEntries(answer.body?.files ?? [], a.fs.map((f) => modelName(f.name))).filter((e) => !e.folder).map((e) => [e.name, e]));
+          for (const f of a.fs) { const e = found.get(modelName(f.name)); if (e) out.set(f.id, { modified: e.modified, by: e.by }); }
+        });
+        return out;
+      } catch (e) { console.warn("models not listed:", e); return null; }
+    };
+    const CUBE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6L8 14.5 2 11V5z"/><path d="M2 5l6 3.5L14 5M8 8.5v6"/></svg>';
+    const LOCKED_CUBE = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 1.5 12.5 4.7v5.6"/><path d="M7 1.5 1.5 4.7v6.6L7 14.5"/><path d="M1.5 4.7 7 8l5.5-3.3M7 8v6.5"/>'
+      + '<rect x="10" y="11.5" width="7" height="5.5" rx="1" class="fill"/><path d="M11.5 11.5V10a2 2 0 0 1 4 0v1.5"/></svg>';
+    // each image's model and its lock as one icon, its tooltip saying who last edited it and when, and a row whose ground
+    // truth is wanted marked to draw the eye (req/shell/drive/dialog)
+    /** @type {(items: DialogFile[], asked: number, folder?: string | null) => Promise<void>} */
+    const markTruth = async (items, asked, folder = null) => {
+      let /** @type {Map<string, { needed: boolean }>} */ map, /** @type {Marks} */ marks, /** @type {Map<string, FoundModel> | null} */ models;
+      try { [map, marks, models] = await Promise.all([truth.status(), truth.marks(), modelsOf(items, folder)]); } catch (e) { console.warn("extractions not read:", e); return; }
       if (asked !== listing) return;
       for (const f of items) {
-        const g = !f.folder && f.sha && standing(map, marks, f.name, f.sha), tag = /** @type {HTMLElement | null} */ ($("#remote-list").querySelector(`.item[data-id="${f.id}"] .gt-tag`));
-        if (g && tag) putTruthTag(tag, g);
+        const b = /** @type {HTMLElement | null} */ ($("#remote-list").querySelector(`.item[data-id="${f.id}"]`));
+        if (!b || f.folder || !f.sha) continue;
+        const g = standing(map, marks, f.name, f.sha), found = models?.get(f.id), icon = /** @type {HTMLElement} */ (b.querySelector(".model"));
+        if (g?.needed) { b.classList.add("wanted", "shine"); /** @type {HTMLElement} */ (b.querySelector(".strip")).textContent = "Wanted"; }
+        if (!found && !g?.locked && !g?.saved) continue;
+        const when = found?.modified ? agoWords(Date.parse(found.modified)) : "";
+        const edited = found && (found.by || when) ? `Last edited${found.by ? ` by ${found.by}` : ""}${found.by && when ? "," : ""}${when ? ` ${when}` : ""}` : "";
+        icon.innerHTML = g?.locked ? LOCKED_CUBE : CUBE;
+        Object.assign(icon.dataset, { state: g?.locked ? "locked" : "model", help: [g?.locked ? "Its model is locked by the study's owner" : "It has a model", edited].filter(Boolean).join("\n") });
+        icon.setAttribute("role", "img"); icon.setAttribute("aria-label", g?.locked ? "Locked model" : "Model");
       }
     };
     // what a study's own browser draws and opens through: a folder's rows as the store listed them (at, the folder, whose previews
@@ -370,7 +408,7 @@ export function imageDialog(shell) {
         thumbs.cover(beside ? remote.previews(at, beside).catch(() => null) : null);
         msg(items.length ? "" : "No images here.");
         for (const f of items) row(f, { kept, opened, off });
-        if (!off) markTruth(items, asked);
+        if (!off) await markTruth(items, asked, at.id);
       }),
       msg, clear,
       open: /**
@@ -388,16 +426,13 @@ export function imageDialog(shell) {
     });
     // each image's thumbnail: the one saved when it was last opened here, else the study's ready-made one,
     // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the remote store,
-    // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. A TIFF's
-    // row also says what the file holds, read once from the file's first HEAD bytes for the same rows. Progress
+    // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. Progress
     // shows beside the checkbox and in the status bar.
     const thumbs = (() => {
-      const made = new Map(), AT_ONCE = 4, AHEAD = 10, HEAD = 65536;
-      // rows: the listing's image rows that await a ready-made thumbnail or what the file holds, in the list's
-      // order, each {at, row, f, thumb, holds, asked, done}, at its place in the list; epoch: which listing they
-      // belong to; dir: the study on show's ready-made thumbnails
-      // asked, done and bytes count the thumbnails, which the note beside the checkbox reports; a header read for
-      // what a file holds is not one
+      const made = new Map(), AT_ONCE = 4, AHEAD = 10;
+      // rows: the listing's image rows that await a ready-made thumbnail, in the list's order, each {at, row, f, asked,
+      // done}, at its place in the list; epoch: which listing they belong to; dir: the study on show's ready-made thumbnails;
+      // asked, done and bytes count the thumbnails, which the note beside the checkbox reports
       let ctl = new AbortController(), running = 0, /** @type {ThumbRow[]} */ rows = [], epoch = 0, /** @type {Promise<Set<string>> | null | undefined} */ ready, frame = 0, asked = 0, done = 0, bytes = 0, /** @type {string | null} */ dir = null;
       /** @type {(pic: Element, url: string, own?: boolean) => void} */
       const put = (pic, url, own) => {
@@ -424,23 +459,16 @@ export function imageDialog(shell) {
         frame = 0;
         for (const want = wanted(); running < AT_ONCE && want.length; ) {
           const r = /** @type {ThumbRow} */ (want.shift()), signal = ctl.signal;
-          r.asked = true; running++; if (r.thumb) asked++;
+          r.asked = true; running++; asked++;
           job(r, signal).catch((e) => { if (e.throttled) throttle(); })
-            .finally(() => { if (signal.aborted) return; r.done = true; running--; if (r.thumb) done++; tell(); next(); });
+            .finally(() => { if (signal.aborted) return; r.done = true; running--; done++; tell(); next(); });
         }
         tell();
       };
       /** @type {(r: ThumbRow, signal: AbortSignal) => Promise<void>} */
       const job = async (r, signal) => {
-        if (r.thumb) {
-          const res = await fetch(`${dir}${r.f.id}.jpg`, { signal }), b = res.ok ? await res.blob() : null;
-          if (b && !signal.aborted) { bytes += b.size; made.set(r.f.id, URL.createObjectURL(b)); put(/** @type {Element} */ (r.row.querySelector(".pic")), /** @type {string} */ (made.get(r.f.id))); }
-        }
-        if (r.holds) {
-          const buf = await remote.head(r.f.id, HEAD, signal);
-          if (signal.aborted) return;
-          /** @type {Element} */ (r.row.querySelector(".shape")).textContent = know(r.f.id, shape(buf));
-        }
+        const res = await fetch(`${dir}${r.f.id}.jpg`, { signal }), b = res.ok ? await res.blob() : null;
+        if (b && !signal.aborted) { bytes += b.size; made.set(r.f.id, URL.createObjectURL(b)); put(/** @type {Element} */ (r.row.querySelector(".pic")), /** @type {string} */ (made.get(r.f.id))); }
       };
       const later = () => { frame = frame || requestAnimationFrame(next); };
       // fetches in flight are dropped, and their rows fetched again when next wanted
@@ -463,7 +491,6 @@ export function imageDialog(shell) {
       /** @type {(pic: HTMLElement, e: PreviewEntry, pv: Previews) => Promise<void>} */
       const fromPreviews = async (pic, e, pv) => {
         const row = /** @type {HTMLElement} */ (pic.closest(".item"));
-        if (isTiff(e.name)) /** @type {Element} */ (row.querySelector(".shape")).textContent = holds({ images: 1, slices: /** @type {PreviewEntry & { slices?: number }} */ (e).slices, channels: e.channels });
         put(pic, await pv.picture(e));
         if (e.kind === "stack") turning(row, pic, pv.volume(e));
       };
@@ -476,9 +503,9 @@ export function imageDialog(shell) {
         if (of !== epoch) { if (saved) URL.revokeObjectURL(saved); return; }
         const url = made.get(f.id) || saved || f.preview;
         if (url) put(pic, url, !!saved);
-        const holds = isTiff(f.name) && remote.ready && !shell.offlineCopy.offline() && !(f.id in /** @type {Record<string, string>} */ (readJSON(HOLDS))), thumb = !url && (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id);
-        if (of !== epoch || !(thumb || holds)) return;
-        rows.push({ at, row: /** @type {HTMLElement} */ (pic.closest(".item")), f, thumb, holds, asked: false, done: false }); later();
+        const thumb = !url && (await /** @type {Promise<Set<string>>} */ (ready)).has(f.id);
+        if (of !== epoch || !thumb) return;
+        rows.push({ at, row: /** @type {HTMLElement} */ (pic.closest(".item")), f, asked: false, done: false }); later();
       };
       $("#remote-list").addEventListener("scroll", later, { passive: true });
       $("#remote-dlg").addEventListener("close", stop);

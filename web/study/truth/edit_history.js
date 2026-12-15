@@ -3,6 +3,7 @@
 // its item on the image. It reads the log and the study's `describe` and `where` and changes nothing but the log's place,
 // through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
+import { replaceChanged } from "../../base/redrawn.js";
 /** @import { GtAction } from "../../models/truth_actions.js" */
 /** @import { Box } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -163,7 +164,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const heights = built.map((r) => (r.kind === "rule" ? RULE : ROW));
     const total = heights.reduce((a, b) => a + b, 0);
     windowed = built.length > MANY;
-    if (!windowed) { list.replaceChildren(...built.map(li)); return; }
+    if (!windowed) { replaceChanged(list, ...built.map(li)); return; }
     const top = list.scrollTop, bottom = top + (list.clientHeight || 400);
     let y = 0; /** @type {Set<number>} */ const keep = new Set();
     built.forEach((r, k) => { if (y + heights[k] >= top - 4 * ROW && y <= bottom + 4 * ROW) keep.add(k); if (r.cls.includes("here")) keep.add(k); y += heights[k]; });
@@ -171,7 +172,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const spacer = () => { if (gap) { const s = document.createElement("li"); s.className = "spacer"; s.style.height = `${gap}px`; out.push(s); gap = 0; } };
     built.forEach((r, k) => { if (keep.has(k)) { spacer(); out.push(li(r)); } else gap += heights[k]; });
     spacer();
-    list.replaceChildren(...out);
+    replaceChanged(list, ...out);
     list.dataset.total = String(total);
   }
 
