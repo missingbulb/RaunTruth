@@ -812,9 +812,8 @@ nobody has decided: what the page does there is not a requirement yet.
   this folder…, in place of the field in its heading (`req/setup/images-models`); tags are also added to and taken off
   a selection (`req/setup/batch`), and renamed and taken off every image study-wide (`req/setup/tags-panel`), each one
   save of the index file. Beside the tags, an image or a folder may carry hidden tags (`req/shell/data/hidden-tags`).
-  The words "from folder Day 1" of 2026-11-26 stand in Images & Models' detail pane. **Tentative, awaiting the
-  owner's approval** (it narrows the rule of 2026-11-26): on a card a folder's tag shows dashed, its folder named in
-  its hover help, not in words beside it. What follows is the requirement before it, kept for the record.
+  The words "from folder Day 1" of 2026-11-26 stand in Images & Models' detail pane and on its cards alike: the
+  owner kept that rule on 2026-12-15, declining a dashed chip named only in its hover help. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-17. A tag is a single hyphenated word (`damaged-slide`) or a value of a multi-value tag, written
   `name:value` (`group:wild-type`, `group:sick`); an image holds at most one value of each multi-value tag. A Study
@@ -3986,7 +3985,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-15. Algorithm is a section of the settings page, in the Finalize & Analyze group
   after Results (`req/setup/settings-page`): an aspect of the finished study, not of its running. What it reads and
-  shows is unchanged; the trigger is no longer a sub-tab chosen. **Tentative, awaiting the owner's approval** (it moves when the read is made, not what is read, nor how often):
+  shows is unchanged; the trigger is no longer a sub-tab chosen. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
   (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
@@ -4097,7 +4096,7 @@ nobody has decided: what the page does there is not a requirement yet.
   tag…, Take a tag off…, Request a model (off, saying why, with an image whose model is locked selected, as before)
   and Hide. Add a tag… writes the tag, or a hidden tag (`req/shell/data/hidden-tags`), on each selected image, and
   Take a tag off… takes one off each, in one save of the index file (`req/shell/study/one-file`). There is a Tag…
-  again: the owner's call of 2026-12-15 reverses that of 2026-12-09. **Tentative, awaiting the owner's approval**:
+  again: the owner's call of 2026-12-15 reverses that of 2026-12-09. Approved by the owner on 2026-12-15:
   the bar's and the dialogs' words. Test: `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The selection is of rows of Images &
@@ -4182,7 +4181,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-15. The fact is shown in the Folders & sources section of the settings page
   (`req/setup/sources`); the one request, once per study in a visit, is unchanged, and nothing is read on opening
-  Study Setup. **Tentative, awaiting the owner's approval** (it moves when the read is made, not what is read, nor how often):
+  Study Setup. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
   (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
@@ -4251,7 +4250,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and the Study index line while all is well, its sentence now the hover help on the image count; an index not
   written, or not made by this page, stays a visible line. **Tentative**: the rail's folders no longer filter the
   list, so a selection survives choosing one; the phone layout folds the tags pane above the list and the detail
-  pane under it. **Tentative, awaiting the owner's approval**: the new words and hover help. Test:
+  pane under it. Approved by the owner on 2026-12-15: the new words and hover help. Test:
   `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs` and
   `web-tests/setup_defects_driver.mjs`. What follows is the requirement before it, kept for the record.
 
@@ -4304,7 +4303,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/settings-page`): a plain card of rows, with no box inside it. The hint and the "N papers, N with a
   summary." line are gone; a line shows only where something is amiss: no Literature folder, an empty folder, the
   site listing no summary for the study, or a failed read. What it reads is unchanged; the rail's Literature aspect
-  is gone. **Tentative, awaiting the owner's approval** (it moves when the read is made, not what is read, nor how often):
+  is gone. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
   (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
@@ -4479,7 +4478,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-15. Results is a section of the settings page, in the Finalize & Analyze group,
   Algorithm after it (`req/setup/settings-page`). A measure's column is titled by the measure's own title from
   `study.json`; the settings file's `measures` labels are not read (`req/shell/study/settings`). The hint line is
-  hover help on Show results. **Tentative, awaiting the owner's approval**: that hover help's words. What follows is the requirement before it, kept for the record.
+  hover help on Show results. Approved by the owner on 2026-12-15: that hover help's words. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Results' layout is still open. It is
   as it was, only placed under the new rail (`req/setup/aspects`) as the fourth tab. Each locked model is read from
@@ -4568,8 +4567,7 @@ nobody has decided: what the page does there is not a requirement yet.
   counts Images with a model and Locked are gone from the settings: they are the chips of Images & Models
   (`req/setup/images-models`). **Label of <measure>** is gone: Results titles a measure by its own title
   (`req/setup/results`); a `measures` key a settings file still holds is kept as it is and read by nothing.
-  **Tentative**: the preview is a plain drawing, not one of the study's images. **Tentative, awaiting the owner's
-  approval**: the section's name and the two hover helps' words. Test: `web-tests/test_setup_settings_page.py`.
+  **Tentative**: the preview is a plain drawing, not one of the study's images. Approved by the owner on 2026-12-15: the section's name and the two hover helps' words. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
 - `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
@@ -4620,7 +4618,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/loading`). The page opens on Images & Models, so opening Study Setup makes none of those reads. If the
   owner declines, each of the three shows that control with a button and reads on that press or on its rail entry.
   From Submitted on, the fields that change the study's data are disabled where they stand (`req/setup/promote`). On
-  a window narrower than 700px the rail is one row across the top. **Tentative, awaiting the owner's approval**: the
+  a window narrower than 700px the rail is one row across the top. Approved by the owner on 2026-12-15: the
   sections' names, Submitted & Published as a group's name, and every other new word on the page. Test:
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
@@ -4662,7 +4660,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-15. The sub-tab is the Folders & sources section of the settings page, in the
-  Initialize group (`req/setup/settings-page`); what it lists is unchanged. **Tentative, awaiting the owner's approval** (it moves when the read is made, not what is read, nor how often):
+  Initialize group (`req/setup/settings-page`); what it lists is unchanged. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
   the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
   for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
   (`req/setup/loading`). If the owner declines, the place shows that control with a button and reads on that press or
@@ -4702,7 +4700,7 @@ nobody has decided: what the page does there is not a requirement yet.
   folder's record changed, and the index entries with them. Renaming a tag a hide rule or the grouping names renames
   it there too, in the same save. A name refused as a tag (`req/shell/data/tags`) is refused here, saying why.
   **Tentative**: renaming to a name already in use merges the two; taking a tag off every image leaves a hide rule
-  naming it. **Tentative, awaiting the owner's approval**: the panel's headings, the menu's items and the marks' hover
+  naming it. Approved by the owner on 2026-12-15: the panel's headings, the menu's items and the marks' hover
   help. Test: `web-tests/test_setup_images_page.py` with `web-tests/setup_tags_driver.mjs`.
   </details>
 
