@@ -364,6 +364,28 @@ try {
     await d.ctx.close();
   }
 
+  // a setting changed while the opening sync still reads the file another device saved: what the page saves holds
+  // that device's settings beside the change, never this device's alone over them
+  {
+    const dee = w.user("dee@acme.example").named("Dee").savedSettings({ "nor-motion": "false" });
+    const dev = w.device().keepsStudyDirectory().welcomed("google").signedInAs(dee), sent = [];
+    (await dev.context()).on("request", (q) => { if (/upload\/drive/.test(q.url()) && q.method() !== "GET") sent.push(JSON.parse(q.postData())); });
+    const reading = heldBack();
+    google.holdRead = () => reading.hold();
+    const d = await device(dev);
+    await reading.asked;
+    await unsettled(d.page).click("#theme");
+    await realWorldClock(d.page).past();
+    await frames(d.page);
+    google.holdRead = () => null; reading.release();
+    await idle(d.page);
+    const theme = await local(d.page, "nor-theme"), kept = JSON.parse(google.settings.find((f) => f.owner === "dee@acme.example").body);
+    check(sent.length > 0 && sent.every((s) => s["nor-motion"] === "false"), "a setting changed while the page reads the settings file is saved beside the file's settings", sent);
+    check(kept["nor-motion"] === "false" && kept["nor-theme"] === theme && await local(d.page, "nor-motion") === "false", "and the file and the page keep both", { kept, theme });
+    await d.ctx.close();
+    dee.savedSettings(null);
+  }
+
   // a user whose settings file another device saved, Drive answering its listings in pages, the first of them empty, as
   // it may: the page finds the file past the first page, takes its settings, and makes no second one
   {

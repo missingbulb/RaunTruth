@@ -8,6 +8,8 @@
 //   google.nextToken = "renewed-token";                        the token it grants next, a fresh one if unset
 //   google.hold = (write) => promise;                          a write to the app folder answered once it settles
 //   google.holdAccount = () => promise;                        the account's details answered once it settles
+//   google.holdRead = () => promise;                           a read of a settings file's contents answered once it
+//                                                              settles, with the file as it stands then
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
 //     record of a sign-in (its nor-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
@@ -91,7 +93,7 @@ function makeSignIn() {
   let n = 0, files = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", pages: null, answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
+    answer: "grant", pages: null, answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null, holdRead: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
@@ -170,7 +172,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
       return json(route, 200, { id: f.id });
     }
     if (method === "PATCH") { file.body = req.postData() || ""; google.landed(); return json(route, 200, { id: file.id }); }
-    if (u.searchParams.get("alt") === "media") return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body });
+    if (u.searchParams.get("alt") === "media") { await google.holdRead(); return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body }); }
     return json(route, 200, { id: file.id, name: file.name });
   });
 }
