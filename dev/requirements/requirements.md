@@ -4313,6 +4313,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
 
+  Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
+  switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
+  asked nothing of a study's folder; a study chosen there comes in at its own address.
+
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
   folder…"; with the sign-in run out, which Google renews only in a click, the page asks for that click
