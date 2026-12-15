@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.join(HERE, '..', 'lab'))
 import hints  # noqa: E402  (found once the lab is on the path)
 from drivers import run_driver
 
+pytestmark = pytest.mark.full
+
 MODEL = {'nodes': [[1, 0, 0, 0], [2, 1, 1, 0], [3, 2, 2, 0]], 'links': [[1, 2], [2, 3]]}
 IDS = ['1-2', '2-3']
 CASES = {
