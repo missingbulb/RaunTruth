@@ -505,6 +505,13 @@ export const remote = (() => {
           throw e;
         }
       },
+      // the access of each of ids, as access gives it, all asked in one batch request
+      /** @param {readonly string[]} ids @returns {Promise<Access[]>} */
+      async accessOf(ids) {
+        if (!account.writes()) return ids.map(() => "unpermitted");
+        if (!account.token()) return ids.map(() => null);
+        return (await canWrite(ids)).map((may) => (may === true ? "write" : may === false ? "view" : null));
+      },
       // a new file in folder parent: its id
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
       async create(parent, name, blob) {
@@ -551,7 +558,7 @@ export const remote = (() => {
       async trash(id) {
         await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) }));
       },
-    }, ["access", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
   }
 
   // the parts of a study's study.json that name Drive: whether its images open from the store, its root folder's id
