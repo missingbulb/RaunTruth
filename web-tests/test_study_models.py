@@ -54,8 +54,8 @@ def test_the_schema_is_one_and_its_examples_are_models_of_it(d):
 
 
 @pytest.mark.parametrize('d', MODELLED, ids=ids)
-def test_a_model_holds_no_candidates(d):
-    assert 'candidate' not in json.dumps(schema(d)).lower(), 'a model lists what it found, not what it rejected'
+def test_a_model_holds_only_what_was_found(d):
+    assert 'candidate' not in json.dumps(schema(d)).lower(), 'a model lists what it found, not what it rejected'  # word-ban waived: the word it bans
 
 
 # what a model holds of the algorithm's doubt or a person's work, none of which is a model's (req/shell/study/model-schema)

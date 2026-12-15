@@ -23,7 +23,7 @@ CASES = {
     'a probability under 0': {'model': MODEL, 'hints': {'1-2': {'probability': -0.1}}},
     'a probability that is no number': {'model': MODEL, 'hints': {'1-2': {'probability': '0.4'}}},
     'a reason that is no text': {'model': MODEL, 'hints': {'1-2': {'reason': 3}}},
-    'a state among the hints': {'model': MODEL, 'hints': {'1-2': {'state': 'candidate'}}},
+    'a state among the hints': {'model': MODEL, 'hints': {'1-2': {'state': 'waiting'}}},
     'no model': {'hints': {}},
 }
 SOUND = {'sound', 'no hints', 'hints left out'}

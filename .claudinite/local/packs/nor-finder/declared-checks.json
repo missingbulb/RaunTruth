@@ -506,5 +506,19 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "no-candidate-word",
+    "on_fail": "block",
+    "failureMessage": "a model holds what the algorithm found and nothing is a \"candidate\" in it: every emitted element is a model element, its doubt a hint beside it (req/shell/study/model-schema)",
+    "fix": "name it for what it is: a model element, a node, a vessel, a faint one, a doubtful one, a hint; where the word is generic computer vision or plain English, end the line `word-ban waived: <why>`",
+    "scanFiles": "/^(?!studies\\/(nor|bbb|microglia|shelves)\\/|studies\\/[^/]+\\/docs\\/|studies\\/[^/]+\\/lab\\/LEDGER\\.md$|studies\\/[^/]+\\/web\\/development_history\\.json$|web\\/version_history\\.md$)(web|studies|lab|web-tests)\\/.*\\.(m?js|py|json|html|css|md)$/",
+    "matchLines": [
+      {
+        "match": "/candidat/i",
+        "what": "names something a candidate: {match}",
+        "unlessLineMatches": "/word-ban waived: \\S/"
+      }
+    ]
   }
 ]
