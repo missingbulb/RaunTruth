@@ -22,6 +22,9 @@ function keptFor(signIn, study, root) {
   const k = /** @type {KeptFiles | null} */ (signIn.learned(nameOf(study)));
   return k && signIn.email() && k.by === signIn.email() && k.root === root ? k : null;
 }
+// whether this account opened the study under root before on this device, its ids kept
+/** @param {Account} signIn @param {string} study @param {string} root */
+export const keepsFiles = (signIn, study, root) => !!keptFor(signIn, study, root);
 /** @param {Account} signIn @param {string} study @param {KeptFiles} now */
 function keep(signIn, study, now) {
   if (JSON.stringify(signIn.learned(nameOf(study))) !== JSON.stringify(now)) signIn.learn(nameOf(study), now);

@@ -147,12 +147,19 @@ export function sharingPanel(ctx) {
     const top = place.root();
     if (!top || !s) return null;
     const folders = (s.folders || []).filter((id) => id !== top), reads = fresh ? remote.fresh : remote;
-    const names = await reads.names(folders).catch(() => folders.map(() => null));
+    // each item's sharing asked beside the folders' names, which only label them
+    const ids = [top, ...folders, ...(s.file ? [s.file] : []), ...(s.indexFile ? [s.indexFile] : [])];
+    const [names, perms] = await Promise.all([reads.names(folders).catch(() => folders.map(() => null)),
+      Promise.all(ids.map((id) => reads.permissions(id).catch((e) => e)))]);
     const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
       ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])]);
-    const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await reads.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));
+    const items = spec.map((it, k) => {
+      const p = perms[k];
+      if (p instanceof Error) { console.warn(`${it.label}'s sharing was not read:`, p); return { ...it, perms: null }; }
+      return { ...it, perms: p };
+    });
     return { stage: stageOf(s, manifest), items };
   }
 
@@ -280,6 +287,14 @@ export function sharingPanel(ctx) {
     // open's own read of the root
     /** @param {boolean} on */
     open(on) { const was = shownOn; shownOn = !!on; if (on && !was) check(false); },
+    // what the check on opening reads, asked before it and drawn by it: the root's sharing at once, the rest once allowed
+    // settles true (req/setup/open-reads)
+    /** @param {Promise<boolean>} allowed */
+    async ahead(allowed) {
+      const top = place.root();
+      if (!top || offline()) return;
+      await Promise.all([remote.permissions(top).catch(() => null), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
+    },
     // the stage changed, by a promotion or a move back: the sharing is checked again
     recheck: () => (shownOn ? check() : Promise.resolve()),
     get on() { return false; },

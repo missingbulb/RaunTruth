@@ -4380,8 +4380,14 @@ nobody has decided: what the page does there is not a requirement yet.
   with its fresh read and merge before the write (`req/shell/drive/storage`), happens only when they differ. A save writes the
   index file only when the index or the tags changed, and the settings file only when its own document did; the answer a save
   built is what the page reads next, with no listing of the root after it. A returning manager's open of a study whose index
-  is up to date asks Drive nothing twice and writes nothing. Test: `web-tests/test_setup_page.py` with
-  `web-tests/setup_open_driver.mjs`.
+  is up to date asks Drive nothing twice and writes nothing. On a device where the signed-in account opened the study
+  before and its file ids are kept (`req/shell/study/remembered-reads`), the open asks these reads ahead, the open's own
+  reads then taking their answers: the root's listing beside the check whether the account may open the study, and once
+  it may, the account's roles in the root. Where the device also keeps the account as the study's manager, the root's
+  sharing goes in the first round too, and the data folders' first listings and the rest of the sharing check in the
+  second, ahead of the roles' answer; for any other account, none of those is asked before the roles say it manages
+  the study. Test: `web-tests/test_setup_page.py` with `web-tests/setup_open_driver.mjs`;
+  `web-tests/test_page_loads_page.py` for the rounds; `web-tests/test_study_remembered_reads_page.py` for the accounts.
   </details>
 
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
