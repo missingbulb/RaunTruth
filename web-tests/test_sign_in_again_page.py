@@ -10,6 +10,8 @@ from PIL import Image
 
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
+pytestmark = pytest.mark.full
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, '..', 'web')
 
@@ -24,7 +26,6 @@ def second(tmp_path_factory):
     return path
 
 
-@pytest.mark.full
 def test_a_run_out_sign_in_asks_once_then_goes_on(answers, png, second, tmp_path):
     root = tmp_path / 'drive'
     os.makedirs(root)

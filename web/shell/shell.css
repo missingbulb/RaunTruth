@@ -253,13 +253,10 @@ html:not(.offline) #welcome-offline { display: none; }
 .net-bar { width: min(320px, 80%); height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
 .net-bar::after { content: ""; position: absolute; inset: 0 60% 0 0; border-radius: 3px; background: var(--accent); animation: net-bar 1.2s ease-in-out infinite alternate; }
 @keyframes net-bar { to { inset: 0 0 0 60%; } }
-/* a wait on the person: no bar, the button that ends it; in a line of the left bar, as compact as the line */
-.gt-access .net-wait { padding: 6px 0; align-items: flex-start; text-align: left; }
 #open-setup { display: flex; align-items: center; gap: 8px; }
 #open-setup .new-page { margin-left: auto; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 /* a locked model's lock is gold wherever it shows (req/shell/extractions/lock) */
 .lock-icon { color: var(--lock); }
-}
 /* a sign-in run out (req/shell/account/sign-in-again): the page blurred behind one button that signs back in */
 #sign-in-again-dlg { display: none; flex-direction: column; align-items: center; gap: 14px; padding: 28px 36px 20px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); text-align: center; }
@@ -271,3 +268,4 @@ html:not(.offline) #welcome-offline { display: none; }
 #sign-in-again { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
 #sign-in-again .google-g { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 #sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
+}
