@@ -53,3 +53,11 @@ def test_write_permission_from_sign_in(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
     run('drive_write_permission_driver.mjs', answers[0], answers[1], str(root))
+
+
+def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, tmp_path):
+    """req/setup/folder-walk: a returning manager's open lists every folder the index names at once, at most six at a time, lists no
+    cellSens image's folder the index describes, and asks every folder's access in one batch; at 3 folders and at 15."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_walk_driver.mjs', answers[0], answers[1], str(root), timeout=240)
