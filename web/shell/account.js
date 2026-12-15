@@ -8,7 +8,7 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { multipart } from "../storage/drive.js";
+import { everyPage, multipart } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -180,7 +180,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   async function fileId() {
     if (/** @type {SignedIn} */ (me).fileId) return /** @type {SignedIn} */ (me).fileId;
     const who = me, q = encodeURIComponent(`name = '${FILE_NAME}'`);
-    const found = (await (await google(`${FILES}?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files;
+    const found = /** @type {{ id: string }[]} */ (await everyPage(async (u) => (await google(u)).json(), `${FILES}?spaces=appDataFolder&q=${q}&fields=nextPageToken,files(id)`));
     const id = found.length ? found[0].id : null;
     if (me === who) /** @type {SignedIn} */ (me).fileId = id;
     return id;

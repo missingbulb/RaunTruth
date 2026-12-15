@@ -24,6 +24,7 @@
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
+//   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
@@ -188,6 +189,9 @@ export function foldersOn(drive) {
     of: (folder) => folderOf(folder.id ? folder : drive.get(folder)),
     // an image or file at Drive's top, in no folder, as a folder holds one
     file: (image, options) => folderOf({ id: null }).holds(image, options),
+    // Drive answering each listing in pages of at most `most` entries, the first of them empty, as it may; null: in one
+    // page, as far as the listing's own page size goes
+    answersInPages(most = 1) { drive.pages = most; return on; },
   };
   return on;
 }
@@ -210,6 +214,8 @@ export function world(browser, origin) {
     removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
+    // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
+    driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {

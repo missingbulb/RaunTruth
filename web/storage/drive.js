@@ -33,7 +33,7 @@ import { work } from "../base/pending.js";
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, created: Date | null, preview: string | null, sha: string | null }} ListedFile
  * @typedef {{ id: string, name: string, folder: boolean, size: number | null, sha: string | null, modified: string | null, properties: Record<string, string>, preview: string | null }} StoreItem
  * @typedef {{ id: string, name: string, folder: boolean, modified: string | null, sha: string | null, by: string | null }} NamedEntry
- * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[] }} DriveAnswer
+ * @typedef {{ name?: string, capabilities?: { canAddChildren?: boolean }, files?: DriveFile[], nextPageToken?: string }} DriveAnswer
  * @typedef {{ status: number, body: DriveAnswer | null }} BatchAnswer
  * @typedef {{ id: string, type: string, role: string, emailAddress?: string, name?: string }} Permission
  * @typedef {{ id: string, sha256Checksum?: string }} Written
@@ -90,6 +90,24 @@ export async function multipart(details, file, type) {
 /** @param {Blob} blob */
 const media = async (blob) => ({ headers: { "content-type": blob.type || "application/octet-stream" }, body: await blob.arrayBuffer() });
 
+// Every page of a Drive listing, which Drive answers in pages, an empty or partial one possibly before the end: url the
+// request of the first page, its fields asking for nextPageToken; read(url) a page's JSON; the entries under key of
+// them all, from the page that token gives (the first, with none)
+/**
+ * @param {(url: string) => Promise<{ nextPageToken?: string } & Record<string, unknown>>} read
+ * @param {string} url
+ * @param {{ key?: string, token?: string }} [from]
+ * @returns {Promise<unknown[]>}
+ */
+export async function everyPage(read, url, { key = "files", token = "" } = {}) {
+  const out = [];
+  for (let page = token; ; ) {
+    const got = await read(url + (page && "&pageToken=" + encodeURIComponent(page)));
+    out.push(.../** @type {unknown[]} */ (got[key] || []));
+    if (!(page = got.nextPageToken || "")) return out;
+  }
+}
+
 export const remote = (() => {
   const key = GOOGLE.apiKey || "";
   const API = "https://www.googleapis.com/drive/v3/files";
@@ -134,6 +152,10 @@ export const remote = (() => {
     if (mine && r.status === 401) /** @type {StoreSignIn} */ (signIn).refused();
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
+  // every page of the listing at url, as everyPage reads it, each page read as the user or by the site's key; what: what
+  // a refusal names
+  /** @param {string} url @param {string} what @param {string} [token] @returns {Promise<DriveFile[]>} */
+  const listed = async (url, what, token) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await get(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
 
   // {kind: "file" | "folder", id} from any Drive link, a Docs editor's included; a bare id is looked up
   /**
@@ -255,10 +277,9 @@ export const remote = (() => {
     need();
     const opens = accepts(accept);
     const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
-    const r = await get(`${API}?q=${q}&fields=files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`);
-    if (!r.ok) throw refused(r, "folder");
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`, "folder");
     /** @type {ListedFile[]} */
-    const all = (await r.json()).files
+    const all = files
       .map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
         size: f.size == null ? null : +f.size, created: f.createdTime ? new Date(f.createdTime) : null,
         preview: driveThumb(f), sha: f.sha256Checksum || null }))
@@ -292,9 +313,7 @@ export const remote = (() => {
   /** @param {string} folder @param {string} name @returns {Promise<string>} */
   async function child(folder, name) {
     const q = encodeURIComponent(`'${folder}' in parents and trashed = false`);
-    const r = await get(`${API}?q=${q}&fields=files(id,name)&pageSize=1000`);
-    if (!r.ok) throw refused(r, "folder");
-    const f = (await r.json()).files.find((/** @type {DriveFile} */ x) => x.name === name);
+    const f = (await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name)&pageSize=1000`, "folder")).find((/** @type {DriveFile} */ x) => x.name === name);
     if (!f) throw new Error(`${name} is missing from this cellSens image's folder.`);
     return f.id;
   }
@@ -313,7 +332,7 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names */
   const namedQuery = (folder, names) => {
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
-    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
+    return `q=${encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`)}&fields=nextPageToken,files(id,name,mimeType,modifiedTime,sha256Checksum,lastModifyingUser(displayName))&pageSize=100`;
   };
   // the entries a listing's files hold, of those names, as named gives them
   /** @param {DriveFile[]} files @param {readonly string[]} names @returns {NamedEntry[]} */
@@ -324,9 +343,7 @@ export const remote = (() => {
   /** @param {string} folder @param {readonly string[]} names @returns {Promise<NamedEntry[]>} */
   async function named(folder, names) {
     need();
-    const r = await get(`${API}?${namedQuery(folder, names)}`);
-    if (!r.ok) throw refused(r, "folder");
-    return namedEntries((await r.json()).files, names);
+    return namedEntries(await listed(`${API}?${namedQuery(folder, names)}`, "folder"), names);
   }
 
   // [{id, name, folder, size, sha, modified, properties, preview}] every file and folder in a folder, whatever its kind,
@@ -335,15 +352,10 @@ export const remote = (() => {
   /** @param {string} id @param {{ pictures?: boolean }} [options] @returns {Promise<StoreItem[]>} */
   async function all(id, { pictures = false } = {}) {
     need();
-    const q = encodeURIComponent(`'${id}' in parents and trashed = false`), out = [];
-    for (let page = ""; ; ) {
-      const r = await get(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name${page && "&pageToken=" + page}`);
-      if (!r.ok) throw refused(r, "folder");
-      const got = await r.json();
-      out.push(...got.files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
-        size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f) })));
-      if (!(page = got.nextPageToken)) return out;
-    }
+    const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder");
+    return files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
+      size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f) }));
   }
 
   // whether the signed-in user may add files to each folder of ids, as Drive answers their token, all asked in one batch
@@ -384,6 +396,13 @@ export const remote = (() => {
       const answer = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), { status: +(/** @type {RegExpMatchArray} */ (p.match(/HTTP\/1\.1 (\d+)/)))[1], body: held(p) }]));
       for (let k = 0; k < part.length; k++) out.push(answer.get(String(k)) ?? null);
     }
+    // a listing a batch answered a page of, its next pages asked alone, each as a request of its own: a batch's answer
+    // is final, and a part cannot ask on
+    await Promise.all(out.map(async (a, k) => {
+      if (a?.status !== 200 || !a.body?.nextPageToken) return;
+      const { nextPageToken, ...body } = a.body;
+      a.body = { ...body, files: [...(body.files || []), ...(await listed(`${API.replace(/files$/, "")}${calls[k]}`, "folder", nextPageToken))] };
+    }));
     return out;
   }
   // the HTTP status of each of calls, asked in one batch request, in order (null for one the answer lacks)
@@ -395,16 +414,12 @@ export const remote = (() => {
   /** @param {string} id @returns {Promise<Permission[]>} */
   async function permissions(id) {
     need();
-    /** @type {Permission[]} */
-    const out = [];
-    for (let page = ""; ;) {
-      const r = await get(`${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100${page}`);
+    const all = /** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }[]} */ (await everyPage(async (u) => {
+      const r = await get(u);
       if (!r.ok) throw Object.assign(refused(r, "sharing"), { status: r.status });
-      const got = await r.json();
-      out.push(...(got.permissions || []).map((/** @type {{ id: string, type: string, role: string, emailAddress?: string, displayName?: string }} */ p) => ({ id: p.id, type: p.type, role: p.role, emailAddress: p.emailAddress, name: p.displayName })));
-      if (!got.nextPageToken) return out;
-      page = "&pageToken=" + encodeURIComponent(got.nextPageToken);
-    }
+      return r.json();
+    }, `${API}/${encodeURIComponent(id)}/permissions?fields=${encodeURIComponent("nextPageToken,permissions(id,type,role,emailAddress,displayName)")}&pageSize=100`, { key: "permissions" }));
+    return all.map((p) => ({ id: p.id, type: p.type, role: p.role, emailAddress: p.emailAddress, name: p.displayName }));
   }
 
   // the names of files or folders, in order, all asked in one batch request; null where the store gives none
