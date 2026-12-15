@@ -204,6 +204,8 @@ export function dataMode(ctx) {
         nodes.set(at.id, node);
         for (const f of all) if (f.folder) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
+      // whether the walk stopped at the cap with folders still unlisted, taken before the cellSens pairs leave nodes
+      const cut = queue.some((q) => !nodes.has(q.id));
       cellsensPairs();
       // a study folder's own name, which its listing does not give
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
@@ -213,7 +215,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       slot.done();
       draw();
-      await index(of, nodes.size >= MAX_FOLDERS);
+      await index(of, cut);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
@@ -240,9 +242,10 @@ export function dataMode(ctx) {
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
-  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path
-  /** @returns {BuiltIndex & { group: string | null, hide: string[] }} */
-  function indexOf() {
+  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path, and what the
+  // tags give each: those of the study file as a write finds it, never the page's copy, which another device's save may have outdated
+  /** @param {StudyTags} tags @returns {BuiltIndex & { group: string | null, hide: string[] }} */
+  function indexOf(tags) {
     /** @type {IndexImage[]} */
     const images = [];
     // inherited: the tags of the folders holding the image, nearest first
@@ -250,9 +253,9 @@ export function dataMode(ctx) {
     const walk = (id, path, inherited) => {
       const n = nodes.get(id);
       if (!n) return;
-      const here = [...path, n.name], held = [folderTags(id), ...inherited];
+      const here = [...path, n.name], held = [tags.folders[id]?.tags || [], ...inherited];
       for (const f of imagesOf(n)) {
-        const own = tagsDoc.images[f.id] || {};
+        const own = tags.images[f.id] || {};
         images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified, ...(f.ets ? { ets: f.ets } : {}),
           tags: effective(own.tags || [], held), ...(own.description ? { description: own.description } : {}),
           ...(own.damaged?.length ? { damaged: own.damaged } : {}), ...(own.interest?.length ? { interest: own.interest } : {}) });
@@ -273,7 +276,7 @@ export function dataMode(ctx) {
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
   function indexSaid(done, ix) {
-    place.forgetIndex(); drawStudySet(ix); ctx.setup?.indexed();
+    drawStudySet(ix); ctx.setup?.indexed();
     if (done === "written" && ix.images.some((i) => !indexed.has(i.id))) work.during(learnShas(epoch), "the images' addresses");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
     msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
@@ -287,17 +290,17 @@ export function dataMode(ctx) {
     indexed = shasOf(ix);
     draw();
   }
-  // the index written when it differs from the one there
+  // the index written when it differs from the one the open read, which is then read afresh to merge into (req/setup/open-reads)
   /** @param {number} of @param {boolean} [cut] */
   async function index(of, cut) {
     const top = place.root(), say = (/** @type {string} */ t, /** @type {boolean} */ err) => msg($("#data-index"), t, err);
     if (!top || of !== epoch || !editable()) return;
     const why = indexBlocked(cut);
     if (why) return say(why, true);
-    const ix = indexOf();
+    let ix = null;
     try {
-      const done = await writeStudyData({ reader, writer, root: top, index: ix, by: account.email() });
-      if (of === epoch) indexSaid(done, ix);
+      const done = await writeStudyData({ reader, writer, root: top, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email(), checked: true });
+      if (of === epoch) indexSaid(done, ix ?? indexOf(tagsDoc));
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
 
@@ -332,25 +335,27 @@ export function dataMode(ctx) {
     if (p) msg(p, text, err);
   };
   // the tags and the index written after an edit; what the edit said, or why it was not saved
+  // edit(tags): the tags as the edit leaves them, of those given, applied to the study file's as the write finds them, so that what
+  // another device saved since the page read them stays (req/shell/study/one-file)
   // line: the status line's sentence once the change is in the study file; drawn: false leaves the rows as they are while it is written,
   // for a field the row already shows as typed, whose leaving may be the press on a control of the row
-  const saveTags = work.counting("tags saved", async (/** @type {StudyTags} */ next, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target, /** @type {{ drawn?: boolean }} */ { drawn = true } = {}) => {
+  const saveTags = work.counting("tags saved", async (/** @type {(tags: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target, /** @type {{ drawn?: boolean }} */ { drawn = true } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return;
-    tagsDoc = next; if (drawn) draw();
+    tagsDoc = edit(tagsDoc); if (drawn) draw();
     // the tags and the index are one write of the study file
-    const of = epoch, why = indexBlocked(false), ix = why ? null : indexOf();
-    let done;
+    const of = epoch, why = indexBlocked(false);
+    let done, /** @type {BuiltIndex | null} */ ix = null;
     try {
       done = await calls.saving("store", line, async () => {
-        const r = why ? void (await writeTags({ reader, writer, root: top, doc: next })) : await writeStudyData({ reader, writer, root: top, tags: next, index: /** @type {BuiltIndex} */ (ix), by: account.email() });
+        const r = why ? void (await writeTags({ reader, writer, root: top, doc: edit })) : await writeStudyData({ reader, writer, root: top, tags: edit, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email() });
         if (r === "not ours") throw new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`);
         return r;
       });
     } catch (e) { tagsDoc = was; draw(); return say(target, /** @type {Error} */ (e).message || String(e), true); }
     say(target, said || "");
     if (of !== epoch) return;
-    if (why) msg($("#data-index"), why, true); else indexSaid(/** @type {Written} */ (done), /** @type {BuiltIndex} */ (ix));
+    if (why) msg($("#data-index"), why, true); else indexSaid(/** @type {Written} */ (done), ix ?? indexOf(tagsDoc));
   });
   /** @type {(doc: StudyTags, id: string, change: ImageRecord) => StudyTags} */
   const withImage = (doc, id, change) => {
@@ -373,19 +378,19 @@ export function dataMode(ctx) {
     if (got.error) return say(target, got.error, true);
     if (input) input.value = "";
     const line = `Saved the tag ${got.tag} to the study.`;
-    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: addTag(tagsDoc.images[target.id]?.tags || [], /** @type {string} */ (got.tag)) }), line, "", target);
-    else saveTags(withFolder(tagsDoc, target.id, addTag(folderTags(target.id), /** @type {string} */ (got.tag))), line, "", target);
+    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: addTag(d.images[target.id]?.tags || [], /** @type {string} */ (got.tag)) }), line, "", target);
+    else saveTags((d) => withFolder(d, target.id, addTag(d.folders[target.id]?.tags || [], /** @type {string} */ (got.tag))), line, "", target);
   }
   /** @param {TagTarget} target @param {string} t */
   function untag(target, t) {
     const line = "Removed the tag from the study.";
-    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: (tagsDoc.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
-    else saveTags(withFolder(tagsDoc, target.id, folderTags(target.id).filter((x) => x !== t)), line, "", target);
+    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: (d.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
+    else saveTags((d) => withFolder(d, target.id, (d.folders[target.id]?.tags || []).filter((x) => x !== t)), line, "", target);
   }
   /** @param {string} id @param {string} text */
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
-    saveTags(withImage(tagsDoc, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
+    saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
   }
   // Study images: how Load groups the study's images, and which tags hide one
   /** @param {{ images?: IndexImage[] } | null | undefined} ix */
@@ -554,9 +559,9 @@ export function dataMode(ctx) {
       const s = await setStudy({ reader, writer, root: top, changes: { hide: [...look.hide, HIDDEN] } });
       look = { group: s.group, hide: s.hide, spacing: s.spacing };
     }
-    let next = tagsDoc;
-    for (const i of images) next = withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) });
-    await saveTags(next, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
+    /** @param {StudyTags} d */
+    const hide = (d) => images.reduce((next, i) => withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) }), d);
+    await saveTags(hide, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
   }
   // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again
   /** @param {Picked[]} images */
@@ -565,7 +570,6 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !ask.length) return;
     const line = `Asked for a model of ${ask.length} image${ask.length === 1 ? "" : "s"}.`;
     await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
-    place.forgetIndex();
   }
   // a folder's listing read again, what the page knows of each file the listing does not give kept
   /** @param {FolderNode} n */

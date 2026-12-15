@@ -15,8 +15,10 @@
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
 //     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
-//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .namesPreviews(folder, file) and
+//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .annotatedElsewhere(image, own) an
+//     image's own tags, description or areas as another device's study page saves them; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
+//     .holdsDataFolders(n, { images: m }) n data folders of m images each, every one's previews file and summary named
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
 //   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
@@ -50,6 +52,7 @@ import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName } from "../web/formats/image_names.js";
+import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -146,9 +149,38 @@ export function foldersOn(drive) {
         if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
         return f;
       },
+      // an image's own record ({tags, description, damaged, interest}) as the study page on another device saves it
+      // (req/shell/data/annotations): its record in the index file's tags, and the same fields of its index entry, the tags its
+      // folders give it kept; image: its record or id
+      annotatedElsewhere(image, own) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
+        const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
+        const images = (doc.images ?? []).map((i) => (i.id !== id ? i : { ...i, ...own, tags: effective(now.tags ?? [], [(i.tags ?? []).filter((t) => !(was.tags ?? []).includes(t))]) }));
+        had.bytes = Buffer.from(JSON.stringify({ ...doc, images, tags: { images: { ...doc.tags?.images, [id]: now }, folders: doc.tags?.folders ?? {} } }));
+        had.modified = drive.tick();
+        return f;
+      },
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
       namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),
       namesSummary: (folder, file) => f.saysStudy({ summaries: { ...f.study()?.summaries, [folder.id ?? folder]: file.id ?? file } }),
+      // a study's root holding n data folders, Data 1 to Data n, each with m images and its previews file and model
+      // summary, all named in the study file and its index: a study of that size as Study Setup leaves it
+      holdsDataFolders(n, { images: m = 0 } = {}) {
+        const data = Array.from({ length: n }, (_, k) => f.folder(`Data ${k + 1}`)), pictures = [];
+        for (const d of data) {
+          for (let i = 1; i <= m; i++) {
+            const name = `${d.name} image ${i}.png`, g = d.holds({ name, bytes: Buffer.from(name) });
+            pictures.push({ id: g.id, name, folder: d.id, path: [d.name], size: g.bytes.length, sha: null, modified: null });
+          }
+          d.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("previews") }, { bySite: true });
+          d.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
+        }
+        const made = (d, name) => drive.files.find((g) => g.parent === d.id && g.name === name).id;
+        f.indexes(pictures, { folders: data.map((d) => ({ id: d.id, name: d.name })) }).saysStudy({ folders: data.map((d) => d.id),
+          previews: Object.fromEntries(data.map((d) => [d.id, made(d, "RaunTruth-previews.tiff")])),
+          summaries: Object.fromEntries(data.map((d) => [d.id, made(d, "RaunTruth-models.json")])) });
+        return f;
+      },
       // the study file's record in the fake, or null; and what it says now, as the page left it
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },

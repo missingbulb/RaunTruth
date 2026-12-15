@@ -169,6 +169,21 @@ def test_the_ground_truth_is_the_locked_models_alone_and_a_lock_naming_another_i
     assert len(refused) == 1
 
 
+def test_a_lock_that_records_its_file_s_sha_is_scored_only_while_the_file_still_has_it(acme):
+    s, drive = acme
+    as_locked = drive.files['gtdrive-ten']
+    put_study_file(drive, marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x', sha256=sha(as_locked))),
+                                 sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'))})
+    kept, refused = fetch.truth('acme', drive)
+    assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18] and refused == {}
+    # changed after the lock: the lock that recorded the SHA refuses it, the one that recorded none follows its file
+    drive.files['gtdrive-ten'] = extraction(TEN, 11, '2026-11-09T00:00:00Z', 'b@x')
+    drive.files['gtdrive-twenty'] = extraction(TWENTY, 19, '2026-11-09T00:00:00Z', 'b@x')
+    kept, refused = fetch.truth('acme', drive)
+    assert [t['doc']['labels'][0]['count'] for t in kept] == [19]
+    assert list(refused) == [f'gt/{sha(TEN)[:8]}'] and 'changed since it was locked' in refused[f'gt/{sha(TEN)[:8]}']
+
+
 def test_a_mark_follows_its_file_s_latest_content(acme):
     s, drive = acme
     first, _ = run.measure(s, ['above'], transport=drive)
