@@ -3,13 +3,13 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/gallant-shannon-3nitaw 71e2bf2e",
+ "recorded": "claude/confident-knuth-6r2a9r 59626f69",
  "scenarios": {
   "drag": {
    "10x": {
     "drop": {
      "canvas2d": {
-      "calls": 3668,
+      "calls": 3932,
       "frames": 2
      },
      "draws": {
@@ -51,7 +51,7 @@
     },
     "moving": {
      "canvas2d": {
-      "calls": 75235,
+      "calls": 80647,
       "frames": 41
      },
      "draws": {
@@ -95,7 +95,7 @@
    "1x": {
     "drop": {
      "canvas2d": {
-      "calls": 3668,
+      "calls": 3932,
       "frames": 2
      },
      "draws": {
@@ -137,7 +137,7 @@
     },
     "moving": {
      "canvas2d": {
-      "calls": 75235,
+      "calls": 80647,
       "frames": 41
      },
      "draws": {
@@ -531,7 +531,7 @@
   "hover": {
    "10x": {
     "canvas2d": {
-     "calls": 18604,
+     "calls": 19920,
      "frames": 10
     },
     "draws": {
@@ -573,7 +573,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 18144,
+     "calls": 19460,
      "frames": 10
     },
     "draws": {
@@ -705,7 +705,7 @@
   "leak": {
    "10x": {
     "canvas2d": {
-     "calls": 27415,
+     "calls": 29395,
      "frames": 15
     },
     "draws": {
@@ -747,7 +747,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 27415,
+     "calls": 29395,
      "frames": 15
     },
     "draws": {
@@ -792,7 +792,7 @@
   "pan": {
    "10x": {
     "canvas2d": {
-     "calls": 113399,
+     "calls": 121451,
      "frames": 61
     },
     "draws": {
@@ -834,7 +834,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 110593,
+     "calls": 118645,
      "frames": 61
     },
     "draws": {
@@ -880,7 +880,7 @@
    "10x": {
     "hover": {
      "canvas2d": {
-      "calls": 1805,
+      "calls": 1937,
       "frames": 1
      },
      "draws": {
@@ -922,7 +922,7 @@
     },
     "press": {
      "canvas2d": {
-      "calls": 1835,
+      "calls": 1967,
       "frames": 1
      },
      "draws": {
@@ -931,7 +931,7 @@
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
       "model-edit-layer/marks": 1,
-      "model-view-layer/canvas": 0,
+      "model-view-layer/canvas": 1,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -966,7 +966,7 @@
    "1x": {
     "hover": {
      "canvas2d": {
-      "calls": 1805,
+      "calls": 1937,
       "frames": 1
      },
      "draws": {
@@ -1008,7 +1008,7 @@
     },
     "press": {
      "canvas2d": {
-      "calls": 1835,
+      "calls": 1967,
       "frames": 1
      },
      "draws": {
@@ -1017,7 +1017,7 @@
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
       "model-edit-layer/marks": 1,
-      "model-view-layer/canvas": 0,
+      "model-view-layer/canvas": 1,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -1054,7 +1054,7 @@
   "sweep": {
    "10x": {
     "canvas2d": {
-     "calls": 36918,
+     "calls": 39153,
      "frames": 20
     },
     "draws": {
@@ -1096,7 +1096,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 36906,
+     "calls": 39142,
      "frames": 20
     },
     "draws": {
@@ -1141,7 +1141,7 @@
   "turn": {
    "10x": {
     "canvas2d": {
-     "calls": 114851,
+     "calls": 121451,
      "frames": 61
     },
     "draws": {
@@ -1183,7 +1183,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 112045,
+     "calls": 118645,
      "frames": 61
     },
     "draws": {
@@ -1228,7 +1228,7 @@
   "undo": {
    "10x": {
     "canvas2d": {
-     "calls": 1858,
+     "calls": 1990,
      "frames": 1
     },
     "draws": {
@@ -1270,7 +1270,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 1858,
+     "calls": 1990,
      "frames": 1
     },
     "draws": {
@@ -1315,7 +1315,7 @@
   "verdict": {
    "10x": {
     "canvas2d": {
-     "calls": 1829,
+     "calls": 1956,
      "frames": 1
     },
     "draws": {
@@ -1357,7 +1357,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 1829,
+     "calls": 1956,
      "frames": 1
     },
     "draws": {
@@ -1402,7 +1402,7 @@
   "zoom": {
    "10x": {
     "canvas2d": {
-     "calls": 9815,
+     "calls": 6003,
      "frames": 3
     },
     "draws": {
@@ -1444,7 +1444,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 9677,
+     "calls": 5865,
      "frames": 3
     },
     "draws": {

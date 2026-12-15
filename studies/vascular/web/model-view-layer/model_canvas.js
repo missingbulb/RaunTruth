@@ -8,13 +8,13 @@ import { inBox } from '../model/model_items.js';
 import { drawOverlay, rim } from './overlay_look.js';
 /** @import { PageValues } from "../../../../web/study/study_contract.js" */
 /** @import { Model, UmBox } from "../model/model.js" */
-/** @import { Mark } from "../model/walk.js" */
 /** @import { Camera, CurveAt, Hit, Run, ScreenPoint, View, ViewMode } from "../model/drawing.js" */
 /** @import { Pen, ScreenLine } from "./overlay_look.js" */
 /** @import { VascularPart, VascularSnapshot } from "../vascular.js" */
 
+// vessel: the segments of the vessel the task holds open, by their ids joined, so a frame is a new one only as they change
 /**
- * @typedef {{ m: Model | null, mode: ViewMode, hot: Hit | null, showWidths: boolean, editing: boolean, task: Mark,
+ * @typedef {{ m: Model | null, mode: ViewMode, hot: Hit | null, showWidths: boolean, editing: boolean, vessel: string | null,
  *   analysis: PageValues['analysis'], area: UmBox | null, focused: UmBox | null }} CanvasFrame
  */
 /** @typedef {{ line: CurveAt[], r: number[], tint: string }} Piece */
@@ -155,9 +155,9 @@ export function modelCanvas(shell, cv, at) {
    * @returns {Set<number>}
    */
   function taskSegments(m, order) {
-    const fr = /** @type {CanvasFrame} */ (f), item = fr.task.item, box = fr.task.box;
+    const fr = /** @type {CanvasFrame} */ (f), box = fr.area;
     if (!fr.editing) return new Set();
-    if (item?.segments) return new Set(item.segments);
+    if (fr.vessel) return new Set(fr.vessel.split(',').map(Number));
     return new Set(box ? order.filter((i) => inBox(m, box, samples(m, i)[SAMPLES >> 1])) : []);
   }
   // A vessel waiting for a verdict, in Edit Mode: thin, in its own colour, on a dark rim; in the task at hand dashed by

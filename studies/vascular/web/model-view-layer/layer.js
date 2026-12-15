@@ -70,7 +70,7 @@ export function mount(shell) {
   // the view takes no click where it shows the stack alone, outside an area, or the widths in 2D
   const deaf = (/** @type {VascularSnapshot} */ s) => (modeOf(s) === 'image' && !focusIn(s)) || FLAT.has(modeOf(s));
   modelCanvas(shell, cv, (s) => ({ m: shownOf(s), mode: modeOf(s), hot: s.study.lit ?? s.ui.hover, showWidths: s.study.showWidths,
-    editing: editing(s), task: markIn(s), analysis: s.page.analysis, area: markIn(s).box, focused: focusIn(s) }));
+    editing: editing(s), vessel: markIn(s).item?.segments?.join() ?? null, analysis: s.page.analysis, area: markIn(s).box, focused: focusIn(s) }));
 
   // ---------- what is under the pointer ----------
   // the frame's camera and projection of the model shown, or null where the canvas shows none
