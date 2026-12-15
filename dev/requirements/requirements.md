@@ -92,6 +92,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_site_config.py`.
   </details>
 
+- `req/shell/account/sign-in-again` A Google sign-in that has run out asks for one click on a page-wide overlay, then the work that waited for it carries on as planned.
+  <details>
+
+  Approved by the owner on 2026-12-15. Google gives a new token only in the user's own click
+  (`req/shell/account/sign-in`), so on both pages, the study's and Study Setup, one overlay asks for that click
+  whenever work the user is waiting on needs Drive and the token has run out with no click behind it: the page's
+  start, known from the token's expiry kept on the device (shown before any dialog opens or any read fails, an
+  image named in the address included), and anything the user asked for (opening an image, Load Common Model, an
+  upload, a batch run, Study Setup's checks and saves). Work in the background (keeping the site offline, reading
+  the study list) shows no overlay: it waits, the status bar's Drive call saying so, and goes on once the user is
+  signed in again. The page behind is blurred; centered, the heading "Sign-in expired" and one big button with
+  Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
+  and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
+  button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
+  it would have with a live token, making the same requests: an address naming an image and its model opens the
+  study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
+  overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
+  (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
+  its own asking for another click or a Renew sign-in button. Test: `web-tests/test_sign_in_again_page.py`.
+  </details>
+
 - `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
   <details>
 
@@ -394,7 +415,7 @@ nobody has decided: what the page does there is not a requirement yet.
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
   ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
   on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
-  the line is the page's waiting control with Renew sign-in (`req/setup/loading`); where Drive did not answer, it says so. Test:
+  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Test:
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
@@ -435,8 +456,8 @@ nobody has decided: what the page does there is not a requirement yet.
   image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
   SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
   5: <image>…" while it runs, and "Done: 3 models saved, 2 already had one." or "Stopped: …" at the end; a sign-in run
-  out holds the run, "Your sign-in ran out: the run is held (…). Click Run to go on from here.", and the next Run renews
-  it; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
+  out holds the run until the user signs back in (`req/shell/account/sign-in-again`), and it goes on from the image it
+  was at; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
   Analysis folder set up runs nothing and says so; the status line says each image as it runs and "The batch run is
   over: 3 models saved." at the end. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_batch_run_page.py`.
   </details>
@@ -901,7 +922,8 @@ nobody has decided: what the page does there is not a requirement yet.
   see opens whether or not it is shared publicly, a shared drive's included, and one it cannot see is refused as
   Google refuses it. Signed out, the same reads carry the site's API key alone, and reach only what is shared as
   "Anyone with the link". A signed-in user whose token has run out is not read for with the key: the next click on
-  a Drive control renews the token (`req/shell/drive/renewal`), and a read with none says to click again. Sign-in asks Google for read access
+  a Drive control renews the token (`req/shell/drive/renewal`), and a read with none waits for the user to sign back
+  in (`req/shell/account/sign-in-again`). Sign-in asks Google for read access
   to the user's Drive (`drive.readonly`) along with the rest (`req/shell/account/sign-in`); a token from before
   that, lacking it, is renewed on the next click on a Drive control. `drive.readonly` is a restricted scope: until
   Google verifies the site, Google shows an "unverified app" screen on signing in and lets in at most 100 new users
@@ -1024,8 +1046,9 @@ nobody has decided: what the page does there is not a requirement yet.
   that has run out, silently for the same user, waits for Google's answer and goes on with the new token: one click
   does what it was for, never "press again". In the token's last ten minutes such a click renews it too, the read
   going on at once with the token it still has. Google is asked once however many reads the click starts. A read
-  with no click behind it opens nothing and, with the token run out, fails saying to click again; so does one whose
-  click Google's window answered with no token. Offline, no click asks Google: its window could show only the
+  with no click behind it opens nothing and, with the token run out, waits for the user to sign back in, as does one
+  whose click Google's window answered with no token (`req/shell/account/sign-in-again`, changed by the owner on
+  2026-12-15). Offline, no click asks Google: its window could show only the
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
@@ -4024,8 +4047,8 @@ nobody has decided: what the page does there is not a requirement yet.
   document that makes (the model and the log that made it, with the version of the site and of the study's code, and no person's name) to
   the image's subfolder of the Analysis folder as `run_<algorithm>__<code version>.json`. An image whose subfolder already holds that file
   is skipped, so a stopped run goes on from where it was; a run that has run, or skipped, an image has reached it. The study's code
-  version is the first eight characters of its hash, or `unknown` where Python did not tell it. A token that has run out stops the run
-  before the next image, says so, and the next click on Run analysis renews it and goes on; any other failure stops it naming the image.
+  version is the first eight characters of its hash, or `unknown` where Python did not tell it. A token that has run out holds the run
+  until the user signs back in (`req/shell/account/sign-in-again`), and it goes on; any other failure stops it naming the image.
   While it runs the tree, the cells and the selection wait. As each image is run its result is listed under the bar, the study's
   measures (`req/setup/results`) read from the document the run made and from no file; an image skipped says it already had one. Once
   a run has reached images the bar says to mark them official to see them in Results, and **Mark official** marks each official, in one
@@ -4173,8 +4196,8 @@ nobody has decided: what the page does there is not a requirement yet.
   being read (the images newer than their GT, which kept one too, are gone, changed by the owner on 2026-12-07, `req/setup/promote`), and are named in the status bar while they are. It adds no call and moves none. Changed by the owner on 2026-11-29: this
   is the page's one waiting control, on Study Setup and the study's own page alike, for whatever is being checked before the page can
   say it, a permission included: it stands in the place and says what is being done, and the answer replaces it; a default is never
-  shown first and corrected after. A wait on the person, such as a sign-in to renew, shows the same control with no bar and the button
-  that ends it. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
+  shown first and corrected after. A sign-in run out is not waited for here: the page asks for it once, over the whole page
+  (`req/shell/account/sign-in-again`). Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
   </details>
 
 - `req/setup/marks` Retired: Study Setup has no Analysis Files box; an image's one model shows on its row of Images & Models.
@@ -4209,8 +4232,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
-  folder…"; with the sign-in run out, which Google renews only in a click, the note waits for it, its Renew sign-in button renewing
-  it and Drive then asked; the folders never show on roles kept from before. The avatar's item opens Study Setup by its link alone, a
+  folder…"; with the sign-in run out, which Google renews only in a click, the page asks for that click
+  (`req/shell/account/sign-in-again`) and Drive is asked once it is given; the folders never show on roles kept from before. The avatar's item opens Study Setup by its link alone, a
   click being allowed one window, which replaces the walk of 2026-11-25's opening of an empty page while the sign-in was renewed.
 
   Set by the owner on 2026-11-22. The avatar's menu of the study's own page holds Study Setup…, for someone Drive
