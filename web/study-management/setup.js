@@ -30,6 +30,7 @@ import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
+import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
 import { helps } from "../base/help.js";
 import { esc, sizeText } from "../base/text.js";
@@ -112,7 +113,9 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
+const flickers = flicker({ $, readJSON, writeJSON });
 const signIn = account({
+  renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),

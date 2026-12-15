@@ -73,6 +73,7 @@ import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMO
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
+import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
 import { esc, sizeText } from "../base/text.js";
 import { analysisBox, OUTBOX } from "./analysis/analysis_box.js";
@@ -183,7 +184,9 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
+const flickers = flicker({ $, readJSON, writeJSON });
 const signIn = account({
+  renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),

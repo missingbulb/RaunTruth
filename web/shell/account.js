@@ -39,6 +39,9 @@ const MARGIN_MS = 60 * 1000;
 // a token this close to running out is renewed by a click that reads Drive, while still used (req/shell/drive/renewal)
 const EARLY_MS = 10 * 60 * 1000;
 const SAVE_AFTER_MS = 400;
+// Google's window renewing a sign-in, kept this far from the screen's right and bottom edges, the bottom allowing for
+// the window's own title bar, which the size Google's script asks for leaves out (req/shell/drive/renewal-corner)
+const CORNER_GAP = 8, TITLE_BAR = 60;
 // Google's "G", on the button that signs back in (req/shell/account/sign-in-again)
 const LOGO = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 // Google's window giving no token, as the user is told it (req/shell/account/sign-in-again)
@@ -122,13 +125,39 @@ export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token
 
 // keys: the browser keys whose settings follow the user; applied(): runs once Drive's settings have replaced them;
 // changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
+// Google's window, opened by its script within ask() for the user already signed in, placed in the bottom-right corner of
+// the screen the page is on, at the size the script asks for (req/shell/drive/renewal-corner). Where the script names
+// no size, or opens no window within the call, it opens where the script puts it
+/** @param {() => void} ask */
+function cornered(ask) {
+  const open = window.open;
+  /** @type {typeof window.open} */
+  const placing = (url, name, features) => {
+    window.open = open;
+    return open.call(window, url, name, /^g_auth_token_window/.test(String(name)) ? corner(String(features ?? "")) : features);
+  };
+  window.open = placing;
+  try { ask(); } finally { if (window.open === placing) window.open = open; }
+}
+// a window's features, its left and top moved to the screen's bottom-right corner
+/** @param {string} features */
+export function corner(features) {
+  /** @param {string} k */
+  const n = (k) => Number(features.match(new RegExp(`(?:^|,)\\s*${k}\\s*=\\s*(\\d+)`))?.[1]);
+  const width = n("width"), height = n("height");
+  if (!width || !height) return features;
+  const s = /** @type {Screen & { availLeft?: number, availTop?: number }} */ (screen);
+  const left = (s.availLeft ?? 0) + Math.max(0, s.availWidth - width - CORNER_GAP), top = (s.availTop ?? 0) + Math.max(0, s.availHeight - height - TITLE_BAR - CORNER_GAP);
+  return [...features.split(",").filter((f) => !/^\s*(left|top)\s*=/.test(f)), `left=${left}`, `top=${top}`].join();
+}
+
 // each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
 // as a save of the settings is first asked for, it returns what ends it once Drive has them or the save is given up; waits(what): told
 // as work in the background begins to wait for the user to sign back in, it returns what ends the wait
 /**
- * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void }} deps
+ * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void }} deps
  */
-export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {} }) {
+export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {} }) {
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
@@ -302,6 +331,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
             } catch (e) { me = null; keep(); console.warn("Google gave no account details:", /** @type {Error} */ (e).message); settle(null); return answered("fail", /** @type {Error} */ (e).message); }
           }
           keep(); show(); syncing(); settle(me.token); answered("ok"); resume(me.token);
+          if (!first) renewed();
         }),
         // Google's window did not open, or was closed before it answered
         error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null, WINDOW[e.type] || `Google's window: ${e.type}.`); answered("fail", e.type); },
@@ -323,7 +353,8 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     /** @type {((token: string | null) => void) | undefined} */
     let done;
     renewal = { promise: new Promise((ok) => { done = ok; }), done: /** @type {(token: string | null) => void} */ (done) };
-    client.requestAccessToken({ prompt: "", login_hint: /** @type {GoogleUser} */ (me.user).email });
+    const c = client, email = /** @type {GoogleUser} */ (me.user).email;
+    cornered(() => c.requestAccessToken({ prompt: "", login_hint: email }));
     return true;
   };
 
@@ -341,7 +372,9 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
         waiting = { ok, fail: (/** @type {string | undefined} */ why) => fail(new Error(why)) };
         ready().then(() => {
           if (!client) return answered("fail", "Google's sign-in did not load");
-          client.requestAccessToken(first ? undefined : { prompt: "", login_hint: /** @type {GoogleUser} */ (/** @type {SignedIn} */ (me).user).email });
+          const c = client;
+          if (first) c.requestAccessToken();
+          else { const email = /** @type {GoogleUser} */ (/** @type {SignedIn} */ (me).user).email; cornered(() => c.requestAccessToken({ prompt: "", login_hint: email })); }
         });
       });
     } finally { if (first) guide.done(); }
