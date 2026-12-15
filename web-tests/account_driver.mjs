@@ -3,9 +3,9 @@
 // in asks Google for the user's name, email and picture and the app's own Drive folder, nothing else of their
 // Drive; the first sign-in starts the user's settings file from this device's settings that follow the user, not
 // the ones that stay; a change is saved; a second device signing in takes the file's settings, the theme at once,
-// and keeps its own left bar; a page opened within the hour syncs with no click; once the token has run out a click
-// that needs nothing from Google opens nothing, while changing a setting or opening Load's dropdown renews it in
-// that click, silently, and syncs; signing out
+// and keeps its own left bar; a page opened within the hour syncs with no click; once the token has run out a page opened
+// asks to sign back in, a click beside it opening nothing, and its button renews the token in that click, silently,
+// and syncs; signing out
 // keeps this device's settings and saves nothing more; a site with no Google client offers no sign-in; and the
 // page reaches no address but these.
 // Optional SHOTS: a directory for screenshots.
@@ -234,7 +234,8 @@ try {
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
 
-  // the hour is up: Google asks again only in a click that needs it, silently, for the same user
+  // the hour is up: a page opened then asks to sign back in (req/shell/account/sign-in-again), Google asked only in that click,
+  // silently, for the same user
   const expire = async () => {
     // off the page first, to a file of the site's that runs none of its code: a sync still running on it would write
     // the sign-in back, an hour long, and a request still on its way would meet the revoked token
@@ -246,7 +247,7 @@ try {
     // the page writes it again as it loads: a setting that changes with no click
     await b.page.evaluate(() => localStorage.removeItem("nor-seen-version"));
     await b.dev.visits(at, { in: b.page, until: "none" });
-    await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden && window.tokenClient);
+    await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden && window.tokenClient && $("#sign-in-again-dlg").open);
   };
   const askedNow = () => b.page.evaluate(() => window.tokenClient.asked.length);
   await expire();
@@ -257,21 +258,19 @@ try {
   check(await local(b.page, "nor-theme") === "light" && await askedNow() === 0 && file()["nor-theme"] === "dark", "a change no user made asks Google for nothing");
   const calls = await googleCalls(b.page);
   await b.page.mouse.click(700, 500);
-  check(await askedNow() === 0 && await googleCalls(b.page) === calls && seen().length === before, "with the token run out, neither the page's own writes nor a click that needs nothing from Google open anything or reach Drive");
-  await b.page.click("#theme"); // back to dark
-  await b.page.click("#theme"); // to light
-  check(await until(() => file()?.["nor-theme"] === "light"), "changing a setting renews the token in that click and saves it");
+  check(await askedNow() === 0 && await googleCalls(b.page) === calls && seen().length === before, "with the token run out, neither the page's own writes nor a click beside the overlay open anything or reach Drive");
+  await b.page.click("#sign-in-again");
+  check(await until(() => file()?.["nor-theme"] === "light"), "signing back in renews the token in that click and saves the setting changed meanwhile");
   const renewal = (await b.page.evaluate(() => window.tokenClient.asked))[0];
   check(await askedNow() === 1 && renewal?.prompt === "" && renewal.login_hint === "ada@acme.example", "renewing asks Google once, silently, for the same user");
 
   await idle(b.page);
   ada.savedSettings({ ...file(), "nor-theme": "dark" }); // another device
   await expire();
-  await b.page.click("#image-pick");
-  check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "opening the image selector renews the token and brings the file's settings");
+  await b.page.click("#sign-in-again");
+  check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "signing back in brings the file's settings");
   check(await until(() => typeof file()?.["nor-seen-version"] === "string" && file()["nor-theme"] === "dark"),
     "the setting this device changed meanwhile is saved beside the other device's, not over it");
-  await b.page.keyboard.press("Escape");
   await b.page.mouse.click(700, 500);
 
   // signing out while a save is on its way to Drive: its answer, coming after, keeps nothing of the user who left and

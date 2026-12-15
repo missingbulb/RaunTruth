@@ -97,10 +97,6 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     draw();
   });
 
-  // the token has run out, or the store said so: the run waits for the next click, which renews it
-  /** @param {Failure} e */
-  const ranOut = (e) => e?.status === 401 || /sign-in has run out|refused the token/i.test(e?.message || "");
-
   async function run() {
     const chosen = images.filter((im) => picked.has(im.id)), stop = new AbortController();
     running = stop; say(""); draw();
@@ -110,14 +106,16 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
       await account.forRead();
       const algorithm = (await runner.list()).find((a) => a.default === true)?.key ?? null;
       const reader = place.reader, writer = remote.writer(account);
-      for (const [k, im] of chosen.entries()) {
-        if (stop.signal.aborted) break;
-        if (!im.sha) { came.set(im.id, "its SHA-256 is not known"); draw(); continue; }
+      /**
+       * @param {number} k
+       * @param {IndexImage} im
+       */
+      const one = async (k, im) => {
+        if (!im.sha) { came.set(im.id, "its SHA-256 is not known"); return draw(); }
         const image = { name: im.name, sha256: im.sha }, folder = im.folder, names = namesIn.get(folder) ?? [im.name];
-        if (!folder) { came.set(im.id, "its folder is not known"); draw(); continue; }
-        if (tf.sharesName(names, image)) { came.set(im.id, tf.REPEATED(remote)); draw(); continue; }
-        if ((await tf.lookup(reader, folder, image)).model) { had++; came.set(im.id, "already has a model"); draw(); continue; }
-        if (!account.token()) throw new Error("Your sign-in has run out: click Run again to renew it");
+        if (!folder) { came.set(im.id, "its folder is not known"); return draw(); }
+        if (tf.sharesName(names, image)) { came.set(im.id, tf.REPEATED(remote)); return draw(); }
+        if ((await tf.lookup(reader, folder, image)).model) { had++; came.set(im.id, "already has a model"); return draw(); }
         came.set(im.id, "running…"); draw();
         say(`Running ${k + 1} of ${chosen.length}: ${im.name}…`);
         status(`Batch run: ${im.name}, ${k + 1} of ${chosen.length}…`);
@@ -126,6 +124,14 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
         const { kept } = await calls.during("store", `the model of ${im.name}`, () => tf.putModel({ reader, writer, folder, image, names, doc }), { sending: true });
         if (kept) { had++; came.set(im.id, "already has a model"); } else { made++; came.set(im.id, "model saved"); }
         draw();
+      };
+      for (const [k, im] of chosen.entries()) {
+        if (stop.signal.aborted) break;
+        // Google refusing the token: it is forgotten, and the image tried again once the user signs back in (req/shell/account/sign-in-again)
+        try { await one(k, im); } catch (e) {
+          if (/** @type {Failure} */ (e)?.status !== 401) throw e;
+          account.refused(); await account.forRead(); await one(k, im);
+        }
       }
       say(`${stop.signal.aborted ? "Stopped" : "Done"}: ${ran()}.`);
       status(made ? `The batch run is over: ${plural(made, "model")} saved.` : "The batch run is over: nothing new to save.");
@@ -133,7 +139,7 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
       if (/** @type {Failure} */ (e)?.status === 401) account.refused();
       for (const [id, c] of came) if (c === "running…") came.delete(id);
       if (stop.signal.aborted) say(`Stopped: ${ran()}.`);
-      else say(ranOut(/** @type {Failure} */ (e)) ? `Your sign-in ran out: the run is held (${ran()}). Click Run to go on from here.` : `The run stopped: ${/** @type {Error} */ (e).message || e} (${ran()}). Click Run to try again from there.`, !ranOut(/** @type {Failure} */ (e)));
+      else say(`The run stopped: ${/** @type {Error} */ (e).message || e} (${ran()}). Click Run to try again from there.`, true);
       status("The batch run is held.");
     } finally {
       running = null;

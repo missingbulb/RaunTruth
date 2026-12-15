@@ -187,6 +187,7 @@ const signIn = account({
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
+  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
@@ -241,16 +242,9 @@ async function readRoles() {
 }
 // whether the roles held are the store's answer to this sign-in, not a guess kept from before
 const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
-// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
-/** @param {MouseEvent} e */
-function renewSignIn(e) {
-  const b = /** @type {HTMLButtonElement} */ (e.currentTarget); b.disabled = true; b.classList.add("working");
-  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
-}
 const truth = truthTagger({ account: signIn, remote, place,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(),
-  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined),
-  awaiting: (el, says) => calls.awaiting(el, says, { label: "Renew sign-in", run: renewSignIn }) });
+  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined) });
 
 /**
  * @template [T=Json]
@@ -504,7 +498,7 @@ function showAccess() {
   wantList();
   drawAnnotate();
 }
-// the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in
+// the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
 $("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):

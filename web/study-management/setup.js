@@ -116,6 +116,7 @@ const signIn = account({
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
+  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
   guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
   menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
@@ -189,12 +190,6 @@ async function readRoles() {
     return { ...last(), failed: true };
   }
 }
-// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
-/** @param {MouseEvent} e */
-function renewSignIn(e) {
-  const b = /** @type {HTMLButtonElement} */ (e.currentTarget); b.disabled = true; b.classList.add("working");
-  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
-}
 const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
 const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
 // the study's stage changed, by a promotion here or a read: what follows from it is drawn again
@@ -218,14 +213,10 @@ function showAccess() {
 /** @param {boolean} manage */
 function note(manage) {
   const n = $("#setup-note");
-  // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
-  if (!manage && !offlineNow() && signIn.signedIn() && storeRoles.stale) {
-    n.hidden = false;
-    return calls.awaiting(n, `Checking whether this account may write this study's folder in ${remote.short} waits for your sign-in, which has run out, to be renewed.`,
-      { label: "Renew sign-in", run: renewSignIn });
-  }
+  // no verdict on the account but the store's: with the sign-in run out it is asked once the person signs back in
+  // (req/shell/account/sign-in-again)
   const says = offlineNow() ? "Study Setup needs the internet: you are offline."
-    : manage ? "" : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : manage ? "" : signIn.signedIn() && storeRoles.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
     : storeRoles.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
     : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
   n.textContent = says; n.hidden = !says;

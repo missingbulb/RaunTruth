@@ -74,7 +74,6 @@ await page.context().close();
 n = drive.calls.length;
 const asks = google.asked.length;
 page = await visit(H2 + "+model", { scale: 2, until: RUN_OUT });
-const since = await played(page);
 await overlayShown(page);
 await idle(page);
 let o = await overlay(page);
@@ -83,7 +82,8 @@ await check(o?.open && o.modal && o.title === "Sign-in expired" && o.button === 
 await check(/blur/.test(o.blur), "the page behind it is blurred", o.blur);
 await check(await page.evaluate(() => !shownDialogs.includes("remote-dlg") && !$("#remote-dlg").open && !st.fileName), "and not the Open Image dialog, nor an image yet",
   await page.evaluate(() => shownDialogs));
-await check((await ran(page, since, [{ name: "sign-in-again-in" }])).missing !== true, "the overlay comes in by its motion, which ends", await page.evaluate(() => cssMotions.map((m) => m.name)));
+// the page's own first motions, since it opened
+await check((await ran(page, 0, [{ name: "sign-in-again-in" }])).missing !== true, "the overlay comes in by its motion, which ends");
 await shot(page, "1-page-start-expired.png");
 
 // ---- (d) Escape and a click beside it close nothing
@@ -101,7 +101,7 @@ await expecting(/sign-in window/, async () => {
 });
 google.answer = "grant";
 o = await overlay(page);
-await check(o.open && !!o.failed && !st?.fileName, "Google's window closed leaves the overlay up, a line under the button saying what went wrong", o);
+await check(o.open && !!o.failed && await page.evaluate(() => !st.fileName), "Google's window closed leaves the overlay up, a line under the button saying what went wrong", o);
 await shot(page, "2-google-window-closed.png");
 
 // ---- (b) its button renews the sign-in: the overlay goes, and the image and its model open, as with a live token
@@ -120,7 +120,7 @@ await shot(page, "3-signed-back-in.png");
 await page.context().close();
 
 // ---- (c) Log Out signs out and reloads the page
-page = await visit("", { until: RUN_OUT });
+page = await visit("", { scale: 2, until: RUN_OUT });
 await overlayShown(page);
 await Promise.all([page.waitForEvent("load"), page.click("#sign-in-again-out")]);
 await page.waitForFunction(() => window.shellForTests && $("#status").textContent.startsWith("Ready"));
@@ -130,8 +130,15 @@ await shot(page, "5-logged-out.png");
 await page.context().close();
 
 // ---- (e) background work with the token run out shows no overlay: Study Setup's checks when the network comes back wait, the status
-// bar saying so, and go on once the person signs back in by a click that reads Drive
-page = await open(true, { setup: true, prepare: async (ctx) => { await watching(ctx); await ctx.clock.install(); } });
+// bar saying so, and go on once the person signs back in by a click that reads Drive: a control of the test's own, reading Drive the
+// way any of the page's controls does
+const reader = (ctx) => ctx.addInitScript((folder) => addEventListener("DOMContentLoaded", () => {
+  const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
+  b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
+  b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png")).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
+  document.body.append(b);
+}), DATA);
+page = await open(true, { setup: true, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await page.clock.fastForward("01:05:00");
@@ -143,8 +150,8 @@ await page.waitForFunction(() => /sign back in/.test($("#sb-calls").textContent)
 await idle(page);
 await check(!(await overlay(page)).open && !drive.calls.slice(n).some((c) => c.kind === "batch"),
   "background work with the token run out shows no overlay, asks Drive nothing, and the status bar says it waits", await page.evaluate(() => $("#sb-calls").textContent));
-await page.click("#setup-rail [data-folder]");
-await page.waitForFunction(() => !/sign back in/.test($("#sb-calls").textContent));
+await page.click("#test-read");
+await page.waitForFunction(() => $("#test-read").dataset.got && !/sign back in/.test($("#sb-calls").textContent));
 await idle(page);
 await check(drive.calls.slice(n).some((c) => c.kind === "batch") && !(await overlay(page)).open, "a click that reads Drive signs back in, and the work that waited goes on",
   drive.calls.slice(n).map((c) => c.kind));

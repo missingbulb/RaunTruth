@@ -56,10 +56,10 @@ const names = (got) => got.value?.map((f) => f.name);
   check(reads().length === 2 && reads().every((r) => r.key === KEY && r.bearer === null), "signed out, every Drive read carries the site's API key alone", reads());
 }
 {
-  // the token ran out an hour ago, and nothing here renews it
+  // the token ran out an hour ago, and nothing here renews it: the sign-in answers none, as offline
   const reads = session(-3600e3);
   const got = await outcome(remote.list(shared.id, ".png"));
-  check(/click again/.test(got.error?.message) && reads().every((r) => r.key === null), "signed in with the token run out, no read falls back to the site's API key",
+  check(!!got.error && reads().length === 0, "signed in with the token run out, no read falls back to the site's API key",
     { error: got.error?.message, reads: reads() });
 }
 {
