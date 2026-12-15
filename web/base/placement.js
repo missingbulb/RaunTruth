@@ -139,11 +139,17 @@ function place(pop, s) {
 }
 
 // an element anchor and what it sits in, watched for a change of size: a box above it folding or a list redrawn moves
-// it, and its going hides it, with no resize or scroll of the window's
+// it, and its going hides it, with no resize or scroll of the window's. Not inside another popup: placing that popup
+// resizes it, which would be seen while the sizes seen are still being answered, and never with those it answers
 const moves = new ResizeObserver(() => everyOpen()), watched = new WeakSet();
 /** @param {Element} el */
 function watchAround(el) {
-  for (let e = /** @type {Element | null} */ (el); e && !watched.has(e); e = e.parentElement) { watched.add(e); moves.observe(e); }
+  const around = [];
+  for (let e = /** @type {Element | null} */ (el); e && !watched.has(e); e = e.parentElement) {
+    if (all.has(/** @type {HTMLElement} */ (e))) return;
+    around.push(e);
+  }
+  for (const e of around) { watched.add(e); moves.observe(e); }
 }
 
 // placed in a microtask, once whatever opened or changed the popup is done, before the page is painted
