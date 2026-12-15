@@ -4360,7 +4360,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
   switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
-  asked nothing of a study's folder; a study chosen there comes in at its own address.
+  asked nothing of a study's folder; a study chosen there comes in at its own address. Changed by the owner on 2026-12-15: the title button then reads "Select Study", and the list
+  holds only studies with a settings file to manage, as it holds only those the account may see: a study with no root (the
+  Image Viewer among them) is left out, while the study's own page still lists it; signed out it holds none.
 
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
