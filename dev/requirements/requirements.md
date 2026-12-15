@@ -3364,16 +3364,6 @@ nobody has decided: what the page does there is not a requirement yet.
   TestStudy, and each study's render-cost test (its `drag` scenario).
   </details>
 
-- `req/shell/study/files-early` Opening a study, its own files are asked for at once, as soon as the visitor may open it.
-  <details>
-
-  Set by the owner on 2026-12-15. Its page module and the parts and modules it imports, its ground truth's actions,
-  its algorithms' list and numbers and the panels its page module and parts name are asked for as soon as the check whether
-  the visitor may open the study allows it (a study refused loads none of its code, `web-tests/test_study_members_page.py`),
-  beside the reads of its Drive storage, not after them; the shell still adds and mounts them in the order `req/shell/study/parts` says. The same
-  files are asked for, earlier; its stylesheets are added when they were. Test: `web-tests/test_study_files_early_page.py`.
-  </details>
-
 - `req/shell/study/early-reads` Opening a study, each read of its Drive storage goes out as soon as what it needs is known: the root beside the check whether the visitor may open it, the address's image as soon as the index names it, and that image's model lookup beside its download.
   <details>
 
@@ -3386,6 +3376,16 @@ nobody has decided: what the page does there is not a requirement yet.
   study the check refuses has had its root asked for once more than before: the price of not waiting for the check.
   Test: `web-tests/test_study_reads_order_page.py`, which holds every answer of the Drive fake and releases them one
   round at a time.
+  </details>
+
+- `req/shell/study/files-early` Opening a study, its own files are asked for at once, as soon as the visitor may open it.
+  <details>
+
+  Set by the owner on 2026-12-15. Its page module and the parts and modules it imports, its ground truth's actions,
+  its algorithms' list and numbers and the panels its page module and parts name are asked for as soon as the check whether
+  the visitor may open the study allows it (a study refused loads none of its code, `web-tests/test_study_members_page.py`),
+  beside the reads of its Drive storage, not after them; the shell still adds and mounts them in the order `req/shell/study/parts` says. The same
+  files are asked for, earlier; its stylesheets are added when they were. Test: `web-tests/test_study_files_early_page.py`.
   </details>
 
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
