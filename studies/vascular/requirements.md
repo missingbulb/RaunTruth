@@ -308,10 +308,11 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every vessel the algorithm drew
   is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
-  layer. In edit mode a vessel nobody has approved is drawn thin in cyan over the dark rim; over a channel coloured by
-  depth, in the colour chosen for that palette (`unverifiedColour`: of a wheel of 30° hues, the one furthest from the
-  palette's stops, its overlay colour, the channels alone and together, and the dense areas' amber, green for each of
-  the four), so kept apart from the stack's own bright pixels; an approved one as the viewer draws it.
+  layer. In edit mode a vessel nobody has approved is drawn in orange, one stroke like any vessel (the owner's call:
+  green reads as done): of the oranges, the one furthest from the channels alone and together, the overlay's colour
+  over any palette, and the dense areas' amber, and no nearer a depth palette than to those but turbo, which runs
+  through every orange; an approved one as the viewer draws it. How a vessel is drawn costs the same whatever its
+  verdict or probability: the open vessel's dashes come with the frame its mark already asks for.
   On the vessels not yet approved of the open task, its vessel, else its area, the algorithm's probability shows as
   the line's dash: under a third dotted, from a third to two thirds short dashes,
   over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends

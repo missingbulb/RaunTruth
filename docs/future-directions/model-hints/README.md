@@ -16,6 +16,13 @@ requirement once it is in [`dev/requirements/requirements.md`](../../../dev/requ
 - A Vascular area marked done approves what stands, doubtful vessels left unanswered included (they are kept, not
   rejected).
 
+## The owner's calls, 2026-12-15 (later)
+
+- Vascular Edit Mode draws a vessel not yet approved in orange (`UNVERIFIED`, `#ff5100`), not cyan or green: "Green
+  means done". One stroke, no dark rim; the row of section 3 is superseded on this.
+- Rendering costs no more by review state or probability: the counts are main's again.
+- The word ban scans NoR but its two dated records, `lab/ledger.md` and `lab/history.md`.
+
 
 Design only; nothing tracked changed. Checked against branch `claude/confident-knuth-6r2a9r`, 2026-12-15.
 Supersedes `DESIGN.md` (v1); what changed is listed at the end.

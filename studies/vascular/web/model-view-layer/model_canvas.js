@@ -3,7 +3,7 @@
 // shell's watched state as the frame finds it. A frame is asked for only when what the canvas shows has changed, and the
 // view draws a run of asks once.
 import * as Mo from '../model/model.js';
-import { FLAT, RIM, SAMPLES, cameraOf, dashesOf, marker, overlayColour, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, unverifiedColour, waiting, SURE } from '../model/drawing.js';
+import { FLAT, SAMPLES, UNVERIFIED, cameraOf, dashesOf, marker, overlayColour, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, SURE } from '../model/drawing.js';
 import { inBox } from '../model/model_items.js';
 import { drawOverlay, rim } from './overlay_look.js';
 /** @import { PageValues } from "../../../../web/study/study_contract.js" */
@@ -26,8 +26,8 @@ const EXCLUDED = '#b8b8b8';
 // every vessel of the model in one colour and one alpha: beside the stack white, over it the overlay's colour; the vessel
 // under the pointer teal beside the stack, white over it
 const SURE_ALPHA = .8, OVER_ALPHA = .7, LIT = '#4fd1d9';
-// in Edit Mode a vessel waiting for a verdict: a thin line in its own colour on a dark rim
-const WAITING_PX = 1.1, WAITING_RIM_PX = 3;
+// in Edit Mode a vessel waiting for a verdict: a line in its own colour, wide enough for its dashes to read
+const WAITING_PX = 1.5;
 // a tube's shading from its wall to its core, and the narrowest it is drawn, in screen pixels
 const TUBE_SHADES = [.5, .7, .85, 1], TUBE_MIN_PX = 1;
 // While a point is dragged the rest of the picture fades: what lies within reach of it stays clear, the rest drops to FADED.
@@ -160,8 +160,8 @@ export function modelCanvas(shell, cv, at) {
     if (fr.vessel) return new Set(fr.vessel.split(',').map(Number));
     return new Set(box ? order.filter((i) => inBox(m, box, samples(m, i)[SAMPLES >> 1])) : []);
   }
-  // A vessel waiting for a verdict, in Edit Mode: thin, in its own colour, on a dark rim; in the task at hand dashed by
-  // the probability the algorithm gave it
+  // A vessel waiting for a verdict, in Edit Mode: one stroke in its own colour, like any vessel's; in the task at hand
+  // dashed by the probability the algorithm gave it
   /**
    * @param {CanvasRenderingContext2D} c
    * @param {readonly (readonly number[])[]} line
@@ -170,11 +170,8 @@ export function modelCanvas(shell, cv, at) {
    * @param {number} alpha
    */
   function waitingLine(c, line, tint, dash, alpha) {
-    c.globalAlpha = alpha; c.setLineDash(dash);
-    for (const [s, w] of /** @type {[string, number][]} */ ([[RIM, WAITING_RIM_PX], [tint, WAITING_PX]])) {
-      c.strokeStyle = s; c.lineWidth = w;
-      c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
-    }
+    c.globalAlpha = alpha; c.setLineDash(dash); c.strokeStyle = tint; c.lineWidth = WAITING_PX;
+    c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
     c.setLineDash([]); c.globalAlpha = 1;
   }
   /** @param {CanvasRenderingContext2D} c */
@@ -188,7 +185,7 @@ export function modelCanvas(shell, cv, at) {
     c.lineCap = 'round'; c.lineJoin = 'round';
     // in Edit Mode a vessel waiting for a verdict is drawn apart; outside it every vessel is the model's, drawn alike
     const open = (/** @type {number} */ i) => fr.editing && Mo.unanswered(m.segments[i]);
-    const inTask = taskSegments(m, order), unverified = unverifiedColour(V.depthKey());
+    const inTask = taskSegments(m, order);
     const dashOf = (/** @type {readonly number[]} */ segs) => (segs.some((i) => inTask.has(i)) ? dashesOf(m.segments[segs[0]].probability) : []);
     if (fr.mode === 'model') {
       // On its own the model is a picture: its vessels white and nearly opaque, or in the depth colours while the view
@@ -199,7 +196,7 @@ export function modelCanvas(shell, cv, at) {
       for (const run of all) if (!lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : SURE); }
       c.globalAlpha = SURE_ALPHA; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
       const waits = runs(m, /** @type {View} */ (view), new Set(order.filter(open)));
-      for (const run of waits) if (!lit(run)) waitingLine(c, run.line, unverified, dashOf(run.segs), nearness(run.line) * damageFade(run.segs));
+      for (const run of waits) if (!lit(run)) waitingLine(c, run.line, UNVERIFIED, dashOf(run.segs), nearness(run.line) * damageFade(run.segs));
       c.globalAlpha = 1;
       for (const run of [...all, ...waits]) if (lit(run)) { c.globalAlpha = nearness(run.line); vessel(c, run, LIT); }
       c.globalAlpha = 1;
@@ -212,7 +209,7 @@ export function modelCanvas(shell, cv, at) {
         return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : colour, width: lit ? 3 : 1.1,
           alpha: (lit ? 1 : OVER_ALPHA * damageFade([i])) * nearness(line) };
       }));
-      for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), unverified, dashOf([i]), damageFade([i]) * nearness(curve(i)));
+      for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), UNVERIFIED, dashOf([i]), damageFade([i]) * nearness(curve(i)));
     }
     c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash([6, 4]); c.strokeStyle = DENSE; c.lineWidth = 1.5;
     for (const b of /** @type {View} */ (view).boxes) { c.beginPath(); b.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.stroke(); }
@@ -243,6 +240,7 @@ export function modelCanvas(shell, cv, at) {
   }
   V.onDraw(draw, signal);
   V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal);
-  // what the canvas shows changed: a frame asked for
-  shell.watched.watch('canvas', (s) => at(s), () => V.redraw(), { same: shell.watched.shallow });
+  // what the canvas shows changed: a frame asked for. The open vessel moves with the task's mark, whose own watch asks
+  // for the frame that draws it.
+  shell.watched.watch('canvas', (s) => ({ ...at(s), vessel: null }), () => V.redraw(), { same: shell.watched.shallow });
 }

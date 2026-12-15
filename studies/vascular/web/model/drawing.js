@@ -47,18 +47,14 @@ export const overlayColour = (depthKey) => OVERLAY_BY_PALETTE[/** @type {string}
 // Beside the stack, depth is the stack's to show: the model is white.
 export const SURE = '#ffffff';
 // In Edit Mode a vessel still waiting for a person's verdict is drawn in a colour of its own (req/vascular/model/view):
-// cyan, the complement of the red CD31, clear of the green lines and the amber. Over a channel coloured by depth, the
-// hue of a wheel of 30° steps furthest from that palette, its lines, the channels, the amber, the model's white and the
-// hover's teal.
-const UNVERIFIED = '#00e5ff';
-/** @type {{ readonly [palette: string]: string | undefined }} */
-const UNVERIFIED_BY_PALETTE = { turbo: '#00ff00', viridis: '#00ff00', plasma: '#00ff00', cool: '#00ff00' };
-/** @param {string | null} depthKey */
-export const unverifiedColour = (depthKey) => UNVERIFIED_BY_PALETTE[/** @type {string} */ (depthKey)] ?? UNVERIFIED;
+// an orange, as green reads as done; the orange furthest from the red CD31, the overlay's lines and the amber. Turbo, a
+// depth palette that runs through every orange, holds it apart from none.
+export const UNVERIFIED = '#ff5100';
 // The dashes a vessel waiting for a verdict in the task at hand is drawn with, by the probability the algorithm gave it:
-// dotted under a third, short dashes to two thirds, long dashes above; solid where it gave none. On screen pixels.
+// dotted under a third, short dashes to two thirds, long dashes above; solid where it gave none. In CSS pixels, so they
+// read apart at the stack's own zoom.
 /** @param {number | undefined} p */
-export const dashesOf = (p) => (p == null ? [] : p < 1 / 3 ? [1, 3] : p < 2 / 3 ? [4, 3] : [10, 4]);
+export const dashesOf = (p) => (p == null ? [] : p < 1 / 3 ? [2, 5] : p < 2 / 3 ? [7, 5] : [16, 5]);
 // The current task's item and area: white over a dark rim, which reads over any signal and any depth colour.
 export const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
 // a mark of the tasks' over any signal, on canvas context c: white over a dark rim
