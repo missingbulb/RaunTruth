@@ -413,6 +413,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/batch` Batch run…, in the avatar's menu, runs the study's default algorithm over the images picked in its dialog and saves each result as the image's model where it has none.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. The dialog lists the study's images as Open Image
+  does, one flat list sorted by name, with no grouping (`req/shell/load/study-images`), under one checkbox that picks or
+  unpicks them all. What follows is the requirement before it, kept for the record.
+
   Set by the owner on 2026-12-07, moving the batch run off Study Setup (`req/setup/batch`) onto the study's own page. The
   avatar's menu holds **Batch run…** for whoever may save a model (signed in, and a tagger of the study,
   `req/shell/annotate/no-save`), while the study's stage opens it (Setup, Develop and Analyze, `req/shell/study/stage`) and the
@@ -517,6 +521,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. There are no multi-value tags
+  (`req/shell/data/tags`): an image's own tag taken off takes off only that tag.
 
   Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
   the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
@@ -649,6 +656,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden` A study owner hides images by their tags, from the tag's own menu in Study Setup; hidden images are left out of Open Image.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. A hide rule names one tag exactly and hides the
+  images carrying that tag; no rule stands for a family of tags. Taking a tag off every image (`req/setup/tags-panel`)
+  takes the rule naming it away in the same save. What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-15. A hide rule is set and cleared from a tag's menu, Hide these images from members
   (`req/setup/tags-panel`), in place of the Hide images tagged field; a rule names a tag, never a hidden tag
   (`req/shell/data/hidden-tags`). What follows is the requirement before it, kept for the record.
@@ -679,6 +690,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/hidden-tags` A study keeps hidden tags beside its tags, set in Study Setup alone; the study page never reads, shows or uses one.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. Tags and hidden tags are one set of tag strings,
+  each written as a tag is (`req/shell/data/tags`), with no name and value. An image or a folder holds a string as a tag
+  or as a hidden tag, never both: adding one it holds as the other kind is refused, saying so. Renaming a tag, or taking
+  it off every image, acts on the string whichever kind holds it; renaming onto a string an image or folder already
+  holds merges the two, in the kind it already held. A folder's hidden tags join an image's own. There is no grouping
+  (`req/shell/load/study-images`), so nothing groups by a hidden tag, and a hide rule still names tags only. What
+  follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-15. A study's images and folders carry two kinds of tag: the tags of
   `req/shell/data/tags`, and **hidden tags**, kept for the study-wide batch analysis to come and kept from those who
@@ -807,6 +826,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/tags` A study owner tags images and folders and describes each image; a folder's tags apply to every image in it.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. A tag is a simple string: words of lower-case
+  letters and digits joined by hyphens or colons, a colon an ordinary character with no name and value in it, so
+  `group:sick` of before stays a tag as it was. There are no multi-value tags: an image holds any tags, adding one never
+  replaces another, and a folder's tags join an image's own. No tag is ever made from a folder's name or path, and
+  `folder` is a tag like any other. The tags a folder's owner sets still apply to every image in it and under it, named
+  "from folder Day 1" in words. An image or a folder never holds one string both as a tag and as a hidden tag
+  (`req/shell/data/hidden-tags`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. In Study Setup a folder is tagged from its heading's menu, Tag every image in
   this folder…, in place of the field in its heading (`req/setup/images-models`); tags are also added to and taken off
@@ -958,6 +985,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. The list is flat, sorted by name, with no group head
+  (`req/shell/load/study-images`).
 
   Changed by the owner on 2026-12-15. The cards and their group heads are drawn by the module Study Setup's Images &
   Models draws its own with (`req/shell/image-cards`); what follows holds unchanged.
@@ -2391,6 +2421,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image-cards` Open Image and Study Setup's Images & Models draw an image as the same card, from one piece of code.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. Open Image draws its cards as one flat list with no
+  head; the heads Study Setup draws are its folders' (`req/setup/images-models`).
+
   Set by the owner on 2026-12-15. The card of `req/shell/drive/dialog` (thumbnail, tags over name and description,
   size, the model's icon, Wanted) and its group heads are drawn by one module both pages use; what differs between
   them (a checkbox before the thumbnail, what stands at the right edge, one image chosen or many, how they are
@@ -2581,8 +2614,14 @@ nobody has decided: what the page does there is not a requirement yet.
   privacy policy says they are kept. Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_page.py`.
   </details>
 
-- `req/shell/load/study-images` Open Image lists the study's images grouped by a multi-value tag the study owner chooses, never by folder, each group folded under its head, the study's tags as filter chips above.
+- `req/shell/load/study-images` Open Image lists the study's images as one flat list sorted by name, never grouped, the study's tags as filter chips above.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. Open Image lists every image the index holds, less
+  the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
+  settings file's `group` key is no longer read or written, and a settings file holding one keeps it as it is. A chip
+  stands for each tag the listed images carry, every tag alike; with chips on, an image shows only when it carries every
+  tag a chip on names. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The grouping tag is set and cleared from a multi-value tag's menu in Study
   Setup, Group Open Image by this tag (`req/setup/tags-panel`), in place of the Group Load by select; the cards and
@@ -3485,6 +3524,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. The settings file holds no grouping tag: a `group`
+  key of before is neither read nor written, and stays as it is (`req/shell/load/study-images`).
+
   Changed by the owner on 2026-12-15. The index file's `tags` section holds, on an image's record and on a folder's,
   the hidden tags beside the tags, under `hidden_tags` (`req/shell/data/hidden-tags`); no file is added. What follows is the requirement before it, kept for the record.
 
@@ -4085,6 +4127,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click or checkbox, and acts on the selection from a bar at the list's foot: adds or takes off a tag, requests a model, hides.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. Add a tag… is refused, saying so, where a selected
+  image holds the tag as the other kind (`req/shell/data/hidden-tags`). A tag dialog stays open until its save is done;
+  a save that fails says so in the dialog, in an error line, and keeps what was typed.
+
   Changed by the owner on 2026-12-15. The selection is of Images & Models' cards (`req/setup/images-models`). A plain
   click selects that card alone; Ctrl/Cmd-click and the card's checkbox add it to the selection or take it out;
   Shift-click, on a card or its checkbox, selects from the last one clicked through this one, across folders, over
@@ -4152,8 +4198,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_batch_driver.mjs`.
   </details>
 
-- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules and the grouping tag, as actions on a tag, requests for a model; the areas are marked on the study page.
+- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules as actions on a tag, requests for a model; the areas are marked on the study page.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. There is no grouping tag
+  (`req/shell/load/study-images`): the hide rules alone are actions on a tag. What follows is the requirement before it,
+  kept for the record.
 
   Changed by the owner on 2026-12-15. The hide rules and the grouping tag are no longer controls of the list, Group
   Load by and Hide images tagged, but actions on a tag, in the tags panel of Images & Models
@@ -4224,6 +4274,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. As members see it lists the images as Open Image
+  does, flat and sorted by name, with no grouping; switching to it clears the selection, nothing is selected there, and
+  the detail pane shows its empty line. A folder's heading shows while nothing filters the list, or while it holds
+  folders, even with no image of its own, so Tag every image in this folder… is there for a folder of folders. A save of
+  a tag that fails says so in an error line, keeping what was typed. The detail pane clears its Hidden tag box once a
+  tag is added, and shows its Tags on all and On some headings only over tags. What follows is the requirement before
+  it, kept for the record.
 
   Changed by the owner on 2026-12-15. Images & Models is a view of its own (`req/setup/aspects`) in three panes:
   the study's tags (`req/setup/tags-panel`), at the left; its images, in the middle; and what is selected, at the right.
@@ -4677,8 +4735,16 @@ nobody has decided: what the page does there is not a requirement yet.
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test: `web-tests/test_setup_sources_page.py`.
   </details>
 
-- `req/setup/tags-panel` Images & Models lists every tag and hidden tag with its count; a tag filters the list, and its menu hides its images from members, groups Open Image by it, renames it or takes it off every image.
+- `req/setup/tags-panel` Images & Models lists every tag and hidden tag flat with its count; a tag filters the list, and its menu hides its images from members, renames it or takes it off every image.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. The panel lists the tags flat, one row per tag, with
+  no heading over values: a colon is part of a tag's text. The menu has no Group Open Image by this tag, and no row
+  carries a grouping mark. Rename… and Take off all N images… act on the tag's text whichever kind holds it, N counting
+  every image holding it either way; renaming onto a tag already held merges the two, and taking a tag off every image
+  takes away the hide rule naming it, in the same save. Hide these images from members adds or takes away its rule in
+  what the save finds, keeping a rule another manager wrote since. What follows is the requirement before it, kept for
+  the record.
 
   Set by the owner on 2026-12-15, in place of Group Load by and Hide images tagged. The panel at the list's left
   (`req/setup/images-models`) lists **Tags**, then **Hidden tags** (`req/shell/data/hidden-tags`) under a heading of
