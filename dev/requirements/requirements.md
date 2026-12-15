@@ -801,7 +801,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and writes to none. The same press brings the folder's model summary up
   to date (`req/shell/extractions/summary`).
 
-  Changed by the owner on 2026-12-15: the page is the only maker of previews, `dev/tools/previews/make_previews.py`
+  Changed by the owner on 2026-12-15: the page is the only maker of previews, the computer-side previews tool
   retired. Update previews opens each image it makes a preview of as the study's viewer opens it, with the study's
   view settings and its channel order (`req/shell/image/open`), and keeps each channel 8-bit on the viewer's own scale
   (`req/shell/drive/previews`).

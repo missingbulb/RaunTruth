@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def write(images, out, old=None, tiffs=None, spacing=None, look=None, study=None):
     """The previews file of the TIFFs in images written to out, as Update previews makes it: {kept, made, depths, pictures, volumes}."""
     r = run_driver(os.path.join(HERE, 'previews_writer_driver.mjs'), str(images), str(out), str(old or '-'), str(tiffs or '-'),
-                   str(spacing or '-'), json.dumps(look) if look is not None else '-', study or '-', timeout=120, check=False)
+                   str(spacing or '-'), json.dumps(look) if look is not None else '-', study or '-', check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
