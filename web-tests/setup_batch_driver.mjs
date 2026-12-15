@@ -88,6 +88,14 @@ await page.click(`${head(B.id)} .pick-folder`);
 await is(page, ["a1.png", "a2.png", "a3.png", "a4.png"], "a checked folder's checkbox lets its images go");
 await check((await shown(page)).folders[B.id] === "none", "and is unchecked", (await shown(page)).folders);
 
+// a Shift-click on a checkbox after a folder's checkbox keeps what the folder's checkbox selected
+await page.click("#batch-clear");
+await page.click(`${head(B.id)} .pick-folder`);
+await page.click(pickOf("a3.png"), { modifiers: ["Shift"] });
+await is(page, ["a3.png", "b1.png", "b2.png"], "a Shift-click on a checkbox after a folder's checkbox adds that card, the folder's images kept");
+await page.click(pickOf("a1.png"), { modifiers: ["Shift"] });
+await is(page, ["a1.png", "a2.png", "a3.png", "b1.png", "b2.png"], "and a Shift-click on another runs the range from it, the folder's images kept");
+
 // Select all follows the chip: the images listed
 await page.click("#batch-clear");
 await is(page, [], "the bar's × clears the selection, and the bar goes");
@@ -101,6 +109,25 @@ await page.click("#batch-all");
 await is(page, ["a1.png", "a2.png", "a3.png", "a4.png", "b1.png", "b2.png"], "Select all selects every image listed");
 await page.click("#batch-all");
 await is(page, [], "Select all again lets them go");
+
+// a filter takes what it no longer lists out of the selection: what the bar counts is what is listed, and what is acted on
+await page.click("#batch-all");
+await page.click('#images-chips [data-chip="none"]');
+await is(page, ["a1.png", "a3.png", "a4.png", "b1.png", "b2.png"], "the No model chip on, the locked image leaves the selection with the list");
+await page.click('#images-chips [data-chip="all"]');
+await is(page, ["a1.png", "a3.png", "a4.png", "b1.png", "b2.png"], "and the chip back on All, it is not selected again");
+await page.click('#images-chips [data-chip="locked"]');
+await is(page, [], "the Locked chip on, none of the selected images is listed and nothing stays selected");
+await page.click('#images-chips [data-chip="all"]');
+await page.click("#batch-all");
+await page.click('#images-chips [data-chip="locked"]');
+await page.click("#batch-tag");
+await page.waitForFunction(() => document.querySelector("#tag-dlg").open);
+const asked = await page.textContent("#tag-dlg-title");
+await page.keyboard.press("Escape");
+await check(asked === "Add a tag to 1 image" && (await shown(page)).says === "1 selected", "Add a tag… asks for as many images as the bar counts", { asked, says: (await shown(page)).says });
+await page.click('#images-chips [data-chip="all"]');
+await page.click("#batch-clear");
 
 // the selection survives a rail folder's click, and the bar shows inside the window with the list at its end
 await click(page, "a1.png"); await click(page, "b2.png", ["Control"]);
@@ -131,4 +158,11 @@ await check((kept.hide || []).includes("hidden") && (kept.tags?.images?.[rec["a3
   "Hide tags the selected image hidden, and hidden becomes a tag that hides", { hide: kept.hide, tags: kept.tags });
 await check(/^Hid 1 image from the study\./.test(await page.textContent("#status")), "Hide says it hid the image", await page.textContent("#status"));
 await is(page, [], "nothing selected after the write, the list drawn again");
+
+// Take a tag off… is there to press only while a selected image holds a tag of its own
+const untag = (p) => p.evaluate(() => document.querySelector("#batch-untag").disabled);
+await click(page, "a1.png");
+await check(await untag(page), "Take a tag off… is off with no selected image holding a tag of its own");
+await click(page, "a3.png", ["Control"]);
+await check(!(await untag(page)), "and on once a selected image holds one", await shown(page));
 await done(0);

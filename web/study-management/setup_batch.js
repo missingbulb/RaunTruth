@@ -1,7 +1,8 @@
 // The images selected and what is done to them together (req/setup/batch): on Study Setup's Images & Models a click selects a card alone,
 // Ctrl/Cmd-click or its checkbox toggles one, Shift-click selects a range, a folder's checkbox and Select all select what they list, and the
 // keys move and extend the selection; while something is selected a bar at the list's foot offers Add a tag…, Take a tag off…, Request a
-// model and Hide, the last two Data Management's own writes asked of it for the selection.
+// model and Hide, the last two Data Management's own writes asked of it for the selection. The selection holds only images listed: one a
+// filter takes out of the list leaves it, so what the bar counts is what is shown and what is acted on.
 "use strict";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
@@ -11,8 +12,8 @@ import { listSelection } from "../base/list_selection.js";
 /** @import { Action } from "../shell/stages.js" */
 
 /**
- * An image listed, as Data Management hands it: locked whether its model is
- * @typedef {{ id: string, name: string, locked: boolean }} Picked
+ * An image listed, as Data Management hands it: locked whether its model is; tags and hidden the tags it holds of its own
+ * @typedef {{ id: string, name: string, locked: boolean, tags: string[], hidden: string[] }} Picked
  */
 /**
  * Data Management's own writes for the selection
@@ -45,12 +46,14 @@ export function setupBatch({ $, order, changed, focus, writes, ask, allows }) {
   /** @param {I[]} images */
   function draw(images) {
     listed = images;
+    sel.keep(listed.map((i) => i.id));
     const n = sel.size, ids = listed.map((i) => i.id), on = ids.filter((id) => sel.has(id)).length, open = allows("setup-data");
     $("#batch-for").textContent = n ? `${n} selected` : "";
     all.checked = !!ids.length && on === ids.length; all.indeterminate = on > 0 && on < ids.length; all.disabled = acting || !ids.length;
     bar.hidden = !n;
     for (const b of [hide, request, add, untag]) b.hidden = !open;
-    hide.disabled = add.disabled = untag.disabled = acting || !n;
+    hide.disabled = add.disabled = acting || !n;
+    untag.disabled = acting || !selection().some((i) => i.tags.length || i.hidden.length);
     // a locked model is not asked for again: the button waits until the selection holds none
     const locked = selection().some((i) => i.locked);
     request.disabled = acting || !n || locked;
