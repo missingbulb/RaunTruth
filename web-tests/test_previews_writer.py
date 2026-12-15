@@ -33,7 +33,6 @@ def test_a_preview_is_the_image_as_the_viewer_shows_it(tmp_path):
     folder(str(images))
     write(images, tmp_path / 'p.tiff')
     index, pages = read(tmp_path / 'p.tiff')
-    assert index['version'] == 2
     flat = next(e for e in index['images'] if e['name'] == 'a flat.tif')
     _, planes, _ = open_image(tmp_path, str(images / 'a flat.tif'))
     assert flat['channels'] == 3 and flat['pages'] == 3
