@@ -97,13 +97,28 @@ export function analysisBox(shell) {
     if (!shell.manifest || !stageAllows("annotate") || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
     await lookCommon();
   }
+  // the same look begun for an image before it opens, beside its download (req/shell/study/early-reads), which the look as it
+  // opens then takes in place of asking again: image {name, sha256, source}
+  /** @type {{ id: string, sha: string, name: string, found: ReturnType<typeof truth.holds> } | null} */
+  let early = null;
+  /** @param {{ name: string, sha256: string, source: { id: string } & SeenSource }} image */
+  function lookEarly(image) {
+    early = { id: image.source.id, sha: image.sha256, name: image.name, found: truth.holds(image) };
+    early.found.catch(() => {});
+    return early.found;
+  }
+  /** @param {string} sha */
+  const lookedEarly = (sha) => {
+    const e = early; early = null;
+    return e && e.id === st.source?.id && e.sha === sha && e.name === st.fileName ? e.found : null;
+  };
   // what the store holds of the image open, and the study file's mark on its model, GT or Official, read from the study file
   // already in hand; true once known
   async function lookCommon() {
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
     let found;
-    try { found = await truth.holds({ name: st.fileName, sha256: sha, source: st.source }); } catch (e) {
+    try { found = await (lookedEarly(sha) ?? truth.holds({ name: st.fileName, sha256: sha, source: st.source })); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${/** @type {Error} */ (e).message || e}` }; drawAnnotate(); }
       return false;
@@ -488,5 +503,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
+  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

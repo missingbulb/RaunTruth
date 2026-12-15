@@ -92,7 +92,9 @@ await page.context().close();
 
 // a study's address opened by someone who may not see it: signed in, naming the account and offering Sign out
 {
-  const ctxPage = await open(true, { email: Y, id: "nor", prepare });
+  // the root is asked for beside the check that refuses it (req/shell/study/early-reads), and Drive knows it not to y's account
+  let ctxPage = null;
+  await expecting(/status of 404.*googleapis/, async () => { ctxPage = await open(true, { email: Y, id: "nor", prepare }); });
   const seen = await ctxPage.evaluate(() => ({ text: document.querySelector("#notice-text").textContent, shown: !document.querySelector("#notice").hidden,
     out: !!document.querySelector("#notice-sign-out") && !document.querySelector("#notice-sign-out").hidden, title: document.querySelector("#title").textContent.trim() }));
   await check(seen.shown && seen.text.includes(Y) && seen.out && seen.title === "Image Viewer", "opened by y, study A says it is not open to y's account, offers Sign out and opens the Image Viewer", seen);

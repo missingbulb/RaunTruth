@@ -219,6 +219,9 @@ export const store = (() => {
    * @returns {Promise<StoreImage>}
    */
   async function image(id, name, { sha, trusted = false, onStart, onChunk, path } = {}) {
+    const early = begun.get(id);
+    begun.delete(id);
+    if (early && early.name === name && sha === undefined && !trusted && String(early.path) === String(path)) return early.follow(onStart, onChunk);
     const k = await savedImage(id).then((x) => (x && !alone(x.bytes) ? x : null));
     if (k && !trusted && sha === undefined && !device.offline() && !throttled()) sha = await cached.checksum(id).catch(() => null);
     if (k && (trusted || device.offline() || (sha && sha === (await hex(storedPart(k.bytes)))))) return { ...k, kept: true };
@@ -229,6 +232,31 @@ export const store = (() => {
     try { f = await remote.file(id, name, onStart, onChunk); } catch (e) { if (/** @type {StoreError} */ (e).throttled) device.throttle(); throw e; }
     if (!f.folder && device.keeps() && !alone(f.bytes)) keepImage(id, f.name, f.bytes, { path, study: device.study() }).then(() => device.stored());
     return { ...f, kept: false };
+  }
+  // An image's open begun before anything shows it (the image an address names, as soon as the study index names it): the
+  // open that then asks for the image as a link opens it takes it over, told where its download has got to; one that asks
+  // otherwise opens it itself (req/shell/study/early-reads). unbegin() forgets those never taken over.
+  /** @type {Map<string, { name: string, path: string[], follow: (onStart?: OnStart | null, onChunk?: OnChunk) => Promise<StoreImage> }>} */
+  const begun = new Map();
+  /** @param {string} id @param {string} name @param {string[]} path @returns {Promise<StoreImage>} */
+  function begin(id, name, path) {
+    /** @type {string | null} */
+    let started = null;
+    /** @type {Parameters<OnChunk> | null} */
+    let last = null;
+    /** @type {OnStart | null | undefined} */
+    let onStart;
+    /** @type {OnChunk | undefined} */
+    let onChunk;
+    const open = image(id, name, { path, onStart: (n) => { started = n; onStart?.(n); }, onChunk: (...a) => { last = a; onChunk?.(...a); } });
+    open.catch(() => {});
+    begun.set(id, { name, path, follow(s, c) {
+      onStart = s; onChunk = c;
+      if (started != null) s?.(started);
+      if (last) c?.(...last);
+      return open;
+    } });
+    return open;
   }
   // A folder's previews file (req/shell/drive/previews), file its entry: the copy kept on this device while the store gives it the same
   // SHA-256, else downloaded and kept; offline, or with no entry to go by (undefined), the copy kept here. null for none.
@@ -244,6 +272,8 @@ export const store = (() => {
     writer,
     device: (/** @type {Partial<StoreDevice>} */ d) => { device = { ...device, ...d }; },
     image,
+    begin,
+    unbegin: () => begun.clear(),
     kept: savedImage,
     previews,
   };
