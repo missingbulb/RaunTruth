@@ -150,6 +150,13 @@ jobs:
         with:
           name: test-reads-${{ strategy.job-index }}
           path: .pytest_cache/test-reads
+      # the timeline trace of each render-cost scenario that counted above its baseline (render_cost.py)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: render-traces-${{ strategy.job-index }}
+          path: .pytest_cache/render-traces
+          if-no-files-found: ignore
       # a failed test the map would not have picked for this change, said on the run; it fails nothing (req/checks/quick-loop/guards)
       - name: Name the failed tests the change would not have reached
         if: failure()
