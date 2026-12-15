@@ -4180,7 +4180,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/setup/folder-walk` Images & Models lists the study's folders in parallel, at most six listings at once, starting with every folder the study index names, and asks every folder's access in one request.
+- `req/setup/folder-walk` Images & Models lists the study's folders in parallel and reads their previews files, at most six of those listings and downloads at once, starting with every folder the study index names, and asks every folder's access in one request.
   <details>
 
   Set by the owner on 2026-12-15. The listed folders and every folder an image of the index is in are asked for together as the
@@ -4189,8 +4189,11 @@ nobody has decided: what the page does there is not a requirement yet.
   index (`req/shell/data/index`) stay as they were: a walk is cut when folders are still waiting to be listed at the cap. A
   cellSens image's folder (`req/shell/image/cellsens`) is not listed where the index holds the image with its .ets and the
   .vsi is unchanged since. Each folder's access (Writable, View only) is asked for every folder in one batch request. A study
-  of up to six folders the index names takes one round of listings, whatever its depth. Test:
-  `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs`.
+  of up to six folders the index names takes one round of listings, whatever its depth. The previews files share the six
+  (the owner's choice of 2026-12-15 for the study's opening fan-out): those the settings file names with their SHA-256 are
+  asked for once the listings of the folders the index names are, ahead of the subfolders found on the way; those found by
+  a listing after the walk. Test: `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs` and
+  `web-tests/setup_previews_cap_driver.mjs`, which counts what is in flight as the page sends it.
   </details>
 
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
