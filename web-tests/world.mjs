@@ -15,7 +15,8 @@
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
 //     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
-//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .namesPreviews(folder, file) and
+//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .annotatedElsewhere(image, own) an
+//     image's own tags, description or areas as another device's study page saves them; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
@@ -49,6 +50,7 @@ import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName } from "../web/formats/image_names.js";
+import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,6 +145,17 @@ export function foldersOn(drive) {
           .map((id) => ({ id, name: more.find((i) => i.folder === id).path?.at(-1) ?? id }))];
         f.indexes([...held.map(({ n, ...i }) => i), ...more], { folders });
         if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
+        return f;
+      },
+      // an image's own record ({tags, description, damaged, interest}) as the study page on another device saves it
+      // (req/shell/data/annotations): its record in the index file's tags, and the same fields of its index entry, the tags its
+      // folders give it kept; image: its record or id
+      annotatedElsewhere(image, own) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
+        const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
+        const images = (doc.images ?? []).map((i) => (i.id !== id ? i : { ...i, ...own, tags: effective(now.tags ?? [], [(i.tags ?? []).filter((t) => !(was.tags ?? []).includes(t))]) }));
+        had.bytes = Buffer.from(JSON.stringify({ ...doc, images, tags: { images: { ...doc.tags?.images, [id]: now }, folders: doc.tags?.folders ?? {} } }));
+        had.modified = drive.tick();
         return f;
       },
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
