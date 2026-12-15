@@ -55,6 +55,7 @@ def test_write_permission_from_sign_in(answers, tmp_path):
     run('drive_write_permission_driver.mjs', answers[0], answers[1], str(root))
 
 
+# about 5 s: two opens of the page, each listing answered a round at a time once the page has gone quiet over its frames
 def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, tmp_path):
     """req/setup/folder-walk: a returning manager's open lists every folder the index names at once, at most six at a time, lists no
     cellSens image's folder the index describes, and asks every folder's access in one batch; at 3 folders and at 15."""
