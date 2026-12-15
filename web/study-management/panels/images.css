@@ -100,7 +100,7 @@ a:hover > .store-icon { opacity: 1; }
 #batch-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0 8px 10px; padding: 8px 10px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
 #batch-bar > * { flex: none; }
 #batch-bar #batch-for { font-weight: 600; margin-right: 4px; white-space: nowrap; }
-#batch-bar button { padding: 0 8px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--white) 30%, transparent); }
+#batch-bar button { padding-inline: 8px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--white) 30%, transparent); }
 #batch-bar button:disabled { opacity: .45; }
 #batch-bar #batch-clear { border: 0; font-size: var(--fs-10); padding: 0 6px; }
 #batch-msg { margin: 0 12px; overflow-wrap: anywhere; }
