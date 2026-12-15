@@ -13,8 +13,8 @@ from synthetic_nor import nor_image
 FAINT = 'faint for its image'
 
 
-def passes(cands):
-    return sorted((round(c['cx'], 2), round(c['cy'], 2)) for c in cands if c['fail'] is None)
+def passes(spots):
+    return sorted((round(c['cx'], 2), round(c['cy'], 2)) for c in spots if c['fail'] is None)
 
 
 @pytest.fixture(scope='module')
@@ -41,8 +41,8 @@ def test_the_page_refilter_applies_it_last_and_can_switch_it_off(image):
     refilter = lambda spec: nor_finder.refilter(im, found, spec)
     off = refilter({'values': {}, 'off': [FAINT]})
     assert FAINT not in off
-    reds = [c['red_mean'] for c, f in zip(found.cands, off) if f is None]
+    reds = [c['red_mean'] for c, f in zip(found.spots, off) if f is None]
     t = np.quantile(reds, 0.1)
     on = refilter({'values': {}})
-    assert [i for i, f in enumerate(on) if f == FAINT] == [i for i, (c, f) in enumerate(zip(found.cands, off)) if f is None and c['red_mean'] < t]
+    assert [i for i, f in enumerate(on) if f == FAINT] == [i for i, (c, f) in enumerate(zip(found.spots, off)) if f is None and c['red_mean'] < t]
     assert [f for f in on if f != FAINT] == [f for f, g in zip(off, on) if g != FAINT]

@@ -25,7 +25,7 @@ class Recorder(dict):
 
 
 def test_every_parameter_a_check_reads_is_a_control():
-    # a candidate that fails nothing, so each check reads all of its parameters
+    # a spot that fails nothing, so each check reads all of its parameters
     c = dict(opp_deg=180, red_off_u=0, axis_dev=0, red_purity=0, green_purity=[0, 0], green_balance=1,
              green_bright_balance=1, aspect=10, solid=1, snr=100)
     cp = controls.check_params()
@@ -54,7 +54,7 @@ def test_the_answer_keeps_only_the_stick_like_filter_on(found):
     keys = [f['key'] for f in controls.filters(a.P)]
     assert [r['fail'] for r in a['cands']] == nor_finder.refilter(image, a, {'off': [k for k in keys if k != 'not stick-like']})
     assert a['segments'].nbytes == sum(r['h'] * r['w'] for r in a['cands'])
-    # every candidate made too short to be stick-like: the filter rejects each one the finder measured, and no other does
+    # every spot made too short to be stick-like: the filter rejects each one the finder measured, and no other does
     short = nor_finder.VERSIONS['tl'](image, min_aspect=1e9)
     judged = [r['fail'] for r in short['cands'] if 'm' in r]
     assert judged and set(judged) == {'not stick-like'}, judged

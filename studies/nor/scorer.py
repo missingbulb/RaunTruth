@@ -41,8 +41,8 @@ def _node(eid, x, y, lines):
 
 def read(doc):
     """A saved file as a model of the schema: its nodes. A file of the model's first version listed each NoR as a
-    point and three lines. One before it (norfinder-ground-truth/4, /3) listed the finder's candidates beside the NoRs a
-    person added: a candidate that failed the filters and nobody approved is no NoR, the rest are. /2 and the lab's
+    point and three lines. One before it (norfinder-ground-truth/4, /3) listed the finder's spots beside the NoRs a
+    person added: a spot the filters failed and nobody approved is no NoR, the rest are. /2 and the lab's
     labels: a label 1 is a NoR; a 0, a person's no, and one left undecided are none. A NoR of such a file with no lines
     is a place alone."""
     if 'nodes' in doc:

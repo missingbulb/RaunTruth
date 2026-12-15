@@ -70,7 +70,7 @@
     {
       "kind": "toggle",
       "key": "show-nums",
-      "label": "candidate numbers",
+      "label": "node numbers",
       "on": true,
       "shows": "viewing"
     },
@@ -141,7 +141,7 @@
     "install": "Installing numpy, scipy, scikit-image…",
     "load": "Loading the finders…",
     "open": "Reading the image and building the blue mask…",
-    "run": "Finding candidates (the slow part)…"
+    "run": "Finding nodes (the slow part)…"
   },
   "groundTruth": {
     "areas": 10,

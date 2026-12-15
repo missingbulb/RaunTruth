@@ -109,7 +109,7 @@ included, and those are not model elements. Resolved by what the code already do
 (`candidates.js:171`, `req/nor/find/nors-only`), so each listed item is a node. Filter failures are the finder's
 inspection ("filtered out"), kept in Python and the lab for tuning, never in the run output, the model or the
 viewer; v1's question 5 is moot, the page has no such view ("Rejected by you", blue, is a tagger's no).
-`candidates.js` → `nodes.js`, `test_candidates.mjs` → `test_nodes.mjs`, `req/nor/candidates/*` → `req/nor/nodes/*`,
+`candidates.js` → `nodes.js`, `test_candidates.mjs` → `test_nodes.mjs`, the `req/nor` tags under `candidates/` → `nodes/`,
 `cands` → `nodes`, the CSV `_candidates.csv` → `_nodes.csv`; the schema's optional top-level `confidence` goes
 (no finder writes it). 66 files, mechanical.
 
@@ -149,7 +149,7 @@ The dataset SHA does not move (truth files untouched).
 in the model; only the probability is beside it), `req/shell/study/scorer` (unchanged, cited), format doc Snapshots,
 hard rule 2 and call 6 (no `confidence` in a model); `req/vascular/model/view`, `model/no-undecided` (its
 **Tentative** resolved: left alone is in), `model/graph`, `model/ground-truth`, `truth/tasks`, `truth/menu`, the
-summary's "over the confirmed vessels"; `req/nor/candidates/*` → `nodes/*`, `req/nor/model/nodes`; BBB, Microglia
+summary's "over the confirmed vessels"; the `req/nor` tags under `candidates/` → `nodes/`, `req/nor/model/nodes`; BBB, Microglia
 and Shelves model and scorer requirements; `shell-states.json` cases brought to the owner as questions.
 
 ## 7. Guards, written first and seen failing
