@@ -1,7 +1,8 @@
 // The selection of a list of ids (req/setup/batch), knowing nothing of what the ids are or how they are drawn: a plain
 // click selects one alone, a toggle flips one, a range selects from the anchor to the one clicked over the ids listed now
-// (order()), replacing the range it made before while keeping what was selected when the anchor was set. An id that a
-// filter takes out of the list stays selected until keep() is told it is gone. changed(ids) is called once per change.
+// (order()), replacing the range it made before while keeping what was selected when the anchor was set or since added by
+// all(); with no anchor listed, a range adds the one clicked and sets the anchor there. An id that a filter takes out of
+// the list stays selected until keep() is told it is gone. changed(ids) is called once per change.
 "use strict";
 
 /**
@@ -33,13 +34,14 @@ export function listSelection({ order, changed = () => {} }) {
   const click = (id, { toggle: flip = false, range = false } = {}) => {
     const span = range && anchor != null ? between(anchor, id) : null;
     if (span) { become(new Set([...base, ...span])); current = id; return; }
+    if (range) { become(new Set([...on, id])); anchorAt(id); return; }
     if (flip) return toggle(id);
     become(new Set([id])); anchorAt(id);
   };
   return {
     click, toggle,
     /** @param {Iterable<string>} ids added to the selection */
-    all: (ids) => become(new Set([...on, ...ids])),
+    all: (ids) => { const added = [...ids]; become(new Set([...on, ...added])); for (const id of added) base.add(id); },
     none: () => { become(new Set()); anchor = current = null; base = new Set(); },
     /** @param {Iterable<string>} ids those still existing: any other selected id goes */
     keep: (ids) => {

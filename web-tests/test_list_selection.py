@@ -40,6 +40,15 @@ def test_a_range_with_no_anchor_selects_the_one_clicked(out):
     assert out['rangeNoAnchor'] == {'ids': ['c'], 'anchor': 'c'}
 
 
+def test_a_range_with_no_anchor_adds_the_one_clicked_to_what_is_selected(out):
+    assert out['rangeAfterAll'] == {'ids': ['b', 'e', 'f'], 'anchor': 'b'}
+    assert out['rangeAnchorGone'] == {'ids': ['d', 'e', 'f'], 'anchor': 'd'}
+
+
+def test_a_range_after_all_keeps_what_all_selected(out):
+    assert out['rangeKeepsAll'] == ['a', 'b', 'c', 'e', 'f']
+
+
 def test_a_range_covers_what_is_listed_and_a_filter_drops_nothing(out):
     assert out['filteredRange'] == ['b', 'c', 'e', 'f', 'a']
 

@@ -39,6 +39,10 @@ out.extended = [x.s.move(1, { extend: true }), x.s.ids(), x.s.anchor];
 out.back = [x.s.move(-3, { extend: true }), x.s.ids()];
 x.s.click("f"); out.atEnd = [x.s.move(1), x.s.ids()];
 out.empty = made([]).s.move(1);
+// a range after all(): with no anchor it adds the one clicked; with one, the range keeps what all() selected
+x = made(); x.s.all(["e", "f"]); x.s.click("b", { range: true }); out.rangeAfterAll = { ids: x.s.ids(), anchor: x.s.anchor };
+x = made(); x.s.click("a"); x.s.all(["e", "f"]); x.s.click("c", { range: true }); out.rangeKeepsAll = x.s.ids();
+x = made(); x.s.click("b"); x.s.all(["e", "f"]); x.s.keep(["a", "c", "d", "e", "f"]); x.s.click("d", { range: true }); out.rangeAnchorGone = { ids: x.s.ids(), anchor: x.s.anchor };
 // ids() in the list's order, then those not listed now
 x = made(); x.s.all(["e", "a", "c"]); x.order = ["c", "b", "a"]; out.order = x.s.ids();
 console.log(JSON.stringify(out));
