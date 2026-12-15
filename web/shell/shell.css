@@ -190,6 +190,17 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 #whats-new-open:hover { color: var(--accent); }
 #whats-new .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
 #whats-new .x:hover { color: var(--text); }
+/* req/shell/account/flicker: slides open and shut as the disk, memory, network and CPU unfold, hidden once shut; while it
+   slides shut it gives back the flex gap beside it */
+#statusbar #why-flicker { overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0; padding-left: 0; border-left-width: 0; margin: 0 -5px 0 -10px;
+  transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease, padding var(--t-slow) ease, margin var(--t-slow) ease, border-width var(--t-slow) ease; }
+#statusbar #why-flicker.open { max-width: 200px; opacity: 1; padding-left: 10px; border-left-width: 1px; margin-left: 0; }
+html[data-motion=off] #statusbar #why-flicker { transition: none; }
+@media (prefers-reduced-motion: reduce) { #statusbar #why-flicker { transition: none; } }
+#flicker-dlg { width: min(420px, calc(100vw - 32px)); }
+#flicker-dlg h2 { margin: 0 0 10px; }
+#flicker-dlg .tips { margin: 0 0 14px; padding-left: 20px; line-height: 1.5; }
+#flicker-dlg .tips li + li { margin-top: 6px; }
 
 /* the user's avatar, and the dialog listing what this device keeps */
 #user-menu summary { padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; }

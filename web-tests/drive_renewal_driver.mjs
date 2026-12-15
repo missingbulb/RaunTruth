@@ -3,7 +3,10 @@
 // click that reads Drive renews it once, silently, and the read goes on with the new token; a click in the token's
 // last ten minutes renews it while the read goes on at once; a click with a fresh token asks nothing; a read with no
 // click behind it opens nothing and waits for the user to sign back in (req/shell/account/sign-in-again), as does one
-// whose click Google's window answered with no token.
+// whose click Google's window answered with no token. And req/shell/drive/renewal-corner: Google's window renewing a
+// sign-in opens in the screen's bottom-right corner at the size Google's script asks (Chromium alone reports where a
+// page asked a window to open); req/shell/account/flicker: after it, "Why the flicker?" slides open in the status bar
+// and shut three seconds later, opens its dialog when clicked, and stops coming back once its box is ticked.
 // The control clicked is one the test adds, reading Drive the way any of the page's controls does: the renewal
 // belongs to the read, not to a list of controls.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -13,6 +16,7 @@ import { serveSite } from "./site_server.mjs";
 import { ENGINE } from "./engine.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
+import { record, ran, played } from "./page_motions.mjs";
 
 const OLD = "old-token", NEW = "renewed-token";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -41,6 +45,7 @@ const OPENED = 50 * 60e3;
 async function session(left) {
   const device = w.device().signedInAs(tester, { tokenLeft: left < 0 ? OPENED : left, token: OLD }), ctx = await device.context();
   if (left < 0) await ctx.clock.install();
+  await record(ctx);
   const calls = drive.calls.length, asks = google.asked.length;
   const listings = () => drive.calls.slice(calls).filter((c) => c.kind === "list" && c.parent === PRIVATE);
   const reads = () => listings().map((c) => c.token);
@@ -59,6 +64,20 @@ async function session(left) {
   page.asked = asked;
   return { ctx, page, reads, listings };
 }
+// the windows the page asks the browser to open from now on, as Chromium reports them ({windowName, windowFeatures}),
+// or null in another engine, which does not
+async function windows(page) {
+  if (ENGINE !== "chromium") return null;
+  const cdp = await page.context().newCDPSession(page), seen = [];
+  await cdp.send("Page.enable");
+  cdp.on("Page.windowOpen", (e) => seen.push(e));
+  return seen;
+}
+// a window's place and size, as asked, and the screen the page is on
+const placed = (win) => Object.fromEntries(win.windowFeatures.map((f) => f.split("=")).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
+const onScreen = (page) => page.evaluate(() => ({ left: screen.availLeft ?? 0, top: screen.availTop ?? 0, width: screen.availWidth, height: screen.availHeight }));
+const flickerOpen = (page) => page.evaluate(() => $("#why-flicker").classList.contains("open") && !$("#why-flicker").inert && !$("#why-flicker").hidden);
+
 // what the test's control read once clicked, and what Google's window was asked meanwhile
 async function click(page) {
   await page.evaluate(() => { delete $("#test-read").dataset.got; });
@@ -69,12 +88,54 @@ async function click(page) {
 
 {
   const { ctx, page, reads, listings } = await session(-3600e3);
+  const opens = await windows(page), slid = await played(page);
   const { got, asked } = await click(page);
   check(got === "private.png", "with the token run out, one click on a control that reads Drive reads it", got);
   // req/shell/drive/credentials, of the page's own sign-in
   check(listings().length === 1 && listings()[0].key === null, "as the user alone, never with the site's API key", listings().map((c) => c.key));
   check(asked.length === 1 && asked[0].prompt === "" && asked[0].login_hint === "tester@example.com", "and asks Google once, silently, for the same user", asked);
   check(reads().length === 1 && reads()[0] === NEW, "and the read carries the renewed token", reads());
+  if (opens) {
+    const at = placed(opens[0] || { windowFeatures: [] }), s = await onScreen(page);
+    check(opens.length === 1 && /^g_auth_token_window/.test(opens[0].windowName) && at.width === 500 && at.height === 550,
+      "Google's window renewing the sign-in opens at the size Google's script asks", opens);
+    check(at.left + at.width >= s.left + s.width - 40 && at.top + at.height >= s.top + s.height - 120 && at.left >= s.left && at.top >= s.top,
+      "in the bottom-right corner of the screen, whole on it", { at, s });
+  }
+  check(await flickerOpen(page), "after Google's window renewed the sign-in, \"Why the flicker?\" is open in the status bar");
+  check(!(await ran(page, slid, [{ name: "max-width" }])).missing, "having slid open");
+  check(await page.evaluate(() => { const b = $("#why-flicker"); return b.previousElementSibling.id === "sb-report" && b.nextElementSibling.id === "sb-version"; }),
+    "between the report icon and the version");
+  const shutFrom = await played(page);
+  await page.clock.runFor(3100);
+  check(!(await flickerOpen(page)), "and shut three seconds later");
+  check(!(await ran(page, shutFrom, [{ name: "max-width" }])).missing, "sliding shut");
+  check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
+  await ctx.close();
+}
+{
+  // animations off, a setting that follows the user: nothing slides, and the button still shuts and hides
+  tester.savedSettings({ "nor-motion": "false" });
+  const { ctx, page } = await session(-3600e3);
+  await click(page);
+  check(await page.evaluate(() => document.documentElement.dataset.motion === "off") && await flickerOpen(page), "with animations off, \"Why the flicker?\" opens after a renewal");
+  await page.clock.runFor(3100);
+  check(await page.evaluate(() => !$("#why-flicker").classList.contains("open") && $("#why-flicker").hidden), "and shuts and hides three seconds later, with nothing sliding");
+  await ctx.close(); tester.savedSettings(null);
+}
+{
+  // its dialog, and its box
+  const { ctx, page } = await session(-3600e3);
+  await click(page);
+  await page.click("#why-flicker");
+  check(await page.evaluate(() => $("#flicker-dlg").open) && !(await flickerOpen(page)), "clicking \"Why the flicker?\" opens its dialog and shuts the button");
+  await page.check("#flicker-off");
+  await page.click("#flicker-dlg button[value=close]");
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed") || "[]").includes("renewal-flicker")),
+    "closing it with \"Don't show this again\" ticked keeps that among the tips the user closed");
+  await page.clock.fastForward(3600e3);
+  const { asked } = await click(page);
+  check(asked.length === 2 && !(await flickerOpen(page)), "and the next renewal, Google's window asked again, offers it no more", asked.length);
   await ctx.close();
 }
 {
@@ -94,6 +155,7 @@ async function click(page) {
   const { ctx, page } = await session(50 * 60e3);
   const { got, asked } = await click(page);
   check(got === "private.png" && asked.length === 0, "with a fresh token, a click reads Drive and asks Google nothing", { got, asked });
+  check(!(await flickerOpen(page)), "and offers no \"Why the flicker?\"");
   await ctx.close();
 }
 {
