@@ -20,12 +20,14 @@ const ids = (m) => m.segments.map((s) => s.id);
 const spans = (m) => Object.fromEntries(m.segments.map((s) => [s.id, `${s.a}-${s.b}`]));
 
 // a drawn model for the actions: a junction at 2 where three vessels meet (one with a curve point), a tip 8 under 3, and a
-// low-confidence vessel 5 - 6 across the field's far corner, with radii so the widths are estimates
+// low-confidence vessel 5 - 6 across the field's far corner, with radii so the widths are estimates; a run of before, its
+// edges with the states it wrote
+const OLD_DOUBT = 'candidate';  // word-ban waived: an old run's own state
 const DAY = '2026-11-17T10:00:00.000Z';
 const drawn = (over = {}) => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1, score: { seconds: 3 },
   nodes: [[1, 0, 0], [2, 20, 0], [3, 20, 20], [4, 40, 0], [5, 60, 60], [6, 80, 60], [8, 20, 40]].map(([id, x, y]) => ({ id, x, y, z: 0, r: 2 })),
   edges: [{ a: 1, b: 2, state: 'vessel', proposed: 'vessel', via: [{ x: 10, y: 4, z: 0, r: 2 }] }, { a: 2, b: 3, state: 'vessel', proposed: 'vessel', via: [] },
-    { a: 2, b: 4, state: 'vessel', proposed: 'vessel', via: [] }, { a: 5, b: 6, state: 'candidate', proposed: 'candidate', confidence: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] },
+    { a: 2, b: 4, state: 'vessel', proposed: 'vessel', via: [] }, { a: 5, b: 6, state: OLD_DOUBT, proposed: OLD_DOUBT, confidence: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] },
     { a: 3, b: 8, state: 'vessel', proposed: 'vessel', via: [] }], ...over });
 const start = (over) => S.start(drawn(over));
 const doc = (m) => Mo.toJSON(m);
@@ -39,7 +41,7 @@ const vesselAt = (m, a, b) => build(m).vessels.find((v) => v.ids.includes(a) && 
 const tests = {
   'a run\'s faint vessel is a vessel of its model, its probability beside it and not in the file'() {
     const m = S.start(run());
-    assert.ok(m.segments.every((s) => Mo.live(s) && s.state !== 'candidate'));  // word-ban waived: the old state's name
+    assert.ok(m.segments.every((s) => Mo.confirmed(s) && Mo.unanswered(s)));
     const g = S.document(m);
     assert.equal(g.links.length, m.segments.length);
     assert.ok(g.links.every((l) => l.length === 2));
@@ -170,7 +172,9 @@ Object.assign(tests, {
     assert.deepEqual(S.run(m, act({ type: 'delete-segment', segments: [1, 99] })), { skip: 'its vessel is gone' });
     assert.deepEqual(S.run(m, act({ type: 'move-node', node: 99, to: { x: 1, y: 1, z: 1 } })), { skip: 'its point is gone' });
     assert.deepEqual(S.run(m, act({ type: 'connect', from: { node: 1 }, to: { node: 99 } })), { skip: 'its point is gone' });
-    assert.deepEqual(S.run(m, act({ type: 'review', segment: 1, verdict: 'accepted' })), { skip: 'nothing to change' }, 'only a low-confidence vessel takes a verdict');
+    const kept = S.run(m, act({ type: 'review', segment: 1, verdict: 'accepted' }));
+    assert.ok(!('skip' in kept), 'a vessel waiting for a verdict takes one');
+    assert.deepEqual(S.run(kept, act({ type: 'review', segment: 1, verdict: 'rejected' })), { skip: 'nothing to change' }, 'only a vessel waiting for a verdict is reviewed');
     assert.deepEqual(S.run(m, act({ type: 'move-node', node: 1, to: { x: 0, y: 0, z: 0 } })), { skip: 'nothing to change' });
     assert.deepEqual(S.run(m, act({ type: 'set-width', points: [{ point: 3, width: null }] })), { skip: 'nothing to change' });
     assert.deepEqual(S.run(m, act({ type: 'set-width', points: [{ point: 99, width: { how: 'unclear' } }] })), { skip: 'its point is gone' });
@@ -249,7 +253,7 @@ Object.assign(tests, {
     assert.ok(!file.nodes.some(([id]) => id === 5 || id === 10), 'a point no vessel passes is not there');
     assert.deepEqual(S.work(m).approved, [[1, 9], [9, 2], [4, 11]], 'accepted or drawn: the person\'s');
     // the model being tagged is not touched: what is undecided there is still to be judged
-    assert.equal(m.segments.filter((x) => x.proposed && x.state === x.proposed).length, 4);
+    assert.equal(m.segments.filter(Mo.unanswered).length, 4);
     assert.deepEqual(S.document(S.load(JSON.parse(JSON.stringify(file)))), file);
   },
   'a link carries no confidence: a vessel kept is [a, b] like any other'() {
@@ -273,7 +277,7 @@ Object.assign(tests, {
     assert.deepEqual(S.work(back), work);
     assert.deepEqual(S.document(back), file);
     assert.deepEqual([Mo.widthAt(back, 3), Mo.widthAt(back, 8), back.nodes.get(8).r], [{ um: 3.4, how: 'nudge' }, { how: 'unclear' }, 2]);
-    assert.equal(back.segments.find((x) => x.a === 1).state, 'accepted');
+    assert.equal(back.segments.find((x) => x.a === 1).verdict, 'accepted');
     assert.ok(Mo.checkedJunction(back, 2) && !S.final(back));
   },
   'a model file of before the graph is refused'() {
@@ -330,13 +334,18 @@ Object.assign(tests, {
     assert.deepEqual(S.where(act({ type: 'missed-checked', area: 0, box, slices: [0, 3], seen: 4, seconds: 95 }), m), [0, 0, 50, 50, 1.5]);
     assert.ok(/missing/i.test(S.describe(act({ type: 'missed-checked', area: 0 }), 1)));
   },
-  'Area done keeps the area, accepts its confident vessels and declines its faint ones not kept, and says no width'() {
+  'Area done approves what stands, a doubt nobody answered kept, and says no width (req/vascular/truth/tasks)'() {
     const m = start(), box = { x0: 50, y0: 50, x1: 100, y1: 100 };
     const got = S.run(m, act({ type: 'area-done', area: 2, box, slices: [0, 3] }));
     assert.deepEqual(got.reviewed_regions.at(-1), { x: [50, 100], y: [50, 100], z: [0, 3], step: 'area', area: 2 });
-    assert.equal(got.segments.find((x) => x.id === 5).state, 'rejected');
+    assert.equal(got.segments.find((x) => x.id === 5).verdict, 'accepted', 'an old run\'s doubt left unanswered is kept');
+    const fresh = S.start(run()), doubt = (x) => x.segments.filter((g) => g.a === 5 || g.b === 6);
+    const kept = S.run(fresh, act({ type: 'area-done', area: 2, box, slices: [0, 3] }));
+    assert.ok(doubt(kept).every((g) => g.verdict === 'accepted') && S.work(kept).approved.some((l) => String(l) === '5,10'), 'a run\'s doubt left unanswered is approved');
+    const no = S.run(S.run(fresh, act({ type: 'decide', segments: doubt(fresh).map((g) => g.id), verdict: 'rejected' })), act({ type: 'area-done', area: 2, box, slices: [0, 3] }));
+    assert.ok(doubt(no).every((g) => g.verdict === 'rejected'), 'a doubt rejected stays rejected');
     const top = S.run(m, act({ type: 'area-done', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
-    assert.equal(top.segments.find((x) => x.id === 3).state, 'accepted');
+    assert.equal(top.segments.find((x) => x.id === 3).verdict, 'accepted');
     assert.ok([...top.nodes.values()].every((x) => !x.width), 'a width nobody said stays unsaid');
     assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Area 3 done');
   },

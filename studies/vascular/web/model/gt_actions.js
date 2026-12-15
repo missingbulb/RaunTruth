@@ -251,8 +251,8 @@ const region = ({ box, slices }, step, a) => ({ x: [box.x0, box.x1], y: [box.y0,
   // an older file's answer came once every slice was seen, and says how many and how long it took
   ...(a.seen != null && { slices_seen: a.seen }), ...(a.seconds != null && { seconds: a.seconds }) });
 
-// an area done in its four steps: its box kept, its vessels left as the algorithm drew them accepted, its faint ones
-// nobody kept declined; a width nobody said stays unsaid
+// an area done in its four steps: its box kept, and every vessel the algorithm drew there that still waits for a
+// verdict accepted, a doubt nobody answered too (req/vascular/truth/tasks); a width nobody said stays unsaid
 /**
  * @param {Model} m
  * @param {{ box: UmBox, slices: [number, number] }} at
@@ -263,9 +263,9 @@ function areaDone(m, at, a) {
   /** @type {Model} */
   let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), region(at, STEP, a)] };
   for (const v of build(m, 1).vessels) {
-    if (!inBox(m, at.box, v.path[v.path.length >> 1]) || !v.proposed) continue;
-    const open = v.segments.filter((i) => o.segments[i].state === v.proposed);
-    if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
+    if (!inBox(m, at.box, v.path[v.path.length >> 1])) continue;
+    const open = v.segments.filter((i) => Mo.unanswered(o.segments[i]));
+    if (open.length) o = Mo.decide(o, open, 'accepted');
   }
   return o;
 }

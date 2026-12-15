@@ -113,7 +113,7 @@ function widthCard(k, m, v, walk, on) {
   const said = v.said.some(Mo.measured) ? ` · said ${range(v.said.map((w) => (Mo.measured(w) ? w.um : null)))}` : v.said.some((w) => w?.how === 'unclear') ? " · said can't tell" : '';
   const measured = /** @type {VascularPart['el']} */ (el)('span', {}, half ? `Half height ${half}` : 'No clear edges');
   measured.id = 'w-measured'; measured.dataset.um = JSON.stringify(now.map((x) => x.measured));
-  const est = /** @type {VascularPart['el']} */ (el)('span', {}, v.proposed && algo ? ` · algorithm ${algo}` : ' · drawn by you'); est.id = 'w-estimate';
+  const est = /** @type {VascularPart['el']} */ (el)('span', {}, !v.drawn && algo ? ` · algorithm ${algo}` : ' · drawn by you'); est.id = 'w-estimate';
   facts.append(measured, est, said);
   if (now.some((x, i) => x.measured != null && algorithmUm(m, v.points[i], v) != null && Math.abs(x.measured - /** @type {number} */ (algorithmUm(m, v.points[i], v))) / x.measured > .15)) facts.append(/** @type {VascularPart['el']} */ (el)('strong', {}, ' · more than 15% apart'));
   const sel = stepped(v, walk), shown = sel.map((id) => now[v.points.indexOf(id)]);
@@ -121,7 +121,7 @@ function widthCard(k, m, v, walk, on) {
   width.dataset.um = JSON.stringify(Object.fromEntries(v.points.map((id, i) => [id, now[i].um])));
   const agree = button('Agree', () => agreed(k.io, on, /** @type {Model} */ (k.io.model()), v), 'yes');
   agree.disabled = !now.some((x) => x.um != null);
-  const not = button('Not a vessel', () => k.answered(v.proposed ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
+  const not = button('Not a vessel', () => k.answered(!v.drawn ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
   const unclear = button("Can't tell", () => cannotTell(k.io, on, /** @type {Model} */ (k.io.model()), v), 'unclear');
   const by = (/** @type {number | null} */ d) => () => step(k.io, on, /** @type {Model} */ (k.io.model()), v, d);
   const narrower = button('−', by(-STEP_UM)), wider = button('+', by(STEP_UM));

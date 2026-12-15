@@ -181,7 +181,7 @@ try {
   const pts = await page.evaluate(() => window.vascular.model().points);
   // inside the current area, the top-left quarter, at least margin µm from its edges
   const inArea = (n, margin = 0) => n.x > margin && n.x < W / 2 - margin && n.y > margin && n.y < H / 2 - margin;
-  const deg = (d) => { const g = new Map(); for (const e of d.edges) if (e.state !== "rejected") for (const id of [e.a, e.b]) g.set(id, (g.get(id) || 0) + 1); return g; };
+  const deg = (d) => { const g = new Map(); for (const e of d.edges) if (e.verdict !== "rejected") for (const id of [e.a, e.b]) g.set(id, (g.get(id) || 0) + 1); return g; };
   const node = m.nodes.find((n) => pts[n.id] && n.x > W * 0.1 && n.x < W * 0.4 && n.y > H * 0.1 && n.y < H * 0.4);
   const [px, py] = pts[node.id];
   await page.mouse.move(cx + px, cy + py); await page.mouse.down(); await page.mouse.move(cx + px + 25, cy + py + 15, { steps: 5 }); await page.mouse.up();
@@ -198,7 +198,7 @@ try {
     const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
     let pair = null;
     for (const e of d.edges) {
-      if (e.state === "rejected" || pair) continue;
+      if (e.verdict === "rejected" || pair) continue;
       for (const [tip, from] of [[e.a, e.b], [e.b, e.a]]) {
         if (degree.get(tip) !== 1 || !onScreen(points[tip]) || !inArea(at[tip], 10) || pair) continue;
         const own = [at[from], ...e.via];
@@ -303,7 +303,7 @@ try {
     // req/vascular/model/correct: one list on every vessel, what does not apply greyed with why, never hidden
     const menuState = () => page.evaluate(() => [...document.querySelectorAll("#point-menu .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help })));
     let pointMenu = null;
-    const bend = Object.keys(kinds).find((k) => kinds[k] === "candidate-curve" && onScreen(points[k]) && inArea(at0[k], 10));
+    const bend = Object.keys(kinds).find((k) => kinds[k] === "doubt-curve" && onScreen(points[k]) && inArea(at0[k], 10));
     check(!!bend, "a low-confidence vessel's curve point in the area");
     if (bend) {
       const n0 = (await doc()).edges.length, segs0 = (await page.evaluate(() => window.vascular.model())).kinds;
@@ -324,7 +324,7 @@ try {
     // the middle of a segment between two curve points of one confident vessel, on screen and in the area
     let mid = null;
     for (const e of d1.edges) {
-      if (mid || e.state !== "vessel" || e.via.length < 3) continue;
+      if (mid || e.verdict != null || e.doubt || e.via.length < 3) continue;
       const ids = Object.keys(m1.at).filter((k) => e.via.some((p) => Math.hypot(p.x - m1.at[k].x, p.y - m1.at[k].y) < 1e-6 && p.z === m1.at[k].z));
       for (let i = 0; i + 1 < ids.length && !mid; i++) {
         const p = m1.points[ids[i]], q = m1.points[ids[i + 1]];
@@ -438,9 +438,9 @@ try {
   // the area at that edge)
   const clear = (e) => { const p = mid(e); return Math.abs(p.x - W / 2) > 5 && Math.abs(p.y - H / 2) > 5; };
   const inQuarter = (p) => p.x < W / 2 && p.y < H / 2;
-  const there = m.edges.filter((e) => e.proposed && clear(e) && inQuarter(mid(e))), elsewhere = m.edges.filter((e) => e.proposed && clear(e) && !inQuarter(mid(e)));
-  check(there.length > 0 && there.every((e) => e.state === (e.proposed === "vessel" ? "accepted" : "rejected")) && elsewhere.every((e) => e.state === e.proposed),
-    `Area done accepts the area's vessels and declines its low-confidence ones, and nothing elsewhere: ${there.length} there`);
+  const there = m.edges.filter((e) => !e.drawn && clear(e) && inQuarter(mid(e))), elsewhere = m.edges.filter((e) => !e.drawn && clear(e) && !inQuarter(mid(e)));
+  check(there.length > 0 && there.every((e) => e.verdict === "accepted") && elsewhere.every((e) => e.verdict == null),
+    `Area done accepts what stands in the area, its unanswered doubts too, and nothing elsewhere: ${there.length} there`);
   check(m.reviewed_regions?.filter((g) => g.step === "area").length === 1 && t.area === 1, `... keeps the area done and moves to the next: ${JSON.stringify(m.reviewed_regions)} area ${t.area}`);
   const doneRows = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li.done")].map((li) => li.dataset.task));
   check((await doneRows()).join() === "a0", `the first area's row is done: ${await doneRows()}`);

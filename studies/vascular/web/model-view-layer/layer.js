@@ -9,7 +9,7 @@
 // vessels the extractor did not draw, which can then be drawn in a click at a time. While the owner tags ground
 // truth, the current task's item and area are marked on the view, and the area being worked is framed alone.
 import * as Mo from '../model/model.js';
-import { FLAT, HANDLES_ZOOM, cameraOf, isCandidate, pick, projection, ref, screenOf, taskDots, viewMode, visible } from '../model/drawing.js';
+import { FLAT, HANDLES_ZOOM, cameraOf, doubtAt, pick, projection, ref, screenOf, taskDots, viewMode, visible, waiting } from '../model/drawing.js';
 import { modelOf, shownOf, truthModel } from '../model/seen.js';
 import { focusOf, taskMark } from '../model/walk.js';
 import { coverage } from './coverage.js';
@@ -70,7 +70,7 @@ export function mount(shell) {
   // the view takes no click where it shows the stack alone, outside an area, or the widths in 2D
   const deaf = (/** @type {VascularSnapshot} */ s) => (modeOf(s) === 'image' && !focusIn(s)) || FLAT.has(modeOf(s));
   modelCanvas(shell, cv, (s) => ({ m: shownOf(s), mode: modeOf(s), hot: s.study.lit ?? s.ui.hover, showWidths: s.study.showWidths,
-    making: shell.makesTruth, analysis: s.page.analysis, area: markIn(s).box, focused: focusIn(s) }));
+    editing: editing(s), task: markIn(s), analysis: s.page.analysis, area: markIn(s).box, focused: focusIn(s) }));
 
   // ---------- what is under the pointer ----------
   // the frame's camera and projection of the model shown, or null where the canvas shows none
@@ -105,13 +105,13 @@ export function mount(shell) {
     if (!lit && was && !moved) w.set({ hover: null });
     moved = false;
   });
-  // A left click on a faded vessel asks for its verdict, on the view's menu.
+  // A left click on a doubt still waiting for a verdict asks for it, on the view's menu.
   /** @param {MouseEvent} e */
   function clicked(e) {
     const s = w.get();
     if (!shownOf(s) || deaf(s)) return;
     const h = pickAt(e, { segmentsOnly: true });
-    if (isCandidate(/** @type {Model} */ (shownOf(s)), h) && editing(s)) { w.set({ menuFor: Object.freeze(h) }); V.menu(e); w.set({ menuFor: null }); }
+    if (doubtAt(/** @type {Model} */ (shownOf(s)), h) && editing(s)) { w.set({ menuFor: Object.freeze(h) }); V.menu(e); w.set({ menuFor: null }); }
   }
   cv.addEventListener('pointermove', (e) => {
     const s = w.get();
@@ -128,7 +128,7 @@ export function mount(shell) {
     if (e.key === 'Escape') closeMenu();
     if (s.study.drawing && (e.key === 'Escape' || e.key === 'Enter')) return;
     const k0 = e.key.toLowerCase(), h = s.ui.hover;
-    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && editing(s) && isCandidate(m, h)) {
+    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && editing(s) && waiting(m, h)) {
       closeMenu(); w.set({ hover: null }); shell.gt.act({ type: 'review', segment: /** @type {SegmentId} */ (ref(m, /** @type {Hit} */ (h)).segment), verdict: k0 === 'a' ? 'accepted' : 'rejected' });
     }
   }, { signal });
@@ -247,7 +247,7 @@ export function mount(shell) {
     ({ model, focused: f, truthTagging }) => shell.actions.report({ model, focused: f, truthTagging }), { same: w.shallow });
 
   // The model as it stands and where each of its points was last drawn, for scripts driving the page.
-  // at: each point in µm; kinds: each point's state and whether it is a curve point inside one vessel or an end
+  // at: each point in µm; kinds: each point's kind of vessel (Mo.kind) and whether it is a curve point inside one vessel or an end
   // handles: the points are handles to drag now; drawing: while a missed vessel is drawn, where the line ends on screen and
   // what a click there joins it to
   const inspect = () => {
@@ -259,7 +259,7 @@ export function mount(shell) {
       drawing: drawing && { end, onto: hover },
       at: m && Object.fromEntries([...m.nodes].map(([id, n]) => [id, { x: n.x, y: n.y, z: n.z }])),
       kinds: m && Object.fromEntries([...m.nodes.keys()].map((id) => {
-        const lines = m.segments.filter((x) => Mo.live(x) && (x.a === id || x.b === id)), st = new Set(lines.map((x) => x.state));
+        const lines = m.segments.filter((x) => Mo.live(x) && (x.a === id || x.b === id)), st = new Set(lines.map(Mo.kind));
         return [id, `${st.size === 1 ? [...st][0] : 'mixed'}-${lines.length === 2 ? 'curve' : 'end'}`];
       })) };
   };

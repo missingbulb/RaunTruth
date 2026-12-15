@@ -2,11 +2,11 @@
 // to a junction or a tip) of a model, each with its numbers, and where a vessel lies in an area. The ground-truth tasks'
 // cards and the study's GT actions both read them.
 import * as Mo from './model.js';
-/** @import { CurvePoint, Model, Place, Point, SegmentState, UmBox } from "./model.js" */
+/** @import { CurvePoint, Model, Place, Point, UmBox, Verdict } from "./model.js" */
 
 /** @typedef {'junction' | 'tip' | 'point'} EndKind */
 /**
- * @typedef {{ n: number, ids: number[], segments: number[], state: SegmentState, proposed?: 'vessel' | 'candidate', confidence?: number, probability?: number,
+ * @typedef {{ n: number, ids: number[], segments: number[], verdict?: Verdict, drawn?: true, doubt?: true, probability?: number,
  *   path: CurvePoint[], length: number, width: number | null, wmin: number | null, wmax: number | null, ends: [EndKind, EndKind] }} Vessel
  */
 /**
@@ -17,8 +17,8 @@ import * as Mo from './model.js';
 export const SAMPLES = 8;             // curve samples per segment, for lengths and drawing
 export const CROWD_UM = 20;           // how near another junction must be to count as crowding
 
-// {junctions, vessels} of model m: each vessel an edge with its segments, its path, the state the extractor proposed
-// for it (none when the owner drew it) and its numbers, zum the µm per slice; each junction a point where three or more
+// {junctions, vessels} of model m: each vessel an edge with its segments, its path, a person's verdict on it, whether a
+// person drew it, whether an old run marked it a doubt, the probability the algorithm gave it, and its numbers, zum the µm per slice; each junction a point where three or more
 // live edges meet
 /**
  * @param {Model | null} m
@@ -41,7 +41,7 @@ export function build(m, zum) {
     }
     for (const p of path) if (Number.isFinite(p.r)) rs.push(2 * /** @type {number} */ (p.r));
     const end = (/** @type {number} */ id) => ((all.get(id) || 0) >= 3 ? 'junction' : (all.get(id) || 0) === 1 ? 'tip' : 'point');
-    return { n: k + 1, ids: e.ids, segments: e.segments, state: e.state, proposed: e.proposed, confidence: e.confidence, probability: e.probability, path, length: len,
+    return { n: k + 1, ids: e.ids, segments: e.segments, verdict: e.verdict, drawn: e.drawn, doubt: e.doubt, probability: e.probability, path, length: len,
       width: rs.length ? rs.reduce((a, b) => a + b) / rs.length : null, wmin: rs.length ? Math.min(...rs) : null, wmax: rs.length ? Math.max(...rs) : null,
       ends: [end(e.ids[0]), end(/** @type {number} */ (e.ids.at(-1)))] };
   });

@@ -222,7 +222,7 @@ owner's decisions on the stacks and the vessel model, are
   model being tagged keeps its open vessels open, so the tasks still ask about them; a model read back from a file has
   its unchecked vessels open to a verdict, and a run after it carries every one of those verdicts
   (`req/vascular/model/correct`). The scorer reads a file of a format before the same way
-  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and `candidate` are not, anywhere in the
+  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and an old run's held-back state are not, anywhere in the
   stack. **Tentative**: that a low-confidence vessel left alone is left out rather than kept. Test:
   `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_file.py`.
   </details>
@@ -308,10 +308,12 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every vessel the algorithm drew
   is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
-  layer. In edit mode a vessel nobody has approved is drawn thin in cyan, one per depth palette (`unverifiedColour`,
-  chosen against the stack's signal, the overlay's colour, the palette's stops, the dense areas' amber and the hover's
-  teal), over the dark rim; an approved one as the viewer draws it. On the open task's vessels not yet approved the
-  algorithm's probability shows as the line's dash: under a third dotted, from a third to two thirds short dashes,
+  layer. In edit mode a vessel nobody has approved is drawn thin in cyan over the dark rim; over a channel coloured by
+  depth, in the colour chosen for that palette (`unverifiedColour`: of a wheel of 30° hues, the one furthest from the
+  palette's stops, its overlay colour, the channels, the dense areas' amber, the model's white and the hover's teal,
+  green for each of the four), kept apart from the stack's own bright pixels; an approved one as the viewer draws it.
+  On the vessels not yet approved of the open task, its vessel, else its area, the algorithm's probability shows as
+  the line's dash: under a third dotted, from a third to two thirds short dashes,
   over two thirds long dashes, solid where it gave none. Where what follows says the low-confidence vessels show
   faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
   `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
@@ -548,8 +550,10 @@ owner's decisions on the stacks and the vessel model, are
   <details>
 
   Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): Keep and Reject apply on a
-  vessel not yet approved whose probability is under one half, as the Doubts card's do, and the menu's note gives that
-  probability (its words kept, "low confidence: 0.35"); Reject takes the vessel out of the model.
+  vessel not yet approved whose probability is under one half, as the Doubts card's do; Reject takes the vessel out of
+  the model. The menu's Approve this vessel and Decline this vessel apply on any vessel not yet approved, and its note
+  gives that vessel's probability (its words kept, "low confidence: 0.35"); a left click asks the verdict on a doubt
+  alone, as before.
 
   Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): Agree with this width records
   each of the vessel's points' half-height width, and Can't tell this width says so on each of its points.

@@ -11,26 +11,30 @@
 // edge passes, so moving a point drags the curve, adding one adds a bend, and removing one lets the
 // curve run smoother. Writing the model back collapses each run of such points into one edge again.
 //
-// Each edge has a state. "vessel" is drawn by the extractor with confidence, or by the owner;
-// "candidate" is a low-confidence vessel the extractor kept for the owner to review, which becomes
-// "accepted" or "rejected". A rejected edge stays in the model as a recorded "no", but is no part
-// of the network: junctions, tips and every edit see only the others. Junctions and tips are counted
-// over confirmed vessels only, so a candidate turns a point into a junction once it is accepted.
-// The owner's verdict goes on a confident vessel too; "proposed" keeps the state the extractor gave
-// each edge it drew ("vessel" or "candidate"), so the verdicts can be scored against it, and an edge
-// the owner drew has none. The study's saved file is a model of model.schema.json, the graph of the vessels there:
+// Every edge the extractor drew is a vessel of the model, its probability (the share of its centerline the algorithm was
+// sure of, a run's hint, never in the file) beside it. A person's verdict goes on it: "accepted" approves it, "rejected"
+// keeps it as a recorded no that is no part of the network (junctions, tips and every edit see only the others); with
+// none it waits for one. An edge a person drew is theirs, approved as it is drawn, and takes no verdict. A doubt is an edge
+// an old run marked as too faint to be sure of: it is no vessel of the model until a person accepts it, so junctions
+// and tips, counted over the vessels, gain a junction where one is accepted. The study's saved file is a model of
+// model.schema.json, the graph of the vessels there:
 // every point a node [id, x, y, z, width], in pixels and slices, and every stretch between two points a link [a, b]
-// (graph writes it, parse reads it back). It holds none of these states, and nothing a person did on it.
+// (graph writes it, parse reads it back). It holds no verdict, and nothing else a person did on it.
 
 export const FORMAT = 'vessel-model/2';
 // the model as a file held it before the graph: the vessels that are there, each checked once a person accepted it
 export const MODEL_FORMAT = 'vessel-model/3';
 const FORMATS = ['vessel-model/1', FORMAT, MODEL_FORMAT];
 
-export const STATES = ['vessel', 'candidate', 'accepted', 'rejected'];
-const CONFIRMED = new Set(['vessel', 'accepted']);
-export const confirmed = (s) => CONFIRMED.has(s.state);
-export const live = (s) => s.state !== 'rejected';
+const OLD_DOUBT = 'candidate';  // word-ban waived: an old file's own state, read and never written
+const OLD_STATES = ['vessel', OLD_DOUBT, 'accepted', 'rejected'];
+export const confirmed = (s) => live(s) && (!s.doubt || s.verdict === 'accepted');
+export const live = (s) => s.verdict !== 'rejected';
+export const approved = (s) => !!s.drawn || s.verdict === 'accepted';
+export const unanswered = (s) => !s.drawn && s.verdict == null;
+export const kind = (s) => s.verdict ?? (s.doubt ? 'doubt' : 'vessel');
+export const DOUBT_BELOW = .5;
+export const doubtful = (s) => !s.drawn && (!!s.doubt || s.probability < DOUBT_BELOW);
 
 export class ModelError extends Error {}
 
@@ -89,11 +93,12 @@ export function parse(j) {
     // a file written before segments had a state holds only the extractor's confident vessels; a model file's checked
     // vessel reads as accepted, one a person drew among them, and an unchecked one as open to a verdict
     const state = v3 ? (s.checked ? 'accepted' : 'vessel') : s.state ?? 'vessel';
-    if (!STATES.includes(state)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} has the unknown state "${state}" (${s.a}–${s.b})`);
+    if (!OLD_STATES.includes(state)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} has the unknown state "${state}" (${s.a}–${s.b})`);
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
-    // a verdict in a file written before "proposed": only a candidate could take one
-    const proposed = v3 ? 'vessel' : ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, checked: _ch, ...rest } = s;
+    // a verdict in a file written before "proposed": only a doubt could take one
+    const proposed = v3 ? 'vessel' : s.proposed === 'vessel' || s.proposed === OLD_DOUBT ? s.proposed : state === 'vessel' || state === OLD_DOUBT ? state : OLD_DOUBT;
+    const verdict = s.verdict === 'accepted' || s.verdict === 'rejected' ? s.verdict : state === 'accepted' || state === 'rejected' ? state : undefined;
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, probability: _pr, faint: _fa, doubt: _du, verdict: _vd, vessel: _ve, flow: _f, proposed: _p, drawn: _d, checked: _ch, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
     // a model file's edge stays the edge it is: its ends are where the file put them, whatever met there before
     const part = v3 ? ei + 1 : null;
@@ -108,7 +113,8 @@ export function parse(j) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
         seen.add(k);
-        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra, part }));
+        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), verdict, drawn: !!s.drawn,
+          doubt: !s.drawn && (s.doubt === true || proposed === OLD_DOUBT), probability: Number.isFinite(s.probability) ? s.probability : undefined, vessel: s.vessel, flow, extra, part }));
       }
     }
   }
@@ -163,7 +169,7 @@ function fromGraph(j) {
   for (const [a, b] of j.links) {
     if (!m.nodes.has(a) || !m.nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
     seen.add(key(a, b));
-    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel' }));
+    m.segments.push(seg(a, b, { id: m.segments.length + 1, verdict: approved.has(key(a, b)) ? 'accepted' : undefined }));
   }
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
   prune(m);
@@ -189,7 +195,7 @@ export function work(m) {
   const um = m.um_per_px, px = (v) => milli(v / um), has = (id) => m.nodes.has(id);
   const widths = [...m.nodes.values()].filter((n) => n.width).map((n) => [n.id, n.width.how]);
   const unclear = (m.unclear_junctions || []).filter(has);
-  return { approved: [...(m.checked_junctions || []).filter(has), ...m.segments.filter((s) => confirmed(s) && (s.state === 'accepted' || !s.proposed)).map((s) => [s.a, s.b])],
+  return { approved: [...(m.checked_junctions || []).filter(has), ...m.segments.filter((s) => confirmed(s) && approved(s)).map((s) => [s.a, s.b])],
     checked: (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2).map((g) => (
       { kind: g.step || 'missed', box: [px(g.x[0]), px(g.y[0]), g.z?.[0] ?? 0, px(g.x[1]), px(g.y[1]), g.z?.[1] ?? m.slices - 1], ...(g.area != null && { area: g.area }) })),
     ...(unclear.length && { unclear }), ...(widths.length && { widths }) };
@@ -206,12 +212,13 @@ const bare = ({ flow: _f, ...rest }) => rest;
 const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 // a radius the file does not give stays unknown rather than zero; width is a person's word on the width there
 const pt = (id, p) => ({ id, x: p.x, y: p.y, z: p.z, ...(Number.isFinite(p.r) && { r: p.r }), ...(p.width && { width: p.width }) });
-// confidence is the extractor's score and vessel its guess at which branch continues a trunk; a
+// probability is the share of the vessel's centerline the algorithm was sure of and vessel its guess at which branch continues a trunk; a
 // segment the owner drew has neither, and stays without them
 // extra holds the edge's fields this viewer has no use for, written back as they came
-const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra, part }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+const seg = (a, b, { id, verdict, drawn, doubt, probability, vessel, flow, extra, part }) => ({ ...(id != null && { id }), a, b, ...(verdict && { verdict }),
+  ...(drawn && { drawn: true }), ...(doubt && { doubt: true }), ...(probability != null && { probability }),
   ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }), ...(part != null && { part }) });
-const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra && p.part === q.part;
+const sameEdge = (p, q) => p.verdict === q.verdict && p.drawn === q.drawn && p.doubt === q.doubt && p.probability === q.probability && p.vessel === q.vessel && p.extra === q.extra && p.part === q.part;
 
 // The segments at each point, rejected ones included, since a recorded "no" keeps its own ends.
 function incidence(m) {
@@ -302,9 +309,8 @@ export function toJSON(m, extra = {}) {
     edges: es.map((e, k) => {
       const start = from(m.segments[e.segments[0]], e.ids[0]), end = from(m.segments[e.segments.at(-1)], e.ids.at(-1));
       const out = start.out ?? (end.out == null ? null : !end.out);
-      return { ...e.extra, id: k + 1, segment_ids: e.segments.map((i) => m.segments[i].id), a: e.ids[0], b: e.ids.at(-1), ...(e.vessel != null && { vessel: e.vessel }), state: e.state,
-        ...(e.proposed ? { proposed: e.proposed } : { drawn: true }),
-        ...(e.confidence != null && { confidence: e.confidence }),
+      return { ...e.extra, id: k + 1, segment_ids: e.segments.map((i) => m.segments[i].id), a: e.ids[0], b: e.ids.at(-1), ...(e.vessel != null && { vessel: e.vessel }),
+        ...(e.verdict && { verdict: e.verdict }), ...(e.drawn && { drawn: true }), ...(e.doubt && { doubt: true }), ...(e.probability != null && { probability: e.probability }),
         ...(out != null && { flow: out ? 'ab' : 'ba' }), via: e.ids.slice(1, -1).map(at) };
     }) };
 }
@@ -393,16 +399,16 @@ function prune(m) {
 }
 function newId(m) { let k = 0; for (const id of m.nodes.keys()) if (id > k) k = id; return k + 1; }
 function addNode(m, p) { const id = nextId(m, 'last', (k) => m.nodes.has(k), newId(m) - 1); m.nodes.set(id, pt(id, p)); return id; }
-const DRAWN = { state: 'vessel' };
+const DRAWN = { drawn: true };
 function link(m, a, b, like = DRAWN) {
   if (a === b) return false;
   const old = m.segments.findIndex((s) => key(s.a, s.b) === key(a, b));
   if (old >= 0 && live(m.segments[old])) return false;
-  if (old >= 0) m.segments.splice(old, 1);   // drawn again where a rejected candidate lay: the owner has changed their mind
+  if (old >= 0) m.segments.splice(old, 1);   // drawn again where a declined vessel lay: the owner has changed their mind
   m.segments.push(seg(a, b, like)); return true;
 }
 // the less certain of two segments' states, for a segment that replaces both
-const merged = (p, q) => (p.state === 'candidate' ? p : q.state === 'candidate' ? q : confirmed(p) ? p : q);
+const merged = (p, q) => (kind(p) === 'doubt' ? p : kind(q) === 'doubt' ? q : confirmed(p) ? p : q);
 
 // Each edit returns a new model and leaves the one it was given unchanged.
 
@@ -564,35 +570,37 @@ function meanRadius(m) {
 // through points where only it and one other segment meet, and stops at a junction, a tip, or where
 // a segment in another state takes over.
 export function piece(m, i) {
-  const state = m.segments[i].state, d = degrees(m, (t) => live(t) || t.state === state), out = new Set([i]), todo = [i];
+  const k0 = kind(m.segments[i]), d = degrees(m, (t) => live(t) || kind(t) === k0), out = new Set([i]), todo = [i];
   while (todo.length) {
     const s = m.segments[todo.pop()];
     for (const n of [s.a, s.b]) {
       if (d.get(n) !== 2) continue;
-      const j = m.segments.findIndex((t, k) => !out.has(k) && t.state === state && (t.a === n || t.b === n));
+      const j = m.segments.findIndex((t, k) => !out.has(k) && kind(t) === k0 && (t.a === n || t.b === n));
       if (j >= 0) { out.add(j); todo.push(j); }
     }
   }
   return [...out].sort((a, b) => a - b);
 }
 
-// The owner's verdict on a candidate: the whole vessel it belongs to is accepted or rejected.
+// The owner's verdict on a vessel still waiting for one: the whole vessel it belongs to is accepted or rejected, but
+// for the stretches a person drew.
 export function review(m, i, verdict) {
-  if (m.segments[i]?.state !== 'candidate' || !['accepted', 'rejected'].includes(verdict)) return m;
+  if (!m.segments[i] || !unanswered(m.segments[i]) || !['accepted', 'rejected'].includes(verdict)) return m;
   const o = clone(m);
-  for (const k of piece(m, i)) o.segments[k].state = verdict;
+  for (const k of piece(m, i)) if (!o.segments[k].drawn) o.segments[k].verdict = verdict;
   return o;
 }
 
 // The owner's verdict on a vessel the extractor drew, confident or not: each of the segments `segs` accepted or
-// rejected, or, with verdict null, back to the state the extractor proposed.
+// rejected, or, with verdict null, back to waiting for one.
 export function decide(m, segs, verdict) {
-  if (![null, 'accepted', 'rejected'].includes(verdict) || !segs.some((i) => m.segments[i]?.proposed)) return m;
+  const theirs = (i) => !!m.segments[i] && !m.segments[i].drawn;
+  if (![null, 'accepted', 'rejected'].includes(verdict) || !segs.some(theirs)) return m;
   const o = clone(m);
-  for (const i of segs) if (o.segments[i]?.proposed) o.segments[i].state = verdict || o.segments[i].proposed;
+  for (const i of segs) if (theirs(i)) { if (verdict) o.segments[i].verdict = verdict; else delete o.segments[i].verdict; }
   return o;
 }
-export const decided = (s) => !!s.proposed && (s.state === 'accepted' || s.state === 'rejected');
+export const decided = (s) => !s.drawn && s.verdict != null;
 
 // A junction the owner found right is kept by its id in checked_junctions; one found to be vessels that only cross
 // is split instead (splitJunction).
@@ -612,15 +620,18 @@ export const checkJunction = (m, id, on = true) => mark(m, 'checked_junctions', 
 export const unclearJunction = (m, id) => listed(m, 'unclear_junctions', id);
 export const markUnclear = (m, id, on = true) => mark(m, 'unclear_junctions', 'checked_junctions', id, on);
 
-// How many vessels (junction to junction, not segments between curve points) are in each state, and
-// how many of the live ones lie mostly in an area marked as damaged, counted there instead.
+// How many vessels (junction to junction, not segments between curve points) are of each kind, and how many of the live
+// ones lie mostly in an area marked as damaged, counted there instead; and of the rest, how many are doubts still
+// waiting for a verdict.
 export function pieceCounts(m) {
-  const n = { ...Object.fromEntries(STATES.map((s) => [s, 0])), excluded: 0 }, seen = new Set();
+  const n = { vessel: 0, doubt: 0, accepted: 0, rejected: 0, excluded: 0, doubtful: 0 }, seen = new Set();
   m.segments.forEach((s, i) => {
     if (seen.has(i)) return;
     const p = piece(m, i);
     for (const k of p) seen.add(k);
-    n[live(s) && 2 * p.filter((k) => excluded(m, curvePoint(m, k, .5))).length > p.length ? 'excluded' : s.state]++;
+    const out = live(s) && 2 * p.filter((k) => excluded(m, curvePoint(m, k, .5))).length > p.length;
+    n[out ? 'excluded' : kind(s)]++;
+    if (!out && p.some((k) => doubtful(m.segments[k]) && unanswered(m.segments[k]))) n.doubtful++;
   });
   return n;
 }

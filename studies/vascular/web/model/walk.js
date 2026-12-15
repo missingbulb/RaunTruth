@@ -47,12 +47,8 @@ import { modelOf } from './seen.js';
 const PROBES = 4;
 /** @type {readonly Step[]} */
 export const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
-// a vessel the algorithm gave a probability under this is a doubt, the Doubts step's to keep or reject; a run of before
-// marked its doubts itself
-export const DOUBT_BELOW = .5;
-const OLD_DOUBT = 'candidate';  // word-ban waived: an old run's own mark
-/** @param {{ readonly proposed?: string, readonly probability?: number }} v */
-export const doubtful = (v) => v.proposed === OLD_DOUBT || (!!v.proposed && /** @type {number} */ (v.probability) < DOUBT_BELOW);
+// the Doubts step's vessels, each to keep or reject
+export const { DOUBT_BELOW, doubtful } = Mo;
 const NONE = Object.freeze({});
 /**
  * @param {Walk} [was]
@@ -184,10 +180,10 @@ const vesselsIn = (m, a, on) => itemsOf(m, on).vessels.filter((v) => areaOf(m, v
  * @returns {StepItem[]}
  */
 export function stepItems(m, a, step, on) {
-  if (step === 'doubts') return vesselsIn(m, a, on).filter(doubtful).map((v) => ({ ...v, answered: v.state === 'accepted' || v.state === 'rejected' }));
+  if (step === 'doubts') return vesselsIn(m, a, on).filter(doubtful).map((v) => ({ ...v, answered: v.verdict != null }));
   if (step === 'junctions') return junctionsIn(m, a, on).map((j) => ({ ...j, answered: j.done }));
-  if (step === 'vessels') return vesselsIn(m, a, on).filter((v) => !doubtful(v) || v.state === 'accepted')
-    .map((v) => ({ ...v, answered: v.state === 'rejected' || (v.said.length > 0 && v.said.every(Boolean)) }));
+  if (step === 'vessels') return vesselsIn(m, a, on).filter((v) => !doubtful(v) || v.verdict === 'accepted')
+    .map((v) => ({ ...v, answered: v.verdict === 'rejected' || (v.said.length > 0 && v.said.every(Boolean)) }));
   return [];
 }
 /**
@@ -270,7 +266,7 @@ export function openList(m, on) {
 export function same(m, a) {
   const at = (/** @type {number | string} */ id) => m.segments.find((x) => x.id === id);
   if (a.type === 'set-width') return !!a.points && a.points.every(({ point, width }) => { const w = Mo.widthAt(m, point); const px = (/** @type {number | undefined} */ um) => (um == null ? null : Mo.milli(um / m.um_per_px)); return width ? !!w && w.how === width.how && px(w.um) === px(width.um) : !w; });
-  if (a.type === 'decide') return a.segments.every((id) => at(id)?.state === a.verdict);
+  if (a.type === 'decide') return a.verdict != null && a.segments.every((id) => at(id)?.verdict === a.verdict);
   if (a.type === 'check-junction') return Mo.checkedJunction(m, a.node) === a.on;
   if (a.type === 'unclear-junction') return Mo.unclearJunction(m, a.node) === a.on;
   return false;
@@ -612,7 +608,7 @@ export function menuAnswers(io, on, h) {
   const opt = (/** @type {string} */ label, /** @type {(() => void) | false | null | undefined} */ fn, /** @type {string} */ why) => (fn ? { label, run: fn } : { label, why });
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
   // the width card's answers, on any vessel; Nothing else missing, in the area clicked
-  const kept = v && v.state !== 'rejected', measured = kept && v.points.some((id) => pointNow(m, v, id, walk, on).um != null);
+  const kept = v && v.verdict !== 'rejected', measured = kept && v.points.some((id) => pointNow(m, v, id, walk, on).um != null);
   const onWidth = v ? 'Not on a vessel declined' : 'Only on a vessel';
   const missing = a != null && !stepDone(m, a, 'missed', on);
   return [
