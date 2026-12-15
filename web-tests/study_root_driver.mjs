@@ -215,6 +215,34 @@ await attempt("oldMarks", async () => {
   out.oldMarks = { read: s.marks, written: JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks };
 });
 
+// a lock records the SHA-256 of the model as it was locked, and a save of another image's lock, or of anything else, keeps it;
+// a lock of before, with none, stays as it was
+await attempt("lockSha", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id],
+    marks: { S0: { locked: { file: "E0", by: "owner@lab.example" } } } }) });
+  const marks = () => JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body).marks;
+  await sr.writeMarks({ reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S1", kind: "locked", mark: { file: "E1", by: "owner@lab.example", sha256: "H1" } }] });
+  const locked = marks();
+  await sr.writeMarks({ reader: m.reader, writer: m.writer, root: "ROOT", changes: [{ sha: "S2", kind: "locked", mark: { file: "E2", by: "owner@lab.example" } }] });
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { stage: "Analyze" } });
+  out.lockSha = { locked, kept: marks(), read: (await sr.read(m.reader, "ROOT", { fresh: true })).marks };
+});
+
+// the marks and the stage as the store holds them now, past the visit's copy: the settings file alone, by the id the visit
+// read, with no listing; a root whose settings file the visit has not read lists it first
+await attempt("marksNow", async () => {
+  const m = memory(); const data = m.add({ parent: "RN", name: "Data", folder: true });
+  const file = m.add({ parent: "RN", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id], stage: "Develop" }) });
+  await sr.read(m.reader, "RN");
+  file.body = JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id], stage: "Review", marks: { S1: { locked: { file: "E1", by: "o@x", sha256: "H1" } } } });
+  const from = m.calls.length, now = await sr.readMarksNow(m.reader, "RN"), asked = m.calls.slice(from);
+  const n = memory(); const nd = n.add({ parent: "RU", name: "Data", folder: true });
+  n.add({ parent: "RU", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: nd.id, stage: "Analyze" }) });
+  const unread = await sr.readMarksNow(n.reader, "RU");
+  out.marksNow = { now, asked, unread: { ...unread, asked: n.calls.map(([k]) => k) } };
+});
+
 // the keys no page reads any more are dropped by a save; a key this page does not know is kept as it is
 await attempt("deadKeys", async () => {
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });

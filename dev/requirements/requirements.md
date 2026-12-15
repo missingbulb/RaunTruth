@@ -1181,8 +1181,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-07, merging the GT and official marks (`req/setup/marks`) into one lock. The study file's
-  marks are `marks: {<image's SHA-256>: {locked: {file, by}}}`: the model's Drive id and the email of the owner who
-  locked it (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
+  marks are `marks: {<image's SHA-256>: {locked: {file, by, sha256}}}`: the model's Drive id, the email of the owner who
+  locked it and the model file's SHA-256 as it was locked (`req/shell/study/one-file`). An image's marks hold its lock alone: any other key is read by neither
   the page nor the lab, and the next save drops it (set by the owner on 2026-12-13). Locking is not a setting; every study works this way. Beside Update Common Model, on
   the study's own page, a lock icon button locks the image's common model (`req/shell/extractions/model`) or unlocks it,
   for the study's owner (whoever Drive lets write the root), one write merged into the study file as it is now; the
@@ -1211,6 +1211,19 @@ nobody has decided: what the page does there is not a requirement yet.
   the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
   opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
   `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
+
+  Changed by the owner on 2026-12-15: a lock promises the content the owner saw. The lock also records the model
+  file's SHA-256 as the store gave it when the owner locked it, `{locked: {file, by, sha256}}`, from the image's model
+  listing the page already holds, else from one lookup of the model's name in its folder; where the store gives no
+  SHA-256 the lock holds none. A lock without `sha256`, as every lock before this change, names its file alone and
+  keeps working as it did. Every upload of a model, the Upload dialog's and a save waiting on the device, reads the
+  study file afresh just before it writes, one request for that file alone, so a lock set since the page read the
+  study file, from another page or another device, refuses the save as a lock read at load does; that same read
+  gives the stage that says whether an upload after the freeze counts (`req/setup/promote`), which the page no longer
+  reads again after the upload. Any save of the page keeps the `sha256` of every lock it does not change. The lab
+  refuses a lock whose file no longer has the SHA-256 the lock recorded, saying the model changed since it was locked
+  (`req/lab/gt-marks`). Tests: `web-tests/test_study_root.py`, `web-tests/test_model_lock_stale_page.py`,
+  `lab/tests/test_lab.py`.
   </details>
 
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.

@@ -2,8 +2,9 @@
 // names, and the two files at its top. The settings file holds the folders under it by id, the hide and grouping rules, the
 // marks, the stage, the settings the owner changes (req/shell/study/settings) and the id of every other file kept for the
 // study: the index file and, per data folder, its previews file and model summary (req/shell/study/reads). The index file
-// holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked
-// (req/shell/extractions/lock) by its id in the store, and the owner's email; a save keeps no other key. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// holds the study index and the tags. Marks are {<image's SHA-256>: {locked: {file, by, sha256}}}: the model file the owner locked
+// (req/shell/extractions/lock) by its id in the store, the owner's email and the file's SHA-256 as locked, where the store gave
+// one; a save keeps no other key. A root with no settings file has its folders found by name. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
@@ -69,7 +70,7 @@ import { locksOf } from "../formats/marks.js";
  * Marks by the image's SHA-256, then by kind: the lock alone
  * @typedef {Record<string, Record<string, Mark>>} Marks
  */
-/** @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null } | null }} MarkChange */
+/** @typedef {{ sha: string, kind: string, mark: { file: string, by?: string | null, sha256?: string | null } | null }} MarkChange */
 /**
  * The µm between a stack's slices the study file states, and who set it
  * @typedef {{ um: number, by: string | null }} Spacing
@@ -474,7 +475,7 @@ export const setStudy = ({ reader, writer, root, changes }) => save({ reader, wr
 export const setFolders = ({ reader, writer, root, folders }) => setStudy({ reader, writer, root, changes: { folders: [...new Set(folders)] } });
 
 // The marks of the settings file changed (req/shell/extractions/lock), in one write that merges into the marks the root holds now:
-// changes [{sha, kind, mark: {file, by} | null}], each setting the image's mark of that kind or, with null,
+// changes [{sha, kind, mark: {file, by, sha256} | null}], each setting the image's mark of that kind or, with null,
 // taking it off; a kind holds one mark per image, so a later change replaces an earlier. A settings file the page did not make
 // is left alone. Returns read()'s answer afresh.
 /**
@@ -486,11 +487,27 @@ export function writeMarks({ reader, writer, root, changes }) {
     const marks = { ...(d.marks && typeof d.marks === "object" ? d.marks : {}) };
     for (const { sha, kind, mark } of changes) {
       const one = { ...(typeof marks[sha] === "object" && marks[sha] ? marks[sha] : {}) };
-      if (mark) one[kind] = { file: mark.file, by: mark.by ?? null }; else delete one[kind];
+      if (mark) one[kind] = { file: mark.file, by: mark.by ?? null, ...(mark.sha256 ? { sha256: mark.sha256 } : {}) }; else delete one[kind];
       if (Object.keys(one).length) marks[sha] = one; else delete marks[sha];
     }
     return { ...d, marks };
   } });
+}
+
+// The marks and the stage as the settings file says them now (req/shell/extractions/lock), {marks, stage}: one download of the
+// file, by the id the visit read it by, past the visit's copy, which takes them; a root the visit has not read is listed first
+/**
+ * @param {RootReader} reader
+ * @param {string} root
+ * @returns {Promise<{ marks: Record<string, import("../formats/marks.js").Locked>, stage: string | null }>}
+ */
+export async function readMarksNow(reader, root) {
+  const id = known.get(root)?.value.file;
+  const doc = id ? await parsed(past(reader, true), id) : (await readHead(reader, root, true)).doc;
+  const now = { marks: locksOf(doc?.marks), stage: typeof doc?.stage === "string" ? doc.stage : null };
+  const kept = known.get(root);
+  if (kept && id) kept.value = { ...kept.value, ...now };
+  return now;
 }
 
 // The tags in the index file (req/shell/data/tags): {format, images: {id: {tags, description}}, folders: {id: {tags}}},
@@ -670,6 +687,8 @@ export function studyPlace(remote, manifest) {
       remote.indexed(ix?.images);
       return ix;
     },
+    // the marks and the stage as the settings file says them now (readMarksNow); null for a study with no root
+    marksNow: async () => (root() ? readMarksNow(reader, /** @type {string} */ (root())) : null),
     // what was written into the settings or index file, read afresh next time
     forgetIndex() { if (root()) forget(/** @type {string} */ (root())); },
     // {manager, tagger}: whether the store lets the signed-in user write to the root and to every listed folder, all asked in one
