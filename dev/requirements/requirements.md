@@ -3042,7 +3042,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-15. The build writes, into the head of each page of the app it publishes (the app's page,
   each study's copy of it and Study Setup), a `modulepreload` link for the page's module script and every module it
   imports, statically and through those it imports, so the browser asks for every one at once instead of an import
-  level at a time. The list is read from the modules' imports at each build and kept nowhere; JSON modules are left to
+  level at a time; on a visit the app's service worker serves, which answers from the device, none is added, as Chromium
+  may refuse such a preload, fetching the module again and warning. The list is read from the modules' imports at each build and kept nowhere; JSON modules are left to
   their importer. The same files are asked for, earlier. Test: `web-tests/test_module_preloads.py`, which holds each
   page's list to the import graph a JavaScript parser finds.
   </details>

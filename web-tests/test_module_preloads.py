@@ -16,7 +16,8 @@ import build
 from drivers import run_driver
 
 SCRIPT = re.compile(r'<script type="module" src="([^"]+)"></script>')
-PRELOAD = re.compile(r'<link rel="modulepreload" href="([^"]+)">')
+# the list the page's head preloads, where no service worker serves the visit
+PRELOAD = re.compile(r'if \(!navigator\.serviceWorker\?\.controller\) for \(const href of (\[[^\]]*\])\) document\.head\.append\(Object\.assign\(document\.createElement\("link"\), \{ rel: "modulepreload", href \}\)\);')
 
 
 def graphs(entries):
@@ -35,9 +36,11 @@ def test_each_app_page_preloads_its_whole_module_graph(tmp_path):
     shell = graph['web/study/shell.js']
     assert len(shell) == len(set(shell)) > 50 and any(m.endswith('.json') for m in shell), 'the parser reads the shell\'s imports, a JSON module among them'
     for name, text in pages.items():
-        hrefs = PRELOAD.findall(text)
+        lists = PRELOAD.findall(text)
+        assert len(lists) == 1, f'{name} carries {len(lists)} preload lists'
+        hrefs = json.loads(lists[0])
         want = [os.path.relpath(m, 'web').replace(os.sep, '/') for m in graph[entries[name]] if m.endswith('.js')]
         assert len(hrefs) == len(set(hrefs)), f'{name} preloads a module twice'
         assert set(hrefs) == set(want), f'{name}: preloads none of {sorted(set(want) - set(hrefs))}, and needlessly {sorted(set(hrefs) - set(want))}'
-        assert text.index('<link rel="modulepreload"') < text.index('</head>'), name
+        assert PRELOAD.search(text).start() < text.index('</head>'), name
 

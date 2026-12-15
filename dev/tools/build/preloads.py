@@ -1,6 +1,7 @@
 """The modules a page of the app asks for before its scripts run (req/shell/site/preload): its module script and every
-JavaScript module that imports, as `modulepreload` links in its head, so the browser asks for them all at once instead of
+JavaScript module that imports, as `modulepreload` links its head adds, so the browser asks for them all at once instead of
 an import level at a time. Read from the modules at each build; nothing keeps the list."""
+import json
 import os
 import re
 
@@ -33,14 +34,21 @@ def graph(entry):
 
 
 def preloaded(page):
-    """The page at path page with a modulepreload link, at the end of its head, for each JavaScript module its module
-    script reaches; a JSON module is left to its importer, as only some browsers preload one. A page with no module
-    script is returned as it is."""
+    """The page at path page with, in its head before its stylesheets, a script that adds a modulepreload link for each JavaScript
+    module its module script reaches, on a visit no service worker serves: there the worker answers from the device,
+    and Chromium may refuse a preload it fetched for the module the page then asks for, fetching it twice and warning.
+    A JSON module is left to its importer, as only some browsers preload one. A page with no module script is returned
+    as it is."""
     html = open(page, encoding='utf-8').read()
     script = SCRIPT.search(html)
     if not script:
         return html
     here = os.path.dirname(page)
     hrefs = [os.path.relpath(m, here).replace(os.sep, '/') for m in graph(os.path.join(here, script.group(1))) if m.endswith('.js')]
-    head = html.index('</head>')
-    return html[:head] + ''.join(f'<link rel="modulepreload" href="{h}">\n' for h in hrefs) + html[head:]
+    # before the stylesheets, which an inline script waits for
+    sheet = html.find('<link rel="stylesheet"')
+    at = sheet if 0 <= sheet < html.index('</head>') else html.index('</head>')
+    adds = ('<script>\n  // the modules the page imports, each asked for at once (req/shell/site/preload)\n'
+            f'  if (!navigator.serviceWorker?.controller) for (const href of {json.dumps(hrefs)}) document.head.append(Object.assign(document.createElement("link"), {{ rel: "modulepreload", href }}));\n'
+            '</script>\n')
+    return html[:at] + adds + html[at:]
