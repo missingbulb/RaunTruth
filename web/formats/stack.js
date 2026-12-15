@@ -148,16 +148,3 @@ export function drawVolume({ vol, Z, n, m, depth, colours }, turn, SIDE = 96) {
   g.stroke();
   return cv;
 }
-
-// what a row in the remote files dialog says the file holds: "3D · 8 slices", "3D · 30 slices · 2 channels",
-// "2D · 3 channels", or "" when it cannot tell
-/**
- * @param {{ images?: number | null, channels?: number | null, slices?: number | null, spp?: number } | null | undefined} s
- * @returns {string}
- */
-export function holds(s) {
-  if (!s || s.images == null) return "";
-  const c = s.channels || (/** @type {number} */ (s.spp) > 1 ? /** @type {number} */ (s.spp) : 1), channels = `${c} channel${c === 1 ? "" : "s"}`;
-  if ((s.slices || 1) > 1) return `3D · ${s.slices} slices` + (c > 1 ? ` · ${channels}` : "");
-  return `2D · ${channels}`;
-}

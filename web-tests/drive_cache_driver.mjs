@@ -97,7 +97,10 @@ try {
   check(calls.length === 0, `from the recents, it opens from this device with no call to Drive: ${kinds()}`);
   calls.length = 0;
   await fromLink(); await settle();
-  check(downloads() === 0 && kinds().join() === "details", `by its link, the file's details give its SHA-256 (its folder already listed this visit), and it opens from this device: ${kinds()}`);
+  // the dialog's one batch request searching the folder for its models apart (req/shell/drive/dialog)
+  const asked = calls.filter((c) => c.kind !== "batch" && !c.batched).map((c) => c.kind);
+  check(downloads() === 0 && asked.join() === "details" && calls.filter((c) => c.kind === "batch").length <= 1,
+    `by its link, the file's details give its SHA-256 (its folder already listed this visit), and it opens from this device: ${kinds()}`);
 
   // the file changes on Drive
   FILE.bytes = Buffer.concat([PNG.bytes, Buffer.from([0])]);

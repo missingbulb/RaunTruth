@@ -1,8 +1,7 @@
 // Drives the Google Drive dialog (web/) in headless Chromium against the Drive fake, which can refuse
 // downloads as Google does when it throttles a site (a 403 without the header that lets the page read it, which
 // the page sees as a failed request) while
-// still answering for files' details, or fail outright. Checks req/shell/drive/throttle: a refused download, or a refused read for a
-// row's badge, starts a 15-minute wait: a large notice and a red countdown, and no call to Drive from the dialog,
+// still answering for files' details, or fail outright. Checks req/shell/drive/throttle: a refused download starts a 15-minute wait: a large notice and a red countdown, and no call to Drive from the dialog,
 // nor from a page opened with the wait kept; an image kept on this device still opens; when the countdown ends the dialog lists its link
 // again. A failure where the details fail too starts no wait.
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
@@ -109,15 +108,6 @@ check(!shown.notice && !shown.held, `after 15 minutes the notice goes and the li
   });
   shown = await wait();
   check(await page.evaluate(() => $("#remote-dlg").open && $("#remote-msg").classList.contains("err")) && !shown.notice && !shown.held, `with Drive unreachable, the dialog shows an error and does not wait: "${await page.textContent("#remote-msg")}"`);
-
-  // a refused read for a row's badge starts the wait too
-  await idle(page);
-  drive.outage = "throttled";
-  await page.evaluate(() => localStorage.removeItem("nor-drive-holds"));
-  await expecting(/ERR_FAILED/, async () => {
-    await page.click("#viewer-go");
-  });
-  check((await wait()).notice, "a refused read for a TIFF row's badge starts the wait too");
 } finally {
   await device.close(); await browser.close(); server.close();
 }
