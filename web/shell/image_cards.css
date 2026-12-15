@@ -1,5 +1,6 @@
 /* An image drawn as a card (req/shell/image-cards, web/shell/image_cards.js), in Open Image and in Study Setup's Images & Models:
    the cards in a column under their groups' heads */
+@layer image {
 .image-cards { display: flex; flex-direction: column; }
 /* a row as a card, its text not selectable: the Wanted strip's place at its left edge, the thumbnail, the tags over the name
    and description, and at its right edge the kept mark and size over when it was opened and the model */
@@ -55,3 +56,4 @@
 .image-cards .group .group-count { color: var(--dim); font-weight: 400; font-size: var(--fs-4); }
 .image-cards div.group { cursor: default; }
 .image-cards div.group:hover { background: var(--panel); }
+}
