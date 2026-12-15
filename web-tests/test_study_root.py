@@ -76,6 +76,23 @@ def test_read_gives_the_same_shapes_from_two_file_reads(out):
     assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
 
 
+def test_a_lock_records_the_model_s_sha_and_every_save_keeps_it(out):
+    """req/shell/extractions/lock"""
+    s1 = {'locked': {'file': 'E1', 'by': 'owner@lab.example', 'sha256': 'H1'}}
+    s0 = {'locked': {'file': 'E0', 'by': 'owner@lab.example'}}
+    assert out['lockSha']['locked'] == {'S0': s0, 'S1': s1}
+    both = {'S0': s0, 'S1': s1, 'S2': {'locked': {'file': 'E2', 'by': 'owner@lab.example'}}}
+    assert out['lockSha']['kept'] == both and out['lockSha']['read'] == both
+
+
+def test_the_marks_and_stage_now_are_one_download_of_the_settings_file_the_visit_read(out):
+    """req/shell/extractions/lock"""
+    now = out['marksNow']
+    assert now['now'] == {'marks': {'S1': {'locked': {'file': 'E1', 'by': 'o@x', 'sha256': 'H1'}}}, 'stage': 'Review'}
+    assert [k for k, _ in now['asked']] == ['text']
+    assert now['unread'] == {'marks': {}, 'stage': 'Analyze', 'asked': ['all', 'text']}
+
+
 def test_only_the_lock_is_read_of_an_image_s_marks_and_a_save_keeps_no_other(out):
     """req/shell/extractions/lock"""
     locked = {'S1': {'locked': {'file': 'E1', 'by': 'owner@lab.example'}}}
