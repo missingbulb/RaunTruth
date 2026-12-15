@@ -315,4 +315,27 @@ const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name ==
 await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) === "half a sentence",
   "pressing the row's Open ↗ with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
+
+// 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
+// here writes that tag, never the page's copy of the rest, and the index rebuilt by a change of the list's settings takes each
+// image's tags and description from the study file as it is then
+await idle(fresh);
+root.annotatedElsewhere(rec.b2, { tags: ["elsewhere"], description: "said in another tab" });
+await fresh.click('#images-rows .img-row:has(.name:text-is("a3.png")) .name');
+await fresh.fill(".img-open .tags-add", "acme-here");
+await fresh.click(".img-open .tags-add-go");
+await idle(fresh);
+const kept11 = (id) => { const s = study(); return { own: s.tags?.images?.[id] ?? {}, entry: s.index?.images?.find((i) => i.id === id) ?? {} }; };
+let b2 = kept11(rec.b2.id), a3 = kept11(rec.a3.id);
+await check((b2.own.tags || []).includes("elsewhere") && b2.own.description === "said in another tab" && (b2.entry.tags || []).includes("elsewhere") && b2.entry.description === "said in another tab",
+  "a tag saved here keeps the tag and description another device saved since the page loaded, in the tags and the index", b2);
+await check((a3.own.tags || []).includes("acme-here") && (a3.entry.tags || []).includes("acme-here"), "and the tag saved here is written too", a3);
+root.annotatedElsewhere(rec.b1, { description: "said later" });
+await fresh.fill("#study-hide-add", "scratch");
+await fresh.click("#study-hide-go");
+await idle(fresh);
+const b1 = kept11(rec.b1.id);
+b2 = kept11(rec.b2.id);
+await check(b1.own.description === "said later" && b1.entry.description === "said later" && (b2.entry.tags || []).includes("elsewhere") && (study().hide || []).includes("scratch"),
+  "the index rebuilt by a hide rule keeps the description another device saved since, and what it saved before", { b1, b2 });
 await done(0);
