@@ -4,11 +4,14 @@ vascular compartment reconstructed in 3D, and IgG measured inside and outside it
   read(path)                    the stack's DAPI, CD31 and IgG [Z, Y, X], its µm per pixel and between slices
   VERSIONS[key](image, z_step=None, damaged=())   a version's answer: v1 3D, v2 3D with IgG's bleed into CD31
                                 removed, mip the lab's Fiji protocol on projections (docs/ALGORITHM.md)
-  model(answer)                 an answer as the model the page saves of it (model.schema.json)
+  model(answer)                 an answer as its run's output, {model, hints}: the model the page saves of it
+                                (model.schema.json) and the small fragments' hints
+  ids(model)                    the ids a run's hints name the model's elements by: its fragments'
+  undone(doc, work)             the tagging a ground-truth file left undone, or None
 
 An answer is {format, um, z_step, planes, levels, fragments, metrics, seconds} and, for the page, four [Y, X] uint8
 maps counting the planes where each column is in E, in V, IgG-positive inside V, and IgG-positive outside it. Each
-fragment is one 3D connected part of E, a candidate a person reviews; none is removed.
+fragment is one 3D connected part of E, which a person reviews; none is removed.
 """
 import functools
 import os
@@ -16,7 +19,7 @@ import time
 
 import numpy as np
 
-FORMAT = 'bbb-model/1'
+FORMAT = 'bbb-model/2'
 # the channels by place, as study.json lists them: established by eye on the first stack's projections
 # (data/README.md): nuclei, then vessels, then the sparse IgG
 DAPI, CD31, IGG = 0, 1, 2
@@ -130,10 +133,56 @@ VERSIONS = {'v1': run_3d, 'v2': functools.partial(run_3d, unmix=True), 'mip': ru
 
 
 def model(answer):
-    """An answer as the model the page saves: its fragments, each undecided until a person says vessel or not, and
-    the numbers it measured."""
-    keep = ('id', 'x', 'y', 'z', 'box', 'voxels', 'uncertain')
-    return dict(format=FORMAT, um=answer.get('um'),
-                fragments=[{**{k: f[k] for k in keep if k in f}, 'vessel': not f.get('uncertain'), 'checked': False}
-                           for f in answer['fragments']],
-                added=[], checked_areas=[], metrics=answer.get('metrics'))
+    """An answer as its run's output, {model, hints}: the model the page saves, every fragment a piece of the vessel wall
+    E as the algorithm found it and the numbers it measured; and, by a fragment's id, the reason a fragment is worth a
+    second look, `small` for a speck smaller than a capillary's piece. Nothing a person did is in it."""
+    keep = ('id', 'x', 'y', 'z', 'box', 'voxels')
+    return dict(model=dict(format=FORMAT, um=answer.get('um'),
+                           fragments=[{**{k: f[k] for k in keep if k in f}, 'vessel': True} for f in answer['fragments']],
+                           added=[], metrics=answer.get('metrics')),
+                hints={f['id']: dict(reason='small') for f in answer['fragments'] if f.get('small')})
+
+
+def ids(model):
+    """The ids a run's hints name the model's elements by: its fragments'."""
+    return [f['id'] for f in model.get('fragments') or ()]
+
+
+def _covered(boxes, W, H):
+    """Whether the boxes [x0, y0, x1, y1] (x1, y1 not included) cover every pixel of a W x H image."""
+    xs = sorted({0, W, *(min(max(v, 0), W) for b in boxes for v in (b[0], b[2]))})
+    ys = sorted({0, H, *(min(max(v, 0), H) for b in boxes for v in (b[1], b[3]))})
+    return all(any(b[0] <= xa and xb <= b[2] and b[1] <= ya and yb <= b[3] for b in boxes)
+               for xa, xb in zip(xs, xs[1:]) for ya, yb in zip(ys, ys[1:]))
+
+
+def _take_out(boxes, b):
+    """The boxes with box b's pixels taken out of them."""
+    out = []
+    for x0, y0, x1, y1 in boxes:
+        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
+            out.append([x0, y0, x1, y1])
+            continue
+        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
+        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
+    return out
+
+
+def undone(doc, work=()):
+    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each fragment has a
+    verdict, and the whole image is checked for missed vessels. The file holds a no (`vessel` false) but not a yes:
+    `work` is what its history says a person did, in order, each {'type': 'approve' | 'unapprove', 'id'} or
+    {'type': 'checked' | 'unchecked', 'kind', 'box'}."""
+    approved, boxes = set(), []
+    for a in work or ():
+        if a['type'] in ('approve', 'unapprove'):
+            (approved.add if a['type'] == 'approve' else approved.discard)(a['id'])
+        elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
+            boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
+    if any(f.get('vessel') is not False and f.get('id') not in approved for f in doc.get('fragments') or ()):
+        return 'a fragment has no verdict'
+    image = doc.get('image') or {}
+    W, H = image.get('width'), image.get('height')
+    if not (W and H):
+        return 'the image has no size to check it against'
+    return None if _covered(boxes, W, H) else 'part of the image is not checked for missed vessels'

@@ -29,7 +29,7 @@ export function fragmentsOf(times) {
     for (let a = 0; a < 4; a++) for (let k = 0; k < 50; k++) {
       const [ax, ay] = [(a % 2) * 500, Math.floor(a / 2) * 400];
       const [x, y] = [ax + 10 + (k % 10) * 50 + dx, ay + 10 + Math.floor(k / 10) * 80 + dy];
-      fragments.push({ id: `f${fragments.length + 1}`, x, y, z: 3, box: [x - 3, y - 3, 0, x + 4, y + 4, 6], voxels: 300, uncertain: false });
+      fragments.push({ id: `f${fragments.length + 1}`, x, y, z: 3, box: [x - 3, y - 3, 0, x + 4, y + 4, 6], voxels: 300 });
     }
   }
   return fragments;
@@ -37,7 +37,7 @@ export function fragmentsOf(times) {
 
 export function sized(times) {
   const png = image.greyPng("field.png", { width: W, height: H, value });
-  return { image: png, model: actions.start({ image: { name: png.name, width: W, height: H }, fragments: fragmentsOf(times), metrics: METRICS }) };
+  return { image: png, model: actions.start({ model: { image: { name: png.name, width: W, height: H }, fragments: fragmentsOf(times), metrics: METRICS } }) };
 }
 
 // one action of each type the study's run takes, on the first fragment

@@ -1,6 +1,6 @@
 // The BBB Leakage study's page module: its lifecycle. The algorithm (the study's Python) reconstructs the stack's
 // vascular compartment in 3D and measures IgG inside and outside it; its fragments, the 3D connected parts of the CD31
-// mask, are the candidates the tagger judges. The tagger's verdicts, the vessels they add and the areas they check are
+// mask, are what the tagger judges. The tagger's verdicts, the vessels they add and the areas they check are
 // GT actions in the shell's log (model/gt_actions.js), and where the walk stands is the shell's view state
 // (model/walk.js), which the parts draw from (req/shell/study/watched).
 import * as G from "./model/gt_actions.js";
@@ -13,7 +13,7 @@ import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
 import * as contextMenu from "./context-menu/menu.js";
 import * as summaryBox from "./summary-box/summary.js";
 /** @import { StudyShell, PartShell, StudyHooks, StudyParts, Snapshot, PageImage } from "../../../web/study/study_contract.js" */
-/** @import { Model, Action, Doc, FoundFragment, Metrics } from "./model/gt_actions.js" */
+/** @import { Model, Action, Doc, DocFragment, Metrics } from "./model/gt_actions.js" */
 /** @import { WalkView } from "./model/walk.js" */
 /** @import { Maps, MapsMeta } from "./model/maps.js" */
 /**
@@ -22,7 +22,7 @@ import * as summaryBox from "./summary-box/summary.js";
  * @typedef {StudyShell<BbbView, Model, Action, Doc, BbbKeys, string>} BbbShell
  * @typedef {PartShell<BbbView, Model, Action, Doc, BbbKeys, string>} BbbPartShell
  * @typedef {Snapshot<BbbView, Model, Action, BbbKeys>} BbbSnapshot
- * @typedef {MapsMeta & {fragments?: (FoundFragment & {strength?: number})[], metrics?: Metrics}} AnswerMeta
+ * @typedef {MapsMeta & {fragments?: (DocFragment & {id: string, strength?: number, small?: boolean})[], metrics?: Metrics}} AnswerMeta
  * @typedef {{maps: Maps | null, listeners: Set<() => void>}} Found
  * @typedef {{found: () => Found, onFound: (f: () => void) => void}} BbbShared
  */
@@ -76,8 +76,11 @@ export function mount(shell) {
       shell.status("Done.");
       found.maps = mapsOf(meta, bytes);
       said();
-      const fragments = (meta?.fragments ?? []).map(({ strength: _, ...f }) => f);
-      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: {} }, output: { image: imageOf(st), fragments, metrics: meta?.metrics ?? null } });
+      // the run's output, {model, hints} (bbb.py's model): every fragment a vessel as the algorithm answers, a small one's hint beside
+      const pieces = meta?.fragments ?? [], image = imageOf(st);
+      const fragments = pieces.map(({ strength: _s, small: _m, ...f }) => ({ ...f, vessel: true }));
+      const hints = Object.fromEntries(pieces.filter((f) => f.small).map((f) => [f.id, { reason: "small" }]));
+      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: {} }, output: { model: { format: G.FORMAT, image, um: image.um_per_px, fragments, added: [], metrics: meta?.metrics ?? null }, hints } });
     },
     error() { shell.busy(false); },
   };
