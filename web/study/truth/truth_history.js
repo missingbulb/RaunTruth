@@ -5,6 +5,7 @@
 "use strict";
 import { actionLog, check, writeHistory, modelOf, lastBy, withWork } from "../../models/truth_actions.js";
 import { studyTag } from "../../models/model_file.js";
+import { checked } from "../../models/hints.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "../../base/pending.js";
 import { settle } from "../../base/pacing.js";
@@ -40,6 +41,8 @@ import { settle } from "../../base/pacing.js";
  * @property {() => void} [drawn]
  * @property {(from: "local") => void} [took]
  */
+
+const replayed = work.counting("the stored history's replay", withWork);
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;
@@ -297,8 +300,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     },
     // the columns the study's actions are written by, which reading a stored history as its actions needs
     columns: () => module?.COLUMNS,
-    // a stored document with the work its history says was done on it, for the study to draw or judge it by
-    withWork: work.counting("the stored history's replay", /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ async (doc) => (module ? withWork(module, doc) : doc)),
+    // a stored document as the study's viewer is handed it: its image and model alone, unread past them, where the study
+    // says so; else with the work its history says was done on it (req/shell/study/model-schema)
+    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ (async (doc) => (!module || module.MODEL_ONLY_VIEW ? doc : replayed(module, doc))),
     api: {
       /**
        * @param {NewAction} action
@@ -319,7 +323,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       ran(run) {
         if (!log) return;
         if (!log.runnable) { status("The algorithm's answer was not used: this image already has a model.", true); return; }
-        log.ran({ ...run, version: run.version ?? version() }); mutated("run");
+        log.ran({ ...run, output: checked(run.output, module?.ids), version: run.version ?? version() }); mutated("run");
       },
       // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked
       runnable: () => !!log && log.runnable,
