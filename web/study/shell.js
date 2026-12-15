@@ -1580,7 +1580,7 @@ async function mountNow(id, read, address = false) {
   // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
   if (readsRoot() && signIn.signedIn()) {
     const at = address ? imageAddress.parse(location.hash) : null;
-    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => place.reader.text(f) }), "the study's kept files read");
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
   const no = await selector.refusal(manifest);
   if (no) {

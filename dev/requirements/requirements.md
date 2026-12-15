@@ -3605,7 +3605,9 @@ nobody has decided: what the page does there is not a requirement yet.
   visit: each asks for the file the root's listing, the settings file or the model's lookup names, and the storage layer
   answers one already asked for from that read, so a file read by a kept id is used only where it is the one named. A
   kept id that no longer names the study's file (a file replaced, moved, or another account's) costs its read, at most
-  three, and the normal reads go on; the ids then kept are the ones they read. Ids are kept for one account and a root,
+  three, and the normal reads go on; the ids then kept are the ones they read. A read by a kept id that misses, a file
+  deleted, refused or anything else, is an outcome the page expects: Drive's logo in the status bar does not say a
+  failure for it, and the page reports nothing of it. Ids are kept for one account and a root,
   and used only by that account for that root. Signed out nothing is kept or read so. Test:
   `web-tests/test_study_remembered_reads_page.py`, which holds every answer of the Drive fake and releases them one round
   at a time.

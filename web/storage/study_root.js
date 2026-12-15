@@ -24,7 +24,7 @@ import { AT_ONCE, limiter } from "./in_flight.js";
  */
 /**
  * What reads a study's root
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null> }} RootReads
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void> }} RootReads
  */
 /**
  * fresh: the same reads past what the storage layer keeps
@@ -128,7 +128,7 @@ import { AT_ONCE, limiter } from "./in_flight.js";
  */
 /**
  * The store's reads a root is read through (the storage layer)
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, guess?(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
  */
 /**
  * The store a study's place is in (the storage layer)
@@ -641,7 +641,8 @@ export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStud
 // (req/shell/drive/storage): fresh, the same reads past what the storage layer keeps, for a write that merges into what is there now
 /** @param {ReadingStore} r @returns {RootReads} */
 const readsOf = (r) => ({ all: (id) => r.all(id), named: (folder, names) => r.named(folder, names), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS)).bytes),
-  bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id) });
+  bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id),
+  guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS); } });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
 
