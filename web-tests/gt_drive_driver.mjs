@@ -261,7 +261,8 @@ for (const offline of [true, false]) {
   drive.drive.fails = () => false;
   if (offline) await check(said.access === "offline" && /offline/.test(said.text) && /on this device/.test(said.text) && !/sign/i.test(said.text),
     "offline, the line says the work stays on this device, and nothing of a sign-in", said);
-  else await check(said.access === "failed" && /Failed to fetch/.test(said.text) && !/sign/i.test(said.text), "with Drive failing to answer, the line shows the error, and nothing of a sign-in", said);
+  else await check(said.access === "failed" && NETWORK_GONE.test(said.text) && /[^.]\.$/.test(said.text) && !/sign/i.test(said.text),
+    "with Drive failing to answer, the line shows the error, one full stop ending it, and nothing of a sign-in", said);
 }
 
 await done(0);
