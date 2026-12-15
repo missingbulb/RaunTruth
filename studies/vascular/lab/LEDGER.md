@@ -246,9 +246,12 @@ same before and after the faint passes were renamed, and the new model with its 
 is the old model bit for bit (20 answers). The scores move only because the faint vessels are now scored as vessels.
 Measured with `lab/run.py vascular --write --truth drive`; "before" is the code before this change scored on the
 same truth (the people's file on Drive has changed since the row above, so its numbers are not this row's before).
+v7 came from main after this change: its "before" is main's committed v7 metrics, scored on the same truth file (its
+SHA-256 unchanged); its subset check is against the model its own confident edges make (5 answers, identical).
 
 | version | precision | recall |
 |---|---|---|
+| v7 | .8376 → .8023 | .8196 → .8214 |
 | v6 | .7932 → .7300 | .7812 → .7826 |
 | v5 | .7942 → .7308 | .7812 → .7826 |
 | v4 | .7703 → .6671 | .7928 → .7942 |
@@ -262,6 +265,7 @@ across a gap take the probability of the edge they are joined into.
 
 | version | 1.0 | 1/3-2/3 | under 1/3 |
 |---|---|---|---|
+| v7 | .81 (12530 µm) | .22 (210 µm) | .05 (381 µm) |
 | v6 | .76 (12742 µm) | .13 (536 µm) | .05 (588 µm) |
 | v5 | .76 (12723 µm) | .13 (536 µm) | .05 (588 µm) |
 | v4 | .74 (13216 µm) | .10 (710 µm) | .02 (1328 µm) |
