@@ -79,7 +79,7 @@ for (const a of [{ type: "approve", cell: "c1" }, { type: "reject", cell: "c2" }
   assert.ok(!r.skip, `the log takes ${a.type}`);
 }
 assert.deepEqual(G.document(l.model).cells.map((c) => c.id), ["c1", "c3", "u1"]);
-const history = await writeHistory(l.actions, { columns: G.COLUMNS });
+const history = await writeHistory(l.actions);
 assert.deepEqual(history.lines.slice(-4).map((x) => x[1]), ["approve", "reject", "add", "checked"]);
 assert.equal(history.lines.at(-4)[2], "c1", "an approval names its cell as the shell's approve does");
 assert.equal((await check(G, history, G.document(l.model))).replay, "verified", "the file and its history agree");

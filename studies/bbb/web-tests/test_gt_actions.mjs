@@ -94,7 +94,7 @@ log.act({ type: "check-area", area: 0, grid: 2, box: halves[0], on: true });
 log.act({ type: "add", item: "u1", to: [50, 50] });
 assert.deepEqual([log.model.fragments[1].verdict, log.model.added.length], ["yes", 1], "the log's model holds what was done");
 // the file it saves replays to its model, the work read back from its history
-const history = await writeHistory(log.actions, { columns: G.COLUMNS });
+const history = await writeHistory(log.actions);
 assert.deepEqual(history.lines.slice(-4).map((l) => l[1]), ["approve", "reject", "checked", "add"]);
 assert.equal(history.lines.at(-4)[2], "f2", "an approval names its fragment as the shell's approve does");
 assert.equal((await check(G, history, G.document(log.model))).replay, "verified", "the file and its history agree");

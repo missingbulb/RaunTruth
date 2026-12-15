@@ -8,4 +8,4 @@
 - **Retire when:** never in full; its exclusions of studies/nor, bbb, microglia and shelves, the
   studies' docs, dev/requirements and the skills go as those steps of the same change land.
 - **Reason:** the owner approved scanning studies/nor, its ledger.md and history.md excluded like
-  Vascular's LEDGER.md.
+  Vascular's LEDGER.md. the fix ran past 32 words.
