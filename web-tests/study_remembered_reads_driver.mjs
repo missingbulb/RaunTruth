@@ -2,12 +2,12 @@
 // one round at a time: a signed-in visit keeps, with the sign-in, the ids of the study's settings file and index file and of
 // the common model it loaded; a later visit on a device keeping them reads all three in the first round, beside the root's
 // listing that validates them, and asks Drive for nothing twice. A remembered id that no longer names the study's file
-// costs its wasted read, the page then reads the right file and never draws the wrong one; another account's ids are
-// never used. Exits 1 on a failed check.
+// costs its wasted read, the page then reads the right file and never draws the wrong one; one of a file since deleted
+// fails quietly, Drive's logo never saying a failure; another account's ids are never used. Exits 1 on a failed check.
 //   node web-tests/study_remembered_reads_driver.mjs
 import { createHash } from "node:crypto";
 import { idle, untilHeard, orMissed } from "./page_until.mjs";
-import { pw, launch, check } from "./harness.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world, modelBytes } from "./world.mjs";
 import { image } from "./images.mjs";
@@ -114,6 +114,28 @@ try {
   check(["download of settings", "download of index"].every((c) => stale.calls().includes(c)), "the study's own files read once the root's listing names them", stale.calls());
   check(JSON.stringify(await learnedOn(stale.page, "files:teststudy")) === JSON.stringify(kept), "and their ids kept in place of the old ones");
   await stale.page.context().close();
+
+  // ---- ids of files since deleted: their reads miss, which neither Drive's logo nor the page reports as a failure
+  const GONE = "deletedfile000000000001", GONE_INDEX = "deletedfile000000000002", GONE_MODEL = "deletedfile000000000003";
+  named.set(GONE, "deleted settings").set(GONE_INDEX, "deleted index").set(GONE_MODEL, "deleted model");
+  const deleted = w.device().signedInAs(ada, { learned: { "files:teststudy": { ...kept, settings: GONE, index: GONE_INDEX, models: { [sha]: GONE_MODEL } } } });
+  await (await deleted.context()).addInitScript(() => {
+    if (window !== window.top) return;
+    window.driveFailed = false;
+    new MutationObserver(() => { if (document.querySelector('.net-call[data-server="store"].failed')) window.driveFailed = true; })
+      .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  });
+  // the browser itself logs each answer of 404 to a fetch, which no page code can keep from the console: those lines alone
+  await expecting(/status of 404/, async () => {
+    const gone = await visit(deleted);
+    check(await asked(...firstRound, "download of deleted settings", "download of deleted index", "download of deleted model"),
+      "ids of files since deleted are read in the first round all the same", heldNow());
+    check(await drain(gone.page, modelShown), "and the image opens with its model");
+    await idle(gone.page);
+    check(await gone.page.evaluate((t) => document.querySelector("#title").textContent.includes(t), TITLE), "the study drawn as its own settings file says");
+    check(!(await gone.page.evaluate(() => window.driveFailed)), "Drive's logo never says a failure for the reads that missed");
+    await gone.page.context().close();
+  });
 
   // ---- another account signed in on a device holding ada's ids: none of them read
   const other = await visit(w.device().signedInAs(bob, { learned: { "files:teststudy": kept } }));
