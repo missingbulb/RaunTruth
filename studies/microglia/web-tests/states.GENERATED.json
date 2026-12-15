@@ -1514,6 +1514,13 @@
     "parent": "Status bar"
    },
    {
+    "name": "Why the flicker?",
+    "select": "#why-flicker",
+    "control": true,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
     "name": "Version",
     "select": "#sb-version",
     "control": true,
@@ -1815,6 +1822,7 @@
       "Resources icon": "on",
       "Online icon": "on",
       "Report a problem": "on",
+      "Why the flicker?": "gone",
       "Version": "on",
       "What's new": "gone",
       "What's new, open": "gone",
@@ -2046,6 +2054,7 @@
       "Resources icon": "on",
       "Online icon": "on",
       "Report a problem": "on",
+      "Why the flicker?": "gone",
       "Version": "on",
       "What's new": "gone",
       "What's new, open": "gone",

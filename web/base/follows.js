@@ -7,6 +7,7 @@ export const THEME = "nor-theme"; // "dark" | "light"; absent = follow the syste
 export const TIPS = "nor-tips-closed"; // [tip id]: the tips the user closed, never shown again
 export const SEEN_VERSION = "nor-seen-version"; // the site version the user last saw, to tell them what changed since
 export const MEMORY_TIP = "nor-memory-tip-off"; // true: the user asked never to see the low-memory popup again
+export const UPDATE_BUBBLE = "nor-update-bubble-off"; // true: the user asked never to see the bubble after an update again
 export const MOTION = "nor-motion"; // false: the user turned the page's animations off
 export const RESOURCES = "nor-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
 // the last remote link pasted in the Image Viewer's own browser
@@ -16,4 +17,4 @@ export const THUMBS = "nor-drive-thumbs";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "nor-drive-recent";
 
-export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, REMOTE_LINK, THUMBS, RECENT, MOTION, RESOURCES];
+export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, THUMBS, RECENT, MOTION, RESOURCES];

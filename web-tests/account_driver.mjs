@@ -11,6 +11,7 @@
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/account_driver.mjs [SHOTS]
+import { ENGINE } from "./engine.mjs";
 import { isDeepStrictEqual as same } from "node:util";
 import { unsettled } from "./page_acts.mjs";
 import { held as heldBack } from "./held.mjs";
@@ -111,9 +112,18 @@ try {
     && ["email", "profile"].every((s) => asked.scope.split(" ").includes(s)),
     "signing in asks for the user's name, email and picture, the app's own Drive folder, to read their Drive and to add files to it, no more of it", drives);
   await shot(a.page, "account_signed_out");
+  // req/shell/drive/renewal-corner: a first sign-in's window opens where Google's script places it (Chromium alone reports it)
+  const opens = [];
+  if (ENGINE === "chromium") { const cdp = await a.ctx.newCDPSession(a.page); await cdp.send("Page.enable"); cdp.on("Page.windowOpen", (e) => opens.push(e)); }
   await a.page.click("#sign-in");
   await throughGuide(a.page);
   await a.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
+  if (ENGINE === "chromium") {
+    const at = Object.fromEntries((opens[0]?.windowFeatures || []).map((f) => f.split("=")).map(([k, v]) => [k, Number(v)]));
+    const s = await a.page.evaluate(() => ({ width: screen.width, height: screen.height }));
+    check(opens.length === 1 && at.left === s.width / 2 - at.width / 2 && at.top === s.height / 2 - at.height / 2, "a first sign-in opens Google's window where Google's script places it, centred", { opens, s });
+    check(!(await a.page.evaluate(() => document.querySelector("#why-flicker").classList.contains("open"))), "and offers no \"Why the flicker?\"");
+  }
   check(await a.page.textContent("#who-name") === "Ada Lovelace" && await a.page.textContent("#who-where") === "ada@acme.example",
     "signed in, the menu names the user");
   check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in").hidden),
