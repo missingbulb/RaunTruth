@@ -11,7 +11,7 @@ import { studyDir } from "./repo_file.mjs";
 import { truthActionsOf } from "./page_counts.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const STUDIES = ["teststudy", "microglia", "shelves", "nor", "vascular"];
+export const STUDIES = ["teststudy", "microglia", "shelves", "nor", "vascular", "bbb"];
 export const SIZES = [1, 10, 40];
 const moduleOf = (id) => id === "teststudy" ? path.join(REPO, "web-tests", "teststudy_render_cost.mjs") : path.join(studyDir(REPO, id), "web-tests", "render_cost.mjs");
 
