@@ -215,6 +215,11 @@ await section("Tagging settings", async () => {
   // the preview: n × n areas, one framed, the ring in its colour, following a change before the write is in
   const preview = () => page.evaluate(() => { const p = document.querySelector("[data-panel=tagging] .tagging-preview"); return { cells: p.querySelectorAll(".cells rect").length, framed: !!p.querySelector(".framed[width]"), ring: getComputedStyle(p.querySelector(".ring")).stroke }; });
   const rgb = (hex) => `rgb(${[1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(", ")})`;
+  // nothing set in the study's file or its code: the controls and the preview show what a tagger gets, the whole field and the
+  // page's own ring colour, and nothing is written
+  const unset = await page.evaluate(() => ({ areas: $("#set-areas").value, ring: $("#set-ring").value, mark: getComputedStyle(document.documentElement).getPropertyValue("--mark").trim().toLowerCase() }));
+  await check(unset.areas === "1" && /^#[0-9a-f]{6}$/.test(unset.mark) && unset.ring === unset.mark && !study().truth, "with nothing set, Areas per image shows the whole field and Ring colour the page's own ring colour, unwritten", unset);
+  await check((await preview()).cells === 1 && (await preview()).ring === rgb(unset.mark), "and the preview draws the whole field with a ring in that colour", await preview());
   const w8 = held();
   drive.hold = (call) => (call.kind === "write" ? w8.hold() : null);
   before = study(); n = writes();

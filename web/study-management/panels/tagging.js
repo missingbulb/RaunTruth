@@ -1,5 +1,6 @@
 // Study Setup's Tagging settings (req/setup/settings/tagging): the areas per image and the ring colour, kept in the settings file and
 // drawn from what the page read of it, and a preview beside them drawing the grid of that many areas, one framed, and a ring in that colour, following either as it changes.
+// Where the study sets neither, the controls and the preview show what a tagger gets: the whole field, and the page's own ring colour.
 "use strict";
 import { COUNTS, countLabel } from "../../models/area_counts.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
@@ -27,6 +28,14 @@ export function panel(lent) {
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {};
 
   const editable = () => stageAllows("setup-data");
+  // the ring's colour on the study page where the study sets none, as a colour input takes it
+  function pagesRing() {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--mark)"; el.append(probe);
+    const [r, g, b] = (getComputedStyle(probe).color.match(/\d+/g) || []).map(Number);
+    probe.remove();
+    return "#" + [r, g, b].map((v) => (v || 0).toString(16).padStart(2, "0")).join("");
+  }
   // the grid of n × n areas, the first framed, and the ring in its colour at the framed area's middle
   function drawPreview() {
     const n = Math.max(1, +areas.value || 1), side = SIDE / n;
@@ -44,8 +53,8 @@ export function panel(lent) {
   // the settings the study holds now, as the settings file the page read of it says them
   function draw() {
     truth = Object.fromEntries(Object.entries({ areas: manifest?.groundTruth?.areas ?? null, ring: manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
-    if (truth.areas != null) areas.value = String(truth.areas); else areas.selectedIndex = -1;
-    if (truth.ring) ring.value = truth.ring;
+    areas.value = String(truth.areas ?? 1);
+    ring.value = truth.ring || pagesRing();
     for (const i of [areas, ring]) i.disabled = !editable();
     say.clear();
     drawPreview();
