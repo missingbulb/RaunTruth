@@ -1,5 +1,5 @@
 // Drives the BBB Leakage page in headless Chromium against a stand-in worker whose run finds the fragments it is given, on
-// a drawn image cut into 2 × 2 areas. Checks req/bbb/truth/tasks (one fragment at a time, area by area, the unsure ones
+// a drawn image cut into 2 × 2 areas. Checks req/bbb/truth/tasks (one fragment at a time, area by area, the small ones
 // first, a verdict moving on, Back and Skip), req/bbb/truth/add (a click in the walk's area adding a missed vessel),
 // req/bbb/truth/keys, req/bbb/truth/summary (a missing value a dash with its flag) and the file the walk leaves. Exits 1 on
 // a failed check, 2 when it cannot run.
@@ -38,15 +38,18 @@ try {
   const ring = () => page.$eval("#overlay .bbb-ring", (c) => [+c.getAttribute("cx"), +c.getAttribute("cy")]).catch(() => null);
   const added = () => page.evaluate(() => window.bbb.model().added);
 
-  // the walk opens on area 1's unsure fragment, before its sure one higher up
+  // the walk opens on area 1's small fragment, before the other one higher up
   let at = await now();
-  mustHold(at.cur === "c:f2" && at.area === 0, "annotating opens the walk on the first area's unsure fragment", at);
+  mustHold(at.cur === "c:f2" && at.area === 0, "annotating opens the walk on the first area's small fragment", at);
   check((await steps()).join() === "Fragments 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
   check(await page.$eval("#bbb-task-card .bbb-card", (c) => c.dataset.item === "f2" && !!c.querySelector("canvas") && c.querySelectorAll(".verdict button").length === 2),
     "the fragment shows under the area, its crop and two verdict buttons");
   check(JSON.stringify(await ring()) === "[90,60]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its fragment is ringed on the image, its area framed", [await ring(), await frame()]);
-  check(await page.$$eval("#overlay .bbb-items .found.todo", (g) => g.length) === 4 && await page.$$eval("#overlay .bbb-items .unsure", (g) => g.length) === 1,
-    "every fragment waiting is drawn on the image, the unsure one marked");
+  check(await page.$$eval("#overlay .bbb-items .found.todo", (g) => g.length) === 4 && await page.$$eval("#overlay .bbb-items circle", (g) => g.every((c) => getComputedStyle(c).strokeDasharray === "none")),
+    "every fragment waiting is drawn on the image, each a plain ring");
+  const reason = () => page.$eval("#bbb-task-card .bbb-card", (c) => c.querySelector(".bbb-reason")?.textContent ?? null);
+  const dashed = () => page.$eval("#overlay .bbb-ring", (c) => getComputedStyle(c).strokeDasharray !== "none").catch(() => null);
+  check(await reason() === "small" && await dashed() === true, "the active fragment's hint: its ring dashed and \"small\" on its card", [await reason(), await dashed()]);
 
   // req/bbb/truth/summary: the four endpoints inside against outside, a missing one a dash with its flag
   const summary = await page.$eval("#bbb-summary", (b) => ({ text: b.textContent, flagged: [...b.querySelectorAll("td[data-help]")].map((t) => t.dataset.help) }));
@@ -58,6 +61,7 @@ try {
   await idle(page);
   at = await now();
   check((await verdicts()).f2 === "yes" && at.cur === "c:f1", "A vessel says so and moves on to the next fragment", [await verdicts(), at]);
+  check(await reason() === null && await dashed() === false, "a fragment with no hint: a plain ring, no reason on its card", [await reason(), await dashed()]);
   await press("KeyJ");
   at = await now();
   check((await verdicts()).f1 === "no" && at.cur === "a:0", "J says not a vessel, and the walk goes on to the area's check", [await verdicts(), at]);
@@ -85,11 +89,12 @@ try {
   at = await now();
   check(at.cur === null && await page.$eval("#gt-submit", (b) => b.dataset.state) === "done", "every step done, the walk ends at Save, which says the work is done", at);
 
-  // the file the walk leaves: every fragment, each checked with its verdict, the vessel added and the areas checked
+  // the file the walk leaves: every fragment with its class, the vessel added and the run's numbers; the yeses and the
+  // areas checked are its history's
   const doc = await page.evaluate(() => window.bbb.document());
-  check(doc.format === "bbb-model/1" && doc.fragments.map((f) => `${f.id}:${f.vessel}:${f.checked}`).join() === "f1:false:true,f2:true:true,f3:true:true,f4:true:true"
-    && doc.added.length === 1 && doc.checked_areas.length >= 4 && doc.metrics?.primary?.igg_positive_pct_inside === 49.446,
-    "the file holds every fragment judged, the vessel added, the areas checked and the run's numbers", doc);
+  check(doc.format === "bbb-model/2" && doc.fragments.map((f) => `${f.id}:${f.vessel}`).join() === "f1:false,f2:true,f3:true,f4:true"
+    && doc.fragments.every((f) => !("checked" in f)) && !("checked_areas" in doc) && doc.added.length === 1 && doc.metrics?.primary?.igg_positive_pct_inside === 49.446,
+    "the file holds every fragment with its class, the vessel added and the run's numbers", doc);
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();

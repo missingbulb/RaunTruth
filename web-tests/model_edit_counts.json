@@ -34,9 +34,9 @@
   },
   "undecide": {
    "changed": {
-    "10x": 8,
-    "1x": 8,
-    "40x": 8
+    "10x": 9,
+    "1x": 9,
+    "40x": 9
    },
    "scales": false
   }
@@ -200,9 +200,9 @@
   },
   "unapprove": {
    "changed": {
-    "10x": 8,
-    "1x": 8,
-    "40x": 8
+    "10x": 9,
+    "1x": 9,
+    "40x": 9
    },
    "scales": false
   }

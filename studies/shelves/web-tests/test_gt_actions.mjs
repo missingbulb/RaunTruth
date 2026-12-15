@@ -89,8 +89,12 @@ const tests = {
   },
   'read keeps a title the tagger typed, takes the reader\'s answer otherwise, and fills proposed once'() {
     const m = start();
+    assert.deepEqual(m.hints, { 1: { probability: .9 }, 2: { probability: .8 }, 3: { probability: .7 } }, "the reader's confidence is each book's hint");
+    assert.ok(m.books.every((b) => !('confidence' in b)), 'and no book of the model holds it');
     const o = S.run(m, act({ type: 'read', book: 1, text: 'Again 1', confidence: .6, reader: 'lines', turn: 1 }));
-    assert.deepEqual([book(o, 1).text, book(o, 1).confidence, book(o, 1).reader, book(o, 1).turn], ['Again 1', .6, 'lines', 1]);
+    assert.deepEqual([book(o, 1).text, o.hints[1], book(o, 1).reader, book(o, 1).turn], ['Again 1', { probability: .6 }, 'lines', 1]);
+    assert.deepEqual(S.ids(S.document(m)), ['1', '2', '3'], "a hint names its book by the id its approve does");
+    assert.deepEqual(S.load(S.document(m)).hints, {}, 'a file holds no hint');
     assert.equal(book(o, 1).proposed.text, 'Title 1', 'what was first proposed stays');
     const typed = S.run(S.run(m, act({ type: 'set-text', book: 1, text: 'Dune' })), act({ type: 'read', book: 1, text: 'Again 1', confidence: .6, reader: 'lines', turn: 1 }));
     assert.equal(book(typed, 1).text, 'Dune');

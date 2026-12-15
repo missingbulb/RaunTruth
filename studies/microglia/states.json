@@ -23,7 +23,7 @@
           {"name": "Microglia Skip", "select": "#mg-task-skip", "control": true, "req": "req/microglia/truth/tasks"}
         ]
       },
-      {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks", "unwalked": "shows a candidate to decide, and no path runs the finder",
+      {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks", "unwalked": "shows a cell to decide, and no path runs the finder",
         "rule": [
           {"is": "hidden", "approval": "tentative"}
         ],

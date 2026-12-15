@@ -10,16 +10,16 @@ const frozen = (v) => { if (v && typeof v === "object" && !Object.isFrozen(v)) {
 const IMAGE = { name: "drawn.tif", sha256: "ab".repeat(32), width: 200, height: 100 };
 // 2 × 2 areas over 200 × 100: area 0 top left, 1 top right, 2 bottom right, 3 bottom left
 const N = 2, field = fieldOf({ areaAt: (fx, fy) => Areas.areaAt(fx, fy, N), box: (a, W, H) => Areas.box(a, N, W, H) }, N, { W: 200, H: 100 });
-// area 0: a sure fragment high up, an unsure one lower down; area 1: one sure fragment
-const model = frozen(G.start({ image: IMAGE, fragments: [{ id: "f1", x: 20, y: 10 }, { id: "f2", x: 40, y: 30, uncertain: true }, { id: "f3", x: 150, y: 20 }] }));
+// area 0: a fragment high up, one with a hint lower down; area 1: one fragment
+const model = frozen(G.start({ model: { image: IMAGE, fragments: [{ id: "f1", x: 20, y: 10 }, { id: "f2", x: 40, y: 30 }, { id: "f3", x: 150, y: 20 }] }, hints: { f2: { reason: "small" } } }));
 const act = (m, a) => frozen(G.run(m, a));
 const ui = (o = {}) => frozen({ task: null, selected: null, area: null, tagging: true, ...o });
 const study = (o = {}) => frozen({ back: [], started: true, moved: 0, frame: false, ...o });
 const keys = (w) => w.map((x) => x.key).join();
 
-// the walk: area by area, the unsure fragments first, then the rest, each top to bottom, then the vessels added, then the check
+// the walk: area by area, the fragments with a hint first, then the rest, each top to bottom, then the vessels added, then the check
 let w = walk(model, field);
-assert.equal(keys(w), "c:f2,c:f1,a:0,c:f3,a:1,a:2,a:3", "the unsure fragment first in its area, each area's check last");
+assert.equal(keys(w), "c:f2,c:f1,a:0,c:f3,a:1,a:2,a:3", "the fragment with a hint first in its area, each area's check last");
 assert.equal(walk(model, field), w, "the same model and field give the same walk");
 const plus = act(model, { type: "add", item: "u1", to: [10, 40] });
 assert.equal(keys(walk(plus, field)), "c:f2,c:f1,c:u1,a:0,c:f3,a:1,a:2,a:3", "a vessel added comes after the area's fragments, done");
