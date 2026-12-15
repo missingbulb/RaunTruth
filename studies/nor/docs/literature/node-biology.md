@@ -13,7 +13,7 @@ Nat Rev Neurosci 22:7–20 — was also read in full and **supersedes nothing he
 review: no node dimensions, no methodology, nothing algorithmically relevant. Its one contribution
 to this file is §4's opening — that node length varies, is predicted to strongly influence
 propagation, and that *"how these morphological properties of nodes are regulated remains
-unknown"*, with perinodal astrocytes a candidate regulator of the distance between flanking
+unknown"*, with perinodal astrocytes a possible regulator of the distance between flanking
 paranodes. Do not re-read it for this project.
 
 ---

@@ -212,7 +212,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the algorithms by themselves. It should also allow the users to not run the algorithm and start marking elements. So
   clicking it should probably automatically enter edit mode." Start and Start over are one button, read Start over
   where the device keeps a draft of the image. Where the stage lets the user annotate (Setup, Develop, Analyze), it runs
-  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no candidate,
+  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no node,
   Shelves' photo with no book, Vascular's stack with no vessel (none where the stack records no µm per pixel, which only
   a run can give it). The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
   run or something is marked (`req/shell/processing/runner`; since 2026-12-13, `req/shell/ground-truth/run-first`). In a stage that does not annotate (Review, Public), Start runs the default
@@ -1277,7 +1277,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-13: whether Update Common Model is on is judged by the model loaded against the
   store's copy, never by what was done in the page: a model loaded from the device's draft, from a file or from the store
-  carries the run it stands on, so a study's first step not done in this visit (NoR's Find Candidates) does not keep the
+  carries the run it stands on, so a study's first step not done in this visit (NoR's Find Nodes) does not keep the
   button off. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
@@ -1478,7 +1478,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §4). Each study's GT actions module
   says it, `final(model)`, a pure function its tasks use too, so the page in view mode and in edit mode agrees with
   the tasks:
-  - **NoR**: a verdict on every candidate the finder numbered, filtered out or not, at least one verdict given, every
+  - **NoR**: a verdict on every node the finder numbered, filtered out or not, at least one verdict given, every
     NoR the tagger added approved, and every pixel of the image checked for missed NoRs, whatever the areas.
   - **Shelves**: at least one book, every book right (a wrong one is taken out), and None missed.
   - **Vascular**: every area of the field done, whatever the areas it was walked in; a file from the earlier steps
@@ -2074,7 +2074,7 @@ nobody has decided: what the page does there is not a requirement yet.
   group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
   kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
   itself. What each study puts where: TestStudy's counted pixels and marks are model, its selected mark's ring
-  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
+  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's nodes,
   added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
   its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
   model, its points, the line being drawn and the task's item edit, its area frame, axes and slice note tools.
@@ -2161,7 +2161,7 @@ nobody has decided: what the page does there is not a requirement yet.
   no drag selects or drags the page's text (set by the owner on 2026-10-31). Only a glyph of a study's
   drawing that the user drags (a book's corner, say) moves alone, the image staying still under it, in
   every study and viewer (set by the owner on 2026-11-07; `studies/shelves/web-tests/test_shelves_page.py`). Scrolling up and down zooms around the pointer in small steps;
-  scrolling sideways steps to the study's previous or next item (for NoR, the candidate). The main
+  scrolling sideways steps to the study's previous or next item (for NoR, the node). The main
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
@@ -2242,7 +2242,7 @@ nobody has decided: what the page does there is not a requirement yet.
     gesture is under way (a lasso, a book's corners) and names how it is given up: the line then ends with "Esc
     cancels", a button doing what the key does. One instruction at a time; a new one replaces it.
   - **dock**: a column down each side of the image area, its top and its bottom corners: the minimap top left, the
-    keys legend bottom left (`req/shell/image/keys`), a study's item card top right (NoR's selected candidate) and
+    keys legend bottom left (`req/shell/image/keys`), a study's item card top right (NoR's selected node) and
     Edit History bottom right. A side's panels stack and never overlap: the bottom one shrinks first, scrolling
     inside. A study names the corner of each panel it has, as data on the panel; the shell puts it there. The
     `over-image` slot is retired.
@@ -2270,7 +2270,7 @@ nobody has decided: what the page does there is not a requirement yet.
   controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
   declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
-  toolbar slot with a menu of its own. Set by the owner the same day: NoR's candidate card keeps its own Options menu.
+  toolbar slot with a menu of its own. Set by the owner the same day: NoR's node card keeps its own Options menu.
   Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
 
   What follows was set before, kept for the record.
@@ -4326,7 +4326,7 @@ nobody has decided: what the page does there is not a requirement yet.
   columns its `study.json` names under `results.measures` (`{title, path}` for a number in the extraction's document, `{title, count}` for
   the lengths of the lists at those paths added), the totals last (the images and each measure summed). An image with no official mark has no
   row. Download CSV saves the same rows and totals from the page as a file, asking the network for nothing. Decided by the owner, 2026-11-23: the measures
-  declared for NoR (candidates kept and NoRs added), vascular (branch segments) and shelves (books) count what each extraction's document
+  declared for NoR (nodes kept and NoRs added), vascular (branch segments) and shelves (books) count what each extraction's document
   holds and are not the studies' final numbers; the box shows in every stage. Test: `web-tests/test_setup_page.py` with
   `web-tests/setup_results_driver.mjs`.
   </details>
