@@ -1,7 +1,7 @@
 """A small made-up NoR image for the tests, so none of them needs the study's own slides: a three-channel ImageJ
 TIFF as ImageJ writes the slides (DAPI, Caspr green, Nav red, uint16, big-endian, the slides' pixel scale), holding n drawn
 nodes, each a red Nav spot between two green Caspr paranodes at a random angle and brightness, and blue nuclei.
-Every finder finds candidates in it, some passing its filters and some not. It stands in for a slide's shapes, not
+Every finder finds spots in it, some passing its filters and some not. It stands in for a slide's shapes, not
 its numbers: nothing scored on it says anything about a finder's quality."""
 import numpy as np
 import tifffile

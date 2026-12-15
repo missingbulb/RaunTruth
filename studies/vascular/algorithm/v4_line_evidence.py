@@ -3,7 +3,7 @@
 From the first provisional grade (labels/fable-v1.json): the largest error class left was confirmed
 edges the judge called "not a vessel", 17 of them, against 8 real vessels lost. They are short
 (median 12 µm against 27 µm for real ones) and lie on bright speckle: their ridge strength is half a
-real vessel's, and they beat their own quarter-turned copy by much less. v2 asks only candidates to
+real vessel's, and they beat their own quarter-turned copy by much less. v2 asks only faint vessels to
 pass the quarter-turn test; here every confirmed branch with an open end must pass it too, on the
 ridge map, measured against the field's own typical vessel so the cut-off travels across stacks.
 """

@@ -1,6 +1,6 @@
 // The BBB Leakage study's run as its page tests stand it in, in place of its Python: the answer it gives, the fragments
 // and metrics it is given, and a worker giving it to its one run, taking the stack and answering nothing else.
-export const finderRun = (fragments, metrics) => ({ format: "bbb-model/1", um: 0.17, z_step: null, fragments, metrics, seconds: 0 });
+export const finderRun = (fragments, metrics) => ({ format: "bbb-model/2", um: 0.17, z_step: null, fragments, metrics, seconds: 0 });
 export const finderWorker = (fragments, metrics) => `
 const RUN = ${JSON.stringify(finderRun(fragments, metrics))};
 postMessage({ type: "ready", info: {} });

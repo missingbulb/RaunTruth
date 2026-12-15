@@ -10,16 +10,16 @@ const frozen = (v) => { if (v && typeof v === "object" && !Object.isFrozen(v)) {
 const IMAGE = { name: "acme.png", sha256: "ab".repeat(32), width: 200, height: 100 };
 // 2 × 2 areas over 200 × 100: area 0 top left, 1 top right, 2 bottom right, 3 bottom left
 const N = 2, field = fieldOf({ areaAt: (fx, fy) => Areas.areaAt(fx, fy, N), box: (a, W, H) => Areas.box(a, N, W, H) }, N, { W: 200, H: 100 });
-// two candidates in area 0, one in area 1, none in areas 2 and 3
+// two cells in area 0, one in area 1, none in areas 2 and 3
 const model = frozen(G.start({ image: IMAGE, cells: [{ id: "c1", x: 20, y: 30 }, { id: "c2", x: 40, y: 10 }, { id: "c3", x: 150, y: 20 }] }));
 const act = (m, a) => frozen(G.run(m, a));
 const ui = (o = {}) => frozen({ task: null, selected: null, area: null, tagging: true, ...o });
 const study = (o = {}) => frozen({ back: [], started: true, moved: 0, frame: false, ...o });
 const keys = (w) => w.map((x) => x.key).join();
 
-// the walk: area by area, its candidates top to bottom, then its check
+// the walk: area by area, its cells top to bottom, then its check
 let w = walk(model, field);
-assert.equal(keys(w), "c:c2,c:c1,a:0,c:c3,a:1,a:2,a:3", "candidates top to bottom, area by area, each area's check last");
+assert.equal(keys(w), "c:c2,c:c1,a:0,c:c3,a:1,a:2,a:3", "cells top to bottom, area by area, each area's check last");
 assert.equal(walk(model, field), w, "the same model and field give the same walk");
 assert.equal(walk(null, field).length, 0, "no model, no walk");
 assert.equal(walk(model, null).length, 0, "no image, no walk");
@@ -34,7 +34,7 @@ assert.equal(nextOpen(w, null).key, "c:c2");
 assert.equal(nextOpen(w, "c:c2").key, "c:c1");
 assert.equal(nextOpen(w, "a:3").key, "c:c2", "past the last step it wraps round");
 const decided = act(act(model, { type: "approve", cell: "c2" }), { type: "reject", cell: "c1" });
-assert.equal(nextOpen(walk(decided, field), null).key, "a:0", "decided candidates are passed over");
+assert.equal(nextOpen(walk(decided, field), null).key, "a:0", "decided cells are passed over");
 
 // a checked area: its check is done, and passed over
 const checked = act(model, { type: "check-area", area: 1, grid: N, box: field.box(1), on: true });
@@ -53,7 +53,7 @@ assert.deepEqual([p.task, p.selected, p.area], [null, null, null], "no step: Sav
 // moveOn: the last cell of an area goes on to its check
 const one = act(model, { type: "approve", cell: "c2" }), two = act(one, { type: "approve", cell: "c1" });
 p = moveOn(two, field, ui({ task: "c:c1", area: 0 }), study());
-assert.equal(p.task, "a:0", "the area's last candidate decided, the walk goes on to its check");
+assert.equal(p.task, "a:0", "the area's last cell decided, the walk goes on to its check");
 assert.equal(moveOn(two, field, ui({ task: "c:c2", area: 0 }), study()).task, "a:0", "a step done in between is passed over");
 
 // skip and back
@@ -71,8 +71,8 @@ assert.deepEqual(back(model, field, ui({ task: "a:0" }), study({ back: ["c:u9"] 
 assert.equal(goArea(one, field, 0, ui(), study()).task, "c:c1", "an area opens at its first step not done");
 assert.equal(goArea(done, field, 0, ui(), study()).task, "a:0", "a finished area opens at its last step");
 assert.equal(goAreaStep(model, field, "missed", ui({ area: 0 }), study()).task, "a:0");
-assert.equal(goAreaStep(two, field, "cand", ui({ area: 0 }), study()).task, "c:c2", "every candidate done: the first");
-assert.equal(goAreaStep(model, field, "cand", ui({ area: 2 }), study()), null, "an area with no candidate has no candidate step");
+assert.equal(goAreaStep(two, field, "cand", ui({ area: 0 }), study()).task, "c:c2", "every cell done: the first");
+assert.equal(goAreaStep(model, field, "cand", ui({ area: 2 }), study()), null, "an area with no cell has no cell step");
 
 // settle: a walk not begun begins while tagging; a step gone goes to its area's check; else it stands
 p = settle(model, field, ui(), study({ ...restart, back: [] }));

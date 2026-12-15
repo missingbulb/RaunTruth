@@ -72,7 +72,7 @@ export function mount(shell) {
     } else if (tools.parentNode !== $("#bbb-tasks")) /** @type {HTMLElement} */ ($("#bbb-tasks")).append(tools, now, check);
     tools.hidden = !li || !on;
   }, { same: w.shallow });
-  // the open area's steps at its head: its candidates, how many decided, and its check
+  // the open area's steps at its head: its fragments, how many decided, and its check
   w.watch("steps", (s) => {
     if (!inArea(s)) return { n: s.ui.areas, area: null };
     const x = areasOf(steps(s), s.ui.areas)[s.ui.area];
@@ -93,9 +93,10 @@ export function mount(shell) {
     for (const [k, [e, prop]] of Object.entries(to)) if (b[k] !== was?.[k]) e[prop] = b[k];
   }, { same: w.shallow });
 
-  // the walk's fragment: its crop the box's whole width with a ring round it, the verdicts side by side under it
-  /** @param {Item} c */
-  function card(c) {
+  // the walk's fragment: its crop the box's whole width with a ring round it, the verdicts side by side under it, and the
+  // reason the run gave a hint on it, its word alone
+  /** @param {Item} c @param {string | null} why */
+  function card(c, why) {
     const d = document.createElement("div");
     d.className = "bbb-card"; d.dataset.item = c.id;
     // wider than tall, so the verdicts under it stay in view: three ring radii about it, at least 24 pixels up and down
@@ -124,13 +125,15 @@ export function mount(shell) {
       b.onclick = (e) => { e.stopPropagation(); if (!act(verdict(c.id, say))) return; if (say) move(moveOn); };
       v.append(b);
     }
-    d.append(cv, v);
+    d.append(cv);
+    if (why) { const r = document.createElement("span"); r.className = "bbb-reason"; r.textContent = why; d.append(r); }
+    d.append(v);
     return d;
   }
-  w.watch("card", (s) => (inArea(s) ? stepOf(s)?.c ?? null : null), (c) => {
+  w.watch("card", (s) => { const c = inArea(s) ? stepOf(s)?.c ?? null : null; return { c, why: c && s.model ? G.hintOf(s.model, c.id)?.reason ?? null : null }; }, ({ c, why }) => {
     now.hidden = !c;
-    /** @type {HTMLElement} */ ($("#bbb-task-card")).replaceChildren(...(c ? [card(c)] : []));
-  });
+    /** @type {HTMLElement} */ ($("#bbb-task-card")).replaceChildren(...(c ? [card(c, why)] : []));
+  }, { same: w.shallow });
 
   // the area the walk is in, framed on the image, the shell's current area, which its key 4 frames or leaves for the whole
   // image (req/shell/analysis/area-key); a move into an area zooms to it, one inside it pans to its item when that is out

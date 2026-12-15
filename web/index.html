@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rauntruth.com app</title>
-<meta name="version" id="site-version" title="version 0.11215.251">
+<meta name="version" id="site-version" title="version 0.11215.255">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -296,6 +296,12 @@
   <ol id="guide-steps"></ol>
   <p class="hint" id="guide-wait" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary" autofocus></button></div>
+</dialog>
+<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none">
+  <h2 id="sign-in-again-title">Sign-in expired</h2>
+  <button type="button" id="sign-in-again" class="primary" autofocus><span class="provider-logo"></span>Click in to sign back in</button>
+  <p id="sign-in-again-failed" role="alert" hidden></p>
+  <button type="button" id="sign-in-again-out" class="link">Log Out</button>
 </dialog>
 <dialog id="usage-dlg" aria-labelledby="usage-title">
   <form method="dialog">

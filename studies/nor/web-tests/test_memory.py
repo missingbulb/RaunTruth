@@ -27,7 +27,7 @@ import nor_finder
 from synthetic_nor import nor_image
 from drivers import run_driver
 
-# a drawn 200-pixel image that holds candidates, passing and failing, for every finder
+# a drawn 200-pixel image that holds spots, passing and failing, for every finder
 SIDE = 200
 KB = 1024
 
@@ -73,7 +73,7 @@ def test_session_holds_no_more_after_repeats(crop):
         use()
     now = held()
     print('held', base, '->', now)
-    # a round keeps a few kilobytes of numpy's small-object caches; an image or a candidate list kept
+    # a round keeps a few kilobytes of numpy's small-object caches; an image or a spot list kept
     # per round is hundreds
     assert now[0] - base[0] < 128 * KB, f'{(now[0] - base[0]) / KB:.0f} KB more held after 3 rounds'
     assert now[1] - base[1] < 100, f'{now[1] - base[1]} more objects after 3 rounds'

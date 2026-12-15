@@ -202,6 +202,16 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
+- `req/shelves/summary/sure` A row's hover help says how sure the reading is only while annotating, of a book not yet approved.
+  <details>
+
+  Set by the owner with the model hints (`docs/future-directions/model-hints/README.md`). The reader's confidence in a
+  book, 0 to 1, is not part of the model: a run gives it beside the model, as the book's hint (`probability`), and a
+  file holds none. A row's hover help says the book's view, and while annotating, for a book not yet approved, how sure
+  its reading is (`spine, 90% sure`); a viewer, or an approved book, sees the view alone. Tests:
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/shelves/web-tests/test_gt_actions.py`.
+  </details>
+
 - `req/shelves/truth/corner-preview` While a book's corner is dragged its outline and its card's picture follow; its text is read again on drop.
   <details>
 

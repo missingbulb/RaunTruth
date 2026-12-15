@@ -45,7 +45,7 @@ export function sized(times) {
 
 // one action of each type the study's run takes, on the first NoR
 export const actionsOf = (model) => {
-  const c = model.cands[0];
+  const c = model.nodes[0];
   return [
     { type: "approve", cand: c.id }, { type: "reject", cand: c.id }, { type: "undecide", cand: c.id },
     { type: "set-lines", cand: c.id, lines: { length: [[c.x - 9, c.y], [c.x + 8, c.y]] } },
@@ -70,7 +70,7 @@ export async function open(browser, times, [studies]) {
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");
-  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.nor.model()?.cands.length === n, items(times));
+  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.nor.model()?.nodes.length === n, items(times));
   await idle(page);
   return { page, close: () => server.close() };
 }

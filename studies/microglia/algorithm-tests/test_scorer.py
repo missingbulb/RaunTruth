@@ -11,12 +11,9 @@ scorer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scorer)
 
 
-def model(*cells, areas=None):
-    out = dict(format='microglia-model/1', cells=[dict(dict(id=f'c{i}', x=x, y=y, checked=True), **kw) for i, (x, y, kw) in
-                                                  enumerate((c if len(c) == 3 else (*c, {})) for c in cells)])
-    if areas is not None:
-        out['checked_areas'] = areas
-    return out
+def model(*cells):
+    return dict(format='microglia-model/2', cells=[dict(dict(id=f'c{i}', x=x, y=y), **kw) for i, (x, y, kw) in
+                                                   enumerate((c if len(c) == 3 else (*c, {})) for c in cells)])
 
 
 def counts(answer, truth, **kw):
@@ -55,15 +52,14 @@ def test_the_order_of_either_list_changes_nothing():
     assert counts(a, TRUTH) == counts(b, TRUTH) == counts(a, t) == (2, 1, 1)
 
 
-def test_an_undecided_cell_counts_neither_way():
-    truth = model((100, 100, {'r': 10, 'checked': False}), (300, 100, {'r': 10}))
-    assert counts(model((100, 100), (300, 100)), truth) == (1, 0, 0)
-    assert counts(model((300, 100)), truth) == (1, 0, 0)
+def test_every_truth_cell_is_a_cell_and_no_history_is_read():
+    worked = dict(TRUTH, work=dict(approved=['c0']), history=dict(lines=[], snapshots={}))
+    assert counts(model((100, 100), (300, 100)), TRUTH) == counts(model((100, 100), (300, 100)), worked) == (2, 0, 1)
 
 
-def test_only_cells_inside_the_checked_areas_count():
+def test_the_whole_image_is_the_area_a_boxes_list_of_before_changes_nothing():
     truth = dict(TRUTH, checked_areas=[[0, 0, 400, 200]])
-    assert counts(model((100, 100), (900, 900)), truth) == (1, 0, 1)
+    assert counts(model((100, 100), (900, 900)), truth) == counts(model((100, 100), (900, 900)), TRUTH) == (1, 1, 2)
 
 
 def test_cells_in_a_damaged_area_are_left_out_on_both_sides():

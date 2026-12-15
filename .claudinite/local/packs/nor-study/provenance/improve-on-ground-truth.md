@@ -107,3 +107,9 @@
 - **Actor:** @missingbulb (owner), through the #1370 build session.
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1370
+
+## 2026-12-15 · reworded · NoR's word is "node"; a finder's filtered-out output is a "spot"
+- **Reason:** the owner approved the model-hints design (`docs/future-directions/model-hints/`), which makes "node"
+  the NoR study's word for each item the finder lists and keeps filter failures inside the finder as spots.
+- **Actor:** @missingbulb (owner), through the model-hints design.
+- **Model:** claude-opus-5-5

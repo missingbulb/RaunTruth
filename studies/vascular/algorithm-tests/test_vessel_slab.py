@@ -32,7 +32,7 @@ def test_the_slab_is_the_slices_that_carry_the_vessels():
 
 
 def test_no_point_of_the_model_lies_beyond_the_slab_by_more_than_a_vessel_s_own_depth():
-    m = vascular.model(vascular.VERSIONS['v7'](stack()))
+    m = vascular.model(vascular.VERSIONS['v7'](stack()))['model']
     deepest = max(p[3] for p in m['nodes'])
     assert m['nodes'] and deepest <= LIVE - 1 + vm.AXIAL_HALF_SLICES, deepest
     assert m['image']['size'][2] == LIVE + DEAD

@@ -6,6 +6,7 @@ import inspect
 import os
 import sys
 
+import hints
 import study_layout
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -48,8 +49,13 @@ class Study:
         return drive(self.module.STAGES[name](image, answer, **args), {} if services is None else services)
 
     def model(self, answer):
-        """A version's answer as the model the page would save of it (req/shell/study/scorer)."""
-        return self.module.model(answer)
+        """A version's answer as the model the page would save of it (req/shell/study/scorer), its hints aside."""
+        return hints.split(self.module.model(answer), getattr(self.module, 'ids', None))[0]
+
+    def hints(self, answer):
+        """A version's hints on its answer's model (req/shell/study/model-schema), by element id; none for a study
+        whose model has none."""
+        return hints.split(self.module.model(answer), getattr(self.module, 'ids', None))[1]
 
     def score(self, answer, truth, damaged=None):
         """A version's answer, as its model, against a ground-truth file; damaged: the image's damaged areas, handed to

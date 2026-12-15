@@ -29,15 +29,18 @@ export function panel(lent) {
   const areas = /** @type {HTMLSelectElement} */ (el.querySelector("#set-areas")), ring = /** @type {HTMLInputElement} */ (el.querySelector("#set-ring")), measures = /** @type {HTMLElement} */ (el.querySelector(".set-measures"));
   areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#models-msg")));
-  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, /** @type {Measures} */ labels = {}, drawn = 0, counting = 0, uncounted = false;
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, /** @type {Measures} */ labels = {}, drawn = 0, counting = 0, uncounted = false, asked = 0, saving = 0;
 
   const editable = () => stageAllows("setup-data");
-  // the settings the study holds now, as the file says them where it does
+  // the settings the study holds now, as the file says them where it does; a change asked for since the file was read, or still being
+  // saved, is drawn as made, the file read then not yet holding it
   async function draw() {
-    const mine = ++drawn, s = await place.settings().catch(() => null);
+    const mine = ++drawn, seen = asked, s = await place.settings().catch(() => null);
     if (mine !== drawn) return;
-    truth = Object.fromEntries(Object.entries({ areas: s?.truth?.areas ?? manifest?.groundTruth?.areas ?? null, ring: s?.truth?.ring ?? manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
-    labels = s?.measures ?? {};
+    if (seen === asked && !saving) {
+      truth = Object.fromEntries(Object.entries({ areas: s?.truth?.areas ?? manifest?.groundTruth?.areas ?? null, ring: s?.truth?.ring ?? manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
+      labels = s?.measures ?? {};
+    }
     if (truth.areas != null) areas.value = String(truth.areas); else areas.selectedIndex = -1;
     if (truth.ring) ring.value = truth.ring;
     const list = (manifest?.results?.measures || []).filter((x) => x?.key);
@@ -56,7 +59,8 @@ export function panel(lent) {
   /** @param {SettingsDoc} changes @param {string} said */
   async function change(changes, said) {
     truth = changes.truth ?? truth; labels = changes.measures ?? labels;
-    const saved = await write(changes, said);
+    asked++; saving++;
+    const saved = await write(changes, said).finally(() => { saving--; });
     if (!saved) draw();
     return saved;
   }
