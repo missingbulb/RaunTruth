@@ -7,6 +7,7 @@
 import { standIn } from "./stand_in_drive.mjs";
 import { image } from "./images.mjs";
 import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, writes, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -21,7 +22,7 @@ first.folder("deep").holds(image.png("deep.png", { width: 8, height: 8, seed: 1 
 
 const page = await open(true, { setup: true, study: { files: { from: ["drive"], accept: ".vsi,.png" } } });
 const said = await orMissed(page.waitForFunction(() => /^Study index/.test(document.querySelector("#data-index").textContent)
-  && document.querySelector("#data-index").textContent, null, { timeout: 20000 })).then((h) => h && h.jsonValue());
+  && document.querySelector("#data-index").textContent, null, { timeout: STEP * 2 })).then((h) => h && h.jsonValue());
 const indexWrites = writes.filter(([, name]) => /^(rauntruth-study\.json|RaunTruth-images\.json)$/i.test(name));
 await check(/not written, as not every folder could be listed/.test(said || "") && !indexWrites.length,
   "a walk cut short by the folders' cap writes no index, though the cellSens pair's folders leave the list after it", { said, indexWrites });
