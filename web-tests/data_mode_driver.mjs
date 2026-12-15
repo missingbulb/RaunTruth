@@ -12,6 +12,7 @@ import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { frames } from "./page_frames.mjs";
 import { click } from "./page_click.mjs";
 import { idle, orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
@@ -110,14 +111,17 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 // (req/shell/study/reads), and once; the same user's, whose settings in Drive stay as the open page keeps them
 {
   const asked = () => drive.calls.filter((c) => c.kind === "download" && c.id === again.id), had = asked().length, gate = [];
-  let previewsAsked;
-  const whenAsked = new Promise((ok) => { previewsAsked = ok; });
+  let previewsAsked, listingHeld;
+  const whenAsked = new Promise((ok) => { previewsAsked = ok; }), whenHeld = new Promise((ok) => { listingHeld = ok; });
   drive.hold = (call) => {
     if (call.kind === "download" && call.id === again.id) previewsAsked(true);
-    return call.kind === "list" && /thumbnailLink/.test(call.url) ? new Promise((ok) => gate.push(ok)) : null;
+    if (!(call.kind === "list" && /thumbnailLink/.test(call.url))) return null;
+    listingHeld(true);
+    return new Promise((ok) => gate.push(ok));
   };
   const opening = open(true, { setup: true, keepSettings: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
-  await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits for the listing never asks, and the check below says so
+  // both requests go out together, in either order; every listing is held, so a page that waits for one never asks for the previews
+  await Promise.race([Promise.all([whenAsked, whenHeld]), new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang, which the check below says
   await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });
   drive.hold = () => null;
   gate.splice(0).forEach((ok) => ok());
