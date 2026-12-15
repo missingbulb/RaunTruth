@@ -169,11 +169,17 @@ await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and
   page = await open(true);
   await check(await page.evaluate(() => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
   await page.context().close();
-  // signed out, no study is one to manage: the list holds none
+  // signed out, no study is one to manage: the list holds none, and says to sign in; a search finding nothing says that instead
   page = await open(false, { at: `${origin}/web/setup` });
   await idle(page);
   const out = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent }));
   await check(out.menu && !out.rows.length && out.title === "Select Study", "signed out, Study Setup's list holds no study", out);
+  const none = () => page.evaluate(() => ($("#study-none").hidden ? null : $("#study-none").textContent));
+  const empty = await none();
+  await check(empty === "Sign in to see your studies", "and says to sign in to see your studies", empty);
+  await page.fill("#study-search", "zzz");
+  const searched = await none();
+  await check(searched === "No study matches.", "a search that matches nothing says so", searched);
   await page.context().close();
 }
 await done(0);

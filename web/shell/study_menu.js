@@ -218,6 +218,9 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   function filterStudies() {
     const q = /** @type {HTMLInputElement} */ ($("#study-search")).value.trim().toLowerCase();
     for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) a.hidden = !!q && !/** @type {Element} */ (a.querySelector(".name")).textContent.toLowerCase().includes(q);
+    // on the page that manages studies, a visitor signed out is offered none until they sign in
+    const none = manages && !q && !signIn.signedIn() ? "Sign in to see your studies" : "No study matches.";
+    if ($("#study-none").textContent !== none) $("#study-none").textContent = none;
     $("#study-none").hidden = rows().length > 0;
     mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
   }

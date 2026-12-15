@@ -3,7 +3,7 @@
 // in one line. It draws what the shell hands it and tells the shell what was chosen; the shell owns the mode.
 "use strict";
 import { lockIcon } from "../../models/lock.js";
-import { redrawHTML } from "../../base/redrawn.js";
+import { put, redrawHTML } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /**
  * @typedef {object} ChoiceView
@@ -44,7 +44,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   $("#annotate-clear").onclick = () => clear();
   // a title an offline hold may be keeping in its place
   /** @type {(el: HTMLElement, t: string) => void} */
-  const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.dataset.help = t; else el.dataset.onlineTitle = t; };
+  const title = (el, t) => put(el, { attrs: { [el.dataset.onlineTitle === undefined ? "data-help" : "data-online-title"]: t } });
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
     // store's model of the image, {sha, locked}, or null where there is none or it is not known, viewing: the
@@ -52,25 +52,24 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
     /** @param {ChoiceView} v */
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
-      $("#annotate-choices").hidden = v.annotating || v.model;
+      put($("#annotate-choices"), { hidden: v.annotating || v.model });
       const local = $("#annotate-local");
-      local.hidden = !v.draft;
-      local.dataset.help = v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work";
+      put(local, { hidden: !v.draft, attrs: { "data-help": v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work" } });
       const load = $("#annotate-load"), badge = /** @type {HTMLElement} */ (load.querySelector(".badge"));
-      load.hidden = !v.loads || !v.common;
+      put(load, { hidden: !v.loads || !v.common });
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common
       // model, else the common model, else Start New; Load from File never (req/shell/annotate/choice)
       const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);
       const lead = differs ? local : !load.hidden ? load : v.draft ? local : $("#annotate-scratch");
-      for (const b of [local, load, $("#annotate-scratch")]) { b.classList.toggle("primary", b === lead); b.toggleAttribute("data-lead", b === lead); }
-      badge.hidden = !v.common?.locked; redrawHTML(badge, v.common?.locked ? lockIcon() : "");
+      for (const b of [local, load, $("#annotate-scratch")]) put(b, { classes: { primary: b === lead }, attrs: { "data-lead": b === lead } });
+      put(badge, { hidden: !v.common?.locked }); redrawHTML(badge, v.common?.locked ? lockIcon() : "");
       title(load, `Load Common Model: the image's model on ${remote.short}${v.common?.locked ? ", locked by the study's owner" : ""}`);
-      $("#annotate-file").hidden = !v.loads;
+      put($("#annotate-file"), { hidden: !v.loads });
       const say = v.annotating ? v.say : v.viewing;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
-      $("#annotate-box").hidden = !v.shown || ((v.annotating || v.model) && !say);
-      $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";
-      $("#annotate-clear").hidden = !v.annotating && !v.model;
+      put($("#annotate-box"), { hidden: !v.shown || ((v.annotating || v.model) && !say) });
+      put($("#annotate-say"), { hidden: !say, textContent: say || "" });
+      put($("#annotate-clear"), { hidden: !v.annotating && !v.model });
     },
   };
 }

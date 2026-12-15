@@ -5,10 +5,11 @@ export function mount(shell) {
   const $ = shell.$, w = shell.watched;
   w.watch("counts", (s) => (s.model ? { count: s.model.count, threshold: s.model.threshold } : null), (c) => {
     if (!c) {
-      $("#fx-result").textContent = $("#fx-sum").textContent = "Nothing counted yet."; shell.summary.set(null);
+      for (const e of [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: "Nothing counted yet." });
+      shell.summary.set(null);
       return;
     }
-    $("#fx-result").textContent = $("#fx-sum").textContent = `${c.count} pixels ${shell.algorithm.title} the threshold`;
+    for (const e of [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: `${c.count} pixels ${shell.algorithm.title} the threshold` });
     shell.summary.set({ over: "the whole image", rows: [
       { measurement: "Pixels above the threshold", unit: "pixels", value: c.count },
       { measurement: "Threshold", unit: "grey level", value: c.threshold }] });

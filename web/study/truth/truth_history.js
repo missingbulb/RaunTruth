@@ -9,6 +9,7 @@ import { checked } from "../../models/hints.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "../../base/pending.js";
 import { settle } from "../../base/pacing.js";
+import { put } from "../../base/redrawn.js";
 /** @import { GtAction, NewAction, TruthStudy, CheckResult, WrittenHistory, StoredHistory } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { GtRun, GtBaseFrom, GtWhy, ViewerActionSpec } from "../study_contract.js" */
@@ -136,10 +137,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   function paint() {
     const on = rooted();
     const undo = /** @type {HTMLButtonElement} */ ($("#gt-undo")), redo = /** @type {HTMLButtonElement} */ ($("#gt-redo"));
-    undo.hidden = redo.hidden = !on || !makesTruth();
-    undo.disabled = !on || !/** @type {ActionLog} */ (log).canUndo; redo.disabled = !on || !/** @type {ActionLog} */ (log).canRedo;
-    undo.dataset.help = `${!undo.disabled ? `Undo: ${describe(/** @type {GtAction} */ (active().at(-1)))}` : "Nothing to undo"} (Ctrl+Z)`;
-    redo.dataset.help = `${!redo.disabled ? `Redo: ${describe(/** @type {ActionLog} */ (log).undone[0])}` : "Nothing to redo"} (Ctrl+Y)`;
+    const hidden = !on || !makesTruth(), canUndo = on && /** @type {ActionLog} */ (log).canUndo, canRedo = on && /** @type {ActionLog} */ (log).canRedo;
+    put(undo, { hidden, disabled: !canUndo, attrs: { "data-help": `${canUndo ? `Undo: ${describe(/** @type {GtAction} */ (active().at(-1)))}` : "Nothing to undo"} (Ctrl+Z)` } });
+    put(redo, { hidden, disabled: !canRedo, attrs: { "data-help": `${canRedo ? `Redo: ${describe(/** @type {ActionLog} */ (log).undone[0])}` : "Nothing to redo"} (Ctrl+Y)` } });
     editWindow?.paint(); drawn();
   }
 
