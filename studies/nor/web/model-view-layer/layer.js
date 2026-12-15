@@ -235,7 +235,7 @@ export function mount(shell, { SHOW }) {
         g.append(el("circle", { cx: L.x, cy: L.y, r }), t);
       }
       svg.append(g);
-      return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} node${not === 1 ? "" : "s"} judged not NoRs`}`;
+      return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} node${not === 1 ? "" : "s"} rejected`}`;
     },
     // what showTruth drew let go, as the model shown read-only is taken into edit mode
     dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
