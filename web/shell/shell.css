@@ -266,6 +266,6 @@ html:not(.offline) #welcome-offline { display: none; }
 @keyframes sign-in-again-in { from { opacity: 0; } }
 #sign-in-again-dlg h2 { margin: 0; font-size: var(--fs-12); }
 #sign-in-again { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
-#sign-in-again .google-g { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
+#sign-in-again .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 #sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
 }

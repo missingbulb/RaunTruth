@@ -127,7 +127,7 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
       };
       for (const [k, im] of chosen.entries()) {
         if (stop.signal.aborted) break;
-        // Google refusing the token: it is forgotten, and the image tried again once the user signs back in (req/shell/account/sign-in-again)
+        // the token refused: it is forgotten, and the image tried again once the user signs back in (req/shell/account/sign-in-again)
         try { await one(k, im); } catch (e) {
           if (/** @type {Failure} */ (e)?.status !== 401) throw e;
           account.refused(); await account.forRead(); await one(k, im);
