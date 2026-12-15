@@ -4,7 +4,8 @@
 // listing that validates them, and asks Drive for nothing twice. A remembered id that no longer names the study's file
 // costs its wasted read, the page then reads the right file and never draws the wrong one; one of a file since deleted
 // fails quietly, Drive's logo never saying a failure; another account's ids are never used. Study Setup reads by the same
-// ids in its first round, under the same checks. Exits 1 on a failed check.
+// ids in its first round, under the same checks, and a returning manager's open of files already current reads each once
+// and writes nothing. Exits 1 on a failed check.
 //   node web-tests/study_remembered_reads_driver.mjs
 import { createHash } from "node:crypto";
 import { idle, untilHeard, orMissed } from "./page_until.mjs";
@@ -156,6 +157,11 @@ try {
   // Its sharing check asks Drive by the site's key whether the study's files are shared by link, which in this world they
   // are not: the browser's own line for each 404 is all that may come of it
   await expecting(/status of 404/, async () => {
+    // a manager's visit before, which leaves the study's files as Study Setup keeps them: what a returning manager meets
+    drive.hold = () => null;
+    const before = w.device().signedInAs(ada);
+    await idle(await before.opensSetup("teststudy", { until: "none" }));
+    await before.close();
     drive.hold = holding;
     const titled = (t) => !!document.querySelector("#title")?.textContent.includes(t);
     const setup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": kept } }), { setup: true });
@@ -164,11 +170,10 @@ try {
     drive.hold = () => null;
     release(...heldNow());
     await idle(setup.page);
-    // up to the root's second listing, where a save reads it afresh to merge into it
-    const sent = drive.calls.slice(setup.from).filter((c) => !c.batched);
-    const listings = sent.flatMap((c, i) => (c.kind === "list" && c.parent === root.id ? [i] : []));
-    const opening = sent.slice(0, listings[1] ?? sent.length).filter((c) => c.kind === "download").map((c) => c.id);
-    check([SETTINGS, INDEX].every((id) => opening.filter((x) => x === id).length === 1), "asking for each once as it opens", opening.map(said));
+    // the whole open, its files already as it would write them: each read once, the root listed once, nothing written
+    const sent = drive.calls.slice(setup.from).filter((c) => !c.batched), of = (kind, id) => sent.filter((c) => c.kind === kind && (c.id ?? c.parent) === id).length;
+    check([SETTINGS, INDEX].every((id) => of("download", id) === 1) && of("list", root.id) === 1 && !sent.some((c) => c.kind === "write"),
+      "asking for each once as it opens and writing nothing", sent.map((c) => `${c.kind} of ${said(c.id ?? c.parent)}`));
     await setup.page.context().close();
     drive.hold = holding;
     const staleSetup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": { ...kept, settings: oldSettings.id, index: oldIndex.id } } }), { watch: true, setup: true });
