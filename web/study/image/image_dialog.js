@@ -1,5 +1,5 @@
-// The Open Image dialog (req/shell/drive/dialog, req/shell/load/study-images): the study index's images by their tags, grouped
-// by the study's grouping tag or in one flat list, filtered by chips; each row a card of its thumbnail, tags, model and size; the index as last
+// The Open Image dialog (req/shell/drive/dialog, req/shell/load/study-images): the study index's images by their tags, in one
+// flat list by name, filtered by chips; each row a card of its thumbnail, tags, model and size; the index as last
 // read and the images kept here, offline; and the wait once the store throttles the site's downloads (req/shell/drive/throttle).
 // A study bringing its own image browser (the image-browser part, req/shell/study/parts) shows that instead, drawing its rows and
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
@@ -15,7 +15,7 @@ import { holdOwns, CONNECTION } from "../../base/connection.js";
 import { isVsi } from "../../formats/vsi.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_images.js";
 import { isPreviews } from "../../storage/previews.js";
-import { isHidden, groupsOf, chipTags, passes } from "../../formats/tags.js";
+import { isHidden, byName, chipTags, passes } from "../../formats/tags.js";
 import { keptByPage } from "../../formats/accepts.js";
 import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
@@ -35,7 +35,7 @@ import { imageCards } from "../../shell/image_cards.js";
 // {study root id: {at, index}}: each study's index as the dialog last read it, for working offline (req/shell/load/study-images)
 export const STUDY_INDEX = "nor-study-index";
 /**
- * @typedef {{ folders: IndexFolder[], images: IndexImage[], group: string | null, hide: string[] }} KeptIndex
+ * @typedef {{ folders: IndexFolder[], images: IndexImage[], hide: string[] }} KeptIndex
  * @typedef {Record<string, { at: number, index: KeptIndex, signedIn: boolean }>} KeptIndexes
  */
 
@@ -155,13 +155,10 @@ export function imageDialog(shell) {
       return c;
     };
     const chipList = keptChildren($("#remote-chips"), makeChip, { refresh: (c, it) => c.setAttribute("aria-pressed", String(it.on)) });
-    // the groups unfolded, by their label, as they were left while the page lives
-    const /** @type {Set<string>} */ unfolded = new Set();
-    // the list's cards (req/shell/image-cards): a click chooses one, a double-click or Enter opens it, a group's head folds it
+    // the list's cards (req/shell/image-cards): a click chooses one, a double-click or Enter opens it
     const cards = imageCards($("#remote-list"), {
       onChoose: (f, el) => choose(/** @type {DialogCard} */ (f), el),
       onEnter: (f) => enter(/** @type {DialogCard} */ (f)),
-      onFold: (g, open) => { if (!open) unfolded.add(g.key); else unfolded.delete(g.key); refilter?.(); },
     });
     // what listing changes in the dialog, as the page loaded; its choices (thumbnails, auto-save) are the user's and stay
     const asStarted = asLoaded(["#remote-chips", "#remote-list", "#remote-msg", "#remote-open"].map((s) => $(s)), holdOwns);
@@ -281,8 +278,8 @@ export function imageDialog(shell) {
       for (const t of [...chipsOn]) if (!all.includes(t)) chipsOn.delete(t);
       chipList.set(all.map((t) => ({ key: t, on: chipsOn.has(t) })));
     };
-    // the study index's images (req/shell/load/study-images), less those its rules hide, through the chips on, in groups by the
-    // multi-value tag the study names or in one flat list; each folder's previews file read once one of its images scrolls into view
+    // the study index's images (req/shell/load/study-images), less those its rules hide, through the chips on, in one flat list by
+    // name; each folder's previews file read once one of its images scrolls into view
     let /** @type {IntersectionObserver | null} */ groupsSeen = null;
     const showIndex = work.counting("the images dialog's listing", async (/** @type {KeptIndex} */ ix, /** @type {boolean} */ off) => {
       clear();
@@ -291,7 +288,6 @@ export function imageDialog(shell) {
       thumbs.reset();
       const hide = ix.hide || [];
       const all = ix.images.map((im) => ({ ...im, hidden: isHidden(im.tags || [], hide) })).filter((im) => !im.hidden);
-      const groups = groupsOf(all, ix.group);
       // a folder's previews read once one of its images is in view
       const /** @type {Map<string, Promise<Previews | null>>} */ covers = new Map(), /** @type {Map<string, (value?: unknown) => void>} */ starts = new Map(), /** @type {Map<Element, string>} */ dirOf = new Map();
       /** @param {string} dir */
@@ -305,21 +301,18 @@ export function imageDialog(shell) {
       groupsSeen = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { starts.get(/** @type {string} */ (dirOf.get(e.target)))?.(); /** @type {IntersectionObserver} */ (groupsSeen).unobserve(e.target); } }, { root: $("#remote-list") });
       thumbs.cover((f) => coverOf(/** @type {string} */ (f.dir)));
       const opened = Object.fromEntries(recentHere(/** @type {Recent[]} */ (readJSON(RECENT, []))).map((r) => [r.id, r.at]));
-      // every image listed once, each group under its head, a group folded until its head is clicked; the chips then hide
-      // what they filter out
-      const drawn = groups.map((g) => ({ key: g.label, label: g.label, flat: g.flat, items: g.items.map((im) => cardOf({ id: im.id, name: im.name, folder: false,
-        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: im.description || "", hidden: im.hidden }, { kept, opened, off })) }));
-      const items = drawn.flatMap((g) => g.items);
+      // every image listed once; the chips then hide what they filter out
+      const items = byName(all).map((im) => cardOf({ id: im.id, name: im.name, folder: false,
+        size: im.size, sha: im.sha, created: null, dir: im.folder, path: im.path, tags: im.tags || [], description: im.description || "", hidden: im.hidden }, { kept, opened, off }));
       for (const f of items) coverOf(/** @type {string} */ (f.dir));
-      draw(drawn, kept);
+      draw(items.length ? [{ key: "", label: "", flat: true, items }] : [], kept);
       for (const f of items) { const el = /** @type {HTMLElement} */ (cards.card(f.id)); dirOf.set(el, /** @type {string} */ (f.dir)); groupsSeen.observe(el); }
       const marking = off ? null : markTruth(items, asked);
-      // the listing through the chips on, in place (req/shell/kept-lists): a group none of whose images passes is hidden, a
-      // lone group open, a flat list has no head; an image chosen that no longer passes is chosen no more
+      // the listing through the chips on, in place (req/shell/kept-lists); an image chosen that no longer passes is chosen no more
       refilter = () => {
         drawChips(all);
         const on = [...chipsOn];
-        const passing = cards.filter((f) => passes(f.tags || [], on), { unfolded });
+        const passing = cards.filter((f) => passes(f.tags || [], on));
         msg(all.length ? (passing.length ? "" : "No image carries these tags.") : "No images in the study's index.");
         if (chosen && !passes(chosen.tags || [], on)) choose(null);
         thumbs.later();
@@ -498,7 +491,7 @@ export function imageDialog(shell) {
           ix = await place.index({ fresh: true });
           const rest = Object.entries(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
           // the folders and images alone: who built it stays in the store
-          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, group: ix.group ?? null, hide: ix.hide ?? [] }, signedIn: signIn.signedIn() }], ...rest] : rest));
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn() }], ...rest] : rest));
         } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);

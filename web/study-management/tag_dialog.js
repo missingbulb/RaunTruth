@@ -1,7 +1,8 @@
 // The tag dialog of Study Setup's Images & Models (req/setup/batch, req/setup/tags-panel): one dialog in five modes, a tag added to the
 // images selected, one of their tags taken off them, a folder's tag, a tag renamed, and a tag taken off every image, each asking what it
 // needs (the tag typed and its kind, the tag to take off, the new name, or a yes naming the count) and handing it to go. A tag typed is
-// refused here, saying why, before anything is written.
+// refused here, saying why, before anything is written; the dialog stays open until go is done, saying why go refused or failed, what was
+// typed kept.
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
@@ -9,8 +10,8 @@ import { parseTag } from "../formats/tags.js";
 /** @import { Query } from "../shell/page.js" */
 
 /**
- * What the dialog is asked: its mode and what that mode names; go is handed the tag and its kind
- * @typedef {{ go: (got: { tag: string, hidden: boolean }) => unknown } & (
+ * What the dialog is asked: its mode and what that mode names; go is handed the tag and its kind, and answers why it was not done, or null
+ * @typedef {{ go: (got: { tag: string, hidden: boolean }) => Promise<string | null | undefined> | string | null | undefined } & (
  *   { mode: "add", n: number } | { mode: "untag", n: number, choices: { tag: string, hidden: boolean }[] } | { mode: "folder", name: string }
  *   | { mode: "rename", tag: string, hidden: boolean } | { mode: "takeoff", tag: string, hidden: boolean, n: number })} TagAsk
  */
@@ -25,9 +26,9 @@ export function tagDialog({ $ }) {
   /** @param {string} t */
   const refuse = (t) => { msg.textContent = t; msg.hidden = !t; };
 
-  function send() {
+  async function send() {
     const a = asked;
-    if (!a) return;
+    if (!a || go.disabled) return;
     let got;
     if (a.mode === "untag") {
       const on = /** @type {HTMLInputElement | null} */ (pick.querySelector("input:checked"));
@@ -40,9 +41,14 @@ export function tagDialog({ $ }) {
       got = { tag: /** @type {string} */ (parsed.tag), hidden: a.mode === "rename" ? a.hidden : hidden.checked };
       if (a.mode === "rename" && got.tag === a.tag) return refuse("Type the tag's new name.");
     }
+    refuse("");
+    go.disabled = true;
+    let why;
+    try { why = await a.go(got); } finally { go.disabled = false; }
+    if (asked !== a) return;
+    if (why) return refuse(why);
     asked = null;
     dlg.close();
-    a.go(got);
   }
   go.onclick = send;
   text.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } };

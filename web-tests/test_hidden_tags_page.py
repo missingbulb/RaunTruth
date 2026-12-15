@@ -1,7 +1,7 @@
 """req/shell/data/hidden-tags: the study page never shows or uses a hidden tag, on the tests' own study in headless Chromium
-against a stand-in Google (hidden_tags_driver.mjs): to the study's owner and to someone signed out, Open Image's list, chips and
-groups, the Image box, Batch run's list, every text, hover help and label and what the page keeps carry none, a hide rule or a
-grouping naming one hides and groups nothing, and a tag the owner adds keeps every hidden tag in the index file."""
+against a stand-in Google (hidden_tags_driver.mjs): to the study's owner and to someone signed out, Open Image's list and chips,
+the Image box, Batch run's list, every text, hover help and label and what the page keeps carry none, a hide rule naming one
+hides nothing, a group key of before groups nothing, and a tag the owner adds keeps every hidden tag in the index file."""
 import os
 
 import numpy as np

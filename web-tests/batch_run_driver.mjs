@@ -1,6 +1,6 @@
 // Drives req/shell/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images, the study index naming them with group tags, one hidden) and the stand-in worker answering from ANSWERS: Batch run…
-// in the avatar's menu only for someone who may save in a stage that opens it; its dialog listing the index's images grouped by tag,
+// in the avatar's menu only for someone who may save in a stage that opens it; its dialog listing the index's images flat by name,
 // the hidden one to the study's owner alone; Run saving a model for each picked image with none and leaving one that has a model;
 // the page's address as it was after a run; Stop ending the run after the image under way; Close and Escape waiting while it runs. Exits 1 on a failed check, 2 when it
 // cannot run.
@@ -77,24 +77,24 @@ studyFile({ stage: "Develop" });
 page = await open(true, { email: OTHER, name: "Someone" });
 await check(await offered(page), "someone who may save a model, in Develop, is offered Batch run…");
 let groups = await listed(page);
-await check(JSON.stringify(groups) === JSON.stringify([["group: mutant (1)", ["img2.png"]], ["group: wild-type (1)", ["img1.png"]]]),
-  "its dialog lists the study's images grouped by tag, as Load study images does, leaving out the one the study hides", groups);
+await check(JSON.stringify(groups) === JSON.stringify([["All images (2)", ["img1.png", "img2.png"]]]),
+  "its dialog lists the study's images flat by name, as Open Image does, grouping by nothing the settings file names, leaving out the one the study hides", groups);
 await check(await page.evaluate(() => document.querySelector("#batch-run-go").disabled), "with nothing picked, Run is disabled");
 await page.context().close();
 
 // the study's owner: the hidden image listed too
 page = await open(true);
 groups = await listed(page);
-await check(JSON.stringify(groups) === JSON.stringify([["group: mutant (2)", ["img2.png", "img3.png"]], ["group: wild-type (1)", ["img1.png"]]]),
+await check(JSON.stringify(groups) === JSON.stringify([["All images (3)", ["img1.png", "img2.png", "img3.png"]]]),
   "to the study's owner the dialog lists the hidden image too", groups);
-// a group's checkbox picks the whole group; one image unpicked leaves it part-ticked
+// the list's checkbox picks every image; one image unpicked leaves it part-ticked
 await page.check('#batch-run-list .batch-group:has(.name:text-is("img2.png")) input.pick-group');
 const part = async () => page.evaluate(() => { const g = document.querySelector("#batch-run-list .batch-group input.pick-group"); return { checked: g.checked, part: g.indeterminate, picked: [...document.querySelectorAll("#batch-run-list input.pick:checked")].length }; });
 let state = await part();
-await check(state.checked && !state.part && state.picked === 2, "a group's checkbox picks every image of it", state);
+await check(state.checked && !state.part && state.picked === 3, "the list's checkbox picks every image of it", state);
 await page.uncheck('#batch-run-list label.batch-image:has(.name:text-is("img3.png")) input.pick');
 state = await part();
-await check(!state.checked && state.part && state.picked === 1, "one of them unpicked leaves the group's checkbox part-ticked", state);
+await check(!state.checked && state.part && state.picked === 2, "one of them unpicked leaves the list's checkbox part-ticked", state);
 
 // Run over img1 (a model already) and img2 (none): img2's model saved, img1's left as it was and not run
 await pick(page, "img1.png");

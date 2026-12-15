@@ -1,7 +1,7 @@
 // Drives req/shell/data/hidden-tags on the study page in headless Chromium on the tests' own study, against the stand-in Google of
 // stand_in_drive.mjs serving ROOT: a Data folder holding acme.png and beta.png, the index file's tags giving acme.png a tag and two
 // hidden tags, beta.png a hidden tag alone, and the Data folder a hidden tag; the study file's hide rules naming two hidden tags
-// and its grouping a hidden tag's name. To the study's owner and to someone signed out alike, the page shows and uses none of them:
+// and a group key of before naming a hidden tag's word. To the study's owner and to someone signed out alike, the page shows and uses none of them:
 // Open Image lists both images in one flat list with the tag's chip alone, the Image box shows the tag alone, Batch run lists both,
 // no text, hover help or label on the page and nothing the page keeps names one; and a tag the owner adds keeps every hidden tag
 // in the index file. Exits 1 on a failed check, 2 when it cannot run.
@@ -21,7 +21,7 @@ const HIDDEN = { images: { [ACME]: ["cohort:b", "secret-word"], [BETA]: ["hidden
 // the words only the hidden tags, and the rules naming them, carry
 const WORDS = ["cohort", "secret-word", "litter"];
 studyFile({
-  stage: "Develop", data: DATA, folders: [DATA], group: "cohort", hide: ["hidden", "cohort"],
+  stage: "Develop", data: DATA, folders: [DATA], group: "cohort", hide: ["hidden", "cohort:b"],
   tags: { images: { [ACME]: { tags: ["group:sick"], hidden_tags: HIDDEN.images[ACME] }, [BETA]: { hidden_tags: HIDDEN.images[BETA] } },
     folders: { [DATA]: { hidden_tags: HIDDEN.folders[DATA] } } },
   index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Data" }], next: 3, images: [
@@ -85,7 +85,7 @@ async function batchListed(page) {
 for (const [who, signedIn] of [["someone signed out", false], ["the study's owner", true]]) {
   const page = await open(signedIn);
   const list = await listed(page);
-  check(JSON.stringify(list.rows) === '["acme.png","beta.png"]', `to ${who}, Open Image lists both images in one flat list: a hidden tag a hide rule or the grouping names hides and groups nothing`, list);
+  check(JSON.stringify(list.rows) === '["acme.png","beta.png"]', `to ${who}, Open Image lists both images in one flat list: a hidden tag a hide rule names hides nothing, and a group key of before groups nothing`, list);
   check(JSON.stringify(list.chips) === '["group:sick"]' && !list.named.length, `to ${who}, the chips are the tags alone, and no card names a hidden tag`, list);
   await opened(page, "acme.png");
   const tags = await boxTags(page);

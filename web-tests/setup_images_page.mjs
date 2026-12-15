@@ -60,5 +60,3 @@ export async function tagMenu(page, tag, item, kind = "tags") {
 export const tagMenuItems = (page, tag, kind = "tags") => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .tag-menu .pop .item`)].map((b) => b.textContent.trim()), tagRow(tag, kind));
 // a tag made a hide rule from its menu, or no longer one
 export async function hideRule(page, tag) { await tagMenu(page, tag, "Hide these images from members"); await idle(page); }
-// the grouping tag set to a multi-value tag's name from its menu, or cleared
-export async function groupBy(page, name) { await tagMenu(page, name, "Group Open Image by this tag"); await idle(page); }
