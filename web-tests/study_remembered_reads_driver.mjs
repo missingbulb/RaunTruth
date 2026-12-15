@@ -165,7 +165,9 @@ try {
     drive.hold = holding;
     const titled = (t) => !!document.querySelector("#title")?.textContent.includes(t);
     const setup = await visit(w.device().signedInAs(ada, { learned: { "files:teststudy": kept } }), { setup: true });
-    check(await asked("members batch", "download of settings", "download of index"), "Study Setup reads the settings and index files by the ids it keeps, beside the members batch", heldNow());
+    check(await asked("members batch", "download of settings", "download of index", "listing of root"), "Study Setup reads the settings and index files by the ids it keeps and lists the root, beside the members batch", heldNow());
+    // the sharing a manager's open reads ahead: asked of no account the device does not remember managing the study
+    check(!held.some((h) => /^details of /.test(h.call.what)), "asking nothing of the study's sharing ahead for an account not kept as its manager", heldNow());
     check(await drain(setup.page, titled, TITLE), "and opens the study");
     drive.hold = () => null;
     release(...heldNow());
@@ -187,6 +189,7 @@ try {
     drive.hold = holding;
     const otherSetup = await visit(w.device().signedInAs(bob, { learned: { "files:teststudy": kept } }), { setup: true });
     check(await asked("members batch"), "another account's Study Setup asks the members batch", heldNow());
+    check(!waiting("listing of root"), "and lists the root no sooner than the check says it may open the study", heldNow());
     check(!["download of settings", "download of index"].some(waiting), "and reads nothing by the ids kept for another account", heldNow());
     check(await drain(otherSetup.page, titled, TITLE), "and opens the study");
     drive.hold = () => null;

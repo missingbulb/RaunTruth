@@ -741,6 +741,16 @@ export function dataMode(ctx) {
       epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map(); folderChosen = null; opened = null;
       if (on()) return load();
     },
+    // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
+    // (req/setup/open-reads)
+    /** @param {Promise<boolean>} allowed */
+    async ahead(allowed) {
+      const s = await place.settings({ summaries: true }).catch(() => null), top = place.root();
+      if (!s || !top || offline() || !(await allowed.catch(() => false))) return;
+      const limit = limiter(AT_ONCE);
+      const first = [...new Set([...(s.folders || [s.data || top]), ...(s.index?.images || []).map((i) => i.folder).filter((f) => !!f)])].slice(0, MAX_FOLDERS);
+      await Promise.all(first.map((id) => limit(() => remote.all(id, { pictures: true })).catch(() => null)));
+    },
     // the selection's own writes (req/setup/batch)
     hideImages, requestModels,
     // a folder chosen in the rail, or none

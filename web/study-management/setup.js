@@ -25,7 +25,7 @@ import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
 import { studyPlace } from "../storage/study_root.js";
-import { readKept } from "../shell/remembered_files.js";
+import { readKept, keepsFiles } from "../shell/remembered_files.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
@@ -287,6 +287,17 @@ addEventListener(CONNECTION, (e) => {
   if (e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
 });
 // the study comes in, counted as the page's work until it is in
+// What the open reads, asked at once on a device where this account opened the study before: the root's listing and the
+// settings file beside the check whether it may open the study, and once it may, what that file names and the account's roles
+// in the root; the walk of the data folders and the sharing check, which open only for a manager, ahead of the roles' answer
+// only where the account managed the study last time. The open's own reads then take these answers (req/setup/open-reads)
+/** @param {string} id @param {Promise<boolean>} allowed */
+async function readAhead(id, allowed) {
+  const manager = /** @type {StoreRoles | null} */ (signIn.learned("roles:" + id))?.manager === true;
+  await Promise.all([place.settings({ summaries: true }).catch(() => null),
+    allowed.then((yes) => (yes ? place.roles().catch(() => null) : null)),
+    ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
+}
 /** @type {(id: string, read?: Response) => Promise<void>} */
 const mountStudy = (id, read) => work.during(mountNow(id, read), `study ${id} coming in`);
 /**
@@ -303,10 +314,13 @@ async function mountNow(id, read) {
   // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
   // study; the reads below take them only where the root's listing and the settings file name the same
   // (req/shell/study/remembered-reads)
-  if (place.root() && signIn.signedIn() && signIn.token() && !offlineNow()) {
+  const known = !!place.root() && signIn.signedIn() && !!signIn.token() && !offlineNow();
+  if (known) {
     work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
   }
-  const no = await selector.refusal(manifest);
+  const refused = selector.refusal(manifest);
+  if (known && keepsFiles(signIn, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
+  const no = await refused;
   if (no) {
     manifest = null;
     history.replaceState(null, "", addressOf(DEFAULT_STUDY));

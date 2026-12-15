@@ -112,8 +112,9 @@ try {
     await expecting(/404/, async () => idle(await before.opensSetup(STUDY)));
     await before.close();
   }
-  // a device that has opened the study and the second image's model before, and kept the ids of their files with the sign-in
-  const kept = { "files:teststudy": { by: ada.email, root: root.id, settings: root.studyFile().id,
+  // a device that has opened the study and the second image's model before, and kept with the sign-in the ids of their files
+  // and, from Study Setup, the account's roles in it
+  const kept = { "roles:teststudy": { manager: true, tagger: true }, "files:teststudy": { by: ada.email, root: root.id, settings: root.studyFile().id,
     index: drive.files.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").id, models: { [sha[1]]: model.id } } };
   const device = w.device().signedInAs(ada, { learned: kept }).knowsSettingsFile().keeps(seen).keepsStudyDirectory({ [STUDY]: { title: TITLE, stage: "Develop" } });
   const ctx = await device.context();
@@ -142,7 +143,7 @@ try {
       if (!site.size && at.wire.length === gate.length && now === last) { if (++same >= STEADY) return; } else same = 0;
       last = now;
     }
-    throw new Error(`the page never came to rest: ${gate.length} held, ${[...site].map((r) => r.url())} of the site's and ${at.wire} on their way`);
+    throw new Error(`the page never came to rest: ${gate.length} held (${gate.map((g) => g.name)}), ${[...site].map((r) => r.url())} of the site's and ${at.wire.length}: ${at.wire.map((u) => u.replace(/https:..www.googleapis.com.(drive.v3.)?/, "").slice(0, 60)).join(" ; ")} on their way`);
   };
   const usable = typeof theCase.usable === "string" ? theCase.usable : `(${theCase.usable})()`;
   const rounds = [];
