@@ -10,7 +10,7 @@ import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
 import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
-import { account } from "../shell/account.js";
+import { account, FLICKER_WHY } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -113,7 +113,7 @@ function reapply() {
 }
 
 // ---------- signing in (req/shell/account/sign-in) ----------
-const flickers = flicker({ $, readJSON, writeJSON });
+const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
 const signIn = account({
   renewed: () => flickers.renewed(),
   keys: FOLLOWS,

@@ -119,6 +119,12 @@ const PICK_GUIDE = {
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
 // as Google listed it), fileId, changed, learned}, changed the keys whose settings this device changed since Drive last
 // had them, learned {name: what the page last learned from Google for this user under it}
+// why renewing a sign-in flashes Google's window, as "Why the flicker?" says it (req/shell/account/flicker)
+export const FLICKER_WHY = [
+  "This site has no server: your Drive is reached only from your own browser, so your files and your Google access never pass through anyone else.",
+  "Without a server, Google gives the site only a short-lived key to your Drive, good for one hour.",
+  "A new key can only come from Google's own window, opened by one of your clicks, so it flashes open in a corner and closes by itself.",
+];
 export const SIGNED_IN = "nor-google-sign-in";
 // what the Storage tab calls that key
 export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token for the hour";
