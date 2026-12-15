@@ -36,7 +36,7 @@ const SAY = {
 };
 // the access not read for an error, why its message
 /** @type {(remote: {label: string}, why: string) => string} */
-const FAILED = (remote, why) => `${remote.label} did not say whether you may save beside this image${why ? ": " + why : ""}.`;
+const FAILED = (remote, why) => `${remote.label} did not say whether you may save beside this image${why ? ": " + why.replace(/\.$/, "") : ""}.`;
 /** @param {{label: string}} remote */
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
 

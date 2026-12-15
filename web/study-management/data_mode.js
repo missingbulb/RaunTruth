@@ -103,7 +103,7 @@ function accessSays(access, label, why = "") {
     unpermitted: ["No permission", "You did not let this site add files for you: sign out, then sign in again and tick that box."],
     offline: ["Offline", `You are offline, so ${label} was not asked whether this site may add files here.`],
   };
-  return says[access ?? ""] ?? ["Not known", `${label} did not say whether this site may add files here${why ? ": " + why : ""}.`];
+  return says[access ?? ""] ?? ["Not known", `${label} did not say whether this site may add files here${why ? ": " + why.replace(/\.$/, "") : ""}.`];
 }
 
 // a preview as an ImageJ TIFF a study's Python opens: a flat image's channels, a stack's slices
