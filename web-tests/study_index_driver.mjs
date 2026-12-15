@@ -17,10 +17,11 @@ import { createHash } from "node:crypto";
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
 const { ROOT, FILES, hidden, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
-  // the index file's index (with the grouping and hiding the study file carries) and its tags, each kept when it changes
+  // the index file's index (with the grouping and hiding the study file carries) and its tags, each kept when it changes, as
+  // either file is written
   uploaded: (f) => {
-    if (f.name !== "rauntruth-study.json") return;
-    const doc = JSON.parse(f.bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
+    if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
+    const doc = JSON.parse(FILES.find((g) => g.name === "rauntruth-study.json").bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
     const ix = held?.images && { built_by: held.built_by, built_at: held.built_at, folders: held.folders, images: held.images, group: doc.group ?? null, hide: doc.hide ?? [] };
     if (ix && JSON.stringify(ix) !== JSON.stringify(indexes.at(-1))) indexes.push(ix);
     if (held?.tags && JSON.stringify(held.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(held.tags);
@@ -113,7 +114,9 @@ const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(
 const section = (folder) => `#images-rows .folder-rows[data-id="${idOf(folder)}"]`;
 const folderTag = async (folder, text) => { await page.fill(section(folder) + " > header .tags-add", text); await page.press(section(folder) + " > header .tags-add", "Enter"); };
 const tagIt = async (text) => { await page.fill("#images-rows .img-open .tags-add", text); await page.press("#images-rows .img-open .tags-add", "Enter"); };
-const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
+// the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
+// (req/setup/open-reads)
+const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images.json").length;
 const writesBefore = studyWrites();
 await folderTag("Data", "Group:Wild Type");
 await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
