@@ -3394,10 +3394,12 @@ nobody has decided: what the page does there is not a requirement yet.
   shell draws, cuts and scores nothing by them. Edit Mode replays the history, the run's snapshot with its hints
   handed to the study's `start`; a viewer reads the file's `image` and `model` and stops, with no replay and no
   inflated snapshot, and the study's viewer render is handed neither hints nor work: a published model is its
-  publisher's responsibility, approvals and rejections included. Where what follows says the shell hands work with a
+  publisher's responsibility, approvals and rejections included. Whether such a model is final
+  (`req/shell/ground-truth/final`) is told from the file's model with the areas its history checked and unchecked run
+  on it, the history's other lines and its snapshots unread. Where what follows says the shell hands work with a
   model shown read-only, this holds for a study whose GT actions say so (`MODEL_ONLY_VIEW`); the others (NoR, Shelves)
   are still handed it until they take this change. Test: `web-tests/test_hints.py`, `web-tests/test_study_models.py`,
-  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_hints_page.py`.
 
   Set by the owner on 2026-12-07. A model is what an algorithm outputs, what ground truth is, and what an analysis
   saves: one format for all three. The schema (JSON Schema) holds the study's own fields; the fields the shell adds to

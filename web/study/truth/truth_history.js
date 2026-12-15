@@ -3,13 +3,13 @@
 // image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, writeHistory, modelOf, lastBy, withWork } from "../../models/truth_actions.js";
+import { actionLog, check, writeHistory, modelOf, lastBy, withWork, readAreas } from "../../models/truth_actions.js";
 import { studyTag } from "../../models/model_file.js";
 import { checked } from "../../models/hints.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "../../base/pending.js";
 import { settle } from "../../base/pacing.js";
-/** @import { GtAction, NewAction, TruthStudy, CheckResult, WrittenHistory } from "../../models/truth_actions.js" */
+/** @import { GtAction, NewAction, TruthStudy, CheckResult, WrittenHistory, StoredHistory } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { GtRun, GtBaseFrom, GtWhy, ViewerActionSpec } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -43,6 +43,24 @@ import { settle } from "../../base/pacing.js";
  */
 
 const replayed = work.counting("the stored history's replay", withWork);
+// whether a document shown read-only is final (req/shell/ground-truth/final): its model as stored, with the areas its
+// history checked and unchecked run on it, the history's other actions and its snapshots unread
+/**
+ * @param {TruthModule} module
+ * @param {ModelDoc} doc
+ * @returns {Promise<boolean>}
+ */
+async function finalByAreas(module, doc) {
+  try {
+    const { history, ...plain } = doc;
+    let m = module.load(plain);
+    for (const a of await readAreas(/** @type {StoredHistory} */ (history), { columns: module.COLUMNS })) {
+      const r = module.run(m, a);
+      if (!("skip" in r)) m = r;
+    }
+    return !!module.final?.(m);
+  } catch (e) { console.warn("whether the model is final could not be told:", e); return false; }
+}
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;
@@ -301,8 +319,13 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // the columns the study's actions are written by, which reading a stored history as its actions needs
     columns: () => module?.COLUMNS,
     // a stored document as the study's viewer is handed it: its image and model alone, unread past them, where the study
-    // says so; else with the work its history says was done on it (req/shell/study/model-schema)
-    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ (async (doc) => (!module || module.MODEL_ONLY_VIEW ? doc : replayed(module, doc))),
+    // says so, whether it is final told by its history's areas alone; else with the work its history says was done on it
+    // (req/shell/study/model-schema)
+    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ (async (doc) => {
+      if (!module || !module.MODEL_ONLY_VIEW) return module ? replayed(module, doc) : doc;
+      if (doc && module.final) finals.set(doc, await finalByAreas(module, doc));
+      return doc;
+    }),
     api: {
       /**
        * @param {NewAction} action
