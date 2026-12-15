@@ -1,6 +1,7 @@
 // The Bookshelf Reader's summary: the titles, what the summary counts and the matcher is sent, every book of the photo,
 // in view and edit mode alike, each row drawn alone as its book enters, changes or leaves, and the matcher's file.
 import { bookById, shownBooks, tally, bounds, opening, FRAMED } from "../model/books.js";
+import { sureOf } from "../model/gt_actions.js";
 /** @import { BookRef } from "../model/gt_actions.js" */
 /** @import { ShownBook } from "../model/books.js" */
 /** @import { Part } from "../shelves.js" */
@@ -33,10 +34,14 @@ export function mount(shell) {
   const rows = new Map();
   /** @type {BookRef | null} */
   let current = null;
+  // how sure the reader was of a book, said only to a tagger, of a book not yet approved
+  /** @type {(s: Now, b: ShownBook) => number | null} */
+  const sure = (s, b) => (s.ui.tagging && !s.study.truth && b.verdict !== "right" ? sureOf(s.model, b.id) : null);
   /** @type {(li: HTMLLIElement, b: ShownBook) => void} */
   const fill = (li, b) => {
     /** @type {HTMLElement} */ (li.querySelector(".bs-text")).textContent = b.text || "";
-    li.dataset.help = `${b.view}${b.confidence != null ? `, ${Math.round(b.confidence * 100)}% sure` : ""}`;
+    const p = sure(w.get(), b);
+    li.dataset.help = `${b.view}${p != null ? `, ${Math.round(p * 100)}% sure` : ""}`;
   };
   /**
    * @param {ShownBook} b
@@ -69,6 +74,9 @@ export function mount(shell) {
       items.forEach((b, i) => { const li = /** @type {HTMLLIElement} */ (rows.get(b.id)); if (li.value !== i + 1) li.value = i + 1; });
     },
   });
+  w.watch("sure", (s) => ({ tagging: s.ui.tagging, hints: s.model?.hints }), () => {
+    for (const b of books(w.get())) { const li = rows.get(b.id); if (li) fill(li, b); }
+  }, { same: w.shallow });
   w.watch("current", (s) => s.ui.selected, (id) => {
     if (rows.get(current)?.className === "current") /** @type {HTMLLIElement} */ (rows.get(current)).className = "";
     current = id;
@@ -82,6 +90,6 @@ export function mount(shell) {
   // what the database matcher is sent: each book's text, where it is, and how sure the reading is
   /** @type {(shown: readonly ShownBook[]) => object} */
   const matcherDoc = (shown) => ({ image: st.fileName, W: st.W, H: st.H,
-    books: shown.map((b, i) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: b.confidence ?? null, reader: b.reader ?? null, corners: b.corners })) });
+    books: shown.map((b, i) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: sureOf(w.get().model, b.id), reader: b.reader ?? null, corners: b.corners })) });
   return {};
 }

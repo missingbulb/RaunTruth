@@ -57,7 +57,9 @@ def test_a_file_read_back_writes_the_same_file(written):
 
 
 def test_a_run_s_file_is_the_algorithm_s_model_of_its_answer(written):
-    doc, model = bare(written['runs']['run']['doc']), bare(shelves.model(copy.deepcopy(written['output'])))
+    run = shelves.model(copy.deepcopy(written['output']))
+    doc, model = bare(written['runs']['run']['doc']), bare(run['model'])
+    assert run['hints'] == {str(b['id']): {'probability': p} for b, p in zip(model['books'], (.9, .8, .7))}, run['hints']
     def by_id(m):
         return dict(m, books=sorted(m['books'], key=lambda b: b['id']))
     assert by_id(doc) == by_id(model)
