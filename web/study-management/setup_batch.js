@@ -46,8 +46,7 @@ export function setupBatch({ $, order, changed, focus, writes, ask, allows }) {
   /** @param {I[]} images */
   function draw(images) {
     listed = images;
-    // as the members see it the selection is not drawn nor acted on, and is left as it is for By folder again
-    if ($("#data-col").dataset.as !== "members") sel.keep(listed.map((i) => i.id));
+    sel.keep(listed.map((i) => i.id));
     const n = sel.size, ids = listed.map((i) => i.id), on = ids.filter((id) => sel.has(id)).length, open = allows("setup-data");
     $("#batch-for").textContent = n ? `${n} selected` : "";
     all.checked = !!ids.length && on === ids.length; all.indeterminate = on > 0 && on < ids.length; all.disabled = acting || !ids.length;

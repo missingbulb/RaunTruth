@@ -228,8 +228,6 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     const store = el("a", { className: "item", href: s.storeLink, target: "_blank", rel: "noopener" }, `Show in ${s.storeName}`);
     pop.append(tagAll, refresh, store);
     menu.append(sum, pop);
-    // a folder holding only folders has the next heading right below it, stuck at the same height
-    menu.addEventListener("toggle", () => { h.style.zIndex = menu.open ? "var(--z-float)" : ""; });
     redraw(end, ...[access, update, inStore(s.storeLink, s.storeName), menu].filter(/** @returns {n is HTMLElement} */ (n) => !!n));
     const said = el("p", { className: "folder-msg hint", role: "status" });
     if (s.msg) { said.textContent = s.msg.text; said.classList.toggle("err", !!s.msg.err); }

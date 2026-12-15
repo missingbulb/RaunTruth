@@ -68,6 +68,10 @@
 .folder-head .access[data-access=unknown] { color: var(--dim); }
 .folder-head .update-previews { border-color: var(--warn); color: var(--warn); }
 .folder-head .folder-msg { margin: 0; overflow-wrap: anywhere; }
+/* a heading whose menu is open stands over the heading stuck right below it, as a folder holding only folders has */
+#images-rows .folder-head:has(.folder-menu[open]) { z-index: var(--z-float); }
+/* what went wrong, said under the bar, in the tag dialog and in the detail pane */
+:is(#batch-msg, #tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
 .folder-head .folder-msg:empty { display: none; }
 
 /* a card's own parts: its checkbox, the model's last edit and count in the side column, and the two grey icon links at its right edge */
