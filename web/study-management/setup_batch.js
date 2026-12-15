@@ -16,8 +16,8 @@ import { listSelection } from "../base/list_selection.js";
  * @typedef {{ id: string, name: string, locked: boolean, tags: string[], hidden: string[] }} Picked
  */
 /**
- * Data Management's own writes for the selection
- * @typedef {{ hide(images: Picked[]): Promise<unknown>, request(images: Picked[]): Promise<unknown> }} BatchWrites
+ * Data Management's own writes for the selection, each answering why it was not done, or nothing, or throwing
+ * @typedef {{ hide(images: Picked[]): Promise<string | null>, request(images: Picked[]): Promise<void> }} BatchWrites
  */
 
 // $: the page's selector; order(): the ids listed, in order; changed(): the selection changed, to draw it; focus(id): the keyboard to a
@@ -78,12 +78,15 @@ export function setupBatch({ $, order, changed, focus, writes, ask, allows }) {
   };
   $("#batch-clear").onclick = () => sel.none();
 
-  // Data Management's own write for the selection, which is then let go
-  /** @param {(images: I[]) => Promise<unknown>} what @param {string} name */
+  // Data Management's own write for the selection, which is then let go; one that fails keeps it, saying why
+  /** @param {(images: I[]) => Promise<string | null | void>} what @param {string} name */
   const act = (what, name) => work.during((async () => {
     if (!sel.size || acting) return;
     acting = true; draw(listed);
-    try { await what(selection()); sel.none(); say(""); } catch (e) { say(/** @type {Error} */ (e).message || String(e), true); }
+    try {
+      const why = await what(selection());
+      if (why) say(why, true); else { sel.none(); say(""); }
+    } catch (e) { say(/** @type {Error} */ (e).message || String(e), true); }
     acting = false; draw(listed);
   })(), name);
   hide.onclick = () => act(writes.hide, "the selected images hidden");
