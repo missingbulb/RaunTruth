@@ -4628,6 +4628,19 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   `web-tests/test_shell_states_page.py`.
   </details>
 
+- `req/checks/shell-states/per-study` A study's own paths are generated, and walked, apart from the shell's.
+  <details>
+
+  Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
+  under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
+  paths of its own to that study's `web-tests/states.GENERATED.json` and `.md`; the shell's files,
+  `web-tests/shell-states.GENERATED.json` and `dev/requirements/shell-states.GENERATED.md`, hold the shell's paths
+  alone, on TestStudy. The gaps are still judged over every file together, and the up-to-date check covers every
+  study's files, one left behind by a study that walks no paths now included. The browser test walks each study's
+  file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
+  Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
+  </details>
+
 - `req/checks/shell-states/renders` Every state the browser walks is pictured, arrows pointing at what changed there.
   <details>
 
