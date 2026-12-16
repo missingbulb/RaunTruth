@@ -112,7 +112,7 @@ try {
     && ["email", "profile"].every((s) => asked.scope.split(" ").includes(s)),
     "signing in asks for the user's name, email and picture, the app's own Drive folder, to read their Drive and to add files to it, no more of it", drives);
   await shot(a.page, "account_signed_out");
-  // req/shell/drive/renewal-corner: a first sign-in's window opens where Google's script places it (Chromium alone reports it)
+  // a first sign-in's window opens where Google's script places it (Chromium alone reports it)
   const opens = [];
   if (ENGINE === "chromium") { const cdp = await a.ctx.newCDPSession(a.page); await cdp.send("Page.enable"); cdp.on("Page.windowOpen", (e) => opens.push(e)); }
   await a.page.click("#sign-in");
