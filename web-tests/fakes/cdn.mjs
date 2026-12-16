@@ -31,8 +31,8 @@ export const cdnFile = (ctx, href, body, contentType) => { (extra.get(ctx) || ex
 const holds = new WeakMap();
 export const cdnHolds = (ctx, hold) => { holds.set(ctx, hold); };
 
-// Python's heavy files, answered empty unless a test's case keeps Python: no page test runs Python itself (their
-// workers are stand-ins), and each whole download would be hundreds of megabytes the page only stores
+// Python's heavy files, answered empty unless a test's case keeps or runs Python: a page whose worker is a stand-in
+// only stores them, and whole they are hundreds of megabytes a test
 const HEAVY = /\/pyodide\/v[^/]+\/full\/(?:pyodide\.asm\.wasm|python_stdlib\.zip|[^/?#]+\.whl)(?:[?#]|$)/;
 const whole = new WeakSet();
 export const cdnServesPython = (ctx) => { whole.add(ctx); };

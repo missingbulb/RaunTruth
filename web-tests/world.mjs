@@ -350,7 +350,7 @@ export function world(browser, origin) {
         // goes at once
         withoutDisplayMotion() { displayMotion = false; return device; },
         kept() { profile = true; return device; },
-        // Python's heavy files served whole from jsDelivr, for a case about keeping Python; else each comes empty
+        // Python's heavy files served whole from jsDelivr, for a case that keeps or runs Python; else each comes empty
         keepsPython() { python = true; return device; },
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
