@@ -186,8 +186,7 @@ def reached_here(found):
 
 
 def took_here():
-    with open(shard.TOOK, encoding='utf-8') as f:
-        return json.load(f)
+    return shard.took()
 
 
 def short_seconds(took):

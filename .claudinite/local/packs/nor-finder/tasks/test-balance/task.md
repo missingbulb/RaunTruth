@@ -57,6 +57,6 @@ Each pull request runs its tests on five runners side by side, each running one 
    its own, for the owner.
 
 6. **Deliver.** Commit `long_test_durations.json` and `test_reads.GENERATED.json`, and `groups.json` where it changed,
-   together, and open the pull request on the target branch. Its body lists each group: its name, its seconds before
+   each with its studies' parts under `studies/*/test-records/`, together, and open the pull request on the target branch. Its body lists each group: its name, its seconds before
    and after, and the files that moved into it; then each test whose waits were taken out, its seconds before and after, and the
    issue filed for each one that was not.

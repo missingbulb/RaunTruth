@@ -20,6 +20,8 @@ import re
 import subprocess
 import sys
 
+import by_study
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
@@ -29,13 +31,44 @@ SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/recipe_
 
 
 def groups():
-    with open(GROUPS, encoding='utf-8') as f:
-        return json.load(f)
+    """The shared groups, each with the files a study's own part adds to it; a study's file is matched first."""
+    parts = by_study.read(GROUPS)
+    gs = parts.pop(None)
+    named = {g['name']: g for g in gs}
+    for study, part in sorted(parts.items()):
+        for g in part:
+            if g['name'] not in named:
+                sys.exit(f'studies/{study}/{by_study.FOLDER}/groups.json: no shared group is called {g["name"]}')
+            named[g['name']].setdefault('first', []).extend(g['files'])
+    return gs
 
 
 def group_of(test, gs):
     path = test.split('::')[0]
-    return next((g['name'] for g in gs if any(fnmatch.fnmatch(path, p) for p in g['files'])), None)
+    for key in ('first', 'files'):
+        found = next((g['name'] for g in gs if any(fnmatch.fnmatch(path, p) for p in g.get(key, []))), None)
+        if found:
+            return found
+    return None
+
+
+def took():
+    """What each test last took, the shared part and every study's as one."""
+    out = {}
+    for part in by_study.read(TOOK).values():
+        out.update(part)
+    return out
+
+
+def _dump_took(part, path):
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({i: round(s, 1) for i, s in sorted(part.items())}, f, indent=0, sort_keys=True)
+        f.write('\n')
+
+
+def write_took(each):
+    """What each test took, a study's tests in that study's part."""
+    by_study.write(TOOK, by_study.split(each, lambda i, _: by_study.owner(i)), _dump_took)
 
 
 def mine(ids, name, gs):
@@ -99,8 +132,7 @@ def measure(repo):
     import durations
     run, lines = full_run_log(repo)
     took = durations.took(lines)
-    with open(TOOK, 'w', encoding='utf-8') as f:
-        json.dump({i: round(s, 1) for i, s in sorted(took.items())}, f, indent=0, sort_keys=True)
+    write_took(took)
     print(f'{len(took)} tests timed, from {run["html_url"]}')
 
 
@@ -186,9 +218,7 @@ def pytest_collection_modifyitems(config, items):
         keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
         config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
         items[:] = [item for item in items if item.nodeid in keep]
-    with open(TOOK, encoding='utf-8') as f:
-        took = json.load(f)
-    order = {i: n for n, i in enumerate(longest_first([item.nodeid for item in items], took))}
+    order = {i: n for n, i in enumerate(longest_first([item.nodeid for item in items], took()))}
     items.sort(key=lambda item: order[item.nodeid])
 
 
@@ -200,8 +230,7 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['paths']:
         print(' '.join(SET))
     elif sys.argv[1:] in (['totals'], ['check']):
-        with open(TOOK, encoding='utf-8') as f:
-            each = totals(json.load(f), groups())
+        each = totals(took(), groups())
         for name, s in each.items():
             print(f'{s:6.0f} s  {name}')
         over = uneven(each) if sys.argv[1] == 'check' else []

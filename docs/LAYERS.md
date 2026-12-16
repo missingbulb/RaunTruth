@@ -114,7 +114,8 @@ counts equal at both sizes, and is set by hand once the page earns it. Read a fa
 <count>: now, above the recorded`; `mutations.<region>` names the part of the page that was rewritten.
 
 Time and memory are a trend, never a gate. After a change that claims or fears a rendering cost, append a row per
-study to `dev/tools/perf/render_timings.json`, naming what was measured:
+study to its `render_timings.json` (a study's in its `test-records/`, the test study's in `dev/tools/perf/`),
+naming what was measured:
 
 ```
 RENDER_WHAT="after layers" python3 web-tests/render_cost.py record

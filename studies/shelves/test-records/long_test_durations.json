@@ -1,0 +1,16 @@
+{
+"studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 5.7,
+"studies/shelves/algorithm-tests/test_books.py::test_the_finder_runs_on_only_the_packages_the_page_installs": 0.3,
+"studies/shelves/algorithm-tests/test_find_bridge.py::test_the_page_finds_and_reads_books_on_a_tiled_heic": 21.8,
+"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[lines]": 5.2,
+"studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[tesseract]": 2.0,
+"studies/shelves/algorithm-tests/test_score.py::test_every_single_fix_of_a_bad_answer_raises_the_score": 0.5,
+"studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[False]": 0.3,
+"studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[True]": 1.4,
+"studies/shelves/web-tests/test_gt_actions.py::test_every_file_written_is_a_model_of_the_schema_and_nothing_else": 0.3,
+"studies/shelves/web-tests/test_gt_actions.py::test_gt_actions[test_gt_actions.mjs]": 0.3,
+"studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[1]": 33.1,
+"studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[2]": 45.6,
+"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 71.3,
+"studies/shelves/web-tests/test_straighten.py::test_the_page_straightens_as_the_finder_does[True]": 0.3
+}

@@ -19,3 +19,10 @@
 - **Reason:** it now holds only the tests over a quarter second; the path followed the file.
 - **Actor:** @missingbulb (owner).
 - **Landed:** #1263
+
+## 2026-12-16 · reworded · a study's part of the tests' records is in its folder (#1604)
+- **Source:** the owner chose "Split per study" for the test tools' records.
+- **Reason:** `req/checks/study-records`: the records keep each study's part in
+  `studies/<id>/test-records/`.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

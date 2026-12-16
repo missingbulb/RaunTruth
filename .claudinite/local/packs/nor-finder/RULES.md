@@ -155,7 +155,7 @@ the Claudinite canon instead, where every repo gets it.
   `dev/tools/test-image/long_test_durations.json`: first from main's last full run, to see where the
   time goes; last from the pull request's own run, with `--durations=0` set in
   `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to `durations.py`,
-  moving a file between the groups in `groups.json` wherever one's total stands out.
+  moving a file between the groups in `groups.json`, or a study's own, wherever one's total stands out.
   (test-times-refreshed)
 
   ```

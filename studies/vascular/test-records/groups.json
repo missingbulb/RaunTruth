@@ -1,0 +1,14 @@
+[
+ {
+  "name": "States & explorer",
+  "files": [
+   "studies/vascular/web-tests/test_vascular_render_cost_page.py"
+  ]
+ },
+ {
+  "name": "Ground truth",
+  "files": [
+   "studies/vascular/web-tests/test_model_js.py"
+  ]
+ }
+]

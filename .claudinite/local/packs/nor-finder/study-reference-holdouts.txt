@@ -5,10 +5,6 @@
 .claudinite/local/packs/nor-finder/skills/improve-on-ground-truth/SKILL.md
 .claudinite/local/packs/nor-finder/skills/refitting-on-new-ground-truth/SKILL.md
 dev/requirements/requirements.md
-dev/tools/perf/render_timings.json
-dev/tools/test-image/groups.json
-dev/tools/test-image/long_test_durations.json
-dev/tools/test-image/test_reads.GENERATED.json
 lab/tests/test_lab.py
 web-tests/annotating.mjs
 web-tests/explore/effects.json
@@ -21,7 +17,6 @@ web-tests/model_edit_counts.json
 web-tests/model_envelope_driver.mjs
 web-tests/offline_driver.mjs
 web-tests/popups_driver.mjs
-web-tests/render_cost.py
 web-tests/setup_settings_driver.mjs
 web-tests/shell_states_driver.mjs
 web-tests/stand_in_error_driver.mjs

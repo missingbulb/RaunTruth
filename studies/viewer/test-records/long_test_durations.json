@@ -1,0 +1,7 @@
+{
+"studies/viewer/web-tests/test_image_browser.py::test_image_browser": 6.6,
+"studies/viewer/web-tests/test_viewer.py::test_a_grey_image_is_one_grey_channel": 0.4,
+"studies/viewer/web-tests/test_viewer.py::test_a_tiff_that_names_no_axes_is_a_stack_of_its_pages[False]": 0.3,
+"studies/viewer/web-tests/test_viewer.py::test_an_imagej_tiff_names_its_channels_by_their_labels": 0.3,
+"studies/viewer/web-tests/test_viewer.py::test_past_eight_channels_the_first_eight_are_shown_and_the_box_says_so": 0.3
+}

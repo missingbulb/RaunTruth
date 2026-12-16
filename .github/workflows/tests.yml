@@ -189,7 +189,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reads
-          path: dev/tools/test-image/test_reads.GENERATED.json
+          path: |
+            dev/tools/test-image/test_reads.GENERATED.json
+            studies/*/test-records/test_reads.GENERATED.json
 
   # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
   prune:
