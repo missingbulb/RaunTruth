@@ -26,6 +26,9 @@
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
+//   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
+//   await device.goesOffline(page) / backOnline(page)   the network gone, and back
+//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
@@ -250,6 +253,8 @@ export function world(browser, origin) {
     removeFile: folders.removeFile, trashFile: folders.trashFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
+    // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does
+    driveThrottles(on = true) { drive.outage = on ? "throttled" : null; return w; },
     // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
     driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
 
@@ -451,6 +456,18 @@ export function world(browser, origin) {
             s.until = Date.now() - 1;
             localStorage.setItem("rauntruth-google-sign-in", JSON.stringify(s));
           });
+        },
+        // the network gone for the device, on a page of the site's it has open; backOnline: it is back
+        async goesOffline(page) { await atRest(); await page.context().setOffline(true); },
+        async backOnline(page) { await page.context().setOffline(false); },
+        // signed out of Google in another tab of the site's: that tab forgets the sign-in, and Google refuses its tokens
+        async signedOutElsewhere(page) {
+          await atRest();
+          google.revokeAll();
+          const other = await page.context().newPage();
+          await other.goto(origin + "/app.webmanifest");
+          await other.evaluate(() => localStorage.removeItem("rauntruth-google-sign-in"));
+          await other.close();
         },
         close: () => ctx?.close(),
       };

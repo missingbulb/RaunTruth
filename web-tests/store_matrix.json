@@ -12,15 +12,15 @@
     "trashed": { "says": "put in Drive's bin elsewhere", "intents": ["trashFile"], "explorer": "driveTrashed" },
     "renamed": { "says": "renamed, or moved out of its folder, elsewhere", "intents": ["renameFile", "moveFile"], "explorer": "driveRenamed" },
     "edited": { "says": "edited or created elsewhere, another device or person", "intents": ["rewriteFile"], "explorer": "driveRewritten" },
-    "unshared": { "why": "view", "says": "its sharing changed: no longer shared with this account, or only for viewing", "intents": ["accessRemoved", "viewableOnly"], "explorer": "accessRemoved" },
+    "unshared": { "why": "view", "says": "its sharing changed: no longer shared with this account, or only for viewing", "intents": ["unsharedWith", "viewableOnly"], "explorer": "accessRemoved" },
     "token-expired": { "says": "the sign-in's token ran out with no click behind it", "intents": ["tokenRunsOut"], "explorer": "expireToken" },
     "signed-out": { "why": "signed-out", "says": "signed out in another tab", "intents": ["signedOutElsewhere"], "explorer": "signedOutElsewhere" },
-    "offline": { "why": "offline", "says": "the network went", "intents": ["offline"], "explorer": "offline" },
+    "offline": { "why": "offline", "says": "the network went", "intents": ["goesOffline"], "explorer": "offline" },
     "throttled": { "why": "throttled", "says": "Google throttles the site's downloads", "intents": ["driveThrottles"], "explorer": "driveThrottles" }
   },
   "to_add": {
     "about": "the world intents and explorer events the changes name that the tests do not have yet (docs/STORE_OUTCOMES.md, commits 3 and 11): test_store_matrix.py fails on a name that is neither there nor here, and on one here that is there",
-    "intents": ["accessRemoved", "signedOutElsewhere", "offline", "driveThrottles"],
+    "intents": [],
     "explorer": ["driveTrashed", "driveRewritten", "driveThrottles"]
   },
   "cells": {
