@@ -876,6 +876,8 @@ export function dataMode(ctx) {
     },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); draw(); },
+    // Images & Models shown again: drawn as the study now stands, the channels it draws the previews in included
+    shown() { draw(); },
     // whoever is signed in may have changed: the study's roles again, if so
     signedIn() { if (manifest && account.email() !== who) this.mount(manifest); },
     // Study Setup's page opened for someone the store lets write the root, or not

@@ -88,6 +88,21 @@ await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4,
 const photoPic = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].find((c) => c.querySelector(".label .name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
 await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => !/\.tiff?$/i.test(n)),
   "the photo shows Drive's own small picture, and no TIFF asks Drive for one", { photoPic, thumbs });
+// the study's colour defaults changed in Image view defaults: back in Images & Models the TIFFs' pictures follow them, Drive's photo as it was
+const tiffPics = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].filter((c) => /\.tiff?$/.test(c.querySelector(".label .name").textContent)).map((c) => c.querySelector(".pic img")?.src ?? null));
+const picsBefore = await tiffPics();
+{
+  const { aspect } = await import("./setup_page.mjs");
+  await aspect(page, "view_defaults");
+  await page.waitForSelector("[data-panel=view_defaults] .channel input[type=color]");
+  await page.evaluate(() => { const pick = document.querySelector("[data-panel=view_defaults] .channel input[type=color]"); pick.value = pick.value === "#ff00ff" ? "#00ffff" : "#ff00ff"; pick.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForFunction(() => /Saved the channel defaults/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: STEP });
+  await aspect(page, "images");
+  await idle(page);
+  await page.waitForFunction((was) => { const now = [...document.querySelectorAll("#images-rows .img-row")].filter((c) => /\.tiff?$/.test(c.querySelector(".label .name").textContent)).map((c) => c.querySelector(".pic img")?.src ?? null); return now.every((s, k) => s && s !== was[k]); }, picsBefore, { timeout: STEP }).catch(() => {});
+  const after = await tiffPics();
+  await check(picsBefore.length > 0 && after.every((s, k) => s && s !== picsBefore[k]), "a colour default changed, the TIFFs' pictures in Images & Models are drawn again in it", { before: picsBefore.map((s) => s?.slice(-20)), after: after.map((s) => s?.slice(-20)) });
+}
 await shot("3-list");
 await shot("2-grid");
 // one image changes; the page replaces its own file, making that one preview alone
