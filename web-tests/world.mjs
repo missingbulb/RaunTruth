@@ -464,7 +464,7 @@ export function world(browser, origin) {
         async signedOutElsewhere(page) {
           await atRest();
           google.revokeAll();
-          const other = await page.context().newPage();
+          const other = await page.context().newPage(); // visits again on purpose (another tab is the subject): the sign-out another tab makes is the change
           await other.goto(origin + "/app.webmanifest");
           await other.evaluate(() => localStorage.removeItem("rauntruth-google-sign-in"));
           await other.close();
