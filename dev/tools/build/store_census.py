@@ -131,7 +131,8 @@ def census(root=ROOT, sites=None):
     covering, unsupported, unread = claims(root)
     fails = []
     fail = lambda rule, what: fails.append((rule, what))
-    held, changes, operations = matrix['held'], matrix['changes'], matrix['operations']
+    # the layer's own operations, which the contract plays, and those it composes of them, which it does not
+    held, changes, operations = matrix['held'], matrix['changes'], {**matrix['operations'], **matrix.get('composed', {})}
 
     for h in sorted(set(matrix['cells']) | set(held)):
         for c in changes:

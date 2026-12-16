@@ -1,5 +1,5 @@
 {
-  "about": "The store matrix (req/checks/store-matrix, docs/STORE_OUTCOMES.md): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes). A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
+  "about": "The store matrix (req/checks/store-matrix, docs/STORE_OUTCOMES.md): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes). A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision. Under composed, the operations the page's layer makes of the store's own ones (a study's root, its roles): the census places sites by them, and the contract, which asks the store's own, does not play them.",
   "held": {
     "id": "the id of a file or folder: an index entry, a previews file, a model, the settings file, a pasted link",
     "copy": "a copy of a file's contents: the settings, index or model file, the user's own settings",
@@ -122,5 +122,22 @@
     "share": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "unshare": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
     "trash": { "door": "write", "made": true, "bare": true, "holds": ["id"] }
+  },
+  "composed": {
+    "roles": { "door": "read", "holds": ["verdict"] },
+    "read": { "door": "read", "holds": ["listing", "id"] },
+    "readFolders": { "door": "read", "holds": ["listing", "id"] },
+    "readIndex": { "door": "read", "holds": ["listing", "id"] },
+    "readTags": { "door": "read", "holds": ["listing", "id"] },
+    "readMarksNow": { "door": "read", "holds": ["listing", "id"] },
+    "startStudy": { "door": "write", "holds": ["copy"] },
+    "setStudy": { "door": "write", "holds": ["copy"] },
+    "setFolders": { "door": "write", "holds": ["copy"] },
+    "writeMarks": { "door": "write", "holds": ["copy"] },
+    "writeStudyData": { "door": "write", "holds": ["copy"] },
+    "writeTags": { "door": "write", "holds": ["copy"] },
+    "writeImage": { "door": "write", "holds": ["copy"] },
+    "writeRequested": { "door": "write", "holds": ["copy"] },
+    "writeIndex": { "door": "write", "holds": ["copy"] }
   }
 }

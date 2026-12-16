@@ -162,6 +162,16 @@ def test_the_census_refuses_in_the_tests_claims(good, tmp_path, line, what):
     assert any(what in f for f in fails), '\n'.join(fails)
 
 
+def test_an_operation_the_layer_composes_is_placed_by_the_composed_table_and_its_cells_counted(good, tmp_path):
+    root, _ = good
+    shutil.copytree(root, tmp_path, dirs_exist_ok=True)
+    draw(tmp_path, page=BAD_PAGE, claims='', matrix={**MATRIX, 'composed': {'roles': {'door': 'read', 'holds': ['id']}}})
+    c = store_census.census(str(tmp_path))
+    fails = [what for _, what in c['fails']]
+    assert not any('"page.unheld"' in f for f in fails), '\n'.join(fails)
+    assert any(f.startswith('page.unheld / missing: no test claims it (by id x deleted)') for f in fails), '\n'.join(fails)
+
+
 def test_a_silent_case_with_no_decision_is_refused_and_one_decided_is_not(good, tmp_path):
     fails = redrawn(good, tmp_path, matrix={**MATRIX, 'silent': {}})
     assert fails == ['silent: the silent case S1 (id x edited) has no decision under "silent"']

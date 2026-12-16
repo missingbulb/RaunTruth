@@ -31,17 +31,16 @@ Silent cases, each with the owner's decision:
 
 | Site | File | Operation | Holds | Cell | Met by | Claimed by |
 |---|---|---|---|---|---|---|
-| `data.index` | `web/study-management/data_mode.js` | writeStudyData (None) |  | denied |  | **none** |
-| `data.index` | `web/study-management/data_mode.js` | writeStudyData (None) |  | missing |  | **none** |
-| `data.index` | `web/study-management/data_mode.js` | writeStudyData (None) |  | changed |  | **none** |
-| `data.index` | `web/study-management/data_mode.js` | writeStudyData (None) |  | unknown |  | **none** |
-| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (None) |  | denied |  | **none** |
-| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (None) |  | missing |  | **none** |
-| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (None) |  | changed |  | **none** |
-| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (None) |  | unknown |  | **none** |
-| `setup.roles` | `web/study-management/setup.js` | roles (None) |  | unknown |  | **none** |
-| `setup.roles-ahead` | `web/study-management/setup.js` | roles (None) |  | unknown |  | **none** |
-| `study.roles` | `web/study/shell.js` | roles (None) |  | unknown |  | **none** |
-| `study.settings-held` | `web/storage/study_root.js` | name (read) | id | missing | id x deleted, id x trashed, id x unshared | **none** |
-| `study.settings-held` | `web/storage/study_root.js` | name (read) | id | denied |  | **none** |
-| `study.settings-held` | `web/storage/study_root.js` | name (read) | id | unknown | id x offline | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(view) | copy x unshared | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | missing | copy x deleted, copy x trashed | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | changed | copy x renamed, copy x edited | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | unknown | copy x offline | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(view) | copy x unshared | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | missing | copy x deleted, copy x trashed | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | changed | copy x renamed, copy x edited | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | unknown | copy x offline | **none** |
+| `setup.roles` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | **none** |
+| `setup.roles-ahead` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | **none** |
+| `study.roles` | `web/study/shell.js` | roles (read) | verdict | unknown | verdict x offline | **none** |

@@ -95,7 +95,7 @@ process.on("exit", (code) => {
 
 export async function covering(subject, site, held, change, body) {
   const s = await siteNamed(site), cell = `${site} / ${held} x ${change}`;
-  const op = MATRIX.operations[s.op], holds = s.holds ?? op?.holds ?? [];
+  const op = MATRIX.operations[s.op] ?? MATRIX.composed?.[s.op], holds = s.holds ?? op?.holds ?? [];
   if (!op || !holds.includes(held) || !(change in MATRIX.changes)) throw new Error(`store cell ${cell}: the site (op ${s.op}) holds ${holds.join(", ") || "nothing the table names"}; the census says what is wrong`);
   const kind = met(held, change, op);
   if (!KINDS.includes(kind) || !s.kinds.includes(kind)) throw new Error(`store cell ${cell}: Table 1 gives it ${kind}, no outcome "${site}" handles past ok`);
