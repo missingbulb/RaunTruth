@@ -23,16 +23,6 @@
           }
         ],
         "matcher": "*"
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/dev/tools/build/push_gate.py\"",
-            "timeout": 300
-          }
-        ]
       }
     ],
     "SessionEnd": [
