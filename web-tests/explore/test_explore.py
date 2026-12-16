@@ -351,3 +351,62 @@ def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_g
     run = replayed(tmp_path, 'owner-setup', [
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
+
+
+def shell_findings(run, name):
+    return [f for f in run['findings'] if f['oracle'] == 'shellStates' and f['what'].startswith(name + ' (')]
+
+
+# the Image Viewer, a study that opens images from the computer as well as from Drive
+TO_THE_VIEWER = [{'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
+                 {'kind': 'click', 'key': '#study-list > a', 'text': 'Image Viewer'}]
+
+
+def test_a_stack_flipped_to_2d_is_still_a_stack_whose_key_flips_it_back(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-main', 'text': '', 'file': 'stack'},
+        {'kind': 'click', 'key': '#swap-key', 'text': '2D'}])
+    loaded, flipped = run['steps'][2]['vars'], run['steps'][3]['vars']
+    assert loaded['stack'], 'no stack opened, so the case proves nothing'
+    assert flipped['stack'] and not flipped.get('shows3d'), flipped
+    assert not shell_findings(run, "3D or 2D's key"), run['findings']
+
+
+def test_edit_history_opened_by_its_own_button_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'},
+        {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
+    assert run['steps'][4]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
+    assert not shell_findings(run, 'Edit History'), run['findings']
+
+
+def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive', 'family': 'load'}])
+    assert run['steps'][2]['shell']['checked'], 'the rules checked nothing in the Image Viewer, so the case proves nothing'
+    assert not shell_findings(run, "Image Viewer's link row"), run['findings']
+
+
+def test_what_enter_download_image_and_signing_back_in_on_reconnecting_change_is_declared():
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import { family } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
+      change: { categories }, always: effects.always }).map((f) => f.sig);
+    console.log(JSON.stringify([
+      odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.nor-drive-recent', 'url']),
+      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.nor-actions']),
+      odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
+      odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
+    ]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    enter, download, reconnect, elsewhere = json.loads(r.stdout)
+    assert enter == [] and download == [] and reconnect == [], (enter, download, reconnect)
+    assert elsewhere == ['unexplained a control download'], elsewhere
