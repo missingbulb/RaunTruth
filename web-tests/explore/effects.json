@@ -6,6 +6,7 @@
     "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open closes it, and opens nothing", "actions": ["click"]}
   },
   "shellStates": {"openedBy": [
+    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
     {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
