@@ -239,7 +239,7 @@ locked models), and on the other three originals against the Fable labels (L1), 
 
 ## Every drawn vessel in the model, its probability a hint (owner, 2026-12-15)
 
-[the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md): a version's run is now `{model, hints}`, and every edge it traced is
+[the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints): a version's run is now `{model, hints}`, and every edge it traced is
 in the model, the faint ones included; each link's hint is the share of its edge's centerline inside the confident
 mask. Nothing else in any version changed: on the lab's four stacks, the internal output of every version hashed the
 same before and after the faint passes were renamed, and the new model with its links under `FAINT_BELOW` taken out

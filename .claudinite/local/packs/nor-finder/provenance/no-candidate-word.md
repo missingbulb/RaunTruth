@@ -1,6 +1,6 @@
 ## 2026-12-15 · born · nothing in a model is a "candidate"
 - **Source:** the owner's approval of the model-hints design
-  (docs/future-directions/model-hints/README.md, section 7.5).
+  (docs/future-directions/model-hints/, section 7.5, as of 7ee04c07).
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a declared line check over web/, studies/, lab/ and web-tests/, blocking; a generic

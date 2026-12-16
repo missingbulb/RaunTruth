@@ -87,7 +87,7 @@ Each study's page is held to counts of what its actions redraw (`req/checks/rend
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
 `web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
 `web-tests/teststudy_render_counts.json`).
-`web-tests/test_model_edit_cost.py` holds every study's GT actions to its `web-tests/model_edit_counts.json`. A count
+`web-tests/test_model_edit_cost.py` holds every study's GT actions to the `model_edit_counts.json` in that study's own `web-tests/` (the test study's is `web-tests/teststudy_model_edit_counts.json`). A count
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
 page three times and keeps each count's highest; a kind of count that differs between the plays (a frame's timing
 decides whether two style changes share a recalculation) is named under `unsteady` and recorded, never compared, and

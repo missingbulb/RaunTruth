@@ -79,7 +79,7 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
   <details>
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §3): the model view layer draws each
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the model view layer draws each
   book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
   mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
   high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
@@ -212,7 +212,7 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/summary/sure` A row's hover help says how sure the reading is only while annotating, of a book not yet approved.
   <details>
 
-  Set by the owner with the model hints ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)). The reader's confidence in a
+  Set by the owner with the model hints ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)). The reader's confidence in a
   book, 0 to 1, is not part of the model: a run gives it beside the model, as the book's hint (`probability`), and a
   file holds none. A row's hover help says the book's view, and while annotating, for a book not yet approved, how sure
   its reading is (`spine, 90% sure`); a viewer, or an approved book, sees the view alone. Tests:
@@ -254,7 +254,7 @@ read for a title matcher; matching the titles is not part of it.
   <details>
 
   Set by the owner on 2026-11-29 ([the analysis-modes
-  design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
   §4), the study's rule for `req/shell/ground-truth/final`: at least one book, every book right (a wrong one is taken
   out), and None missed. Test: `studies/shelves/web-tests/test_gt_actions.py`.
   </details>
@@ -350,7 +350,7 @@ read for a title matcher; matching the titles is not part of it.
   - Removed by the owner on 2026-11-29 (`req/shell/ground-truth/tagging`): approved books are no longer cut out of the
     photo while tagging; each book's text on its backing (`req/shelves/books/text`) keeps it legible enough.
   - The model's file since 2026-12-08 (`shelves/2`, the owner's calls in
-    [the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md)): the books in the model's own order, the finder's and then each
+    [the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)): the books in the model's own order, the finder's and then each
     added one where it was added, none moved when another goes; each its `id`, its four
     `corners` to a tenth of a pixel, clockwise from the one at the top left of its text as it reads, and its text: `fields` where the text is set field by field, `text`
     where it is the spine's text whole, never both. The photo's size is the file's `image.size`. Nothing of the
@@ -384,7 +384,7 @@ read for a title matcher; matching the titles is not part of it.
   book, take a box off the photo and out of the walk, found or added alike; nothing is left faint on the photo,
   and Back no longer brings it back.
 
-  Changed on 2026-11-17 with the GT action log ([the edit-log design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/edit-log/README.md)), replacing what is above
+  Changed on 2026-11-17 with the GT action log ([the edit-log design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/edit-log)), replacing what is above
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
@@ -395,7 +395,7 @@ read for a title matcher; matching the titles is not part of it.
   Python nothing and keeps the study as it is. Test: `studies/shelves/web-tests/test_shelves_page.py`.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
-  design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md),
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
   §1, phase B), its layers (`req/shell/image/layers`): the book outlines are model, the current book's corner dots and
   the book being drawn edit.
   </details>

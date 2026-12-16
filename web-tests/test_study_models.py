@@ -61,7 +61,7 @@ def test_a_model_holds_only_what_was_found(d):
 # what a model holds of the algorithm's doubt or a person's work, none of which is a model's (req/shell/study/model-schema)
 NOT_A_MODELS = {'state', 'proposed', 'confidence', 'checked', 'checked_areas', 'uncertain', 'hints', 'work'}
 # the studies still holding some of them, each until its own step of the model-hints change
-# (the model-hints design, its section 8: https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)
+# (the model-hints design, its section 8: https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)
 # takes them out; the tests' own study marks its model finished by a `checked` of its own, a stand-in for the shell's
 STILL_TO_MOVE = {'teststudy': {'checked'}}
 

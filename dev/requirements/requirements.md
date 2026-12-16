@@ -165,7 +165,7 @@ nobody has decided: what the page does there is not a requirement yet.
   as it is let go; a click on the Area row keeps the whole image, and another frames the area. Where what follows says
   5, or pressed and pressed again, it now reads so.
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §3): the whole-image /
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the whole-image /
   current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
   area by area; it takes the place of the button back to the whole image a study drew of its own, which is gone. The
   study says what the current area is and how it is framed, handing the shell a way to frame it or the whole image (an
@@ -182,7 +182,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)): loading a model from Drive, from
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): loading a model from Drive, from
   this computer, or making one with the algorithm are peers at the start of the Analysis box. Open file asks for a JSON
   file (one Download Analysis saved, say) and draws it as an Analysis File of the store is drawn, read-only, the line
   under the choices naming the file; Enter Edit Mode then edits it with its history. A file naming another image (its
@@ -199,7 +199,7 @@ nobody has decided: what the page does there is not a requirement yet.
   History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
   box. Test: `web-tests/test_annotate_mode_page.py`.
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)). Having a model on the image is
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)). Having a model on the image is
   one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
   Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
   model being edited; it is annotation mode as `req/shell/annotate/choice` describes it (the tasks, Undo, Redo, Edit
@@ -224,7 +224,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
   <details>
 
-  Set by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), its section 3, Someone
+  Set by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), its section 3, Someone
   else's model). Who saved the model last is the author of its history's last action
   (`req/shell/ground-truth/history-file`); when, that action's time. Enter Edit Mode on the model of the
   store shown read-only (`req/shell/extractions/model`), where that author is not the signed-in user (anyone, while nobody
@@ -295,7 +295,7 @@ nobody has decided: what the page does there is not a requirement yet.
   line, for every source. A model shown read-only keeps its own line, Showing … read-only. Test:
   `web-tests/test_annotate_mode_page.py`. As it was set before:
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md) §2): once there is a model, the
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes) §2): once there is a model, the
   box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
   device's draft**, **From Google Drive's model** or **From a file of this computer**, then, once anyone has edited it,
   ` · last edit by <who>, <when>`. Who is **you** for the signed-in user, their address to a member of the study,
@@ -1235,7 +1235,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `image` is the study's block about the image, to which save adds its name, SHA-256 and source; the hash that checks a
   file against its history leaves it out, and a stored file the log starts from keeps it, so a study's calibration
   there survives (set by the owner on 2026-11-30, #1208). Changed by the owner on 2026-12-08
-  ([the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md)): the file is one envelope, the shell's, its keys in this order:
+  ([the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)): the file is one envelope, the shell's, its keys in this order:
   `format` (`rauntruth-model/2`), `study` (the study's id and its model's version, `<id>/<n>`), `image`, `model` (the
   study's document, and nothing of the shell's), `history` and `snapshots` (`req/shell/ground-truth/history-file`).
   `tagger` and `created` are no longer written: who saved a model and when is its history's last action. One function
@@ -1434,7 +1434,7 @@ nobody has decided: what the page does there is not a requirement yet.
   once it is changed, off again once the change is undone. Test: `web-tests/test_annotate_mode_page.py`,
   `web-tests/test_gt_drive_page.py`.
 
-  Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)): what Upload writes is
+  Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): what Upload writes is
   the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
   (`req/shell/extractions/save-safe`), and no longer the person's own `x_<key>.json`. The dialog says it goes "as the model
   of <image>", "adding to the one there" where the page knows of one, and once uploaded "Uploaded to the study's Analysis
@@ -1619,7 +1619,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/final` A model is Final once the study's own rule says its work is complete; it is computed from the model, never set by hand.
   <details>
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md) §4). Each study's GT actions module
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes) §4). Each study's GT actions module
   says it, `final(model)`, a pure function its tasks use too, so the page in view mode and in edit mode agrees with
   the tasks:
   - **Each study**: the rule its own spec states, such as, for a cell counter, a verdict on every cell it found and
@@ -1704,7 +1704,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `history`: the actions still in force, in order, each with its time; what was undone is not written. A reader that
   knows only the study's own fields is not disturbed, and the shell takes `history` off before it hands a file to a
   study. A file without `history` loads as a base, with no history. Changed by the owner on 2026-11-29
-  ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md) §6): the history names who made each action and is deflated
+  ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes) §6): the history names who made each action and is deflated
   whole, `history: {format: "rauntruth-gt-history/2", replay, deflate}`, `deflate` the base64 of the deflated JSON
   `{people, sessions}`. `people` lists each author's email once; a session is
   `{by: index into people, from: ISO start, parent, actions: [[seconds since from, type, fields]]}`, `parent` the SHA-256
@@ -1716,7 +1716,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
   inflates anything; an action whose time is not a whole ISO time keeps it as the string it was, in place of the
   seconds; Edit History names who made an action in the tooltip on its time. Changed by the owner on 2026-12-08
-  ([the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md)): the history is plain text in the file, `history` a list of lines
+  ([the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)): the history is plain text in the file, `history` a list of lines
   appended to. A session line is `[when it began, who]`, the only absolute time and the only place an author is named
   (`[when]` alone where nobody is: signed out, or a batch run's file). An action is
   `[whole seconds since the line before, type, fields]`, the fields left out where it has none; a time is whole seconds,
@@ -2067,7 +2067,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/edits` Every edit a study's tasks can make can be made from the image too, at least from its right-click menu, in edit mode; in view mode the menu offers none of them.
   <details>
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §3): the tasks guide the user
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the tasks guide the user
   through the edits; they are not the only place an edit can be made. Each study lists its model edits as its GT
   actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
   performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
@@ -2193,7 +2193,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
   <details>
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §1, phase B): the image-space
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §1, phase B): the image-space
   layers are image, tools, model, edit glyphs; the shell owns their order and their show and hide, in the 2D and 3D
   viewers alike, and a study draws only into the layers it is handed. Every layer names its kind, and a layer asked
   for without one, or with another, is refused with an error naming the three: there is no default kind.
@@ -2232,7 +2232,7 @@ nobody has decided: what the page does there is not a requirement yet.
   markings' being turned off stays for the visit, across Enter Edit Mode, another image and another study, and the page
   opens with them on. Test: `web-tests/test_image_layers_page.py`.
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §1), as it was until the correction
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §1), as it was until the correction
   above: the model layer is drawn while a model is loaded and Show has it on, and key 1 toggles it. The key was the
   shell's own action, listed first in the keys legend as Model, filled blue while the model showed; the Show menu's
   first item was the same toggle, Model, in the 2D and the 3D viewer. One study's own key 1 was folded into it, and
@@ -2363,7 +2363,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/screen-layers` What floats over the image area and is not the image is the shell's: one hint line, panels docked to its corners, and the menus; nothing else is drawn there.
   <details>
 
-  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), §1, the split's second pull
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §1, the split's second pull
   request). The image area's screen-space layers, each named on the page (`data-screen`):
   - **hint**: one line at the top middle, the shell's alone. A study or the shell says an instruction there while a
     gesture is under way (a lasso, a book's corners) and names how it is given up: the line then ends with "Esc
@@ -2506,7 +2506,7 @@ nobody has decided: what the page does there is not a requirement yet.
   | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
   | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
 
-  Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)): the Analysis edge is the
+  Changed on 2026-11-29 (phase D of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)): the Analysis edge is the
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
   2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
@@ -3569,7 +3569,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
   <details>
 
-  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): every element an algorithm
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): every element an algorithm
   emits is a model element, in the model and drawn by the viewer like any other; nothing is withheld and no element
   carries a state. A run's output is `{model, hints}`: `model` of the study's schema, and `hints`, by an element's id
   in the form the study's `approve` names it, an editing helper for the tagger, `probability` (0 to 1, a ranking where
@@ -3592,7 +3592,7 @@ nobody has decided: what the page does there is not a requirement yet.
   schema repeats them. A model holds what is there and nothing else: a cell counter's model lists cells, not candidates. What an
   algorithm was unsure of (a filter's near miss, a faint one) it hands the review task as hints beside the model,
   never saved in it and never scored; a person's no (not a cell, say) is kept in the history alone.
-  Changed by the owner on 2026-12-08 ([the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md), its calls 4 and 8), study by
+  Changed by the owner on 2026-12-08 ([the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format), its calls 4 and 8), study by
   study as each takes its new model: a person's yes is the history's too. A model's file says
   nothing of who approved an item or which area was looked through: those are the shell's `approve` and `checked`
   actions (`req/shell/ground-truth/history-file`). The study's GT actions say what of that work its model holds in the
@@ -4284,7 +4284,7 @@ nobody has decided: what the page does there is not a requirement yet.
   subfolder of before holds `model.json`, or a `run_<algorithm>__<code version>.json` of the same run, counts as having
   its model, or that run, as it did. Mark official marks the record's id, as before.
 
-  Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md), and the owner's call of
+  Changed by the owner on 2026-11-29 (phase E of [the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), and the owner's call of
   that day on batch runs): Run analysis also writes the run's document as the image's model (`req/shell/extractions/model`)
   where the image has none, and leaves a model that is there alone, its row saying "· its model kept". **Replace models**, a
   checkbox in the bar beside Run analysis and off until the owner ticks it, writes the run's over the model there, keeping
