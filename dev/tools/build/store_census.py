@@ -111,13 +111,18 @@ def silents(cell):
     return ([cell] if 'silent' in cell else []) + [s for v in cell.values() for s in silents(v)]
 
 
+# an operation's marks, each naming the cell it reads in place of its door's, first mark first
+MARKS = (('downloads', 'download'), ('each', 'each'), ('gates', 'gate'), ('made', 'made'), ('bare', 'bare'))
+
+
 def met(matrix, held, change, op):
     """What a request of operation op ({door: "read" | "write", downloads}) meets for a held thing after a change, by
     Table 1: an outcome's kind, or "ok", "absorbed", "n/a", or "silent" for a case that reaches no request and that no
     decision gives an outcome."""
     cell = matrix['cells'].get(held, {}).get(change, 'n/a')
     if isinstance(cell, dict) and 'silent' not in cell:
-        cell = cell['download'] if op.get('downloads') and 'download' in cell else cell.get(op['door'], 'n/a')
+        picked = [cell[key] for flag, key in MARKS if op.get(flag) and cell.get(key)]
+        cell = picked[0] if picked else cell.get(op['door'], 'n/a')
     if isinstance(cell, dict):
         return cell.get('now', 'silent')
     return cell

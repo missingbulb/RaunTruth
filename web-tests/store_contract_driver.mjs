@@ -140,10 +140,13 @@ async function played(op, change) {
   return { ...row, expected: expected + (o.kind === expected ? reason : ""), got: o.kind + why + (waits ? "" : ", no wait begun"), as: o.kind === expected && why === reason && waits ? "met" : "not met" };
 }
 
+// each kind of operation Table 1 reads apart, by its door and the marks that pick another cell than the door's
+const READINGS = { read: { door: "read" }, download: { door: "read", downloads: true }, write: { door: "write" }, each: { door: "read", each: true },
+  gates: { door: "read", gates: true }, made: { door: "write", made: true }, bare: { door: "write", bare: true } };
 const out = [];
 for (const op of Object.keys(MATRIX.operations)) for (const change of Object.keys(MATRIX.changes)) out.push(await played(op, change));
 const table = {};
 for (const held of Object.keys(MATRIX.held)) for (const change of Object.keys(MATRIX.changes))
-  for (const op of [{ door: "read" }, { door: "read", downloads: true }, { door: "write" }]) table[`${held}/${change}/${op.downloads ? "download" : op.door}`] = met(held, change, op);
+  for (const [name, op] of Object.entries(READINGS)) table[`${held}/${change}/${name}`] = met(held, change, op);
 console.log("store-contract: " + JSON.stringify({ played: out, table }));
 process.exit(0);
