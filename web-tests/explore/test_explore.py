@@ -256,6 +256,19 @@ def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     assert view_toggle == 0 and history_made == 1
 
 
+def test_a_study_read_again_offline_with_no_copy_of_the_site_is_not_held_to_its_shell_states(tmp_path):
+    # Start New, offline, mounts the study again, which reads its file again: the walk's device keeps no copy of the site
+    # (no service worker), so the read fails and the study, its title still on show, does not come back in
+    run = replayed(tmp_path, 'owner', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': 'mouse01_slice02.png'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'event', 'event': 'offline'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'}])
+    assert any('study.json' in m['line'] for m in run['steps'][4]['heard']), 'the study was not read again offline, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
+
+
 def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     # the owner stops sharing the study's folder while the dialog that lists it is open: Drive answers the page's next read
     # of the folder 404, which Chromium logs and the page tells the person of
