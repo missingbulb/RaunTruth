@@ -14,10 +14,17 @@ w.site.withGoogle();
 const { google } = w;
 const cy = w.user("cy@acme.example").named("Cy");
 const files = () => google.settings.filter((f) => f.owner === "cy@acme.example");
-// each device's lookup of the app folder answered once both have looked
-let looked = 0, release = () => {};
+// the app folder's lookups answered in pairs, one of each device's, each pair once both are in hand: a device looks it
+// up on loading its settings and again on its first save, and both saves' lookups find no file yet
+const waiting = new Map();
+let pairs = 0, release = () => {};
 const both = new Promise((ok) => (release = ok));
-google.holdRead = ({ find }) => { if (!find) return null; if (++looked === 2) release(); return both; };
+google.holdRead = ({ find, token }) => {
+  if (!find) return null;
+  const answered = new Promise((ok) => waiting.set(token, ok));
+  if (waiting.size === 2) { for (const ok of waiting.values()) ok(); waiting.clear(); if (++pairs === 2) release(); }
+  return answered;
+};
 const signedIn = () => w.device().keepsStudyDirectory().welcomed("google").signedInAs(cy);
 const pages = await Promise.all([signedIn().opens("teststudy", { until: "title" }), signedIn().opens("teststudy", { until: "title" })]);
 await both;
