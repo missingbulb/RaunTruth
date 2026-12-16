@@ -11,7 +11,7 @@ the version the repo pins.
 
 ## Key insights
 
-- The counting tools biologists already use (Fiji multi-point, Cell Counter) give point lists, a better fit for point-like objects than masks.
+- Biologists already count with Fiji multi-point and Cell Counter, which give point lists: a better fit for point-like objects than masks.
 - ilastik's method (pixel features plus a random forest) can be rebuilt in the browser from scikit-image and scikit-learn, both in Pyodide.
 - Cellpose and StarDist cannot run in Pyodide. Cellpose-SAM's weights alone are about 1.23 GB.
 - Point-detection scoring is a one-to-one assignment within a distance cutoff. Spotiflow's default of 3 px should be set in µm for our data.

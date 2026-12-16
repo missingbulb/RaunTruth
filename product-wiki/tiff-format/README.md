@@ -10,7 +10,7 @@ source code themselves. Claims marked **measured** were run in this session.
 
 ## Key insights
 
-- Pyodide's tifffile cannot open an LZW-compressed TIFF, the usual compressed kind, without imagecodecs (measured); the page decodes LZW itself.
+- Pyodide's tifffile cannot open an LZW TIFF, the usual compressed kind, without imagecodecs (measured); the page decodes LZW itself.
 - ImageJ keeps the µm unit in its text description, not the TIFF tag, and may write it as `\u00B5m`, which tifffile leaves undecoded.
 - Only OME-TIFF can say which stain a channel is. ImageJ TIFF carries display colours only.
 - ImageJ files over 4 GB are not BigTIFF. They hold one directory, and most readers see only the first plane.
