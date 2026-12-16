@@ -215,6 +215,25 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   await check(said.key === "offline" && said.text === "Offline" && /offline/.test(said.help) && !/sign/i.test(said.help),
     "offline as the folders' access is asked, each folder says so, and nothing of a sign-in", said);
 }
+{
+  // the folders' access asked, the call after the study folder's name, and the network gone while Drive's answer never
+  // comes, as on a connection that died
+  const access = held(), since = drive.calls.length;
+  const named = () => drive.calls.slice(since).some((c) => c.batched && c.fields === "name" && c.answered);
+  drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) && named() ? access.hold() : null);
+  const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
+  let said;
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
+    await access.asked;
+    await other.context().setOffline(true, { cutting: true });
+    said = await accessSaid(other);
+    drive.hold = () => null;
+    access.release();
+    await other.context().close();
+  }, { maybe: true });
+  await check(said.key === "offline" && said.text === "Offline",
+    "the network gone while the folders' access is under way, each folder says it is offline, the wait ended", said);
+}
 // a previews file whose pictures cannot be read, its index intact: each image shows no preview, and one chosen
 // is chosen, with nothing left uncaught; nor is it when what the site keeps cannot be counted as it is stored
 await expecting(/could not be (read|counted)|is corrupted/, async () => {
