@@ -103,7 +103,7 @@ nobody has decided: what the page does there is not a requirement yet.
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
-  other's sync. Test: `web-tests/test_account_page.py`,
+  other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
   </details>
 
