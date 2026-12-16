@@ -30,7 +30,7 @@ const reads = (...ms) => ms.map((m) => drive.calls.filter((c) => c.kind === "dow
 const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".label .name").textContent, {
   lock: r.querySelector(".model")?.dataset.state ?? null, edited: r.querySelector("time.edited")?.getAttribute("datetime") ?? null, count: r.querySelector(".count")?.textContent ?? null,
   dots: r.querySelectorAll(".pic svg.drawing circle").length, mark: !!r.querySelector(".pic .model-mark"), text: r.textContent.replace(/\s+/g, " ").trim(),
-  final: !!r.querySelector(".side .model-final"), progress: r.querySelector(".side .model-progress")?.textContent ?? null, help: r.querySelector(".model")?.dataset.help ?? null,
+  final: r.querySelector(".side .model-final")?.textContent ?? null, progress: r.querySelector(".side .model-progress")?.textContent ?? null, help: r.querySelector(".model")?.dataset.help ?? null,
   wanted: r.classList.contains("wanted") && r.querySelector(".strip")?.textContent === "Wanted" }])));
 // Update previews off: not offered, or offered and waiting
 const updateOff = (page) => page.evaluate(() => document.querySelector(".folder-head .update-previews")?.disabled ?? true);
@@ -75,8 +75,8 @@ await check(r["a1.png"].count === "9" && r["a1.png"].dots === 3 && r["a2.png"].d
 await check(JSON.stringify(writes.filter(([, n]) => n === "RaunTruth-models.json").map(([k]) => k)) === '["create","replace"]', "the summary replaced once, not made anew", writes.filter(([, n]) => n === "RaunTruth-models.json"));
 await check(await updateOff(page), "and nothing offers to update anything");
 await check(summary().images[a1.id].final === true && summary().images[a1.id].saved_by === TAGGER, "a final model's entry says so, and who saved it last", summary().images[a1.id]);
-await check(r["a1.png"].final && r["a1.png"].progress === null && r["a1.png"].help.includes(TAGGER) && !r["a2.png"].final,
-  "its card shows the Final mark in place of the progress, and the model's help names who saved it last", r);
+await check(r["a1.png"].final === "100%" && r["a1.png"].progress === null && r["a1.png"].help.includes(TAGGER) && !r["a2.png"].final,
+  "its card shows 100%, the Final mark, in place of the progress, and the model's help names who saved it last", r);
 await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .label .name');
 const open2 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#detail-pane [data-fact]")].map((f) => [f.dataset.fact, f.textContent.trim()])));
 await check(open2.started === "by hand" && open2.history !== "—", "selected, its facts come from the summary", open2);

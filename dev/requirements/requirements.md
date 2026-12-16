@@ -4518,6 +4518,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
+- `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
+  <details>
+
+  Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **100%** where
+  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the share of the study's tasks done on it as a
+  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
+  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
+  the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
+  model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
+  the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
+  `saved_by`; an entry written before them is read again once. The percentage, chosen by the owner on 2026-12-16, is
+  the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
+  the share checked; of its counts, those tallied; of its regions, those done. Tests: `web-tests/test_setup_images_page.py`.
+  </details>
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 
@@ -4532,19 +4546,6 @@ nobody has decided: what the page does there is not a requirement yet.
   as soon as a listing of the folder finds the names unique. Test: `web-tests/test_setup_images_page.py`.
   </details>
 
-- `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; Final, else how much of the study's tasks are done.
-  <details>
-
-  Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **✓ Final** where
-  the study calls the model final (`req/shell/ground-truth/final`), else the share of the study's tasks done on it as a
-  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
-  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
-  the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
-  model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
-  the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
-  `saved_by`; an entry written before them is read again once. **Tentative**: each study's definition of its
-  percentage. Tests: `web-tests/test_setup_images_page.py`.
-  </details>
 - `req/setup/literature` Study Setup lists the papers in the study's Literature folder against the repo's summaries of them, and says a line only where something is amiss.
   <details>
 

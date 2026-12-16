@@ -236,9 +236,9 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     menus(h);
   }
 
-  // how far the model's tasks are, as the study reads it: Final, else its progress, else nothing
+  // how far the model's tasks are, as the study reads it: 100% once final, else its progress, else nothing
   /** @param {SummaryEntry | null} entry */
-  const doneOf = (entry) => (entry?.final ? `<span class="model-final" data-help="Final: the study's tasks are done on it">✓ Final</span>`
+  const doneOf = (entry) => (entry?.final ? `<span class="model-final" data-help="Final: the study's tasks are done on it">100%</span>`
     : typeof entry?.progress === "number" ? `<span class="model-progress" data-help="How much of the study's tasks are done on it">${Math.floor(entry.progress * 100)}%</span>` : "");
 
   /** @param {ImageRow} r @returns {CardFile} */
