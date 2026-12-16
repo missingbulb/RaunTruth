@@ -27,7 +27,8 @@
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
-//   await device.goesOffline(page) / backOnline(page)   the network gone, and back
+//   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
+//     work the test holds back
 //   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
@@ -457,8 +458,9 @@ export function world(browser, origin) {
             localStorage.setItem("rauntruth-google-sign-in", JSON.stringify(s));
           });
         },
-        // the network gone for the device, on a page of the site's it has open; backOnline: it is back
-        async goesOffline(page) { await atRest(); await page.context().setOffline(true); },
+        // the network gone for the device, on a page of the site's it has open; backOnline: it is back. cutting: under work
+        // the test holds back (held.mjs), which then meets the network gone
+        async goesOffline(page, { cutting = false } = {}) { if (!cutting) await atRest(); await page.context().setOffline(true, { cutting }); },
         async backOnline(page) { await page.context().setOffline(false); },
         // signed out of Google in another tab of the site's: that tab forgets the sign-in, and Google refuses its tokens
         async signedOutElsewhere(page) {
