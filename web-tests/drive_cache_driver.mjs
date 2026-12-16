@@ -59,7 +59,7 @@ const fromRecents = async () => {
 };
 // the SHA-256 of the copy kept on this device
 const keptSha = () => page.evaluate(async () => {
-  const c = await caches.open("nor-images-v1"), [q] = await c.keys();
+  const c = await caches.open("rauntruth-images-v1"), [q] = await c.keys();
   if (!q) return null;
   const b = await (await c.match(q)).arrayBuffer();
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -76,7 +76,7 @@ const tip = (p = page) => p.evaluate(() => { const t = document.querySelector(".
 
 try {
   await fromDialog();
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
+  await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 1);
   check(downloads() === 1 && (await tip()) === null, "a first open downloads the image, and shows no tip");
 
   // ---- req/shell/drive/kept-images ----
@@ -108,7 +108,7 @@ try {
   calls.length = 0;
   await fromDialog();
   await until(page, async (want) => {
-    const c = await caches.open("nor-images-v1"), [q] = await c.keys(), b = await (await c.match(q)).arrayBuffer();
+    const c = await caches.open("rauntruth-images-v1"), [q] = await c.keys(), b = await (await c.match(q)).arrayBuffer();
     return b.byteLength === want;
   }, FILE.bytes.length);
   check(downloads() === 1, `changed on Drive, it is downloaded again: ${kinds()}`);
@@ -147,16 +147,16 @@ try {
 
   // ---- req/shell/load/recents-tip ----
   // opening the recents above closed the tip for good; start again
-  check((await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")) || [])).includes("recent-files"), "opening the recents has closed the tip for good");
-  await page.evaluate(() => localStorage.removeItem("nor-tips-closed"));
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")) || [])).includes("recent-files"), "opening the recents has closed the tip for good");
+  await page.evaluate(() => localStorage.removeItem("rauntruth-tips-closed"));
   await fromDialog(); await settle();
   await page.click(".tip-bubble[data-tip] .x");
-  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")))).includes("recent-files"), "the tip's × closes it, and its id is kept");
+  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")))).includes("recent-files"), "the tip's × closes it, and its id is kept");
   await fromDialog(); await settle();
   check((await tip()) === null, "a closed tip does not show again");
   {
     calls.length = 0;
-    const seeded = await open({ "nor-tips-closed": JSON.stringify(["recent-files"]) });
+    const seeded = await open({ "rauntruth-tips-closed": JSON.stringify(["recent-files"]) });
     await fromDialog(seeded.page); await settle(seeded.page);
     await fromDialog(seeded.page); await settle(seeded.page);
     check(downloads() === 1 && (await tip(seeded.page)) === null, "a page opened with the tip closed opens a kept image with no tip");
@@ -164,14 +164,14 @@ try {
   }
 
   // opening the selector closes it too
-  await page.evaluate(() => localStorage.removeItem("nor-tips-closed"));
+  await page.evaluate(() => localStorage.removeItem("rauntruth-tips-closed"));
   await fromDialog(); await settle();
   check((await tip()) === "recent-files", "with the closed tips cleared, it shows again");
   await pickRecent(page, null); await page.click("#image-pick");
-  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")) || [])).includes("recent-files"), "opening the selector closes it for good");
+  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")) || [])).includes("recent-files"), "opening the selector closes it for good");
 
   await page.click("#user-menu summary"); await page.click("#open-settings");
-  check(await page.evaluate(() => $("#settings-dlg").open) && !!(await page.$('#settings-dlg input[name="nor-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
+  check(await page.evaluate(() => $("#settings-dlg").open) && !!(await page.$('#settings-dlg input[name="rauntruth-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
 } finally {
   await device.close(); await browser.close(); server.close();
 }

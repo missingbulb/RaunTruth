@@ -5,12 +5,12 @@
 // sentence; what is left unsaid is the common case.
 //   const w = world(browser, origin);
 //   w.site.withGoogle();                                  the deploy's variables (fakes/site_settings.mjs)
-//   w.studies.atStage("nor", "Analyze");                  the studies as served (fakes/studies.mjs)
-//   w.github.serves("nor", { schema });                   the repo's public file GitHub answers with (fakes/github_repo.mjs);
+//   w.studies.atStage("acme", "Analyze");                  the studies as served (fakes/studies.mjs)
+//   w.github.serves("acme", { schema });                   the repo's public file GitHub answers with (fakes/github_repo.mjs);
 //     .down(true) makes it fail as a server error, .holds((call) => promise) keeps an answer back, .calls are the requests it got
-//   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
-//   w.studyFolder("nor").readableBy(ada)                  a study's members, Drive's readers of its root
-//   const tagger = w.tagger("nor");                       someone who may save the study's ground truth
+//   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "rauntruth-theme": "dark" }).annotates("acme");
+//   w.studyFolder("acme").readableBy(ada)                  a study's members, Drive's readers of its root
+//   const tagger = w.tagger("acme");                       someone who may save the study's ground truth
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
@@ -21,13 +21,13 @@
 //     .holdsDataFolders(n, { images: m }) n data folders of m images each, every one's previews file and summary named
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
-//   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
+//   w.studyFolder("acme").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
-//   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
+//   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
@@ -265,6 +265,8 @@ export function world(browser, origin) {
         without(...scopes) { withheld = scopes; google.withhold = scopes; return user; },
         // the settings file another device of theirs left on Drive
         savedSettings(record) { google.savedSettings(email, record); return user; },
+        // the settings file on their Drive now, as the page last saved it, or null for none
+        settingsSaved() { const f = google.settings.find((x) => x.owner === email); return f ? JSON.parse(f.body) : null; },
         // Drive's sharing lets them add to the study's listed data folders (its study file's folders), which lets them save its
         // ground truth (req/shell/data/roles); a study that lists none is given a data folder of its own, outside its root and
         // read by anyone with the link, which its study file then lists; with no study named, every study's
@@ -295,7 +297,7 @@ export function world(browser, origin) {
 
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
-      const cached = [], served = [];
+      const cached = [], served = [], databases = [];
       let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
@@ -314,27 +316,30 @@ export function world(browser, origin) {
         // with what its file said where entries gives it: {id: {title, stage, description}}
         keepsStudyDirectory(entries = {}) { directory = entries; return device; },
         // the Edit History window open, as after a press of its button earlier in the visit (it opens closed)
-        withEditHistoryShown() { visit["nor-gt-history"] = "on"; return device; },
+        withEditHistoryShown() { visit["rauntruth-gt-history"] = "on"; return device; },
         // ground-truth drafts kept, as device_storage.mjs reads them back
         keepsDrafts(records) { drafts = records; return device; },
         // the Drive dialog's folder link kept from before
         // the images of a study opened lately on the device, as the Image box's selector lists them: [file, when] each
         openedLately(study, ...opened) {
-          const was = JSON.parse(kept["nor-drive-recent"] ?? "[]");
-          kept["nor-drive-recent"] = JSON.stringify([...was, ...opened.map(([f, at]) => ({ id: f.id, name: f.name, path: [], study, at }))]);
+          const was = JSON.parse(kept["rauntruth-drive-recent"] ?? "[]");
+          kept["rauntruth-drive-recent"] = JSON.stringify([...was, ...opened.map(([f, at]) => ({ id: f.id, name: f.name, path: [], study, at }))]);
           return device;
         },
-        remembersDriveLink(folder) { kept["nor-drive-link"] = JSON.stringify(`https://drive.google.com/drive/folders/${folder.id ?? folder}`); return device; },
+        remembersDriveLink(folder) { kept["rauntruth-drive-link"] = JSON.stringify(`https://drive.google.com/drive/folders/${folder.id ?? folder}`); return device; },
         // entries of a cache the page keeps ({ url, bytes, headers }), there before the page reads it; the page's
         // window.worldCached settles once they are
         keepsCached(cache, entries) {
           cached.push(...entries.map((e) => ({ cache, url: e.url, headers: e.headers || {}, bytes: Buffer.from(e.bytes).toString("base64") })));
           return device;
         },
+        // an IndexedDB database the page keeps, its one store holding records under the keys given ([[key, value]]),
+        // there before the page reads it; the page's window.worldCached settles once it is
+        keepsDatabase(name, store, records) { databases.push({ name, store, records }); return device; },
         withWorker() { worker = true; return device; },
         // what its pages draw counted from before their own scripts run (page_counts.mjs), the page's animations off,
         // as their user may set, so that no transition's frames are counted
-        countsDrawing() { counted = true; kept["nor-motion"] = "false"; return device; },
+        countsDrawing() { counted = true; kept["rauntruth-motion"] = "false"; return device; },
         // an engine that cannot move a height to a part's own (auto), as Firefox and Safari: CSS.supports says so of
         // interpolate-size, and the stylesheet's asking for it is undone
         withoutSizeKeywordMotion() { sizeKeywords = false; return device; },
@@ -371,19 +376,19 @@ export function world(browser, origin) {
             let list = [];
             try { list = JSON.parse(fs.readFileSync(path.join(REPO, "web", "studies.json"), "utf8")); } catch { /* the build has not made the list: the edits do */ }
             for (const edit of studiesIn(shared).listEdits()) list = edit(list) ?? list;
-            seed["nor-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
+            seed["rauntruth-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
           }
           if (who) {
             const record = google.signedIn({ email: who.email, name: who.name, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
             const fileId = knowsFile ? google.settings.find((f) => f.owner === who.email)?.id : undefined;
-            seed["nor-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
+            seed["rauntruth-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}), ...(fileId ? { fileId } : {}) });
           }
           const answer = welcome === undefined ? (who ? "google" : "anonymous") : welcome;
-          if (answer) seed["nor-welcome"] = JSON.stringify({ choice: answer, remember });
+          if (answer) seed["rauntruth-welcome"] = JSON.stringify({ choice: answer, remember });
           // written before any script of the page's runs, so a page that changes it keeps its change: what a tab
           // keeps, once a tab; what the device keeps, which its tabs share, once a device, marked by a cookie as the
           // page reads none
-          await ctx.addInitScript(([seed, drafts, worker, cached, visit]) => {
+          await ctx.addInitScript(([seed, drafts, worker, cached, visit, databases]) => {
             if (!worker) delete Navigator.prototype.serviceWorker;
             if (window !== window.top || sessionStorage.getItem("world-kept")) return;
             sessionStorage.setItem("world-kept", "1");
@@ -391,8 +396,17 @@ export function world(browser, origin) {
             if (/(^|; )world-kept=1/.test(document.cookie)) return;
             document.cookie = "world-kept=1; path=/";
             for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
-            window.worldCached = Promise.all(cached.map((e) => caches.open(e.cache).then((c) =>
-              c.put(e.url, new Response(Uint8Array.from(atob(e.bytes), (ch) => ch.charCodeAt(0)), { headers: e.headers })))));
+            window.worldCached = Promise.all([...cached.map((e) => caches.open(e.cache).then((c) =>
+              c.put(e.url, new Response(Uint8Array.from(atob(e.bytes), (ch) => ch.charCodeAt(0)), { headers: e.headers })))),
+            ...databases.map((d) => new Promise((done) => {
+              const q = indexedDB.open(d.name, 1);
+              q.onupgradeneeded = () => q.result.createObjectStore(d.store);
+              q.onsuccess = () => {
+                const t = q.result.transaction(d.store, "readwrite");
+                for (const [k, v] of d.records) t.objectStore(d.store).put(v, k);
+                t.oncomplete = t.onabort = () => { q.result.close(); done(); };
+              };
+            }))]);
             if (!drafts.length) return;
             const q = indexedDB.open("gt-drafts", 1);
             q.onupgradeneeded = () => q.result.createObjectStore("drafts", { keyPath: ["study", "sha256"] });
@@ -401,7 +415,7 @@ export function world(browser, origin) {
               for (const r of drafts) t.objectStore("drafts").put(r);
               t.oncomplete = t.onabort = () => q.result.close();
             };
-          }, [seed, drafts, worker, cached, visit]);
+          }, [seed, drafts, worker, cached, visit, databases]);
           return ctx;
         },
         // a page on the study's own address, or the site's with none; until: ready, title or none, or sent: the page
@@ -425,9 +439,9 @@ export function world(browser, origin) {
           await atRest();
           google.revokeAll();
           await page.evaluate(() => {
-            const s = JSON.parse(localStorage.getItem("nor-google-sign-in"));
+            const s = JSON.parse(localStorage.getItem("rauntruth-google-sign-in"));
             s.until = Date.now() - 1;
-            localStorage.setItem("nor-google-sign-in", JSON.stringify(s));
+            localStorage.setItem("rauntruth-google-sign-in", JSON.stringify(s));
           });
         },
         close: () => ctx?.close(),

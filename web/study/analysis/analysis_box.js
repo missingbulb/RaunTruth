@@ -29,7 +29,7 @@ import { put, redraw, redrawHTML } from "../../base/redrawn.js";
 /** @typedef {{study: string, sha256: string, name: string, source: SeenSource | null, doc: ModelDoc, base: string | null, known?: string | null}} Waiting */
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
-export const OUTBOX = "nor-gt-outbox";
+export const OUTBOX = "rauntruth-gt-outbox";
 
 /** @param {AnalysisShell} shell */
 export function analysisBox(shell) {

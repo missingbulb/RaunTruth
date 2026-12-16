@@ -303,7 +303,7 @@ try {
     // while it turns, rimmed blue while on; its "shift" in the icon's top right corner; a click toggles it, shift holds
     // it on until let go, back to what the tile holds; and nothing of it is stored
     // (the action log, which records the clicks for a problem report, aside)
-    const stored = () => page.evaluate(() => { const l = { ...localStorage }; delete l["nor-actions"]; return JSON.stringify([l, { ...sessionStorage }]); });
+    const stored = () => page.evaluate(() => { const l = { ...localStorage }; delete l["rauntruth-actions"]; return JSON.stringify([l, { ...sessionStorage }]); });
     const before = await stored();
     const label = () => page.evaluate(() => {
       const b = $("#v3-pan"), t = b?.querySelector(".key-thumb"), v = $("#v3-stage").getBoundingClientRect(), r = t?.getBoundingClientRect();

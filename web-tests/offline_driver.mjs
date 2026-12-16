@@ -205,14 +205,14 @@ try {
   await shot(page, "offline-prepared");
   // its Python here but none of its images: not available offline
   const keptImages = await page.evaluate(async () => {
-    const c = await caches.open("nor-images-v1"), out = [];
+    const c = await caches.open("rauntruth-images-v1"), out = [];
     for (const q of await c.keys()) { out.push([q.url, await c.match(q)]); await c.delete(q); }
     window.keptImages = out; return out.length;
   });
   await page.click("#usage-dlg [role=tab][data-tab=memory]"); await page.click("#usage-dlg [role=tab][data-tab=storage]");
   await orMissed(page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:vascular"] summary .offline-mark'), null, { timeout: STEP }));
   check(keptImages === 2 && !(await page.$('#storage-list .group[data-group="study:vascular"] summary .offline-mark')), "with its Python here and none of its images, the study is not marked");
-  await page.evaluate(async () => { const c = await caches.open("nor-images-v1"); for (const [u, r] of window.keptImages) await c.put(u, r); });
+  await page.evaluate(async () => { const c = await caches.open("rauntruth-images-v1"); for (const [u, r] of window.keptImages) await c.put(u, r); });
 
   // Install as an app: only now does the page name its manifest, and the browser finds the site installable
   await page.click("#offline-install");

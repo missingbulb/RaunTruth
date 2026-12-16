@@ -15,7 +15,7 @@ import build
 
 
 def settings(text):
-    return json.loads(text.split('window.NOR_CONFIG = ', 1)[1].rstrip().rstrip(';'))
+    return json.loads(text.split('window.RAUNTRUTH_CONFIG = ', 1)[1].rstrip().rstrip(';'))
 
 
 def test_the_deploy_variables_become_the_page_settings():

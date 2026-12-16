@@ -86,7 +86,7 @@ const bars = (page) => page.evaluate(() => {
 // seed: browser keys kept before the page opens
 async function open(study, mode, clock, seed = {}) {
   const device = w.device().with({ acceptDownloads: true }).signedInAs(w.tagger()).keepsStudyDirectory()
-    .keeps({ ...(mode ? { "nor-resources": JSON.stringify(mode) } : {}), ...seed });
+    .keeps({ ...(mode ? { "rauntruth-resources": JSON.stringify(mode) } : {}), ...seed });
   const ctx = await device.context();
   if (clock) await ctx.clock.install();
   // what each of the four numbers did: rolled (each changed character wrapped to roll, the rolled ones' animations
@@ -373,7 +373,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   }));
   await mustHold(explained.every((e) => e.text && e.below), "Animations and Unload Python after each run each carry an explanation under the checkbox", explained);
   await page.uncheck("#motion"); await page.keyboard.press("Escape");
-  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-motion"))) === false, "unchecked, it is kept for the next visit");
+  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-motion"))) === false, "unchecked, it is kept for the next visit");
   const still = await page.evaluate(() => {
     const cs = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo);
     const b = document.createElement("button"); b.className = "shine"; document.body.append(b);
@@ -386,7 +386,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(still.sweep === "none" && still.halo === "none", "a button that would shine looks plain: no light frozen on it, no halo", still);
   {
     // a device no one is signed in on: the setting is its own, with no Drive of the tagger's to sync it from
-    const seeded = w.device().keeps({ "nor-motion": "false" });
+    const seeded = w.device().keeps({ "rauntruth-motion": "false" });
     const kept = await (await seeded.opens("teststudy", { until: "title" })).evaluate(() => ({ box: document.querySelector("#motion").checked, motion: document.documentElement.dataset.motion }));
     await mustHold(!kept.box && kept.motion === "off", "a page opened with the animations turned off opens with them off", kept);
     await seeded.close();
@@ -419,7 +419,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   const block = () => page.evaluate(() => ({ items: Math.round(document.querySelector("#sb-res-items").getBoundingClientRect().width),
     icon: Math.round(document.querySelector("#sb-res-icon").getBoundingClientRect().width),
     raised: document.querySelector("#sb-res").classList.contains("raised"), hovered: document.querySelector("#sb-res").matches(":hover"),
-    classes: document.querySelector("#sb-res").className, mode: document.querySelector("#sb-res").dataset.mode, kept: localStorage.getItem("nor-resources"),
+    classes: document.querySelector("#sb-res").className, mode: document.querySelector("#sb-res").dataset.mode, kept: localStorage.getItem("rauntruth-resources"),
     maxWidth: getComputedStyle(document.querySelector("#sb-res-items")).maxWidth }));
   const isOpen = async (want, what, ms = 1500) => {
     await orMissed(page.waitForFunction((w) => (document.querySelector("#sb-res-items").getBoundingClientRect().width > 150) === w, want, { timeout: ms }));
@@ -532,10 +532,10 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await page.click("#sb-res-icon"); await page.uncheck("#res-mode"); await page.keyboard.press("Escape"); await page.mouse.move(700, 300);
   await isOpen(true, "Autohide unchecked, the four show always");
   await mustHold((await block()).icon > 10, "beside their icon");
-  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-resources"))) === "open", "the choice is kept for the next visit");
+  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-resources"))) === "open", "the choice is kept for the next visit");
   await page.click("#sb-disk"); await page.check("#res-mode"); await page.keyboard.press("Escape"); await page.mouse.move(700, 300);
   await isOpen(false, "checked again, they fold");
-  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-resources"))) === "auto", "and auto-hiding is kept");
+  await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-resources"))) === "auto", "and auto-hiding is kept");
   // offline, what the page still asks of the network fails as it would, when it asks anything then
   await expecting(NETWORK_GONE, async () => {
     await ctx.setOffline(true);

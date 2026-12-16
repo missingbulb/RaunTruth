@@ -37,7 +37,7 @@ const { origin, server } = await serveSite({
 // what a browser that has used the page keeps: the shell's keys and the NoR study's, as their code writes them
 const PIC = "data:image/jpeg;base64," + "A".repeat(4000);
 const SEED = {
-  "nor-theme": "dark",
+  "rauntruth-theme": "dark",
   "nor-load-source": JSON.stringify("drive"),
   "nor-show-v1": JSON.stringify({ nums: false }),
   "nor-mask-v1:slide 1.tif": JSON.stringify([[[0, 0], [5, 0], [5, 5]]]),
@@ -87,15 +87,15 @@ try {
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
   // package two studies use and two only NoR Finder does; and two images kept from Drive, one in NoR Finder
   await page.evaluate(async ({ core, shared, own }) => {
-    const c = await caches.open("third-party-v1"), at = { "x-nor-cached-at": String(Date.now()) };
+    const c = await caches.open("third-party-v1"), at = { "x-rauntruth-cached-at": String(Date.now()) };
     for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: at }));
     await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: at }));
-    const im = await caches.open("nor-images-v1"), url = (id) => new URL("drive-image/" + id, location.href).href;
-    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-nor-name": "slide%201.tif", "x-nor-study": "nor" } }));
-    await im.put(url("ID9"), new Response(new Uint8Array(2048), { headers: { "x-nor-name": "old.tif" } }));
-    const th = await caches.open("nor-thumbs-v1");
+    const im = await caches.open("rauntruth-images-v1"), url = (id) => new URL("drive-image/" + id, location.href).href;
+    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "nor" } }));
+    await im.put(url("ID9"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "old.tif" } }));
+    const th = await caches.open("rauntruth-thumbs-v1");
     for (const [id, name] of [["ID1", "slide%201.tif"], ["ID2", "other.tif"]])
-      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-nor-name": name, "x-nor-saved-at": String(Date.now()) } }));
+      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()) } }));
   }, { core: CORE, shared: [...SHARED, PILLOW], own: OWN });
 
   // req/shell/offline/mark: a study whose Python is all here is marked in the switcher, green, a state rather than a
@@ -176,7 +176,7 @@ try {
   // deleting the thumbnails empties their cache and touches no setting
   await page.click('#storage-list .group[data-group="study:nor"] .entry[data-kind=thumb] .del');
   await page.waitForFunction(() => !document.querySelector('#storage-list .entry[data-kind=thumb]'));
-  const thumbs = await page.evaluate(async () => (await (await caches.open("nor-thumbs-v1")).keys()).length);
+  const thumbs = await page.evaluate(async () => (await (await caches.open("rauntruth-thumbs-v1")).keys()).length);
   check(thumbs === 0, `deleting the thumbnails empties their cache: ${thumbs} left`);
 
   // a study's Clear cache purges it, leaving what other studies use
@@ -194,11 +194,11 @@ try {
   // req/shell/account/settings: the settings kept on this device only are listed in Settings, each to clear
   await page.click("#user-menu summary"); await page.click("#open-settings");
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
-  check(local.some((e) => e.key === "nor-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
+  check(local.some((e) => e.key === "nor-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "rauntruth-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
   await page.uncheck('#settings-dlg input[name="device-only"][value="nor-show-v1"]');
   await page.click("#settings-save");
-  check(await page.evaluate(() => localStorage.getItem("nor-show-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
+  check(await page.evaluate(() => localStorage.getItem("nor-show-v1") === null && localStorage.getItem("rauntruth-theme") === "dark"), "clearing one there forgets it on Save, and only it");
   // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
@@ -210,7 +210,7 @@ try {
   await page.click('#settings-dlg [data-clear="device-only"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
     listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
-  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && after.kept.every((k) => k === "nor-actions") && after.listed <= 1,
+  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && after.kept.every((k) => k === "rauntruth-actions") && after.listed <= 1,
     "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
   await page.click("#settings-cancel");
   await page.click("#user-menu summary"); await page.click("#manage-storage");
@@ -222,14 +222,14 @@ try {
     await shellForTests.saveThumb("ID3", "new slide.tif");
   });
   const kept = await page.evaluate(async () => {
-    const r = await (await caches.open("nor-thumbs-v1")).match(new URL("drive-thumb/ID3", location.href).href);
-    return r && { name: decodeURIComponent(r.headers.get("x-nor-name")), type: r.headers.get("content-type"), keys: Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs") };
+    const r = await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/ID3", location.href).href);
+    return r && { name: decodeURIComponent(r.headers.get("x-rauntruth-name")), type: r.headers.get("content-type"), keys: Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs") };
   });
   check(kept && kept.name === "new slide.tif" && /jpeg/.test(kept.type) && !kept.keys.length, `a thumbnail saved now is a JPEG in the cache with its image's name, and no key: ${JSON.stringify(kept)}`);
   // only the latest 100 are kept
   const cap = await page.evaluate(async () => {
     for (let i = 0; i < 101; i++) await shellForTests.saveThumb("CAP" + i, "cap " + i + ".tif");
-    const ids = (await (await caches.open("nor-thumbs-v1")).keys()).map((q) => q.url.split("/").pop());
+    const ids = (await (await caches.open("rauntruth-thumbs-v1")).keys()).map((q) => q.url.split("/").pop());
     return { n: ids.length, oldest: ids.includes("CAP0") || ids.includes("ID3"), newest: ids.includes("CAP100") };
   });
   check(cap.n === 100 && !cap.oldest && cap.newest, `saving 101 leaves the latest 100: ${JSON.stringify(cap)}`);
@@ -241,7 +241,7 @@ try {
     await pressDrive(page);
     await page.waitForFunction((n) => $("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === n, DRIVE.length + 1);
   };
-  const saved = () => page.evaluate(async () => (await (await caches.open("nor-images-v1")).keys()).length);
+  const saved = () => page.evaluate(async () => (await (await caches.open("rauntruth-images-v1")).keys()).length);
   const openRow = async (f) => { await page.dblclick(`#remote-list .item[data-id="${f.id}"]`); await page.waitForFunction(() => !$("#remote-dlg").open); };
   await drive();
   const inDialog = await page.evaluate(() => ["#remote-thumbs", "#remote-autosave", "#remote-storage"].filter((q) => $("#remote-dlg").querySelector(q)));
@@ -250,9 +250,9 @@ try {
   // Auto-save images, in Settings, on at first
   const autosave = async (on, p = page) => {
     await p.click("#user-menu summary"); await p.click("#open-settings");
-    const box = 'input[name="nor-drive-autosave"]';
+    const box = 'input[name="rauntruth-drive-autosave"]';
     const was = await p.$eval(`#settings-dlg ${box}`, (c) => [c.checked, c.closest("label").textContent]);
-    check(!(await p.$('#settings-dlg input[name="device-only"][value="nor-drive-autosave"]')), "Auto-save images is not listed again among the settings kept on this device only");
+    check(!(await p.$('#settings-dlg input[name="device-only"][value="rauntruth-drive-autosave"]')), "Auto-save images is not listed again among the settings kept on this device only");
     if (on !== undefined) await p.setChecked(`#settings-dlg ${box}`, on);
     await p.click("#settings-save");
     return was;
@@ -263,7 +263,7 @@ try {
   await drive();
   await shot("drive_row", "#remote-dlg");
   await openRow(DRIVE[0]);
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
+  await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 1);
   check(downloads[DRIVE[0].id] === 1, "an image opened from Drive is downloaded once");
   await drive();
   await openRow(DRIVE[0]);
@@ -282,10 +282,10 @@ try {
 
   await page.click("#remote-dlg button[value=close]");
   await autosave(false);
-  const autosaved = await page.evaluate(() => localStorage.getItem("nor-drive-autosave"));
+  const autosaved = await page.evaluate(() => localStorage.getItem("rauntruth-drive-autosave"));
   check(autosaved === JSON.stringify("off"), `unticking Auto-save images in Settings keeps it off: ${autosaved}`);
   {
-    const seeded = await start({ seed: { "nor-drive-autosave": autosaved } });
+    const seeded = await start({ seed: { "rauntruth-drive-autosave": autosaved } });
     check(!(await autosave(undefined, seeded.page))[0], "a page opened with it kept off shows it unticked in Settings");
     await seeded.device.close();
   }
@@ -313,7 +313,7 @@ try {
   await autosave(true);
   await drive();
   await openRow(TWIN);
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 2);
+  await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 2);
   r = await recents();
   check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && /sub/.test(r[0].where) && r[0].where !== r[2].where,
     `two images of one name are listed apart, by where they are in Drive: ${JSON.stringify(r)}`);
@@ -346,11 +346,11 @@ try {
     "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
     "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
   };
-  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs"));
+  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs"));
   const dropped = await start({ seed: legacy });
-  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs")));
+  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs")));
   const cached = await dropped.page.evaluate(async (ids) => {
-    const c = await caches.open("nor-thumbs-v1");
+    const c = await caches.open("rauntruth-thumbs-v1");
     return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
   }, LEGACY);
   const legacyLeft = await legacyKeys(dropped.page);

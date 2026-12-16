@@ -152,6 +152,8 @@ import { imageAddress } from "../shell/image_address.js";
  *   readonly viewer: StudyViewer | null, readonly watched: Watched<object, unknown> | null, readonly steps: { key: string, name: string, done: boolean }[] }} ShellForTests
  */
 
+// what this device kept under the shell's earlier names, moved before the page opens any of it
+await window.renamedStorage?.done;
 const $ = /** @type {Query} */ ((s) => document.querySelector(s));
 // the status line with nothing under way
 const READY = "Ready. Load an image.";
@@ -163,14 +165,14 @@ const log = actionLog();
 log.watch();
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
-const BARS = "nor-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
+const BARS = "rauntruth-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
 // "on" | "off": whether an image downloaded from the remote store is kept on this device
-const AUTO_SAVE = "nor-drive-autosave";
+const AUTO_SAVE = "rauntruth-drive-autosave";
 // Auto-save images (req/shell/drive/kept-images): an image downloaded from the remote store is kept on this device
 const autoSave = () => readJSON(AUTO_SAVE, "on") !== "off";
 // the images this device saved an extraction of, {study: [SHA-256]}, for the Load dialog to say which are yours (req/shell/extractions/marks-shown)
-const GT_SAVED = "nor-gt-saved";
-const UNLOAD_PYTHON = "nor-unload-python"; // true: Python is shut down as each of a study's runs ends
+const GT_SAVED = "rauntruth-gt-saved";
+const UNLOAD_PYTHON = "rauntruth-unload-python"; // true: Python is shut down as each of a study's runs ends
 // the page's memory with a study's Python loaded, and the device
 // memory below which it asks the user to free some: browsers say only how much a computer has in all, never
 // how much is free

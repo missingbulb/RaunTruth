@@ -27,4 +27,4 @@ export const seedKeys = (ctx, keys) => ctx.addInitScript((keys) => {
   for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v);
 }, keys);
 
-export const learnedOn = (page, name) => page.evaluate((name) => JSON.parse(localStorage.getItem("nor-google-sign-in") || "null")?.learned?.[name] ?? null, name);
+export const learnedOn = (page, name) => page.evaluate((name) => JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "null")?.learned?.[name] ?? null, name);

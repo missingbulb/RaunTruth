@@ -11,7 +11,7 @@
 //     {find: true} the lookup of the settings file by its name, {find: false} the file's own body
 //   google.holdAccount = () => promise;                        the account's details answered once it settles
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
-//     record of a sign-in (its nor-google-sign-in key) to seed
+//     record of a sign-in (its rauntruth-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
 //     call), and the app folders' files ({id, owner, name, parents, body}, a test may change one's body)
 //   google.next()                                              resolves at the page's next call to Google's APIs, or

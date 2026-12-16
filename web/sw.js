@@ -5,10 +5,10 @@
 // for when it does not (offline, req/shell/offline/default).
 const CACHE = "third-party-v1";
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
-const STAMP = "x-nor-cached-at";
+const STAMP = "x-rauntruth-cached-at";
 // the site's copy: a cache per release the build's offline.json lists, "site-" + the list's hash, which is
 // used only once DONE marks every file in it; each file is kept with its SHA-256
-const SITE = "site-", DONE = "/__complete", SHA = "x-nor-sha256";
+const SITE = "site-", DONE = "/__complete", SHA = "x-rauntruth-sha256";
 const LIST = new URL("offline.json", self.location.href).href;
 /** @import { OfflineListing } from "./study/python_files.js" */
 /**

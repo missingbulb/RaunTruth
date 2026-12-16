@@ -22,7 +22,7 @@ try {
   const empty = { folders: [], images: [] };
   const device = w.device().signedInAs(ada).keeps({
     "nor-drive-listings": JSON.stringify({ byHer000000000000001: { at: 1, name: "Kept", items: [], signedIn: true } }),
-    "nor-study-index": JSON.stringify({ byKey00000000000001: { at: 1, index: empty, signedIn: false }, unsaid0000000000001: { at: 1, index: empty } }),
+    "rauntruth-study-index": JSON.stringify({ byKey00000000000001: { at: 1, index: empty, signedIn: false }, unsaid0000000000001: { at: 1, index: empty } }),
   });
   const page = await device.opens("teststudy", { until: "title" });
   check(await page.evaluate(() => localStorage.getItem("nor-drive-listings") === null), "the folder listings a page of before kept are gone");
@@ -30,14 +30,14 @@ try {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await idle(page);
-  const kept = await page.evaluate((id) => JSON.parse(localStorage.getItem("nor-study-index"))[id], root.id);
+  const kept = await page.evaluate((id) => JSON.parse(localStorage.getItem("rauntruth-study-index"))[id], root.id);
   check(kept?.signedIn === true, "a study index read while signed in is kept as read signed in", kept);
   await page.keyboard.press("Escape");
 
   await page.click("#user-menu > summary");
   await page.click("#sign-out");
   await idle(page);
-  const left = Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-study-index") || "{}"))).sort();
+  const left = Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}"))).sort();
   check(left.join() === "byKey00000000000001", "signing out keeps only the study indexes the site's key read", left);
 } finally {
   await browser.close();

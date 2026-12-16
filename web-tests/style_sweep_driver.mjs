@@ -188,11 +188,11 @@ const everyOpen = async (page, name) => {
   }
 };
 
-const seed = { "nor-theme": "dark" };
+const seed = { "rauntruth-theme": "dark" };
 const opened = (id, more = {}) => open(true, { id, seed: { ...seed, ...more.seed }, study: { stage: "Develop", ...more.study }, prepare: more.prepare, cached: more.cached });
 // an image this device keeps, so the storage list holds a row; its date fixed, so its age reads the same each run
-const KEPT = (id) => [{ cache: "nor-images-v1", url: `${origin}/web/drive-image/kept`, bytes: fs.readFileSync(FILES_OF[id].image),
-  headers: { "x-nor-name": "kept.png", "x-nor-saved-at": String(Date.UTC(2026, 0, 1)), "x-nor-path": encodeURIComponent("[]"), "x-nor-study": id } }];
+const KEPT = (id) => [{ cache: "rauntruth-images-v1", url: `${origin}/web/drive-image/kept`, bytes: fs.readFileSync(FILES_OF[id].image),
+  headers: { "x-rauntruth-name": "kept.png", "x-rauntruth-saved-at": String(Date.UTC(2026, 0, 1)), "x-rauntruth-path": encodeURIComponent("[]"), "x-rauntruth-study": id } }];
 const loaded = (page) => page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden)
   .catch(async (e) => { throw new Error(`no image loaded: ${await page.textContent("#status")}; ${e.message.split("\n")[0]}`); });
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")).phases.some((p) => p.action);

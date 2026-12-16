@@ -7,7 +7,7 @@
 /** @import { Account } from "./account.js" */
 /** @typedef {{ choice: string, remember: boolean }} WelcomeChoice */
 // {choice: the account's kind | "anonymous", remember: boolean}, the answer this device gave last
-export const WELCOME = "nor-welcome";
+export const WELCOME = "rauntruth-welcome";
 
 /**
  * @param {{ dialog: HTMLDialogElement, account: Account, avatar: Element, tip: (id: string, anchor: Element, text: string) => void }} deps

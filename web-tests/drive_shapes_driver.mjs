@@ -56,10 +56,10 @@ const open = async (p = page) => {
 };
 // a saved thumbnail as a data URL, "" before it is saved
 const thumbOf = (k) => page.evaluate(async (id) => {
-  const r = await (await caches.open("nor-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href);
+  const r = await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href);
   return r ? new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); r.blob().then((b) => f.readAsDataURL(b)); }) : "";
 }, FILES[k].id);
-const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(await (await caches.open("nor-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href)), FILES[k].id, { timeout }));
+const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(await (await caches.open("rauntruth-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href)), FILES[k].id, { timeout }));
 
 try {
   await open();

@@ -29,9 +29,10 @@
 <link rel="stylesheet" href="study-management/panels/images.css">
 <!-- cookieless visit counts (Cloudflare Web Analytics), on the released site only -->
 <script defer src="../analytics.js"></script>
+<script src="base/renamed_storage.js"></script>
 <script>
   // before the first paint, so a light-mode user never sees a dark flash
-  try { const t = localStorage.getItem("nor-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* no storage */ }
+  try { const t = localStorage.getItem("rauntruth-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* no storage */ }
 </script>
 </head>
 <body>

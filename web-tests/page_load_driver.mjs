@@ -38,7 +38,7 @@ const CASES = {
     usable: () => window.shellForTests?.page?.get("analysis") === "view" },
   // the user's settings file, which another device changed (its theme), answered after every read of Drive's: Google's
   // app folder slower than the study's folder, an order only a held read of the app folder can set
-  "app, a study, the settings answered last": { address: () => `/web/${STUDY}`, regions: APP, settingsLast: true, elsewhere: { "nor-theme": JSON.stringify("dark") },
+  "app, a study, the settings answered last": { address: () => `/web/${STUDY}`, regions: APP, settingsLast: true, elsewhere: { "rauntruth-theme": JSON.stringify("dark") },
     usable: `(${ready})() && document.title.includes(${JSON.stringify(TITLE)})` },
   "setup, no study": { address: () => "/web/setup", regions: SETUP, usable: ready },
   "setup, a study": { address: () => `/web/setup?study=${STUDY}`, regions: SETUP,
@@ -81,7 +81,7 @@ let out;
 try {
   w.site.withGoogle();
   // a returning user: their settings file holds what this device holds, the site's version they last saw
-  const seen = { "nor-seen-version": JSON.stringify(JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version) };
+  const seen = { "rauntruth-seen-version": JSON.stringify(JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version) };
   const ada = w.user("ada@acme.example").named("Ada").savedSettings({ ...seen, ...theCase.elsewhere });
   const root = w.studyFolder(STUDY).readableBy(ada).writableBy(ada), data = root.folder("Data").readableBy(ada).writableBy(ada);
   root.saysStudy({ title: TITLE, stage: "Develop", folders: [data.id] });

@@ -14,7 +14,7 @@ const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 const { google } = w;
-const ada = w.user("ada@acme.example").named("Ada").savedSettings({ "nor-motion": "false" });
+const ada = w.user("ada@acme.example").named("Ada").savedSettings({ "rauntruth-motion": "false" });
 const file = () => JSON.parse(google.settings.find((f) => f.owner === ada.email).body);
 
 try {
@@ -23,15 +23,15 @@ try {
   google.holdRead = ({ find }) => (find ? null : read.hold());
   const page = await w.device().signedInAs(ada).opens("teststudy", { until: "title" });
   await read.asked;
-  await page.waitForFunction(() => localStorage.getItem("nor-seen-version"));
+  await page.waitForFunction(() => localStorage.getItem("rauntruth-seen-version"));
   // the quiet spell after that write over, with Drive's answer still on its way: a save the page sends now lands first
   await realWorldClock(page).past();
   const sent = await page.evaluate(() => [...window.callsOnTheWire].filter((c) => c.startsWith("PATCH ")).length);
   await untilHeard(() => google.calls.filter((c) => c.startsWith("PATCH ")).length >= sent, () => google.next());
   read.release();
   await idle(page);
-  check(file()["nor-motion"] === "false" && !!file()["nor-seen-version"], "the user's settings file keeps the setting saved from another device, with the one this device wrote", file());
-  check(await page.evaluate(() => localStorage.getItem("nor-motion") === "false" && document.documentElement.dataset.motion === "off"),
+  check(file()["rauntruth-motion"] === "false" && !!file()["rauntruth-seen-version"], "the user's settings file keeps the setting saved from another device, with the one this device wrote", file());
+  check(await page.evaluate(() => localStorage.getItem("rauntruth-motion") === "false" && document.documentElement.dataset.motion === "off"),
     "and the page takes it: animations off");
 } finally {
   await browser.close(); server.close();

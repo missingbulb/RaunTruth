@@ -240,14 +240,14 @@ try {
     const python = (page) => page.evaluate(() => [pyStarted, pyEnded].join());
     // the next run: Unload analysis, then Start (req/shell/processing/runner)
     const findBooks = async (page, n) => { await startAgain(page, "#run", { edit: false }); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
-    page = await open("viewer", { ...KEPT, "nor-unload-python": "true" });
+    page = await open("viewer", { ...KEPT, "rauntruth-unload-python": "true" });
     check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
     await page.waitForFunction(() => pyEnded === 1);
     check(await python(page) === "1,1" && (await books(page)).length === 3, "Find books ends with Python shut down, its books drawn", await python(page));
     await findBooks(page, 2);
     check(await python(page) === "2,2" && (await books(page)).length === 3, "the next Find books starts Python again, and shuts it down once done", await python(page));
     await page.context().close();
-    page = await open("tagger", { ...KEPT, "nor-unload-python": "true" });
+    page = await open("tagger", { ...KEPT, "rauntruth-unload-python": "true" });
     // Start's one run, shut down as it ends: edit mode opens in place, running nothing again (req/shell/analysis/modes)
     await page.waitForFunction(() => pyStarted === 1 && pyEnded === 1 && $("#busy").hidden);
     const turned = await page.evaluate(() => tess.reads), ranBefore = await python(page);
