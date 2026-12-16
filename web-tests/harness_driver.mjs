@@ -16,6 +16,8 @@ import { world } from "./world.mjs";
 
 const [which] = process.argv.slice(2);
 const { origin, server } = await serveSite({
+  // an answer still on its way as the page leaves
+  "/slow": async () => { await new Promise((ok) => setTimeout(ok, 3000)); return { type: "text/plain", body: "late" }; }, // waits on purpose (no event): an answer the page's leaving cuts
   "/echo": async (q) => { const parts = []; for await (const part of q) parts.push(part); return { type: "text/plain", body: Buffer.concat(parts) }; },
   "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
     : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
@@ -23,11 +25,13 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const page = await w.device().visits("/", { until: "none" });
 const warn = () => page.evaluate(() => console.warn("the thing went wrong"));
-// in the page: work of its own under way for ms, counted as the site's pages count theirs
+// in the page: work of its own under way for ms, or until the test calls finishWork() where ms is null, counted as the
+// site's pages count theirs
 const working = (ms) => {
   const work = { pending: 1, started: 1, doing: ["a save on its way"] };
   window.shellForTests = { work };
-  setTimeout(() => { work.pending = 0; work.doing = []; }, ms); // waits on purpose (no event): the work's own end, after the test's next step
+  window.finishWork = () => { work.pending = 0; work.doing = []; };
+  if (ms !== null) setTimeout(window.finishWork, ms); // waits on purpose (no event): the work's own end, after the test's next step
 };
 const got = (u) => page.evaluate((u) => fetch(u).then((r) => r.text()), u);
 const CASES = {
@@ -72,11 +76,22 @@ const CASES = {
     await page.context().setOffline(true);
     console.log("as the network went, the page had " + await page.evaluate(() => shellForTests.work.pending) + " under way");
   },
+  // the page sending itself elsewhere cuts what it had asked for, which it warns of as it goes: its leaving, said as
+  // such however soon the warning comes, each of several times
+  leftbyitself: async () => {
+    for (let i = 0; i < 20; i++) {
+      await Promise.all([page.waitForEvent("load"), page.evaluate(() => {
+        fetch("/slow").catch((e) => console.warn("not read:", e));
+        location.reload(); // visits again on purpose (a reload is the subject): the page leaving by its own doing
+      })]);
+    }
+  },
   // a fake's answers changed under work the page has under way is said, as a mistake of the test's
+  // the work ends by a step of the test's own, which the page runs after the harness has read what it was doing
   changedmidwork: async () => {
-    await page.evaluate(working, 300);
+    await page.evaluate(working, null);
     googleDrive(page.context()).outage = "down";
-    await page.waitForFunction(() => shellForTests.work.pending === 0);
+    await page.evaluate(() => finishWork());
   },
   changedatrest: async () => { await page.evaluate(working, 0); await page.waitForFunction(() => shellForTests.work.pending === 0); googleDrive(page.context()).outage = "down"; },
   // a call to an outside system on its way while the page says it has no work under way is work it does not count
