@@ -216,7 +216,7 @@ const awayAndBack = async (page, p, opened) => {
   await settled(page);
   // the other study, of those the page's switcher lists: Study Setup lists only the studies one may manage, the viewer not among them
   const home = page.url(), listed = await page.evaluate(() => [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id));
-  const other = ["viewer", ...listed].find((id) => id !== p.study && listed.includes(id));
+  const other = ["viewer", "teststudy", ...listed].find((id) => id !== p.study && listed.includes(id));
   if (!other) throw new Error(`${where}: the switcher lists no other study to switch to: ${listed.join()}`);
   await page.evaluate(MARK);
   await page.click("#study-menu summary");
@@ -288,7 +288,7 @@ const walk = async (k, p) => {
     prepare: async (ctx) => {
       await stood.prepare?.(ctx);
       studiesOf(ctx).editList((list) => {
-        const away = list.find((s) => s.id !== p.study && s.id !== "viewer")?.id;
+        const away = ["teststudy", ...list.map((s) => s.id)].find((id) => id !== p.study && id !== "viewer" && list.some((s) => s.id === id));
         return list.map((s) => (s.id === p.study ? { ...s, stage: p.stage } : !p.signedIn && s.id === away ? { ...s, root: null } : s));
       });
     },
