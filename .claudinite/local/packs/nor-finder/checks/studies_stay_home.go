@@ -10,10 +10,10 @@ import (
 	"claudinite.com/checksdk"
 )
 
-// A study is removable: only its own folder and its own pack (local/<id>-study) name it. The default study, the one
-// the page opens on, is the shell's and exempt. The files still naming a study while they are made study-agnostic are
-// listed in the pack's study-reference-holdouts.txt; a listed file that names none is a finding too, so the list only
-// shrinks.
+// A study is removable: only its own folder names it. A pack's provenance is history, quoting decisions as they were
+// made. The default study, the one the page opens on, is the shell's and exempt. The files still naming a study while
+// they are made study-agnostic are listed in the pack's study-reference-holdouts.txt; a listed file that names none is
+// a finding too, so the list only shrinks.
 
 func init() {
 	checksdk.Register(checksdk.Check{
@@ -21,7 +21,7 @@ func init() {
 		Tags:   []string{"world"},
 		OnFail: "block",
 		Since:  "2026-12-16",
-		Why:    "a study leaves the repo by deleting its folder and its pack, so nothing else may name it",
+		Why:    "a study leaves the repo by deleting its folder, so nothing else may name it",
 		Run:    studiesStayHome,
 	})
 }
@@ -35,7 +35,7 @@ var (
 	shStudyJSON = regexp.MustCompile(`^studies/([^/]+)/study\.json$`)
 	shDefault   = regexp.MustCompile(`\bDEFAULT_STUDY\s*=\s*["']([^"']+)["']`)
 	// vendored, generated or session-temporary: not the repo's own text
-	shNotOwn = regexp.MustCompile(`^\.claudinite/(shared|cache|temp)/`)
+	shNotOwn = regexp.MustCompile(`^\.claudinite/(shared|cache|temp)/|/provenance/`)
 )
 
 type shStudy struct {
@@ -48,7 +48,7 @@ type shStudy struct {
 // shNames is how text names a study: its path, its requirement ids, its id as a quoted string, its title, and its
 // short name - the title's first word, whole where it is coined (ZeT), only as a possessive where it is an ordinary
 // word or an acronym that biology uses too (Retina's, QXR's) - and the id capitalized the same way. In another study's
-// folder or pack the id as a quoted string does not count: there it is as likely that study's own word for a tissue.
+// folder the id as a quoted string does not count: there it is as likely that study's own word for a tissue.
 func shNames(id, title string, inStudy bool) *regexp.Regexp {
 	q := regexp.QuoteMeta(id)
 	alts := []string{`studies/` + q + `\b`, `req/` + q + `/`}
@@ -114,10 +114,6 @@ func shStudies(repo checksdk.Repo, tracked []string) []shStudy {
 	return out
 }
 
-func shHome(rel, id string) bool {
-	return strings.HasPrefix(rel, "studies/"+id+"/") || strings.HasPrefix(rel, ".claudinite/local/packs/"+id+"-study/")
-}
-
 func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 	held, line := map[string]int{}, 0
 	if text, ok := repo.Read(shHoldouts); ok {
@@ -141,11 +137,11 @@ func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 			continue
 		}
 		for _, s := range studies {
-			if shHome(rel, s.id) {
+			if strings.HasPrefix(rel, "studies/"+s.id+"/") {
 				continue
 			}
 			matcher := s.matcher
-			if strings.HasPrefix(rel, "studies/") || strings.HasPrefix(rel, ".claudinite/local/packs/") && strings.Contains(strings.SplitN(strings.TrimPrefix(rel, ".claudinite/local/packs/"), "/", 2)[0], "-study") {
+			if strings.HasPrefix(rel, "studies/") {
 				matcher = s.inStudy
 			}
 			for n, l := range strings.Split(text, "\n") {
@@ -158,8 +154,8 @@ func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 					break
 				}
 				out = append(out, checksdk.Finding{Path: rel, Line: n + 1,
-					Sentence: rel + " names the study " + s.id + " (" + m + "), which only studies/" + s.id + "/ and its pack local/" + s.id + "-study may do",
-					Fix:      "say it of any study, or of a made-up one, or move it into the study's own folder or pack; never add the file to " + shHoldouts})
+					Sentence: rel + " names the study " + s.id + " (" + m + "), which only studies/" + s.id + "/ may do",
+					Fix:      "say it of any study, or of a made-up one, or move it into the study's own folder; never add the file to " + shHoldouts})
 			}
 		}
 	}

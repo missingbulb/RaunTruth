@@ -36,15 +36,14 @@ func studiesHomeFindings(t *testing.T, files map[string]string) []string {
 // two studies, one titled in ordinary words and one with a coined name, and the default the page opens on
 func homeWorld(more map[string]string) map[string]string {
 	files := map[string]string{
-		"web/study/shell.js":                          "const DEFAULT_STUDY = \"plain\";\n",
-		"studies/plain/study.json":                    "{\"title\": \"Plain Viewer\"}\n",
-		"studies/acme/study.json":                     "{\"title\": \"Acme Counter\"}\n",
-		"studies/zet/study.json":                      "{\"title\": \"ZeT Finder\"}\n",
-		"studies/acme/web/acme.js":                    "// Acme Counter, studies/acme/, req/acme/model, ZeT's neighbour\n",
-		"studies/zet/docs/notes.md":                   "ZeT counts what Acme's sister study does\n",
-		"web/shell/clean.js":                          "// a study's page module; the acme of design, acme counters\n",
-		".claudinite/shared/packs/x/a.md":             "studies/acme/ and ZeT Finder\n",
-		".claudinite/local/packs/acme-study/RULES.md": "studies/acme/ only\n",
+		"web/study/shell.js":              "const DEFAULT_STUDY = \"plain\";\n",
+		"studies/plain/study.json":        "{\"title\": \"Plain Viewer\"}\n",
+		"studies/acme/study.json":         "{\"title\": \"Acme Counter\"}\n",
+		"studies/zet/study.json":          "{\"title\": \"ZeT Finder\"}\n",
+		"studies/acme/web/acme.js":        "// Acme Counter, studies/acme/, req/acme/model, ZeT's neighbour\n",
+		"studies/zet/docs/notes.md":       "ZeT counts what Acme's sister study does\n",
+		"web/shell/clean.js":              "// a study's page module; the acme of design, acme counters\n",
+		".claudinite/shared/packs/x/a.md": "studies/acme/ and ZeT Finder\n",
 	}
 	for k, v := range more {
 		files[k] = v
@@ -97,6 +96,20 @@ func TestInsideAStudyOnlyAReferenceNamesAnother(t *testing.T) {
 		"docs/a.md":                 "a QXR in the tissue\n",
 	}))
 	want := []string{"studies/acme/web/acme.js:2", "studies/zet/docs/notes.md:1", "studies/zet/docs/notes.md:1", "studies/zet/docs/notes.md:2", "studies/zet/docs/notes.md:3"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+// a pack is the repo's, whatever its name; its provenance is history, which quotes what was decided as it was said
+func TestNoPackIsAStudysHomeButItsHistoryMayNameOne(t *testing.T) {
+	got := studiesHomeFindings(t, homeWorld(map[string]string{
+		".claudinite/local/packs/acme-study/RULES.md":          "studies/acme/ only\n",
+		".claudinite/local/packs/repo/provenance/a-rule.md":    "the owner on the Acme Counter's walk\n",
+		".claudinite/local/packs/repo/skills/a-skill/SKILL.md": "ZeT's walk\n",
+	}))
+	want := []string{".claudinite/local/packs/acme-study/RULES.md:1", ".claudinite/local/packs/repo/skills/a-skill/SKILL.md:1",
+		"studies/acme/web/acme.js:1", "studies/zet/docs/notes.md:1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
