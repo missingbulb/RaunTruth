@@ -15,6 +15,7 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock } from "./world.mjs";
 import { helpTip } from "./help_tip.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
@@ -283,6 +284,125 @@ await walk(page, { name: "Not mine", root: theirs, summary: theirsSummary });
 await expecting(/403/, async () => { await page.click("#request-send"); await idle(page); });
 await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.length)) === 1 && await page.$eval("#request-dlg", (d) => d.open) && /refused/i.test(await page.textContent("#request-msg")),
   "a write Drive refuses says why and sends nothing", await page.textContent("#request-msg"));
+
+// ---- what the form shows when Drive changed behind it, a cell of the store matrix each (req/checks/store-matrix) ----
+{
+  const net = w.device();
+  // a root whole and open to its link, or closed to it; Data with a folder a level down where sub; and its summary
+  const rootOf = (name, { closedToLink = false, sub = false } = {}) => {
+    const r = w.folder(name), d = r.folder("Data"), day = sub ? d.folder("Day 2") : null;
+    r.folder("Literature"); file(d, "a.tif"); if (day) file(day, "b.tif");
+    r.writableBy(EMAIL); if (closedToLink) r.private(); else r.public();
+    return { r, d, day, summary: doc(r, `${name} summary`) };
+  };
+  const failed = async (what) => check((await rows(page)).root === "fail" && (await says(page, "root")) !== "", what, await says(page, "root"));
+  // the root's field typed anew and checked at once, the answer to call held until the test lets it go, once asked
+  async function checkedHolding(root, call) {
+    const list = held();
+    drive.hold = (c) => (call(c) ? list.hold() : null);
+    await page.fill("#request-root", "");
+    await unsettled(page).fill("#request-root", link(root));
+    await unsettled(page).press("#request-root", "Enter");
+    await list.asked;
+    drive.hold = () => null;
+    return list;
+  }
+  const listOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
+  // a cell whose body takes the network away, and the network back after it
+  const offline = async (cell) => { await cell(); await net.backOnline(page); };
+  // the whole form filled for root, Send open
+  async function ready(root) {
+    await page.fill("#request-root", "");
+    await page.fill("#request-root", link(root.r));
+    await page.fill("#request-summary", docLink(root.summary));
+    await check(await sendOpen(page), "the form is filled and Send open", await rows(page));
+  }
+  // the form left open by the case above
+  await page.fill("#request-summary", "");
+  await page.fill("#request-name", "Cells");
+
+  const gone = rootOf("Gone root");
+  await covering(page, "request.root", "listing", "deleted", async () => {
+    w.removeFile(gone.r.record);
+    await expecting(/404/, () => page.fill("#request-root", link(gone.r)));
+    await failed("a root deleted elsewhere fails its row with Drive's words");
+  });
+  const far = rootOf("Far root");
+  await offline(() => covering(page, "request.root", "listing", "offline", async () => {
+    await net.goesOffline(page);
+    await page.fill("#request-root", "");
+    await page.fill("#request-root", link(far.r));
+    await failed("offline, the root's check fails its row, saying why");
+  }));
+
+  const cut = rootOf("Cut root", { sub: true });
+  await covering(page, "request.count", "listing", "deleted", async () => {
+    const list = await checkedHolding(cut.r, listOf(cut.d));
+    w.removeFile(cut.d.record);
+    await expecting(/404/, async () => { list.release(); await idle(page); });
+    await failed("a Data folder deleted while it is counted fails the root's row");
+  });
+  const cutBelow = rootOf("Cut below", { sub: true });
+  await covering(page, "request.count-below", "listing", "deleted", async () => {
+    const list = await checkedHolding(cutBelow.r, listOf(cutBelow.day));
+    w.removeFile(cutBelow.day.record);
+    await expecting(/404/, async () => { list.release(); await idle(page); });
+    await failed("a folder in Data deleted while it is counted fails the root's row");
+  });
+
+  // Fix, the root's sharing changed by its link, meeting a root deleted
+  const shut = rootOf("Shut root", { closedToLink: true });
+  const fixed = async (what) => check(!!(await page.$('#request-lines [data-line="root"] .verdict a')) && (await rows(page)).root === "fail", what, await says(page, "root"));
+  await page.fill("#request-root", "");
+  await expecting(/404/, () => page.fill("#request-root", link(shut.r)));
+  await covering(page, "request.share", "id", "deleted", async () => {
+    w.removeFile(shut.r.record);
+    await expecting(/404/, () => page.click("#request-share"));
+    await fixed("Fix on a root deleted elsewhere says Drive's refusal on its row, beside the root's sharing in Drive");
+  });
+  // Send, its study file written into a root changed behind the form
+  const sent = async (what) => check((await page.textContent("#request-msg")) !== "" && await page.$eval("#request-dlg", (d) => d.open), what, await page.textContent("#request-msg"));
+  const lost = rootOf("Lost root");
+  await ready(lost);
+  await covering(page, "request.start", "copy", "deleted", async () => {
+    w.removeFile(lost.r.record);
+    await expecting(/404/, () => page.click("#request-send"));
+    await sent("Send into a root deleted elsewhere says Drive's refusal and sends nothing");
+  });
+  const viewed = rootOf("Viewed root");
+  await ready(viewed);
+  await covering(page, "request.start", "copy", "unshared", async () => {
+    viewed.r.viewableOnly();
+    await expecting(/403/, () => page.click("#request-send"));
+    await sent("Send into a root now shared for viewing only says Drive's refusal and sends nothing");
+  });
+  // a root whose study file the page has seen, renamed elsewhere before Send: no second study file is made
+  const named = rootOf("Named root");
+  named.r.saysStudy({ stage: "Setup" });
+  await ready(named);
+  await page.click("#request-send");
+  await idle(page);
+  await page.click("#study-menu summary");
+  await page.click("#study-request");
+  await page.fill("#request-name", "Cells");
+  await ready(named);
+  await covering(page, "request.start", "copy", "renamed", async () => {
+    w.renameFile(named.r.studyFile(), "renamed.json");
+    await page.click("#request-send");
+    await sent("Send into a root whose study file was renamed elsewhere says so and sends nothing");
+    await check(!named.r.studyFile(), "and writes no second study file", named.r.studyFile()?.name);
+  });
+
+  // signed out in another tab, Fix is refused before anything is sent
+  const shutOut = rootOf("Shut signed out", { closedToLink: true });
+  await page.fill("#request-root", "");
+  await expecting(/404/, () => page.fill("#request-root", link(shutOut.r)));
+  await covering(page, "request.share", "id", "signed-out", async () => {
+    await expecting(/webmanifest/, () => net.signedOutElsewhere(page));
+    await page.click("#request-share");
+    await fixed("Fix signed out elsewhere says so on the root's row, beside the root's sharing in Drive");
+  });
+}
 await page.context().close();
 
 // ---- signed out, Check stands at the root's line and signs in first ----
