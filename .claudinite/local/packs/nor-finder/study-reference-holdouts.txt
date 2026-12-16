@@ -1,8 +1,6 @@
 # Files outside a study's own folder and pack that still name a study (the studies-stay-home check), allowed while
 # they are made study-agnostic. Entries are only ever removed: a file that no longer names a study fails the check.
 # Adding one needs the owner's word.
-.claudinite/local/packs/nor-finder/skills/improve-on-ground-truth/SKILL.md
-.claudinite/local/packs/nor-finder/skills/refitting-on-new-ground-truth/SKILL.md
 web-tests/image_line_driver.mjs
 web-tests/offline_driver.mjs
 web-tests/shell_states_driver.mjs

@@ -262,7 +262,7 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
 - **Images stay on Drive.** A ground-truth file names its image by SHA-256 and the study file gives the hash its Drive id; scoring downloads
   each image into `data/raw/` the first time it needs it, and checks it (R6). No image, and no Drive id, enters git.
 - **A set changed is a baseline to re-record.** A changed GT set changes the dataset SHA (R11), so
-  the metrics (R11) are measured on it again; the finders are then improved following the pack's `improve-on-ground-truth` skill, and losses
+  the metrics (R11) are measured on it again; the finders are then improved following the pack's `refitting-on-new-ground-truth` skill, and losses
   stay the owner's to accept (R9).
 - **Newer and human beats older and Claude's.** For one image the GT-marked file is the one reference;
   it wins over the lab's own labels at the same spot. (The shared lab scores each ground-truth file on its

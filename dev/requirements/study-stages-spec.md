@@ -417,7 +417,7 @@ Depends on WP6 and WP7.
 
 The rewording of rules, skills, study requirements and lab docs that name the old model (the
 `designing-ground-truth-tasks` rule and skill, each study's `requirements.md` stage lines, `lab/README.md`, the
-`improve-on-ground-truth` and `refitting-on-new-ground-truth` skills) is done by whichever package makes each one
+`refitting-on-new-ground-truth` skill) is done by whichever package makes each one
 wrong (step 4 above).
 
 ## Hand steps (the owner's)

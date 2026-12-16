@@ -77,6 +77,19 @@ _Last updated 2026-11-26._
 - **Scale-free:** sizes in image units (median green half-length), never absolute pixels.
 - **One pixel belongs to at most one NoR.**
 
+## Refitting on new ground truth
+The order of work is the pack's `refitting-on-new-ground-truth` skill; what it means for the finders here:
+- The metrics file (R11) holds each finder's precision and recall at its own filters and each preset, and its
+  counts per ground-truth file. A finder retired from the registry leaves `controls.FINDERS` (`../algorithm/`)
+  and the page's list, with the lock re-accepted by Ariel.
+- A missed NoR is a true NoR no spot lies near, filtered-out ones included. `truth.proposed`
+  (`../algorithm/truth.py`) counts the true NoRs left unpaired that a filtered-out spot lies on. For each of the
+  others, find the detection step that lost it (no red seed, no green pair, a size or shape gate before the
+  checks) and ablate on tl: `python3 lab/items.py nor ablate tl 'tl:<setting>=<value>'`.
+- Re-tune one shared filter set: ledger §5 found the filter values are not finder-specific, and that fitting
+  them per finder did not survive held-out labels.
+- A finder changed here is a new version (R9).
+
 ## Next
 0. **Mutation sweeps** (ledger §6): `python3 lab/mutate.py nor sweep` splices the repo's trick pool into tl and
    reports what no finder does, above a chance bar of null mutants; run it by hand. M1a (a red floor relative to the image's own passes) is tl's default; grow
