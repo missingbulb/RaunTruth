@@ -13,7 +13,7 @@ import { expecting } from "./harness.mjs";
 import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, drive, open, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
 
 const data = root.folder("Data").public(), more = root.folder("More").public(), batch = data.folder("Batch");
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
@@ -74,7 +74,7 @@ check(!!indexWritten && !relisted.length, "and the root is not listed again afte
   await expecting(/not read|not synced|offline|disconnected|failed/i, async () => {
     await covering(page, "setup.roles-ahead", "verdict", "offline", async () => {
       drive.hold = () => h.hold();
-      await page.goto(page.url(), { waitUntil: "commit" });
+      await visitedAgain(page, { until: "sent" });
       await h.asked;
       await page.context().setOffline(true, { cutting: true });
       await idle(page);

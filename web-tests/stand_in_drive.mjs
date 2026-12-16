@@ -172,6 +172,13 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   }
 
 
+  // the address a page of open()'s shows, visited again in that page by its device, as after pressing Enter in its
+  // address bar; until as world.mjs's visits()
+  const visitedAgain = (page, { until = "ready" } = {}) => {
+    const at = new URL(page.url());
+    return devices.get(page).visits(at.pathname + at.search, { in: page, until });
+  };
+
   // Study Setup (req/setup/page) opened (on) from the avatar's menu of the study, or left for the study again, the page then showing it
   async function dataManagement(page, on = true) {
     await page.click("#user-menu summary");
@@ -185,5 +192,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }
