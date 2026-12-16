@@ -171,6 +171,13 @@ def test_jsdelivr_answers_from_the_installed_libraries():
     assert r.returncode == 0 and 'served 1.19.8' in r.stdout, r.stdout + r.stderr
 
 
+def test_pythons_heavy_files_come_empty_unless_the_case_keeps_python():
+    r = run('python')
+    assert r.returncode == 0, r.stdout + r.stderr
+    seen = json.loads(r.stdout.split('python ', 1)[1])
+    assert seen == {'plain': [False, False, False, True], 'keeping': [True, True, True, True]}, seen
+
+
 def test_a_setup_reading_storage_runs_on_the_site_alone():
     r = run('setup')
     assert r.returncode == 0 and 'seeded yes' in r.stdout, r.stdout + r.stderr
