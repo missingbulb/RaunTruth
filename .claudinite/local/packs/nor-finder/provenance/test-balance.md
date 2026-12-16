@@ -58,3 +58,9 @@
   branch and hands the shard and waits reports to the agent.
 - **Rejected:** keeping the nightly recording and only moving the download (two runs owning one
   measurement).
+
+## 2026-12-16 · policy-changed · the check step no longer runs quick.py check
+- **Reason:** the owner dropped the quick loop's CI budget check; a green quick loop over its minute
+  says so itself.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** task.md's check step runs the group tests alone.

@@ -5013,7 +5013,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   Claudinite checks and the five groups on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
-  machine's load cannot fail it). A pull request's run adds the quick loop's guards. Each test's time and what each
+  machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and what each
   test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs every test in main's
   Chromium image and lands both (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
@@ -5135,9 +5136,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   to 40 summed seconds of them; `--with PATTERN` adds the long tests whose name holds it, however long. It ends by
   saying how many long tests the change reaches that it left out, which `quick.py affected` runs with the short
   ones, in the background; `quick.py list` says what each would run and why, and runs nothing. Neither replaces the
-  whole set before a push. `quick.py check` fails once the short tests' seconds in that file, shared among the
-  eight workers of the four-core runner that measured them, pass 45 s, so the loop cannot grow past a minute
-  unnoticed. Test: `dev/tools/test-image/test_quick.py`.
+  whole set before a push. A green quick loop that took over a minute ends by saying it should be optimized (set by
+  the owner on 2026-12-16, in place of a CI job judging the short tests' summed seconds against a budget). Test:
+  `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
@@ -5146,9 +5147,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   Set by the owner on 2026-12-11. Every pull request still runs every test, so a miss costs nothing there and shows
   what the map cannot see: after a runner's tests fail, `quick.py missed` names each failed test that
   `quick.py affected` would have left out for the pull request's change, as a warning on the run and in its summary,
-  and fails nothing. `quick.py check`, a job of every pull request, warns there once the map is over 14 days old, and
-  of each long test the map does not name though its file has not changed since the recording, which every change
-  reaches until the map takes it in. Test:
+  and fails nothing. Test:
   `dev/tools/test-image/test_quick.py`.
   </details>
 
