@@ -33,12 +33,12 @@ def bare(doc):
 
 @pytest.fixture(scope='module')
 def written():
-    return json.loads(run_driver(os.path.join(HERE, 'gt_documents.mjs'), timeout=60).stdout)
+    return json.loads(run_driver(os.path.join(HERE, 'gt_documents.mjs')).stdout)
 
 
 @pytest.mark.parametrize('script', ['test_gt_actions.mjs', 'test_books.mjs', 'test_ring_colour.mjs'])
 def test_gt_actions(script):
-    r = run_driver(os.path.join(HERE, script), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, script), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

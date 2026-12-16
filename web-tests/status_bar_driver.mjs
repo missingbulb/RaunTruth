@@ -19,7 +19,7 @@ import { pw, launch, expecting, NETWORK_GONE, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, NETWORK } from "./deadlines.mjs";
 import { atRest, hasten } from "./page_motions.mjs";
 import { studyDir } from "./repo_file.mjs";
 
@@ -247,7 +247,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(cpuSeen.spiked, "the CPU's sharp rise flashes it", cpuSeen);
   await mustHold(cpuSeen.rolled > 0 && cpuSeen.anim.every((a) => a === "roll") && /^\d+%$/.test(cpuSeen.text), "the CPU rolls its changed digits, reading its number all the while", cpuSeen);
   await hasten(page, "#sb-cpu", "spike");
-  await orMissed(page.waitForFunction(() => !document.querySelector("#sb-cpu").classList.contains("spike"), null, { timeout: 6000 }));
+  await orMissed(page.waitForFunction(() => !document.querySelector("#sb-cpu").classList.contains("spike"), null, { timeout: STEP }));
   await mustHold(!(await page.evaluate(() => document.querySelector("#sb-cpu").classList.contains("spike"))), "and the flash fades after a few seconds");
   await shines(page, ["#gt-submit"]);
   // the tasks in the shell's list (req/shell/ground-truth/tasks): a row each, a bar part each, Submit last
@@ -393,7 +393,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   }
   await mustHold(still.spin === "spin" && still.working === "spin", "but a spinner still turns", still);
   await hasten(page, "#sb-net", "spike");
-  await page.waitForFunction(() => !document.querySelector("#sb-net").classList.contains("spike"), null, { timeout: 6000 });
+  await page.waitForFunction(() => !document.querySelector("#sb-net").classList.contains("spike"), null, { timeout: STEP });
   const net0 = await page.evaluate(() => { const s = window.seen["sb-net"]; s.spiked = false; return s.rolled; });
   await page.evaluate((u) => fetch(u, { cache: "no-store" }).then((r) => r.arrayBuffer()), origin + "/big");
   await orMissed(page.waitForFunction((n) => window.seen["sb-net"].rolled > n, net0, { timeout: STEP }));
@@ -569,7 +569,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   // offline, what the page still asks of the network fails as it would, when it asks anything then
   await expecting(NETWORK_GONE, async () => {
     await ctx.setOffline(true);
-    await orMissed(page.waitForFunction(() => document.documentElement.classList.contains("offline"), null, { timeout: 40000 }));
+    await orMissed(page.waitForFunction(() => document.documentElement.classList.contains("offline"), null, { timeout: NETWORK }));
     const off = await icon();
     const [r, g, bl] = off.colour.match(/\d+/g).map(Number);
     await mustHold(!off.on && off.off && /offline/i.test(off.title) && !/^online/i.test(off.title), "offline, the Wi-Fi crossed out, its tooltip saying offline", off);
@@ -590,7 +590,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
     await mustHold(!(await ringed()).length, "closing it with its Close button leaves none either", await ringed());
     await ctx.setOffline(false);
   }, { maybe: true });
-  await orMissed(page.waitForFunction(() => !document.documentElement.classList.contains("offline"), null, { timeout: 40000 }));
+  await orMissed(page.waitForFunction(() => !document.documentElement.classList.contains("offline"), null, { timeout: NETWORK }));
   const back = await icon();
   await mustHold(back.on && !back.off, "back online, the Wi-Fi icon again", back);
   await ctx.close();

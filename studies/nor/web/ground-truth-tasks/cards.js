@@ -172,7 +172,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     }
     if (/** @type {Readonly<CardOptions>} */ (s.study.opt).lenCard && c.m) {
       const t = document.createElement("table");
-      t.innerHTML = C.measures(m, c, st.um).map(([l, v]) => `<tr><td>${l}</td><td>${C.fmt(v)}</td></tr>`).join("");
+      shell.redrawHTML(t, C.measures(m, c, st.um).map(([l, v]) => `<tr><td>${l}</td><td>${C.fmt(v)}</td></tr>`).join(""));
       d.append(t);
     }
     return d;

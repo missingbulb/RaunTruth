@@ -8,3 +8,9 @@
 - **Mechanism:** a workflow skill picked by its description; the owner asking to triage is the only
   moment, so no rule in RULES.md.
 - **Retire when:** triage runs as a task of its own, or the owner stops asking for it.
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.

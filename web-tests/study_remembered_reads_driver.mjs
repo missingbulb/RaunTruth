@@ -13,7 +13,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world, modelBytes } from "./world.mjs";
 import { image } from "./images.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, BOOT } from "./deadlines.mjs";
 import { learnedOn } from "./device_storage.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
@@ -62,7 +62,7 @@ try {
   };
   const heldNow = () => held.map((h) => h.call.what).sort();
   const drain = async (page, done, arg = null) => {
-    const reached = orMissed(page.waitForFunction(done, arg, { timeout: 4 * STEP }));
+    const reached = orMissed(page.waitForFunction(done, arg, { timeout: BOOT }));
     let over = false;
     reached.then(() => { over = true; wake(); });
     while (!over) {

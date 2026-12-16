@@ -29,7 +29,7 @@ import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { cdnHolds } from "./fakes/cdn.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, BOOT } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 let pyodide;
@@ -317,7 +317,7 @@ try {
     };
   });
   const live = await python.visits("/web/index.html?study=teststudy", { until: "none" });
-  live.setDefaultTimeout(60000);
+  live.setDefaultTimeout(BOOT);
   await live.waitForFunction(() => /^(Ready|Error)/.test(document.querySelector("#status").textContent));
   const ready = await live.textContent("#status");
   if (!ready.startsWith("Ready")) throw new Error("the real worker did not start: " + ready);
@@ -353,7 +353,7 @@ try {
     await fromScratch(live, "#run", { edit: false });
     await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
     const again = await live.textContent("#fx-result");
-    await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: 5000 }));
+    await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: STEP }));
     const seen = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
     if (again !== said || seen !== `${1 + k},${1 + k},${k}`)
       problems.push(`with Unload Python after each run, Count ${k} answered ${again}, workers started, shut down and handed the file: ${seen}`);

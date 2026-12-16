@@ -6,6 +6,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, open, check, done, origin, EMAIL, ROOT } = await standIn({ answers, studies, rootDir });
@@ -41,11 +42,11 @@ await page.context().close();
   const refused = [];
   main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });
   const [late] = await Promise.all([main.waitForEvent("popup"), main.click("#open-setup")]);
-  await late.waitForFunction(() => document.querySelector("#sign-in-again-dlg")?.open, null, { timeout: 20000 });
+  await late.waitForFunction(() => document.querySelector("#sign-in-again-dlg")?.open, null, { timeout: LOAD });
   const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
   await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens asking to sign back in, with no verdict", says);
   await late.click("#sign-in-again");
-  await late.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+  await late.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: LOAD })
     .catch(async () => check(false, "signing back in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
   await idle(late);
   await check(!refused.length, "no read was refused", refused);
@@ -115,7 +116,7 @@ const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, ask
 await check(!/may not/.test(ran.text) && /^Checking/.test(ran.text) && ran.asked && ran.data,
   "with the token run out, the page asks to sign back in, and the note says what it checks and no verdict", ran);
 await page.click("#sign-in-again");
-await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: LOAD })
   .catch(async () => check(false, "signing back in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await page.context().close();
 

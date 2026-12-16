@@ -69,7 +69,7 @@ let said = await asTagger(page);
 await check(said.access === "write" && !said.text && !said.room, "writable: the line says nothing and takes no room", said);
 await page.evaluate(() => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
-const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item.wanted[data-id="${id}"] .strip`)?.textContent || null, beta.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
+const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item.wanted[data-id="${id}"] .strip`)?.textContent || null, beta.id, { timeout: STEP }).then((h) => h.jsonValue(), () => "");
 const wanted = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"]`)?.classList.contains("wanted"), png.id);
 await check(!wanted && other === "Wanted", "the Drive dialog marks Wanted the image whose index entry holds a request, and not the one with a Needs GT marker in the Analysis folder of before, which is no longer read", { wanted, other });
 await page.keyboard.press("Escape");
@@ -172,7 +172,7 @@ await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
-await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: 8000 });
+await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: STEP });
 await check(!!(await page.$(cell + " .model[data-state=locked]")), "an image whose model is locked shows the lock");
 // the Drive dialog is the study page's
 await page.context().close();

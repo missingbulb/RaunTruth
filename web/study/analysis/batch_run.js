@@ -6,6 +6,7 @@
 import * as tf from "../../models/truth_folders.js";
 import { byName, isHidden } from "../../formats/tags.js";
 import { work } from "../../base/pending.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { StudyAlgorithm } from "../study_contract.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */
@@ -77,12 +78,14 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     for (const im of ix?.images || []) namesIn.set(im.folder, [...(namesIn.get(im.folder) ?? []), im.name]);
     images = (ix?.images || []).filter((im) => manager() || !isHidden(im.tags || [], hide));
     picked = new Set([...picked].filter((id) => images.some((im) => im.id === id)));
-    list.replaceChildren(...(images.length ? [{ label: "All images", items: byName(images) }] : []).map((g) => {
+    redraw(list, ...(images.length ? [{ label: "All images", items: byName(images) }] : []).map((g) => {
       const box = Object.assign(document.createElement("fieldset"), { className: "batch-group" });
       box.innerHTML = `<legend><label><input type="checkbox" class="pick-group" autocomplete="off"> ${esc(g.label)} <span class="dim">(${g.items.length})</span></label></legend>` +
         g.items.map((im) => `<label class="batch-image"><input type="checkbox" class="pick" autocomplete="off" data-id="${esc(im.id)}"><span class="name">${esc(im.name)}</span><span class="came dim"></span></label>`).join("");
       /** @type {HTMLInputElement} */ (box.querySelector("input.pick-group")).onchange = (e) => {
-        for (const b of /** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll("input.pick"))) if (/** @type {HTMLInputElement} */ (e.target).checked) picked.add(/** @type {string} */ (b.dataset.id)); else picked.delete(/** @type {string} */ (b.dataset.id));
+        // the group standing on the page: a redraw keeps it and drops the one made here
+        const shown = /** @type {Element} */ (/** @type {Element} */ (e.target).closest("fieldset"));
+        for (const b of /** @type {NodeListOf<HTMLInputElement>} */ (shown.querySelectorAll("input.pick"))) if (/** @type {HTMLInputElement} */ (e.target).checked) picked.add(/** @type {string} */ (b.dataset.id)); else picked.delete(/** @type {string} */ (b.dataset.id));
         draw();
       };
       return box;

@@ -32,7 +32,7 @@ with open(os.path.join(STUDY, '..', '..', 'web', 'models', 'truth_actions.js'), 
 
 @pytest.fixture(scope='module')
 def cases():
-    r = run_driver(os.path.join(HERE, 'nor_model_driver.mjs'), timeout=60)
+    r = run_driver(os.path.join(HERE, 'nor_model_driver.mjs'))
     return {c['name']: c for c in json.loads(r.stdout)}
 
 

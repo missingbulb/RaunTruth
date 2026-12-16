@@ -7,9 +7,9 @@ lands *here* should be a directive an agent can act on, not a description of how
 a rule a deterministic check can enforce belongs in this pack's `declared-checks.json` instead,
 and a procedure with a nameable trigger in its own `skills/<name>/SKILL.md`.
 
-What is specific to one study belongs in that study's pack (`nor-study` for `studies/nor/`), so a
-study can leave without taking a repo rule with it. A lesson that would hold in another repo does
-not belong here — propose it to the Claudinite canon instead, where every repo gets it.
+What is specific to one study lives here too, its skill scoped to the study's folder and its rule
+naming the study. A lesson that would hold in another repo does not belong here — propose it to
+the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
 
@@ -34,6 +34,14 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   about it to the shell; never write study code that builds or draws what the shell could own once.
   (study-contributes-data)
 
+## The Vascular study
+
+- **Needing a fact about the vascular samples or the acquisition that the files do not carry** (the
+  z-step, a stain, an objective, which region a stack shows) — ask the owner for it in the thread,
+  as one direct question, before treating it as unknown; a listed "open question" is not asking.
+  Record the answer, with who gave it, where the value is read from (the z-step in the study file,
+  set in Study Setup; the rest in `studies/vascular/study.json`). (ask-before-unknown)
+
 ## Production and its tests
 
 - **A test needing the page to behave otherwise than it does on the live site** — change the
@@ -46,75 +54,81 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   between them, unless visiting again is the case itself, said on its line (`second-visit-in-test`).
   (test-the-boundaries)
 
-- **Faking something in the tests** - fake a system the page reaches beyond its own code (an API, a CDN, a sign-in,
-  the deploy, a process) once, in `web-tests/fakes/`, active in every test, at the seam nearest that system, replacing
-  only its own part, with knobs a test sets; fake the repo's own code rarely, and put each new fake to the owner as
-  its own approval question first. (fakes-for-outside-systems)
+- **Faking something in the tests** - fake a system the page reaches beyond its own code (an API, a
+  CDN, a sign-in, the deploy, a process) once, in `web-tests/fakes/`, active in every test, at the
+  seam nearest that system, replacing only its own part, with knobs a test sets; fake the repo's own
+  code rarely, and put each new fake to the owner as its own approval question first.
+  (fakes-for-outside-systems)
 
 - **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
-  studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing intent
-  there or on its fake, never by reaching into a fake's state or writing the page's records by hand.
-  (world-set-up)
+  studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing
+  intent there or on its fake, never by reaching into a fake's state or writing the page's records
+  by hand. (world-set-up)
 
-- **A test case that makes the page warn or err** - declare it around that case with the harness's `expecting()`,
-  by a loose pattern of a word or two, never the whole message; any other one fails the run, and is a bug to fix now.
-  (expected-warnings-per-case)
+- **A test case that makes the page warn or err** - declare it around that case with the harness's
+  `expecting()`, by a loose pattern of a word or two, never the whole message; any other one fails
+  the run, and is a bug to fix now. (expected-warnings-per-case)
 
-- **Marking a part of the page `data-redraws`** (letting it past the page tests' no-rebuild guard) - first put that
-  one place to the owner as its own approval question, and add its line to `redraws-approved.txt` with their answer; a
-  pull request adding a line waits for the owner, never merged by you. (redraws-owner-approved)
+- **Marking a part of the page `data-redraws`** (letting it past the page tests' no-rebuild guard) -
+  first put that one place to the owner as its own approval question, and add its line to
+  `redraws-approved.txt` with their answer; a pull request adding a line waits for the owner, never
+  merged by you. (redraws-owner-approved)
 
-- **Testing a motion the page makes** (a transition, an animation, a view transition) - check that it is on where
-  it should be, that it starts and that it ends in the right state, through `web-tests/page_motions.mjs`; never
-  how it looks on the way. (testing-motion-ends)
+- **Testing a motion the page makes** (a transition, an animation, a view transition) - check that
+  it is on where it should be, that it starts and that it ends in the right state, through
+  `web-tests/page_motions.mjs`; never how it looks on the way. (testing-motion-ends)
 
-- **Waiting in a test for the page to have drawn** (a canvas, the 3D view) - wait for that surface's own draw,
-  through `web-tests/page_frames.mjs`; a count of frames says only that frames passed, and a view that draws on
-  demand may have drawn in none of them. (wait-for-the-draw)
+- **Waiting in a test for the page to have drawn** (a canvas, the 3D view) - wait for that surface's
+  own draw, through `web-tests/page_frames.mjs`; a count of frames says only that frames passed, and
+  a view that draws on demand may have drawn in none of them. (wait-for-the-draw)
 
-- **Changing what the page reaches or keeps mid-test, or leaving it** (the network, a token, another device's write,
-  a reload) - wait for `idle(page)` first, or hold the answer its work waits on with `held()`: work under way meets
-  the change at a moment no test chose. (idle-before-world-change)
+- **Changing what the page reaches or keeps mid-test, or leaving it** (the network, a token, another
+  device's write, a reload) - wait for `idle(page)` first, or hold the answer its work waits on with
+  `held()`: work under way meets the change at a moment no test chose. (idle-before-world-change)
 
-- **Starting work in the page that nothing awaits** (a debounce, a sync, a retry, a send on a click) - count it
-  through `web/base/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
-  (page-work-counted)
+- **Starting work in the page that nothing awaits** (a debounce, a sync, a retry, a send on a click)
+  - count it through `web/base/pending.js`, so a test's `idle()` covers it; uncounted, it outlives
+  the case that set it off. (page-work-counted)
 
-- **A test driver acting on one of several requests the page sends together** (releasing a held call, asserting what is
-  outstanding) - wait until that request is in hand and pick it by kind or path, never by arrival order: the order
-  varies under load and between engines. (pick-request-by-kind)
+- **A test driver acting on one of several requests the page sends together** (releasing a held
+  call, asserting what is outstanding) - wait until that request is in hand and pick it by kind or
+  path, never by arrival order: the order varies under load and between engines.
+  (pick-request-by-kind)
 
-- **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start listening
-  before the action: a listener attached after hears nothing, and the driver hangs to its bound.
-  (listen-before-acting)
+- **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start
+  listening before the action: a listener attached after hears nothing, and the driver hangs to its
+  bound. (listen-before-acting)
 
-- **A test failing on every run of one engine** - file it as that engine's bug, in an issue of its own, never under
-  a `flaky` mark: the mark is for a failure that comes and goes. (engine-failure-not-flaky)
+- **A test failing on every run of one engine** - file it as that engine's bug, in an issue of its
+  own, never under a `flaky` mark: the mark is for a failure that comes and goes.
+  (engine-failure-not-flaky)
 
 - **Testing code that needs a study's image** - draw a small one in the test (NoR's is
-  `studies/nor/algorithm-tests/synthetic_nor.py`); never a study's real data, which no test downloads.
-  (tests-draw-images)
+  `studies/nor/algorithm-tests/synthetic_nor.py`); never a study's real data, which no test
+  downloads. (tests-draw-images)
 
-- **Guarding a study algorithm's quality** - record it once per version, in the effort that makes the
-  version (its precision, recall and dataset SHA), never in a test that re-scores it on every pull
-  request; here this replaces research-project's guard-wins-regression. (quality-per-version)
+- **Guarding a study algorithm's quality** - record it once per version, in the effort that makes
+  the version (its precision, recall and dataset SHA), never in a test that re-scores it on every
+  pull request; here this replaces research-project's guard-wins-regression. (quality-per-version)
 
-- **Finishing feature work on the page, before handing it to the owner** - play with it through the explorer,
-  `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and focus, several seeds, each bug
-  fixed test-first, each owner's call asked with its screenshots. (exploring-the-ui)
+- **Finishing feature work on the page, before handing it to the owner** - play with it through the
+  explorer, `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and
+  focus, several seeds, each bug fixed test-first, each owner's call asked with its screenshots.
+  (exploring-the-ui)
 
 ## Ending an algorithm cycle
 
-- **Ending an optimization cycle on a study's algorithm** (a new version, a retune, a limit, before asking to merge) -
-  show the owner the old and the new version's answers over one whole image, every difference circled and numbered,
-  each with a close-up and your verdict, and wait for their read: the scores do not replace it. The
-  `image-algorithm-development` skill says how. (visual-version-review)
+- **Ending an optimization cycle on a study's algorithm** (a new version, a retune, a limit, before
+  asking to merge) - show the owner the old and the new version's answers over one whole image,
+  every difference circled and numbered, each with a close-up and your verdict, and wait for their
+  read: the scores do not replace it. The `image-algorithm-development` skill says how.
+  (visual-version-review)
 
 ## Telling of a test run
 
-- **Telling the owner how a test run went** - account for every test in one line, never only those that ran: ran
-  of all there are, passed, failed, ignored under a `flaky` mark, postponed to another trigger with their last result
-  there, then the Claudinite checks. The totals: (tests-said-in-full)
+- **Telling the owner how a test run went** - account for every test in one line, never only those
+  that ran: ran of all there are, passed, failed, ignored under a `flaky` mark, postponed to another
+  trigger with their last result there, then the Claudinite checks. The totals: (tests-said-in-full)
 
   ```
   python3 dev/tools/build/test_census.py
@@ -122,9 +136,9 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## The tests' speed
 
-- **Running tests while working on a change** - run the quick loop, naming with `--with` the long tests of the
-  scenario being changed, until it is green; only then every test the change reaches, or the whole set, in the
-  background, never as the loop. (quick-loop-while-working)
+- **Running tests while working on a change** - run the quick loop, naming with `--with` the long
+  tests of the scenario being changed, until it is green; only then every test the change reaches,
+  or the whole set, in the background, never as the loop. (quick-loop-while-working)
 
   ```
   python3 dev/tools/test-image/quick.py --with PATTERN
@@ -134,14 +148,15 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   python3 dev/tools/test-image/quick.py affected
   ```
 
-- **Writing or changing a test that takes over a second** - shorten it until it takes under three and runs in the
-  quick loop (a smaller world, one page for several cases, a Node unit under the page test), or say on its line
-  why it cannot. (long-test-shortened)
+- **Writing or changing a test that takes over a second** - shorten it until it takes under three
+  and runs in the quick loop (a smaller world, one page for several cases, a Node unit under the
+  page test), or say on its line why it cannot. (long-test-shortened)
 
-- **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/long_test_durations.json`:
-  first from main's last full run, to see where the time goes; last from the pull request's own run, with
-  `--durations=0` set in `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to
-  `durations.py`, moving a file between the groups in `groups.json` wherever one's total stands out.
+- **Starting or finishing work on how long the tests take** - refresh
+  `dev/tools/test-image/long_test_durations.json`: first from main's last full run, to see where the
+  time goes; last from the pull request's own run, with `--durations=0` set in
+  `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to `durations.py`,
+  moving a file between the groups in `groups.json` wherever one's total stands out.
   (test-times-refreshed)
 
   ```
@@ -170,19 +185,21 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
-- **Fixing something the owner flagged on the page** (a control skewing a layout, two items clashing, a stray label) -
-  name its cause, find every other place in the change where the same cause shows, and fix them all in that change,
-  saying which; the owner reporting one cause twice is a lesson missed. (fix-the-cause-everywhere)
+- **Fixing something the owner flagged on the page** (a control skewing a layout, two items
+  clashing, a stray label) - name its cause, find every other place in the change where the same
+  cause shows, and fix them all in that change, saying which; the owner reporting one cause twice is
+  a lesson missed. (fix-the-cause-everywhere)
 
-- **Handing over a change to a flow on the page** (a dialog, a wizard, a form) - show the owner its screens in order,
-  one per state a person passes through, a failure included, without being asked, each in the chat with a line
-  saying what it shows. (show-flow-states)
+- **Handing over a change to a flow on the page** (a dialog, a wizard, a form) - show the owner its
+  screens in order, one per state a person passes through, a failure included, without being asked,
+  each in the chat with a line saying what it shows. (show-flow-states)
 
-- **Planning a change that would explain something on the page** (a hint, a subtitle, a line saying what a control
-  does or where something came from) - say it in hover help, a tooltip or a `(?)` beside the control's label, never as a
-  line of text on the page, however small and whatever wording the owner approved; put each such text to the owner as
-  its own approval question first. A line shown only on an error or a refusal, saying what went wrong, is not such
-  text. (ui-text-approved)
+- **Planning a change that would explain something on the page** (a hint, a subtitle, a line saying
+  what a control does or where something came from) - say it in hover help, a tooltip or a `(?)`
+  beside the control's label, never as a line of text on the page, however small and whatever
+  wording the owner approved; put each such text to the owner as its own approval question first. A
+  line shown only on an error or a refusal, saying what went wrong, is not such text.
+  (ui-text-approved)
 
 ## The studies' storage
 
@@ -200,15 +217,17 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## Ground truth
 
-- **Building or changing a study's ground-truth controls** (what its page shows in Setup, Develop or Analyze,
-  where annotating is open) — load the `designing-ground-truth-tasks` skill first: the tasks in the left bar, one
-  item at a time, area by area, the area framed. (designing-ground-truth-tasks)
+- **Building or changing a study's ground-truth controls** (what its page shows in Setup, Develop or
+  Analyze, where annotating is open) — load the `designing-ground-truth-tasks` skill first: the
+  tasks in the left bar, one item at a time, area by area, the area framed.
+  (designing-ground-truth-tasks)
 
 ## The shell's states
 
-- **Working with `dev/requirements/shell-states.json`, a study's `states.json` grafted into it, or what they generate** — treat it as a development harness
-  the owner does not review: never present a case there as approved, and bring each tentative or undecided case,
-  and each change to what a state shows, to the owner as a question. (shell-states-unreviewed)
+- **Working with `dev/requirements/shell-states.json`, a study's `states.json` grafted into it, or
+  what they generate** — treat it as a development harness the owner does not review: never
+  present a case there as approved, and bring each tentative or undecided case, and each change to
+  what a state shows, to the owner as a question. (shell-states-unreviewed)
 
 ## Pushing
 
@@ -226,9 +245,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   each run first failed; a flake that stops both early hides what fails after it, so rerun until
   `main` passes before clearing the branch. (pre-existing-same-failure)
 
-- **A branch whose suite fails in a way not yet placed** - move its changes one logical change at a time onto a
-  fresh branch off `main`, running the tests after each, and merge the ones that hold; the one that does not stays
-  on the first branch, where the work goes on as a smaller change. (split-out-the-sound)
+- **A branch whose suite fails in a way not yet placed** - move its changes one logical change at a
+  time onto a fresh branch off `main`, running the tests after each, and merge the ones that hold;
+  the one that does not stays on the first branch, where the work goes on as a smaller change.
+  (split-out-the-sound)
 
 - **A test that failed on a pull request passing when run again** - it has turned flaky there:
   find why it failed and fix it, then show it stable under load, before the pull request merges;

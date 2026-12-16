@@ -37,4 +37,4 @@ def test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it
     root.mkdir()
     samples = {e: study_samples.draw(str(root), e) for e in study_samples.FORMATS}
     (tmp_path / 'samples.json').write_text(json.dumps(samples), encoding='utf-8')
-    run('study_conformance_driver.mjs', answers[0], answers[1], str(root), str(tmp_path / 'samples.json'), study, timeout=600)
+    run('study_conformance_driver.mjs', answers[0], answers[1], str(root), str(tmp_path / 'samples.json'), study)

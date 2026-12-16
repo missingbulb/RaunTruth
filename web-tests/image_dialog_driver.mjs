@@ -14,6 +14,7 @@ import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { createHash } from "node:crypto";
+import { STEP } from "./deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -38,7 +39,7 @@ const close = async () => { await page.evaluate(() => document.querySelector("#r
 
 const fromFirst = w.drive.calls.length;
 await opened();
-await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item .model[data-state]").length === 2, null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item .model[data-state]").length === 2, null, { timeout: STEP }));
 // req/shell/drive/dialog (2026-12-15): each row as a card
 const cards = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((r) => {
   const tags = r.querySelector(".tags"), name = r.querySelector(".name"), meta = r.querySelector(".meta"), kept = r.querySelector(".kept"), model = r.querySelector(".model");
@@ -103,7 +104,7 @@ const d = data.holds(image.bytes("d.tif", 100));
 root.indexes([...three, entry(d, ["group:sick"])]);
 const from = w.drive.calls.length;
 await opened();
-await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].some((n) => n.textContent === "d.tif"), null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].some((n) => n.textContent === "d.tif"), null, { timeout: STEP }));
 // the batch request finding the models, and its search, are not reads of the index
 const calls = w.drive.calls.slice(from).filter((c) => c.kind !== "batch" && !c.batched).map((c) => c.kind);
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif","d.tif"]', "each open reads the index afresh: the image indexed since is listed", await rows());
@@ -115,7 +116,7 @@ const untagged = [...three, entry(d, ["group:sick"])].map((e) => ({ ...e, tags: 
 root.indexes(untagged);
 await opened();
 await orMissed(page.waitForFunction(() => !document.querySelector('#remote-chips .chip[aria-pressed="true"]')
-  && ![...document.querySelectorAll("#remote-chips .chip")].some((c) => c.textContent === "damaged-slide"), null, { timeout: 10000 }));
+  && ![...document.querySelectorAll("#remote-chips .chip")].some((c) => c.textContent === "damaged-slide"), null, { timeout: STEP }));
 const left = { rows: await rows(), chips: await chips(), msg: await page.textContent("#remote-msg") };
 await check(JSON.stringify(left.rows) === '["a.tif","b.tif","c.tif","d.tif"]' && !left.msg, "a chip whose tag no image carries any more goes, and every image is listed", left);
 root.indexes([...three, entry(d, ["group:sick"])]);
@@ -125,7 +126,7 @@ await close();
 root.saysStudy({ group: "group" });
 await device.visits("/web/teststudy", { in: page, until: "title" });
 await opened();
-await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item[data-id]").length === 4, null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item[data-id]").length === 4, null, { timeout: STEP }));
 const flat = { rows: await rows(), heads: await page.evaluate(() => document.querySelectorAll("#remote-list .group").length) };
 await check(JSON.stringify(flat) === '{"rows":["a.tif","b.tif","c.tif","d.tif"],"heads":0}', "a group key of before groups nothing: one flat list by name, no head", flat);
 await close();
@@ -135,7 +136,7 @@ const bare = w.folder("Bare root").public();
 w.studies.rootedAt("teststudy", bare.id);
 await device.visits("/web/teststudy", { in: page, until: "title" });
 await opened();
-await orMissed(page.waitForFunction(() => /no image index yet/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => /no image index yet/.test(document.querySelector("#remote-msg").textContent), null, { timeout: STEP }));
 await check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 0) && /no image index yet/.test(await page.textContent("#remote-msg")),
   "a study with no index lists nothing and says it has no image index yet", await page.textContent("#remote-msg"));
 

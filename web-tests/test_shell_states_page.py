@@ -136,4 +136,4 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, case):
     expect, shard = walked(case, tmp_path / 'expect.json')
     run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json', [expect]),
         answers[1], str(root), png, str(stack), expect, shard, renders,
-        *([looks] if looks else []), timeout=600)
+        *([looks] if looks else []))

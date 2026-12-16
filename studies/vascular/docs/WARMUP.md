@@ -24,7 +24,7 @@ show (they link to that repo, by the owner's choice).
   [`literature/METHODS-SYNTHESIS.md`](literature/METHODS-SYNTHESIS.md) and
   [`literature/BIOLOGY-INVARIANTS.md`](literature/BIOLOGY-INVARIANTS.md).
 
-The study's working rules are the `vascular-study` local pack's; research-project's rules govern as for every study here.
+The study's working rules are in the `nor-finder` local pack; research-project's rules govern as for every study here.
 
 ## Run
 

@@ -1,6 +1,6 @@
 ---
 name: designing-ground-truth-tasks
-description: How a study's page lets a person make ground truth - the left bar's tasks, one item at a time, area by area, the area framed. Use when building or changing any study's ground-truth controls (Setup, Develop or Analyze, where annotating is open), or reviewing them.
+description: How a study's page lets a person make ground truth. Use when building, changing or reviewing any study's ground-truth controls, in Setup, Develop or Analyze.
 metadata:
   body: guidelines
   usage:

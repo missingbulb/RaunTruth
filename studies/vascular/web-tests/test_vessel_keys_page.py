@@ -17,4 +17,4 @@ def test_vessel_keys_page(tmp_path):
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..', '..', '..'))))
-    run_driver(os.path.join(HERE, 'vessel_keys_driver.mjs'), str(studies), timeout=180)
+    run_driver(os.path.join(HERE, 'vessel_keys_driver.mjs'), str(studies))

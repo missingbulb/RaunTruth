@@ -53,7 +53,7 @@ def held():
 
 
 def run(driver, *args):
-    return run_driver(os.path.join(HERE, driver), *args, timeout=240)
+    return run_driver(os.path.join(HERE, driver), *args)
 
 
 @pytest.mark.skipif(not sys.platform.startswith('linux'), reason='reads glibc malloc statistics')

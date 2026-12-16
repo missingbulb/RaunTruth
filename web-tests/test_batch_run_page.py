@@ -25,4 +25,4 @@ def three(tmp_path):
 
 
 def test_batch_run_saves_models_for_the_picked_images(answers, three):
-    run('batch_run_driver.mjs', answers[0], answers[1], str(three), timeout=300)
+    run('batch_run_driver.mjs', answers[0], answers[1], str(three))

@@ -12,19 +12,19 @@ pytestmark = pytest.mark.full
 def test_images_and_models_lists_each_image_with_its_model_from_the_summaries(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('setup_images_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('setup_images_driver.mjs', answers[0], answers[1], str(root))
 
 
 def test_update_previews_keeps_the_folders_model_summary_and_a_newer_model_shows_what_the_listing_says(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('setup_images_summary_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('setup_images_summary_driver.mjs', answers[0], answers[1], str(root))
 
 
 def test_study_setup_keeps_the_list_still_and_its_headings_on_top_moves_no_card_on_select_offers_no_lock_without_a_model_and_fits_a_phone(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('setup_defects_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('setup_defects_driver.mjs', answers[0], answers[1], str(root))
 
 
 def test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide(answers, tmp_path):
@@ -35,4 +35,4 @@ def test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide(answers,
     first tag taken off with its other chips kept (setup_tags_driver.mjs)."""
     root = tmp_path / 'drive'
     root.mkdir()
-    run('setup_tags_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('setup_tags_driver.mjs', answers[0], answers[1], str(root))

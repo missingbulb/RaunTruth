@@ -18,7 +18,7 @@ import { styles, still } from "./page_styles.mjs";
 import { frames } from "./page_frames.mjs";
 import { fallsTo } from "./shards.mjs";
 import { idle, orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, RUN } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
@@ -62,7 +62,7 @@ const settled = async (page) => {
     && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"));
   // and the disk's count, which the page makes once it is ready and the Storage item waits for; one that never comes
   // is reported as the item not showing
-  await orMissed(page.waitForFunction(() => document.querySelector("#sb-disk .v")?.textContent !== "", null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector("#sb-disk .v")?.textContent !== "", null, { timeout: STEP }));
   // and the frame after them drawn
   await frames(page);
 };
@@ -92,7 +92,7 @@ const ACTIONS = {
     if (!started) await fromScratch(page, first.button, { run: oneRun(study) });
     if (!oneRun(study)) await page.click(first.button);
     else if (started && await page.evaluate(() => document.querySelector("#run").checkVisibility())) await unsettled(page).click("#run");
-    await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: 60000 });
+    await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: RUN });
   },
   // annotation mode (req/shell/annotate/choice): the study opens afresh on the same image in it
   async scratch(page, first, files, study) { await fromScratch(page, first?.button, { run: oneRun(study) }); },

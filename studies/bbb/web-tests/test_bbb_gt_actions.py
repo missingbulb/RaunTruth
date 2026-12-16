@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_gt_actions():
-    run_driver(os.path.join(HERE, 'test_gt_actions.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'test_gt_actions.mjs'))
 
 
 def test_walk():

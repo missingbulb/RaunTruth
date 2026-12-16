@@ -20,4 +20,4 @@ def test_shelves_page(tmp_path, half):
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(ROOT)))
-    run_driver(os.path.join(HERE, 'shelves_page_driver.mjs'), str(studies), str(half), timeout=180)
+    run_driver(os.path.join(HERE, 'shelves_page_driver.mjs'), str(studies), str(half))

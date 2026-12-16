@@ -19,6 +19,13 @@ owner's decisions on the stacks and the vessel model, are
   listed folders, picked by their tags.
   </details>
 
+- `req/vascular/metrics` The study counts branch segments, categorizes by caliber and measures total centerline length.
+  <details>
+
+  Set by the owner and locked since 2026-07-27. COUNT is branch segments, junction to junction or junction to a tip,
+  not connected components, which are reported beside them. CATEGORIZE is caliber. MEASURE is total centerline length.
+  </details>
+
 - `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.
   <details>
 
@@ -504,7 +511,7 @@ owner's decisions on the stacks and the vessel model, are
   2. Vessel length density: the vessels' length through the model's points, over the tissue's volume, in mm/mm³.
   3. Junction density: the junctions (owner, 2026-11-16: "# of junctions"), three or more vessels meeting, per mm³, and
      per mm of vessel length; named Branch point density until the researcher asked for Junction density (2026-11-27).
-  4. Branch density: the branches, junction to junction or junction to a tip (`locked-metric-definitions`), per mm³.
+  4. Branch density: the branches, junction to junction or junction to a tip (`req/vascular/metrics`), per mm³.
   5. Mean branch length: junction to junction along the vessel (owner, 2026-11-16: not the model's own segments), in µm.
   6. Vessel diameter distribution: each branch's diameter, a person's width where one was set, else the model's.
   7. Vessel tortuosity: each branch's length through its points over its straight span, end to end.

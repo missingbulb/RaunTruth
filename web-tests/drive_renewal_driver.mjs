@@ -17,6 +17,7 @@ import { ENGINE } from "./engine.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { record, ran, played } from "./page_motions.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const OLD = "old-token", NEW = "renewed-token";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -161,7 +162,7 @@ async function click(page) {
   // a read once the user activation a test's evaluate itself carries (5 s) is over: no click behind it
   await page.evaluate((id) => { window.late = new Promise((ok) => setTimeout(ok, 5500)) // waits on purpose (user activation): the browser's 5 s user activation lapses, which no clock moves
     .then(() => import(location.origin + "/web/storage/drive.js")).then(({ remote }) => remote.list(id, ".png")).then((l) => l.map((f) => f.name).join(), (e) => e.message); }, PRIVATE);
-  await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: 15000 });
+  await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: LOAD });
   const asked = page.asked().length;
   check(asked === 0 && reads().length === 0, "a read with no click behind it opens nothing and waits for the user to sign back in, the page asking", { asked, reads: reads() });
   google.answer = "closed";

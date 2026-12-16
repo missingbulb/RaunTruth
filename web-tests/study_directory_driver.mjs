@@ -9,6 +9,7 @@ import { held } from "./held.mjs";
 import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const KEPT = "nor-study-directory";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -157,7 +158,7 @@ try {
     const page = await device.opens("nor", { until: "title" }).catch((e) => { check(false, "a study opens while the store's wait lasts, nothing kept", String(e?.message ?? e).split("\n")[0]); return null; });
     if (page) {
       await idle(page);
-      const shown = await orMissed(page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: 5000 }));
+      const shown = await orMissed(page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: STEP }));
       check(shown, "while the store's wait lasts, the switcher still lists the studies the account may open", await names(page));
       check(!listings(since(n)).length && !(await kept(page)), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
     }

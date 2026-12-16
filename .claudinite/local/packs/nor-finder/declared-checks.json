@@ -133,7 +133,8 @@
   },
   {
     "id": "deadline-literal",
-    "on_fail": "advise",
+    "on_fail": "block",
+    "since": "2026-12-16",
     "failureMessage": "a deadline written as a number guesses how long one wait may take, and a slow runner then needs every such guess found and raised by hand",
     "fix": "name the kind of wait in web-tests/deadlines.mjs (STEP for a step of the page's own) and use the name; a pytest's driver goes through run()",
     "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/(?!deadlines\\.mjs$).*\\.(m?js|py)$/",

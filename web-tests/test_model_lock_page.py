@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_the_owner_locks_and_unlocks_an_images_model(answers, png, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('model_lock_driver.mjs', answers[0], answers[1], str(root), png, timeout=300)
+    run('model_lock_driver.mjs', answers[0], answers[1], str(root), png)

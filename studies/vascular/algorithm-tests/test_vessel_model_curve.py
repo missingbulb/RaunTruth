@@ -39,7 +39,7 @@ def test_python_and_viewer_draw_the_same_curve():
     quads[0][0] = (2 * np.array(pts[0]) - np.array(pts[1])).tolist()
     ts = np.linspace(0, 1, 11).tolist()
     url = 'file://' + os.path.abspath(MODEL_JS)
-    out = run_driver(None, url, json.dumps(quads), json.dumps(ts), node_args=['--input-type=module', '-e', JS], timeout=60).stdout
+    out = run_driver(None, url, json.dumps(quads), json.dumps(ts), node_args=['--input-type=module', '-e', JS]).stdout
     js = np.array(json.loads(out))
     py = np.array([vm.catmull_rom(*q, ts) for q in quads])
     assert np.allclose(js, py, atol=1e-9), np.abs(js - py).max()

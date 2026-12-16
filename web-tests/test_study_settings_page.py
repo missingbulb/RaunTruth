@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_the_pages_read_a_studys_settings_from_its_file_and_the_switcher_reads_the_directory(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('study_settings_driver.mjs', answers[0], str(root), png, timeout=300)
+    run('study_settings_driver.mjs', answers[0], str(root), png)

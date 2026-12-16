@@ -16,6 +16,7 @@ import { world, modelBytes } from "./world.mjs";
 import { image } from "./images.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
 const [CASE] = process.argv.slice(2);
@@ -171,7 +172,7 @@ try {
       continue;
     }
     // nothing held and nothing on its way: the page's quiet spells let run, until it asks again or is done
-    const more = await page.waitForFunction(() => (window.callsOnTheWire?.size ?? 0) > 0 || window.shellForTests?.work.pending === 0, null, { timeout: 10000 })
+    const more = await page.waitForFunction(() => (window.callsOnTheWire?.size ?? 0) > 0 || window.shellForTests?.work.pending === 0, null, { timeout: STEP })
       .then(() => page.evaluate(() => (window.callsOnTheWire?.size ?? 0) > 0));
     if (!more) { await rest(); if (!gate.length) break; }
   }

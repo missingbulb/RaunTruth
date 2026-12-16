@@ -7,7 +7,7 @@
       {
         "hooks": [
           {
-            "command": ".claudinite/bin/cn hook post-tool-use",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claudinite/bin/cn\" hook post-tool-use",
             "type": "command"
           }
         ],
@@ -18,7 +18,7 @@
       {
         "hooks": [
           {
-            "command": ".claudinite/bin/cn hook pre-tool-use",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claudinite/bin/cn\" hook pre-tool-use",
             "type": "command"
           }
         ],
@@ -29,7 +29,7 @@
       {
         "hooks": [
           {
-            "command": ".claudinite/bin/cn hook session-end",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claudinite/bin/cn\" hook session-end",
             "type": "command"
           }
         ]
@@ -49,7 +49,7 @@
       {
         "hooks": [
           {
-            "command": ".claudinite/bin/cn hook stop",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claudinite/bin/cn\" hook stop",
             "type": "command"
           }
         ]
@@ -59,7 +59,7 @@
       {
         "hooks": [
           {
-            "command": ".claudinite/bin/cn hook user-prompt-submit",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claudinite/bin/cn\" hook user-prompt-submit",
             "type": "command"
           }
         ]

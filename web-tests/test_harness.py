@@ -15,7 +15,7 @@ from drivers import run_driver
 
 
 def run(case):
-    r = run_driver(os.path.join(HERE, 'harness_driver.mjs'), case, timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'harness_driver.mjs'), case, check=False)
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())
     return r
@@ -38,7 +38,7 @@ def test_a_check_the_rest_needs_ends_the_run_where_it_fails():
 
 def test_a_failed_check_fails_a_run_of_plain_code_too():
     code = f'import {{ check }} from {json.dumps("file://" + os.path.join(HERE, "checks.mjs"))}; check(false, "plain"); process.exitCode = 0;'
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=30, check=False)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code], check=False)
     assert r.returncode == 1 and 'FAILED: plain' in r.stderr, r.stdout + r.stderr
 
 
@@ -85,6 +85,11 @@ def test_idle_across_a_new_document_whose_shell_is_not_yet_there_waits_for_it():
     """missingbulb/RaunTruth#1467"""
     r = run('newdocument')
     assert r.returncode == 0 and 'settled on started 7' in r.stdout, r.stdout + r.stderr
+
+
+def test_a_warning_of_what_the_page_cut_by_reloading_itself_is_its_leaving():
+    r = run('leftbyitself')
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_a_declared_warning_passes():
@@ -196,8 +201,8 @@ let n = 0, ring, next = new Promise((ok) => {{ ring = ok; }});
 const happen = () => {{ n++; ring(); next = new Promise((ok) => {{ ring = ok; }}); }};
 let first = true;
 const t0 = Date.now();
-const got = await untilHeard(async () => {{ const seen = n; if (first) {{ first = false; await Promise.resolve(); happen(); }} return seen > 0; }}, () => next, {{ timeout: 3000 }});
+const got = await untilHeard(async () => {{ const seen = n; if (first) {{ first = false; await Promise.resolve(); happen(); }} return seen > 0; }}, () => next);
 console.log(JSON.stringify({{ got, ms: Date.now() - t0 }}));'''
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=30)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code])
     said = json.loads(r.stdout.strip().splitlines()[-1])
     assert said['got'] and said['ms'] < 1000, said

@@ -45,4 +45,4 @@ def test_truth_tasks_page(tmp_path):
     png = drawn(str(tmp_path / 'drawn.png'))
     fragments = [{'id': f'f{k + 1}', 'x': x, 'y': y, 'z': 3, 'box': [x - 5, y - 5, 0, x + 6, y + 6, 6], 'voxels': 300, 'small': u}
                  for k, (x, y, u) in enumerate(FRAGMENTS)]
-    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(fragments), json.dumps(METRICS), timeout=180)
+    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(fragments), json.dumps(METRICS))

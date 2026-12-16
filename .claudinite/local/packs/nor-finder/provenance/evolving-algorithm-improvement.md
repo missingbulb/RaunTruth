@@ -29,6 +29,12 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
 ## 2026-12-16 · reworded · what is one study's - readings, its to-try items - lives in that study's lab/ (#1604)
 - **Source:** the owner: "dev/tools that help algorithms should not reference specific studies".
 - **Actor:** @missingbulb (owner).
