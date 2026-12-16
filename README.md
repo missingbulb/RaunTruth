@@ -52,10 +52,8 @@ contract and how to add a study.
 
 - [dev/requirements/requirements.md](dev/requirements/requirements.md): what the shell must do, and
   the repository's checks. Each study's own is `studies/<id>/requirements.md`.
-- [studies/nor/](studies/nor/docs/WARMUP.md): NoR Finder, its brief, literature, finders and ground
-  truth.
-- [studies/vascular/](studies/vascular/docs/WARMUP.md): Vascular Measurements, its literature,
-  extraction lab and data.
+- `studies/<id>/`: each study, its brief, literature, algorithm, lab and data; its own
+  `docs/WARMUP.md` is its warm-up.
 
 A study's image analysis is its own Python (`studies/<id>/algorithm/`), run in the page under Pyodide
 in a Web Worker; the same code runs in the lab (`lab/`), which scores every version against the

@@ -70,7 +70,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out and prints the task. Test:
+  (its `undone`); the lab leaves such a file out and prints the task. Test:
   `lab/tests/test_lab.py`.
   </details>
 
@@ -112,7 +112,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22. The stage is read from the study file only: a study file that names none is
   `unknown`, never a default stage. `lab/stage.py` prints it; `lab/fetch.py` and `lab/run.py` print it as they start.
-  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so, and the NoR
+  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so, and a study's
   mutation-sweep task ends its run clean with the same message, nothing changed. Test: `lab/tests/test_lab.py`.
   </details>
 

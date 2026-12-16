@@ -96,7 +96,7 @@ stays so until a person takes it out; no study's baseline has one now.
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
 ```
-RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_nor_render_cost_page.py
+RENDER_COUNTS=update python3 -m pytest -q studies/<id>/web-tests/test_<id>_render_cost_page.py
 ```
 
 ```
