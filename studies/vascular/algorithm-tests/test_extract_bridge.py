@@ -29,7 +29,7 @@ def stack(path):
 def test_the_page_runs_the_extraction(tmp_path):
     path = str(tmp_path / 'stack.tif')
     stack(path)
-    r = run_driver(os.path.join(HERE, 'extract_bridge_driver.mjs'), path, os.path.dirname(tifffile.__file__), timeout=300, check=False)
+    r = run_driver(os.path.join(HERE, 'extract_bridge_driver.mjs'), path, os.path.dirname(tifffile.__file__), check=False)
     print(r.stdout, r.stderr)
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())

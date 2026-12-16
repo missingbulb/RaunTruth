@@ -12,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_the_fake_drive_shares_batches_revises_and_lists_permissions():
-    run_driver(os.path.join(HERE, 'fake_drive_driver.mjs'), timeout=30)
+    run_driver(os.path.join(HERE, 'fake_drive_driver.mjs'))
 
 
 def test_the_stand_in_drive_seeds_its_root_with_members():
-    run_driver(os.path.join(HERE, 'stand_in_members_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'stand_in_members_driver.mjs'))

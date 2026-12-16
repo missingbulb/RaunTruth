@@ -10,4 +10,4 @@ pytestmark = pytest.mark.full
 
 
 def test_a_dialog_closes_and_a_part_folds_with_a_motion_that_ends():
-    run_driver(os.path.join(HERE, 'fold_motion_driver.mjs'), timeout=90)
+    run_driver(os.path.join(HERE, 'fold_motion_driver.mjs'))

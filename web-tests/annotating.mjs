@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { unsettled } from "./page_acts.mjs";
 import { studyDir } from "./repo_file.mjs";
+import { RUN } from "./deadlines.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -48,7 +49,7 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
     // run, the model is on the image and the runner gone (req/shell/processing/runner); not run, the runner waits to be pressed
     return !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden && !document.documentElement.hasAttribute("data-held")
       && (r ? !first || first.done : !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false));
-  }, [button, run], { timeout: 60000 });
+  }, [button, run], { timeout: RUN });
   if (edits && !edit && run) {
     await page.click("#edit-mode");
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);

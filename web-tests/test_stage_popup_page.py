@@ -13,4 +13,4 @@ def test_the_popup_tells_each_user_their_next_action(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
     Image.fromarray(np.zeros((60, 80), np.uint8)).save(root / 'img1.png')
-    run('stage_popup_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('stage_popup_driver.mjs', answers[0], answers[1], str(root))

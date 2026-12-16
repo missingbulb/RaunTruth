@@ -12,4 +12,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_problem_report():
-    run_driver(os.path.join(HERE, 'problem_report_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'problem_report_driver.mjs'))

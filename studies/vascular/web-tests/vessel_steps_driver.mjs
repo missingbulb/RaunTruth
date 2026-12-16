@@ -22,6 +22,7 @@ import { parseModel } from "../../../web/models/model_file.js";
 import { readHistory } from "../../../web/models/truth_actions.js";
 import { COLUMNS } from "../web/model/gt_actions.js";
 import { image } from "../../../web-tests/images.mjs";
+import { LOAD } from "../../../web-tests/deadlines.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [studies, shots] = process.argv.slice(2);
@@ -93,7 +94,7 @@ const press = async (k) => { await page.keyboard.press(k); await frames(); };
 
 try {
   page = await device.opens("vascular");
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(LOAD);
   await openFromDrive(page, stack(model.source));
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");

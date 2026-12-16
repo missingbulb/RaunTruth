@@ -14,6 +14,7 @@ import { until, orMissed } from "../../../web-tests/page_until.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
+import { LOAD } from "../../../web-tests/deadlines.mjs";
 
 const [shot, thumbs, ...images] = process.argv.slice(2);
 
@@ -50,7 +51,7 @@ async function start({ keys = {}, thumbs = [] } = {}) {
   const device = w.device().with({ viewport: { width: 1280, height: 900 } }).keeps(keys)
     .keepsCached("nor-thumbs-v1", thumbs.map((t) => ({ ...t, bytes: Buffer.from(t.bytes, "base64") })));
   const page = await device.opens("nor", { until: "none" });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(LOAD);
   await page.evaluate(() => window.worldCached);
   return page;
 }

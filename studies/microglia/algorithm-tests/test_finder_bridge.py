@@ -18,7 +18,7 @@ def test_the_page_runs_the_finder(tmp_path):
     write(str(tmp_path), 'scan', at, side_um=150)
     kept = tmp_path / 'scan.vsi'
     kept.write_bytes(zipped(str(tmp_path), 'scan'))
-    r = run_driver(os.path.join(HERE, 'finder_bridge_driver.mjs'), str(kept), len(at), timeout=300, check=False)
+    r = run_driver(os.path.join(HERE, 'finder_bridge_driver.mjs'), str(kept), len(at), check=False)
     print(r.stdout, r.stderr)
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())

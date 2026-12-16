@@ -14,3 +14,10 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
+
+## 2026-12-16 · severity-changed · the advisories reached zero
+- **Reason:** every numeric deadline in the tests now names its kind, as the retire-when line
+  planned.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the same declared line check, now blocking.

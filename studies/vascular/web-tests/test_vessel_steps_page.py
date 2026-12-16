@@ -19,7 +19,7 @@ def test_vessel_steps_page(tmp_path):
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..', '..', '..'))))
-    r = run_driver(os.path.join(HERE, 'vessel_steps_driver.mjs'), str(studies), *filter(None, [os.environ.get('SHOTS')]), timeout=180, check=False)
+    r = run_driver(os.path.join(HERE, 'vessel_steps_driver.mjs'), str(studies), *filter(None, [os.environ.get('SHOTS')]), check=False)
     print(r.stdout, r.stderr)
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())

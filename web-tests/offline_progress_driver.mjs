@@ -12,6 +12,7 @@ import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
@@ -48,7 +49,7 @@ try {
 
   // the first image held: Python is in, and one.png is being downloaded
   await holds.get(ids[0]).asked;
-  await orMissed(page.waitForFunction(() => /one\.png/.test(document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent || ""), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => /one\.png/.test(document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent || ""), null, { timeout: STEP }));
   check(/^Loading from Google Drive: one\.png/.test(await chip()), "while an image downloads from Drive, the status bar names it: " + JSON.stringify(await chip()));
   let r = await rows();
   check(r["one.png"].state === "downloading" && r["two.png"].state === "waiting" && r["three.png"].state === "waiting",
@@ -70,7 +71,7 @@ try {
   await page.waitForFunction(() => /available offline/.test(document.querySelector("#offline-msg").textContent));
   r = await rows();
   check(NAMES.every((n) => r[n].kept), "once done, every image is marked kept: " + JSON.stringify(r));
-  await orMissed(page.waitForFunction(() => !document.querySelector('#sb-calls .net-call.on[data-server="store"]'), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => !document.querySelector('#sb-calls .net-call.on[data-server="store"]'), null, { timeout: STEP }));
   check(!(await chip()), "and the status bar no longer shows a call to Drive: " + JSON.stringify(await chip()));
 } finally {
   await browser.close();

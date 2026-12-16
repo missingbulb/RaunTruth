@@ -25,4 +25,4 @@ def three(tmp_path):
 
 
 def test_the_page_follows_the_stage_table(answers, three):
-    run('stage_table_driver.mjs', answers[0], answers[1], str(three), timeout=400)
+    run('stage_table_driver.mjs', answers[0], answers[1], str(three))

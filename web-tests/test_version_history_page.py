@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_version_history_popup_and_update_bubble():
-    run_driver(os.path.join(HERE, 'version_history_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'version_history_driver.mjs'))

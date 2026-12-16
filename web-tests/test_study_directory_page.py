@@ -12,4 +12,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_the_study_directory_is_read_by_the_page_and_kept_on_the_device():
-    run_driver(os.path.join(HERE, 'study_directory_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'study_directory_driver.mjs'))

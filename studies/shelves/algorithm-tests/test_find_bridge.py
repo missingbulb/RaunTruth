@@ -25,4 +25,4 @@ def test_the_page_finds_and_reads_books_on_a_tiled_heic(tmp_path):
     finally:
         pillow_heif.options.GRID_TILE_SIZE = tile
     assert pillow_heif.open_heif(path).info.get('tiling'), 'the photo is not saved in tiles'
-    run_driver(os.path.join(HERE, 'find_bridge_driver.mjs'), str(path), timeout=300)
+    run_driver(os.path.join(HERE, 'find_bridge_driver.mjs'), str(path))

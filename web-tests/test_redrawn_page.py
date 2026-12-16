@@ -10,4 +10,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_a_redraw_keeps_what_stands_the_same_and_changes_only_what_differs():
-    run_driver(os.path.join(HERE, 'redrawn_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'redrawn_driver.mjs'))

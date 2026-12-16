@@ -11,4 +11,4 @@ pytestmark = pytest.mark.full
 def test_the_controls_of_a_kind_and_place_share_one_look(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('control_styles_driver.mjs', answers[0], answers[1], str(root), png, timeout=240)
+    run('control_styles_driver.mjs', answers[0], answers[1], str(root), png)

@@ -20,4 +20,4 @@ def test_vessel_gt_actions_page(tmp_path):
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..', '..', '..'))))
-    run_driver(os.path.join(HERE, 'vessel_gt_actions_driver.mjs'), str(studies), timeout=240)
+    run_driver(os.path.join(HERE, 'vessel_gt_actions_driver.mjs'), str(studies))

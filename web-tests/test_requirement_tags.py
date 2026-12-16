@@ -76,7 +76,7 @@ def test_every_cited_tag_exists():
     known = {t for s, ts in sections().items() for t in [s, *ts]}
     unknown, scanned, cited = [], 0, 0
     # the repo's own files: what git tracks, so a local checkout's other trees (an agent's worktree, a venv) are not read
-    tracked = subprocess.run(['git', '-C', ROOT, 'ls-files', '-z'], capture_output=True, check=True, timeout=60).stdout.decode().split('\0')
+    tracked = subprocess.run(['git', '-C', ROOT, 'ls-files', '-z'], capture_output=True, check=True).stdout.decode().split('\0')
     for rel in tracked:
         if not rel.endswith(TEXT) or SKIP_DIRS & set(rel.split('/')[:-1]):
             continue

@@ -16,6 +16,7 @@ import { modelName } from "../web/formats/image_names.js";
 import { expecting } from "./harness.mjs";
 import { readHistory } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
+import { STEP, LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -204,7 +205,7 @@ await expecting(/storage refused/, async () => {
   await fromScratch(page, "#run");
   await counted(page);
   await moved(page, "m1", 12, 12);
-  await idle(page, { timeout: 15000 });
+  await idle(page, { timeout: LOAD });
   await check(/could not be saved/.test(await page.textContent("#notice")) && await unloadAsks(page), "a draft that cannot be written is said, and leaving the page still asks", await page.textContent("#notice"));
   await page.context().close();
 });
@@ -219,7 +220,7 @@ await page.click("#manage-storage");
 await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
 for (const s of await page.$$("#storage-list .group > summary")) await s.click();
 const entry = `#storage-list .entry[data-kind=selections][data-name="${png.name}"]`;
-const listed = await page.textContent(entry, { timeout: 2000 }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
+const listed = await page.textContent(entry, { timeout: STEP }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
 await check(/ground-truth draft/.test(listed), "Manage storage lists the draft among the image's selections", listed);
 await ask(page, true, () => page.click(entry + " .del"));
 await page.waitForFunction((e) => !document.querySelector(e), entry);

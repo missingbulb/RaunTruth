@@ -30,7 +30,7 @@ def run(tmp_path, *files):
             for k, f in enumerate(files)]
     spec = tmp_path / 'jobs.json'
     spec.write_text(json.dumps(jobs))
-    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(spec), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(spec), check=False)
     assert r.returncode == 0, r.stderr
     out = []
     for j, line in zip(jobs, r.stdout.splitlines()):

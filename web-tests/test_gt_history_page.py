@@ -16,10 +16,10 @@ pytestmark = pytest.mark.full
 def test_a_tagger_saves_loads_undoes_and_submits_a_log(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root, png)
-    run('gt_history_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('gt_history_driver.mjs', answers[0], answers[1], str(root))
 
 
 def test_the_edit_history_window_shows_the_log(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root, png)
-    run('gt_history_window_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('gt_history_window_driver.mjs', answers[0], answers[1], str(root))

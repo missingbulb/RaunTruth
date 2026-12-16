@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_el_makes_the_element_its_props_and_kids_say_and_esc_makes_markup_safe():
-    run_driver(os.path.join(HERE, 'dom_helper_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'dom_helper_driver.mjs'))

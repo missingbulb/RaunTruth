@@ -42,4 +42,4 @@ def test_truth_tasks_page(tmp_path):
     studies.write_text(json.dumps(build.studies(ROOT)))
     png = drawn(str(tmp_path / 'section.png'))
     cells = [{'id': f'c{k + 1}', 'x': x, 'y': y, 'r': 5, 'checked': False} for k, (x, y) in enumerate(FOUND)]
-    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(cells), json.dumps(MISSED), timeout=180)
+    run_driver(os.path.join(HERE, 'truth_tasks_page_driver.mjs'), str(studies), png, json.dumps(cells), json.dumps(MISSED))

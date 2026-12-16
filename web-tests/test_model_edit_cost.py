@@ -16,7 +16,7 @@ BASELINE = os.path.join(HERE, 'model_edit_counts.json')
 
 
 def bench():
-    r = run_driver(os.path.join(HERE, 'model_edit_bench.mjs'), 'count', timeout=300, cwd=os.path.dirname(HERE))
+    r = run_driver(os.path.join(HERE, 'model_edit_bench.mjs'), 'count', cwd=os.path.dirname(HERE))
     assert r.returncode == 0, r.stdout + r.stderr
     line = next(l for l in r.stdout.splitlines() if l.startswith('model-edit: '))
     return json.loads(line[len('model-edit: '):])
@@ -63,5 +63,5 @@ def test_model_edits_change_what_the_baseline_says():
 def test_a_frozen_input_refuses_a_write():
     """The bench's frozen model refuses a write to an object, an array and a map alike, so an action that writes its
     input is caught whichever it writes."""
-    r = run_driver(os.path.join(HERE, 'model_edit_bench.mjs'), 'frozen', timeout=60, cwd=os.path.dirname(HERE))
+    r = run_driver(os.path.join(HERE, 'model_edit_bench.mjs'), 'frozen', cwd=os.path.dirname(HERE))
     assert r.stdout.strip().splitlines()[-1] == 'model-edit-frozen: ["object","array","map","set"]', r.stdout + r.stderr

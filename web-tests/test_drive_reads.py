@@ -12,4 +12,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_drive_reads_as_the_signed_in_user():
-    run_driver(os.path.join(HERE, 'drive_reads_driver.mjs'), timeout=30)
+    run_driver(os.path.join(HERE, 'drive_reads_driver.mjs'))

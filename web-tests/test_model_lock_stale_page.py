@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_a_lock_set_after_the_page_read_the_study_file_refuses_its_upload(answers, png, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('model_lock_stale_driver.mjs', answers[0], answers[1], str(root), png, timeout=300)
+    run('model_lock_stale_driver.mjs', answers[0], answers[1], str(root), png)

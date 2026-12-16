@@ -22,6 +22,7 @@ import { folderImages } from "./folder_index.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -100,7 +101,7 @@ try {
   // req/shell/offline/mark: a study whose Python is all here is marked in the switcher, green, a state rather than a
   // prompt: a tiny tooltip and no question-mark pointer, what it means in full said to assistive tech
   await page.click("#study-menu summary");
-  await orMissed(page.waitForFunction(() => document.querySelector('#study-list a[data-id="viewer"] .offline-mark'), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector('#study-list a[data-id="viewer"] .offline-mark'), null, { timeout: STEP }));
   const marks = await page.$$eval("#study-list a", (as) => as.map((a) => {
     const m = a.querySelector(".offline-mark"), cs = m && getComputedStyle(m);
     const end = Math.max(...[...a.children].filter((c) => c.offsetParent).map((c) => c.getBoundingClientRect().right));

@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_the_switcher_keeps_its_rows_and_icons_while_drive_answers():
-    run_driver(os.path.join(HERE, 'study_switcher_icons_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'study_switcher_icons_driver.mjs'))

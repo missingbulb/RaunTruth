@@ -39,7 +39,7 @@ def test_a_cell_closes_an_action_exactly_when_it_says_so():
 
 @pytest.fixture(scope='module')
 def out():
-    r = run_driver(os.path.join(HERE, 'stage_rules_driver.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'stage_rules_driver.mjs'), check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

@@ -10,5 +10,5 @@ from drivers import run_driver
 
 
 def test_book_text():
-    r = run_driver(os.path.join(HERE, 'test_book_text.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'test_book_text.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr

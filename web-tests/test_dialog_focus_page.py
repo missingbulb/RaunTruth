@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_closing_returns_focus_to_the_opener():
-    run_driver(os.path.join(HERE, 'dialog_focus_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'dialog_focus_driver.mjs'))

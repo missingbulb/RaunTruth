@@ -29,4 +29,4 @@ def test_the_site_runs_offline(tmp_path):
     build.offline_list(str(site))
     stack = str(tmp_path / 'stack.tif')
     tifffile.imwrite(stack, np.random.default_rng(1).integers(0, 255, (4, 32, 32), dtype=np.uint8), photometric='minisblack')
-    run_driver(os.path.join(HERE, 'offline_driver.mjs'), str(site), stack, timeout=600)
+    run_driver(os.path.join(HERE, 'offline_driver.mjs'), str(site), stack)

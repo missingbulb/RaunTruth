@@ -60,7 +60,7 @@ def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, t
     cellSens image's folder the index describes, and asks every folder's access in one batch; at 3 folders and at 15."""
     root = tmp_path / 'drive'
     root.mkdir()
-    run('data_walk_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('data_walk_driver.mjs', answers[0], answers[1], str(root))
 
 
 def test_a_walk_cut_short_writes_no_index(answers, tmp_path):

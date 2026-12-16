@@ -12,7 +12,7 @@ from drivers import run_driver
 
 @pytest.mark.parametrize('script', ['test_vessel_model_edits.mjs', 'test_model_shares.mjs', 'test_vessel_drawing.mjs', 'test_microviewer_coverage.mjs', 'test_vessel_summary.mjs', 'test_vessel_networks.mjs', 'test_gt_actions.mjs', 'test_ring_colour.mjs', 'test_unverified_colour.mjs'])
 def test_model_js(script):
-    r = run_driver(os.path.join(HERE, script), timeout=300, check=False)
+    r = run_driver(os.path.join(HERE, script), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -24,11 +24,11 @@ PARTS = 8
 
 @pytest.mark.parametrize('part', range(PARTS))
 def test_model_equivalence(part):
-    r = run_driver(os.path.join(HERE, 'test_model_equivalence.mjs'), 2000, f'{part}/{PARTS}', timeout=300, check=False)
+    r = run_driver(os.path.join(HERE, 'test_model_equivalence.mjs'), 2000, f'{part}/{PARTS}', check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
 @pytest.mark.alone
 def test_the_summarys_numbers_take_no_longer_than_their_bounds():
-    r = run_driver(os.path.join(HERE, 'test_vessel_speed.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'test_vessel_speed.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr

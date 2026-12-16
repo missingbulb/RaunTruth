@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_welcome():
-    run_driver(os.path.join(HERE, 'welcome_driver.mjs'), timeout=90)
+    run_driver(os.path.join(HERE, 'welcome_driver.mjs'))

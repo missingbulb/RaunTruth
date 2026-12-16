@@ -14,6 +14,7 @@ import { idle, orMissed } from "./page_until.mjs";
 import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
@@ -39,13 +40,13 @@ settings.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(settings.bytes.toStr
 // a screenshot once nothing on the page is still moving
 const shoot = async (sel, name) => {
   if (!shots) return;
-  await orMissed(page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running"), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running"), null, { timeout: STEP }));
   await frames(page);
   await page.locator(sel).screenshot({ path: path.join(shots, name) });
 };
 const studyFile = () => JSON.parse(settings.bytes.toString());
 const names = (ix) => ix.images.map((i) => [i.name, i.path.join(" / ")]);
-const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: 10000 }));
+const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: STEP }));
 
 let page = await open(true);
 // the page asks whether the site's key reads the folder, shared with the study manager alone: Drive knows it not
@@ -96,7 +97,7 @@ await expecting(NETWORK_GONE, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   await page.evaluate(() => document.querySelector("#load-remote").click());
-  await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: 10000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: STEP }));
   const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`));
   await check(JSON.stringify(offline) === JSON.stringify(["acme.png (greyed)", "beta.png", "delta.png (greyed)"]),
     "offline, the kept index lists the same images, an image not kept here greyed", offline);
@@ -111,7 +112,7 @@ await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
-const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: 10000 }).then(() => frames(page)));
+const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: STEP }).then(() => frames(page)));
 const section = (folder) => `#images-rows .folder-rows[data-id="${idOf(folder)}"]`;
 const folderTag = async (folder, text) => { await page.fill(section(folder) + " > header .tags-add", text); await page.press(section(folder) + " > header .tags-add", "Enter"); };
 const tagIt = async (text) => { await page.fill("#images-rows .img-open .tags-add", text); await page.press("#images-rows .img-open .tags-add", "Enter"); };
@@ -147,7 +148,7 @@ await page.fill("#images-rows .img-open .tags-add", "folder:mine"); await page.p
 await check(tagFiles.length === before2 && /page's own tag/.test(await page.textContent("#images-rows .img-open .tags-msg")), "a tag named folder is refused, saying why", await page.textContent("#images-rows .img-open .tags-msg"));
 await chooseImage("Data", "acme.png");
 await page.fill("#images-rows .img-open textarea.desc", "First slide"); await page.locator("#images-rows .img-open textarea.desc").blur();
-await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#images-rows .img-open .tags-msg").textContent), null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#images-rows .img-open .tags-msg").textContent), null, { timeout: STEP }));
 await indexed();
 await idle(page);
 await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", "an image's description goes into the index", imageOf(indexes.at(-1), "acme.png"));
@@ -197,8 +198,8 @@ await page.context().close();
     [sha.beta]: { gt: { file: "F2", by: "yael@lab.org" }, official: { file: "F3", by: "yael@lab.org" } } } }));
   page = await open(true);
   await page.evaluate(() => document.querySelector("#load-remote").click());
-  await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: 10000 }));
-  await orMissed(page.waitForFunction(() => !!document.querySelector('#remote-list .item .model[data-state="locked"] svg'), null, { timeout: 10000 }));
+  await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => !!document.querySelector('#remote-list .item .model[data-state="locked"] svg'), null, { timeout: STEP }));
   const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => {
     const t = e.querySelector(".model");
     return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector("svg")];

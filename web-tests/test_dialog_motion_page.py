@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_dialogs_open_from_their_button():
-    run_driver(os.path.join(HERE, 'dialog_motion_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'dialog_motion_driver.mjs'))

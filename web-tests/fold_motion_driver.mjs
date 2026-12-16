@@ -9,6 +9,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { record, played, ran, atRest, scripted, animated } from "./page_motions.mjs";
 import { greyPng } from "./png_fixture.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "", "/web/version_history.json": "[]" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -55,7 +56,7 @@ const gone = (page, sel) => page.evaluate((s) => !document.querySelector(s).chec
   await page.waitForFunction(() => document.querySelector(".shine"));
   const shining = await page.evaluate(() => { const b = document.querySelector(".shine"); return b && { id: b.id, times: getComputedStyle(b, "::after").animationIterationCount }; });
   await mustHold(shining?.times === "3", "the button of the step to do shines three times", shining);
-  await page.waitForFunction(() => window.cssMotions.some((m) => m.name === "shine" && m.ended), null, { timeout: 15000 });
+  await page.waitForFunction(() => window.cssMotions.some((m) => m.name === "shine" && m.ended), null, { timeout: LOAD });
   await mustHold(await page.evaluate((id) => document.getElementById(id).classList.contains("shine"), shining.id), "and then rests, still marked as the step to do");
   // a part that makes room for itself: the image's details, as an image opens
   let n = await played(page);

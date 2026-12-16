@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_a_second_manager_changes_the_files_the_first_made(answers, png, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
-    run('shared_writes_driver.mjs', answers[0], answers[1], str(root), png, timeout=300)
+    run('shared_writes_driver.mjs', answers[0], answers[1], str(root), png)

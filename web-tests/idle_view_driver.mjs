@@ -11,6 +11,7 @@ import { world } from "./world.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
 import { held } from "./held.mjs";
 import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -61,7 +62,7 @@ check(at.middle.split("\n").length === 1, "the plug is one line: " + at.middle);
 
 // the study's file read, Drive still silent: the Image box has the study's form, Drive's
 studyFile.release();
-const formed = await orMissed(page.waitForFunction(() => document.querySelector("#load")?.hasAttribute("data-remote"), null, { timeout: 5000 }));
+const formed = await orMissed(page.waitForFunction(() => document.querySelector("#load")?.hasAttribute("data-remote"), null, { timeout: STEP }));
 check(formed, "the Image box takes the study's form (Google Drive) before Drive answers");
 check(await page.evaluate(() => document.querySelector("#file").accept) === ".png", "the file chooser takes the study's types before Drive answers");
 drive.release();

@@ -10,4 +10,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_the_world_a_test_sets_up_is_the_one_the_page_meets():
-    run_driver(os.path.join(HERE, 'world_driver.mjs'), timeout=90)
+    run_driver(os.path.join(HERE, 'world_driver.mjs'))

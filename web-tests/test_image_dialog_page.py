@@ -12,4 +12,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_image_dialog_by_tags():
-    run_driver(os.path.join(HERE, 'image_dialog_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'image_dialog_driver.mjs'))

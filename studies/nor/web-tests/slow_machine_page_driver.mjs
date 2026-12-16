@@ -20,6 +20,7 @@ import { idle } from "../../../web-tests/page_until.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
 import { held as holding } from "../../../web-tests/held.mjs";
 import { serveSite, AS_SERVED } from "../../../web-tests/site_server.mjs";
+import { STEP } from "../../../web-tests/deadlines.mjs";
 
 const [answers, image, shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -125,7 +126,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(await held(page, "#run"), "Find Nodes is held at once, with its spinner");
   await shot(page, "find_working", ".row:has(#run)");
   await detected;
-  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
+  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: STEP });
   mustHold(await page.evaluate(() => nor.state.meta && !!nor.state.passes), "it lets go once the nodes are drawn");
   const playing = () => page.evaluate(() => $("#far").getAnimations({ subtree: true })[0].playState);
   await page.evaluate(() => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
@@ -158,7 +159,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await fromScratch(page, "#run");
   await startAgain(page, "#run");
   await startAgain(page, "#run", { run: false });
-  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
+  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: STEP });
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
   mustHold(await page.evaluate(() => !$("#run").disabled), "Find Nodes is free again after the failure");
@@ -177,9 +178,9 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await code.asked;
   await page.waitForFunction(() => window.shellForTests && $("#file").onchange);
   await unsettled(page).setInputFiles("#file", image);
-  await page.waitForFunction(() => !!st.img || shellForTests.work.doing.includes("waiting for the study"), null, { timeout: 4 * LATE + 2000 });
+  await page.waitForFunction(() => !!st.img || shellForTests.work.doing.includes("waiting for the study"), null, { timeout: STEP });
   code.release();
-  await idle(page, { timeout: 4 * LATE + 2000 });
+  await idle(page, { timeout: STEP });
   const steps = await stepsOf(page);
   mustHold(steps === "Load image › Run algorithm*" && await page.evaluate(() => !!st.img), `an image opened as the study came in is loaded, Run algorithm the step to do: ${steps}`);
   await device.close();

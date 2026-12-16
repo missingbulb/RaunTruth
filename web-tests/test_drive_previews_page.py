@@ -84,4 +84,4 @@ def test_drive_previews(tmp_path):
         f.write(b'\0')
     Image.fromarray(np.full((40, 60, 3), 90, np.uint8)).save(images / 'e photo.jpg')
     with_photo(images / 'RaunTruth-previews.tiff', images / 'e photo.jpg')
-    run_driver(os.path.join(HERE, 'drive_previews_driver.mjs'), str(images), timeout=90)
+    run_driver(os.path.join(HERE, 'drive_previews_driver.mjs'), str(images))

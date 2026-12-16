@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_the_algorithm_sub_tab_shows_scores_pseudocode_and_history(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('setup_algorithm_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('setup_algorithm_driver.mjs', answers[0], answers[1], str(root))

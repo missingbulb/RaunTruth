@@ -11,6 +11,7 @@ import { serveSite } from "./site_server.mjs";
 import { idle } from "./page_until.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { EARLY } from "./early_messages.mjs";
+import { BOOT } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const STAND_IN = `
@@ -43,7 +44,7 @@ await (await device.context()).addInitScript(() => {
     .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
 });
 const page = await device.opens("teststudy", { until: "none" });
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"), null, { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"), null, { timeout: BOOT });
 await idle(page);
 
 let from = drive.calls.length;

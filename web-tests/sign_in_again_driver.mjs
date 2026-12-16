@@ -17,6 +17,7 @@ import { modelName } from "../web/formats/image_names.js";
 import { record, played, ran } from "./page_motions.mjs";
 import { expecting } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, google, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -53,11 +54,11 @@ const overlay = (page) => page.evaluate((sel) => {
       ? d.querySelector("#sign-in-again-failed").textContent : null, close: !!d.querySelector("[value=close], .close, [aria-label=Close]"),
     blur: getComputedStyle(d, "::backdrop").backdropFilter, lines: [...d.querySelectorAll("p:not([hidden])")].map((p) => p.textContent) };
 }, OVERLAY);
-const overlayShown = (page) => page.waitForFunction((sel) => document.querySelector(sel)?.open, OVERLAY, { timeout: 20000 });
+const overlayShown = (page) => page.waitForFunction((sel) => document.querySelector(sel)?.open, OVERLAY, { timeout: LOAD });
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name) }); } };
 const imageAndModel = async (page) => {
   await page.waitForFunction((n) => st.fileName === n && !!shellForTests.page.get("image") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden,
-    path.basename(second), { timeout: 30000 });
+    path.basename(second), { timeout: LOAD });
   await idle(page);
 };
 const visit = (hash, more = {}) => open(true, { email: OTHER, prepare: watching, at: `${origin}${STUDY}${hash}`, ...more });
@@ -164,7 +165,7 @@ await idle(page);
 await check((await overlay(page)).open && await page.evaluate(() => !document.querySelector("#setup-note button")), "Study Setup with the sign-in run out shows the overlay, and no button of its own", await overlay(page));
 await shot(page, "4-study-setup.png");
 await page.click("#sign-in-again");
-await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1 && $("#setup-note").hidden, null, { timeout: 20000 })
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1 && $("#setup-note").hidden, null, { timeout: LOAD })
   .catch(async () => check(false, "signed back in, Study Setup's checks go on and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await check(!(await overlay(page)).open, "and the overlay is gone");
 await page.context().close();

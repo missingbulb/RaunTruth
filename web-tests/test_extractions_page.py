@@ -27,4 +27,4 @@ def second(tmp_path_factory):
 def test_the_store_of_extractions(answers, png, second, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('extractions_driver.mjs', answers[0], answers[1], str(root), png, second, timeout=240)
+    run('extractions_driver.mjs', answers[0], answers[1], str(root), png, second)
