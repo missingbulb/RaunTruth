@@ -10,6 +10,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { idle } from "./page_until.mjs";
 import { readHistory, lastBy } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
@@ -295,5 +296,24 @@ for (const offline of [true, false]) {
     await page.context().close();
   }, { maybe: true });
   await check(!shown.setup && !shown.upload, "the roles not answered, neither Study Setup nor Upload is offered on a guess", shown);
+}
+
+// req/shell/study/early-reads: the study's root read as the study opens, and the network gone under it: the reads that take
+// it over meet that themselves
+{
+  const listing = held();
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === drive.ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|not read"), async () => {
+    await covering(page, "study.earlyRoot", "listing", "offline", async () => {
+      await listing.asked;
+      await page.context().setOffline(true, { cutting: true });
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    await page.context().setOffline(false);
+    drive.drive.hold = () => null; listing.release();
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
 }
 await done(0);
