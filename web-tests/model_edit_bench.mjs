@@ -5,13 +5,15 @@
 //   node web-tests/model_edit_bench.mjs count   prints `model-edit: {study: {type: {changed: {1x, 10x, 40x}}}}`
 //   node web-tests/model_edit_bench.mjs frozen  prints which kinds of a frozen model's parts refuse a write
 //   node web-tests/model_edit_bench.mjs time    prints `model-edit: {study: {type: {ms: {1x, 10x, 40x}}}}`, medians of 200 runs
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { studyDir } from "./repo_file.mjs";
+import { studyDir, studyDirs } from "./repo_file.mjs";
 import { truthActionsOf } from "./page_counts.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const STUDIES = ["teststudy", "microglia", "shelves", "nor", "vascular", "bbb"];
+// the test study, and every study with a render-cost module of its own
+export const STUDIES = ["teststudy", ...studyDirs(REPO).filter((s) => s.id !== "teststudy" && fs.existsSync(path.join(s.dir, "web-tests", "render_cost.mjs"))).map((s) => s.id)];
 export const SIZES = [1, 10, 40];
 const moduleOf = (id) => id === "teststudy" ? path.join(REPO, "web-tests", "teststudy_render_cost.mjs") : path.join(studyDir(REPO, id), "web-tests", "render_cost.mjs");
 

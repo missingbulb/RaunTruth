@@ -14,15 +14,15 @@ different **constraint**, and none of them sees the current algorithm.
 
 ## 1. Prepare what the explainers see
 
-- **The task**, as the object's composition and arrangement only (NoR: the "Shape" and
-  "Structure" bullets of `studies/nor/docs/requirements.md` R7). Never a threshold, a check letter
+- **The task**, as the object's composition and arrangement only (the study's own description of
+  the object's shape and structure). Never a threshold, a check letter
   or a number from the study's rules, and never the code, the ledger or a version's name. An
   explainer that knows the current approach explains that approach.
 - **Tiles of the raw input**, over real objects and over the wall's failure class, unmarked, in the
-  input's native colours. On NoR:
+  input's native colours:
 
   ```
-  python3 lab/mutate.py nor view raw --out studies/nor/data/raw/views
+  python3 lab/mutate.py <study> view raw --out studies/<study>/data/raw/views
   ```
 
   Its first tiles hold the hard cases: real items no version finds, then false ones every version
@@ -66,13 +66,12 @@ produced it.
 
 ## 4. Translate the best one or two into versions
 
-Implement the pseudocode literally first, as a new version in the study's `VERSIONS` (NoR:
-`controls.FINDERS` in `studies/nor/algorithm/`), kept out of the page's list until it wins. The literal version is the
+Implement the pseudocode literally first, as a new version in the study's `VERSIONS`, kept out of the page's list until it wins. The literal version is the
 measurement of the idea: improving it first would measure your improvements instead. Score it
 against the registry:
 
 ```
-python3 lab/run.py nor tl rf <new> && python3 lab/items.py nor ablate tl <new>
+python3 lab/run.py <study> <best> <new> && python3 lab/items.py <study> ablate <best> <new>
 ```
 
 - It wins, or lands within noise of the best (no evidence either way by the keep rule in image-algorithm-development State 4):

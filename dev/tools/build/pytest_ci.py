@@ -70,10 +70,7 @@ def pytest_configure(config):
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "
                                        '(req/checks/other-engines)')
-    config.addinivalue_line('markers', 'alone: times code against a bound, so it runs on its own after the parallel run, '
-                                       'nothing else sharing the CPU, and only where TIMED is set (shard.py run)')
     config.addinivalue_line('markers', 'every_loop: runs in every quick loop, whatever it takes (quick.py)')
-    config.addinivalue_line('markers', 'reached: runs on a pull request only where its change reaches it (shard.py, quick.py)')
     config.addinivalue_line('markers', 'flaky(issue, engines): fails now and then on those engines (chromium, firefox, '
                                        'webkit), so a failure there is reported as expected until the issue is fixed')
     config.addinivalue_line('markers', 'unsupported(issue, why): asserts how a case the owner declared unsupported behaves '

@@ -90,5 +90,5 @@ def test_an_unsteady_kind_is_recorded_and_never_compared_and_stays_unsteady():
         return lambda s: s['verdict']['1x'].update(recalcs=v, layouts=4)
     assert judged(now(at(60)), b)[0] == ['verdict 1x layouts: 4, above the 3 recorded']
     assert judged(now(at(1)), b)[1] == []
-    again = baseline('nor', {'1x': 1, '10x': 10}, now()['scenarios'], {'layouts'}, b)
+    again = baseline('acme', {'1x': 1, '10x': 10}, now()['scenarios'], {'layouts'}, b)
     assert again['unsteady'] == ['layouts', 'recalcs']

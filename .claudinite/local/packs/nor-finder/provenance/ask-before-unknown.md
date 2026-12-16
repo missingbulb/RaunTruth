@@ -34,3 +34,12 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** a RULES.md bullet, as before; its trigger now names the vascular samples.
 - **Landed:** #1594
+
+## 2026-12-16 · scope-changed · from one study to every study (#1604)
+- **Source:** owner, answering in the session: "Generalize to all studies".
+- **Reason:** studies are removable, so the pack names none; the habit holds for any study's
+  samples.
+- **Mechanism:** prose in `RULES.md`, unchanged.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

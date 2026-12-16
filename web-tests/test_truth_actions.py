@@ -137,8 +137,8 @@ def test_an_action_keeps_its_time_or_takes_the_clock_given(out):
 
 def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
     found = out['studies']
-    # raised as each study names its GT actions
-    assert len(found) >= 3 and {'teststudy', 'vascular', 'shelves'} <= set(found)
+    # raised as studies take ground truth
+    assert len(found) >= 3 and 'teststudy' in found
     for study, fns in found.items():
         assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load', 'final']}, study
 

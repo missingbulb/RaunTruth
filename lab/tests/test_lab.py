@@ -555,16 +555,6 @@ def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_
     assert model_file.work(json.loads(extraction(TEN, 10))) == []
 
 
-def test_a_frozen_nor_file_is_its_model_alone():
-    """issue 1100: the frozen form carries no rejected items read from the history, so the dataset SHA is the model's."""
-    sys.path.insert(0, os.path.join(lab_study.STUDIES, 'nor', 'algorithm-tests'))
-    import test_truth as nor_truth
-    frozen = fetch.model_only(nor_truth.three(deleted=[(300, 300)]))
-    assert 'history' not in frozen and 'rejected' not in frozen
-    assert fetch.model_sha256(frozen) == fetch.model_sha256(nor_truth.three()), 'a reject in the history changes no SHA'
-    assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'
-
-
 def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
     s, drive = acme
     put_study_file(drive, tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))
@@ -655,3 +645,11 @@ def test_the_lab_names_the_study_file_as_the_page_does():
     """The name the lab finds the study file by in a root is the one the page writes it under (web/storage/study_root.js's SETTINGS)."""
     page = open(os.path.join(HERE, '..', '..', 'web', 'storage', 'study_root.js'), encoding='utf-8').read()
     assert fetch.STUDY_FILE_NAME == __import__('re').search(r'export const SETTINGS = "([^"]+)"', page).group(1)
+
+
+def test_every_study_with_an_algorithm_keeps_its_state_in_one_place():
+    """req/lab/state: a study the lab works on says where it stands in its docs/STATE.md."""
+    worked = [d for d in study_dirs() if os.path.isdir(os.path.join(d, 'algorithm'))
+              and os.path.dirname(d) == os.path.join(os.path.dirname(os.path.dirname(HERE)), 'studies')]
+    assert len(worked) >= 3, f'found {len(worked)} studies with an algorithm: the sweep is not looking at the studies'
+    assert not [d for d in worked if not os.path.isfile(os.path.join(d, 'docs', 'STATE.md'))]

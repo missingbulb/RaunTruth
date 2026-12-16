@@ -103,14 +103,20 @@ def test_previews_follow_the_studys_channel_settings(tmp_path):
 
 
 def test_previews_put_the_channels_in_the_studys_order(tmp_path):
-    """A study whose rule puts the file's channels in its own order (Vascular: DAPI then CD31 in its originals, CD31 first in the
-    study) gets previews in that order, as its viewer shows the image."""
+    """A study whose rule puts the file's channels in its own order (here, of two channels the second first) gets
+    previews in that order, as its viewer shows the image."""
+    study = tmp_path / 'acme'
+    (study / 'web' / 'channel-display').mkdir(parents=True)
+    (study / 'study.json').write_text('{}')
+    (study / 'web' / 'acme.js').write_text('export const parts = { "channel-display": await import("./channel-display/display.js") };\n')
+    (study / 'web' / 'channel-display' / 'display.js').write_text(
+        'export function mount() { return { order: (im) => (im.channels.length === 2 ? [1, 0] : []) }; }\n')
     images = tmp_path / 'images'
     images.mkdir()
     stack = np.zeros((4, 2, 40, 40), np.uint16)
     stack[:, 1, :, :20] = 3000
     tifffile.imwrite(images / 'two.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
-    write(images, tmp_path / 'p.tiff', study='vascular')
+    write(images, tmp_path / 'p.tiff', study=str(study))
     index, pages = read(tmp_path / 'p.tiff')
     e = index['images'][0]
     first = pages[e['page']]

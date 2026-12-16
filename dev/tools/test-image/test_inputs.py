@@ -68,6 +68,7 @@ def test_the_context_holds_what_the_builds_python_imports(tmp_path):
     """prepare.sh runs the build's wheel list and the lab's services over the context alone."""
     inputs.context(str(tmp_path))
     r = subprocess.run([sys.executable, '-c', 'import sys; sys.path[:0] = ["dev/tools/build", "lab"]; '
-                        'import build, study_layout; build.wheels(); study_layout.read("studies/nor")'],
+                        'import build, glob, os, study_layout; build.wheels(); '
+                        'study_layout.read(os.path.dirname(sorted(glob.glob("studies/*/study.json"))[0]))'],
                        cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

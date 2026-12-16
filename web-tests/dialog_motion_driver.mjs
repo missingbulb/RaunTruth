@@ -23,7 +23,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 
 // clock: the page's clock made one the test can move past the page's own time windows; it runs as the real one does
 async function open({ motion = true, reducedMotion = "no-preference", clock = false } = {}) {
-  const device = w.device().with({ reducedMotion }).keeps({ "nor-motion": JSON.stringify(motion) });
+  const device = w.device().with({ reducedMotion }).keeps({ "rauntruth-motion": JSON.stringify(motion) });
   const ctx = await device.context();
   if (clock) await ctx.clock.install();
   await ctx.addInitScript(() => {

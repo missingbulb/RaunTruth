@@ -1002,15 +1002,15 @@
   status: partial
   recipes: 1
   gaps: script parameters read; matching and suppression live in a separate library not read
-- id: nor-literature
+- id: ranvier-node-papers
   url: https://doi.org/10.7554/eLife.23329
   license: unstated
   commit: read 2026-12-07
   batch: D
   status: partial
   recipes: 5
-  gaps: Not a git source - `commit` is the date read, no git commit. docs only, written from the study notes in studies/nor/docs/literature;
-    no public node-of-Ranvier or paranode quantification code was found; the Appeltshauser FIJI script is said to be on Zenodo but its
+  gaps: Not a git source - `commit` is the date read, no git commit. docs only, written from summaries of the papers' methods,
+    each recipe citing its paper; no public node-of-Ranvier or paranode quantification code was found; the Appeltshauser FIJI script is said to be on Zenodo but its
     DOI is not in the notes
 - id: gdsc-smlm
   url: https://github.com/aherbert/gdsc-smlm

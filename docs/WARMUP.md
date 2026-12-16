@@ -6,7 +6,7 @@ GitHub. A study (`studies/<id>/`) is one piece of research: its data, its algori
 on the page, its ground truth and its docs. The shell knows no study; a study knows the shell only
 through the contract below. [`dev/requirements/requirements.md`](../dev/requirements/requirements.md) states what the shell must do; each study's own page is in its `studies/<id>/requirements.md`.
 
-Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/WARMUP.md), [Vascular Measurements](../studies/vascular/docs/WARMUP.md), [Bookshelf Reader](../studies/shelves/docs/WARMUP.md).
+Working on a study? Read its own warm-up next, `studies/<id>/docs/WARMUP.md`.
 
 ## Layers
 
@@ -21,7 +21,7 @@ A study's own page code is layered too, model, parts and services, its parts dra
 [`docs/LAYERS.md`](LAYERS.md) pictures it.
 
 The 3D viewer keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
-several studies (the NoR study's candidates-then-filters flow, say) is lifted out of its study once a
+several studies (one study's candidates-then-filters flow, say) is lifted out of its study once a
 second study needs it, not before.
 
 ## The study contract
@@ -48,7 +48,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
   at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
-  its icon, title and a tagline, as NoR's.
+  its icon, title and a tagline.
 - `view` (optional) — how an image opens: `upper` (the quantile each
   channel's contrast tops out at, 0.998 when it says none), `stretch` (`false` to show an 8-bit image as stored, a
   photo), and for the 3D view `render` (`brightest` or `surface`); the µm between slices when the file does not say is
@@ -84,7 +84,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `progress` — the status line while Python installs (`install`), loads the study (`load`), takes the
   image's file (`open`) and runs each action (by its name).
 - `generated` — optional, files under `web/` the site's build writes from the study's own scripts (output path:
-  script), for what the page needs before any Python (Vascular's algorithm list).
+  script), for what the page needs before any Python (an algorithm list, say).
 - `groundTruth` — for a study where annotating is open (Setup, Develop, Analyze): its `button`, its `actions` (the module of pure functions that keeps its
   ground truth as GT actions: `start`, `run`, `describe`, `where`, `document`, `load`) and optionally its `ring`
   colour. Its folders are made by Study Setup's Set up extractions, under the root; the layout and the reader's
@@ -101,7 +101,7 @@ change only it, never each other; a study reaches it as `shell.page`.
 The shell reads and shows every image itself (`web/formats/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (Vascular's `web/channel-display/channel_order.js`, NoR's role rule). Python starts only at the first `call`
+which is which (a rule by channel role, say). Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
@@ -147,13 +147,12 @@ by `test_reads.GENERATED.json`, the files each test read when the nightly Tests 
 page's libraries and Chromium; where none is installed, `python3 -m pytest web-tests studies -m "not full"` runs the
 tests that need neither. Neither replaces the full set before a push.
 
-The full set (`PYTHONPATH=dev/tools/test-image python3 dev/tools/test-image/shard.py run -p shard
+The full set (`PYTHONPATH=dev/tools/test-image python3 -m pytest -p shard
 $(python3 dev/tools/test-image/shard.py paths) -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`)
 also needs Node, the page's libraries (`python3 web-tests/page_libraries.py`) and Playwright's Chromium. It runs as CI
 does: two pytest-xdist workers per core, since the browser tests mostly wait on the page, the longest tests first, and
-`worksteal` hands a worker that is done another's waiting tests, so one long file does not hold the run; then the tests
-marked `alone`, which time code against a bound, on one worker with nothing beside them. A test that asserts how long
-something takes carries that mark. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
+`worksteal` hands a worker that is done another's waiting tests, so one long file does not hold the run. No test asserts how long something takes: one bounds the work it counts
+instead, so the machine's load cannot fail it. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
 (`dev/tools/build/pytest_ci.py`), so a session runs the set in the background, its output in a log, and watches that
 log with Monitor for `FAILED` and `ERROR` lines, starting on the first while the rest still runs; a foreground run of
 many tests is refused (`suite-in-background`). Each test keeps its files under its own `tmp_path`; the one writing into the tree, the offline test's build,
@@ -189,9 +188,7 @@ web/              the shell's two pages and their entry points (index.html, setu
   study-management/  Study Setup and Data Management
 web-tests/        the shell's tests, run on TestStudy
 web-tests/studies/teststudy/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
-studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
-studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, algorithm-tests/, web-tests/
-studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, algorithm-tests/, web-tests/
+studies/<id>/     a study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
 studies/viewer/   the Image Viewer, the page's default: any image, no analysis
 lab/              the shared lab: fetches a study's data and ground truth, runs and scores every version (lab/README.md)
 docs/             this map

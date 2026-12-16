@@ -125,7 +125,7 @@ def config_js(env):
         return None
     settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')}}
     return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY and GOOGLE_CLIENT_ID\n'
-            f'window.NOR_CONFIG = {json.dumps(settings)};\n')
+            f'window.RAUNTRUTH_CONFIG = {json.dumps(settings)};\n')
 
 
 def shell_ships(rel):

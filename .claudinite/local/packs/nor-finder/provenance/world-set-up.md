@@ -15,3 +15,11 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
+
+## 2026-12-16 · scope-changed · the shell's browser keys renamed to the site's prefix (#1604)
+- **Reason:** the sign-in and welcome keys it guards are now `rauntruth-` names; the old ones are
+  only moved, by the page.
+- **Mechanism:** a regex.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

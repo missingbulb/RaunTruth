@@ -119,3 +119,10 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the same skill and `paths:` trigger, now under nor-finder.
 - **Landed:** #1594
+
+## 2026-12-16 · retired · folded into refitting-on-new-ground-truth (#1604)
+- **Reason:** it was the general refit procedure with NoR's commands filled in; the commands are
+  generic lab tools, and what is NoR's own now lives in its `STATE.md`.
+- **Actor:** @missingbulb (owner): "yes", to folding it.
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

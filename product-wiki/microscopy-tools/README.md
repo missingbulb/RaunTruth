@@ -1,10 +1,9 @@
 # Tools researchers use to view and analyze microscopy images
 
 This page covers the technology only. It is for a team building a **browser-only** analysis tool
-(NoR Finder: Pyodide, numpy/scipy/scikit-image/tifffile). For each tool it asks what the tool is,
+(the page: Pyodide, numpy/scipy/scikit-image/tifffile). For each tool it asks what the tool is,
 its licence, platform, file formats and extension model, and what it means for a tool that has
-no server and no install. The repo's own notes on its TIFFs are in `studies/nor/data/README.md`
-and are not repeated here.
+no server and no install.
 
 Researched 2026-10-30. Licences were read from each project's own `LICENSE` file at the default
 branch on that date, not from aggregators.
@@ -145,7 +144,7 @@ branch on that date, not from aggregators.
   program" but needs data reachable over HTTP. It supports Zarr v2/v3 and OME-Zarr 0.4/0.5,
   plus Chrome ≥ 51, Firefox ≥ 46 and Safari ≥ 15 ([README](https://github.com/google/neuroglancer)).
 - **Relevance:** all three are *viewers*. None of them analyses. Viv is the reusable piece if
-  NoR Finder ever needs GPU multichannel compositing beyond a canvas.
+  the page ever needs GPU multichannel compositing beyond a canvas.
 
 ### Commercial: Imaris, arivis, Huygens
 
@@ -168,7 +167,7 @@ branch on that date, not from aggregators.
 | **ImageJ.JS** | A whole desktop analysis app in WebAssembly (via CheerpJ, not Pyodide) | [README](https://github.com/imjoy-team/imagej.js) |
 | **ITK-Wasm** | ITK compiled to WebAssembly "to enable high-performance spatial analysis in a web browser, Node.js, Python". Apache-2.0 | [README](https://github.com/InsightSoftwareConsortium/itk-wasm) |
 | **OpenCV in Pyodide** | `opencv-python` 4.11.0.86 ships in the Pyodide 314 distribution | [pyodide-lock.json](https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide-lock.json) |
-| **NoR Finder itself** | Pyodide `v314.0.7` from jsDelivr in a Web Worker, with a pinned `tifffile==2026.3.3` wheel vendored | `web/worker.js`, `studies/nor/study.json` in this repo |
+| **The page itself** | Pyodide `v314.0.7` from jsDelivr in a Web Worker, with a pinned `tifffile==2026.3.3` wheel vendored | `web/worker.js`, `web/study/python_files.js` and each study's `study.json` in this repo |
 
 ## 4. What the Pyodide 314.0.7 distribution actually contains
 
@@ -238,6 +237,9 @@ this session.
 
 - **2026-10-30** — page created. Tool survey, licences read from LICENSE files, Pyodide 314 package
   table measured from the lock file.
+
+- **2026-12-16** — One study's name read as the page throughout; the pointer to one study's TIFF notes
+  removed; the page's own row cites where Pyodide is pinned now. No claim changed.
 
 ## Open questions
 

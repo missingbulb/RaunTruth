@@ -71,3 +71,13 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · what is one study's - readings, its to-try items - lives in that study's lab/ (#1604)
+- **Source:** the owner: "dev/tools that help algorithms should not reference specific studies". The
+  owner: "Claudinite local pack should be scanned if any mentiones of studies ... could be
+  considered how to be abstracted to fit all".
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study.

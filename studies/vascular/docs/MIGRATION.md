@@ -41,7 +41,7 @@ Every capability of [missingbulb/vascularColoring](https://github.com/missingbul
   from the file. Phases: contract (the Image Viewer and TestStudy emit Z too), viewer3d with
   channel rows, view controls, then overlays (D2).
 - **D4, ground truth:** Develop (then GT), using the shell's Submit Ground Truth with label
-  `vascular-ground-truth`. This needs the shell's submit popup to stop counting NoR's `labels`.
+  `vascular-ground-truth`. This needs the shell's submit popup to stop counting one study's `labels`.
   An intake task follows once the first corrected model is submitted.
 - **D5, literature binaries:** none come into git, and the paper summaries no longer embed or link
   the copies at vascularColoring: each paper is one Markdown file linking the publisher (owner,

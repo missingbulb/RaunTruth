@@ -135,11 +135,11 @@ def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path
     assert not run['findings'], run['findings']
 
 def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path):
-    # offline, the vascular study's file cannot be fetched: the address names it, the page still shows the study before
+    # offline, a study's file not kept cannot be fetched: the address names it, the page still shows the study before
     run = replayed(tmp_path, 'offline-tagger', [
         {'kind': 'event', 'event': 'offline'},
         {'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
-        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Vascular Measurements Tag & Optimize'}])
+        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Acme Counter Tag & Optimize'}])
     assert run['steps'][2]['vars']['online'] is False
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
@@ -198,7 +198,7 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
     assert r.returncode == 0, r.stderr
     closes, opens, pressed, nothing, signed = json.loads(r.stdout)
     assert closes == ['open'] and opens == [] and pressed == [] and nothing == []
-    assert 'settings' in signed and 'signin' in signed and 'storage.nor-google-sign-in' in signed
+    assert 'settings' in signed and 'signin' in signed and 'storage.rauntruth-google-sign-in' in signed
 
 
 def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp_path):

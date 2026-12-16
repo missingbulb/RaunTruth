@@ -52,12 +52,12 @@ finds test-first, fixes small gaps, and brings the owner only the calls that are
 
 - Switching study while offline leaves no study loaded; Load image then throws in `openRemote`, and leaving the page
   throws in `makesTruth` (bug; shrunk reproduction in the explorer's first run).
-- NoR's Find Nodes raises `h = 0 is ambiguous` from `h_maxima` on some images (bug, study code).
+- One study's finder raises `h = 0 is ambiguous` from `h_maxima` on some images (bug, study code).
 - Focus falls to the page body when several dialogs close (gap).
 - Phone-width cut-off controls (call: phones are not supported, `req/shell/browsers/supported`).
 - The fake Drive answers 404 to `fields=appProperties` for a file the site did not make, where Drive answers 200
-  (fake behaviour, owner's call); the CDN fake lacks the Bookshelf's offline libraries.
-- `studies/nor/web-tests/test_ground_truth_page.py` flaked once under a parallel full run.
+  (fake behaviour, owner's call); the CDN fake lacks one study's offline libraries.
+- One study's ground-truth page test flaked once under a parallel full run.
 
 ### Left by WP3, to triage at the end
 
@@ -261,8 +261,7 @@ Depends on WP3.
   - **Test:** `web-tests/test_truth_actions.py` (unit, under Node): a `run` action records `version` (the site
     version string and the study's algorithm code hash); a file without it still loads (old files) and shows
     version unknown, never a guessed one.
-  - **Build:** `web/models/truth_actions.js` `run` entries; the studies' `run` calls (`nor.js`, `vascular.js`,
-    `shelves`) pass the version the shell hands them.
+  - **Build:** `web/models/truth_actions.js` `run` entries; the studies' `run` calls pass the version the shell hands them.
 - `shell/extractions/save` Save writes the person's one extraction for the image to the study's extractions
   folder, replacing their own and keeping Drive's old revision; a count says how many images wait to upload.
   - **Test:** `web-tests/test_extractions_page.py` with `extractions_driver.mjs`: Save twice on one image: one
@@ -372,7 +371,7 @@ Depends on WP5.
   (Changed 2026-12-07: the list and its button are gone; promoting to Review freezes locking and data.)
   - **Test:** `test_setup_page.py`: the list; after Freeze, mark buttons gone; the main app's Save still works but
     labels "after the freeze, not counted".
-- Existing studies: NoR, vascular, shelves and TestStudy start in Develop (their study files written by WP2's
+- Existing studies and TestStudy start in Develop (their study files written by WP2's
   migration and the hand step).
 - Shell states: `stage` takes the five values; each new case to the owner.
 
@@ -418,7 +417,7 @@ Depends on WP6 and WP7.
 
 The rewording of rules, skills, study requirements and lab docs that name the old model (the
 `designing-ground-truth-tasks` rule and skill, each study's `requirements.md` stage lines, `lab/README.md`, the
-`improve-on-ground-truth` and `refitting-on-new-ground-truth` skills) is done by whichever package makes each one
+`refitting-on-new-ground-truth` skill) is done by whichever package makes each one
 wrong (step 4 above).
 
 ## Hand steps (the owner's)

@@ -49,7 +49,7 @@ async function fromDialog(page, s) {
   await unfoldTo(page, `#remote-list .item[data-id="${id}"]`);
   await page.dblclick(`#remote-list .item[data-id="${id}"]`);
 }
-const recents = (s, study) => ({ "nor-drive-recent": JSON.stringify([{ id: fileOf(s.name).id, name: s.name, path: [], study, at: Date.now() }]) });
+const recents = (s, study) => ({ "rauntruth-drive-recent": JSON.stringify([{ id: fileOf(s.name).id, name: s.name, path: [], study, at: Date.now() }]) });
 
 for (const { id, m } of real) {
   const cases = formats(m).filter((e) => SAMPLES[e]);

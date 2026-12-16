@@ -156,7 +156,7 @@
       {
         "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
         "what": "names Google or Drive outside web/storage/drive.js and web/shell/account.js: {match}",
-        "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-)?(drive|google)[\\w:/-]*\";$/"
+        "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-|rauntruth-)?(drive|google)[\\w:/-]*\";$/"
       }
     ]
   },
@@ -266,7 +266,7 @@
     "on_fail": "block",
     "since": "2026-11-15",
     "failureMessage": "a test that reads a study's downloaded images fails or skips wherever they were not fetched, so CI never exercises it, and no test downloads real data",
-    "fix": "draw a small image in the test (studies/nor/algorithm-tests/synthetic_nor.py draws NoR's) instead of reading the study's data/raw folder",
+    "fix": "draw a small image in the test instead of reading the study's data/raw folder",
     "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/.*\\.(m?js|py)$/",
     "matchLines": [
       {
@@ -328,7 +328,7 @@
     "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/(?!world\\.mjs$|harness_driver\\.mjs$|fake_[a-z_]+_driver\\.mjs$|fakes\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
-        "match": "/delete Navigator\\.prototype\\.serviceWorker|\\.env\\s*=[^=]|\\bgoogle\\.(settings|account)\\b\\s*(\\.(push|splice)|=[^=])|\\.files\\.(push|splice)\\(|\\.writers\\.set\\(|localStorage\\.setItem\\(\\s*[\"'](nor-google-sign-in|nor-welcome)[\"']|\\b(drive|googleDrive\\([^)]*\\)|googleOf\\([^)]*\\)\\.drive)\\.(folder|file)\\(\\s*\\{/",
+        "match": "/delete Navigator\\.prototype\\.serviceWorker|\\.env\\s*=[^=]|\\bgoogle\\.(settings|account)\\b\\s*(\\.(push|splice)|=[^=])|\\.files\\.(push|splice)\\(|\\.writers\\.set\\(|localStorage\\.setItem\\(\\s*[\"'](rauntruth-google-sign-in|rauntruth-welcome)[\"']|\\b(drive|googleDrive\\([^)]*\\)|googleOf\\([^)]*\\)\\.drive)\\.(folder|file)\\(\\s*\\{/",
         "what": "sets up the world by hand: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }

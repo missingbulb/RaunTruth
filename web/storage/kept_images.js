@@ -28,11 +28,11 @@ import { throttled } from "./drive_throttle.js";
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
 // in the headers
-export const IMAGES = "nor-images-v1", IMAGE_NAME = "x-nor-name", IMAGE_AT = "x-nor-saved-at";
+export const IMAGES = "rauntruth-images-v1", IMAGE_NAME = "x-rauntruth-name", IMAGE_AT = "x-rauntruth-saved-at";
 // and, for one kept since offline came, its folders under the study's link (a JSON list, URI-encoded) and the study
-export const IMAGE_PATH = "x-nor-path", IMAGE_STUDY = "x-nor-study";
+export const IMAGE_PATH = "x-rauntruth-path", IMAGE_STUDY = "x-rauntruth-study";
 // Cache Storage, + remote folder id: the folder's RaunTruth-previews.tiff, its SHA-256, the folder's name and the study it was read in in the headers
-export const FOLDER_PREVIEWS = "nor-previews-v1", PREVIEWS_SHA = "x-nor-sha256";
+export const FOLDER_PREVIEWS = "rauntruth-previews-v1", PREVIEWS_SHA = "x-rauntruth-sha256";
 // the paths each of those caches keeps its entries under, + remote id
 const PREVIEWS_PATH = "drive-previews/";
 const CACHED_IMAGE_PATH = "drive-image/";

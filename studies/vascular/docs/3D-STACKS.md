@@ -1,7 +1,7 @@
 # Working in 3D — the owner's confocal stacks
 
 > Where the 3D work on the raw stacks stands. The stacks themselves: [`studies/vascular/data/README.md`](../data/README.md).
-> Working rules: [WORKING-GUIDE.md](WORKING-GUIDE.md). Overall state: [STATUS.md](STATUS.md).
+> Working rules: [WORKING-GUIDE.md](WORKING-GUIDE.md). Overall state: [STATE.md](STATE.md).
 
 ## The problem
 

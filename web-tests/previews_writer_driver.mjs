@@ -1,5 +1,5 @@
 // Makes a folder's rauntruth-previews.tiff with the page's writer (web/study-management/previews_writer.js) under Node: the images
-// in IMAGES (its TIFFs, the only images given one) each opened as the viewer opens them, with the study STUDY's view, and put in its channel order,
+// in IMAGES (its TIFFs, the only images given one) each opened as the viewer opens them, with the study in the folder STUDY's view, and put in its channel order,
 // as Update previews does, the ones the OLD previews file already covers with the same SHA-256 kept from it as they were, written to
 // OUT. With TIFFS, each image's preview is also written there as the TIFF Data Management hands a study's Python (NAME.preview.tif).
 // Prints as JSON {kept, made} names, each stack's drawn depth, the µm between its slices SPACING when its file does not say, and,
@@ -25,8 +25,8 @@ const look = lookArg ? JSON.parse(lookArg) : null;
 let order = null, view = {};
 if (study) {
   const { complete } = await import(path.join(repo, "web", "storage", "study_layout.js"));
-  const manifest = complete(JSON.parse(fs.readFileSync(path.join(repo, "studies", study, "study.json"), "utf8")), study);
-  order = await studyOrder(pathToFileURL(path.join(repo, "studies", study) + "/").href, manifest.page);
+  const manifest = complete(JSON.parse(fs.readFileSync(path.join(study, "study.json"), "utf8")), path.basename(study));
+  order = await studyOrder(pathToFileURL(study + "/").href, manifest.page);
   view = manifest.view || {};
 }
 const pv = old ? readPreviews(new Uint8Array(fs.readFileSync(old)).buffer) : null;

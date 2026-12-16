@@ -10,3 +10,5 @@ onmessage = ({ data: m }) => {
   else if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call" && m.action === "run") postMessage({ type: "result", action: "run", meta: RUN, bytes: null, echo: m.echo });
 };`;
+// the run the shell's style sweep stands in, finding the cells its section was drawn with
+export const sweepRun = (sweep) => finderRun(sweep.cells);

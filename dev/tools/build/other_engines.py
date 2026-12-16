@@ -5,7 +5,7 @@ of the set alone (shard.py), as each of the nightly's runners for the engine doe
 
     python3 dev/tools/build/other_engines.py firefox|webkit
 
-The Other engines workflow's last finished run on main, and whether it needs fixing (exit 1 where it does), as the
+The Non-Chromium Browser Tests workflow's last finished run on main, and whether it needs fixing (exit 1 where it does), as the
 daily fixing task reads it (through gh):
 
     python3 dev/tools/build/other_engines.py last OWNER/NAME
@@ -18,9 +18,8 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 # the browser each Playwright engine stands for
 BROWSER = {'chromium': 'Chrome', 'firefox': 'Firefox', 'webkit': 'Safari'}
-# the full set, but what needs what only Playwright's Chromium offers, and what is timed against a bound, which the
-# Chromium runs time with nothing else on the CPU
-SELECTED = ['-m', 'full and not chromium_only and not alone']
+# the full set, but what needs what only Playwright's Chromium offers
+SELECTED = ['-m', 'full and not chromium_only']
 # where its tests are
 PATHS = ['web-tests', 'studies', 'lab']
 
@@ -69,9 +68,9 @@ def last(repo):
         sys.exit(f'gh api: {done.stderr.strip()}')
     run = last_run(json.loads(done.stdout)['workflow_runs'])
     if run is None:
-        print('No run of the Other engines workflow has finished yet.')
+        print('No run of the Non-Chromium Browser Tests workflow has finished yet.')
         return 0
-    print(f"The last run of the Other engines workflow, on {run['head_sha'][:12]}: {run['conclusion']}, {run['html_url']}")
+    print(f"The last run of the Non-Chromium Browser Tests workflow, on {run['head_sha'][:12]}: {run['conclusion']}, {run['html_url']}")
     return 1 if needs_fixing(run) else 0
 
 

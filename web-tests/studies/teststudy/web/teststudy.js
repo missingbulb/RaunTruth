@@ -36,6 +36,8 @@ export function mount(shell) {
   window.teststudy = { model: () => shell.gt.model(), truth: () => w.get().study.truth };
   return {
     shared: { THRESHOLD },
+    // a setting of its own kept on this device, for the shell's Manage storage and Settings (req/shell/storage/manage)
+    stored: (key) => (key === "teststudy-show-v1" ? { group: "settings", what: "Show menu of the image view" } : null),
     // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call
     starting() { shell.busy(true, "Counting…"); return { threshold: THRESHOLD }; },
     result(action, meta, bytes) {

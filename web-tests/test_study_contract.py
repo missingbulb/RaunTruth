@@ -18,8 +18,6 @@ sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
 import build
 
 STUDIES = [os.path.join(d, 'study.json') for d in build.study_dirs()]
-# the NoR study's own words: none of them may appear in the shell
-STUDY_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfinders?\b|\bcandidates?\b|paranode', re.I)  # word-ban waived: the words a study's own text must keep out of the shell
 
 
 def manifest(path):
@@ -59,7 +57,7 @@ def test_a_studys_stylesheet_is_one_block_of_the_studies_layer():
 
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
-    assert {'viewer', 'nor', 'teststudy'} <= set(ids), ids
+    assert {'viewer', 'teststudy'} <= set(ids), ids
 
 
 # req/shell/study/layout: what a study's folder fixes, which its study.json never names
@@ -344,16 +342,6 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
     assert seen >= 4
 
 
-def test_the_shell_names_no_study():
-    shell = glob.glob(os.path.join(WEB, '**', '*.*'), recursive=True) + glob.glob(os.path.join(ROOT, 'dev', 'tools', 'build', '*.py'))
-    found, files = [], [f for f in sorted(shell) if f.endswith(('.js', '.html', '.css', '.py')) and '/vendor/' not in f]
-    assert len(files) >= 10, f'read only {len(files)} of the shell\'s files: the sweep is not looking at them all'
-    for f in files:
-        for n, line in enumerate(open(f, encoding='utf8'), 1):
-            found += [f'{os.path.basename(f)}:{n} {w}' for w in STUDY_WORDS.findall(line)]
-    assert not found, 'the shell names a study\'s own words:\n' + '\n'.join(found)
-
-
 def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
     """req/shell/study/visibility: the build's list holds every study under studies/, which of them a visitor is
     offered being the page's to decide from Drive's sharing (shell/study/members)."""
@@ -538,15 +526,6 @@ def test_a_history_entry_holds_no_metric_against_locked_models(path):
         assert not LOCKED_METRICS & set(v), f"{v['key']}: {sorted(LOCKED_METRICS & set(v))} belong to the metrics file"
         if 'lab_grade' in v:
             assert set(v['lab_grade']) == {'f1', 'judged_by'}, v['lab_grade']
-
-
-def test_nors_history_carries_the_ledgers_lab_grades():
-    """req/setup/algorithm/history: NoR's lab grades are the ledger's section 5 F1 at each finder's own filter values, judged as the ledger's metric notes say."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies', 'nor', 'web', 'development_history.json')
-    got = {v['key']: v.get('lab_grade') for v in json.load(open(path))['versions']}
-    want = {'tl': 0.746, 'rf': 0.744, 'fill': 0.717, 'walk': 0.643, 'blobs': 0.615}
-    assert {k: g and g['f1'] for k, g in got.items()} == want, got
-    assert all(g['judged_by'] == "Claude's eye" for g in got.values()), got
 
 
 def test_every_format_a_study_accepts_has_a_drawn_sample():

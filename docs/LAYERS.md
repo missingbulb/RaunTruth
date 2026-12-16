@@ -87,7 +87,7 @@ Each study's page is held to counts of what its actions redraw (`req/checks/rend
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
 `web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
 `web-tests/teststudy_render_counts.json`).
-`web-tests/test_model_edit_cost.py` holds every study's GT actions to `web-tests/model_edit_counts.json`. A count
+`web-tests/test_model_edit_cost.py` holds every study's GT actions to the `model_edit_counts.json` in that study's own `web-tests/` (the test study's is `web-tests/teststudy_model_edit_counts.json`). A count
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
 page three times and keeps each count's highest; a kind of count that differs between the plays (a frame's timing
 decides whether two style changes share a recalculation) is named under `unsteady` and recorded, never compared, and
@@ -96,7 +96,7 @@ stays so until a person takes it out; no study's baseline has one now.
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
 ```
-RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_nor_render_cost_page.py
+RENDER_COUNTS=update python3 -m pytest -q studies/<id>/web-tests/test_<id>_render_cost_page.py
 ```
 
 ```
@@ -114,7 +114,8 @@ counts equal at both sizes, and is set by hand once the page earns it. Read a fa
 <count>: now, above the recorded`; `mutations.<region>` names the part of the page that was rewritten.
 
 Time and memory are a trend, never a gate. After a change that claims or fears a rendering cost, append a row per
-study to `dev/tools/perf/render_timings.json`, naming what was measured:
+study to its `render_timings.json` (a study's in its `test-records/`, the test study's in `dev/tools/perf/`),
+naming what was measured:
 
 ```
 RENDER_WHAT="after layers" python3 web-tests/render_cost.py record

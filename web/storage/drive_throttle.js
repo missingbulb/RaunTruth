@@ -3,7 +3,7 @@
 "use strict";
 
 // when the wait after the store throttled the site's downloads ends, in ms
-export const THROTTLE = "nor-drive-throttled-until";
+export const THROTTLE = "rauntruth-drive-throttled-until";
 export const THROTTLE_WAIT = 15 * 60000;
 /** @returns {number} */
 export function throttledUntil() {

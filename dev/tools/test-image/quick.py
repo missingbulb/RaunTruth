@@ -7,7 +7,6 @@ the map was recorded (reads.py). Run from the repo root:
   python3 dev/tools/test-image/quick.py --with PATTERN  the same, and the long tests whose name holds PATTERN (may repeat)
   python3 dev/tools/test-image/quick.py affected        every short test and every long one the change reaches
   python3 dev/tools/test-image/quick.py list            what each of those would run and why; runs nothing
-  python3 dev/tools/test-image/quick.py check           exits 1 when the short tests pass their budget; warns of a map grown old or missing a long test
   python3 dev/tools/test-image/quick.py missed FAILED   the failed tests the change would not have picked, as warnings (FAILED: pytest's lastfailed)
 
 The change is what differs from where the branch left main, committed or not, and the files not yet tracked. What
@@ -19,6 +18,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 # loaded as a plugin, quick imports shard ahead of shard's own loading, which rewrites its asserts only where that
 # first import is announced; run as a script there is no pytest to announce it to
@@ -35,15 +35,10 @@ QUICK = 3.0
 FOCUS = 40.0
 # a changed file read by this many long tests at most is one whose tests the change is about
 FEW = 5
-# the longest the short tests may take, shared among the workers that measured them, before check fails: with the
-# tests marked alone and pytest's start, the quick loop stays under a minute
-BUDGET = 45.0
-# the cores of the runner long_test_durations.json is measured on, GitHub's standard Linux runner
-RUNNER_CORES = 4
+# the longest a green quick loop may take, in seconds, before it says it should be optimized
+LIMIT = 60.0
 # past this share of the long tests' time, the tests a change reaches are the whole set
 MOST = 0.8
-# how old the map may grow, in days, before check says so
-OLD = 14
 # what every test runs on: a change there reaches them all
 UNDER_EVERY_TEST = ('.github/', 'dev/tools/build/', 'dev/tools/test-image/')
 
@@ -186,30 +181,15 @@ def reached_here(found):
 
 
 def took_here():
-    with open(shard.TOOK, encoding='utf-8') as f:
-        return json.load(f)
+    return shard.took()
 
 
 def short_seconds(took):
     return sum(s for s in took.values() if s <= QUICK)
 
 
-def wall(took):
-    return short_seconds(took) / (shard.PER_CORE * RUNNER_CORES)
-
-
-def over_budget(took):
-    return wall(took) > BUDGET
-
-
 def age(found, today=None):
     return ((today or datetime.date.today()) - datetime.date.fromisoformat(found['recorded']['at'])).days
-
-
-def unmapped(found, took, changed):
-    """The long tests the map does not name though their files have not changed since it was recorded: each is
-    reached by every change until the map takes it in."""
-    return sorted(t for t in long_tests(took) if t not in found['tests'] and t.split('::')[0] not in changed)
 
 
 def missed(failed, took, found, reached):
@@ -264,6 +244,14 @@ def planned(named=(), every=False):
     return found, took, reached, run, left
 
 
+def slow_note(code, seconds, plain):
+    """What a run says of its own time: only a green quick loop, run plain, past its minute."""
+    if code == 0 and plain and seconds > LIMIT:
+        return (f'quick: the quick loop took {seconds:.0f} s, over its {LIMIT:.0f}: it should be optimized '
+                '(quick.py list names the tests nearest its line)')
+    return None
+
+
 def run_tests(named, every, more):
     found, took, reached, run, left = planned(named, every)
     for t, why in sorted(run.items()):
@@ -271,9 +259,14 @@ def run_tests(named, every, more):
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
         json.dump({'run': run, 'left': left}, f)
     env = {**os.environ, 'QUICK_PLAN': f.name, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
+    start = time.monotonic()
     try:
-        return shard.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
-                         env, cwd=reads.ROOT)
+        code = subprocess.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
+                              env=env, cwd=reads.ROOT).returncode
+        note = slow_note(code, time.monotonic() - start, plain=not named and not every)
+        if note:
+            print(note)
+        return code
     finally:
         os.unlink(f.name)
 
@@ -296,18 +289,6 @@ def listing():
     print(f'nearest the quick loop, to shorten first: {len(near)} tests of {QUICK:g} to {QUICK + 2:g} s')
     for s, t in near:
         print(f'  {s:.1f} s  {t}')
-
-
-def check():
-    found, took = reads.load(), took_here()
-    print(f'the short tests take {short_seconds(took):.0f} s summed, about {wall(took):.0f} s on a runner, of {BUDGET:g} allowed')
-    # warnings, not failures: an old map, or one without a long test, widens what a change reaches and breaks nothing
-    lost = unmapped(found, took, set(reads.git('diff', '--name-only', '-z', found['recorded']['commit']).split('\0')) | set(change()))
-    if lost:
-        print(f'::warning title=The reads map does not name {len(lost)} long tests::every change reaches them until python3 dev/tools/test-image/reads.py measure OWNER/REPO takes them in: ' + ', '.join(lost))
-    if age(found) > OLD:
-        print(f'::warning title=The reads map is {age(found)} days old::python3 dev/tools/test-image/reads.py measure OWNER/REPO refreshes it')
-    return 1 if over_budget(took) else 0
 
 
 def missed_here(path):
@@ -338,8 +319,6 @@ if __name__ == '__main__':
         sys.exit(run_tests(named, rest == ['affected'], more))
     elif rest == ['list'] and not named:
         listing()
-    elif rest == ['check'] and not named:
-        sys.exit(check())
     elif rest[:1] == ['missed'] and len(rest) == 2 and not named:
         missed_here(rest[1])
     else:

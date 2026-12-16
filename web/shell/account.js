@@ -122,7 +122,7 @@ export const FLICKER_WHY = [
   "Without a server, Google gives the site only a short-lived key to your Drive, good for one hour.",
   "A new key can only come from Google's own window, opened by one of your clicks, so it flashes open and closes by itself.",
 ];
-export const SIGNED_IN = "nor-google-sign-in";
+export const SIGNED_IN = "rauntruth-google-sign-in";
 // what the Storage tab calls that key
 export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour, and what was last read from Drive as them: the studies they may open, their roles, each study's stage, settings and file ids";
 
@@ -134,7 +134,7 @@ export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for
 /**
  * @param {{ keys: string[], menu: HTMLDetailsElement, clientId?: string, applied: () => void, changed?: () => void, renewed?: () => void, guide: GuideDialog, watched?: (sending: boolean) => (err?: unknown) => void, owed?: (what: string) => () => void, waits?: (what: string) => () => void }} deps
  */
-export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {} }) {
+export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, renewed = () => {}, guide, watched = () => () => {}, owed = () => () => {}, waits = () => () => {} }) {
   /** @param {string} s */
   const $ = (s) => /** @type {HTMLElement} */ (menu.querySelector(s));
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
@@ -269,7 +269,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     const who = me, id = await fileId();
     if (!id) return save();
     let record;
-    try { record = await (await google(`${FILES}/${id}?alt=media`)).json(); }
+    try { const got = await (await google(`${FILES}/${id}?alt=media`)).json(); record = window.renamedStorage?.record(got) ?? got; }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
     const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
     for (const k of changed) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
@@ -475,7 +475,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     /** @param {string[]} ids */
     async permit(ids) {
       try { await work.asking(guide.open(PICK_GUIDE)); } catch { return []; }
-      try { return await work.asking(pick({ ids, token: me?.token ?? "", key: ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).apiKey || "", client: clientId })); }
+      try { return await work.asking(pick({ ids, token: me?.token ?? "", key: ((window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {}).apiKey || "", client: clientId })); }
       catch (e) { console.warn("Google's picker:", e); return []; } finally { guide.done(); }
     },
     email: () => (me && me.user && me.user.email) || null,

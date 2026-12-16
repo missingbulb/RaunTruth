@@ -1,6 +1,6 @@
 # Fix what failed on Firefox and WebKit
 
-The full test set runs nightly on Firefox and on WebKit, standing for Safari, in the Other engines workflow
+The full test set runs nightly on Firefox and on WebKit, standing for Safari, in the Non-Chromium Browser Tests workflow
 (`req/checks/other-engines`), and its last finished run failed: the hand-off's reason names it. Make that run green
 again, in one pull request the owner reviews.
 

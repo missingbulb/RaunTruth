@@ -42,7 +42,7 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("teststudy", fx.doc
   const refusal = (doc) => { try { mf.parseModel(JSON.stringify(doc)); return null; } catch (e) { return String(e.message); } };
   const old = { ...fx.document(log.model), tagger: "b@y.org", created: "2026-11-20T08:00:00.000Z", image: { name: "a.png", sha256: "ab".repeat(32) },
     history: { format: "rauntruth-gt-history/1", replay: "verified", actions: [] } };
-  out.old = { refused: refusal(old), formatted: refusal({ format: "nor-model/1", nors: [] }) };
+  out.old = { refused: refusal(old), formatted: refusal({ format: "acme-model/1", spots: [] }) };
 }
 
 // 3. an envelope of a later major is refused
@@ -53,6 +53,6 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("teststudy", fx.doc
 }
 
 // 4. the study's id and its model's version
-out.tag = [mf.studyTag("vascular", { format: "vessel-model/2" }), mf.studyTag("teststudy", {}), mf.studyTag("nor", { format: "nor-model" }), mf.studyTag("shelves", {}, 2), mf.studyTag("shelves", { format: "shelves-model/1" }, undefined)];
+out.tag = [mf.studyTag("zet", { format: "zet-model/2" }), mf.studyTag("teststudy", {}), mf.studyTag("acme", { format: "acme-model" }), mf.studyTag("qxr", {}, 2), mf.studyTag("qxr", { format: "qxr-model/1" }, undefined)];
 
 console.log(JSON.stringify(out));

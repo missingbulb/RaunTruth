@@ -34,7 +34,7 @@ import { redraw } from "../base/redrawn.js";
  */
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
-export const APP_ASKED = "nor-app-asked";
+export const APP_ASKED = "rauntruth-app-asked";
 
 // The mark of what is available offline (req/shell/offline/mark): a study whose Python is all on this device, with one
 // of its images when it has a remote folder, a study with no Python once the site's copy is, or an image kept on it.

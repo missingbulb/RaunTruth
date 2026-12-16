@@ -2,39 +2,43 @@
 each study fresh and with its model on screen, Study Setup on each tab, every dialog, menu and popover open, in each
 theme, motion and width (style_sweep_driver.mjs). With STYLE_SNAPSHOT set, each view's computed styles and DOM are
 written under it, the recording dev/tools/build/style_diff.py compares, each view in a folder named for it."""
+import importlib.util
 import json
 import os
 import shutil
-import sys
 
 import numpy as np
 import pytest
 import tifffile
 from drivers import run_driver
-from PIL import Image
 
 from test_shell_states_page import own_answers
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'studies', 'nor', 'algorithm-tests'))
-from synthetic_nor import nor_image  # noqa: E402  (NoR's drawn image, outside the tests' path)
 OUT = os.environ.get('STYLE_SNAPSHOT')
 SHARDS = 4
-# the somata of the Microglia Finder's drawn section, which its stand-in run finds
-CELLS = [(40, 30), (90, 60), (200, 40), (180, 120)]
+STUDIES = os.path.join(HERE, '..', 'studies')
 
 
-def section(path):
-    """A small section for the Microglia Finder: Iba1 somata (the PNG's green) over dim noise."""
-    rng = np.random.default_rng(3)
-    a = (rng.random((160, 240, 3)) * 30).astype(np.uint8)
-    yy, xx = np.mgrid[:160, :240]
-    for x, y in CELLS:
-        a[..., 1] = np.maximum(a[..., 1], (220 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / 32)).astype(np.uint8))
-    Image.fromarray(a).save(path)
-    return path
+def swept(out):
+    """What each study's sweep samples write, its web-tests/style_sweep.json naming them: {id: {image, ...}}."""
+    got = {}
+    for i in sorted(os.listdir(STUDIES)):
+        spec = os.path.join(STUDIES, i, 'web-tests', 'style_sweep.json')
+        if not os.path.exists(spec):
+            continue
+        with open(spec, encoding='utf-8') as f:
+            own = json.load(f).get('samples')
+        if not own:
+            continue
+        m = importlib.util.spec_from_file_location(f'{i}_sweep', os.path.join(STUDIES, i, own))
+        mod = importlib.util.module_from_spec(m)
+        m.loader.exec_module(mod)
+        (out / i).mkdir(parents=True, exist_ok=True)
+        got[i] = mod.sweep(str(out / i))
+    return got
 
 
 def test_the_hidden_check_sees_a_hidden_element_shown():
@@ -76,9 +80,6 @@ def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
     said = own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json')
     a = json.loads((tmp_path / 'answers.json').read_text())
-    # a NoR image whose first area holds a NoR the finder finds, so the walk opens on its card
-    a['files']['nor']['image'] = nor_image(str(tmp_path / 'nor.tif'), side=200, n=20, seed=21)
-    a['microglia'] = {'image': section(str(tmp_path / 'section.png')),
-                      'cells': [{'id': f'c{k + 1}', 'x': x, 'y': y, 'r': 5, 'checked': False} for k, (x, y) in enumerate(CELLS)]}
+    a['sweep'] = swept(tmp_path / 'sweep')
     (tmp_path / 'answers.json').write_text(json.dumps(a))
     run('style_sweep_driver.mjs', said, answers[1], str(root), f'{shard}/{SHARDS}', *([OUT] if OUT else []))
