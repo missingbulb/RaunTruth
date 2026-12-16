@@ -41,6 +41,37 @@ Silent cases, each with the owner's decision:
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | missing | copy x deleted, copy x trashed | **none** |
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | changed | copy x renamed, copy x edited | **none** |
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | unknown | copy x offline | **none** |
+| `directory.settings` | `web/shell/study_directory.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/study_directory_driver.mjs |
+| `directory.settings` | `web/shell/study_directory.js` | file (read) | id | denied |  | **none** |
+| `directory.settings` | `web/shell/study_directory.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/study_directory_driver.mjs |
+| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | missing |  | **none** |
+| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
+| `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | missing |  | **none** |
+| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
+| `menu.directory` | `web/shell/study_menu.js` | batched (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
+| `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | missing |  | **none** |
+| `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | denied |  | **none** |
+| `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | unknown | verdict x offline | web-tests/study_directory_driver.mjs |
+| `request.count` | `web/shell/study_request.js` | all (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/study_request_driver.mjs |
+| `request.count` | `web/shell/study_request.js` | all (read) | listing, id | denied |  | **none** |
+| `request.count` | `web/shell/study_request.js` | all (read) | listing, id | unknown | listing x offline, id x offline | **none** |
+| `request.count-below` | `web/shell/study_request.js` | all (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/study_request_driver.mjs |
+| `request.count-below` | `web/shell/study_request.js` | all (read) | listing, id | denied |  | **none** |
+| `request.count-below` | `web/shell/study_request.js` | all (read) | listing, id | unknown | listing x offline, id x offline | **none** |
+| `request.open` | `web/shell/study_request.js` | publicly (read) | verdict | missing |  | **none** |
+| `request.open` | `web/shell/study_request.js` | publicly (read) | verdict | denied |  | **none** |
+| `request.open` | `web/shell/study_request.js` | publicly (read) | verdict | unknown | verdict x offline | **none** |
+| `request.root` | `web/shell/study_request.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/study_request_driver.mjs |
+| `request.root` | `web/shell/study_request.js` | all (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
+| `request.root` | `web/shell/study_request.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_request_driver.mjs |
+| `request.share` | `web/shell/study_request.js` | share (write) | id, verdict | missing | id x deleted, verdict x deleted, verdict x trashed | web-tests/study_request_driver.mjs |
+| `request.share` | `web/shell/study_request.js` | share (write) | id, verdict | denied | id x signed-out, verdict x unshared, verdict x signed-out | web-tests/study_request_driver.mjs |
+| `request.share` | `web/shell/study_request.js` | share (write) | id, verdict | unknown | id x offline, verdict x offline | **none** |
+| `request.start` | `web/shell/study_request.js` | startStudy (write) | copy | missing | copy x deleted, copy x trashed | web-tests/study_request_driver.mjs |
+| `request.start` | `web/shell/study_request.js` | startStudy (write) | copy | denied | copy x unshared, copy x signed-out | web-tests/study_request_driver.mjs |
+| `request.start` | `web/shell/study_request.js` | startStudy (write) | copy | changed | copy x renamed, copy x edited | web-tests/study_request_driver.mjs |
+| `request.start` | `web/shell/study_request.js` | startStudy (write) | copy | unknown | copy x offline | **none** |
 | `setup.roles` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/setup_sharing_driver.mjs |
 | `setup.roles-ahead` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/setup_open_driver.mjs |
 | `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | missing | copy x deleted, copy x trashed | web-tests/setup_settings_driver.mjs |
