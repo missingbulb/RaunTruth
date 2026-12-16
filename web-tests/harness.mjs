@@ -191,6 +191,10 @@ const CUT = {
 }[ENGINE] || null;
 // the pages on their way out: from the request that takes one elsewhere until its next document is read, or for good
 const leaving = new WeakSet();
+// what a page writes to its console as it starts to leave by its own doing (a reload, a link): Firefox can say a
+// request the leaving cut before Playwright says the request that leaves, and the console keeps its page's order
+const LEAVES = "harness: the page is leaving";
+const SAYS_LEAVING = (said) => addEventListener("beforeunload", () => console.debug(said));
 // the contexts closing, whose pages' and workers' requests the closing cuts
 const closing = new WeakSet();
 function leaves(ctx) {
@@ -260,8 +264,10 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
   await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
   await ctx.addInitScript(PAGE_LEDGER);
+  if (CUT) await ctx.addInitScript(SAYS_LEAVING, LEAVES);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
+    if (m.text() === LEAVES) { if (m.page()) leaving.add(m.page()); return; }
     if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
     heard(m);
   });

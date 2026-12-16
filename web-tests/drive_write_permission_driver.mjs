@@ -7,6 +7,7 @@
 //   node web-tests/drive_write_permission_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { google, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
@@ -17,7 +18,7 @@ const BEFORE = "openid email profile https://www.googleapis.com/auth/drive.appda
 const access = (page, all) => orMissed(page.waitForFunction((all) => {
   const a = [...document.querySelectorAll("#images-rows .folder-head")].map((h) => h.querySelector(".access")?.textContent ?? null);
   return a.length && a.every((x) => x === all) && a;
-}, all, { timeout: 5000 })).then((h) => h && h.jsonValue());
+}, all, { timeout: STEP })).then((h) => h && h.jsonValue());
 
 let page = await open(true, { scopes: BEFORE });
 const pickers = [];
@@ -40,7 +41,7 @@ const viewOnly = await access(page, "No permission");
 await check(!!viewOnly, "a sign-in without the per-file permission reads every folder as No permission", viewOnly);
 const why = await page.getAttribute("#images-rows .folder-head .access", "data-help");
 await check(/sign out/i.test(why || "") && /tick/i.test(why || "") && !/owner/.test(why || ""), "saying to sign in again ticking the box, not to ask the folder's owner", why);
-await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent) && $("#data-index").checkVisibility(), null, { timeout: 5000 })) && !writes.length,
+await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent) && $("#data-index").checkVisibility(), null, { timeout: STEP })) && !writes.length,
   "and writes nothing, saying the study index was not written", writes);
 const after = google.asked.length;
 await page.click("#user-menu summary"); await page.click("#who-avatar");

@@ -49,7 +49,7 @@ def test_the_run_leaves_out_only_what_chromium_alone_can_measure():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
                           'studies/nor/web-tests/test_memory.py', 'web-tests/test_offline_page.py', 'web-tests/test_ruler_page.py'],
-                         cwd=root, capture_output=True, text=True, timeout=120).stdout
+                         cwd=root, capture_output=True, text=True).stdout
     collected = [line for line in out.splitlines() if '::' in line]
     assert len(collected) >= 2, out
     assert not any('test_page_holds_no_more_after_repeats' in line for line in collected), collected
@@ -66,7 +66,7 @@ def test_the_run_leaves_out_the_tests_timed_against_a_bound():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
                           'studies/vascular/web-tests/test_model_js.py'],
-                         cwd=root, capture_output=True, text=True, timeout=120).stdout
+                         cwd=root, capture_output=True, text=True).stdout
     collected = [line for line in out.splitlines() if '::' in line]
     assert not any('test_the_summarys_numbers_take_no_longer_than_their_bounds' in line for line in collected), collected
 
@@ -82,7 +82,7 @@ def test_a_runner_given_a_group_runs_that_group_alone():
     gs = shard.groups()
     args, env = other_engines.command('firefox')
     out = subprocess.run([*args, '--collect-only', '-q', '-p', 'no:cacheprovider', '-n', '0'], cwd=root, env={**env, 'GROUP': gs[0]['name']},
-                         capture_output=True, text=True, timeout=300).stdout
+                         capture_output=True, text=True).stdout
     # the run is already quiet, so each file is said with how many of its tests were collected
     files = dict(line.rsplit(': ', 1) for line in out.splitlines() if re.fullmatch(r'\S+\.py: \d+', line))
     assert sum(int(n) for n in files.values()) >= 20, out[-2000:]

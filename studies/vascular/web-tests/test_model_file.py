@@ -28,7 +28,7 @@ with open(os.path.join(STUDY, '..', '..', 'web', 'models', 'truth_actions.js'), 
 
 @pytest.fixture(scope='module')
 def files():
-    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     return json.loads(r.stdout)
 
@@ -78,7 +78,7 @@ def test_a_run_saved_as_it_came_is_the_model_of_the_run():
     """The page's file of a run nobody touched is vascular.model of the run's output."""
     with open(os.path.join(HERE, 'fixtures', 'cd31_frontal_x20_r_1_slices1-12.vessels.json'), encoding='utf-8') as f:
         answer = json.load(f)
-    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     assert json.loads(r.stdout)['a real run']['file'] == vascular.model(answer)['model']
 

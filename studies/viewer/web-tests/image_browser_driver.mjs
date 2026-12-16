@@ -13,6 +13,7 @@ import { image } from "../../../web-tests/images.mjs";
 import { idle, orMissed } from "../../../web-tests/page_until.mjs";
 import { held } from "../../../web-tests/held.mjs";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
+import { STEP } from "../../../web-tests/deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -30,7 +31,7 @@ const LINK = `https://drive.google.com/drive/folders/${pasted.id}`;
 const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent));
 const trail = (page) => page.evaluate(() => [...document.querySelectorAll("#viewer-trail button")].map((b) => b.textContent).join(" / "));
 const listing = (page, want) => orMissed(page.waitForFunction((r) => JSON.stringify([...document.querySelectorAll("#remote-list .item")]
-  .map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent)) === r, JSON.stringify(want), { timeout: 10000 }));
+  .map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent)) === r, JSON.stringify(want), { timeout: STEP }));
 const details = (from) => w.drive.calls.slice(from).filter((c) => c.kind === "details").length;
 
 let page = await w.device().signedInAs(ada).opens(undefined, { until: "title" });
@@ -61,7 +62,7 @@ await check(details(from) === 1, "Up above the pasted folder asks Drive once for
 await page.dblclick('#remote-list .item.folder:has(.name:text-is("Pasted"))');
 await listing(page, ["/Sub", "x.png"]);
 await page.dblclick('#remote-list .item:has(.name:text-is("x.png"))');
-await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: STEP }));
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image opened from the list closes the dialog");
 await idle(page);
 
@@ -71,7 +72,7 @@ await pressDrive(page);
 await page.fill("#viewer-link", LINK); await page.click("#viewer-go");
 await listing(page, ["/Sub", "x.png"]);
 await page.click("#viewer-up");
-await orMissed(page.waitForFunction(() => /holds this folder/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => /holds this folder/.test(document.querySelector("#remote-msg").textContent), null, { timeout: STEP }));
 await check(/holds this folder/.test(await page.textContent("#remote-msg")) && JSON.stringify(await rows(page)) === '["/Sub","x.png"]',
   "signed out, Up says Drive does not tell which folder holds this one, and the folder stays listed", await page.textContent("#remote-msg"));
 await page.click("#remote-dlg button[value=close]");
@@ -82,7 +83,7 @@ await check(await page.inputValue("#viewer-link") === LINK, "the dialog opens ag
 // an image's link opens it at once
 const lone = w.file(image.png("lone.png"));
 await page.fill("#viewer-link", `https://drive.google.com/file/d/${lone.id}/view`); await page.click("#viewer-go");
-await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: STEP }));
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image's link opens it at once");
 await idle(page);
 
@@ -96,7 +97,7 @@ await coming.asked;
 await unsettled(page).evaluate(() => /** @type {HTMLElement} */ (document.querySelector("#load-remote")).click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
 coming.release();
-await orMissed(page.waitForFunction(() => !!document.querySelector("#viewer-link")?.checkVisibility(), null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => !!document.querySelector("#viewer-link")?.checkVisibility(), null, { timeout: STEP }));
 await idle(page);
 await check(await page.isVisible("#viewer-link") && !(await page.textContent("#remote-msg")).trim(),
   "Drive pressed before the viewer's browser came: once it comes the dialog is the browser's, with no word of a study folder", await page.textContent("#remote-msg"));

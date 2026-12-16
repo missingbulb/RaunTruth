@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_the_sources_sub_tab_lists_where_the_study_lives_and_changes_its_folders(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('setup_sources_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('setup_sources_driver.mjs', answers[0], answers[1], str(root))

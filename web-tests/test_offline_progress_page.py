@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_offline_download_progress():
-    run_driver(os.path.join(HERE, 'offline_progress_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'offline_progress_driver.mjs'))

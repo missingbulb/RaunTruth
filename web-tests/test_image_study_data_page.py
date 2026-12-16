@@ -24,4 +24,4 @@ def folder(path):
 def test_the_image_box_shows_and_edits_the_images_study_data(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('image_study_data_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('image_study_data_driver.mjs', answers[0], answers[1], str(root))

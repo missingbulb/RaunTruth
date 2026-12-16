@@ -51,3 +51,8 @@
   root, and the variable still wins where a session sets it.
 - **Mechanism:** `code_work_optional_secrets` dropped; nothing else in the declaration moves.
 - **Actor:** owner's design of 2026-12-10, carried out by a Claude session.
+
+## 2026-12-16 · retired · the weekly sweep is dropped; the mutation method stays for running by hand (#1594)
+- **Reason:** the owner saw no use in a sweep running every week unasked.
+- **Actor:** @missingbulb (owner).
+- **Landed:** #1594

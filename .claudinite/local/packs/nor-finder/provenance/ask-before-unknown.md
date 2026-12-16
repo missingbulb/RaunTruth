@@ -28,3 +28,9 @@
 - **Reason:** the owner moved the z-step out of `study.json` into the Drive study file (`req/setup/z-step`).
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · moved · from vascular-study into nor-finder's RULES.md, under The Vascular study (#1594)
+- **Reason:** the owner folded the study packs into the repo's one local pack.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** a RULES.md bullet, as before; its trigger now names the vascular samples.
+- **Landed:** #1594

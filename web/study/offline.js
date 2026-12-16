@@ -13,6 +13,7 @@ import { keptByPage } from "../formats/accepts.js";
 import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -243,7 +244,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     else {
       const fresh = images.filter((f) => !f.kept);
       $("#offline-files").innerHTML = (fresh.length ? `<label class="all-row"><input type="checkbox" class="all" checked> All ${fresh.length} images on ${remote.label}</label>` : "") + `<div class="files"></div>`;
-      $("#offline-files .files").replaceChildren(...images.map((f) => {
+      redraw($("#offline-files .files"), ...images.map((f) => {
         const l = document.createElement("label"); l.className = "file-row";
         l.innerHTML = `<input type="checkbox" class="file"><span class="name">${esc(f.name)}</span><span class="where">${esc(["Folder", ...f.path].join(" / "))}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`;
         const box = /** @type {HTMLInputElement} */ (l.querySelector("input")); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;

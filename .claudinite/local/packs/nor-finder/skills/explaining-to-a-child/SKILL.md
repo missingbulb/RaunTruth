@@ -1,6 +1,6 @@
 ---
 name: explaining-to-a-child
-description: Getting genuinely new algorithm directions by having fresh subagents, each under a different constraint, explain to a five-year-old how to solve the visual task from the raw image, without pointing - then turning the best explanations into pseudocode and code. Use when algorithm-ideation picks this route, or before rebuilding a candidate generator.
+description: New algorithm directions from fresh subagents explaining to a five-year-old how to solve the visual task. Use when algorithm-ideation picks this route, or before rebuilding a candidate generator.
 metadata:
   body: workflow
   usage:

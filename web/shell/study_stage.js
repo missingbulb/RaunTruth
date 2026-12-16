@@ -7,6 +7,7 @@ import { isHidden } from "../formats/tags.js";
 import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { popup, closesOnLeave } from "../base/placement.js";
+import { redraw } from "../base/redrawn.js";
 import { keepFiles } from "./remembered_files.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
@@ -134,7 +135,7 @@ export function stagePopup({ $, esc, place, current, may }) {
    */
   function fill(stage, id) {
     const now = STAGES.indexOf(stage);
-    $("#stage-list").replaceChildren(...STAGES.map((name, k) => {
+    redraw($("#stage-list"), ...STAGES.map((name, k) => {
       const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
       li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${esc(NAME[name])}</span><span class="what">${esc(WHAT[name])}</span>`;
       return li;
@@ -171,8 +172,8 @@ export function stagePopup({ $, esc, place, current, may }) {
       return li;
     };
     const { save, manage } = may();
-    $("#stage-gates").replaceChildren(...gates(stage, f).map((t) => item(t)));
-    $("#stage-actions").replaceChildren(...lines(stage, { save, manage }, f).map(([action, text]) => item(text, action)));
+    redraw($("#stage-gates"), ...gates(stage, f).map((t) => item(t)));
+    redraw($("#stage-actions"), ...lines(stage, { save, manage }, f).map(([action, text]) => item(text, action)));
   }
   // the stages pop up beside the switcher while a study's stage label is hovered, about that study
   /** @param {HTMLElement} tag */

@@ -14,6 +14,7 @@ import { orMissed } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
 import { createHash } from "node:crypto";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 let written = null;
@@ -86,7 +87,7 @@ await setup.context().close();
 const fromIndex = await open(false, STUDY), asked = [];
 fromIndex.on("request", (r) => { if (/googleapis/.test(r.url())) asked.push(decodeURIComponent(r.url())); });
 await pressDrive(fromIndex);
-check(!!(await orMissed(fromIndex.waitForFunction(() => document.querySelector("#remote-list .item .pic img"), null, { timeout: 10000 }))), "the Open Image dialog's row shows the pair's preview");
+check(!!(await orMissed(fromIndex.waitForFunction(() => document.querySelector("#remote-list .item .pic img"), null, { timeout: STEP }))), "the Open Image dialog's row shows the pair's preview");
 await opensWhole(fromIndex, "an index row naming the .ets");
 const known = await fromIndex.evaluate(() => st.sha), vsiSha = createHash("sha256").update(vsi.bytes).digest("hex");
 check(known === vsiSha, "the image is known by its .vsi's SHA-256, as Drive and the index name it", { known, vsiSha });

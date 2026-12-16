@@ -12,6 +12,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -76,7 +77,7 @@ check(!(await menu()).shown && !/Noted/.test(await noted()), "a press off it clo
 
 await page.mouse.click(sx, sy, { button: "right" });
 await page.mouse.wheel(0, 40);
-await orMissed(page.waitForFunction(() => document.querySelector("#point-menu").hidden, null, { timeout: 2000 }));
+await orMissed(page.waitForFunction(() => document.querySelector("#point-menu").hidden, null, { timeout: STEP }));
 check(!(await menu()).shown, "the user's wheel over the image closes it");
 await rest();
 

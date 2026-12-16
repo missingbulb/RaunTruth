@@ -164,7 +164,7 @@ await expecting(gone, async () => {
 
 await dataManagement(page, false);
 const leftMode = () => !$("#data-col") && !$("#load").classList.contains("gone") && !document.documentElement.dataset.mode;
-await orMissed(page.waitForFunction(leftMode, null, { timeout: 5000 }));
+await orMissed(page.waitForFunction(leftMode, null, { timeout: STEP }));
 await check(await page.evaluate(leftMode),
   "choosing its item again leaves Study Setup for the study: the column gone, Load back");
 // offline, Study Setup is listed in the avatar's menu but says it needs the internet, and choosing it does nothing
@@ -188,13 +188,15 @@ await expecting(NETWORK_GONE, async () => {
 // and nothing of a sign-in
 const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-head .access");
   return a && { key: a.dataset.access, text: a.textContent, help: a.dataset.help }; }).then((h) => h.jsonValue());
+// a page closed with a preview read under way: WebKit ends that fetch as aborted, and the page says so as it dies
+const closing = new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|no previews|access not read");
 {
   // the batch that asks the folders' access, the one after the study folder's name is asked, failing
   const since = drive.calls.length;
   drive.fails = (call) => call.kind === "batch" && drive.calls.slice(since).some((c) => c.batched && c.fields === "name" && c.answered);
   const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
   let said;
-  await expecting(/access not read|ERR_FAILED/, async () => { said = await accessSaid(other); await idle(other); await other.context().close(); });
+  await expecting(/access not read|ERR_FAILED|no previews/, async () => { said = await accessSaid(other); await idle(other); await other.context().close(); });
   drive.fails = () => false;
   await check(said.key === "failed" && said.text === "Not known" && NETWORK_GONE.test(said.help) && /[^.]\.$/.test(said.help) && !/sign/i.test(said.help),
     "with Drive not answering, each folder says its access is not known with the error, one full stop ending it, and nothing of a sign-in", said);
@@ -206,7 +208,7 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
   let said;
   // a request the cut catches under way fails as ERR_FAILED, not as disconnected
-  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
+  await expecting(closing, async () => {
     await listing.asked;
     await other.context().setOffline(true, { cutting: true });
     drive.hold = () => null;
@@ -225,7 +227,7 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) && named() ? access.hold() : null);
   const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
   let said;
-  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
+  await expecting(closing, async () => {
     await access.asked;
     await other.context().setOffline(true, { cutting: true });
     said = await accessSaid(other);

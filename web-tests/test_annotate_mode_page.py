@@ -25,4 +25,4 @@ def second(tmp_path_factory):
 def test_annotating(answers, png, second, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('annotate_driver.mjs', answers[0], answers[1], str(root), png, second, timeout=240)
+    run('annotate_driver.mjs', answers[0], answers[1], str(root), png, second)

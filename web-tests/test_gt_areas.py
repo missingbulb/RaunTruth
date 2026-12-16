@@ -16,13 +16,13 @@ import build  # noqa: E402  (the site build, which reads each study's layout)
 
 
 def test_the_walk_through_the_areas():
-    r = run_driver(os.path.join(HERE, 'gt_areas_cases.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'gt_areas_cases.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_a_study_walking_by_areas_starts_at_a_count_the_shell_offers():
     js = 'import(process.argv[1]).then((m) => console.log(JSON.stringify(m.COUNTS)))'
-    counts = json.loads(run_driver(None, os.path.join(ROOT, 'web', 'study', 'analysis', 'gt_areas.js'), node_args=['-e', js], timeout=60).stdout)
+    counts = json.loads(run_driver(None, os.path.join(ROOT, 'web', 'study', 'analysis', 'gt_areas.js'), node_args=['-e', js]).stdout)
     studies = [build.study_layout.read(d) for d in build.study_dirs()]
     named = {m['id']: m['groundTruth']['areas'] for m in studies if 'areas' in (m.get('groundTruth') or {})}
     assert len(named) >= 2, f'the sweep reads no study that walks by areas: {named}'

@@ -488,7 +488,7 @@ export function analysisBox(shell) {
   $("#analysis-dl").onclick = () => {
     const all = downloadsNow();
     if (all.length < 2 || !dlMenu.hidden) { shutDownloads(); if (all.length === 1) all[0].save(); return; }
-    dlMenu.replaceChildren(...all.map((d) => {
+    redraw(dlMenu, ...all.map((d) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "item", textContent: d.label });
       b.setAttribute("role", "menuitem"); b.dataset.key = d.key;
       b.onclick = () => { shutDownloads(); d.save(); };

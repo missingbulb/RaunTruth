@@ -14,4 +14,4 @@ SHARDS = 4
 
 @pytest.mark.parametrize('shard', range(SHARDS))
 def test_every_popup_opens_inside_the_window(shard):
-    run_driver(os.path.join(HERE, 'popups_driver.mjs'), f'{shard}/{SHARDS}', timeout=240)
+    run_driver(os.path.join(HERE, 'popups_driver.mjs'), f'{shard}/{SHARDS}')

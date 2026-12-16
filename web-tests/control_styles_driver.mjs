@@ -10,6 +10,7 @@ import { fromScratch } from "./annotating.mjs";
 import { atRest } from "./page_motions.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { aspect } from "./setup_page.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, shots] = process.argv.slice(2);
 const { w, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -76,7 +77,7 @@ async function held(page, where) {
 let page = await open(true, { ...SHARP });
 await held(page, "no image");
 await page.click("#load-remote");
-await orMissed(page.waitForFunction(() => document.querySelector("#remote-list").childElementCount > 0, null, { timeout: 10000 }));
+await orMissed(page.waitForFunction(() => document.querySelector("#remote-list").childElementCount > 0, null, { timeout: STEP }));
 await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0), "the Open Image dialog opens, listing the study's images");
 await atRest(page, "#remote-dlg");
 await held(page, "Open Image");

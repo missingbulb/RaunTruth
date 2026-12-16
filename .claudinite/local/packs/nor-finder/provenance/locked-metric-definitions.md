@@ -49,3 +49,9 @@
   any vessel metric the study reports, so the rule stays as prose.
 - **Actor:** @missingbulb (owner), issue #1011.
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · retired · the definitions are now the requirement `req/vascular/metrics` (#1594)
+- **Reason:** with vascular-study folded away, a fixed definition of what the study reports is a
+  requirement of the study, not a rule of how work is done.
+- **Actor:** @missingbulb (owner).
+- **Landed:** #1594

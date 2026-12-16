@@ -3,6 +3,7 @@
 // no Model menu. Each control keeps the id its key names, which the study's code listens on.
 "use strict";
 import { el } from "../../base/dom.js";
+import { redraw } from "../../base/redrawn.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
@@ -72,8 +73,8 @@ export function imageMenus($) {
   const api = {
     /** @param {{ model?: readonly MenuControl[], annotating?: boolean }} opts */
     draw({ model = [], annotating = false }) {
-      $("#show-pop").replaceChildren(...SHOW.map(control));
-      $("#model-pop").replaceChildren(...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
+      redraw($("#show-pop"), ...SHOW.map(control));
+      redraw($("#model-pop"), ...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
       api.mode(annotating);
     },
     /** @param {boolean} annotating */

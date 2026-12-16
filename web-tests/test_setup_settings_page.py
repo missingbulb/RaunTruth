@@ -26,4 +26,4 @@ def three(tmp_path):
 
 
 def test_the_settings_sections_write_the_settings_file(answers, three):
-    run('setup_settings_driver.mjs', answers[0], answers[1], str(three), timeout=300)
+    run('setup_settings_driver.mjs', answers[0], answers[1], str(three))

@@ -742,6 +742,7 @@ export function dataMode(ctx) {
   function update(id, btn) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
+    // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
     return ctx.working(btn, async () => {
       pressing.add(id);
       /** @param {string} t @param {boolean} [err] */
@@ -789,7 +790,7 @@ export function dataMode(ctx) {
         if (/** @type {StoreError} */ (e).throttled) ctx.throttle();
         tell(/** @type {StoreError} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
-    });
+    })?.then(draw);
   }
   // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
   // the file there is not the page's

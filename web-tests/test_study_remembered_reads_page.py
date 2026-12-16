@@ -14,4 +14,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # long: a first visit that keeps the ids and three later visits using them, each opening the image to its model, are the case itself
 def test_a_later_visit_reads_the_files_it_remembers_at_once():
-    run_driver(os.path.join(HERE, 'study_remembered_reads_driver.mjs'), timeout=180)
+    run_driver(os.path.join(HERE, 'study_remembered_reads_driver.mjs'))

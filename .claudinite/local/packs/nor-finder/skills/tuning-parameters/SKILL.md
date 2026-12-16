@@ -1,6 +1,6 @@
 ---
 name: tuning-parameters
-description: Tuning an existing algorithm version's parameters against ground truth without overfitting - held-out ground truth, one-at-a-time sweeps, flat-optimum preference and the lab's keep rule. Use after a new version first runs, after a refit on new ground truth, or when asked to tune or calibrate a version.
+description: Tuning an algorithm version's parameters against ground truth without overfitting. Use after a new version first runs, after a refit on new ground truth, or to tune or calibrate.
 metadata:
   body: workflow
   usage:
