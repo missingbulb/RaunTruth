@@ -6,7 +6,7 @@ on:
     branches: [main]
   pull_request:
     paths: ['.github/workflows/release.yml']
-  # nightly, best-effort: GitHub may fire it late or drop a night; a failed night mails whoever last changed this line
+  # nightly, best-effort: GitHub may fire it late or drop a night; a failed night opens an issue (report-failure)
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
@@ -132,3 +132,22 @@ jobs:
         with:
           name: live-site
           path: live-site
+
+  # a failed night reaches a person as one open issue, commented on each night it fails again
+  report-failure:
+    name: Report a failed night
+    needs: [image, live]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Release: the nightly check of the live site failed"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Failed again: $RUN" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="The nightly Release run failed: $RUN. Close this once a night passes." > /dev/null; fi
