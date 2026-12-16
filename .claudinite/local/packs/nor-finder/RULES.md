@@ -80,6 +80,11 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   through `web/base/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
   (page-work-counted)
 
+- **A test driver acting on one of several requests the page sends together** (releasing a held call, asserting a
+  request is or is not yet outstanding) - first wait until that request is itself in hand and pick it by its kind or
+  path, never by arrival order or count: the page sends them in either order, and a driver assuming one passes on a
+  quiet run and fails under load or in another engine. (pick-request-by-kind)
+
 - **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start listening
   before the action: a listener attached after hears nothing, and the driver hangs to its bound.
   (listen-before-acting)
