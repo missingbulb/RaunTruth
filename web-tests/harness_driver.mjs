@@ -16,6 +16,8 @@ import { world } from "./world.mjs";
 
 const [which] = process.argv.slice(2);
 const { origin, server } = await serveSite({
+  // an answer still on its way as the page leaves
+  "/slow": async () => { await new Promise((ok) => setTimeout(ok, 3000)); return { type: "text/plain", body: "late" }; }, // waits on purpose (no event): an answer the page's leaving cuts
   "/echo": async (q) => { const parts = []; for await (const part of q) parts.push(part); return { type: "text/plain", body: Buffer.concat(parts) }; },
   "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
     : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
@@ -73,6 +75,16 @@ const CASES = {
     await page.evaluate(working, 300);
     await page.context().setOffline(true);
     console.log("as the network went, the page had " + await page.evaluate(() => shellForTests.work.pending) + " under way");
+  },
+  // the page sending itself elsewhere cuts what it had asked for, which it warns of as it goes: its leaving, said as
+  // such however soon the warning comes, each of several times
+  leftbyitself: async () => {
+    for (let i = 0; i < 20; i++) {
+      await Promise.all([page.waitForEvent("load"), page.evaluate(() => {
+        fetch("/slow").catch((e) => console.warn("not read:", e));
+        location.reload(); // visits again on purpose (a reload is the subject): the page leaving by its own doing
+      })]);
+    }
   },
   // a fake's answers changed under work the page has under way is said, as a mistake of the test's
   // the work ends by a step of the test's own, which the page runs after the harness has read what it was doing

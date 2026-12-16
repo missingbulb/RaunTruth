@@ -87,6 +87,11 @@ def test_idle_across_a_new_document_whose_shell_is_not_yet_there_waits_for_it():
     assert r.returncode == 0 and 'settled on started 7' in r.stdout, r.stdout + r.stderr
 
 
+def test_a_warning_of_what_the_page_cut_by_reloading_itself_is_its_leaving():
+    r = run('leftbyitself')
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_a_declared_warning_passes():
     r = run('declared')
     assert r.returncode == 0, r.stdout + r.stderr
