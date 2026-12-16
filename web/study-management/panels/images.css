@@ -88,6 +88,8 @@
 #images-rows .img-row .edited { color: var(--dim); font-size: var(--fs-5); }
 #images-rows .img-row .count { font-variant-numeric: tabular-nums; font-size: var(--fs-6); }
 #images-rows .img-row .count::before { content: "·"; color: var(--dim); margin-right: 6px; }
+#images-rows .img-row :is(.model-final, .model-progress) { font-variant-numeric: tabular-nums; font-size: var(--fs-6); white-space: nowrap; }
+#images-rows .img-row :is(.model-final, .model-progress)::before { content: "·"; color: var(--dim); margin: 0 6px; }
 #images-rows .img-row .trail { gap: 2px; }
 .icon-link { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-chip); color: var(--dim); }
 .icon-link:hover, .icon-link:focus-visible { color: var(--text); background: var(--bg); }

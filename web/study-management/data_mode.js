@@ -26,11 +26,11 @@ import { tagsPanel } from "./tags_panel.js";
 import { detailPane } from "./detail_pane.js";
 import { tagDialog } from "./tag_dialog.js";
 import { setupBatch } from "./setup_batch.js";
-import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing } from "./model_summary.js";
+import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading } from "./model_summary.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 /** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel, ListedAs } from "./images_list.js" */
 /** @import { TagKind } from "../formats/tags.js" */
-/** @import { SummaryEntry, SummaryFile, StudyDraw } from "./model_summary.js" */
+/** @import { SummaryEntry, SummaryFile, StudyRead } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
@@ -167,9 +167,9 @@ export function dataMode(ctx) {
   let early = new Map();
   // what the list shows: the chip, by folder or as the members see it, and what was said of the images selected
   let /** @type {Chip} */ chip = "all", /** @type {ListedAs} */ as = "folder", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
-  // the study's drawing of a model, once its module is loaded: undefined before, null for a study giving none
-  /** @type {StudyDraw | null | undefined} */
-  let drawing;
+  // the study's reading of a model, once its module is loaded: undefined before, null for a study giving none
+  /** @type {StudyRead | null | undefined} */
+  let reading;
   const on = () => root.dataset.mode === "data";
   // whether the stage still lets the owner change the study's data (req/shell/study/stage): closed in Review and Public, where every
   // control that writes is gone and nothing here writes the study
@@ -815,13 +815,13 @@ export function dataMode(ctx) {
     /** @type {Record<string, SummaryEntry | undefined>} */
     let entries = {};
     if (file) try { entries = entriesOf(JSON.parse(await reader.text(file.id))); } catch { entries = {}; }
-    if (drawing === undefined) drawing = await studyDrawing(manifest);
+    if (reading === undefined) reading = await studyReading(manifest);
     const measures = (/** @type {SetupStudy} */ (manifest).results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
     for (const id of wanted.orphans) delete entries[id];
     for (const [k, s2] of wanted.read.entries()) {
       tell(`Reading models: ${k + 1} of ${wanted.read.length}, ${s2.f.name}…`);
       const got = await remote.file(s2.model.id, modelName(s2.f.name));
-      try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, draw: drawing }); }
+      try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, read: reading }); }
       catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
@@ -853,7 +853,7 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; drawing = undefined; order = null;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; reading = undefined; order = null;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); catching = new Map(); imageSays = null; chip = "all"; requestedIds = new Set();
       rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();

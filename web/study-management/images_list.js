@@ -120,8 +120,8 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
   const pictures = new Map(), /** @type {Set<string>} */ asked = new Set();
-  // the model's icon each card was last given
-  /** @type {Map<string, "model" | "locked" | null>} */
+  // the model's icon, its help and the Wanted strip each card was last given
+  /** @type {Map<string, { model: "model" | "locked" | null, help?: string, wanted: boolean }>} */
   const marked = new Map();
   // what the list shows now: the images by id, the folders by id, how it is drawn, and the ids passing, in order
   let /** @type {Map<string, ImageRow>} */ rows = new Map(), /** @type {Map<string, FolderSection>} */ folders = new Map(), /** @type {ListedAs} */ as = "folder", /** @type {string[]} */ order = [];
@@ -236,13 +236,18 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     menus(h);
   }
 
+  // how far the model's tasks are, as the study reads it: Final, else its progress, else nothing
+  /** @param {SummaryEntry | null} entry */
+  const doneOf = (entry) => (entry?.final ? `<span class="model-final" data-help="Final: the study's tasks are done on it">✓ Final</span>`
+    : typeof entry?.progress === "number" ? `<span class="model-progress" data-help="How much of the study's tasks are done on it">${Math.floor(entry.progress * 100)}%</span>` : "");
+
   /** @param {ImageRow} r @returns {CardFile} */
   function cardOf(r) {
     const tags = as === "members" ? r.visible.map((t) => cardTag("t", t))
       : [...r.tags.map((t) => cardTag("t", t)), ...r.inherited.map((x) => cardTag("f", x.tag, x.from)), ...r.hidden.map((t) => cardTag("h", t)), ...r.hiddenInherited.map((x) => cardTag("hf", x.tag, x.from))];
     const m = r.model;
     return { id: r.id, name: r.name, tags, description: r.description || undefined, size: r.size,
-      ago: m ? `<time class="edited" datetime="${esc(m.modified || "")}">${esc(day(m.modified) || "")}</time><span class="count">${r.entry ? esc(dash(r.count)) : NONE}</span>` : "" };
+      ago: m ? `<time class="edited" datetime="${esc(m.modified || "")}">${esc(day(m.modified) || "")}</time><span class="count">${r.entry ? esc(dash(r.count)) : NONE}</span>${doneOf(r.entry)}` : "" };
   }
 
   return {
@@ -261,11 +266,10 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
         card.classList.add("img-row"); card.dataset.folder = r.folder;
         if (r.hiddenFromMembers) card.dataset.hidden = "true"; else delete card.dataset.hidden;
         card.dataset.preview = r.preview === "ok" && pictures.get(r.pictureKey) === null ? "none" : r.preview;
-        const model = r.model ? (r.model.lock === "locked" ? "locked" : "model") : null;
-        if (marked.get(r.id) !== model) {
-          marked.set(r.id, model);
-          cards.mark(r.id, { model, help: model === "locked" ? "Its model is locked by the study's owner" : "Its model is not locked" });
-        }
+        const model = /** @type {"model" | "locked" | null} */ (r.model ? (r.model.lock === "locked" ? "locked" : "model") : null), saver = r.entry?.saved_by;
+        const help = model && `${model === "locked" ? "Its model is locked by the study's owner" : "Its model is not locked"}${saver ? `. Last saved by ${saver}` : ""}`;
+        const look = { model, help: help || undefined, wanted: !model && r.requested };
+        if (JSON.stringify(marked.get(r.id)) !== JSON.stringify(look)) { marked.set(r.id, look); cards.mark(r.id, look); }
         pic(r, g.folder?.repeatHelp || "");
       }
       for (const [name] of CHIPS) {

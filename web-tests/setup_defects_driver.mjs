@@ -27,7 +27,7 @@ const otherRec = B.holds(other);
 const model = Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: names[0] },
   model: { labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 10, y: 20 }], checked: false, size: [80, 60] }, history: [], snapshots: {} }));
 const modelRec = A.holds({ name: "a01_model.json", bytes: model });
-const entry = { modified: modelRec.modified, measures: { pixels: 7 }, started: "by hand", made_by: EMAIL, edits: 4, reviewed: null, drawing: { size: [80, 60], dots: [[10, 20]] } };
+const entry = { modified: modelRec.modified, measures: { pixels: 7 }, started: "by hand", made_by: EMAIL, saved_by: EMAIL, edits: 4, reviewed: null, final: null, progress: null, drawing: { size: [80, 60], dots: [[10, 20]] } };
 const summary = A.holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1", images: { [recs[0].id]: entry } })) });
 A.holds({ name: "RaunTruth-images.json", bytes: Buffer.from("{}") });
 root.indexes([...recs.map((r, k) => ({ id: r.id, name: r.name, folder: r.parent, path: ["Slides"], size: pics[k].bytes.length, sha: sha(pics[k]), modified: r.modified })),

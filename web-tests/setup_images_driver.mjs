@@ -27,7 +27,7 @@ const models = { a1: A.holds({ name: "a1_model.json", bytes: model("a1.png", 7, 
   a2: A.holds({ name: "a2_model.json", bytes: model("a2.png", 3, [{ id: "m1", x: 20, y: 15 }]) }),
   b1: B.holds({ name: "b1_model.json", bytes: model("b1.png", 11, []) }) };
 // the entry a summary keeps of a model it was made from
-const entry = (m, count, dots) => ({ modified: m.modified, measures: { pixels: count }, started: "by hand", made_by: EMAIL, edits: 4, reviewed: null, drawing: { size: [80, 60], dots } });
+const entry = (m, count, dots) => ({ modified: m.modified, measures: { pixels: count }, started: "by hand", made_by: EMAIL, saved_by: EMAIL, edits: 4, reviewed: null, final: null, progress: null, drawing: { size: [80, 60], dots } });
 const summaryOf = (folder, entries) => folder.holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1", images: entries })) });
 const sumA = summaryOf(A, { [rec.a1.id]: entry(models.a1, 7, [[10, 20], [40, 30]]), [rec.a2.id]: entry(models.a2, 3, [[20, 15]]) });
 const sumB = summaryOf(B, { [rec.b1.id]: entry(models.b1, 11, []) });
@@ -248,6 +248,8 @@ const entries = Object.fromEntries((study().index?.images || []).map((i) => [i.n
 await check(asked.filter(([k, n]) => k === "replace" && n === "RaunTruth-images.json").length === 1 && entries["a3.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a1.png"]?.requested,
   "Request a model writes requested: true on each selected image's index entry, in one write", { asked, entries });
 await check(!writes.some(([, n]) => /\.needs_gt$/.test(n)), "and creates no marker file", writes);
+const wanted = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row.wanted")].filter((r) => r.querySelector(".strip")?.textContent === "Wanted").map((r) => r.querySelector(".label .name").textContent).sort().join());
+await check(wanted === "a3.png,b2.png", "and their cards read Wanted, as the members' Open Image shows an image whose ground truth is wanted", wanted);
 await clearSelection();
 // the index rebuilt by another change keeps what an entry carries beside what it computes
 await page.click(pickOf("a2.png"));
