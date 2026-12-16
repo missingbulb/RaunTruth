@@ -15,6 +15,7 @@ import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
@@ -249,13 +250,18 @@ for (const offline of [true, false]) {
       // the network goes as the access is asked
       const asked = held();
       drive.drive.hold = (call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null);
-      await unsettled(page).click("#annotate-scratch");
-      await asked.asked;
-      await page.context().setOffline(true, { cutting: true });
-      drive.drive.hold = () => null;
-      asked.release();
-    } else await fromScratch(page, "#run", { run: false });
-    said = await line(page);
+      said = await covering(page, "tagger.access", "verdict", "offline", async () => {
+        await unsettled(page).click("#annotate-scratch");
+        await asked.asked;
+        await page.context().setOffline(true, { cutting: true });
+        drive.drive.hold = () => null;
+        asked.release();
+        return line(page);
+      });
+    } else {
+      await fromScratch(page, "#run", { run: false });
+      said = await line(page);
+    }
     await page.context().close();
   }, { maybe: true });
   drive.drive.fails = () => false;
