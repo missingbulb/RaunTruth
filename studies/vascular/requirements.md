@@ -24,6 +24,9 @@ owner's decisions on the stacks and the vessel model, are
 
   Set by the owner and locked since 2026-07-27. COUNT is branch segments, junction to junction or junction to a tip,
   not connected components, which are reported beside them. CATEGORIZE is caliber. MEASURE is total centerline length.
+
+  Decided by the owner on 2026-11-23 (`req/setup/results`): the results measure it declares, branch segments, counts
+  what each extraction's document holds and is not the study's final number.
   </details>
 
 - `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.
@@ -71,8 +74,8 @@ owner's decisions on the stacks and the vessel model, are
   file whose `excluded_regions` mark damage still shows it hatched and leaves it out of the counts. Every edit is one GT
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
-  history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key are deleted
-  (`req/shell/ground-truth/old-stores`). A tip dropped where
+  history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key (`mv-model:`) are
+  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_gt_actions_page.py`). A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
   and the model's knots and set widths are amber, and green is the colour furthest from every palette and every mark
@@ -207,6 +210,10 @@ owner's decisions on the stacks and the vessel model, are
   format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
   `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
+  Its GT actions say `MODEL_ONLY_VIEW` (`req/shell/study/model-schema`, owner, 2026-12-08): a model shown read-only is
+  handed no work. Test: `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/web-tests/test_vessel_hints_page.py`.
   </details>
 
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
@@ -292,6 +299,9 @@ owner's decisions on the stacks and the vessel model, are
   the first Execute (owner, 2026-11-07). Test:
   `studies/vascular/web-tests/test_vascular_processing_box.py`, `studies/vascular/algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide) and
   `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
+
+  Changed by the owner on 2026-11-30 (`req/shell/analysis/start`): Start makes the study's empty model, the stack with
+  no vessel, and none where the stack records no µm per pixel, which only a run can give it.
   </details>
 
 - `req/vascular/model/small-gaps` The default extraction joins an open end to whatever lies a small gap ahead of it: another vessel's side, an open end or a junction.
@@ -439,8 +449,12 @@ owner's decisions on the stacks and the vessel model, are
   still looks faded; 2D shows its brightest-over-depth picture. CD31 is always the first channel: a
   one-channel stack is CD31, and a two-channel one, DAPI then CD31 as the owner's originals are, is
   shown CD31 first. It opens in the view the owner approved on 2026-09-29: CD31 alone, coloured by
-  depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29.
+  depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29 (in `study.json` until
+  2026-12-07, since then the study file's z-step, `req/setup/z-step`).
   Test: `studies/vascular/web-tests/test_stack_page.py`.
+
+  Set by the owner on 2026-11-08 (`req/shell/image/open`): the `flattened` black-point method's window was set by eye
+  on one of its stacks, `cd31_frontal_x20_r_1_slices1-12`: black 67, white 213.
   </details>
 
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
@@ -525,6 +539,16 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/web-tests/test_vessel_summary.mjs`, `studies/vascular/web-tests/test_model_page.py`.
   </details>
 
+- `req/vascular/truth/final` A model is Final once every area of the field is done, whatever the areas it was walked in.
+  <details>
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md)
+  §4), the study's rule for `req/shell/ground-truth/final`: every area of the field done, whatever the areas it was
+  walked in; a file from the earlier steps counts an area done where its three steps all are. Test:
+  `studies/vascular/web-tests/test_model_js.py`.
+  </details>
+
 - `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
   <details>
 
@@ -566,6 +590,12 @@ owner's decisions on the stacks and the vessel model, are
   is always whole and the Show menu has no such row. The current area is framed on the whole image, and the current
   junction is drawn white over a dark rim, which reads over any signal. Test:
   `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes/README.md),
+  §1, phase B), its layers (`req/shell/image/layers`): the vessels, widths, dense and damaged regions and the hovered
+  width are model, its points, the line being drawn and the task's item edit, the area frame, the axes and the slice
+  note tools.
   </details>
 
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
@@ -758,4 +788,7 @@ owner's decisions on the stacks and the vessel model, are
   agreement. The file (`req/vascular/model/ground-truth`) keeps `{um, how}` of a `measured` or `nudge` width, and of a
   `walls` width a file may carry; `unclear` and the day are the history's. The algorithm's `r` stays as it wrote it. **Tentative**: the edge convention,
   half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28). Test: `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+
+  Set by the owner on 2026-11-30 (`req/shell/image/views-2d`): its widths step opens flat, through `shell.views`, the
+  keys held still applying over it. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
   </details>

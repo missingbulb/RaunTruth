@@ -12,7 +12,7 @@ metadata:
 While annotating is open in a study (Setup, Develop or Analyze), the page exists to make ground truth, not to look at
 results. The person is working through a to-do list; the page should give them the pace of one
 item, one verdict, the next item, and show the progress on the image itself. The shell's ground-truth requirements
-(`req/shell/ground-truth/*` in `dev/requirements/requirements.md`) are the reference.
+(its ground-truth section in `dev/requirements/requirements.md`) are the reference.
 
 ## What the page is while ground truth is made
 

@@ -109,6 +109,8 @@
 - **Source:** the owner: "Claudinite local pack should be scanned if any mentiones of studies ...
   could be considered how to be abstracted to fit all".
 - **Reason:** a study is removable only if nothing outside its folder names it; the commands now
-  take `<study>` and `<version>`, and a measured figure is credited to one study.
+  take `<study>` and `<version>`, and a measured figure is credited to one study. the shell's
+  ground-truth section is named in words, a wildcard tag failing the tag census.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+- **Landed:** #1604

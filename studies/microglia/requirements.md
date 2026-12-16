@@ -85,6 +85,10 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Set by the owner on 2026-12-08. `files` in the study's `study.json`; the shell reads the `.vsi` and its `.ets`
   (`req/shell/drive/kept-images`). Iba1 and CD68 show at first, DAPI hidden. Test:
   `web-tests/test_study_contract.py`.
+
+  Set by the owner on 2026-12-09 (`req/shell/channels/rows`): the study's colours should come from the files, so it
+  leaves each channel's colour to the file. Set by the owner on 2026-11-16, for its IX83 images: an Olympus cellSens
+  image opens whole (`req/shell/image/cellsens`).
   </details>
 
 - `req/microglia/truth/actions` The tagger's work is GT actions on cells named by id: a verdict, a cell added, an area checked; the file holds the cells not rejected, and the history the rest.

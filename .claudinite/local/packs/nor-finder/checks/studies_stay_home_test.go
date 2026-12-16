@@ -40,7 +40,7 @@ func homeWorld(more map[string]string) map[string]string {
 		"studies/plain/study.json":        "{\"title\": \"Plain Viewer\"}\n",
 		"studies/acme/study.json":         "{\"title\": \"Acme Counter\"}\n",
 		"studies/zet/study.json":          "{\"title\": \"ZeT Finder\"}\n",
-		"studies/acme/web/acme.js":        "// Acme Counter, studies/acme/, req/acme/model, ZeT's neighbour\n",
+		"studies/acme/web/acme.js":        "// Acme Counter, studies/acme/\nreq/acme/model, ZeT's neighbour\n",
 		"studies/zet/docs/notes.md":       "ZeT counts what Acme's sister study does\n",
 		"web/shell/clean.js":              "// a study's page module; the acme of design, acme counters\n",
 		".claudinite/shared/packs/x/a.md": "studies/acme/ and ZeT Finder\n",
@@ -58,7 +58,7 @@ func TestAStudyIsNamedOnlyAtHome(t *testing.T) {
 		"README.md":       "ZeT opens; the Plain Viewer and studies/plain/ are the shell's\n",
 		"web-tests/c.mjs": "await opens('zet/web/x')\n",
 	}))
-	want := []string{"README.md:1", "docs/b.md:1", "docs/b.md:2", "docs/b.md:3", "studies/acme/web/acme.js:1",
+	want := []string{"README.md:1", "docs/b.md:1", "docs/b.md:2", "docs/b.md:3", "studies/acme/web/acme.js:2",
 		"studies/zet/docs/notes.md:1", "web-tests/c.mjs:1", "web/a.js:2"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -70,7 +70,7 @@ func TestAnOrdinaryShortNameCountsOnlyAsAPossessive(t *testing.T) {
 		"docs/a.md": "Acme is a word\nAcme's layer\n",
 		"docs/b.md": "Zet is not the coined name\n",
 	}))
-	want := []string{"docs/a.md:2", "studies/acme/web/acme.js:1", "studies/zet/docs/notes.md:1"}
+	want := []string{"docs/a.md:2", "studies/acme/web/acme.js:2", "studies/zet/docs/notes.md:1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -109,7 +109,7 @@ func TestNoPackIsAStudysHomeButItsHistoryMayNameOne(t *testing.T) {
 		".claudinite/local/packs/repo/skills/a-skill/SKILL.md": "ZeT's walk\n",
 	}))
 	want := []string{".claudinite/local/packs/acme-study/RULES.md:1", ".claudinite/local/packs/repo/skills/a-skill/SKILL.md:1",
-		"studies/acme/web/acme.js:1", "studies/zet/docs/notes.md:1"}
+		"studies/acme/web/acme.js:2", "studies/zet/docs/notes.md:1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
