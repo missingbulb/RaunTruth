@@ -42,6 +42,8 @@ export class ModelError extends Error {}
 // order its output lists them, and a new one's is one more than the largest the model has had (`last` for points,
 // `lastSeg` for segments), so none is given twice. A run that follows a person's own points and segments is numbered
 // after them (`held`, the span of ids that are the run's, which a new id steps over).
+// the highest of ids that are numbers, 0 where none is
+const topId = (ids) => { let k = 0; for (const id of ids) if (typeof id === 'number' && id > k) k = id; return k; };
 const nextId = (m, key, taken, floor = 0) => {
   let id = (m[key] ?? floor) + 1;
   const span = m.held?.[key];
@@ -123,7 +125,7 @@ export function parse(j) {
     for (const r of j.excluded_regions) if (!Array.isArray(r?.polygon) || r.polygon.length < 3 || !r.polygon.every((q) => q?.length === 2 && q.every(Number.isFinite)))
       throw new ModelError('an excluded area has no outline of at least three points');
   }
-  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
+  m.last = topId(m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
   prune(m);
   return m;
 }
@@ -171,7 +173,7 @@ function fromGraph(j) {
     seen.add(key(a, b));
     m.segments.push(seg(a, b, { id: m.segments.length + 1, verdict: approved.has(key(a, b)) ? 'accepted' : undefined }));
   }
-  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
+  m.last = topId(m.nodes.keys()); m.lastSeg = m.segments.length;
   prune(m);
   return m;
 }
@@ -397,7 +399,7 @@ function prune(m) {
   const d = degrees(m, () => true);
   for (const id of [...m.nodes.keys()]) if (!d.get(id)) m.nodes.delete(id);
 }
-function newId(m) { let k = 0; for (const id of m.nodes.keys()) if (id > k) k = id; return k + 1; }
+function newId(m) { return topId(m.nodes.keys()) + 1; }
 function addNode(m, p) { const id = nextId(m, 'last', (k) => m.nodes.has(k), newId(m) - 1); m.nodes.set(id, pt(id, p)); return id; }
 const DRAWN = { drawn: true };
 function link(m, a, b, like = DRAWN) {
