@@ -29,4 +29,4 @@ def test_the_worker_the_app_once_registered_at_the_top_retires_itself(tmp_path):
     build.assemble(ROOT, str(site), {})
     # the analytics loader the release's own tree holds, which the app's pages load from the site's top
     shutil.copy(os.path.join(ROOT, 'dev', 'build', 'site', 'analytics.js'), site / 'analytics.js')
-    run_driver(os.path.join(HERE, 'old_worker_driver.mjs'), str(site), str(old), timeout=120)
+    run_driver(os.path.join(HERE, 'old_worker_driver.mjs'), str(site), str(old))

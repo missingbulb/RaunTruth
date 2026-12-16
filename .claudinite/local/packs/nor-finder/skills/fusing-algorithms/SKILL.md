@@ -1,6 +1,6 @@
 ---
 name: fusing-algorithms
-description: Studying and fusing two or more of a study's algorithm versions that reach similar precision and recall by different mechanisms, and keeping the lab's registry of every non-terrible version alive. Use when a new version ties the best within noise by a different mechanism, when versions disagree on many items, when deciding whether a version leaves the registry, or when asked to combine or ensemble algorithms.
+description: Fusing a study's algorithm versions that score alike by different mechanisms, and keeping the lab's registry. Use on such a tie, wide disagreement, retiring a version, or to ensemble.
 metadata:
   body: workflow
   usage:

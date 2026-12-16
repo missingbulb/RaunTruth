@@ -38,14 +38,14 @@ def section(path):
 
 
 def test_the_hidden_check_sees_a_hidden_element_shown():
-    r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'fixture', check=False, timeout=60)
+    r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'fixture', check=False)
     assert r.returncode == 1 and 'div#shown.row (display: flex)' in r.stderr and '#gone' not in r.stderr and '#kept' not in r.stderr, r.stdout + r.stderr
 
 
 # the states are forced through Chromium's own devtools, which another engine has none of
 @pytest.mark.chromium_only
 def test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ(tmp_path):
-    r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'forced', str(tmp_path), check=False, timeout=60)
+    r = run_driver(os.path.join(HERE, 'style_sweep_driver.mjs'), 'forced', str(tmp_path), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     after = json.loads(r.stdout.strip().splitlines()[-1])
     assert after == {'motion': None, 'disabled': False, 'border': 'rgb(128, 128, 128)'}, after
@@ -81,4 +81,4 @@ def test_every_hidden_element_draws_nothing(answers, png, tmp_path, shard):
     a['microglia'] = {'image': section(str(tmp_path / 'section.png')),
                       'cells': [{'id': f'c{k + 1}', 'x': x, 'y': y, 'r': 5, 'checked': False} for k, (x, y) in enumerate(CELLS)]}
     (tmp_path / 'answers.json').write_text(json.dumps(a))
-    run('style_sweep_driver.mjs', said, answers[1], str(root), f'{shard}/{SHARDS}', *([OUT] if OUT else []), timeout=600)
+    run('style_sweep_driver.mjs', said, answers[1], str(root), f'{shard}/{SHARDS}', *([OUT] if OUT else []))

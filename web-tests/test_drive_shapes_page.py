@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_drive_shapes():
-    run_driver(os.path.join(HERE, 'drive_shapes_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'drive_shapes_driver.mjs'))

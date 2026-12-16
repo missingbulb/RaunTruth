@@ -13,5 +13,5 @@ from drivers import run_driver
 
 @pytest.mark.parametrize('script', ['test_nodes.mjs', 'test_walk.mjs', 'test_mirrors_equal.mjs'])
 def test_model(script):
-    r = run_driver(os.path.join(HERE, script), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, script), check=False)
     assert r.returncode == 0, r.stdout + r.stderr

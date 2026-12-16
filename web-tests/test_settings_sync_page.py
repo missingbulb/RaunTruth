@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_settings_saved_elsewhere_survive_a_slow_sync():
-    run_driver(os.path.join(HERE, 'settings_sync_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'settings_sync_driver.mjs'))

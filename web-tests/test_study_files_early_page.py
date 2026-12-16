@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_a_studys_own_files_are_asked_for_beside_its_drive_reads():
-    run_driver(os.path.join(HERE, 'study_files_early_driver.mjs'), timeout=180)
+    run_driver(os.path.join(HERE, 'study_files_early_driver.mjs'))

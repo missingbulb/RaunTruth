@@ -21,6 +21,7 @@ import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { modelBytes } from "./world.mjs";
+import { STEP, LOAD } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -378,14 +379,14 @@ await page.context().close();
 // (req/shell/account/sign-in-again) and the line gives no verdict meanwhile; once signed back in, an image from this device
 // annotated, Drive's answer shows
 page = await open(true, { email: OTHER, until: Date.now() - 1000 });
-await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: 20000 });
+await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: LOAD });
 line = await page.evaluate(() => ({ access: $("#left .gt-access").dataset.access || null, say: $("#left .gt-access").textContent.trim() }));
 await check(!line.access && !/ask the study owner/i.test(line.say), "with the token run out, the page asks to sign back in and the line says no verdict", line);
 await page.click("#sign-in-again");
 await page.setInputFiles("#file", image);
 await loaded(page, path.basename(image));
 await scratch(page);
-await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave", null, { timeout: 20000 })
+await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave", null, { timeout: LOAD })
   .catch(async () => check(false, "signed back in, Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
 await page.context().close();
 viewOnly.delete(DATA);
@@ -441,7 +442,7 @@ await expecting(/settings not (synced|saved)/, async () => {
   for (const t of google.tokens.values()) t.revoked = false;
   await page.evaluate(() => { window.skew = 0; });
   await page.click("#tasks-title");
-  await until(page, () => $("#gt-waiting").hidden, undefined, { timeout: 8000 });
+  await until(page, () => $("#gt-waiting").hidden, undefined, { timeout: STEP });
   await check(wrote() - w0 === 2, "back online, the next click sends both, and the count goes", { wrote: wrote() - w0 });
 }, { maybe: true });
 await page.context().close();

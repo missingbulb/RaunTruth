@@ -11,4 +11,4 @@ pytestmark = pytest.mark.full
 
 
 def test_image_browser():
-    run_driver(os.path.join(HERE, 'image_browser_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'image_browser_driver.mjs'))

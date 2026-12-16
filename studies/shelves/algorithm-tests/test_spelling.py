@@ -21,7 +21,7 @@ def spell(words, texts):
     script = (f'import {{ spelling }} from {json.dumps("file://" + os.path.abspath(READING_JS))};'
               f'const s = spelling({json.dumps(words)});'
               f'console.log(JSON.stringify({json.dumps(texts)}.map(s)));')
-    out = json.loads(run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout)
+    out = json.loads(run_driver(None, node_args=['--input-type=module', '-e', script]).stdout)
     py = reading.spelling(words)
     assert [py(t) for t in texts] == out, 'the algorithm spells otherwise than the page'
     return out
@@ -73,7 +73,7 @@ def test_the_page_keeps_offline_the_word_list_it_fetches():
     with the study's Python, names.py reads it from there, and the lab's native services read the same
     list (study.json's services.words)."""
     script = f'import {{ WORDS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(WORDS.list);'
-    fetched = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
+    fetched = run_driver(None, node_args=['--input-type=module', '-e', script]).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
     assert fetched in study['offline'] and fetched in study['services']['words']
 
@@ -82,6 +82,6 @@ def test_the_lab_runs_the_text_finder_the_page_keeps_offline():
     """study.json's services.det, the model the lab's native text finder loads, is the address the page fetches the
     text finder from (reading.js's MODELS.find) and keeps offline."""
     script = f'import {{ MODELS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(MODELS.find);'
-    name = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
+    name = run_driver(None, node_args=['--input-type=module', '-e', script]).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
     assert study['services']['det'] in study['offline'] and study['services']['det'].endswith('/' + name)

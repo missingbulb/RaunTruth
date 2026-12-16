@@ -12,4 +12,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_a_study_reads_its_storage_as_soon_as_each_read_can_go():
-    run_driver(os.path.join(HERE, 'study_reads_order_driver.mjs'), timeout=180)
+    run_driver(os.path.join(HERE, 'study_reads_order_driver.mjs'))

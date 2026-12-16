@@ -12,4 +12,4 @@ pytestmark = pytest.mark.full
 def test_study_setup_checks_the_sharing_and_fixes_only_on_a_press(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('setup_sharing_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+    run('setup_sharing_driver.mjs', answers[0], answers[1], str(root))

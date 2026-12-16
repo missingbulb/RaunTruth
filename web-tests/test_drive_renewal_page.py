@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_a_click_that_reads_drive_renews_the_sign_in():
-    run_driver(os.path.join(HERE, 'drive_renewal_driver.mjs'), timeout=90)
+    run_driver(os.path.join(HERE, 'drive_renewal_driver.mjs'))

@@ -25,7 +25,7 @@ def paint(paths, chunk=65536, frames=False):
     for k, p in enumerate(paths):
         copies.append(os.path.join(d, f'{k}.tif')); shutil.copy(p, copies[-1])
     opt = ['--frames', str(EVERY)] if frames else []
-    r = run_driver(os.path.join(HERE, 'peek_driver.mjs'), str(chunk), *opt, *copies, timeout=120)
+    r = run_driver(os.path.join(HERE, 'peek_driver.mjs'), str(chunk), *opt, *copies)
     out = []
     for line, c in zip(r.stdout.splitlines(), copies):
         info = json.loads(line)

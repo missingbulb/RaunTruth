@@ -13,6 +13,7 @@ import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { NEVER, BRIEF } from "./deadlines.mjs";
 
 const [which] = process.argv.slice(2);
 const { origin, server } = await serveSite({
@@ -136,7 +137,7 @@ const CASES = {
     console.log("settled on started " + await page.evaluate(() => shellForTests.work.started));
   },
   // a run that never ends, stopped by its test
-  hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: 0 }); },
+  hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: NEVER }); },
   uncaught: () => page.evaluate(() => { setTimeout(() => { throw new Error("thrown by the page"); }); return new Promise((ok) => setTimeout(ok, 50)); }), // waits on purpose (no event): the page's own throw, a task after
   offsite: async () => console.log(await page.evaluate(() => fetch("https://acme.example/x").then((r) => "reached " + r.status, () => "turned away"))),
   // a worker's failed request leaves no line in the console of its own
@@ -195,7 +196,7 @@ const CASES = {
     console.log("gave " + JSON.stringify(await until(page, () => window.answer)));
   },
   untilthrows: async () => {
-    try { await until(page, () => window.missing.field, null, { timeout: 300 }); } catch (e) { console.log(e.message); }
+    try { await until(page, () => window.missing.field, null, { timeout: BRIEF }); } catch (e) { console.log(e.message); }
   },
 };
 try { await CASES[which](); } finally { await browser.close(); server.close(); }

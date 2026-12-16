@@ -13,7 +13,7 @@ from drivers import run_driver
 
 @pytest.fixture(scope='module')
 def out():
-    r = run_driver(os.path.join(HERE, 'model_envelope_driver.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'model_envelope_driver.mjs'), check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

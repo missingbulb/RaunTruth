@@ -11,7 +11,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world, modelBytes } from "./world.mjs";
 import { image } from "./images.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, BOOT } from "./deadlines.mjs";
 import { frames } from "./page_frames.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
@@ -60,7 +60,7 @@ try {
   const heldNow = () => held.map((h) => h.call.what).sort();
   // everything held let go, round after round, until the page has reached what it was opened for
   const drain = async (page, done) => {
-    const reached = orMissed(page.waitForFunction(done, null, { timeout: 4 * STEP }));
+    const reached = orMissed(page.waitForFunction(done, null, { timeout: BOOT }));
     let over = false;
     reached.then(() => { over = true; wake(); });
     while (!over) {

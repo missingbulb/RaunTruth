@@ -164,7 +164,7 @@ await expecting(gone, async () => {
 
 await dataManagement(page, false);
 const leftMode = () => !$("#data-col") && !$("#load").classList.contains("gone") && !document.documentElement.dataset.mode;
-await orMissed(page.waitForFunction(leftMode, null, { timeout: 5000 }));
+await orMissed(page.waitForFunction(leftMode, null, { timeout: STEP }));
 await check(await page.evaluate(leftMode),
   "choosing its item again leaves Study Setup for the study: the column gone, Load back");
 // offline, Study Setup is listed in the avatar's menu but says it needs the internet, and choosing it does nothing

@@ -91,12 +91,12 @@ const quiet = async () => {
   const done = await untilHeard(async () => {
     want = span(await inView()); pics = await shown();
     if (!want.every((k) => asked.includes(k) || pics[k]) || inflight) return false;
-    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: STEP }));
     await framesOf(page);
     const now = await shown();
     return !inflight && span(await inView()).every((k) => asked.includes(k) || now[k]);
   // woken by a request or an answer, or a frame drawn: a picture decoded makes neither of the first two
-  }, () => Promise.race([next, framesOf(page)]), { timeout: 10000 });
+  }, () => Promise.race([next, framesOf(page)]), { timeout: STEP });
   if (!done) console.log("quiet: gave up after 10 s", JSON.stringify({ want, pics: want.map((k) => pics[k]), asked: sorted(asked), inflight, status: await page.textContent("#status") }));
 };
 // the page's handlers for what was just done have all run
@@ -168,7 +168,7 @@ try {
   const cut = await page.evaluate(() => { const n = window.thumbsAsked; document.querySelector("#remote-dlg button[value=close]").click(); return n; }) - from;
   // every request made before closing answered or cut off, and the page done with them
   letGo();
-  await untilHeard(() => !inflight, () => next, { timeout: 5000 });
+  await untilHeard(() => !inflight, () => next, { timeout: STEP });
   await framesOf(page);
   const after = (await page.evaluate(() => window.thumbsAsked)) - from - cut;
   check(cut > 0 && after === 0, `closing the dialog stops the fetches: ${cut} asked before, ${after} after`);

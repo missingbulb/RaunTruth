@@ -52,10 +52,10 @@ const driveThumbs = drive.thumbs;
 // checks after it saying what is missing
 const quiet = async ({ page } = main) => {
   const done = await untilHeard(async () => {
-    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: STEP }));
     await framesOf(page);
     return !drive.inflight;
-  }, () => orMissed(page.waitForEvent("requestfinished", { timeout: 10000 })), { timeout: 10000 });
+  }, () => orMissed(page.waitForEvent("requestfinished", { timeout: STEP })), { timeout: STEP });
   if (!done) console.log("quiet: gave up after 10 s", JSON.stringify({ inflight: drive.inflight, rows: await rows(page) }));
 };
 const open = async (s = main) => {
@@ -137,7 +137,7 @@ try {
     await open(seeded);
     // the new file read and its pictures drawn on the rows it covers
     await orMissed(seeded.page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item")].find((b) => b.querySelector(".name").textContent === "a flat.tif")?.querySelector(".pic img, .pic canvas"),
-      null, { timeout: 5000 }));
+      null, { timeout: STEP }));
     check(readsOf(PREVIEWS, seeded) === "whole" && row(await rows(seeded.page), "a flat.tif").pic, `changed on Drive, it is downloaded again: ${readsOf(PREVIEWS, seeded)}`);
     await seeded.device.close();
   }

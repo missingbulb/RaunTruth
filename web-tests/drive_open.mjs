@@ -10,6 +10,7 @@ import { click } from "./page_click.mjs";
 import { siteSettings } from "./fakes/site_settings.mjs";
 import { world } from "./world.mjs";
 import { createHash } from "node:crypto";
+import { LOAD } from "./deadlines.mjs";
 
 // per context, the files handed over: {name, buffer, id}
 const handed = new WeakMap();
@@ -53,7 +54,7 @@ export async function openFromDrive(page, file, { in: folder } = {}) {
     await page.dblclick(row);
   }
   // the dialog closes once the download starts; a folder it listed first may have left an error showing meanwhile
-  await page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 15000 })
+  await page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: LOAD })
     .catch(async () => { throw new Error("the Drive dialog did not open the file: " + (await page.textContent("#remote-msg"))); });
 }
 

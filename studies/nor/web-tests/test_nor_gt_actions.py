@@ -11,5 +11,5 @@ from drivers import run_driver
 
 @pytest.mark.parametrize('script', ['test_gt_actions.mjs', 'test_ring_colour.mjs'])
 def test_gt_actions(script):
-    r = run_driver(os.path.join(HERE, script), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, script), check=False)
     assert r.returncode == 0, r.stdout + r.stderr

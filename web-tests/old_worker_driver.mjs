@@ -9,6 +9,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { ENGINE } from "./engine.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const [site, oldSw] = process.argv.slice(2);
 let before = true;
@@ -24,7 +25,7 @@ const browser = await launch(pw), device = world(browser, origin).device().kept(
 const page = await device.visits("/", { until: "none" }), ctx = page.context();
 const scopes = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => new URL(r.scope).pathname));
 try {
-  await until(page, async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 15000 });
+  await until(page, async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: LOAD });
   await page.reload(); // visits again on purpose (a reload is the subject): a worker controls only a page loaded after it took over
   check(await page.evaluate(() => !!navigator.serviceWorker.controller), "before: the old worker controls the site's top");
   before = false;
@@ -39,7 +40,7 @@ try {
   const throughWorker = (run) => (ENGINE === "chromium" ? run() : expecting(/pyodide|Load failed|NetworkError/, run, { maybe: true }));
   await throughWorker(async () => {
     await device.visits("/app/", { in: page, until: "none" });
-    await orMissed(until(page, async () => (await navigator.serviceWorker.getRegistrations()).some((r) => new URL(r.scope).pathname === "/app/"), null, { timeout: 15000 }));
+    await orMissed(until(page, async () => (await navigator.serviceWorker.getRegistrations()).some((r) => new URL(r.scope).pathname === "/app/"), null, { timeout: LOAD }));
     // the app also registers its address with no slash (req/shell/offline/default), which may land before or after this
     const now = await scopes();
     check(now.includes("/app/") && now.every((s) => s === "/app/" || s === "/app"), "after: /app/ registers its own worker, none outside the app: " + JSON.stringify(now));

@@ -7,7 +7,7 @@ import { idle, untilHeard } from "./page_until.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, BOOT } from "./deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
@@ -53,7 +53,7 @@ try {
   // Drive's answers let go, those held and each to come: the study opens, asking for nothing more of its own
   drive.hold = () => null;
   for (const h of held.splice(0)) h.ok();
-  await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"), null, { timeout: 4 * STEP });
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"), null, { timeout: BOOT });
   check(await page.evaluate(() => document.title === "Root's own title"), "the study opens once Drive answers", await page.evaluate(() => document.title));
   await idle(page);
   check(JSON.stringify(asked.slice().sort()) === JSON.stringify(before), "each of the study's own files it asks for was asked for before Drive answered its storage's reads",

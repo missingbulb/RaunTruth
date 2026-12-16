@@ -14,8 +14,8 @@ pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def run(driver, *args, timeout=120):
-    return run_driver(os.path.join(HERE, driver), *args, timeout=timeout)
+def run(driver, *args):
+    return run_driver(os.path.join(HERE, driver), *args)
 
 
 @pytest.fixture(scope='module')

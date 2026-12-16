@@ -23,6 +23,7 @@ import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 import { popup } from "../../base/placement.js";
 import { el } from "../../base/dom.js";
 import { PAN_ICONS } from "./view_key_icons.js";
+import { redrawHTML } from "../../base/redrawn.js";
 /** @import { viewer, ViewChannel, ViewerHooks, ViewerShell, Look, RowsWith } from "./viewer2d.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 /** @import { PaletteKey, Palette } from "./depth_palettes.js" */
@@ -273,7 +274,7 @@ export function viewer3d(shell, flat) {
   const palettes = el("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
   const palettesAt = popup(palettes, { align: "end", gap: 4 });
-  palettes.innerHTML = /** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join("");
+  redrawHTML(palettes, /** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join(""));
   let /** @type {ViewChannel | null} */ choosing = null; // the channel whose palette the popup chooses
   palettes.onclick = (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-palette]")); if (!b || !choosing) return; choosing.depth = /** @type {string} */ (b.dataset.palette); palettes.hidePopover(); depthRows(); };
   // a palette no other channel coloured by depth has, so two of them read apart

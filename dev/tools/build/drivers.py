@@ -13,11 +13,14 @@ import pytest
 NODE = shutil.which('node')
 # how long a driver asked to stop has to say how far it got
 STOPPING = 10
+# how long a driver runs before it is taken for hung: each of its waits has its own deadline (web-tests/deadlines.mjs),
+# so this stops only one stuck between them, and sits well past the longest driver's run on a loaded runner
+HUNG = 600
 # preloaded into each Node of a run recording what its tests read (TEST_READS; dev/tools/test-image/reads.py)
 READS = pathlib.Path(__file__).resolve().parents[1] / 'test-image' / 'reads_recorder.mjs'
 
 
-def run_driver(path, *args, timeout=120, env=None, cwd=None, check=True, node_args=()):
+def run_driver(path, *args, timeout=HUNG, env=None, cwd=None, check=True, node_args=()):
     if not NODE:
         pytest.skip('node missing')
     if os.environ.get('TEST_READS'):

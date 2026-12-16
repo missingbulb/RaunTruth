@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_github_facts():
-    run_driver(os.path.join(HERE, 'github_facts_driver.mjs'), timeout=90)
+    run_driver(os.path.join(HERE, 'github_facts_driver.mjs'))

@@ -6,6 +6,7 @@
 import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
+import { redraw, redrawHTML } from "../../base/redrawn.js";
 /** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
@@ -58,7 +59,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     drawStep(b, t);
     return b;
   };
-  $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
+  redraw($("#gt-areas"), ...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +/** @type {HTMLSelectElement} */ (e.target).value; held({ areas: n }); for (const fn of moved) fn(n); };
   const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task !== "submit");
   /** @param {string} key */
@@ -68,7 +69,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   /** @param {string} key */
   const part = (key) => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].find((p) => p.dataset.task === key);
   const ico = $("#gt-submit .gt-ico");
-  ico.innerHTML = ["done", "part", "todo"].map((n) => icon(n).replace("<svg ", `<svg class="${n}" `)).join("");
+  redrawHTML(ico, ["done", "part", "todo"].map((n) => icon(n).replace("<svg ", `<svg class="${n}" `)).join(""));
 
   $("#gt-submit").onclick = () => submit?.();
   $("#gt-tasks").addEventListener("click", (e) => {
