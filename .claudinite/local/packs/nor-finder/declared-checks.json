@@ -156,7 +156,7 @@
       {
         "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
         "what": "names Google or Drive outside web/storage/drive.js and web/shell/account.js: {match}",
-        "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-)?(drive|google)[\\w:/-]*\";$/"
+        "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-|rauntruth-)?(drive|google)[\\w:/-]*\";$/"
       }
     ]
   },

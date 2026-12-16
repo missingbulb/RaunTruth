@@ -1,15 +1,21 @@
 // What the shell kept on a device under its earlier names, moved to the site's own on the first visit after
 // (req/shell/storage/keys-keep-names): run before any other script of the page's, so the browser keys are moved before
 // one is read. The caches and the database of files opened from this computer move after, and the page waits for
-// renamedStorage.done before it opens any; renamedStorage.record moves the names of the settings a user's Drive
-// file holds. Retired, whole, on 2026-12-30 (#1617).
+// renamedStorage.done before it opens any; renamedStorage.record moves the names of the settings a user's remote
+// settings file holds. Retired, whole, on 2026-12-30 (#1617).
 "use strict";
 
 (() => {
   const OLD = "nor-", NEW = "rauntruth-";
-  const KEYS = ["theme", "welcome", "google-sign-in", "study-directory", "drive-throttled-until", "tips-closed", "seen-version",
-    "memory-tip-off", "update-bubble-off", "motion", "resources", "drive-link", "drive-thumbs", "drive-recent", "connection",
-    "actions", "bars-v1", "drive-autosave", "gt-saved", "unload-python", "local-recent", "recent-tags", "study-index",
+  const SIGN_IN = "google-sign-in";
+  const REMOTE_THROTTLED = "drive-throttled-until";
+  const REMOTE_LINK = "drive-link";
+  const REMOTE_THUMBS = "drive-thumbs";
+  const REMOTE_RECENT = "drive-recent";
+  const REMOTE_AUTOSAVE = "drive-autosave";
+  const KEYS = ["theme", "welcome", SIGN_IN, "study-directory", REMOTE_THROTTLED, "tips-closed", "seen-version",
+    "memory-tip-off", "update-bubble-off", "motion", "resources", REMOTE_LINK, REMOTE_THUMBS, REMOTE_RECENT, "connection",
+    "actions", "bars-v1", REMOTE_AUTOSAVE, "gt-saved", "unload-python", "local-recent", "recent-tags", "study-index",
     "gt-history", "app-asked", "gt-outbox"];
   const CACHES = ["images-v1", "thumbs-v1", "previews-v1"];
   const HANDLES = { name: "file-handles-v1", store: "files" };
@@ -27,11 +33,11 @@
   try {
     moveKeys(localStorage);
     moveKeys(sessionStorage);
-    // the settings this device changed since Drive last had them, kept with the sign-in by name
-    const signedIn = JSON.parse(localStorage.getItem(NEW + "google-sign-in") || "null");
+    // the settings this device changed since the remote store last had them, kept with the sign-in by name
+    const signedIn = JSON.parse(localStorage.getItem(NEW + SIGN_IN) || "null");
     if (Array.isArray(signedIn?.changed) && signedIn.changed.some((/** @type {string} */ k) => named(k) !== k)) {
       signedIn.changed = signedIn.changed.map(named);
-      localStorage.setItem(NEW + "google-sign-in", JSON.stringify(signedIn));
+      localStorage.setItem(NEW + SIGN_IN, JSON.stringify(signedIn));
     }
   } catch { /* no storage */ }
 
