@@ -123,8 +123,8 @@ async function walk(page, { name, root, summary }) {
       icon: !!document.querySelector('#request-lines [data-line="root"] .line-name use[href="#remote-logo"]'),
       aligned: inputs.every((r) => Math.abs(r.left - inputs[0].left) < 1 && Math.abs(r.right - inputs[0].right) < 1) };
   });
-  await check(fields.name === "e.g. Vascular Measurements" && fields.root === "Google Drive folder link" && fields.icon,
-    "the name's field reads e.g. Vascular Measurements, the root's Google Drive folder link beside the Drive logo", fields);
+  await check(fields.name === "e.g. Retina Layer Thickness" && fields.root === "Google Drive folder link" && fields.icon,
+    "the name's field reads e.g. Retina Layer Thickness, the root's Google Drive folder link beside the Drive logo", fields);
   await check(fields.aligned, "every field shares its left and right edges", fields);
   await check(await page.evaluate(() => !document.querySelector("#request-name-next")), "the name's line has no Next: a name passes it");
   await page.fill("#request-name", name);

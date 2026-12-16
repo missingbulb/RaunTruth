@@ -83,7 +83,6 @@ web-tests/status_bar_driver.mjs
 web-tests/storage_driver.mjs
 web-tests/study_directory_driver.mjs
 web-tests/study_page_driver.mjs
-web-tests/study_request_driver.mjs
 web-tests/study_settings_driver.mjs
 web-tests/study_switcher_icons_driver.mjs
 web-tests/style_sweep_driver.mjs
@@ -103,5 +102,3 @@ web-tests/test_truth_actions.py
 web-tests/viewer3d_driver.mjs
 web-tests/world.mjs
 web-tests/world_driver.mjs
-web/index.html
-web/setup.html

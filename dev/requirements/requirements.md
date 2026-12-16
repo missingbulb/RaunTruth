@@ -3663,8 +3663,8 @@ nobody has decided: what the page does there is not a requirement yet.
   document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
   its mark, and where it fails a label in the error style saying what is wrong or how to fix it, the
   words approved by the owner on 2026-12-09. The lines:
-  1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Vascular
-     Measurements"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
+  1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Retina Layer
+     Thickness"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
   2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
      2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
      owner on 2026-12-09). The check lists that folder once
