@@ -13,4 +13,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 @pytest.mark.unsupported(issue=1431, why='two devices of one user making their first settings save at the same moment')
 def test_two_devices_first_saves_at_once_make_a_settings_file_each():
-    run_driver(os.path.join(HERE, 'settings_two_devices_driver.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'settings_two_devices_driver.mjs'))
