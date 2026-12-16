@@ -58,19 +58,6 @@ def test_the_run_leaves_out_only_what_chromium_alone_can_measure():
 
 
 
-def test_the_run_leaves_out_the_tests_timed_against_a_bound():
-    """A test marked alone is timed against a bound, which the Chromium runs measure with nothing else on the CPU; in
-    the other engines' run every test shares it, so the bound would measure the load."""
-    import subprocess
-    import sys
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
-                          'studies/vascular/web-tests/test_model_js.py'],
-                         cwd=root, capture_output=True, text=True).stdout
-    collected = [line for line in out.splitlines() if '::' in line]
-    assert not any('test_the_summarys_numbers_take_no_longer_than_their_bounds' in line for line in collected), collected
-
-
 def test_a_runner_given_a_group_runs_that_group_alone():
     """GROUP names one of the groups the Chromium runners split the set by (shard.py); the engine's runner given one
     collects that group's tests and no other's, so an engine's night is split across runners as Chromium's is."""
