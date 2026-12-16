@@ -1,7 +1,8 @@
 name: Tests
 # Every test run there is, at one of three depths (req/checks/ci-sets): pr, each pull request's; release, the release's
 # gate, which the Release workflow calls on a push to main whose tree no run has tested that deep; nightly, every test
-# with those timed against a bound, recording what each read, on Firefox and WebKit too, and the images pruned
+# with those timed against a bound, recording what each read, and the images pruned. On Chromium alone: the other
+# engines run in a workflow of their own after a green night (req/checks/other-engines).
 on:
   pull_request:
   # nightly, best-effort: GitHub may fire it late or drop a night; a failed night mails whoever last changed this line
@@ -89,7 +90,7 @@ jobs:
     needs: groups
     uses: ./.github/workflows/test-image.yml
     with:
-      engines: ${{ needs.groups.outputs.depth == 'nightly' && 'chromium firefox webkit' || 'chromium' }}
+      engines: chromium
     permissions:
       contents: read
       packages: write
@@ -189,37 +190,6 @@ jobs:
         with:
           name: test-reads
           path: dev/tools/test-image/test_reads.GENERATED.json
-
-  # The full set on Firefox and WebKit, nightly only, each engine's split by the Chromium runners' groups; it gates no
-  # release, and other_engines.py says when an engine's failures fail the night (req/checks/other-engines).
-  other-engines:
-    name: ${{ matrix.engine }} - ${{ matrix.group }}
-    needs: [groups, image]
-    if: needs.groups.outputs.depth == 'nightly'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      packages: read
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [firefox, webkit]
-        group: ${{ fromJSON(needs.groups.outputs.names) }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
-        env:
-          TOKEN: ${{ github.token }}
-          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
-      - name: Run the group's tests on ${{ matrix.engine }}
-        run: sh dev/tools/test-image/run.sh "$IMAGE" ${{ matrix.engine }}
-        env:
-          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
-          GROUP: ${{ matrix.group }}
 
   # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
   prune:

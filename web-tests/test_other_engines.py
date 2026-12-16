@@ -88,3 +88,21 @@ def test_a_runner_given_a_group_runs_that_group_alone():
     assert sum(int(n) for n in files.values()) >= 20, out[-2000:]
     assert {shard.group_of(f, gs) for f in files} == {gs[0]['name']}, sorted(f for f in files if shard.group_of(f, gs) != gs[0]['name'])
 
+
+
+def run(conclusion, id=1):
+    return {'id': id, 'conclusion': conclusion, 'html_url': f'https://github.com/o/r/actions/runs/{id}', 'head_sha': 'abc'}
+
+
+def test_the_last_run_is_the_newest_finished_one():
+    assert other_engines.last_run([run('failure', 2), run('success', 1)])['id'] == 2
+    assert other_engines.last_run([]) is None
+
+
+def test_the_task_has_work_only_where_the_last_run_failed():
+    """The daily fixing task hands off to an agent where the last finished run failed, and does nothing where it
+    passed or none has finished; a cancelled or timed-out run is a failure to look at too."""
+    assert not other_engines.needs_fixing(None)
+    assert not other_engines.needs_fixing(run('success'))
+    for c in ('failure', 'cancelled', 'timed_out'):
+        assert other_engines.needs_fixing(run(c))

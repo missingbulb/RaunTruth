@@ -26,11 +26,12 @@ const study = () => JSON.parse(FILES.find((f) => f.parent === root.id && f.name 
 const summaryFile = () => FILES.find((f) => f.parent === A.id && f.name === "RaunTruth-models.json");
 const summary = () => JSON.parse(summaryFile().bytes.toString());
 const reads = (...ms) => ms.map((m) => drive.calls.filter((c) => c.kind === "download" && c.id === m.id).length);
-const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".name").textContent, {
-  lock: r.querySelector(".lock")?.dataset.state ?? null, edited: r.querySelector(".edited time")?.getAttribute("datetime") ?? null, count: r.querySelector(".count")?.textContent ?? null,
+const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".label .name").textContent, {
+  lock: r.querySelector(".model")?.dataset.state ?? null, edited: r.querySelector("time.edited")?.getAttribute("datetime") ?? null, count: r.querySelector(".count")?.textContent ?? null,
   dots: r.querySelectorAll(".pic svg.drawing circle").length, mark: !!r.querySelector(".pic .model-mark"), text: r.textContent.replace(/\s+/g, " ").trim() }])));
-const press = async (page) => { await page.click(".folder-rows .update-previews"); await idle(page); };
-const updateOff = (page) => page.evaluate(() => document.querySelector(".folder-rows .update-previews").disabled);
+const press = async (page) => { await page.click(".folder-head .update-previews"); await idle(page); };
+// Update previews off: not offered, or offered and waiting
+const updateOff = (page) => page.evaluate(() => document.querySelector(".folder-head .update-previews")?.disabled ?? true);
 const visit = async (options = {}) => { const page = await open(true, { setup: true, study: KINDS, ...options }); await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2); await idle(page); return page; };
 const here = path.dirname(fileURLToPath(import.meta.url));
 const plain = fs.readFileSync(path.join(here, "studies", "teststudy", "web", "model", "gt_actions.js"), "utf8").replace(/\/\/ what a thumbnail draws[\s\S]*?\n}\n/, "");
@@ -40,8 +41,8 @@ let page = await visit({ prepare: (ctx) => ctx.route("**/studies/teststudy/web/m
 let r = await rows(page);
 await check(r["a1.png"].edited === m1.modified && r["a2.png"].edited === m2.modified && r["a1.png"].count === "—" && r["a2.png"].count === "—" && !r["a1.png"].dots && !r["a1.png"].mark,
   "with no summary a row shows the listing's last edit, '—' for the count and neither a drawing nor a mark", r);
-await check(!/stale|old|out of date|newer|update/i.test(r["a1.png"].text.replace(/Open/, "")) && r["a1.png"].text.endsWith("Open ↗"), "no element on the row says anything about it", r["a1.png"].text);
-await check(!(await updateOff(page)), "Update previews is on, a model having no entry");
+await check(!/stale|old|out of date|newer|update/i.test(r["a1.png"].text), "no element on the card says anything about it", r["a1.png"].text);
+await check(!(await updateOff(page)) && await page.textContent(".folder-head .update-previews") === "2 previews out of date · Update", "Update previews is offered, a model having no entry, saying how many", await page.textContent(".folder-head .update-previews"));
 await press(page);
 await check(JSON.stringify(reads(m1, m2)) === "[1,1]", "Update previews reads each model once", reads(m1, m2));
 const made = writes.filter(([, n]) => n === "RaunTruth-models.json");
@@ -52,7 +53,7 @@ await check(doc.format === "rauntruth-models/1" && doc.images[a1.id]?.modified =
 await check(!("drawing" in doc.images[a1.id]) || doc.images[a1.id].drawing === null, "a study giving no drawing leaves none in the entry", doc.images[a1.id]);
 r = await rows(page);
 await check(r["a1.png"].count === "7" && r["a2.png"].count === "3" && r["a1.png"].mark && !r["a1.png"].dots, "the counts are back, and each row shows the small mark of a model in place of a drawing", r);
-await check(await updateOff(page), "with nothing changed Update previews is off");
+await check(await updateOff(page), "with nothing changed Update previews is not offered");
 const marked = writes.length;
 await page.reload(); // visits again on purpose (a reload is the subject): that a visit reads no model nor writes is the case
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2);
@@ -67,11 +68,11 @@ page = await visit();
 r = await rows(page);
 await check(r["a1.png"].edited === drive.get(m1.id).modified && r["a1.png"].count === "—" && !r["a1.png"].dots && !r["a1.png"].mark && r["a2.png"].count === "—",
   "a model rewritten since the summary shows its lock and last edit from the listing and '—' for the count, with no drawing and no mark", r);
-await check(!/stale|old|out of date|newer|update/i.test(r["a1.png"].text.replace(/Open/, "")) && !(await page.evaluate(() => /stale|out of date|newer than/i.test(document.querySelector("#data-col").textContent))), "and nothing on the row or the page says anything about it", r["a1.png"].text);
-await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .name');
-const open1 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".facts-model [data-fact]")].map((f) => [f.dataset.fact, f.textContent.trim()])));
-await check(open1.started === "—" && open1.reviewed === "—" && open1.history === "—", "opened, its model's facts show '—'", open1);
-await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .name');
+await check(!/stale|old|out of date|newer|update/i.test(r["a1.png"].text) && !(await page.evaluate(() => /stale|out of date|newer than/i.test(document.querySelector("#images-rows").textContent.replace(/\d+ previews? out of date · Update/, "")))), "and nothing on the row or the page says anything about it", r["a1.png"].text);
+await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .label .name');
+const open1 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#detail-pane [data-fact]")].map((f) => [f.dataset.fact, f.textContent.trim()])));
+await check(open1.started === "—" && open1.reviewed === "—" && open1.history === "—", "selected, its model's facts show '—'", open1);
+await page.click("#batch-clear");
 const before = reads(m1, m2);
 await press(page);
 const after = reads(m1, m2);
@@ -79,9 +80,9 @@ await check(after[0] === before[0] + 1 && after[1] === before[1] + 1, "Update pr
 r = await rows(page);
 await check(r["a1.png"].count === "9" && r["a1.png"].dots === 3 && r["a2.png"].dots === 1, "and the count and the drawing are back", r);
 await check(JSON.stringify(writes.filter(([, n]) => n === "RaunTruth-models.json").map(([k]) => k)) === '["create","replace"]', "the summary replaced once, not made anew", writes.filter(([, n]) => n === "RaunTruth-models.json"));
-await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .name');
-const open2 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".facts-model [data-fact]")].map((f) => [f.dataset.fact, f.textContent.trim()])));
-await check(open2.started === "by hand" && open2.history !== "—", "opened, its facts come from the summary again", open2);
+await page.click('#images-rows .img-row:has(.name:text-is("a1.png")) .label .name');
+const open2 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#detail-pane [data-fact]")].map((f) => [f.dataset.fact, f.textContent.trim()])));
+await check(open2.started === "by hand" && open2.history !== "—", "selected, its facts come from the summary again", open2);
 await page.context().close();
 
 // one model rewritten: that one alone is read

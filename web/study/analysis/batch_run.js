@@ -1,10 +1,10 @@
 // Batch run (req/shell/batch): an item of the avatar menu, for whoever may save a model, opening a dialog that lists the study's
-// images as Load study images groups them (tags.js groupsOf), each picked by a checkbox. Run runs the study's analysis on each picked
+// images as Open Image lists them, flat by name, each picked by a checkbox. Run runs the study's analysis on each picked
 // image, as the page's user runs it (the shell's batchRunner), and saves the result as the image's model where it has none; an image
 // with a model is left as it is, so a run stopped for any reason goes on from where it was.
 "use strict";
 import * as tf from "../../models/truth_folders.js";
-import { groupsOf, isHidden } from "../../formats/tags.js";
+import { byName, isHidden } from "../../formats/tags.js";
 import { work } from "../../base/pending.js";
 /** @import { StudyAlgorithm } from "../study_contract.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
@@ -65,7 +65,7 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     close.disabled = !!running;
   }
 
-  // the study's index read now, in groups, less what its rules hide but to a study owner
+  // the study's index read now, by name, less what its rules hide but to a study owner
   async function readImages() {
     const mine = ++epoch;
     list.replaceChildren(); say("Reading the study's images…");
@@ -77,7 +77,7 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     for (const im of ix?.images || []) namesIn.set(im.folder, [...(namesIn.get(im.folder) ?? []), im.name]);
     images = (ix?.images || []).filter((im) => manager() || !isHidden(im.tags || [], hide));
     picked = new Set([...picked].filter((id) => images.some((im) => im.id === id)));
-    list.replaceChildren(...groupsOf(images, ix?.group).map((g) => {
+    list.replaceChildren(...(images.length ? [{ label: "All images", items: byName(images) }] : []).map((g) => {
       const box = Object.assign(document.createElement("fieldset"), { className: "batch-group" });
       box.innerHTML = `<legend><label><input type="checkbox" class="pick-group" autocomplete="off"> ${esc(g.label)} <span class="dim">(${g.items.length})</span></label></legend>` +
         g.items.map((im) => `<label class="batch-image"><input type="checkbox" class="pick" autocomplete="off" data-id="${esc(im.id)}"><span class="name">${esc(im.name)}</span><span class="came dim"></span></label>`).join("");

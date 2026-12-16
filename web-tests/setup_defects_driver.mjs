@@ -1,6 +1,6 @@
 // Drives req/setup/aspects, req/setup/images-models and req/setup/loading in headless Chromium on TestStudy against the stand-in Google of
-// stand_in_drive.mjs: twelve small drawn images in one folder, one with a model. Study Setup's rail pressing one item, a row opened coming
-// into view, the list not moving once shown, no Lock offered on an image with no model, and every control inside a phone's window.
+// stand_in_drive.mjs: twelve small drawn images in one folder, one with a model. The list not moving once shown, filling its pane, its folder
+// heading staying at its top, a card selected moving none, no Lock offered on an image with no model, and every control inside a phone's window.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_defects_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
@@ -10,6 +10,7 @@ import { frames } from "./page_frames.mjs";
 import { image } from "./images.mjs";
 import { aspect } from "./setup_page.mjs";
 import { expecting } from "./harness.mjs";
+import { card, head } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, EMAIL, open, check, done, drive } = await standIn({ answers, studies, rootDir, gt: false });
@@ -54,98 +55,92 @@ await frames(page);
 const tops = await page.evaluate(() => [...new Set(window.listTops)]);
 await check(tops.length === 1, "nothing moves once the list is shown: the chips stand at one place from their first frame to the last", tops);
 
-// one rail item pressed
-const pressed = (p) => p.evaluate(() => [...document.querySelectorAll("#setup-rail button")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent.trim()));
-await page.click(`#setup-rail [data-folder="${A.id}"]`);
-let got = await pressed(page);
-await check(got.length === 1 && got[0].startsWith("Slides"), "a folder chosen in the rail is the one item pressed", got);
-const SHOWN = { study: "Study Settings,Study", models: "Study Settings,Models", permissions: "Study Settings,Permissions", images: "Images & Models", literature: "Literature" };
-for (const [word, rail] of Object.entries(SHOWN)) {
-  await page.click(`#setup-rail [data-folder="${A.id}"]`);
-  await aspect(page, word);
-  got = await pressed(page);
-  await check(got.join() === rail, `with a folder chosen, choosing ${word} leaves one item pressed at each level and not the folder`, got);
-}
-
-// a row opened comes into view
-await page.setViewportSize({ width: 1200, height: 640 });
-await aspect(page, "images");
+// a folder of the rail chosen stays no pressed item: the rail marks Images & Models, where the list is
+await page.click(`#rail-folders [data-folder="${A.id}"]`);
 await idle(page);
-const inView = (p, id) => p.evaluate((rowId) => {
-  const r = document.querySelector(`#images-rows .img-row[data-id="${rowId}"]`).getBoundingClientRect(), box = document.querySelector('#setup-aspect > [data-panel="images"]').getBoundingClientRect();
-  const facts = document.querySelector("#images-rows .img-open")?.getBoundingClientRect();
-  return { top: r.top, bottom: r.bottom, panelTop: box.top, panelBottom: box.bottom, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1,
-    factsBottom: facts?.bottom, factsInside: !!facts && facts.top >= box.top - 1 && facts.bottom <= box.bottom + 1 };
-}, id);
-const last = recs[recs.length - 1].id;
-const before = await inView(page, last);
-await check(!before.inside, "set up: the last row is below the panel's fold", before);
-await page.evaluate((id) => document.querySelector(`#images-rows .img-row[data-id="${id}"]`).click(), last);
+const marks = await page.evaluate(() => ({ pressed: document.querySelectorAll("#setup-rail [aria-pressed=true]").length, current: [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((e) => e.dataset.section) }));
+await check(!marks.pressed && marks.current.join() === "images", "a folder chosen in the rail leaves nothing pressed, Images & Models the place marked", marks);
+
+// the list fills the view's height; a folder's heading stays at the list's top as its images scroll under it
+await page.setViewportSize({ width: 1400, height: 900 });
+await idle(page);
+const fill = await page.evaluate(() => ({ rows: document.querySelector("#images-rows").getBoundingClientRect().bottom, pane: document.querySelector("#list-pane").getBoundingClientRect().bottom }));
+await check(Math.abs(fill.pane - fill.rows) <= 8, "the list fills its pane's height", fill);
+await page.evaluate(() => { const r = document.querySelector("#images-rows"); r.scrollTop = 0; });
+await page.evaluate((id) => { const r = document.querySelector("#images-rows"), c = document.querySelector(`#images-rows .img-row[data-id="${id}"]`); r.scrollTop += c.getBoundingClientRect().top - r.getBoundingClientRect().top; }, recs[5].id);
+await frames(page);
+const stuck = await page.evaluate((sel) => ({ head: Math.round(document.querySelector(sel).getBoundingClientRect().top), list: Math.round(document.querySelector("#images-rows").getBoundingClientRect().top),
+  scrolled: document.querySelector("#images-rows").scrollTop }), head(A.id));
+await check(stuck.scrolled > 0 && Math.abs(stuck.head - stuck.list) <= 1, "scrolled inside a folder, its heading stands at the list's top", stuck);
+
+// a card selected shows in the detail pane, and no card moves
+await page.setViewportSize({ width: 1200, height: 640 });
+await idle(page);
+const rects = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((c) => { const r = c.getBoundingClientRect(); return [c.dataset.id, Math.round(r.top), Math.round(r.left), Math.round(r.width), Math.round(r.height)].join(); }));
+// a card in full view, so that the click itself scrolls nothing
+const last = recs[2].id;
+await page.evaluate(() => { document.querySelector("#images-rows").scrollTop = 0; });
+const was = await rects();
+await page.click(`${card(names[2])} .label .name`);
 await idle(page);
 await frames(page);
-const after = await inView(page, last);
-await check(after.inside && after.factsInside, "opening a row below the fold brings it into view, and what it opened with it", after);
+await check(JSON.stringify(await rects()) === JSON.stringify(was) && await page.evaluate((id) => document.querySelector("#detail-pane .detail.one")?.dataset.for === id, last),
+  "a card selected shows in the detail pane, and no card moves", { was, now: await rects() });
 
 // no Lock on an image with no model
-const lockLinks = (p) => p.evaluate(() => document.querySelectorAll(".img-open a.lock-link").length);
-await check(await lockLinks(page) === 0, "an image with no model, opened, offers no Lock");
-const copyLinks = (p) => p.evaluate(() => [...document.querySelectorAll(".img-open a.copy-link")].map((a) => new URL(a.href).hash));
+const lockLinks = (p) => p.evaluate(() => document.querySelectorAll("#detail-pane a.lock-link").length);
+await check(await lockLinks(page) === 0, "an image with no model, selected, offers no Lock");
+const copyLinks = (p) => p.evaluate(() => [...document.querySelectorAll("#detail-pane a.copy-link")].map((a) => new URL(a.href).hash));
 const noModel = await copyLinks(page);
 await check(noModel.length === 1 && !/model/.test(noModel[0]), "and only its own address to copy, none with its model", noModel);
-await page.evaluate((id) => document.querySelector(`#images-rows .img-row[data-id="${id}"]`).click(), recs[0].id);
+await page.click(`${card(names[0])} .label .name`);
 await idle(page);
-await check(await lockLinks(page) === 1, "an image with a model, opened, offers its Lock link");
+await check(await lockLinks(page) === 1, "an image with a model, selected, offers its Lock link");
 const withModel = await copyLinks(page);
 await check(withModel.length === 2 && /\+model$/.test(withModel[1]), "and both addresses to copy, its own and the one with its model", withModel);
 
-// a phone: every control inside the window
+// a phone: every control of Images & Models inside the window, the cards' names cut short and never gone, the folder heading's parts apart
 await page.setViewportSize({ width: 390, height: 844 });
-for (const word of ["images", "study", "view_defaults", "models", "algorithm", "permissions", "sources", "literature", "results"]) {
-  await aspect(page, word);
-  await idle(page);
-  await frames(page);
-  const out = await page.evaluate(() => {
-    const panel = [...document.querySelectorAll("#setup-aspect > [data-panel]")].find((p) => !p.hidden);
-    // a control cut off is one past the window or past an ancestor that clips
-    const cut = (e) => {
-      const r = e.getBoundingClientRect();
-      if (r.right > innerWidth + 1 || r.left < -1) return true;
-      for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) {
-        if (getComputedStyle(a).overflowX === "visible") continue;
-        const b = a.getBoundingClientRect();
-        if (r.right > b.right + 1 || r.left < b.left - 1) return true;
-      }
-      return false;
-    };
-    const outside = [...document.querySelectorAll("header *, #stage-box *, #setup-rail *, #setup-aspect > [data-panel]:not([hidden]) *")]
-      .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }))
-      .filter((e) => e.getBoundingClientRect().width && cut(e))
-      .map((e) => (e.id || e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().right));
-    return { panel: panel?.dataset.panel, outside, wide: document.documentElement.scrollWidth - innerWidth };
-  });
-  await check(!out.outside.length && out.wide <= 1, `at 390 px every control of ${word} is inside the window`, out);
-  if (word !== "images") continue;
-  // an image row on two lines: the thumbnail and the name above, the link and the facts below, the name cut short and never gone
-  const rows = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((r) => {
-    const box = (e) => e?.getBoundingClientRect(), row = box(r), name = r.querySelector(".name"), n = box(name), pic = box(r.querySelector(".pic"));
-    const below = [...r.querySelectorAll("a.open, .lock, .edited, .count")].map(box);
-    const sees = [...r.children].map(box).filter((b) => b.width);
-    return { name: name.textContent, nameWidth: Math.round(n.width), ellipsis: getComputedStyle(name).textOverflow === "ellipsis", sameLine: Math.abs((n.top + n.bottom) / 2 - (pic.top + pic.bottom) / 2) < 12,
-      below: below.every((b) => b.top >= pic.bottom - 1), open: !!r.querySelector("a.open"), clipped: sees.some((b) => b.right > row.right + 1 || b.left < row.left - 1), spill: r.scrollWidth > r.clientWidth + 1 };
-  }));
-  await check(rows.length > 1 && rows.every((r) => r.nameWidth >= 60 && r.ellipsis && r.sameLine && r.below && !r.clipped && !r.spill), "at 390 px each image row has the thumbnail and its name cut short on one line and the link and facts under it, nothing clipped", rows.filter((r) => !(r.nameWidth >= 60 && r.ellipsis && r.sameLine && r.below && !r.clipped && !r.spill)));
-  const head = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-rows > header")].map((h) => {
-    const parts = [...h.querySelectorAll(":scope > h3, :scope > .access, :scope > .update-previews, :scope .tags-add, :scope .tags-add-go")].map((e) => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.width);
-    const hits = [];
-    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
-      const a = parts[i][1], b = parts[j][1];
-      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hits.push([parts[i][0], parts[j][0]]);
+await aspect(page, "images");
+await idle(page);
+await frames(page);
+const out = await page.evaluate(() => {
+  // a control cut off is one past the window or past an ancestor that clips
+  const cut = (e) => {
+    const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 1 || r.left < -1) return true;
+    for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX === "visible") continue;
+      const b = a.getBoundingClientRect();
+      if (r.right > b.right + 1 || r.left < b.left - 1) return true;
     }
-    return hits;
-  }));
-  await check(head.every((h) => !h.length), "at 390 px the folder head's Add a tag field overlaps nothing", head);
-}
-// the index not written (an image added since, and the store refusing the write): the Study images section is drawn all the same, from the settings file, and the list stands still
+    return false;
+  };
+  const outside = [...document.querySelectorAll("header *, #stage-box *, #images-view *")]
+    .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }))
+    .filter((e) => e.getBoundingClientRect().width && cut(e))
+    .map((e) => (e.id || e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().right));
+  return { outside, wide: document.documentElement.scrollWidth - innerWidth };
+});
+await check(!out.outside.length && out.wide <= 1, "at 390 px every control of Images & Models is inside the window", out);
+const cards = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((r) => {
+  const box = (e) => e.getBoundingClientRect(), row = box(r), name = r.querySelector(".label .name"), n = box(name);
+  const sees = [...r.children].map(box).filter((b) => b.width);
+  return { name: name.textContent, nameWidth: Math.round(n.width), ellipsis: getComputedStyle(name).textOverflow === "ellipsis", clipped: sees.some((b) => b.right > row.right + 1 || b.left < row.left - 1), spill: r.scrollWidth > r.clientWidth + 1 };
+}));
+await check(cards.length > 1 && cards.every((r) => r.nameWidth >= 60 && r.ellipsis && !r.clipped && !r.spill), "at 390 px each card's name is cut short and never gone, nothing clipped", cards.filter((r) => !(r.nameWidth >= 60 && r.ellipsis && !r.clipped && !r.spill)));
+const heads = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-head")].map((h) => {
+  const parts = [...h.querySelectorAll(".folder-lead, .name, .folder-tags > *, .folder-end > *")].map((e) => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.width);
+  const hits = [];
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    const a = parts[i][1], b = parts[j][1];
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hits.push([parts[i][0], parts[j][0]]);
+  }
+  return hits;
+}));
+await check(heads.every((h) => !h.length), "at 390 px no part of a folder's heading overlaps another", heads);
+
+// the index not written (an image added since, and the store refusing the write): the error said, the tags pane drawn from the settings file, the list standing still
 B.holds(image.png("b2.png", { width: 80, height: 60, seed: 41 }));
 drive.outage = "writes";
 let quiet;
@@ -155,17 +150,19 @@ await expecting(/Failed to load resource/, async () => {
   await idle(quiet);
   await frames(quiet);
 });
-const band = await quiet.evaluate(() => ({ waiting: document.querySelector("#study-set").hasAttribute("data-waiting"), tops: [...new Set(window.listTops)],
-  hidden: document.querySelector("#study-set").hidden, tags: document.querySelector("#study-hide-list").children.length, index: document.querySelector("#data-index").textContent }));
-await check(!band.waiting && !band.hidden && band.tops.length === 1 && band.tags === 1 && /not written/.test(band.index), "with the index not written the Study images section is drawn from the settings file: no blank reserved band, the list standing still", band);
-// a study hiding no tag: the Study images section takes no room for the tags it does not have, and the list still stands still
+const band = await quiet.evaluate(() => { const line = document.querySelector("#data-index"), m = getComputedStyle(line);
+  return { tops: [...new Set(window.listTops)], rule: !!document.querySelector('#tags-list .tag-row[data-tag="damaged"]'), index: line.checkVisibility() ? line.textContent : null,
+    line: Math.round(line.getBoundingClientRect().height + parseFloat(m.marginTop) + parseFloat(m.marginBottom)) }; });
+// the error's line, shown only once the write fails, is the one thing that moves the list, by its own height
+const moved = band.tops.length === 1 || (band.tops.length === 2 && Math.abs(band.tops[1] - band.tops[0] - band.line) <= 1);
+await check(moved && band.rule && /not written/.test(band.index || ""), "with the index not written its error shows, the tags pane lists the hide rule from the settings file, and the list moves only by the error's line", band);
+// a study hiding no tag: the list still stands still
 drive.outage = null;
 root.saysStudy({ folders: [A.id, B.id], hide: [] });
 const plain = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
 await listed(plain, names.length + 2);
 await idle(plain);
 await frames(plain);
-const strip = await plain.evaluate(() => ({ tops: [...new Set(window.listTops)], list: document.querySelector("#study-hide-list").getBoundingClientRect().height,
-  count: document.querySelector("#study-hide-count").getBoundingClientRect().height }));
-await check(strip.tops.length === 1 && strip.list === 0 && strip.count === 0, "with no hide tag the section keeps no blank strip for tags, and the list stands still", strip);
+const strip = await plain.evaluate(() => ({ tops: [...new Set(window.listTops)], rules: document.querySelectorAll("#tags-list .tag-row[data-tag]").length }));
+await check(strip.tops.length === 1 && !strip.rules, "with no tag and no hide rule the tags pane lists none, and the list stands still", strip);
 await done(0);

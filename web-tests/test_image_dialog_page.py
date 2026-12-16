@@ -1,5 +1,5 @@
-"""req/shell/drive/dialog, req/shell/load/study-images: Open Image lists the study index by its tags, with filter chips, a flat
-list with no grouping tag, the index read afresh on each open, and a notice for a study with no index (image_dialog_driver.mjs,
+"""req/shell/drive/dialog, req/shell/load/study-images: Open Image lists the study index by its tags, with filter chips, one flat
+list by name, never grouped, the index read afresh on each open, and a notice for a study with no index (image_dialog_driver.mjs,
 in headless Chromium)."""
 import os
 
