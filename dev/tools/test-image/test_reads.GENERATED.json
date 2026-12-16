@@ -89,7 +89,7 @@
 ["web-tests/left_bar_driver.mjs", "web-tests/test_left_bar_page.py"],
 ["web-tests/left_bar_edges.mjs"],
 ["web-tests/members_driver.mjs", "web-tests/test_study_members_page.py"],
-["web-tests/model_edit_bench.mjs", "web-tests/model_edit_counts.json", "web-tests/test_model_edit_cost.py"],
+["web-tests/model_edit_bench.mjs", "web-tests/test_model_edit_cost.py"],
 ["web-tests/model_lock_driver.mjs", "web-tests/test_model_lock_page.py"],
 ["web-tests/offline_driver.mjs", "web-tests/test_offline_page.py"],
 ["web-tests/offline_progress_driver.mjs", "web-tests/test_offline_progress_page.py"],
