@@ -25,6 +25,7 @@
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
+//   w.removeFile(f) / w.trashFile(f) / w.restoreFile(f)   a file or folder deleted or binned elsewhere, and put back
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
 //   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
@@ -217,6 +218,9 @@ export function foldersOn(drive) {
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
     // a file someone puts in Drive's bin elsewhere than on the page: still there by its id, left out of every listing
     trashFile(file) { file.trashed = true; file.modified = drive.tick(); },
+    // a file or folder back as it was: taken out of Drive's bin, or one removed brought back under its id, as a case puts the
+    // world back after its change
+    restoreFile(file) { const record = file.record ?? file; record.trashed = false; if (!drive.files.includes(record)) drive.files.push(record); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
     moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
@@ -251,7 +255,7 @@ export function world(browser, origin) {
     })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, trashFile: folders.trashFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    removeFile: folders.removeFile, trashFile: folders.trashFile, restoreFile: folders.restoreFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
     // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does
