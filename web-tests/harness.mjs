@@ -59,6 +59,8 @@ function note(line) {
   lately.push({ text, times: 1 });
   if (lately.length > LATELY) lately.shift();
 }
+// the last few of them, as lines, for a failure that says them as it happens
+export const saidLately = (most = 10) => lately.slice(-most).map((l) => l.text + (l.times > 1 ? ` (${l.times} times)` : ""));
 
 // among the patterns in force (those declared when the message came, for one whose text took a moment to read);
 // excused: one no case need declare, kept only among what happened lately, with why

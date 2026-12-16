@@ -14,6 +14,7 @@ import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { frames } from "./page_frames.mjs";
+import { held } from "./held.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,10 +27,12 @@ const HISTORY = [
   { version: "0.10928.2", changes: ["A help note for every setting."] },
 ];
 let history = JSON.stringify(HISTORY);
+// set: the history's next answer waits for the test to release it, so the history arrives after the popup opens
+let gate = null;
 
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
-  "/web/version_history.json": () => history,
+  "/web/version_history.json": async () => { const g = gate; gate = null; if (g) await g.hold(); return history; },
 });
 
 const browser = await launch(pw), w = world(browser, origin);
@@ -61,8 +64,12 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await mustHold(await stored(page) === VERSION, "and remembers the version seen");
   const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("data-help") }));
   await mustHold(box.text === "v" + VERSION && !box.title, `the version box shows "${box.text}" with no tooltip`);
+  const slow = gate = held();
   await page.click("#sb-version");
+  await slow.asked;
   await mustHold(await page.evaluate(() => $("#history-dlg").open && $("#history-title").textContent === "Version history"), "clicking it opens Version history");
+  slow.release();
+  await readsDone(page);
   const t = await tags(page);
   await mustHold(t.length === 3 && t[0][0] === "v" + VERSION && t.every(([, tag]) => !tag), `every release is listed, newest first, none marked new: ${JSON.stringify(t)}`);
   await shot(page, "history_popup");
@@ -162,7 +169,11 @@ const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
   await expecting(/status of 404/, async () => {
     const { ctx, page } = await open("0.10928.2");
     await mustHold(!(await bubble(page)) && await stored(page) === "0.10928.2", "no history: no bubble, and the version seen is kept for next time");
+    const slow = gate = held();
     await page.click("#sb-version");
+    await slow.asked;
+    slow.release();
+    await readsDone(page);
     const msg = await page.evaluate(() => /could not be loaded/.test($("#history-list").textContent));
     await mustHold(msg, "the popup says the history could not be loaded");
     await ctx.close();

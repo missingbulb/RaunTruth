@@ -191,13 +191,17 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
       bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'key' }),
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: false }, []), { kind: 'click' }),
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: true }, []), { kind: 'click' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#model']), st({ signedIn: false }, []), { kind: 'canvas' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'drag' }),
     ];
     console.log(JSON.stringify(out));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    closes, opens, pressed, nothing, signed = json.loads(r.stdout)
+    closes, opens, pressed, nothing, signed, image_clicked, image_dragged = json.loads(r.stdout)
     assert closes == ['open'] and opens == [] and pressed == [] and nothing == []
+    # a press on the image is a press away from the menu as much as a click is
+    assert image_clicked == ['open'] and image_dragged == ['open']
     assert 'settings' in signed and 'signin' in signed and 'storage.rauntruth-google-sign-in' in signed
 
 
@@ -474,6 +478,19 @@ def test_edit_history_opened_by_its_own_button_is_not_found_wrong_for_showing(tm
         {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
     assert run['steps'][4]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
     assert not shell_findings(run, 'Edit History'), run['findings']
+
+
+def test_a_2d_image_under_its_marks_is_offered_to_click_and_drag(tmp_path):
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'canvas', 'key': '#base', 'text': '', 'at': [0.4, 0.6]},
+        {'kind': 'drag', 'key': '#base', 'text': '', 'at': [0.3, 0.3], 'to': [0.7, 0.6]}])
+    shown = run['steps'][3]['vars']
+    assert shown['image'] != 'none' and not shown.get('shows3d'), 'no 2D image open, so the case proves nothing'
+    for s in run['steps'][3:]:
+        assert '#base' in s['offered'] and not s['error'], (s['offered'], s['error'])
 
 
 def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_showing(tmp_path):

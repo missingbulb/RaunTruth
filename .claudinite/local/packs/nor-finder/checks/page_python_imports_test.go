@@ -11,10 +11,12 @@ import (
 	"claudinite.com/checksdk"
 )
 
-// pageImports is the check's findings, as path:line sentence, over files written under a fresh root.
+// pageImports is the check's findings, as path:line sentence, over files written under a fresh root beside the
+// study layout, which fixes the folders every study's Python is in.
 func pageImports(t *testing.T, files map[string]string) []string {
 	t.Helper()
 	root := t.TempDir()
+	files["web/storage/study_layout.json"] = studyLayout
 	var tracked []string
 	for rel, text := range files {
 		p := filepath.Join(root, filepath.FromSlash(rel))
@@ -33,7 +35,9 @@ func pageImports(t *testing.T, files map[string]string) []string {
 	return out
 }
 
-const studyJSON = `{"python": {"paths": ["py/", "lab/"], "entry": "x", "packages": ["numpy", "scikit-image"], "wheels": ["tifffile==2026.3.3"]}}`
+const studyLayout = `{"python": {"paths": ["py/", "lab/"]}}`
+
+const studyJSON = `{"python": {"entry": "x", "packages": ["numpy", "scikit-image"], "wheels": ["tifffile==2026.3.3"]}}`
 
 func want(t *testing.T, got []string, patterns ...string) {
 	t.Helper()

@@ -36,7 +36,10 @@ export const look = (page) => page.evaluate(() => {
     if (inView) {
       const x = Math.min(Math.max(r.left + r.width / 2, 0), W - 1), y = Math.min(Math.max(r.top + r.height / 2, 0), H - 1);
       const hit = document.elementFromPoint(x, y);
-      reachable = !!hit && (hit === el || el.contains(hit) || hit.closest("label")?.control === el);
+      // a picture's own marks drawn over it (a 2D image's #overlay over #base), no control of their own, take a
+      // person's press on the picture to the handlers the two share
+      const over = el.tagName === "CANVAS" && !!hit && !!el.parentElement?.contains(hit) && !hit.closest(SEL);
+      reachable = !!hit && (hit === el || el.contains(hit) || hit.closest("label")?.control === el || over);
     }
     const a = el.tagName === "A" ? el : null;
     controls.push({

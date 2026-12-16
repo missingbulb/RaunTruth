@@ -45,6 +45,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      issues: write
     outputs:
       ships: ${{ steps.ships.outputs.ships }}
     steps:
@@ -60,6 +61,23 @@ jobs:
           said=$(node .claudinite/local/packs/nor-finder/release/ships.mjs "$GITHUB_SHA")
           echo "$said" >> "$GITHUB_STEP_SUMMARY"
           echo "ships=${said%%:*}" >> "$GITHUB_OUTPUT"
+      - if: steps.ships.outputs.ships == 'yes'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/claudinite
+            ~/.npm/_cacache
+          key: cn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.claudinite/settings.yaml') }}
+          restore-keys: cn-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install the pinned engine
+        if: steps.ships.outputs.ships == 'yes'
+        run: npx --yes --prefer-offline @claudinite/setup@1.0.1
+      # the release task is on no schedule (settings.yaml), so a wake alone finds nothing to run: the item is filed first
+      - name: File the site release
+        if: steps.ships.outputs.ships == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .claudinite/bin/cn work create cloudflare-site/site-release --context "Filed by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID once main's Tests passed."
       - name: Wake the site release
         if: steps.ships.outputs.ships == 'yes'
         env:
