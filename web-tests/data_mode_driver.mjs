@@ -99,7 +99,7 @@ const picsBefore = await tiffPics();
   await page.waitForFunction(() => /Saved the channel defaults/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: STEP });
   await aspect(page, "images");
   await idle(page);
-  await page.waitForFunction((was) => { const now = [...document.querySelectorAll("#images-rows .img-row")].filter((c) => /\.tiff?$/.test(c.querySelector(".label .name").textContent)).map((c) => c.querySelector(".pic img")?.src ?? null); return now.every((s, k) => s && s !== was[k]); }, picsBefore, { timeout: STEP }).catch(() => {});
+  await page.waitForFunction((was) => { const now = [...document.querySelectorAll("#images-rows .img-row")].filter((c) => /\.tiff?$/.test(c.querySelector(".label .name").textContent)).map((c) => c.querySelector(".pic img")?.src ?? null); return now.every((s, k) => s && s !== was[k]); }, picsBefore, { timeout: STEP });
   const after = await tiffPics();
   await check(picsBefore.length > 0 && after.every((s, k) => s && s !== picsBefore[k]), "a colour default changed, the TIFFs' pictures in Images & Models are drawn again in it", { before: picsBefore.map((s) => s?.slice(-20)), after: after.map((s) => s?.slice(-20)) });
 }
