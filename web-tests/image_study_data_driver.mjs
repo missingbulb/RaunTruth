@@ -13,9 +13,13 @@ import { idle } from "./page_until.mjs";
 import { check } from "./checks.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import fs from "node:fs";
+import { covering } from "./store_cells.mjs";
+import { expecting } from "./harness.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { FILES, ROOT, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
+const { w, FILES, ROOT, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 const fileOf = (name) => FILES.find((f) => f.name === name);
 const idOf = (name) => fileOf(name).id;
@@ -233,6 +237,29 @@ check(asked === "Remove the area of interest of this image?" && record().interes
 await answered(page, true, () => page.click("#areas-interest-clear"));
 b = await box(page);
 check(!record().interest && !entry().interest && b.interest.count === "(0)" && b.drawn.interest === 0 && b.interest.greyed, "yes takes it off", { record: record(), b });
+// req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
+// taken off the image again
+const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
+const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status") });
+const name = settings.name;
+await covering(page, "images.save", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await addTag("Lost one"); });
+let gone = await lost("lost-one");
+check(!gone.kept && !gone.shown && /renamed or moved/.test(gone.said), "a tag added once the study file is renamed elsewhere is not saved, is taken off again, and the status says why", gone);
+w.renameFile(settings, name);
+const saving = held();
+w.drive.hold = () => saving.hold();
+await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async () => {
+  await covering(page, "images.save", "copy", "offline", async () => {
+    await page.fill("#file-tags-add", "Lost two"); await unsettled(page).click("#file-tags-go");
+    await saving.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  w.drive.hold = () => null; saving.release();
+}, { maybe: true });
+gone = await lost("lost-two");
+check(!gone.kept && !gone.shown && /offline|internet/i.test(gone.said), "a tag added offline is not saved, is taken off again, and the status says so", gone);
+await page.context().setOffline(false);
 await page.context().close();
 
 // a stage that freezes the study's data: the owner sees what the image carries and edits none of it
