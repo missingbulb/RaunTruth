@@ -16,7 +16,7 @@ import path from "node:path";
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 
@@ -193,6 +193,14 @@ try {
   await e.page.evaluate(() => { sessionStorage.setItem("net", "up"); window.netDown = false; dispatchEvent(new Event("online")); });
   await e.open();
   check(await popup(e.page), "the next visit online asks again");
+  // the network lost while it asks: Continue anonymously signs out, the menu's held Sign in keeping its offline mark in place
+  await idle(e.page);
+  await expecting(NETWORK_GONE, async () => {
+    await e.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await e.page.click("#welcome-anonymous");
+    check(!(await popup(e.page)) && !(await signedIn(e.page)), "offline, Continue anonymously signs out and closes it");
+    await idle(e.page);
+  });
 
   // Google's window cancelled, or blocked: the popup stays, saying so; trying again signs in
   const f = await device();

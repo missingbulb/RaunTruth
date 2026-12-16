@@ -6,6 +6,11 @@
 const glob = (pattern, category) => pattern.endsWith("*") ? category.startsWith(pattern.slice(0, -1)) : pattern === category;
 const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 
+// whether an element shown, ms after a step that renewed the sign-in settled (null: none has), is one a renewal shows
+// for that while (effects.json's shellStates.renewed)
+export const shownByRenewal = (effects, select, ms) =>
+  ms !== null && effects.shellStates.renewed.some((r) => r.select === select && ms <= r.for);
+
 // outside: what the fakes and the browser saw during the step, {writes, settings, asked, popups, downloads, dialogs, reads}
 export function change(before, after, outside) {
   const cats = new Set(), add = (c) => cats.add(c);

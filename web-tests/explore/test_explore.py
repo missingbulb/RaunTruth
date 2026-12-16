@@ -144,6 +144,41 @@ def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
+def test_a_walk_left_off_the_app_while_offline_comes_back_online_before_it_returns(tmp_path):
+    # a reload with the network gone leaves the browser's error page: a person there goes online again, then back to
+    # the app, as the walk drawing from what it offers does; returning while still offline fails at every step
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    script = """
+    import { walk } from './explore.mjs';
+    import { choose, seeded } from './actions.mjs';
+    import fs from 'node:fs';
+    const [worldPath, out] = process.argv.slice(1);
+    const world = { name: 'visitor', ...JSON.parse(fs.readFileSync(worldPath, 'utf8')) };
+    const plan = [{ kind: 'event', event: 'offline' }, { kind: 'event', event: 'reload' }];
+    const rnd = seeded(1), away = [];
+    const driver = {
+      opened: async () => {}, around: (go) => go(), done: async () => {},
+      next: async ({ i, before, offered }) => {
+        if (i < plan.length) return plan[i];
+        if (before.app || i > 4) return null;
+        away.push(offered.map((o) => o.action.event || o.action.key || o.action.press));
+        return choose(offered, rnd);
+      },
+    };
+    const run = await walk({ world, worldPath, seed: 1, budget: 6, focus: [], plants: [], out, driver });
+    console.log(JSON.stringify({ away, steps: run.steps.map((s) => ({ event: s.action.event, error: s.error })) }));
+    """
+    r = run_driver(None, os.path.join(HERE, 'worlds', 'visitor.json'), str(tmp_path), node_args=['--input-type=module', '-e', script],
+                   cwd=HERE, timeout=WALK_SECONDS, check=False)
+    if r.returncode == 2:
+        pytest.skip(r.stderr.strip())
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = json.loads(r.stdout.strip().split('\n')[-1])
+    assert said['steps'][1]['error'], 'the reload offline did not fail, so the walk never left the app and the case proves nothing'
+    assert said['away'] == [['online'], ['returnToApp']], said
+    assert [s['event'] for s in said['steps'][2:]] == ['online', 'returnToApp'] and not said['steps'][3]['error'], said
+
+
 def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
     script = """
     import { bookkeeping } from './oracles.mjs';
@@ -178,6 +213,31 @@ def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
+def test_why_the_flicker_just_after_google_renewed_the_sign_in_is_not_found_wrong(tmp_path):
+    # the token has run out: the click signs back in through Google's window, a renewal, and the button slides open
+    run = replayed(tmp_path, 'expired-token', [
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'},
+        {'kind': 'key', 'press': '0'}])
+    assert '#why-flicker' in run['steps'][0]['change']['controls']['added'], 'no renewal showed the button, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates' and 'flicker' in f['sig']], run['findings']
+
+
+def test_an_element_a_renewal_shows_is_allowed_on_only_for_its_while():
+    script = """
+    import { shownByRenewal } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const [r] = effects.shellStates.renewed;
+    console.log(JSON.stringify([shownByRenewal(effects, r.select, 0), shownByRenewal(effects, r.select, r.for),
+      shownByRenewal(effects, r.select, r.for + 1), shownByRenewal(effects, r.select, null), shownByRenewal(effects, '#acme-other', 0)]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    at_once, on_its_end, past_it, never_renewed, another = json.loads(r.stdout)
+    assert at_once and on_its_end
+    assert not past_it and not never_renewed and not another
+
+
 def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     script = """
     import { ORACLES } from './oracles.mjs';
@@ -196,6 +256,19 @@ def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     assert view_toggle == 0 and history_made == 1
 
 
+def test_a_study_read_again_offline_with_no_copy_of_the_site_is_not_held_to_its_shell_states(tmp_path):
+    # Start New, offline, mounts the study again, which reads its file again: the walk's device keeps no copy of the site
+    # (no service worker), so the read fails and the study, its title still on show, does not come back in
+    run = replayed(tmp_path, 'owner', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': 'mouse01_slice02.png'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'event', 'event': 'offline'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'}])
+    assert any('study.json' in m['line'] for m in run['steps'][4]['heard']), 'the study was not read again offline, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
+
+
 def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     # the owner stops sharing the study's folder while the dialog that lists it is open: Drive answers the page's next read
     # of the folder 404, which Chromium logs and the page tells the person of
@@ -208,6 +281,26 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'the world refused nothing, so the case proves nothing'
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
+
+
+def test_a_file_removed_elsewhere_is_a_persons_never_one_the_site_made(tmp_path):
+    # each removal takes the first file the event may take, so the removals together take every one of them
+    # long: a world booted and a step settled per file, as every walk of this file's is, are the case itself
+    run =replayed(tmp_path, 'owner-setup', [{'kind': 'event', 'event': 'driveRemoved', 'n': 0}] * 25)
+    removed = [s['action']['said'] for s in run['steps'] if 'said' in s['action']]
+    assert len(removed) >= 5, removed
+    assert not [n for n in removed if re.match(r'rauntruth-', n, re.I)], removed
+
+
+def test_opening_a_file_removed_elsewhere_after_it_was_listed_is_not_found_wrong(tmp_path):
+    # the dialog lists the folder, a person removes the file it lists first elsewhere, and the page asks Drive for it
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'event', 'event': 'driveRemoved', 'n': 0},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'}])
+    assert any('404' in m['line'] for s in run['steps'][2:] for m in s['heard']), 'Drive refused nothing, so the case proves nothing'
+    assert not [f for f in run['findings'] if 'Not Found' in f['sig']], run['findings']
 
 
 def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
@@ -351,3 +444,64 @@ def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_g
     run = replayed(tmp_path, 'owner-setup', [
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
+
+
+def shell_findings(run, name):
+    return [f for f in run['findings'] if f['oracle'] == 'shellStates' and f['what'].startswith(name + ' (')]
+
+
+# the Image Viewer, a study that opens images from the computer as well as from Drive
+TO_THE_VIEWER = [{'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
+                 {'kind': 'click', 'key': '#study-list > a', 'text': 'Image Viewer'}]
+
+
+def test_a_stack_flipped_to_2d_is_still_a_stack_whose_key_flips_it_back(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-main', 'text': '', 'file': 'stack'},
+        {'kind': 'click', 'key': '#swap-key', 'text': '2D'}])
+    loaded, flipped = run['steps'][2]['vars'], run['steps'][3]['vars']
+    assert loaded['stack'], 'no stack opened, so the case proves nothing'
+    assert flipped['stack'] and not flipped.get('shows3d'), flipped
+    assert not shell_findings(run, "3D or 2D's key"), run['findings']
+
+
+def test_edit_history_opened_by_its_own_button_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'},
+        {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
+    assert run['steps'][4]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
+    assert not shell_findings(run, 'Edit History'), run['findings']
+
+
+def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive', 'family': 'load'}])
+    assert run['steps'][2]['shell']['checked'], 'the rules checked nothing in the Image Viewer, so the case proves nothing'
+    assert not shell_findings(run, "Image Viewer's link row"), run['findings']
+
+
+def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import { family } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
+      change: { categories }, always: effects.always }).map((f) => f.sig);
+    console.log(JSON.stringify([
+      odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
+      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.rauntruth-actions']),
+      odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
+      odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
+      odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
+      odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin', 'storage.rauntruth-actions']),
+    ]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
+    assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
+    assert elsewhere == ['unexplained a control download'], elsewhere

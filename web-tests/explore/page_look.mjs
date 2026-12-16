@@ -64,8 +64,8 @@ export const look = (page) => page.evaluate(() => {
   vars.online = !html.classList.contains("offline");
   const view = document.querySelector("#view");
   if (view?.dataset.view) vars.view = view.dataset.view;
-  if (view) vars.stack = view.hasAttribute("data-v3");
   const image = window.shellForTests?.page?.get("image");
+  if (view) { vars.stack = (image?.Z || 1) > 1; vars.shows3d = view.hasAttribute("data-v3"); }
   const kind = image ? { local: "local", preview: "preview", drive: "original" }[image.source?.kind] : "none";
   if (kind) vars.image = kind;
   const notice = document.querySelector("#notice");

@@ -107,13 +107,18 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const png = fs.readFileSync(prepared.files.png);
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
-  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
-  // each event: when it can happen, and what it does, given a number drawn for it
+  // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
+  const removed = new Set();
+  // whether the world has taken the network away: off the app, on the browser's own error page, the page cannot say
+  let cut = false;
+  // each event: when it can happen, given the vars the page shows and the whole look, and what it does, given a number
+  // drawn for it; away: one a person does off the app, where nothing else is offered
   const events = {
-    offline: { when: (v) => v.online !== false, run: () => ctx.setOffline(true) },
-    online: { when: (v) => v.online === false, run: () => ctx.setOffline(false) },
+    offline: { when: (v) => v.online !== false && !cut, run: () => { cut = true; return ctx.setOffline(true); } },
+    online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
     reload: { when: (v) => v.online !== false, run: () => page.reload() }, // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
@@ -122,8 +127,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       await page.goBack();
       if (!page.url().startsWith(s.origin)) { await page.goForward(); return "no page before"; }
     } },
-    // the app opened again, where a step left it for a page that is not the app: the walk's own, never drawn at random
-    returnToApp: { when: () => false, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
+    // the app opened again, where a step left it for a page that is not the app, once the network is there to open it
+    returnToApp: { away: true, when: (v, now) => !now.app && !cut, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
     // Google ends the token before the page's own record of it says
     expireToken: { when: () => google.tokens.size > 0, run: () => { for (const t of google.tokens.values()) t.until = Date.now() - 1; } },
     signedOutElsewhere: { when: () => google.tokens.size > 0, run: () => google.revokeAll() },
@@ -139,6 +144,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     driveRemoved: { when: () => theirs().length > 0, run: (n) => {
       const f = theirs()[n % theirs().length];
       w.removeFile(f);
+      removed.add(f.id);
       return f.name;
     } },
     driveRenamed: { when: () => theirs().length > 0, run: (n) => {
@@ -154,5 +160,5 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }

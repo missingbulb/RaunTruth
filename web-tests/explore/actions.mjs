@@ -68,7 +68,7 @@ export function family(effects, a, c) {
 // every action possible now, each {action, weight}, in a fixed order
 export function possible(now, { events, world, focus, tried, effects, fresh = new Set() }) {
   const out = [];
-  for (const c of now.controls) {
+  for (const c of now.app ? now.controls : []) {
     if (c.disabled || !c.inScope || !c.reachable || (c.external && !c.download) || leavesTheApp(c)) continue;
     for (const kind of kindOf(c)) {
       const a = { kind, key: c.key, text: c.text };
@@ -81,12 +81,12 @@ export function possible(now, { events, world, focus, tried, effects, fresh = ne
     }
   }
   for (const [name, e] of Object.entries(events)) {
-    if (!e.when(now.vars)) continue;
+    if ((!now.app && !e.away) || !e.when(now.vars, now)) continue;
     const a = { kind: "event", event: name };
     a.family = family(effects, a).family;
     out.push({ action: a, weight: (EVENT_WEIGHTS[name] ?? 0.05) * (world.events?.[name] ?? 1) });
   }
-  for (const press of KEYS) {
+  for (const press of now.app ? KEYS : []) {
     const a = { kind: "key", press };
     a.family = family(effects, a).family;
     out.push({ action: a, weight: 0.04 });
