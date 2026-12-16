@@ -124,11 +124,15 @@ export function focusReturn() {
     pressed = el ? remembered(el) : null;
     at = performance.now();
   }, true);
-  document.addEventListener("focusin", (e) => {
-    kept = remembered(/** @type {HTMLElement} */ (e.target));
+  /** @param {HTMLElement} el */
+  const took = (el) => {
+    kept = remembered(el);
     focused.push(kept);
     if (focused.length > FOCUS_KEPT) focused.shift();
-  });
+  };
+  document.addEventListener("focusin", (e) => took(/** @type {HTMLElement} */ (e.target)));
+  // the keyboard given before this starts (a dialog's autofocus as the page opens) is kept as one given after
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) took(document.activeElement);
 
   new MutationObserver((changes) => {
     for (const c of changes) {
