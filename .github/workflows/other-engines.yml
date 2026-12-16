@@ -1,0 +1,73 @@
+name: Other engines
+# The full set on Firefox and WebKit (req/checks/other-engines), once the nightly Tests run on main passed, on the tree
+# that run tested, each engine's split by the Chromium runners' groups (shard.py); by hand too. It gates nothing: the
+# daily other-engines-fix task reads its last run.
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: other-engines
+  cancel-in-progress: false
+# bash, so a piped step fails with the command that failed in it
+defaults:
+  run:
+    shell: bash
+jobs:
+  groups:
+    name: Route Tests
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      names: ${{ steps.names.outputs.names }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: dev/tools/test-image
+          persist-credentials: false
+      - id: names
+        run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
+  image:
+    name: Load tests image
+    needs: groups
+    uses: ./.github/workflows/test-image.yml
+    with:
+      engines: firefox webkit
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    permissions:
+      contents: read
+      packages: write
+  run:
+    name: ${{ matrix.engine }} - ${{ matrix.group }}
+    needs: [groups, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+        group: ${{ fromJSON(needs.groups.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
+      - name: Run the group's tests on ${{ matrix.engine }}
+        run: sh dev/tools/test-image/run.sh "$IMAGE" ${{ matrix.engine }}
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
+          GROUP: ${{ matrix.group }}

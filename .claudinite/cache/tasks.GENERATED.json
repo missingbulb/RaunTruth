@@ -197,6 +197,24 @@
         "agent_execution_timeout": 10800
       }
     },
+    "local/nor-finder/other-engines-fix": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/other-engines-fix/task.json",
+      "declaration": {
+        "id": "other-engines-fix",
+        "description": "Reads the last finished run of the full test set on Firefox and WebKit, the Other engines workflow; where it failed, an agent fixes what failed, so the other browsers' bugs are met daily without holding up work on Chrome.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-daily"
+        ],
+        "expected_outcome": "amend_existing_or_create_new_pr",
+        "automerge": "nothing",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 120,
+        "agent_model": "opus",
+        "agent_instructions": "task.md",
+        "agent_execution_timeout": 5400
+      }
+    },
     "local/nor-finder/test-balance": {
       "path": ".claudinite/local/packs/nor-finder/tasks/test-balance/task.json",
       "declaration": {
