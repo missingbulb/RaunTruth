@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "claude/funny-hawking-xj38md 3c1794e5",
+ "recorded": "claude/serene-lamport-pkxskx-pressed-leak 16c4a34e",
  "scenarios": {
   "area": {
    "10x": {
@@ -49,7 +49,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 10,
-     "tasks": 38
+     "tasks": 34
     },
     "nodes": 22,
     "recalcs": 11,
@@ -102,7 +102,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 10,
-     "tasks": 38
+     "tasks": 34
     },
     "nodes": 22,
     "recalcs": 11,
@@ -266,8 +266,8 @@
     "mutations": {
      "layer": 19,
      "menu": 0,
-     "summary": 120,
-     "tasks": 211
+     "summary": 110,
+     "tasks": 171
     },
     "nodes": 0,
     "recalcs": 77,
@@ -319,8 +319,8 @@
     "mutations": {
      "layer": 19,
      "menu": 0,
-     "summary": 120,
-     "tasks": 211
+     "summary": 110,
+     "tasks": 171
     },
     "nodes": 0,
     "recalcs": 77,
@@ -696,17 +696,17 @@
       "update": 20
      }
     },
-    "layouts": 81,
-    "listeners": 2,
+    "layouts": 62,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
      "menu": 0,
-     "summary": 240,
-     "tasks": 440
+     "summary": 220,
+     "tasks": 360
     },
-    "nodes": 17,
-    "recalcs": 160,
+    "nodes": 0,
+    "recalcs": 141,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -749,17 +749,17 @@
       "update": 20
      }
     },
-    "layouts": 81,
-    "listeners": 2,
+    "layouts": 62,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
      "menu": 0,
-     "summary": 240,
-     "tasks": 440
+     "summary": 220,
+     "tasks": 360
     },
-    "nodes": 17,
-    "recalcs": 160,
+    "nodes": 0,
+    "recalcs": 141,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -806,15 +806,15 @@
      }
     },
     "layouts": 3,
-    "listeners": -2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 13
+     "summary": 11,
+     "tasks": 9
     },
-    "nodes": -17,
+    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -859,15 +859,15 @@
      }
     },
     "layouts": 3,
-    "listeners": -2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 13
+     "summary": 11,
+     "tasks": 9
     },
-    "nodes": -17,
+    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -915,15 +915,15 @@
      }
     },
     "layouts": 5,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
-     "summary": 12,
-     "tasks": 23
+     "summary": 11,
+     "tasks": 19
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -968,15 +968,15 @@
      }
     },
     "layouts": 5,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
      "menu": 0,
-     "summary": 12,
-     "tasks": 23
+     "summary": 11,
+     "tasks": 19
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,

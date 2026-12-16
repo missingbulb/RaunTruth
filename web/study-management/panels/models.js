@@ -47,7 +47,8 @@ export function panel(lent) {
     redraw(measures, ...list.map((x) => {
       const input = Object.assign(document.createElement("input"), { id: `set-measure-${x.key}`, type: "text", value: labels[x.key] ?? x.title ?? "", autocomplete: "off", spellcheck: false });
       input.dataset.needsNetwork = ""; input.dataset.logAs = `the label of ${x.key}`;
-      input.onchange = () => relabel(x, input);
+      // the field on the page, which a later draw may keep in place of this one
+      input.onchange = (e) => relabel(x, /** @type {HTMLInputElement} */ (e.currentTarget));
       return row(`Label of ${x.title ?? x.key}`, input);
     }));
     for (const i of [areas, ring, ...measures.querySelectorAll("input")]) i.disabled = !editable();

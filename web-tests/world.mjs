@@ -318,6 +318,12 @@ export function world(browser, origin) {
         // ground-truth drafts kept, as device_storage.mjs reads them back
         keepsDrafts(records) { drafts = records; return device; },
         // the Drive dialog's folder link kept from before
+        // the images of a study opened lately on the device, as the Image box's selector lists them: [file, when] each
+        openedLately(study, ...opened) {
+          const was = JSON.parse(kept["nor-drive-recent"] ?? "[]");
+          kept["nor-drive-recent"] = JSON.stringify([...was, ...opened.map(([f, at]) => ({ id: f.id, name: f.name, path: [], study, at }))]);
+          return device;
+        },
         remembersDriveLink(folder) { kept["nor-drive-link"] = JSON.stringify(`https://drive.google.com/drive/folders/${folder.id ?? folder}`); return device; },
         // entries of a cache the page keeps ({ url, bytes, headers }), there before the page reads it; the page's
         // window.worldCached settles once they are

@@ -4,7 +4,8 @@ times larger; holds(study, tmp) compares what each counted with the study's base
 it (but for a kind of count the baseline names unsteady, which differed between plays of the same page and is only
 recorded), on a count it does not hold, on a scenario recorded as scaling whose counts differ between the sizes, on standing
 idle that counts anything, and on an edit and its undo that leave nodes or listeners behind, unless the baseline says
-why beside it.
+why beside it. A scenario of which a window counts more layouts, recalcs or nodes than the baseline holds leaves its
+Chromium timeline trace in TRACES, named in the failure, which CI keeps from a failed run.
 
 Recording a baseline is asked for, never done by a run on its own:
 
@@ -40,6 +41,8 @@ ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms 
          'that over a fixed loop\'s time in the same page; never a gate (req/checks/render-cost).')
 # how many plays a recorded baseline is taken over, so that a kind of count that differs between plays is found unsteady
 RECORD_PLAYS = 3
+# where the trace of a scenario counting above its baseline is kept, which tests.yml uploads from a failed run
+TRACES = os.path.join(REPO, '.pytest_cache', 'render-traces')
 # how long one size's scenarios may take to play
 PLAY = 900
 # and to play fifteen times over, timed
@@ -67,8 +70,9 @@ def studies_list(folder):
     return path
 
 
-def play(study, times, folder, mode='count'):
-    r = run_driver(DRIVER, module_of(study), times, mode, studies_list(folder), timeout=PLAY if mode == 'count' else TIME)
+def play(study, times, folder, mode='count', traced=False):
+    env = {**os.environ, 'RENDER_BASELINE': baseline_of(study), 'RENDER_TRACES': TRACES} if traced else None
+    r = run_driver(DRIVER, module_of(study), times, mode, studies_list(folder), timeout=PLAY if mode == 'count' else TIME, env=env)
     line = next((l for l in r.stdout.splitlines() if l.startswith('render-cost: ')), None)
     assert line, f'the driver printed no counts:\n{r.stdout}{r.stderr}'
     return json.loads(line[len('render-cost: '):])
@@ -198,11 +202,13 @@ def merged(plays):
     return out, unsteady
 
 
-def counted(study, folder, n=1):
-    """The study's scenarios played n times at each size, as one."""
-    plays = [{f'{t}x': play(study, t, folder) for t in SIZES} for _ in range(n)]
+def counted(study, folder, n=1, traced=False):
+    """The study's scenarios played n times at each size, as one; and, traced, the traces kept of those above the
+    baseline."""
+    plays = [{f'{t}x': play(study, t, folder, traced=traced) for t in SIZES} for _ in range(n)]
     scenarios, unsteady = merged([{name: {size: r['scenarios'][name] for size, r in p.items()} for name in p['1x']['scenarios']} for p in plays])
-    return {k: r['items'] for k, r in plays[0].items()}, scenarios, unsteady
+    traces = [t for p in plays for r in p.values() for t in r.get('traces', [])]
+    return {k: r['items'] for k, r in plays[0].items()}, scenarios, unsteady, traces
 
 
 def baseline(study, items, scenarios, unsteady, old):
@@ -227,7 +233,8 @@ def holds(study, folder):
         with open(path, encoding='utf-8') as f:
             base = json.load(f)
     update = os.environ.get('RENDER_COUNTS') == 'update'
-    now = baseline(study, *counted(study, folder, RECORD_PLAYS if update else 1), base)
+    items, scenarios, unsteady, traces = counted(study, folder, RECORD_PLAYS if update else 1, traced=base is not None and not update)
+    now = baseline(study, items, scenarios, unsteady, base)
     if update:
         now['recorded'] = recorded_at()
         with open(path, 'w', encoding='utf-8') as f:
@@ -239,7 +246,8 @@ def holds(study, folder):
     fails, lower = judged(now, base)
     for line in lower:
         print(f'render cost improved: {study} {line}; record it')
-    assert not fails, '\n'.join(fails)
+    traced = [f'{t["scenario"]} {t["times"]}x ({", ".join(t["over"])}): trace in {os.path.relpath(t["file"], REPO)}' for t in traces]
+    assert not fails, '\n'.join(fails + traced)
 
 
 def record(studies):

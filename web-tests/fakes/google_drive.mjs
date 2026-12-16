@@ -25,6 +25,8 @@
 //     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
+//   drive.fails = (call) => false;                     true: that call alone not answering, a failed request, as the
+//     network or Google may fail one request among many
 //   drive.checksums = false;                           no SHA-256 for any file, as Drive gives none for some
 //   drive.pages = null | n;                            a listing answered in pages of at most n entries, the first of
 //     them empty, as Drive may answer partial and empty pages before the end; null: a page holds as many as its
@@ -100,7 +102,7 @@ function makeDrive() {
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
-    outage: null, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
+    outage: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
       const f = { id, name, parent, folder: true, access, mine, props: {}, revisions: [], createdTime: tick(), modified: tick() };
@@ -344,7 +346,7 @@ export function driveAnswers(drive, google) {
     await drive.hold(call);
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
-      if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details")) return null;
+      if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details") || drive.fails(call)) return null;
       return await answer(req, call);
     } finally {
       drive.inflight--;

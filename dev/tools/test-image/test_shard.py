@@ -174,7 +174,7 @@ def test_every_groups_log_of_the_last_nightly_whose_groups_all_passed_is_read(mo
     runs = {'workflow_runs': [{'id': 2, 'html_url': 'u2'}, {'id': 1, 'html_url': 'u1'}]}
     jobs = {2: [{'id': 20 + i, 'name': n, 'conclusion': 'failure' if i == 0 else 'success'} for i, n in enumerate(names)],
             1: [{'id': 10 + i, 'name': n, 'conclusion': 'success'} for i, n in enumerate(names)]
-               + [{'id': 99, 'name': 'Every test on firefox', 'conclusion': 'failure'}]}
+               + [{'id': 99, 'name': 'firefox - ' + names[0], 'conclusion': 'failure'}]}
     asked = []
 
     def gh(path):

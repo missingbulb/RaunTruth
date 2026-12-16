@@ -173,15 +173,12 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   /** @type {(() => void) | null} */
   let settled = null;
   const paid = () => { const end = settled; settled = null; end?.(); };
-  // the sync under way, true once it has taken Drive's file: a save waits for it, as one sent before would replace the file
-  // with this device's settings alone; after a sync that failed, the changes wait in changed for the next
-  /** @type {Promise<boolean> | null} */
-  let syncs = null;
-  const later = afterQuiet(SAVE_AFTER_MS, () => {
-    const end = settled; settled = null;
-    (syncs ?? Promise.resolve(true)).then((synced) => (synced && me?.changed?.length ? save() : undefined))
-      .catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.());
-  });
+  // the settings file is read and written one call at a time: a save begun while a sync reads it would send what this
+  // device held before the file's settings came, over them
+  let line = Promise.resolve();
+  /** @param {() => Promise<void>} fn */
+  const inTurn = (fn) => { const run = line.then(() => (me ? fn() : undefined)); line = run.catch(() => {}); return run; };
+  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(() => save()).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
@@ -309,11 +306,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     if (changed.length) return save();
     keep();
   }
-  const syncing = () => {
-    const now = syncs = sync().then(() => true, (e) => { console.warn("settings not synced with Google Drive:", e.message); return false; });
-    now.finally(() => { if (syncs === now) syncs = null; });
-    return work.during(now, "settings synced");
-  };
+  const syncing = () => work.during(inTurn(() => sync()).catch((e) => console.warn("settings not synced with Google Drive:", e.message)), "settings synced");
 
   const show = () => {
     const user = me && me.user;

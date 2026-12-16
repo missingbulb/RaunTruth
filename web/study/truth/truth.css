@@ -41,7 +41,7 @@
 #gt-msg:empty { display: none; }
 /* the line in a study's ground-truth box saying whether the user may save to the study (req/shell/annotate/no-save) */
 .gt-access { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--line); font-size: var(--fs-6); color: var(--dim); }
-.gt-access[data-access="signedout"], .gt-access[data-access="nosave"], .gt-access[data-access="view"], .gt-access[data-access="unpermitted"], .gt-access[data-access="unset"], .gt-access[data-access="unknown"] { border-left-color: var(--warn); color: var(--text); }
+.gt-access[data-access="signedout"], .gt-access[data-access="nosave"], .gt-access[data-access="view"], .gt-access[data-access="unpermitted"], .gt-access[data-access="unset"], .gt-access[data-access="offline"], .gt-access[data-access="failed"] { border-left-color: var(--warn); color: var(--text); }
 .gt-access .gt-say { flex: 1 1 100%; }
 /* Edit History draws in toward its button in the toolbar, up and to the right of it */
 #edit-history { transform-origin: 100% -40px; transition: opacity var(--fold), transform var(--fold), display var(--fold) allow-discrete; }
