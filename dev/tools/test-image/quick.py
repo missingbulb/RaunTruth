@@ -304,9 +304,9 @@ def check():
     # warnings, not failures: an old map, or one without a long test, widens what a change reaches and breaks nothing
     lost = unmapped(found, took, set(reads.git('diff', '--name-only', '-z', found['recorded']['commit']).split('\0')) | set(change()))
     if lost:
-        print(f'::warning title=The reads map does not name {len(lost)} long tests::every change reaches them until python3 dev/tools/test-image/reads.py measure OWNER/REPO takes them in: ' + ', '.join(lost))
+        print(f'::warning title=The reads map does not name {len(lost)} long tests::every change reaches them until the weekly test-balance task takes them in: ' + ', '.join(lost))
     if age(found) > OLD:
-        print(f'::warning title=The reads map is {age(found)} days old::python3 dev/tools/test-image/reads.py measure OWNER/REPO refreshes it')
+        print(f'::warning title=The reads map is {age(found)} days old::the weekly test-balance task refreshes it; wake it to refresh it now')
     return 1 if over_budget(took) else 0
 
 

@@ -156,15 +156,15 @@ the Claudinite canon instead, where every repo gets it.
   and runs in the quick loop (a smaller world, one page for several cases, a Node unit under the
   page test), or say on its line why it cannot. (long-test-shortened)
 
-- **Starting or finishing work on how long the tests take** - refresh
-  `dev/tools/test-image/long_test_durations.json`: first from main's last full run, to see where the
-  time goes; last from the pull request's own run, with `--durations=0` set in
-  `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to `durations.py`,
-  moving a file between the groups in `groups.json` wherever one's total stands out.
-  (test-times-refreshed)
+- **Starting or finishing work on how long the tests take** - start from
+  `dev/tools/test-image/long_test_durations.json` as main holds it, waking the weekly `test-balance`
+  task where it is stale, to see where the time goes; finish by refreshing it from the pull request's
+  own run, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one commit and its
+  runners' logs fed to `durations.py`, moving a file between the groups in `groups.json` wherever
+  one's total stands out. (test-times-refreshed)
 
   ```
-  python3 dev/tools/test-image/shard.py measure missingbulb/RaunTruth
+  gh workflow run claudinite-scheduler.yml -f wake=nor-finder/test-balance
   ```
 
   ```

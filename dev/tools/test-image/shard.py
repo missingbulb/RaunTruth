@@ -6,14 +6,11 @@ it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the re
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
   python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
-  python3 dev/tools/test-image/shard.py measure OWNER/REPO
-                                                  long_test_durations.json from main's last nightly Tests run (through gh)
   python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
 """
 import fnmatch
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -58,12 +55,6 @@ def uneven(totals):
     return [name for name, s in totals.items() if s > mean * (1 + OVER)]
 
 
-def took_from_log(log):
-    """What each test took, from a job log of a run with --durations=0, each line led by its timestamp."""
-    import durations
-    return durations.took(re.sub(r'^\S+Z ', '', line) for line in log.splitlines())
-
-
 def gh(*args):
     # a newer gh refuses a job log's colour codes unless told to pass them; an older one knows no such flag
     helped = subprocess.run(['gh', 'api', '--help'], capture_output=True, text=True)
@@ -72,33 +63,6 @@ def gh(*args):
     if done.returncode:
         sys.exit(f'gh api {" ".join(args)}: {done.stderr.strip()}')
     return done.stdout
-
-
-def full_run_log(repo):
-    """main's last nightly Tests run whose every group passed, and its groups' logs, every line's timestamp taken off"""
-    names = {g['name'] for g in groups()}
-    runs = json.loads(gh(f'repos/{repo}/actions/workflows/tests.yml/runs?branch=main&event=schedule&status=completed&per_page=10'))['workflow_runs']
-    for run in runs:
-        jobs = [j for j in json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs'] if j['name'] in names]
-        if {j['name'] for j in jobs} == names and all(j['conclusion'] == 'success' for j in jobs):
-            break
-    else:
-        sys.exit(f'none of main\'s last {len(runs)} nightly Tests runs passed in every group')
-    log = '\n'.join(gh(f'repos/{repo}/actions/jobs/{j["id"]}/logs') for j in jobs)
-    # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
-    if log.count(' slowest durations ') < len(names):
-        sys.exit(f'{run["html_url"]}: a group printed the slowest tests alone, not every test\'s time')
-    return run, [re.sub(r'^\S+Z ', '', line) for line in log.splitlines()]
-
-
-def measure(repo):
-    """long_test_durations.json from main's last nightly Tests run, whose groups print every test's time."""
-    import durations
-    run, lines = full_run_log(repo)
-    took = durations.took(lines)
-    with open(TOOK, 'w', encoding='utf-8') as f:
-        json.dump({i: round(s, 1) for i, s in sorted(took.items())}, f, indent=0, sort_keys=True)
-    print(f'{len(took)} tests timed, from {run["html_url"]}')
 
 
 def names():
@@ -145,7 +109,5 @@ if __name__ == '__main__':
         if over:
             print('more than 20% over the average: ' + ', '.join(over))
             sys.exit(1)
-    elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
-        measure(sys.argv[2])
     else:
         sys.exit(__doc__)

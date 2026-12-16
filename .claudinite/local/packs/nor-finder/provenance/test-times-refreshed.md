@@ -19,3 +19,9 @@
 - **Reason:** it now holds only the tests over a quarter second; the path followed the file.
 - **Actor:** @missingbulb (owner).
 - **Landed:** #1263
+
+## 2026-12-16 · reworded · the start reads main's file, refreshed weekly by test-balance
+- **Reason:** `shard.py measure` is gone: no Tests run prints every test's time any more, and the
+  weekly test-balance task runs every test itself and lands the times, so the start reads main's
+  file and wakes the task where it is stale.
+- **Actor:** @missingbulb (owner).

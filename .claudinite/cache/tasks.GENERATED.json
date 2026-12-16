@@ -180,6 +180,20 @@
         "agent_model": "none"
       }
     },
+    "local/nor-finder/image-prune": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/image-prune/task.json",
+      "declaration": {
+        "id": "image-prune",
+        "description": "Deletes the test images no run needs any more: every version of the tests package older than two weeks, but main's image, the cache tags each engine's build starts from, and what a kept image is made of.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-weekly"
+        ],
+        "expected_outcome": "no_code_changes",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 600
+      }
+    },
     "local/nor-finder/improvement-round": {
       "path": ".claudinite/local/packs/nor-finder/tasks/improvement-round/task.json",
       "declaration": {
@@ -219,7 +233,7 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/test-balance/task.json",
       "declaration": {
         "id": "test-balance",
-        "description": "Refreshes each test's time and the map of what each test read from main's last green full run; regroups uneven runners into even groups named for what they cover, and takes out the waits of each page test spending over a fifth of its time waiting.",
+        "description": "Refreshes each test's time and the map of what each test read from a full run of every test on main; regroups uneven runners into even groups named for what they cover, and takes out the waits of each page test spending over a fifth of its time waiting.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-weekly",
@@ -231,7 +245,7 @@
           "under:dev/tools/test-image"
         ],
         "code_worker_mjs": "worker.mjs",
-        "code_work_timeout": 300,
+        "code_work_timeout": 2700,
         "agent_model": "opus",
         "agent_instructions": "task.md",
         "agent_execution_timeout": 3600
