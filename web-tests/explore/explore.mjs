@@ -152,6 +152,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   await driver?.opened({ page, w, files: prepared.files, out });
   let before = await look(page);
   const allowed = [...EFFECTS.allow.map((a) => a.pattern), ...(world.allow || [])].map((p) => new RegExp(p));
+  // the browser's own line for a refused load of a Drive file the world no longer holds, or holds in its bin: what a
+  // change behind the page causes (Table 1's missing), not a finding; what the page says of it is still judged
+  const goneFile = (line) => { const id = /status of 404 \(Not Found\).*\/files\/([^/?\s)]+)/.exec(line)?.[1]; return !!id && (!drive.get(id) || drive.binned(drive.get(id))); };
   for (let i = 0; i < budget; i++) {
     const offered = possible(before, { events: w.events, world, focus, tried, effects: EFFECTS, fresh: new Set(steps.at(-1)?.change.controls.added || []) });
     if (replay) {
@@ -202,7 +205,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // signed out, a folder shared with its members alone is refused the site's key, which the page tells the person
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
-    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
+    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
       || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;

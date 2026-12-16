@@ -21,7 +21,7 @@
   "to_add": {
     "about": "the world intents and explorer events the changes name that the tests do not have yet (docs/STORE_OUTCOMES.md, commits 3 and 11): test_store_matrix.py fails on a name that is neither there nor here, and on one here that is there",
     "intents": [],
-    "explorer": ["driveTrashed", "driveRewritten", "driveThrottles"]
+    "explorer": []
   },
   "cells": {
     "id": {
