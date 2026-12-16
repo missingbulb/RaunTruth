@@ -21,7 +21,8 @@ const A = root.folder("Slides"), B = root.folder("Fields");
 const names = Array.from({ length: 12 }, (_, k) => `a${String(k + 1).padStart(2, "0")}.png`);
 const pics = names.map((n, k) => image.png(n, { width: 80, height: 60, seed: k + 1 }));
 const recs = pics.map((p) => A.holds(p));
-const other = image.png("b1.png", { width: 80, height: 60, seed: 40 });
+// b1 is tall, so that its picture in the detail pane is narrower than the pane
+const other = image.png("b1.png", { width: 40, height: 160, seed: 40 });
 const otherRec = B.holds(other);
 const model = Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: names[0] },
   model: { labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 10, y: 20 }], checked: false, size: [80, 60] }, history: [], snapshots: {} }));
@@ -98,6 +99,23 @@ await idle(page);
 await check(await lockLinks(page) === 1, "an image with a model, selected, offers its Lock link");
 const withModel = await copyLinks(page);
 await check(withModel.length === 2 && /\+model$/.test(withModel[1]), "and both addresses to copy, its own and the one with its model", withModel);
+
+// a tall image selected shows whole in the detail pane: its picture inside the box, its shape kept
+drive.ownThumbs = true;
+await page.reload();
+await listed(page);
+await idle(page);
+await page.click(`${card("b1.png")} .label .name`);
+await idle(page);
+await page.waitForFunction(() => document.querySelector("#detail-pane .detail.one .detail-pic img")?.complete);
+const whole = await page.evaluate(() => {
+  const box = document.querySelector("#detail-pane .detail-pic").getBoundingClientRect(), img = document.querySelector("#detail-pane .detail-pic img");
+  const r = img.getBoundingClientRect(), k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+  // the painted picture: object-fit contain draws it at k, centred in the element
+  const w = img.naturalWidth * k, h = img.naturalHeight * k, left = r.left + (r.width - w) / 2, top = r.top + (r.height - h) / 2;
+  return { inside: left >= box.left - 1 && top >= box.top - 1 && left + w <= box.right + 1 && top + h <= box.bottom + 1, shape: [w / h, img.naturalWidth / img.naturalHeight], painted: [left, top, w, h], box: [box.left, box.top, box.width, box.height] };
+});
+await check(whole.inside && Math.abs(whole.shape[0] - whole.shape[1]) < 0.02, "a tall image selected shows whole in the detail pane, its shape kept", whole);
 
 // a phone: every control of Images & Models inside the window, the cards' names cut short and never gone, the folder heading's parts apart
 await page.setViewportSize({ width: 390, height: 844 });

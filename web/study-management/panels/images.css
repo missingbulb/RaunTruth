@@ -112,8 +112,9 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .detail-none { margin: 4px 0; }
 #detail-pane .detail-name { margin: 0; font-size: var(--fs-9); overflow-wrap: anywhere; }
 #detail-pane h4 { margin: 6px 0 0; font-size: var(--fs-4); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
-#detail-pane .detail-pic { aspect-ratio: 4 / 3; border-radius: var(--r-chip); background: var(--black); overflow: hidden; display: grid; place-items: center; }
-#detail-pane .detail-pic img { width: 100%; height: 100%; object-fit: contain; }
+#detail-pane .detail-pic { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-chip); background: var(--black); overflow: hidden; }
+/* out of the box's flow, so that a picture taller than the box cannot stretch it and be cut */
+#detail-pane .detail-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #detail-pane .detail-pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 #detail-pane .detail-pics { display: flex; }
 #detail-pane .detail-pics .detail-pic { flex: 0 0 46%; box-shadow: 0 0 0 2px var(--panel); }
