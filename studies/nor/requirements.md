@@ -145,7 +145,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   Set by the owner on 2026-12-08 (the model's file, call 12 of
-  [`docs/future-directions/model-format/README.md`](../../docs/future-directions/model-format/README.md)), in place of
+  [the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md)), in place of
   `nor-model/1`, with "this does not change the UI controls the user has to set the GT, just the model". A node is
   `[id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]` (`model.schema.json`): the line of its length, and its red rectangle by
   two opposite corners, lying along that line; the rectangle's side along the line is the red length, its side across

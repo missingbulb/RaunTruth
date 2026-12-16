@@ -126,7 +126,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/graph` The model is a graph of points and links in the stack's pixels; what a person did on it is its history.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): a link is `[a, b]`, with no
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): a link is `[a, b]`, with no
   confidence: a third value, written before, is read as nothing, and the file keeps `vascular/4`. The algorithm's run
   is `{model, hints}`: every link it drew is in the model, and beside it, by the link's `a-b`, its `probability`, the
   share of its centerline inside the confident mask (`vessel_model.as_model`); a run also carries the stack's name and
@@ -134,7 +134,7 @@ owner's decisions on the stacks and the vessel model, are
   the meaning it was written with: an edge not traced with confidence is in the model only where that history approves
   it. Test: `studies/vascular/algorithm-tests/test_hints_subset.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
 
-  Set by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`). A model's file, `vascular/4`
+  Set by the owner on 2026-12-08 ([the model-format design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format/README.md)). A model's file, `vascular/4`
   (`model.schema.json`), holds `nodes`, each `[id, x, y, z, width]`, and `links`, each `[a, b]` with the algorithm's
   confidence third where it is below 1; `excluded`, the damaged areas' outlines, where there are any; and in the file's
   `image` the stack's `size` (`[width, height, slices]`), `um_per_px` and `z_step_um`, the image's own numbers, kept as the
@@ -171,7 +171,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/ground-truth` The corrected model is the study's ground truth.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): a faint vessel is in the model
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): a faint vessel is in the model
   like any other; one nobody kept is in the file unless a person rejected it, and its probability is the run's hint,
   never in the file. Where what follows says a faint vessel nobody kept is only a hint, this holds.
 
@@ -205,7 +205,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`), resolving the **Tentative**
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)), resolving the **Tentative**
   below: a vessel left alone is in the model, a doubtful one too; only one a person rejected is not. The model holds
   no state of a vessel: whether a person approved one is its history's, and in edit mode a vessel not yet approved is
   drawn as such (`req/vascular/model/view`). A history written before keeps its meaning: an edge its run held back is
@@ -317,7 +317,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every vessel the algorithm drew
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): every vessel the algorithm drew
   is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
   layer. In edit mode a vessel nobody has approved is drawn in orange, one stroke like any vessel (the owner's call:
@@ -492,7 +492,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/metrics` Summary gives the model's eight numbers over the tissue counted: the mask, else the whole field.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): over the model's vessels, every
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): over the model's vessels, every
   one but those a person rejected; a doubtful one still to judge is counted.
 
   Set by the owner on 2026-11-16. Over the confirmed vessels, the extractor's confident ones and those approved (a
@@ -564,7 +564,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): Keep and Reject apply on a
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): Keep and Reject apply on a
   vessel not yet approved whose probability is under one half, as the Doubts card's do; Reject takes the vessel out of
   the model. The menu's Approve this vessel and Decline this vessel apply on any vessel not yet approved, and its note
   gives that vessel's probability (its words kept, "low confidence: 0.35"); a left click asks the verdict on a doubt
@@ -612,7 +612,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
 
-  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): Doubts asks of each vessel of
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/blob/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints/README.md)): Doubts asks of each vessel of
   the area not yet approved whose probability is under one half (`DOUBT_BELOW`), lowest first: Keep approves it,
   Reject takes it out of the model. An area done approves what stands in it, a doubtful vessel left unanswered
   included: it is kept, not rejected. The card and the progress keep their words ("Low confidence · N µm"). Where what
