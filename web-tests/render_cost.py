@@ -4,8 +4,9 @@ times larger; holds(study, tmp) compares what each counted with the study's base
 it (but for a kind of count the baseline names unsteady, which differed between plays of the same page and is only
 recorded), on a count it does not hold, on a scenario recorded as scaling whose counts differ between the sizes, on standing
 idle that counts anything, and on an edit and its undo that leave nodes or listeners behind, unless the baseline says
-why beside it. A scenario of which a window counts more layouts, recalcs or nodes than the baseline holds leaves its
-Chromium timeline trace in TRACES, named in the failure, which CI keeps from a failed run.
+why beside it. A study that fails is played once more under Chromium's timeline trace, and a scenario of which a window
+counts more layouts, recalcs or nodes than the baseline holds in that play leaves its trace in TRACES, named in the
+failure, which CI keeps from a failed run.
 
 Recording a baseline is asked for, never done by a run on its own:
 
@@ -22,6 +23,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -78,6 +80,12 @@ def play(study, times, folder, mode='count', traced=False):
     line = next((l for l in r.stdout.splitlines() if l.startswith('render-cost: ')), None)
     assert line, f'the driver printed no counts:\n{r.stdout}{r.stderr}'
     return json.loads(line[len('render-cost: '):])
+
+
+def at_once(fn, items):
+    """fn over items side by side, its results in items' order."""
+    with ThreadPoolExecutor(len(items)) as pool:
+        return list(pool.map(fn, items))
 
 
 def flat(d, at=''):
@@ -205,9 +213,9 @@ def merged(plays):
 
 
 def counted(study, folder, n=1, traced=False):
-    """The study's scenarios played n times at each size, as one; and, traced, the traces kept of those above the
-    baseline."""
-    plays = [{f'{t}x': play(study, t, folder, traced=traced) for t in SIZES} for _ in range(n)]
+    """The study's scenarios played n times at each size, the sizes side by side, as one; and, traced, the traces kept of
+    those above the baseline."""
+    plays = [dict(zip((f'{t}x' for t in SIZES), at_once(lambda t: play(study, t, folder, traced=traced), SIZES))) for _ in range(n)]
     scenarios, unsteady = merged([{name: {size: r['scenarios'][name] for size, r in p.items()} for name in p['1x']['scenarios']} for p in plays])
     traces = [t for p in plays for r in p.values() for t in r.get('traces', [])]
     return {k: r['items'] for k, r in plays[0].items()}, scenarios, unsteady, traces
@@ -235,7 +243,7 @@ def holds(study, folder):
         with open(path, encoding='utf-8') as f:
             base = json.load(f)
     update = os.environ.get('RENDER_COUNTS') == 'update'
-    items, scenarios, unsteady, traces = counted(study, folder, RECORD_PLAYS if update else 1, traced=base is not None and not update)
+    items, scenarios, unsteady, _ = counted(study, folder, RECORD_PLAYS if update else 1)
     now = baseline(study, items, scenarios, unsteady, base)
     if update:
         now['recorded'] = recorded_at()
@@ -248,8 +256,11 @@ def holds(study, folder):
     fails, lower = judged(now, base)
     for line in lower:
         print(f'render cost improved: {study} {line}; record it')
-    traced = [f'{t["scenario"]} {t["times"]}x ({", ".join(t["over"])}): trace in {os.path.relpath(t["file"], REPO)}' for t in traces]
-    assert not fails, '\n'.join(fails + traced)
+    if fails:
+        traces = counted(study, folder, traced=True)[3]
+        traced = [f'{t["scenario"]} {t["times"]}x ({", ".join(t["over"])}): trace in {os.path.relpath(t["file"], REPO)}' for t in traces]
+        fails += traced or ['played again under a trace, no window counted more layouts, recalcs or nodes than the baseline: no trace kept']
+    assert not fails, '\n'.join(fails)
 
 
 def record(studies):

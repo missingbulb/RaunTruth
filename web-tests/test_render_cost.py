@@ -1,7 +1,9 @@
-"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes."""
+"""req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes;
+and the sizes played side by side."""
 import copy
+import threading
 
-from render_cost import baseline, judged, merged
+from render_cost import at_once, baseline, judged, merged
 
 COUNTS = {'draws': {}, 'items': {}, 'mutations': {'layer': 2, 'tasks': 5}, 'canvas2d': {'calls': 40, 'frames': 1},
           'webgl': {'draws': 0, 'uploads': 0, 'frames': 0}, 'layouts': 3, 'recalcs': 6, 'nodes': 0, 'listeners': 0}
@@ -92,3 +94,16 @@ def test_an_unsteady_kind_is_recorded_and_never_compared_and_stays_unsteady():
     assert judged(now(at(1)), b)[1] == []
     again = baseline('acme', {'1x': 1, '10x': 10}, now()['scenarios'], {'layouts'}, b)
     assert again['unsteady'] == ['layouts', 'recalcs']
+
+
+def test_the_sizes_play_side_by_side_their_results_in_order():
+    # each size's play waits for the other's to start: played one after the other, the first waits its whole bound
+    started = {t: threading.Event() for t in (1, 10)}
+
+    def play(t):
+        started[t].set()
+        other = started[10 if t == 1 else 1]
+        return f'{t}x', other.wait(timeout=5)
+
+    assert at_once(play, (1, 10)) == [('1x', True), ('10x', True)]
+
