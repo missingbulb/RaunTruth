@@ -1,11 +1,13 @@
 {
-  "about": "What each family of actions may and must change, the explorer's action-effect oracle (explore.mjs). An action takes the first family whose match fits it: key, a pattern of the control's key (its #id, or a path from the nearest one); text, of its text; within, of an ancestor's id; kind, of the action's kind (click, fill, range, select, canvas, drag, key, event); event, of a world event's name. A step's change is a list of categories: url; html.<data attribute>; class.<class on html>; storage.<browser key>; dialog (a dialog or a native one opened or closed); open (a menu or folded box opened or closed); drive.<create|replace|share|unshare|folder|mark|trash> (a write Drive's fake took); settings (a write to the user's app folder); signin (Google's window asked); download; popup. must: categories the step changes; may: those it is allowed to (a * at the end matches any rest); quietOffline: offline it may change nothing a person can see (the trail's folder on show reads itself again, the owner's call of 2026-11-30); writes: how many Drive writes it makes, a number, [least, most], or \"any\". A change in a category neither names is an unexpected change, flagged for review. reverts: the step puts back what the step before it changed. always: categories any step may change, the page's own bookkeeping. background: writes the page makes on its own, which count against no step (onSetup: once the walk has been on Study Setup). allow: messages the page may say in any world, each with why; where one is a fake's doing rather than the page's, the fake is what to fix.",
+  "about": "What each family of actions may and must change, the explorer's action-effect oracle (explore.mjs). An action takes the first family whose match fits it: key, a pattern of the control's key (its #id, or a path from the nearest one); text, of its text; within, of an ancestor's id; kind, of the action's kind (click, fill, range, select, canvas, drag, key, event); event, of a world event's name. A step's change is a list of categories: url; html.<data attribute>; class.<class on html>; storage.<browser key>; dialog (a dialog or a native one opened or closed); open (a menu or folded box opened or closed); drive.<create|replace|share|unshare|folder|mark|trash> (a write Drive's fake took); settings (a write to the user's app folder); signin (Google's window asked); download; popup. must: categories the step changes; may: those it is allowed to (a * at the end matches any rest); quietOffline: offline it may change nothing a person can see (the trail's folder on show reads itself again, the owner's call of 2026-11-30); writes: how many Drive writes it makes, a number, [least, most], or \"any\". A change in a category neither names is an unexpected change, flagged for review. reverts: the step puts back what the step before it changed. always: categories any step may change, the page's own bookkeeping. shellStates.renewed: elements a renewal of the sign-in shows for a while, for its ms. background: writes the page makes on its own, which count against no step (onSetup: once the walk has been on Study Setup). allow: messages the page may say in any world, each with why; where one is a fake's doing rather than the page's, the fake is what to fix.",
   "always": ["storage.rauntruth-actions"],
   "bookkeeping": {
     "signedIn": {"categories": ["settings", "signin", "storage.rauntruth-google-sign-in"], "why": "a followed setting is saved to the user's own storage 400 ms after the last change, so on any later step, and a token not fresh is renewed in the next click, whatever it was for"},
-    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open closes it, and opens nothing", "actions": ["click"]}
+    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control or on the image, closes it, and opens nothing", "actions": ["click", "canvas", "drag"]}
   },
   "shellStates": {"openedBy": [
+    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},
+    {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
     {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
@@ -14,6 +16,8 @@
     {"select": "#gt-unsaved", "by": "#fx-add", "why": "a mark added is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
     {"select": "#gt-save-draft", "by": "#fx-check", "why": "a tick is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
     {"select": "#gt-unsaved", "by": "#fx-check", "why": "a tick is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"}
+  ], "renewed": [
+    {"select": "#why-flicker", "for": 4000, "why": "slides open for three seconds once Google's window has renewed the sign-in, and shut (req/shell/account/flicker), which no var of the rules says; for: the ms after the renewing step settled that it may still show, its three seconds, its slide and a margin"}
   ], "hovered": [
     {"select": "#tip", "while": "[data-help]", "why": "a control's help shows beside it while the pointer or the keyboard is on it (req/shell/channels/rows), which a click leaves the pointer on"}
   ], "unread": [
@@ -32,8 +36,8 @@
   "families": [
     {"family": "theme", "match": {"key": "^#theme$"}, "must": ["html.theme"], "may": ["storage.*", "settings", "open"], "writes": 0},
     {"family": "a box's fold", "match": {"key": "-box > div:nth-of-type\\(1\\) > h2$"}, "may": ["storage.*", "settings", "open"], "writes": 0},
-    {"family": "sign in", "match": {"key": "^#(sign-in|welcome-sign-in|guide-go)$"}, "may": ["signin", "storage.*", "settings", "dialog", "html.*", "class.*", "url", "open"], "writes": 0},
-    {"family": "sign out", "match": {"key": "^#sign-out$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "url", "open"], "writes": 0},
+    {"family": "sign in", "match": {"key": "^#(sign-in|welcome-sign-in|guide-go)$"}, "may": ["signin", "popup", "storage.*", "settings", "dialog", "html.*", "class.*", "url", "open"], "writes": 0},
+    {"family": "sign out", "match": {"key": "^#sign(-in-again)?-out$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "url", "open"], "writes": 0},
     {"family": "continue anonymously", "match": {"key": "^#welcome-anonymous$"}, "may": ["storage.*", "dialog", "html.*"], "writes": 0},
     {"family": "save draft", "match": {"key": "^#gt-save-draft$"}, "may": ["storage.*", "html.*", "dialog"], "writes": [0, 4]},
     {"family": "upload an analysis", "match": {"key": "^#(gt-submit|gt-send)$"}, "may": ["storage.*", "html.*", "dialog", "url"], "writes": "any"},
@@ -72,12 +76,13 @@
     {"family": "a link", "match": {"kind": "^click$", "key": "(^| )a(:|$)|a:nth|> a$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "popup", "download"], "writes": 0},
     {"family": "a menu", "match": {"key": "summary"}, "may": ["open", "dialog", "storage.rauntruth-tips-closed"], "writes": 0},
     {"family": "on the image", "match": {"kind": "^(canvas|drag)$"}, "may": ["storage.*", "html.*"], "writes": 0},
-    {"family": "a key", "match": {"kind": "^key$"}, "may": ["dialog", "open", "storage.*", "html.*", "class.*", "popup"], "writes": 0},
+    {"family": "a key", "match": {"kind": "^key$"}, "may": ["dialog", "open", "storage.*", "html.*", "class.*", "popup", "url"], "writes": 0},
     {"family": "offline", "match": {"event": "^offline$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog"], "writes": 0},
-    {"family": "online", "match": {"event": "^online$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog", "settings"], "writes": "any"},
+    {"family": "online", "match": {"event": "^online$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog", "settings", "popup", "signin"], "writes": "any"},
     {"family": "navigation", "match": {"event": "^(reload|back|switchStudy|returnToApp)$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "settings", "signin"], "writes": 0},
     {"family": "Google elsewhere", "match": {"event": "^(expireToken|signedOutElsewhere|googleAnswers|pickerAnswers)$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "signin"], "writes": 0},
     {"family": "Drive elsewhere", "match": {"event": "^(driveAdded|driveRemoved|driveRenamed|accessRemoved)$"}, "may": ["storage.*", "html.*", "dialog"], "writes": 0},
+    {"family": "download image", "match": {"key": "^#image-dl$"}, "may": ["download", "dialog", "open", "storage.*"], "writes": 0},
     {"family": "a control", "match": {}, "may": ["dialog", "open", "storage.*"], "writes": 0}
   ]
 }

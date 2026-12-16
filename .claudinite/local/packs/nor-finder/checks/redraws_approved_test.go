@@ -36,13 +36,13 @@ const approvedLine = "acme-list: each row is a canvas drawn anew (approved by th
 
 func TestAMarkTheLedgerDoesNotNameIsFoundInScriptAndMarkup(t *testing.T) {
 	got := redrawsFindings(t, map[string]string{
-		rdLedger:                         "# header\n",
-		"web/study/list.js":              "box.dataset.redraws = \"acme-list\";\n",
-		"web/index.html":                 "<div id=\"x\" data-redraws=\"acme-markup\"></div>\n",
-		"studies/acme/web/part/part.js":  "el.setAttribute(\"data-redraws\", \"acme-part\");\n",
-		"web/study/comment.js":           "// box.dataset.redraws = \"acme-commented\";\n",
-		"web/vendor/lib.js":              "x.dataset.redraws = \"acme-vendor\";\n",
-		"web-tests/acme_driver.mjs":      "x.dataset.redraws = \"acme-test\";\n",
+		rdLedger:                        "# header\n",
+		"web/study/list.js":             "box.dataset.redraws = \"acme-list\";\n",
+		"web/index.html":                "<div id=\"x\" data-redraws=\"acme-markup\"></div>\n",
+		"studies/acme/web/part/part.js": "el.setAttribute(\"data-redraws\", \"acme-part\");\n",
+		"web/study/comment.js":          "// box.dataset.redraws = \"acme-commented\";\n",
+		"web/vendor/lib.js":             "x.dataset.redraws = \"acme-vendor\";\n",
+		"web-tests/acme_driver.mjs":     "x.dataset.redraws = \"acme-test\";\n",
 	})
 	want(t, got,
 		`^studies/acme/web/part/part\.js:1 .*acme-part`,

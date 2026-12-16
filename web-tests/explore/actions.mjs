@@ -68,7 +68,7 @@ export function family(effects, a, c) {
 // every action possible now, each {action, weight}, in a fixed order
 export function possible(now, { events, world, focus, tried, effects, fresh = new Set() }) {
   const out = [];
-  for (const c of now.controls) {
+  for (const c of now.app ? now.controls : []) {
     if (c.disabled || !c.inScope || !c.reachable || (c.external && !c.download) || leavesTheApp(c)) continue;
     for (const kind of kindOf(c)) {
       const a = { kind, key: c.key, text: c.text };
@@ -81,12 +81,12 @@ export function possible(now, { events, world, focus, tried, effects, fresh = ne
     }
   }
   for (const [name, e] of Object.entries(events)) {
-    if (!e.when(now.vars)) continue;
+    if ((!now.app && !e.away) || !e.when(now.vars, now)) continue;
     const a = { kind: "event", event: name };
     a.family = family(effects, a).family;
     out.push({ action: a, weight: (EVENT_WEIGHTS[name] ?? 0.05) * (world.events?.[name] ?? 1) });
   }
-  for (const press of KEYS) {
+  for (const press of now.app ? KEYS : []) {
     const a = { kind: "key", press };
     a.family = family(effects, a).family;
     out.push({ action: a, weight: 0.04 });
@@ -133,8 +133,18 @@ export async function perform(w, a, files) {
     case "file": return void await at.setInputFiles(files[a.file], { timeout: QUICK });
     case "canvas": case "drag": {
       await at.scrollIntoViewIfNeeded({ timeout: QUICK });
-      const b = await at.boundingBox();
-      if (!b) throw new Error("the canvas went before it could be clicked");
+      // the part of it a person sees: a picture zoomed past its scroller, or past the window, is pressed where it shows
+      const b = await at.evaluate((el) => {
+        let r = el.getBoundingClientRect(), [l, t, rt, bt] = [r.left, r.top, r.right, r.bottom];
+        for (let e = el.parentElement; e; e = e.parentElement) {
+          if (getComputedStyle(e).overflow === "visible") continue;
+          const c = e.getBoundingClientRect();
+          [l, t, rt, bt] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(rt, c.right), Math.min(bt, c.bottom)];
+        }
+        [l, t, rt, bt] = [Math.max(l, 0), Math.max(t, 0), Math.min(rt, innerWidth), Math.min(bt, innerHeight)];
+        return rt - l >= 1 && bt - t >= 1 ? { x: l, y: t, width: rt - l, height: bt - t } : null;
+      }, null, { timeout: QUICK });
+      if (!b) throw new Error("the canvas went, or shows nowhere, before it could be pressed");
       const [x, y] = [b.x + a.at[0] * b.width, b.y + a.at[1] * b.height];
       if (a.kind === "canvas") return void await page.mouse.click(x, y);
       await page.mouse.move(x, y); await page.mouse.down();
