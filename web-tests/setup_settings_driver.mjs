@@ -15,6 +15,9 @@ import { held } from "./held.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock, modelBytes } from "./world.mjs";
+import { expecting } from "./harness.mjs";
+import { until } from "./page_until.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -266,6 +269,84 @@ await section("Tagging settings", async () => {
     await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
   }
   await page.context().close();
+});
+
+// ---------- the store matrix's cells of a settings row's save and the stage's (req/checks/store-matrix) ----------
+// each change made behind the page while it rests, or under the save's write held for it
+await section("Saves meeting a change", async () => {
+  studyFile({ stage: "Develop" });
+  page = await settingsOpen();
+  await aspect(page, "about");
+  const file = () => root.studyFile();
+  const stageSaid = () => page.evaluate(() => ({ text: $("#stage-msg").textContent, err: $("#stage-msg").classList.contains("err") }));
+  const named = (name, { held: on = false } = {}) => page.fill("#set-name", name).then(() => (on ? unsettled(page) : page).press("#set-name", "Enter"));
+  const promote = async ({ held: on = false } = {}) => { await stageAct(page, "#stage-up"); await (on ? unsettled(page) : page).click("#stage-change-go"); };
+  // the settings file's write held from act() on, and the network cut once it is asked; returns what lets it go and the network back
+  const cutUnder = async (act, shown) => {
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await act();
+    await h.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await shown();
+    return async () => { drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+  };
+  // the settings file's write held from act() on, and change() made to the world while it is
+  const underWrite = async (act, change) => {
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await act();
+    await h.asked;
+    change();
+    drive.hold = () => null; h.release();
+    await idle(page);
+  };
+  let back;
+  await expecting(/not saved|not synced|offline|disconnected/i, async () => {
+    await covering(page, "setup.settings", "copy", "offline", async () => {
+      back = await cutUnder(() => named("Offline name", { held: true }), () => until(page, () => /^Not saved/.test($("#status").textContent)));
+      await check(/offline|internet/i.test(await status(page)), "a name saved as the network goes: the status line says it was not saved, and why", await status(page));
+    });
+    await back();
+    await covering(page, "setup.stage", "copy", "offline", async () => {
+      back = await cutUnder(() => promote({ held: true }), () => until(page, () => $("#stage-msg").classList.contains("err")));
+      const said = await stageSaid();
+      await check(/offline|internet/i.test(said.text) && study().stage === "Develop", "a promotion saved as the network goes: the stage says why it did not move", said);
+    });
+    await back();
+  });
+  // the held writes, let go, went through
+  studyFile({ stage: "Develop", title: "Gadgets" });
+  const was = file().name;
+  w.renameFile(file(), "renamed.json");
+  const renamedFile = drive.files.find((g) => g.parent === ROOT && g.name === "renamed.json");
+  await expecting(/not saved/i, async () => {
+    await covering(page, "setup.settings", "copy", "renamed", async () => {
+      await named("Renamed name");
+      await check(/renamed or moved/.test(await status(page)) && JSON.parse(renamedFile.bytes.toString()).title === "Gadgets", "the settings file renamed elsewhere: the name is not saved, and the status line says why", await status(page));
+    });
+  });
+  await covering(page, "setup.stage", "copy", "renamed", async () => {
+    await promote();
+    const said = await stageSaid();
+    await check(said.err && /renamed or moved/.test(said.text), "the settings file renamed elsewhere: the promotion is not saved, and the stage says why", said);
+  });
+  w.renameFile(renamedFile, was);
+  // last, as they take the settings file away: deleted as a name is written, then binned as a promotion is
+  await expecting(/not saved|not found|404/i, async () => {
+    await covering(page, "setup.settings", "copy", "deleted", async () => {
+      const gone = file();
+      await underWrite(() => named("Deleted name", { held: true }), () => w.removeFile(gone));
+      await check(/^Not saved/.test(await status(page)), "the settings file deleted as a name is written: the status line says it was not saved", await status(page));
+    });
+  });
+  // a settings file there again, as Study Setup elsewhere would make it
+  studyFile({ stage: "Develop", title: "Gadgets" });
+  await covering(page, "setup.stage", "copy", "trashed", async () => {
+    await underWrite(() => promote({ held: true }), () => w.trashFile(file()));
+    const said = await stageSaid();
+    await check(said.err && /bin/i.test(said.text), "the settings file binned as a promotion is written: the stage says it is in the bin", said);
+  });
 });
 
 await done(0);
