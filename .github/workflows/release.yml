@@ -1,61 +1,46 @@
 name: Release
-# A push to main released once its tree has passed Tests at release depth (req/checks/ci-sets/release-gate), and the
-# released site checked as a visitor meets it (req/checks/live-site); the release task owns the deploy.
+# The site released nightly and on demand (gh workflow run release.yml), once main's newest commit that is not a release
+# passed Tests (req/checks/ci-sets/release-gate), and the released site checked as a visitor meets it
+# (req/checks/live-site); the release task owns the deploy.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    paths: ['.github/workflows/release.yml']
   # nightly, best-effort: GitHub may fire it late or drop a night; a failed night opens an issue (report-failure)
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
+# one release at a time; a second asked for meanwhile waits for it
+concurrency:
+  group: release
+  cancel-in-progress: false
 # bash, so a piped step fails with the command that failed in it
 defaults:
   run:
     shell: bash
 jobs:
-  # a run that already tested this tree at release depth or deeper, whose record has not expired (tested.py)
+  # main's newest commit that is not a release, and its Tests run as GitHub records it, waited on while it is going
   tested:
-    name: Find a test run of this tree
-    # and on a pull request changing this workflow, to see the lookup answer
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    name: Find main's Tests run
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 70
     permissions:
       actions: read
       contents: read
-    outputs:
-      run: ${{ steps.find.outputs.run }}
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: dev/tools/test-image
+          fetch-depth: 50
+          filter: blob:none
           persist-credentials: false
-      - id: find
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" "$(git rev-parse 'HEAD^{tree}')")
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          if [ "$run" = none ]; then echo "No run tested this tree; testing it now." >> "$GITHUB_STEP_SUMMARY"
-          else echo "Tested by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"; fi
-
-  tests:
-    name: Tests
-    needs: tested
-    if: github.event_name == 'push' && needs.tested.outputs.run == 'none'
-    uses: ./.github/workflows/tests.yml
-    with:
-      depth: release
-    permissions:
-      contents: read
-      packages: write
+          said=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" HEAD) && ok=1 || ok=
+          echo "Tests: $said" >> "$GITHUB_STEP_SUMMARY"
+          echo "$said"
+          [ -n "$ok" ]
 
   release:
     name: Wake the site release
-    needs: [tested, tests]
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.tested.result == 'success' && (needs.tested.outputs.run != 'none' || needs.tests.result == 'success') }}
+    needs: tested
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -68,7 +53,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      # the release's own precondition, asked here: a push that ships nothing wakes no release, and no live check waits for one
+      # the release's own precondition, asked here: a run with nothing to ship wakes no release, and the live check waits for none
       - name: Ask whether anything is left for the release to ship
         id: ships
         run: |
@@ -81,11 +66,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run claudinite-scheduler.yml -R "$GITHUB_REPOSITORY" -f wake=cloudflare-site/site-release
 
-  # the test image, which the live check runs in, after any Tests run here has loaded it
+  # the test image, which the live check runs in
   image:
     name: Load tests image
-    needs: tests
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     uses: ./.github/workflows/test-image.yml
     with:
       engines: chromium
@@ -93,13 +76,12 @@ jobs:
       contents: read
       packages: write
 
-  # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): after
-  # each push to main that ships something, once the site serves a release holding it, whichever run woke that release,
-  # and nightly on what it serves
+  # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): once it
+  # serves the release this run woke, and on what it serves where this run released nothing
   live:
     name: Check the live site
     needs: [image, release]
-    if: ${{ !cancelled() && needs.image.result == 'success' && ((needs.release.result == 'success' && needs.release.outputs.ships == 'yes') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -113,7 +95,7 @@ jobs:
           persist-credentials: false
       - name: Wait for a release holding this commit to be served
         id: released
-        if: needs.release.result == 'success'
+        if: needs.release.outputs.ships == 'yes'
         run: |
           said=$(sh dev/tools/live-site/released.sh "$GITHUB_SHA" "https://$(jq -r '.routes[0].pattern' wrangler.json)/")
           echo "$said" >> "$GITHUB_STEP_SUMMARY"
@@ -138,7 +120,7 @@ jobs:
   # a failed night reaches a person as one open issue, commented on each night it fails again
   report-failure:
     name: Report a failed night
-    needs: [image, live]
+    needs: [tested, release, image, live]
     if: ${{ failure() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -149,7 +131,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Release: the nightly check of the live site failed"
+          title="Release: the nightly release failed"
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$title\")][0].number // empty")
           if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Failed again: $RUN" > /dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="The nightly Release run failed: $RUN. Close this once a night passes." > /dev/null; fi

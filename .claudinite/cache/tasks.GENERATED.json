@@ -201,7 +201,7 @@
       "path": ".claudinite/local/packs/nor-finder/tasks/other-engines-fix/task.json",
       "declaration": {
         "id": "other-engines-fix",
-        "description": "Reads the last finished run of the full test set on Firefox and WebKit, the Other engines workflow; where it failed, an agent fixes what failed, so the other browsers' bugs are met daily without holding up work on Chrome.",
+        "description": "Reads the last finished run of the full test set on Firefox and WebKit, the Non-Chromium Browser Tests workflow; where it failed, an agent fixes what failed, so the other browsers' bugs are met daily without holding up work on Chrome.",
         "trigger": "schedule",
         "preconditions": [
           "schedule:at-most-daily"

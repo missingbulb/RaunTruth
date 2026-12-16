@@ -110,65 +110,6 @@ def test_a_run_starts_two_workers_a_core_since_the_browser_tests_mostly_wait(mon
     assert shard.workers() == 8
 
 
-class Item:
-    def __init__(self, nodeid, *marks):
-        self.nodeid, self.marks = nodeid, marks
-
-    def get_closest_marker(self, name):
-        return name if name in self.marks else None
-
-
-def test_a_test_timed_against_a_bound_runs_apart_from_the_parallel_run_and_only_there():
-    items = [Item('a.py::t'), Item('b.py::fast', 'alone'), Item('c.py::t', 'full')]
-    assert [i.nodeid for i in shard.apart(items, alone=False)] == ['a.py::t', 'c.py::t']
-    assert [i.nodeid for i in shard.apart(items, alone=True)] == ['b.py::fast']
-
-
-def test_a_run_is_the_parallel_set_then_the_tests_timed_alone_on_one_worker(monkeypatch):
-    ran = []
-    answers = iter([1, 0])
-    monkeypatch.setattr(shard.subprocess, 'run', lambda args, env=None, **k: ran.append((args, env.get('ALONE'))) or shard.subprocess.CompletedProcess(args, next(answers)))
-    assert shard.run(['pytest', 'tests', '-n', '8'], {'TIMED': '1'}) == 1
-    assert ran == [(['pytest', 'tests', '-n', '8'], None), (['pytest', 'tests', '-n', '0'], '1')]
-
-
-def test_the_tests_timed_against_a_bound_run_only_where_timed_is_set(monkeypatch):
-    ran = []
-    monkeypatch.setattr(shard.subprocess, 'run', lambda args, env=None, **k: ran.append(env.get('ALONE')) or shard.subprocess.CompletedProcess(args, 0))
-    assert shard.run(['pytest', 'tests', '-n', '8'], {}) == 0
-    assert ran == [None]
-
-
-PLAN = {'all': None, 'tests': ['a.py::reached'], 'test_files': ['c.py'], 'mapped': ['a.py::reached', 'a.py::not_reached', 'c.py::t']}
-
-
-def test_a_test_marked_reached_runs_only_where_the_change_reaches_it_or_the_map_cannot_say():
-    items = [Item('a.py::reached', 'reached'), Item('a.py::not_reached', 'reached'), Item('b.py::plain'),
-             Item('c.py::t', 'reached'), Item('d.py::new', 'reached')]
-    # c.py's own file changed; d.py's test is one the map has not recorded
-    assert [i.nodeid for i in shard.reaching(items, PLAN)] == ['a.py::reached', 'b.py::plain', 'c.py::t', 'd.py::new']
-    assert len(shard.reaching(items, {**PLAN, 'all': 'web/x.js is under every test'})) == 5
-    # a case of a test the map names without its parameter is reached as the test is
-    assert shard.reaching([Item('a.py::not_reached[1]', 'reached')], PLAN) == []
-    assert len(shard.reaching([Item('a.py::reached[1]', 'reached')], PLAN)) == 1
-
-
-def test_a_run_asked_for_the_reached_tests_alone_hands_its_parts_what_the_change_reaches(monkeypatch, tmp_path):
-    seen = []
-    monkeypatch.setattr(shard, 'reach_plan', lambda: PLAN)
-    monkeypatch.setattr(shard.subprocess, 'run', lambda args, env=None, **k: seen.append(env.get('REACHED_PLAN')) or shard.subprocess.CompletedProcess(args, 0))
-    shard.run(['pytest'], {'REACHED': '1', 'TIMED': '1'}, cwd=str(tmp_path))
-    assert len(seen) == 2 and seen[0] == seen[1] and json.load(open(seen[0])) == PLAN
-    seen.clear()
-    shard.run(['pytest'], {}, cwd=str(tmp_path))
-    assert seen == [None]
-
-
-def test_a_run_that_finds_no_test_in_one_part_is_judged_by_the_other():
-    assert shard.verdict(5, 0) == 0 and shard.verdict(0, 5) == 0 and shard.verdict(5, 1) == 1 and shard.verdict(2, 5) == 2
-    assert shard.verdict(5, 5) == 5 and shard.verdict(1, 0) == 1 and shard.verdict(0, 0) == 0
-
-
 def test_every_groups_log_of_the_last_nightly_whose_groups_all_passed_is_read(monkeypatch):
     names = [g['name'] for g in shard.groups()]
     runs = {'workflow_runs': [{'id': 2, 'html_url': 'u2'}, {'id': 1, 'html_url': 'u1'}]}

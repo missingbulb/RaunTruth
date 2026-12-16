@@ -1,4 +1,4 @@
-name: Other engines
+name: Non-Chromium Browser Tests
 # The full set on Firefox and WebKit (req/checks/other-engines), once the nightly Tests run on main passed, on the tree
 # that run tested, each engine's split by the Chromium runners' groups (shard.py); by hand too. It gates nothing: the
 # daily other-engines-fix task reads its last run.
@@ -15,6 +15,7 @@ concurrency:
 defaults:
   run:
     shell: bash
+# a run by hand, or after a nightly Tests run on main that passed; every job but the last asks it itself, so none waits on another to start
 jobs:
   groups:
     name: Route Tests
@@ -35,7 +36,7 @@ jobs:
         run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
   image:
     name: Load tests image
-    needs: groups
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
     uses: ./.github/workflows/test-image.yml
     with:
       engines: firefox webkit

@@ -1,34 +1,25 @@
 name: Tests
-# Every test run there is, at one of three depths (req/checks/ci-sets): pr, each pull request's; release, the release's
-# gate, which the Release workflow calls on a push to main whose tree no run has tested that deep; nightly, every test
-# with those timed against a bound, recording what each read, and the images pruned. On Chromium alone: the other
-# engines run in a workflow of their own after a green night (req/checks/other-engines).
+# Every test, on Chromium, on each push to a pull request and to main (req/checks/ci-sets); nightly too, where the run
+# also records what each test read and prunes the images. The other engines run in a workflow of their own after a
+# green night (req/checks/other-engines).
 on:
   pull_request:
+  push:
+    branches: [main]
   # nightly, best-effort: GitHub may fire it late or drop a night; a failed night mails whoever last changed this line
   schedule:
     - cron: '22 3 * * *'
   workflow_dispatch:
-    inputs:
-      depth:
-        type: choice
-        options: [pr, release, nightly]
-        default: nightly
-  workflow_call:
-    inputs:
-      depth:
-        type: string
-        required: true
 # a new push to a pull request supersedes the run on its previous head; every other run finishes
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.sha }}-${{ inputs.depth || github.event_name }}
+  group: tests-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # bash, so a piped step fails with the command that failed in it
 defaults:
   run:
     shell: bash
 jobs:
-  # the depth, and the names of the runners' groups (shard.py), which every other job reads
+  # the names of the runners' groups (shard.py), which every other job reads
   groups:
     name: Route Tests
     runs-on: ubuntu-latest
@@ -36,7 +27,6 @@ jobs:
     permissions:
       contents: read
     outputs:
-      depth: ${{ steps.names.outputs.depth }}
       names: ${{ steps.names.outputs.names }}
     steps:
       - uses: actions/checkout@v5
@@ -44,13 +34,8 @@ jobs:
           sparse-checkout: dev/tools/test-image
           persist-credentials: false
       - id: names
-        env:
-          DEPTH: ${{ inputs.depth || (github.event_name == 'schedule' && 'nightly') || 'pr' }}
-        run: |
-          echo "depth=$DEPTH" >> "$GITHUB_OUTPUT"
-          echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
-          echo "Depth: $DEPTH" >> "$GITHUB_STEP_SUMMARY"
-  # at every depth; every commit and tree but only the blobs git reads, sparing the session-history branches' gigabyte
+        run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
+  # every commit and tree but only the blobs git reads, sparing the session-history branches' gigabyte
   check:
     name: Claudinite Checks
     runs-on: ubuntu-latest
@@ -88,7 +73,6 @@ jobs:
         run: .claudinite/bin/cn check work-and-world
   image:
     name: Load tests image
-    needs: groups
     uses: ./.github/workflows/test-image.yml
     with:
       engines: chromium
@@ -99,7 +83,7 @@ jobs:
   quick:
     name: Quick loop
     needs: groups
-    if: needs.groups.outputs.depth == 'pr'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -111,7 +95,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
       - run: python3 dev/tools/test-image/quick.py check
-  # every test, on Chromium, at every depth (req/checks/ci-sets), in the test image, with no way off the machine: a group
+  # every test, on Chromium (req/checks/ci-sets), in the test image, with no way off the machine: a group
   # of them by what they cover on each runner, side by side
   shard:
     needs: [image, groups]
@@ -140,17 +124,13 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           GROUP: ${{ matrix.group }}
-          # on a pull request, the render-cost tests only where the change reaches them (req/checks/ci-sets)
-          REACHED: ${{ needs.groups.outputs.depth == 'pr' && '1' || '' }}
-          # the tests timed against a bound, nightly only, on their own after the rest
-          TIMED: ${{ needs.groups.outputs.depth == 'nightly' && '1' || '' }}
           # every test's time, which the weekly test-balance task reads (shard.py measure)
-          DURATIONS: ${{ needs.groups.outputs.depth != 'pr' && '0' || '' }}
+          DURATIONS: ${{ github.event_name != 'pull_request' && '0' || '' }}
           # what each test read (req/checks/quick-loop/reads), nightly
-          TEST_READS: ${{ needs.groups.outputs.depth == 'nightly' && '.pytest_cache/test-reads' || '' }}
+          TEST_READS: ${{ github.event_name == 'schedule' && '.pytest_cache/test-reads' || '' }}
       # one folder a group, since each runner's processes number from the same start
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: needs.groups.outputs.depth == 'nightly'
+        if: github.event_name == 'schedule'
         with:
           name: test-reads-${{ strategy.job-index }}
           path: .pytest_cache/test-reads
@@ -169,8 +149,8 @@ jobs:
   # what every group's tests read, folded into one map, which the weekly test-balance task takes in (reads.py measure)
   fold:
     name: Fold what the tests read
-    needs: [groups, shard]
-    if: needs.groups.outputs.depth == 'nightly'
+    needs: shard
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -198,8 +178,8 @@ jobs:
   # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
   prune:
     name: Prune unused test images
-    needs: [groups, image]
-    if: github.ref == 'refs/heads/main' && needs.groups.outputs.depth == 'nightly'
+    needs: image
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -214,26 +194,3 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.image.outputs.image }}
 
-  # the tree this run tested deep enough to release, once the checks and every group passed, which the Release workflow
-  # looks for before testing a push to main again (tested.py, req/checks/ci-sets/release-gate)
-  tested:
-    name: Record the tested tree
-    needs: [groups, check, shard]
-    if: needs.groups.outputs.depth != 'pr'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - id: tree
-        run: |
-          git rev-parse 'HEAD^{tree}' > tree
-          echo "tree=$(cat tree)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tested-${{ needs.groups.outputs.depth }}-${{ steps.tree.outputs.tree }}
-          path: tree
-          retention-days: 30

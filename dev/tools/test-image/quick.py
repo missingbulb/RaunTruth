@@ -36,7 +36,7 @@ FOCUS = 40.0
 # a changed file read by this many long tests at most is one whose tests the change is about
 FEW = 5
 # the longest the short tests may take, shared among the workers that measured them, before check fails: with the
-# tests marked alone and pytest's start, the quick loop stays under a minute
+# pytest's start, the quick loop stays under a minute
 BUDGET = 45.0
 # the cores of the runner long_test_durations.json is measured on, GitHub's standard Linux runner
 RUNNER_CORES = 4
@@ -272,8 +272,8 @@ def run_tests(named, every, more):
         json.dump({'run': run, 'left': left}, f)
     env = {**os.environ, 'QUICK_PLAN': f.name, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
     try:
-        return shard.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
-                         env, cwd=reads.ROOT)
+        return subprocess.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
+                              env=env, cwd=reads.ROOT).returncode
     finally:
         os.unlink(f.name)
 
