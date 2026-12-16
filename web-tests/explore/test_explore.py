@@ -213,6 +213,31 @@ def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
+def test_why_the_flicker_just_after_google_renewed_the_sign_in_is_not_found_wrong(tmp_path):
+    # the token has run out: the click signs back in through Google's window, a renewal, and the button slides open
+    run = replayed(tmp_path, 'expired-token', [
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'},
+        {'kind': 'key', 'press': '0'}])
+    assert '#why-flicker' in run['steps'][0]['change']['controls']['added'], 'no renewal showed the button, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates' and 'flicker' in f['sig']], run['findings']
+
+
+def test_an_element_a_renewal_shows_is_allowed_on_only_for_its_while():
+    script = """
+    import { shownByRenewal } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const [r] = effects.shellStates.renewed;
+    console.log(JSON.stringify([shownByRenewal(effects, r.select, 0), shownByRenewal(effects, r.select, r.for),
+      shownByRenewal(effects, r.select, r.for + 1), shownByRenewal(effects, r.select, null), shownByRenewal(effects, '#acme-other', 0)]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    at_once, on_its_end, past_it, never_renewed, another = json.loads(r.stdout)
+    assert at_once and on_its_end
+    assert not past_it and not never_renewed and not another
+
+
 def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     script = """
     import { ORACLES } from './oracles.mjs';
