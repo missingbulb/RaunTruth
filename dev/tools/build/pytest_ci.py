@@ -1,7 +1,8 @@
 """In CI every test must run: a test that skips there for a missing slide, node, Pyodide or
 Chromium would leave the run green while covering nothing, so a skip fails the run instead. The one
 exception is a test marked flaky on the engine running it: its failure is reported as an expected one,
-and the issue the mark names is where it gets fixed."""
+and the issue the mark names is where it gets fixed. A test marked unsupported records how a case the owner declared
+unsupported behaves today, and passes; the mark names its issue and why (req/checks/unsupported)."""
 import os
 import subprocess
 from importlib import metadata
@@ -19,6 +20,16 @@ _built = []
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
+    unsupported = item.get_closest_marker('unsupported')
+    if unsupported and report.when == 'call':
+        issue, why = unsupported.kwargs.get('issue'), unsupported.kwargs.get('why')
+        if not issue or not why:
+            report.outcome = 'failed'
+            report.longrepr = 'an unsupported mark names its issue and why the case is not supported: unsupported(issue=N, why="...")'
+        elif report.failed:
+            report.longrepr = (f'the unsupported case #{issue} ({why}) no longer behaves as recorded: where it is now '
+                               f'supported, the test asserts that and the mark comes off\n{report.longreprtext}')
+        return
     flaky = item.get_closest_marker('flaky')
     if flaky and report.failed and os.environ.get('PW_ENGINE', 'chromium') in flaky.kwargs['engines']:
         report.outcome = 'skipped'
@@ -65,6 +76,8 @@ def pytest_configure(config):
     config.addinivalue_line('markers', 'reached: runs on a pull request only where its change reaches it (shard.py, quick.py)')
     config.addinivalue_line('markers', 'flaky(issue, engines): fails now and then on those engines (chromium, firefox, '
                                        'webkit), so a failure there is reported as expected until the issue is fixed')
+    config.addinivalue_line('markers', 'unsupported(issue, why): asserts how a case the owner declared unsupported behaves '
+                                       'today, wrong as it is (req/checks/unsupported)')
     # A deliberate suppression (owner's call, #685): scikit-image before 0.27 sets an array's shape in
     # grayreconstruct, which NumPy 2.5 deprecates; 0.27 reshapes instead, and the filter stops applying there.
     if _version('scikit-image') < (0, 27):

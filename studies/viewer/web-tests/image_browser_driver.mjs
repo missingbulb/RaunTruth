@@ -1,7 +1,8 @@
 // Drives the Image Viewer's own image browser (req/viewer/image-browser) in its Open Image dialog, in headless Chromium against
 // the Drive fake: a pasted folder link lists its subfolders then its images; down into a subfolder, back by the trail and by Up
 // with no request; Up above the pasted folder by one request for its parent, signed in; signed out, Drive gives no parent and
-// the browser says so and stays; only the kinds the viewer opens are listed; the dialog opens again on the link last pasted; an image's link opens it at once.
+// the browser says so and stays; only the kinds the viewer opens are listed; the dialog opens again on the link last pasted; an image's link opens it at once;
+// the dialog opened while the browser is still on its way shows the browser once it comes.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/viewer/web-tests/image_browser_driver.mjs
 import { pressDrive } from "../../../web-tests/drive_open.mjs";
@@ -10,6 +11,8 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
 import { idle, orMissed } from "../../../web-tests/page_until.mjs";
+import { held } from "../../../web-tests/held.mjs";
+import { unsettled } from "../../../web-tests/page_acts.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -83,5 +86,20 @@ await page.fill("#viewer-link", `https://drive.google.com/file/d/${lone.id}/view
 await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: STEP }));
 await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image's link opens it at once");
 await idle(page);
+
+// the dialog opened before the viewer's browser has come: once it comes, the dialog is the browser's, saying nothing of the
+// study's folders (#1461)
+const late = w.device(), coming = held();
+await (await late.context()).route("**/studies/viewer/web/image-browser/browser.js", async (r) => { await coming.hold(); await r.continue(); });
+page = await late.opens(undefined, { until: "title" });
+await coming.asked;
+// the page's work is held with the browser, so the press does not wait for it to settle
+await unsettled(page).evaluate(() => /** @type {HTMLElement} */ (document.querySelector("#load-remote")).click());
+await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
+coming.release();
+await orMissed(page.waitForFunction(() => !!document.querySelector("#viewer-link")?.checkVisibility(), null, { timeout: STEP }));
+await idle(page);
+await check(await page.isVisible("#viewer-link") && !(await page.textContent("#remote-msg")).trim(),
+  "Drive pressed before the viewer's browser came: once it comes the dialog is the browser's, with no word of a study folder", await page.textContent("#remote-msg"));
 
 await browser.close(); server.close();

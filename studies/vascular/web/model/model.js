@@ -240,6 +240,10 @@ const nextId = (m, key, taken, floor = () => 0) => {
   m[key] = id;
   return id;
 };
+// the highest of ids that are numbers, 0 where none is: a file may name its points otherwise, and a point the page adds
+// takes a number after these
+/** @param {Iterable<unknown>} ids */
+const topId = (ids) => { let k = 0; for (const id of ids) if (typeof id === 'number' && id > k) k = id; return k; };
 // the nearest thousandth: of a pixel, a slice or a width, as a file and an action keep them
 /** @param {number} v */
 export const milli = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -315,7 +319,7 @@ export function parse(j) {
     for (const r of j.excluded_regions) if (!Array.isArray(r?.polygon) || r.polygon.length < 3 || !r.polygon.every((q) => q?.length === 2 && q.every(Number.isFinite)))
       throw new ModelError('an excluded area has no outline of at least three points');
   }
-  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
+  m.last = topId(m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
   return pruned(m);
 }
 
@@ -376,7 +380,7 @@ function fromGraph(j) {
     seen.add(key(a, b));
     m.segments.push(seg(a, b, { id: m.segments.length + 1, verdict: approved.has(key(a, b)) ? 'accepted' : undefined }));
   }
-  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
+  m.last = topId(m.nodes.keys()); m.lastSeg = m.segments.length;
   return pruned(m);
 }
 // a length in µm as an area's box keeps it
@@ -763,7 +767,7 @@ function prune(d, ids) {
   for (const id of left) d.points.delete(id);
 }
 /** @param {{ keys(): Iterable<number> }} points */
-function newId(points) { let k = 0; for (const id of points.keys()) if (id > k) k = id; return k + 1; }
+function newId(points) { return topId(points.keys()) + 1; }
 /**
  * @param {Draft} d
  * @param {CurvePoint & { width?: Width }} p

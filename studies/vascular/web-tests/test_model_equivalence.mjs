@@ -19,11 +19,9 @@ const renamed = (j, f) => ({ ...j, nodes: j.nodes.map((n) => ({ ...n, id: f(n.id
 const FILES = {
   twelve: TWELVE, sample: SAMPLE,
   halves: renamed(TWELVE, (id) => id + .5), negative: renamed(TWELVE, (id) => -id), far: renamed(TWELVE, (id) => id + 1e9),
-  // a point added to a model whose ids are words takes the id NaN, and a second one never finds an id: runs on it add none
   words: renamed(TWELVE, (id) => `p${id}`),
   graph: Mo.graph(Mo.parse(TWELVE)),
 };
-const ADDS = new Set(['split', 'cut', 'split-junction', 'draw', 'connect', 'midpoint', 'attach']);
 
 function random(seed) {
   let a = seed >>> 0;
@@ -31,10 +29,10 @@ function random(seed) {
 }
 
 // one edit, picked from the model as it stands: [name, (module, model) => model]
-function pick(m, r, adds) {
+function pick(m, r) {
   const ids = [...m.nodes.keys()], one = (xs) => xs[Math.floor(r() * xs.length)], id = () => one(ids), seg = () => Math.floor(r() * m.segments.length);
   const t = () => Math.round(r() * 1000) / 1000, where = () => ({ x: r() * 200, y: r() * 200, z: r() * 12 });
-  const end = () => { const k = r(); return k < .5 || !adds ? { node: id() } : k < .8 ? { segment: seg(), t: t() } : { point: where() }; };
+  const end = () => { const k = r(); return k < .5 ? { node: id() } : k < .8 ? { segment: seg(), t: t() } : { point: where() }; };
   const width = () => { const k = r(); return k < .2 ? null : k < .4 ? { how: 'unclear' } : { um: 1 + r() * 5, how: k < .7 ? 'measured' : 'nudge' }; };
   const all = {
     move: () => { const n = id(), p = where(); return (M, x) => M.moveNode(x, n, p); },
@@ -54,7 +52,7 @@ function pick(m, r, adds) {
     'check-junction': () => { const n = id(), on = r() < .7; return (M, x) => M.checkJunction(x, n, on); },
     unclear: () => { const n = id(), on = r() < .7; return (M, x) => M.markUnclear(x, n, on); },
   };
-  const names = Object.keys(all).filter((k) => adds || !ADDS.has(k)), name = one(names);
+  const names = Object.keys(all), name = one(names);
   return [name, all[name]()];
 }
 
@@ -83,11 +81,11 @@ const tests = {
   [`${RUNS} seeded runs of random edits write out the same, step by step${PARTS > 1 ? `, part ${PART} of ${PARTS}` : ''}`]() {
     const files = Object.keys(FILES), seen = {};
     for (let run = PART; run < RUNS; run += PARTS) {
-      const r = random(run + 1), file = files[run % files.length], adds = file !== 'words';
+      const r = random(run + 1), file = files[run % files.length];
       let now = Mo.parse(FILES[file]), was = Before.parse(FILES[file]);
       const steps = 1 + Math.floor(r() * 8), done = [];
       for (let k = 0; k < steps && now.segments.length; k++) {
-        const [name, edit] = pick(now, r, adds);
+        const [name, edit] = pick(now, r);
         done.push(name); seen[name] = (seen[name] || 0) + 1;
         const a = outcome(() => edit(Mo, now)), b = outcome(() => edit(Before, was));
         const at = `run ${run} on ${file}, after ${done.join(', ')}`;

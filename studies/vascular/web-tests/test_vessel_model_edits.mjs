@@ -21,6 +21,11 @@ const round = (v) => Math.round(v * 1e9) / 1e9;
 const pairs = (m) => m.segments.map(({ a, b }) => [Math.min(a, b), Math.max(a, b)].join('-')).sort();
 
 const tests = {
+  'a model whose point ids are not numbers numbers the points it adds, a second add as the first'() {
+    const named = Mo.parse(base([['a', 0, 0, 0], ['b', 10, 0, 0]], [['a', 'b']]));
+    const [once, first] = Mo.splitSegment(named, 0, .5), [, second] = Mo.splitSegment(once, 0, .5);
+    assert.ok(Number.isInteger(first) && Number.isInteger(second) && first !== second, `${first}, ${second}`);
+  },
   'parse refuses a file that is not a model, and one naming a missing point'() {
     assert.throws(() => Mo.parse({ format: 'x' }), Mo.ModelError);
     for (const format of ['vessel-model/1', 'vessel-model/3']) assert.throws(() => Mo.parse({ ...base([[1, 0, 0, 0], [2, 1, 0, 0]], [[1, 2]]), format }), Mo.ModelError, format);
@@ -360,4 +365,4 @@ const tests = {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 36);
+assert.equal(n, 37);

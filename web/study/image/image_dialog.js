@@ -96,6 +96,7 @@ export const STUDY_INDEX = "rauntruth-study-index";
  *   loading: string,
  *   base: string,
  *   study: PartHooks["image-browser"] | null,
+ *   studyIn: Promise<unknown>,
  * }} DialogShell
  */
 
@@ -108,10 +109,15 @@ export function imageDialog(shell) {
   let remoteOpened = () => {}, remoteLeft = () => {};
   function openRemote() {
     /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false;
-    $("#remote-dlg").classList.toggle("own-browser", !!browser());
-    /** @type {HTMLDialogElement} */ ($("#remote-dlg")).showModal();
-    holdRemote();
-    remoteOpened();
+    const dlg = /** @type {HTMLDialogElement} */ ($("#remote-dlg"));
+    dlg.showModal();
+    // a study still coming in may bring its own browser: what the dialog lists is chosen once it is in
+    work.during(shell.studyIn.catch(() => {}), "waiting for the study").then(() => {
+      if (!dlg.open) return;
+      dlg.classList.toggle("own-browser", !!browser());
+      holdRemote();
+      remoteOpened();
+    });
   }
 
   let /** @type {(r: Recent) => unknown} */ openRecent = () => {}, /** @type {(id: string, path?: string[], name?: string) => unknown} */ openStored = () => {}, /** @type {() => unknown} */ showKept = () => {};

@@ -983,7 +983,8 @@ const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, rem
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
-  set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
+  set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; },
+  get studyIn() { return studyIn; } });
 
 const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
 
