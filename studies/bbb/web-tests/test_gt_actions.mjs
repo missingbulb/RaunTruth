@@ -24,6 +24,7 @@ assert.equal(m.metrics, METRICS, "the model keeps the numbers the run measured")
 assert.deepEqual(G.hintOf(m, "f3"), { reason: "small" }, "a fragment's hint rides beside it");
 assert.equal(G.hintOf(m, "f1"), null);
 assert.equal(G.final(m), false, "a run with no verdict is not final");
+assert.equal(G.progress(m), 0, "nor any of its tasks done (req/setup/images-models/model-column)");
 
 // the file before any verdict: every fragment, a vessel as the algorithm answered, small or not; nothing a person did
 let doc = G.document(m);
@@ -68,8 +69,10 @@ const area = (a, on) => G.recorded(m, { type: "check-area", area: a, grid: 2, bo
 assert.deepEqual(area(0, true), { type: "checked", kind: "missed", box: halves[0], area: 0 }, "an area checked is the shell's checked");
 let done = run(said(m, { type: "approve", item: "f2" }), area(0, true));
 assert.equal(G.final(done), false, "half the plane checked is not final");
+assert.equal(G.progress(done), 0.75, "its progress: the mean of every verdict given and half the plane checked");
 done = run(done, area(1, true));
 assert.equal(G.final(done), true, "every fragment decided and the plane checked is final");
+assert.equal(G.progress(done), 1);
 assert.deepEqual(G.work(done).checked, halves.map((box) => ({ kind: "missed", box })), "the areas checked are the work's");
 assert.equal(G.final(G.load({ ...G.document(done), work: G.work(done) })), true, "and the file read back with its work is final");
 assert.equal(G.final(run(done, area(1, false))), false, "an area taken back is not");

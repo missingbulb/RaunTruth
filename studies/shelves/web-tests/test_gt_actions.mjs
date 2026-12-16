@@ -342,12 +342,16 @@ const tests = {
 tests['the model is final once every book is right and none was missed (req/shell/ground-truth/final)'] = () => {
   let m = start();
   assert.equal(S.final(m), false, 'the finder\'s books alone are not final');
+  assert.equal(S.progress(m), 0, 'nor any of its tasks done (req/setup/images-models/model-column)');
   for (const id of [1, 2]) m = S.run(m, act({ type: 'approve', book: id }));
   assert.equal(S.final(S.run(m, act(NONE))), false, 'a book still open is not final');
+  assert.ok(Math.abs(S.progress(S.run(m, act(NONE))) - 5 / 6) < 1e-9, 'its progress: the mean of the books decided and none missed');
   m = S.run(S.run(m, act({ type: 'delete', book: 3 })), act(NONE));
   assert.equal(S.final(m), true, 'every book right or taken out, and none missed');
+  assert.equal(S.progress(m), 1);
   assert.equal(S.final(S.run(m, act(UNDONE))), false, 'not until none is missed');
   assert.equal(S.final(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 }))), false, 'a photo with no book is never final');
+  assert.equal(S.progress(S.run(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 })), act(NONE))), 0.5, 'and none missed on it is half its tasks');
 };
 
 let n = 0;

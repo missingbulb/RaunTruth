@@ -353,9 +353,12 @@ Object.assign(tests, {
     const done = (m, x0, y0, x1, y1, area = 0) => S.run(m, act({ type: 'area-done', area, box: { x0, y0, x1, y1 }, slices: [0, 3] }));
     let m = start();
     assert.equal(S.final(m), false, 'the algorithm\'s output alone is not final');
+    assert.equal(S.progress(m), 0, 'nor any of the field done (req/setup/images-models/model-column)');
     m = done(done(done(m, 0, 0, 50, 50), 50, 0, 100, 50, 1), 50, 50, 100, 100, 2);
     assert.equal(S.final(m), false, 'three areas of four done is not final');
+    assert.equal(S.progress(m), 0.75, 'its progress: the share of the field done');
     assert.equal(S.final(done(m, 0, 50, 50, 100, 3)), true, 'every area done is final');
+    assert.equal(S.progress(done(m, 0, 50, 50, 100, 3)), 1);
     // a field walked in 2 x 2 areas for a while and then as a single one is final once their boxes cover it
     assert.equal(S.final(done(done(start(), 0, 0, 50, 50), 0, 0, 100, 100)), true);
     assert.equal(S.final(done(start(), 0, 0, 100, 99.9)), false, 'a strip left out is not done');

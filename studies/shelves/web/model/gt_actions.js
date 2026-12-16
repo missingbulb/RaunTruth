@@ -410,6 +410,10 @@ export const open = (m) => m.books.filter((b) => !b.verdict);
 // whether the model is final (req/shell/ground-truth/final): a book on the photo, every one right, and none missed
 /** @type {(m: Model) => boolean} */
 export const final = (m) => m.books.length > 0 && !open(m).length && !!m.noneMissed;
+// how much of its tasks are done (req/setup/images-models/model-column): the mean of the books given a verdict, none
+// while there is no book, and whether none was missed
+/** @type {(m: Model) => number} */
+export const progress = (m) => ((m.books.length ? 1 - open(m).length / m.books.length : 0) + (m.noneMissed ? 1 : 0)) / 2;
 
 // ---------- how an action reads, and where it is ----------
 /** @type {(n: number, one: string, many: string) => string} */

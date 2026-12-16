@@ -130,13 +130,26 @@ export const within = (m, step, x, y) => boxesOf(m, step).some((g) => x >= g.x[0
 // step, or in a box of each of the three before it
 /** @type {NonNullable<GtActions['final']>} */
 export function final(m) {
+  const all = fieldPieces(m);
+  return !!all.length && all.every((p) => p.done);
+}
+// how much of the field is done, by its area (req/setup/images-models/model-column)
+/** @type {NonNullable<GtActions['progress']>} */
+export function progress(m) {
+  const all = fieldPieces(m), area = all.reduce((n, p) => n + p.area, 0);
+  return area ? all.reduce((n, p) => n + (p.done ? p.area : 0), 0) / area : 0;
+}
+// the field's pieces, each its area and whether it is done; none while no region is kept
+/** @param {Parameters<NonNullable<GtActions['final']>>[0]} m @returns {{ area: number, done: boolean }[]} */
+function fieldPieces(m) {
   const W = hundredths(m.size_px[0] * m.um_per_px), H = hundredths(m.size_px[1] * m.um_per_px), all = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2);
-  if (!all.length) return false;
+  if (!all.length) return [];
   const cuts = (/** @type {'x' | 'y'} */ k, /** @type {number} */ L) => [...new Set([0, L, ...all.flatMap((g) => g[k]).filter((v) => v > 0 && v < L)])].sort((p, q) => p - q);
   const xs = cuts('x', W), ys = cuts('y', H);
   const done = (/** @type {number} */ x, /** @type {number} */ y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
-  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) if (!done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) return false;
-  return true;
+  const pieces = [];
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) pieces.push({ area: (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]), done: done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2) });
+  return pieces;
 }
 
 // ---------- an action as it is recorded ----------
