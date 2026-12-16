@@ -30,11 +30,11 @@ export function mount(shell) {
 
   // what the summary counts: the finalists whose centre is inside the summary's mask (req/shell/summary/mask)
   w.watch("summary", (s) => ({ m: s.model, passes: C.finalists(s.model, s.study.run)?.passes ?? null, mask: s.ui.mask }), ({ m, passes: all }) => {
-    if (!all) { $("#summary").textContent = "No nodes yet."; shell.summary.set(null); return; }
+    if (!all) { shell.put($("#summary"), { textContent: "No nodes yet." }); shell.summary.set(null); return; }
     const mask = shell.mask.polygons(), passes = all.filter((c) => shell.mask.inside(c.cx, c.cy)), rows = C.summaryRows(m, passes, st.um);
     const scale = st.um ? `Pixel size: ${st.um.toFixed(4)} µm.` : "No scale in the file, so lengths are in pixels.";
     const D = density(passes.length, mask);
-    $("#summary").classList.remove("dim");
+    shell.put($("#summary"), { classes: { dim: false } });
     shell.replaceChangedHTML($("#summary"), `<div>${passes.length} NoRs${mask.length ? " inside the mask" : ""}. ${scale}</div>
       <div class="density">Density: <b>${fmt(D.value, 0)}</b> ${D.unit} (${passes.length} in ${fmt(D.area, 4)} ${D.areaUnit})</div>
       <div class="hists">${rows.map(([l, s]) => hist(l, /** @type {SomeStats} */ (s))).join("")}</div>`);

@@ -20,7 +20,7 @@ const file = () => JSON.parse(google.settings.find((f) => f.owner === ada.email)
 try {
   // a new device: nothing kept, so the page writes the site version it shows (a setting that follows the user) as it opens
   const read = held();
-  google.holdRead = () => read.hold();
+  google.holdRead = ({ find }) => (find ? null : read.hold());
   const page = await w.device().signedInAs(ada).opens("teststudy", { until: "title" });
   await read.asked;
   await page.waitForFunction(() => localStorage.getItem("nor-seen-version"));

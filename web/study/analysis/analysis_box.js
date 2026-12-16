@@ -11,13 +11,14 @@ import { work } from "../../base/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../../shell/stages.js";
 import { stageFrom } from "../../shell/study_stage.js";
+import { keepModel } from "../../shell/remembered_files.js";
 import { popup } from "../../base/placement.js";
 import { cell as csvCell } from "../../models/summary_download.js";
 import { historyKey, marksOf, REPEATED } from "../../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../../models/lock.js";
 import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
-import { redraw, redrawHTML } from "../../base/redrawn.js";
+import { put, redraw, redrawHTML } from "../../base/redrawn.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Moved } from "../../models/truth_folders.js" */
 /** @import { TruthSubmission } from "../study_contract.js" */
@@ -146,6 +147,7 @@ export function analysisBox(shell) {
     doc = await shell.gtSession.withWork(doc);
     if (mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored");
+    if (shell.manifest && st.sha) keepModel(signIn, shell.manifest.id, st.sha, /** @type {string} */ (c.id));
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
   // store or null, from: where it came from, "stored" | "file"
@@ -304,12 +306,11 @@ export function analysisBox(shell) {
   function drawLock() {
     const c = commonOf(), owner = mayManage() && stageAllows("mark");
     const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !!c?.id && (owner || c.locked);
-    lock.hidden = $("#gt-lock-help").hidden = !shown;
+    put(lock, { hidden: !shown }); put($("#gt-lock-help"), { hidden: !shown });
     if (!shown) return;
-    redrawHTML(lock, lockIcon(/** @type {Common} */ (c).locked)); lock.setAttribute("aria-pressed", String(/** @type {Common} */ (c).locked));
+    redrawHTML(lock, lockIcon(/** @type {Common} */ (c).locked));
     const says = /** @type {Common} */ (c).locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
-    lock.setAttribute("aria-label", says); lock.dataset.help = says;
-    lock.disabled = locking || !owner;
+    put(lock, { disabled: locking || !owner, attrs: { "aria-pressed": String(/** @type {Common} */ (c).locked), "aria-label": says, "data-help": says } });
     tasks.stepped();
   }
   lock.onclick = () => work.during((async () => {

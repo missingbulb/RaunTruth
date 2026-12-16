@@ -20,7 +20,7 @@ import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
-import { redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
+import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -55,6 +55,7 @@ import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../models/lock.js";
 import { studyPlace, readFolders } from "../storage/study_root.js";
+import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -1321,10 +1322,8 @@ const waits = (/** @type {HTMLElement} */ b) => (b.id === "analysis-box" ? !page
 function drawBoxes() {
   for (const b of boxes()) {
     const w = waits(b), was = b.classList.contains("waits");
-    if (w) b.classList.add("folded"); else if (was) b.classList.remove("folded");
-    b.classList.toggle("waits", w);
-    const h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
-    h.setAttribute("aria-disabled", String(w)); h.tabIndex = w ? -1 : 0;
+    put(b, { classes: { ...(w ? { folded: true } : was ? { folded: false } : {}), waits: w } });
+    put(/** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2")), { tabIndex: w ? -1 : 0, attrs: { "aria-disabled": String(w) } });
   }
   drawEdges();
 }
@@ -1349,7 +1348,7 @@ function drawEdges() {
     "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
   for (const b of boxes()) {
     const e = edge[b.id], h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
-    if (e) b.dataset.edge = e; else delete b.dataset.edge;
+    put(b, { attrs: { "data-edge": e } });
     const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
     let dot = /** @type {HTMLElement | null} */ (h.querySelector(":scope > .edge-why"));
     if (warns && !dot) {
@@ -1357,8 +1356,8 @@ function drawEdges() {
       dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Warning");
       h.prepend(dot);
     }
-    if (warns) /** @type {HTMLElement} */ (dot).dataset.help = text; else dot?.remove();
-    if (text && !warns) h.dataset.help = text; else h.removeAttribute("data-help");
+    if (warns) put(/** @type {HTMLElement} */ (dot), { attrs: { "data-help": text } }); else dot?.remove();
+    put(h, { attrs: { "data-help": text && !warns ? text : null } });
   }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
@@ -1579,6 +1578,12 @@ async function mountNow(id, read, address = false) {
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
   if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
+  // beside it, the study's files and the address's model by the ids this device keeps for the account, which the reads below
+  // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
+  if (readsRoot() && signIn.signedIn()) {
+    const at = address ? imageAddress.parse(location.hash) : null;
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), model: at?.model ? at.sha : null, read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+  }
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
@@ -1918,7 +1923,7 @@ const shell = {
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
-  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML,
+  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML, put,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);

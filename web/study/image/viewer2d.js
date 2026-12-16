@@ -28,7 +28,7 @@ import { svgEl } from "../../base/svg.js";
 import { popup } from "../../base/placement.js";
 import { el } from "../../base/dom.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
-import { redraw as drawAgain } from "../../base/redrawn.js";
+import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
@@ -246,19 +246,19 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     function areas(map) {
       if (map !== undefined) walked = map;
       const on = !!walked && tagging;
-      grid.hidden = !on;
+      put(grid, { hidden: !on });
       if (on) areaMap(grid, /** @type {AreaMap} */ (walked)); else grid.replaceChildren();
       place();
     }
     function place() {
-      box.hidden = !st.img || grid.hidden;
+      put(box, { hidden: !st.img || grid.hidden });
       // its height known before its picture is drawn, so nothing under it in the tasks moves when the picture comes
       if (st.W && st.H) cv.style.aspectRatio = `${st.W} / ${st.H}`;
       view();
     }
     // the part of the image in view, outlined
     function view() {
-      $("#minimap-view").hidden = !!own;
+      put($("#minimap-view"), { hidden: !!own });
       if (!st.W || box.hidden || own) return;
       const sc = $("#scroller"), k = cv.clientWidth / (st.W * st.zoom), v = $("#minimap-view");
       const w = Math.min(cv.clientWidth, sc.clientWidth * k), h = Math.min(cv.clientHeight, sc.clientHeight * k);

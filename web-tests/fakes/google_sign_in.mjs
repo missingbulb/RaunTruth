@@ -7,8 +7,8 @@
 //   google.withhold = [scope];                                 scopes Google leaves out of the token, their boxes unticked
 //   google.nextToken = "renewed-token";                        the token it grants next, a fresh one if unset
 //   google.hold = (write) => promise;                          a write to the app folder answered once it settles
-//   google.holdRead = () => promise;                           a read of a settings file answered once it settles, with
-//                                                              what the file holds then
+//   google.holdRead = (read) => promise;                       a read of the app folder answered once it settles: read
+//     {find: true} the lookup of the settings file by its name, {find: false} the file's own body
 //   google.holdAccount = () => promise;                        the account's details answered once it settles
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
 //     record of a sign-in (its nor-google-sign-in key) to seed
@@ -160,6 +160,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     google.heard(`${method} ${req.url()}`);
     if (!who) return json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
     if (method === "POST" || method === "PATCH") await google.hold({ method });
+    if (method === "GET") await google.holdRead({ find: !id });
     if (!id && method === "GET") {
       const name = (u.searchParams.get("q") || "").match(/name\s*=\s*'([^']+)'/)?.[1];
       return json(route, 200, paged(google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })), req.url(), google.pages));
@@ -172,7 +173,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
       return json(route, 200, { id: f.id });
     }
     if (method === "PATCH") { file.body = req.postData() || ""; google.landed(); return json(route, 200, { id: file.id }); }
-    if (u.searchParams.get("alt") === "media") { await google.holdRead(); return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body }); }
+    if (u.searchParams.get("alt") === "media") return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body });
     return json(route, 200, { id: file.id, name: file.name });
   });
 }

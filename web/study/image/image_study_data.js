@@ -9,7 +9,7 @@
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
-import { redraw } from "../../base/redrawn.js";
+import { put, redraw } from "../../base/redrawn.js";
 /** @import { Area, ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -88,7 +88,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     const chip = (t) => Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
     redraw($("#file-tags"), ...tags.map(chip));
     // the owner's tags show in their field alone
-    $("#file-tags").hidden = !tags.length || edits;
+    put($("#file-tags"), { hidden: !tags.length || edits });
     redraw($("#areas-tags"), ...(edits ? tags : []).map((t) => {
       const c = chip(t);
       if (!/** @type {string[]} */ (own).includes(t)) { c.classList.add("inherited"); return c; }
@@ -98,7 +98,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       c.append(x);
       return c;
     }));
-    $("#file-tags-add-row").hidden = !edits;
+    put($("#file-tags-add-row"), { hidden: !edits });
   }
   // the image's areas: for one who may change them, a row per kind with its eye, Add Area and bin; for anyone else, a row per kind
   // the image has, with its eye alone, and nothing for an image with none
@@ -107,19 +107,17 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     let rows = 0;
     for (const k of KINDS) {
       const n = stored() ? areas[k].length : 0, row = /** @type {HTMLElement} */ ($(`#areas-${k}-show`).closest(".areas-row"));
-      row.hidden = !ours && !n; if (!row.hidden) rows++;
-      $(`#areas-${k}-count`).textContent = `(${n})`;
+      put(row, { hidden: !ours && !n }); if (!row.hidden) rows++;
+      put($(`#areas-${k}-count`), { textContent: `(${n})` });
       const eye = /** @type {HTMLInputElement} */ ($(`#areas-${k}-show`)), says = shown[k] ? HIDE[k] : HIDE[k].replace(/^Hide/, "Show");
-      eye.disabled = !n; eye.checked = shown[k];
-      eye.dataset.help = says; eye.setAttribute("aria-label", says);
+      put(eye, { disabled: !n, checked: shown[k], attrs: { "data-help": says, "aria-label": says } });
       const mark = /** @type {HTMLButtonElement} */ ($(`#areas-${k}-mark`));
-      mark.hidden = !ours; mark.disabled = !orig;
-      mark.dataset.help = orig ? HELP[k] : "Load Original first: areas are marked on the image itself, not its preview";
+      put(mark, { hidden: !ours, disabled: !orig, attrs: { "data-help": orig ? HELP[k] ?? null : "Load Original first: areas are marked on the image itself, not its preview" } });
       const clear = $(`#areas-${k}-clear`);
-      clear.hidden = !ours || !n; clear.dataset.help = CLEAR[k]; clear.setAttribute("aria-label", CLEAR[k]);
+      put(clear, { hidden: !ours || !n, attrs: { "data-help": CLEAR[k], "aria-label": CLEAR[k] } });
     }
-    $("#areas").hidden = !rows && !(ours && own != null);
-    $("#areas-hint").hidden = !ours || orig;
+    put($("#areas"), { hidden: !rows && !(ours && own != null) });
+    put($("#areas-hint"), { hidden: !ours || orig });
   }
   function draw() { drawTags(); drawAreas(); }
   page.watch(["image", "opening", "tags"], draw);
