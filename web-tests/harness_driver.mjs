@@ -1,7 +1,7 @@
 // Drives one case of the harness itself (req/checks/clean-console) on a page of its own, which writes what CASE
 // names: a warning nobody declared, one declared, one of values that are not strings, a load refused or failed, what
 // led up to a failure, a declaration nothing answers, an uncaught error, a request
-// leaving the machine, a library from jsDelivr, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
+// leaving the machine, a library from jsDelivr, Python's files from it, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
 // deploy's variables, a study's edits, a test's own route answering what a fake does, a body posted to a test's own answer, and a wait in the page that
 // holds or never does, and a call to the browser that never answers, bounded. Prints what the page saw; the harness
 // decides the exit.
@@ -16,8 +16,11 @@ import { bounded } from "./page_bound.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { NEVER, BRIEF } from "./deadlines.mjs";
+import { PYODIDE } from "../web/study/python_files.js";
 
 const [which] = process.argv.slice(2);
+// a heavy file of Python itself, one of its package wheels, and a light one: the light one is always whole
+const PY = ["pyodide.asm.wasm", "python_stdlib.zip", "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "pyodide-lock.json"].map((f) => PYODIDE + f);
 const { origin, server } = await serveSite({
   // an answer still on its way as the page leaves
   "/slow": async () => { await new Promise((ok) => setTimeout(ok, 3000)); return { type: "text/plain", body: "late" }; }, // waits on purpose (no event): an answer the page's leaving cuts
@@ -193,6 +196,12 @@ const CASES = {
   },
   posted: async () => console.log(await page.evaluate(() => fetch("/echo", { method: "POST", body: "the page's body" }).then((r) => r.text()))),
   cdn: async () => console.log(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/package.json").then((r) => r.json()).then((j) => "served " + j.version))),
+  // Python's heavy files as the fake serves them to a device, and to one whose case keeps Python
+  python: async () => {
+    const sizes = (p) => p.evaluate((u) => Promise.all(u.map((f) => fetch(f).then((r) => r.arrayBuffer()).then((b) => b.byteLength > 0))), PY);
+    const keeping = await w.device().keepsPython().visits("/", { until: "none" });
+    console.log("python " + JSON.stringify({ plain: await sizes(page), keeping: await sizes(keeping) }));
+  },
   untilgives: async () => {
     await page.evaluate(() => setTimeout(() => { window.answer = { n: 42 }; }, 200)); // waits on purpose (no event): the value comes after the wait starts
     console.log("gave " + JSON.stringify(await until(page, () => window.answer)));

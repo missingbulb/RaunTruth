@@ -20,7 +20,7 @@
 ["studies/vascular/study.json"],
 ["studies/vascular/web-tests/conftest.py"],
 ["studies/vascular/web-tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json"],
-["studies/vascular/web-tests/fixtures/format-v2-sample.vessels.json", "studies/vascular/web-tests/fixtures/model_before_sharing.js", "studies/vascular/web-tests/test_model_equivalence.mjs"],
+["studies/vascular/web-tests/fixtures/format-v2-sample.vessels.json"],
 ["studies/vascular/web-tests/model_edit_counts.json"],
 ["studies/vascular/web-tests/model_page_driver.mjs"],
 ["studies/vascular/web-tests/popups.json"],

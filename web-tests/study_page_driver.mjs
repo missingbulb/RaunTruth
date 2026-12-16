@@ -306,7 +306,7 @@ try {
 
   // the real worker: TestStudy's own Python in Pyodide, answering the page
   stub = false;
-  const python = w.device().signedInAs(tester), real = await python.context();
+  const python = w.device().signedInAs(tester).keepsPython(), real = await python.context();
   real.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
   // each worker the page starts, and the bytes each open hands it, copied before they are transferred
   await real.addInitScript(() => {

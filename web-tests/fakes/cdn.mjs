@@ -1,5 +1,5 @@
 // jsDelivr, as the page tests' fake of it: a package's file from web-tests/node_modules, where page_libraries.py
-// installs each library the page loads at the version it pins, and Pyodide's from the Pyodide installed there. A
+// installs each library the page loads at the version it pins, and Pyodide's from the Pyodide installed there, its heavy files empty unless a case keeps Python. A
 // file of any other version, or one not installed, is not found, as a mistyped path on jsDelivr is. A CommonJS file
 // asked for as /+esm comes as jsDelivr makes it, a module whose default export is what the file exports.
 import fs from "node:fs";
@@ -31,11 +31,18 @@ export const cdnFile = (ctx, href, body, contentType) => { (extra.get(ctx) || ex
 const holds = new WeakMap();
 export const cdnHolds = (ctx, hold) => { holds.set(ctx, hold); };
 
+// Python's heavy files, answered empty unless a test's case keeps or runs Python: a page whose worker is a stand-in
+// only stores them, and whole they are hundreds of megabytes a test
+const HEAVY = /\/pyodide\/v[^/]+\/full\/(?:pyodide\.asm\.wasm|python_stdlib\.zip|[^/?#]+\.whl)(?:[?#]|$)/;
+const whole = new WeakSet();
+export const cdnServesPython = (ctx) => { whole.add(ctx); };
+
 export async function fakeCdn(ctx, world, outside) {
   outside.route(CDN + "**", async (route) => {
     const href = route.request().url(), made = extra.get(ctx)?.get(href);
     await holds.get(ctx)?.(href);
     if (made) return route.fulfill({ status: 200, headers: cors, contentType: made.contentType, body: made.body });
+    if (HEAVY.test(href) && !whole.has(ctx)) return route.fulfill({ status: 200, headers: cors, contentType: "application/octet-stream", body: "" });
     const f = local(href);
     if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) return route.fulfill({ status: 404, headers: cors, body: "" });
     const body = fs.readFileSync(f), esm = /\/\+esm(\?|$)/.test(href);
