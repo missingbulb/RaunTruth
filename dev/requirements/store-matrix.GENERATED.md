@@ -7,21 +7,25 @@ tests' claims (`req/checks/store-matrix`); never edited by hand.
 
 | Held | deleted | trashed | renamed | edited | unshared | token-expired | signed-out | offline | throttled |
 |---|---|---|---|---|---|---|---|---|---|
-| **id** | read missing; write missing; each ok | read missing; write silent S9: open; download silent S8: open; each ok | read ok; write ok | ok | read missing; write denied; made silent S11: open; each ok | absorbed | read ok; write denied | unknown | read ok; download unknown; write ok |
+| **id** | read missing; write missing; each ok | read missing; write missing silent S9: approved; download silent S8: unsupported; each ok; bare ok | read ok; write ok | ok | read missing; write denied; made silent S11: unsupported; each ok | absorbed | read ok; write denied | unknown | read ok; download unknown; write ok |
 | **copy** | missing | missing | changed silent S6: approved | read ok; write changed; screen silent S4: unsupported | denied | absorbed | denied | unknown | ok |
 | **verdict** | read n/a; write missing | read n/a; write missing | n/a | n/a | read silent S1: unsupported; write denied | absorbed | read ok; write denied; gate denied | unknown | ok |
-| **listing** | read missing; write missing; each ok | read silent S10: open; write silent S9: open; each ok | silent S3: unsupported | silent S2: requirement | read missing; write missing; each ok | absorbed | absorbed | unknown | ok |
+| **listing** | read missing; write missing; each ok | read silent S10: unsupported; write missing silent S9: approved; each ok; bare ok | silent S3: unsupported | silent S2: requirement | read missing; write missing; each ok | absorbed | absorbed | unknown | ok |
 | **sign-in** | n/a | n/a | n/a | n/a | denied | absorbed | absorbed | unknown | n/a |
 
 Silent cases, each with the owner's decision:
 
 - S1: unsupported
+- S10: unsupported (a binned folder lists empty until restored)
+- S11: unsupported (Drive keeps an owner's rights; the manager can still move or delete those files)
 - S2: requirement
 - S3: unsupported
 - S4: unsupported
 - S5: approved (a binned file reads as missing: the trashed field asked on every read of a file's details (Q4))
 - S6: approved (Q3)
 - S7: unsupported (a study whose settings file is gone stays on screen until the next read meets missing)
+- S8: unsupported (a binned file downloaded by an id whose name the page holds still gives its bytes; a details read or a Study Setup rebuild meets it missing)
+- S9: approved (a save reads trashed from Drive's answer to it, at no extra request, and meets missing)
 
 ## Table 2: each place the page settles a store answer, and what claims each of its cells
 
