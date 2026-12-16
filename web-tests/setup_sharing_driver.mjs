@@ -281,6 +281,13 @@ const fixKey = async (key, { held: on = false } = {}) => {
   await page.click(`#sharing-corrections [data-key="${key}"] .sharing-fix`);
   await (on ? unsettled(page) : page).click(`#sharing-corrections [data-key="${key}"] .sharing-confirm-go`);
 };
+// a Fix confirmed, waited on until its change is answered and the check that follows it has begun
+const fixedOnly = async (key) => {
+  const n = await checks(page);
+  await fixKey(key, { held: true });
+  await until(page, (was) => $("#sharing-box").dataset.state === "checking" || +$("#sharing-box").dataset.checks > was, n);
+  return n;
+};
 const placesSaid = () => page.evaluate(() => [...document.querySelectorAll("#people-list .people-where a")].map((a) => a.textContent));
 let back;
 // the network back: the account's roles asked again, and the network gone again under that read
@@ -333,28 +340,25 @@ await expecting(/not shared by link|not read|not synced|offline|disconnected/i, 
 studyRoot.public(); study.sharedAsItsFolder();
 await recheck(page);
 study.viewableOnly();
-let k2 = await checks(page);
+let k2;
 await expecting(/not shared by link|403/i, async () => {
-  await covering(page, "sharing.follow", "verdict", "unshared", async () => {
-    await fixKey(`root:${ROOT}:unshare`);
-    await settled(page, k2);
-    s = await shown(page);
-    await check(s.corrections.some((c) => /settings file/i.test(c.item) && c.change === "Share it by link"),
-      "the settings file only viewable here: its link is not made, and the check that follows asks for it", s);
-  });
+  await covering(page, "sharing.follow", "verdict", "unshared", async () => { k2 = await fixedOnly(`root:${ROOT}:unshare`); });
+  await idle(page);
+  await settled(page, k2);
+  s = await shown(page);
+  await check(s.corrections.some((c) => /settings file/i.test(c.item) && c.change === "Share it by link"),
+    "the settings file only viewable here: its link is not made, and the check that follows asks for it", s);
 });
 viewOnly.delete(study.id);
 // a data folder's Fix, Drive letting this account only view the folder by then: refused, the correction loses its Fix
 moreFolder.viewableOnly();
 await expecting(/403|not saved/i, async () => {
-  await covering(page, "sharing.fix", "verdict", "unshared", async () => {
-    k2 = await checks(page);
-    await fixKey(`data:${MORE}:share`);
-    await settled(page, k2);
-    s = await shown(page);
-    const more = s.corrections.find((c) => /More images/.test(c.item) && c.change === "Share it by link");
-    await check(more && !more.fix && /change it/i.test(more.refused ?? ""), "a folder only viewable here: Drive's refusal takes the Fix off its correction", s);
-  });
+  await covering(page, "sharing.fix", "verdict", "unshared", async () => { k2 = await fixedOnly(`data:${MORE}:share`); });
+  await idle(page);
+  await settled(page, k2);
+  s = await shown(page);
+  const more = s.corrections.find((c) => /More images/.test(c.item) && c.change === "Share it by link");
+  await check(more && !more.fix && /change it/i.test(more.refused ?? ""), "a folder only viewable here: Drive's refusal takes the Fix off its correction", s);
 });
 viewOnly.delete(MORE);
 // the Data folder deleted elsewhere before its Fix is pressed: the change finds nothing, and the correction loses its Fix
@@ -362,13 +366,11 @@ dataFolder.private();
 await recheck(page);
 w.removeFile(dataFolder.record);
 await expecting(/404|not saved|not read/i, async () => {
-  await covering(page, "sharing.fix", "id", "deleted", async () => {
-    k2 = await checks(page);
-    await fixKey(`data:${DATA}:share`);
-    await settled(page, k2);
-    s = await shown(page);
-    await check(s.corrections.some((c) => /"data" folder/i.test(c.item) && !c.fix), "a folder deleted elsewhere: its Fix finds nothing, and the correction loses its Fix", s);
-  });
+  await covering(page, "sharing.fix", "id", "deleted", async () => { k2 = await fixedOnly(`data:${DATA}:share`); });
+  await idle(page);
+  await settled(page, k2);
+  s = await shown(page);
+  await check(s.corrections.some((c) => /"data" folder/i.test(c.item) && !c.fix), "a folder deleted elsewhere: its Fix finds nothing, and the correction loses its Fix", s);
   await covering(page, "sharing.permissions", "id", "deleted", async () => {
     await recheck(page);
     s = await shown(page);
