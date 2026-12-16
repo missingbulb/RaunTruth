@@ -39,9 +39,7 @@ dev/requirements/requirements.md
 dev/tools/perf/render_timings.json
 dev/tools/test-image/groups.json
 dev/tools/test-image/long_test_durations.json
-dev/tools/test-image/test_inputs.py
 dev/tools/test-image/test_reads.GENERATED.json
-dev/tools/test-image/test_shard.py
 lab/tests/test_lab.py
 web-tests/annotating.mjs
 web-tests/explore/effects.json
