@@ -1,8 +1,8 @@
 # Product wiki
 
 Research for the page and its studies: an in-browser, no-upload page that turns
-fluorescence-microscopy images into checked numbers and collects researchers' ground truth, with
-NoR Finder as its first study. The research covers technology only, not biology.
+fluorescence-microscopy images into checked numbers and collects researchers' ground truth, one
+study at a time. The research covers technology only, not biology.
 
 The wikis are researched and refined by agents, cited but unreviewed, so nothing outside
 `product-wiki/` may depend on them. What a human has reviewed and distilled from them into product
