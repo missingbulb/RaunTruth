@@ -14,9 +14,13 @@ import { fromScratch } from "./annotating.mjs";
 import { STEP } from "./deadlines.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
+import { covering } from "./store_cells.mjs";
+import { expecting } from "./harness.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { w, drive, ROOT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, drive, ROOT, studyFile, root, settings, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 // the study index says which folder each image is in, which is where its model is saved
 // the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
@@ -101,6 +105,27 @@ s = await submit(page);
 await check(l.pressed === "false" && !marks().locked && !s.disabled, "pressed again, the model is unlocked, its mark gone, and Update Common Model enabled", { l, marks: marks(), s });
 await press(page);
 await check(marks().locked?.file === model.id, "and locked once more");
+// req/shell/drive/outcomes: unlocked once the study file is renamed elsewhere, then once the network goes under the write: the lock
+// stays, and the status says it was not changed
+const name = settings.name, stays = async () => ({ locked: marks().locked?.file === model.id, pressed: (await lock(page)).pressed, said: await page.textContent("#status") });
+await covering(page, "tagger.lock", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await press(page); });
+w.renameFile(settings, name);
+let kept = await stays();
+await check(kept.locked && kept.pressed === "true" && /lock was not changed: .*renamed or moved/.test(kept.said), "unlocked once the study file is renamed elsewhere, the lock stays and the status says why", kept);
+const writing = held();
+drive.hold = () => writing.hold();
+await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async () => {
+  await covering(page, "tagger.lock", "copy", "offline", async () => {
+    await unsettled(page).click("#gt-lock");
+    await writing.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  drive.hold = () => null; writing.release();
+}, { maybe: true });
+kept = await stays();
+await check(kept.locked && kept.pressed === "true" && /lock was not changed/.test(kept.said), "unlocked as the network goes, the lock stays and the status says it was not changed", kept);
+await page.context().setOffline(false);
 await page.context().close();
 
 // someone else, the model locked: the lock shown closed and disabled, Load Common Model's badge showing it
