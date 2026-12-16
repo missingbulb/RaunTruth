@@ -28,6 +28,8 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'build'))
+sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'test-image'))
+import by_study
 from drivers import run_driver
 
 DRIVER = os.path.join(HERE, 'render_cost_driver.mjs')
@@ -251,21 +253,29 @@ def holds(study, folder):
 
 
 def record(studies):
-    """One timing row per study, at ten times the usual size, appended to the trend file."""
+    """One timing row per study, at ten times the usual size, appended to its trend file: a study's own in its folder
+    (req/checks/study-records), the test study's here."""
     import tempfile
-    rows = []
-    if os.path.exists(TIMINGS):
-        with open(TIMINGS, encoding='utf-8') as f:
-            rows = json.load(f)['rows']
     bench = bench_times()
     for study in studies:
         with tempfile.TemporaryDirectory() as d:
             got = play(study, 10, d, mode='record')
+        path = by_study.home(TIMINGS, study)
+        rows = []
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                rows = json.load(f)['rows']
         rows.append({'when': datetime.date.today().isoformat(), 'at': git('rev-parse', '--short', 'HEAD'), 'what': os.environ.get('RENDER_WHAT', ''),
                      'study': study, 'size': '10x', 'loopMs': got['loopMs'], 'scenarios': got['scenarios'], 'bench': bench.get(study, {})})
-    os.makedirs(os.path.dirname(TIMINGS), exist_ok=True)
-    with open(TIMINGS, 'w', encoding='utf-8') as f:
-        f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True) for r in rows) + '\n]}\n')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True) for r in rows) + '\n]}\n')
+
+
+def played():
+    """The test study and every study with scenarios of its own."""
+    import glob
+    return ['teststudy'] + sorted(p.split(os.sep)[-3] for p in glob.glob(os.path.join(REPO, 'studies', '*', 'web-tests', 'render_cost.mjs')))
 
 
 def bench_times():
@@ -284,4 +294,4 @@ if __name__ == '__main__':
     if len(sys.argv) < 2 or sys.argv[1] != 'record':
         print(__doc__)
         sys.exit(2)
-    record(sys.argv[2:] or ['teststudy', 'microglia', 'shelves', 'nor', 'vascular'])
+    record(sys.argv[2:] or played())

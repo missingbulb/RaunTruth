@@ -15,7 +15,7 @@ import { put, replaceChanged } from "../../base/redrawn.js";
 /** @typedef {RowItem | Rule} Row */
 
 // whether the window shows, "on" once its button was pressed, for the visit alone: the tab's own storage, gone with the tab
-const SHOWN = "nor-gt-history";
+const SHOWN = "rauntruth-gt-history";
 const visit = {
   get: () => { try { return sessionStorage.getItem(SHOWN); } catch { return null; } },
   /** @param {string} v */

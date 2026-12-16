@@ -28,7 +28,7 @@ const OLD_HOLDS = "nor-drive-holds";
 // the path its thumbnails are kept under, + remote id
 const THUMB_PATH = "drive-thumb/";
 // Cache Storage, + remote id: a JPEG of an image opened from the remote store, its file name (URI-encoded) and when it was saved in the headers
-export const THUMBS_CACHE = "nor-thumbs-v1";
+export const THUMBS_CACHE = "rauntruth-thumbs-v1";
 
 /** @param {KeepingShell} shell */
 export function imageKeeping(shell) {

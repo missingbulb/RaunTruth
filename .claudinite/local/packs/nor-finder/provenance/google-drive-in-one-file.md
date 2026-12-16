@@ -54,3 +54,11 @@
 - **Mechanism:** unchanged, the paths repointed.
 - **Actor:** @missingbulb (owner), in the web/ restructure plan.
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · scope-changed · the key exemption names the site's new prefix (#1604)
+- **Reason:** the browser keys moved from `nor-` to `rauntruth-`; a key constant under either name
+  stays exempt.
+- **Mechanism:** the `unlessLineMatches` regex.
+- **Actor:** @missingbulb (owner), who asked for the rename.
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

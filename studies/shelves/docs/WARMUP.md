@@ -5,6 +5,8 @@ read, and one JSON per photo out for a title matcher. Matching the titles is not
 page to the owner's Google account alone (`visibility`, `req/shell/study/visibility`) at `/app/shelves`. What the
 page must do is `req/shelves` in [its requirements](../requirements.md).
 
+Where things stand is [STATE.md](STATE.md).
+
 ## Map
 
 ```
@@ -503,7 +505,7 @@ here is a score.
   a gradient threshold, each edge was several pixels wide and its votes smeared across leans; thinning them to one
   pixel starved the vote below its threshold, and keeping only lines that cross no stronger line dropped real
   edges (a thin spine's two sides, measured a degree or two apart, cross somewhere in a tall shelf). scikit-image's
-  Canny and Hough, as the prototype used them, are what work; NoR Finder loads the same package.
+  Canny and Hough, as the prototype used them, are what work; the page's Pyodide already offers the package.
 
 ### R0 — the first finder and the three readers (2026-11-04)
 
@@ -676,5 +678,5 @@ the candidates, leave-one-photo-out (once more photos are tagged).
 - Hebrew word spaces in the `lines` reader: runs are now parted by the word lists (R7); a run of names neither list
   holds stays whole.
 - R5's own breaks: several covers on the ledge and the bench missed, two half boxed; pale spines on a pale wall; piles of books lying flat.
-- A study pack (`shelves-study`) for its improving-on-ground-truth skill and its ground-truth intake, once there is
-  ground truth to take in.
+- Its ground-truth intake, once there is more ground truth to take in; the refit itself follows the pack's
+  `refitting-on-new-ground-truth` skill.

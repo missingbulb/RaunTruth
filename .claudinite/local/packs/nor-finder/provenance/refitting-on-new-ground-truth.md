@@ -28,3 +28,11 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · trigger-changed · takes over the NoR copy's trigger and commands (#1604)
+- **Reason:** the NoR copy was retired; its lab commands, written for any study, join the steps, and
+  a study's own refit notes go in its `STATE.md`.
+- **Mechanism:** the description now names a study's GT marks moving (its dataset SHA).
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

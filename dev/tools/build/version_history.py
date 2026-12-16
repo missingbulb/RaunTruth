@@ -3,7 +3,8 @@
 Each pull request tells its change for the page's users in a line of one of its commit messages,
 `Version-history: <at most 20 words>`, or `Version-history: none`; the squash merge carries it onto
 main, and the line goes under the release that first carried the pull request, read from main's
-release commits. The releases from before are kept in web/version_history.md. Run from the repo root:
+release commits. The releases up to the newest one web/version_history.md keeps are told by that file alone,
+and a line their pull requests carried is not read. Run from the repo root:
 
   python3 dev/tools/build/version_history.py json    writes web/version_history.json, which the page reads
 """
@@ -89,13 +90,17 @@ def build_number(version):
 
 def resolve(sections, log, current):
     """[{version, changes}] newest first: the file's releases, and each told change under the release that
-    carried its pull request, or under `current` (the version being built) while it is unreleased."""
+    carried its pull request, or under `current` (the version being built) while it is unreleased; a change
+    released at or before the file's newest release is the file's to tell."""
     by_version = {}
     for heading, paragraphs in sections:
         by_version.setdefault(heading, []).extend(PRS_AT_END.sub('', p) for p in paragraphs)
+    kept = max((build_number(h) for h, _ in sections), default=-1)
     found = releases(log)
     for pr, text in reversed(list(told(log).items())):
-        by_version.setdefault(found.get(pr, current), []).append(text)
+        version = found.get(pr, current)
+        if build_number(version) > kept:
+            by_version.setdefault(version, []).append(text)
     return [{'version': v, 'changes': by_version[v]} for v in sorted(by_version, key=build_number, reverse=True)]
 
 

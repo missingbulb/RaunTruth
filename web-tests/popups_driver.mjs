@@ -4,13 +4,18 @@
 // with the point there. SHARD, i/n, opens the popups that fall to it by their place in the sweep's list, on every page
 // all the same, so n runs side by side open them all. Exits 1 on a failed check.
 //   node web-tests/popups_driver.mjs [SHARD]
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { pw, launch, check, mustHold } from "./harness.mjs";
+import { studyDirs } from "./repo_file.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
 import { fallsTo } from "./shards.mjs";
 
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VIEW = { width: 640, height: 400 }, MARGIN = 8;
 // what a page holds that pops up over it
 const POPUP = '[popover], .pop, [role="menu"], [role="dialog"]:not(dialog), #tip, .tip-bubble, #whats-new, .bs-text-edit';
@@ -26,15 +31,24 @@ const ANCHORED = {
   "#show-pop": "#show",
   "#model-pop": "#model",
   "#whats-new": "#sb-version",
-  "#card-menu > .pop": "#card-menu",
-  "#task-opts": "#task-menu",
   "#stage-menu > .pop": "#stage-menu",
 };
 // each popup placed where the user points, or at what they hover at that moment: the sweep points at each corner
 const AT_POINT = ["#point-menu", "#tip", "#stage-pop", ".v3-palettes"];
+// every study's page, and the popups a study's own parts hold, anchored as above, with the panel the page shows once its
+// part is up (its web-tests/popups.json)
+const STUDIES = studyDirs(REPO).map((s) => s.id);
+const PANEL = {};
+for (const { id, dir } of studyDirs(REPO)) {
+  const own = path.join(dir, "web-tests", "popups.json");
+  if (!fs.existsSync(own)) continue;
+  const { panel, anchored } = JSON.parse(fs.readFileSync(own, "utf8"));
+  PANEL[id] = panel;
+  Object.assign(ANCHORED, anchored);
+}
 const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
-// the popups the pages hold, the sweep's whole count
-const EVERY = 16;
+// the shell's own popups, the least the sweep counts
+const EVERY = 14;
 const OPENED = NAMES.filter((_, k) => fallsTo(process.argv[2])(k));
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -91,9 +105,8 @@ async function openAt(page, name, corner) {
 
 // a visitor who chose to go on anonymously, whom the avatar's tip waits for, with animations off: a dialog that holds a
 // popup open at its own size, not growing to it
-const visitor = () => w.device().welcomed("anonymous").keeps({ "nor-motion": "false" }).with({ viewport: VIEW });
+const visitor = () => w.device().welcomed("anonymous").keeps({ "rauntruth-motion": "false" }).with({ viewport: VIEW });
 // the study's own popups, in panels the page mounts once the study is read
-const PANEL = { nor: "#card-menu", vascular: "#task-menu" };
 const covered = new Set();
 async function sweep(page, where) {
   await idle(page);
@@ -113,7 +126,7 @@ async function sweep(page, where) {
   }
 }
 
-for (const study of ["teststudy", "nor", "vascular", "shelves", "viewer"]) {
+for (const study of STUDIES) {
   const device = visitor();
   const page = await device.opens(study, { until: "title" });
   await page.waitForFunction(() => document.querySelector("#study-list a"));
@@ -129,6 +142,6 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "viewer"]) {
   await sweep(page, "Study Setup");
   await device.close();
 }
-mustHold(covered.size === OPENED.length && NAMES.length === EVERY, `the sweep opened every popup of the ${EVERY} the pages hold that falls to it, ${OPENED.length} of them`, [...covered]);
+mustHold(covered.size === OPENED.length && NAMES.length >= EVERY, `the sweep opened every popup of the ${NAMES.length} the pages hold that falls to it, ${OPENED.length} of them`, [...covered]);
 await browser.close();
 server.close();

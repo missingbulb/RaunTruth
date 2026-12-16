@@ -64,7 +64,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
   const device = w.device().with(ua ? { userAgent: ua } : {})
-    .keeps({ "nor-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
+    .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
   // whether the page supports this browser waits on browsers.json, which a supported one shows nothing of
@@ -76,7 +76,7 @@ async function open(ua, seed = {}, { stubbed = true } = {}) {
   await readsDone(page);
   return { ctx, page };
 }
-const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-actions")) || []);
+const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-actions")) || []);
 // the report's line read and gone on from: Continue
 const goOn = async (page) => { await mustHold(await page.evaluate(() => $("#report-dlg").open), "the report's line shows"); await page.click("#report-go"); };
 const issue = async (page) => { const u = new URL(await page.evaluate(() => window.opened)); return Object.fromEntries(u.searchParams); };
@@ -124,7 +124,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // an error the page meets, uncaught, for the report to list
   await expecting(/thrown-for-the-test/, async () => {
     await page.evaluate(() => { const c = new MessageChannel(); c.port1.onmessage = () => { throw new Error("thrown-for-the-test"); }; c.port2.postMessage(0); });
-    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("nor-actions")) || []).some((e) => /thrown-for-the-test/.test(e.text)));
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("rauntruth-actions")) || []).some((e) => /thrown-for-the-test/.test(e.text)));
   });
   await page.click("#sb-report");
   await goOn(page);
@@ -143,7 +143,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
 
   // a page opened with that log kept, from the avatar's menu
   await ctx.close();
-  ({ ctx, page } = await open(UA.opera, { "nor-actions": JSON.stringify(log) }));
+  ({ ctx, page } = await open(UA.opera, { "rauntruth-actions": JSON.stringify(log) }));
   await page.click("#user-menu summary");
   await page.click("#report-problem");
   await goOn(page);

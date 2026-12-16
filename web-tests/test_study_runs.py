@@ -1,4 +1,4 @@
-"""req/shell/study/viewer-choice, req/shell/python/one-call: the shell runs TestStudy, which shares none of the NoR study's words: its Python through
+"""req/shell/study/viewer-choice, req/shell/python/one-call: the shell runs TestStudy, which shares no other study's words: its Python through
 the bridge in Pyodide under Node (study_bridge_driver.mjs), and the whole page, viewer and panels included,
 in headless Chromium with a stand-in worker (study_page_driver.mjs). req/shell/header, req/shell/image-viewer: the header's switcher and
 the default study, in the same page."""
@@ -60,7 +60,8 @@ def write_answers(png, d):
     sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
     import build
     studies = d / 'studies.json'
-    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..'))))
+    # the test study listed with the site's, so a test can switch back to it
+    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..')) + [dict(id='teststudy', title='TestStudy', stage='Develop')]))
     return str(out), str(studies)
 
 

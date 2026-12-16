@@ -21,6 +21,11 @@ const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ a
 // the settings page shows Folders & sources beside About, which reads the model format from GitHub
 w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL] });
+// a study of the repo's own besides TestStudy, under a root of its own, which its Setup page writes to
+const OTHER = w.drive.studies.find((id) => id !== "teststudy"), otherRoot = w.folder("Other root").readableBy(EMAIL).id;
+drive.writableBy(otherRoot, EMAIL);
+w.studies.editList((list) => (Array.isArray(list) ? list.map((m) => (m.id === OTHER ? { ...m, root: otherRoot } : m)) : list));
+w.studies.rootedAt(OTHER, otherRoot);
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const Y = "y@lab.example";
 const model = (name) => ({ created: "2026-11-01T10:00:00Z", tagger: Y, image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true });
@@ -175,7 +180,7 @@ await section("Image View Defaults", async () => {
   await check(study().channels?.[0]?.white === 251 && study().channels?.[1]?.name === "Gamma" && study().channels?.[1]?.white === 200,
     "a channel named while a moved point is being written: both are kept", study().channels);
   // another study chosen and this one again, its channel fields drawn a second time over the ones it drew: a description typed is saved
-  for (const id of ["nor", "teststudy"]) { await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page); }
+  for (const id of [OTHER, "teststudy"]) { await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page); }
   n = writes();
   await page.fill('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Drawn again."); await page.press('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Enter"); await idle(page);
   await check(writes() === n + 1 && study().channels?.[0]?.about === "Drawn again.", "the study chosen again, a channel's description typed is saved", study().channels);

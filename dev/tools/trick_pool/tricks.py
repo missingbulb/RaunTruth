@@ -5,7 +5,7 @@ Every trick has the same signature, so a mutation harness can splice any of them
     out = TRICKS[id](img, unit, **params)
 
 `img` is one 2-D float channel; `unit` is the object scale the study measures for itself, in pixels
-(NoR: the median half-length of a green paranode); every size below is a multiple of it, so no trick
+(for example, the median half-length of a flanking mark); every size below is a multiple of it, so no trick
 carries a pixel constant. The result has `img`'s shape. A `pre` trick returns a transformed image, a
 `map` trick a per-pixel score where higher means "more like an object of this kind".
 

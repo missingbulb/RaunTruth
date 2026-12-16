@@ -44,7 +44,7 @@ Each pull request runs its tests on five runners side by side, each running one 
    Where the last exits 1, change nothing for it: its output goes in the pull request's body, under a heading of
    its own, for the owner.
 
-6. **Deliver.** Commit `groups.json` and the tests you changed on the target branch, over the week's times and map,
+6. **Deliver.** Commit `groups.json`, each study's own under `studies/*/test-records/` where it changed, and the tests you changed on the target branch, over the week's times and map,
    and open the pull request there. Its body lists each group: its name, its seconds before and after, and the files
    that moved into it; then each test whose waits were taken out, its seconds before and after, and the issue filed
    for each one that was not. Where nothing needed regrouping or a wait taken out, the pull request carries the

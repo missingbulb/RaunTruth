@@ -4,22 +4,17 @@ import json
 
 import numpy as np
 import pytest
-import tifffile
+from PIL import Image
 
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
 
 
-def test_a_study_failing_on_its_image_is_an_error_message_not_an_uncaught_one(answers, tmp_path):
+def test_a_study_failing_on_its_image_is_an_error_message_not_an_uncaught_one(answers, png, tmp_path):
     (tmp_path / 'drive').mkdir()
-    two = tmp_path / 'two.tif'
-    y, x = np.mgrid[0:60, 0:80]
-    tifffile.imwrite(two, np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
-    import os, sys
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'studies', 'nor', 'algorithm-tests'))
-    from synthetic_nor import nor_image
-    nor = nor_image(str(tmp_path / 'nor.tif'))
+    colour = tmp_path / 'colour.png'
+    Image.fromarray(np.zeros((60, 80, 3), np.uint8)).save(colour)
     live = tmp_path / 'answers.json'
-    live.write_text(json.dumps({**json.load(open(answers[0], encoding='utf-8')), 'live': ['nor']}))
-    run('stand_in_error_driver.mjs', str(live), answers[1], str(tmp_path / 'drive'), str(two), nor)
+    live.write_text(json.dumps({**json.load(open(answers[0], encoding='utf-8')), 'live': ['teststudy']}))
+    run('stand_in_error_driver.mjs', str(live), answers[1], str(tmp_path / 'drive'), str(colour), png)

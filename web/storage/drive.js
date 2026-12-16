@@ -2,7 +2,7 @@
 // opens, lists and writes "the remote store" and never learns it is Drive. Google answers a page on another site only
 // through the Drive API (its plain download link refuses any request a browser marks cross-site), and every read
 // carries one credential (req/shell/drive/credentials): signed in, the user's own token alone, reaching whatever their
-// account can see; signed out, the site's API key (NOR_CONFIG.google.apiKey, written into config.js at deploy),
+// account can see; signed out, the site's API key (RAUNTRUTH_CONFIG.google.apiKey, written into config.js at deploy),
 // reaching what is shared as "Anyone with the link". Writes (req/shell/data/drive-access) go only to a study's own
 // folders, with Google's per-file permission: the page only creates files, each marked as its own, and changes or
 // trashes only the files so marked; the one other write is an item's link sharing, on the owner's press of Fix in Study
@@ -51,7 +51,7 @@ import { work } from "../base/pending.js";
  * @typedef {{ id: string, name: string, mimeType?: string, size?: string, createdTime?: string, modifiedTime?: string, thumbnailLink?: string, sha256Checksum?: string, properties?: Record<string, string>, lastModifyingUser?: { displayName?: string } }} DriveFile
  */
 
-const GOOGLE = (window.NOR_CONFIG && window.NOR_CONFIG.google) || {};
+const GOOGLE = (window.RAUNTRUTH_CONFIG && window.RAUNTRUTH_CONFIG.google) || {};
 // what a study's image from Drive is, as its source records it on this device and in the documents it writes
 const KIND = "drive";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";

@@ -125,7 +125,7 @@ page = await visit("", { scale: 2, until: RUN_OUT });
 await overlayShown(page);
 await Promise.all([page.waitForEvent("load"), page.click("#sign-in-again-out")]);
 await page.waitForFunction(() => window.shellForTests && $("#status").textContent.startsWith("Ready"));
-const after = await page.evaluate(() => ({ kept: localStorage.getItem("nor-google-sign-in"), open: !!document.querySelector("#sign-in-again-dlg")?.open, who: $("#who-where").textContent }));
+const after = await page.evaluate(() => ({ kept: localStorage.getItem("rauntruth-google-sign-in"), open: !!document.querySelector("#sign-in-again-dlg")?.open, who: $("#who-where").textContent }));
 await check(after.kept === null && !after.open && /not signed in/.test(after.who), "Log Out signs out and reloads the page, signed out", after);
 await shot(page, "5-logged-out.png");
 await page.context().close();

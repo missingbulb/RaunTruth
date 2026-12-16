@@ -54,7 +54,7 @@ def test_nothing_else_of_a_study_ships():
 
 
 def test_every_file_a_study_page_fetches_is_published():
-    """req/nor/metrics: a file the page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
+    """A file a study's page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
     for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
@@ -67,13 +67,12 @@ def test_every_file_a_study_page_fetches_is_published():
 
 
 def test_research_files_stay_home():
+    """A study's research (its docs, lab, algorithm tests, data notes and requirements) is never published."""
     got = published()
-    for kept in ('studies/nor/docs/requirements.md', 'studies/nor/algorithm-tests/test_red_floor.py',
-                 'studies/nor/lab/ledger.md', 'studies/nor/lab/STATE.md',
-                 'studies/nor/lab/browser/bench_live.mjs', 'studies/nor/data/README.md',
-                 'studies/nor/docs/WARMUP.md'):
-        assert os.path.exists(os.path.join(ROOT, kept)), f'{kept} moved: pick another research file'
-        assert kept not in got, kept
+    research = [p for p in glob.glob('studies/*/**', root_dir=ROOT, recursive=True) if os.path.isfile(os.path.join(ROOT, p))
+                if re.match(r'studies/[^/]+/(docs|lab|algorithm-tests|data)/|studies/[^/]+/requirements\.md$', p)]
+    assert len(research) >= 20, f'found {len(research)} research files: the sweep is not looking at the studies'
+    assert not [p for p in research if p in got]
     assert not any(p.startswith('dev/') for p in got)
 
 
@@ -108,12 +107,12 @@ def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(t
     build.assemble(ROOT, str(tmp_path), {})
     assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'study' / 'shell.js').is_file()
     assert not (tmp_path / 'web').exists() and not (tmp_path / 'study').exists()
-    assert (tmp_path / 'studies' / 'nor' / 'study.json').is_file()
+    assert all((tmp_path / 'studies' / sid / 'study.json').is_file() for sid in STUDIES)
     assert not (tmp_path / 'studies' / 'teststudy').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
         assert (tmp_path / page).is_file(), page
     assert build.served('web/sw.js') == 'app/sw.js' and build.served('site/index.html') == 'index.html'
-    assert build.served('studies/nor/study.json') == 'studies/nor/study.json'
+    assert build.served('studies/acme/study.json') == 'studies/acme/study.json'
 
 
 def test_no_address_from_before_the_move_is_redirected(tmp_path):
@@ -186,7 +185,7 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
 def test_the_repos_studies_take_no_path_the_app_serves():
     top = {p.split('/')[1] for p in map(build.served, published()) if p.startswith('app/')} | set(build.GENERATED)
     assert len(top) >= 5, top
-    assert 'nor.html' in build.study_pages(ROOT, top)
+    assert sorted(build.study_pages(ROOT, top)) == sorted(f'{sid}.html' for sid in STUDIES)
 
 
 def test_the_privacy_policy_terms_and_license_are_published_at_the_top_and_linked(tmp_path):
@@ -367,7 +366,9 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT)
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
-    assert {'index.html', 'study/shell.js', 'sw.js', '../studies/nor/study.json'} <= {f['path'] for f in files}
+    listed = {f['path'] for f in files}
+    assert {'index.html', 'study/shell.js', 'sw.js'} <= listed
+    assert [p for p in listed if re.fullmatch(r'\.\./studies/[^/]+/study\.json', p)]
 
 
 def test_the_build_lists_each_studys_article_summaries_with_the_paper_each_names(tmp_path):

@@ -28,7 +28,7 @@ module defines:
 | `VERSIONS` | `{key: run}`, the study's algorithm versions in the order `web/algorithms.json` lists them; `run(image, **params)` returns the answer; a `run` that takes `damaged` is handed the image's damaged areas |
 | `STAGES` | `{name: stage}`, optional: a later step the page runs on an answer without running the version again, `stage(image, answer, **args)` |
 | `model(answer)` | an answer as the model the page saves of it, of the study's `model.schema.json`: what the lab scores |
-| `SETTINGS` | optional, `{version: {name: params}}`: settings the lab scores beside each version's default (NoR's filter presets, its default one filter on) |
+| `SETTINGS` | optional, `{version: {name: params}}`: settings the lab scores beside each version's default (a study's filter presets, say) |
 | `NOTES` | optional, `{version: text}`: the note the page shows beside a version's numbers |
 
 Beside it, at the top of the study's folder, `scorer.py` (`req/shell/study/scorer`) holds `score(model, truth)`, how
@@ -72,7 +72,7 @@ crops.
   (`req/lab/dataset-sha`).
 - **The stage** (`stage.py`, `req/lab/stage`): printed from the study file, or `unknown` when it names none. In Review
   and Public the study is frozen: `run.py --write` stops, and so does an unattended task that would change its
-  algorithm (the NoR mutation sweep ends its run clean).
+  algorithm (a study's mutation sweep ends its run clean).
 - **The freeze** (`freeze.py`, `req/lab/freeze`): the second of the three steps of entering Review, run only while the study
   file says Review. It writes each locked model's file, model-only, as `studies/STUDY/gt/<freeze date>/<image SHA-256>.json`
   (no history, tagger, creation time or email; a file still holding an email stops it), measures every version on those

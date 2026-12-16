@@ -1,0 +1,6 @@
+# What each trick of the pool did when tried on this study, newest last; written by the run, never edited after.
+- trick: ufish-spot-enhancer
+  date: '2026-12-09'
+  seen: 'Reference slide, Claude''s labels (72 real / 93 not): red map AUC 0.35 at native scale (a ~6 px node splits
+    into sub-peaks, a faint speck gets a full peak), 0.76 at 0.5x, against 0.87 for smoothed red; green map 0.67 against
+    0.55 raw green, untested as a paranode cue. ~1.1 s per 1200 px channel on CPU.'

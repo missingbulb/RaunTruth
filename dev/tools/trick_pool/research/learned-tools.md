@@ -37,7 +37,7 @@ Three facts that hold across the tools:
 **(2) In the browser / Pyodide**
 
 - ilastik, Labkit, deepImageJ themselves: no. They are a desktop Python/C++ app and two Java plugins.
-- Their cores: yes. Filter bank + forest runs in Pyodide as-is (scikit-image 0.26 and scikit-learn 1.8 are both in the pinned lock). A bioimage.io model with ONNX weights runs on onnxruntime-web, as shelves already does; the limit is model size, not the runtime.
+- Their cores: yes. Filter bank + forest runs in Pyodide as-is (scikit-image 0.26 and scikit-learn 1.8 are both in the pinned lock). A bioimage.io model with ONNX weights runs on onnxruntime-web, as one study already does; the limit is model size, not the runtime.
 
 **(3) Training, and whether our ground truth translates**
 
@@ -45,9 +45,9 @@ All three expect a person painting in a GUI (deepImageJ does not train at all). 
 
 | Study | Ground truth form | As pixel-classifier labels |
 |---|---|---|
-| NoR | thumbs up/down on candidates + missed points | Small discs on real / not-real points = sparse scribbles. Workable, but the natural learner is a **candidate** classifier (pool: `candidate-random-forest`), not a pixel classifier |
-| Vascular | curves called vessel / not, with radii | Rasterise each curve as a tube of its radius = dense positive and negative scribbles. Good fit |
-| Microglia | soma marks (none yet) | Discs at somas; nothing to train on yet |
+| Point objects (nodes) | thumbs up/down on candidates + missed points | Small discs on real / not-real points = sparse scribbles. Workable, but the natural learner is a **candidate** classifier (pool: `candidate-random-forest`), not a pixel classifier |
+| Vessel networks | curves called vessel / not, with radii | Rasterise each curve as a tube of its radius = dense positive and negative scribbles. Good fit |
+| Cells (somas) | soma marks (none yet) | Discs at somas; nothing to train on yet |
 
 **Reproduce in Python?** ilastik and Labkit: yes, `skimage.feature.multiscale_basic_features` + `RandomForestClassifier`, already the pool trick; output will not be bit-equal to either tool (different filters, different forest), which does not matter because we score against the owner's labels, not against ilastik. deepImageJ: nothing to reproduce.
 
@@ -56,35 +56,35 @@ All three expect a person painting in a GUI (deepImageJ does not train at all). 
 | Candidate | What / status | Licence | CPU, weight | Fits | In pool |
 |---|---|---|---|---|---|
 | **Forest / boosted trees in the page** | scikit-learn 1.8, lightgbm 4.6, xgboost 2.1.4 are in the pinned Pyodide lock (repo file above) | BSD / MIT / Apache | Light; no new host (same CDN) | all three | method yes, page route no |
-| **U-FISH** | Spot enhancer U-Net + fixed rule detector; Genome Biology Sept 2025; 160k params, 680 kB ONNX, 3D support, web app [16][17] | MIT [16] | Tiny; onnxruntime; whether base install pulls torch is unconfirmed | NoR as a `pre`/`map` hook (nodes are not FISH spots, so zero-shot may fire on paranodes, not gaps); microglia no | no |
-| **kimimaro (TEASAR) + cc3d / edt / dijkstra3d** | 3D skeletons from labelled volumes, built to handle bulging somas, anisotropy-aware EDT [18] | unconfirmed (check each repo) | Light C++ wheels; not in Pyodide | vascular: 3D tracing, twin traces round a lumen | no (`skeleton-graph-skan` is) |
-| **Convpaint / FeatureForest** | Scribbles + frozen pretrained features (VGG16, DINOv2, SAM) + tree classifier; FeatureForest in npj Imaging July 2025 [19]; Convpaint 0.9.2 with a programmatic API [20][21] | BSD-3 both [19][20] | Heavy (torch); CPU speed unconfirmed | vascular, microglia; the "RF plateaus on similar textures" case | no (`dinov2-patch-features` is, unverified) |
+| **U-FISH** | Spot enhancer U-Net + fixed rule detector; Genome Biology Sept 2025; 160k params, 680 kB ONNX, 3D support, web app [16][17] | MIT [16] | Tiny; onnxruntime; whether base install pulls torch is unconfirmed | point objects as a `pre`/`map` hook (nodes are not FISH spots, so zero-shot may fire on paranodes, not gaps); cells no | no |
+| **kimimaro (TEASAR) + cc3d / edt / dijkstra3d** | 3D skeletons from labelled volumes, built to handle bulging somas, anisotropy-aware EDT [18] | unconfirmed (check each repo) | Light C++ wheels; not in Pyodide | vessel networks: 3D tracing, twin traces round a lumen | no (`skeleton-graph-skan` is) |
+| **Convpaint / FeatureForest** | Scribbles + frozen pretrained features (VGG16, DINOv2, SAM) + tree classifier; FeatureForest in npj Imaging July 2025 [19]; Convpaint 0.9.2 with a programmatic API [20][21] | BSD-3 both [19][20] | Heavy (torch); CPU speed unconfirmed | vessel networks, cells; the "RF plateaus on similar textures" case | no (`dinov2-patch-features` is, unverified) |
 | **bioimage.io zoo via `bioimageio.core`** | CLI `bioimageio predict`, ONNX weights selectable; docs show 0.9.6 / 0.10.0 [15]; model count unconfirmed | per model | Light with `[onnx]` | only if a zoo model matches a study; unknown until scanned | no |
-| **vesselFM, 08/2026 checkpoints** | Authors released checkpoints trained on a broader set including their evaluation set [22] | check repo | Heavy 3D net; CPU time on a 160 um tile unconfirmed | vascular, zero-shot, so scorable honestly | yes (older ckpt) |
-| **Cellpose-SAM in the browser** | 588 MB FP16 ONNX, onnxruntime-web 1.26 on WebGPU, ~277 ms per 256 px tile on an M1 Max, no WASM fallback [23]. CPU natively ~10-50x slower than GPU [24]. Weights tagged BSD-3 but trained on CC-BY-NC data per a third-party guide (unconfirmed) [24] | BSD-3 (see caveat) | Very heavy for a page | microglia somas | model yes, browser route no |
-| **micro-SAM APG / muSAM2** | Automatic prompt generation, MIDL 2026: improves muSAM, competitive with Cellpose-SAM [25]; micro_sam 1.8.x on PyPI [26]; "Segment Anything for Microscopy 2" bioRxiv Nov 2026 (search snippet only, not fetched) [27] | check repo | Heavy | microglia | micro-sam yes, APG/v2 no |
+| **vesselFM, 08/2026 checkpoints** | Authors released checkpoints trained on a broader set including their evaluation set [22] | check repo | Heavy 3D net; CPU time on a 160 um tile unconfirmed | vessel networks, zero-shot, so scorable honestly | yes (older ckpt) |
+| **Cellpose-SAM in the browser** | 588 MB FP16 ONNX, onnxruntime-web 1.26 on WebGPU, ~277 ms per 256 px tile on an M1 Max, no WASM fallback [23]. CPU natively ~10-50x slower than GPU [24]. Weights tagged BSD-3 but trained on CC-BY-NC data per a third-party guide (unconfirmed) [24] | BSD-3 (see caveat) | Very heavy for a page | cell somas | model yes, browser route no |
+| **micro-SAM APG / muSAM2** | Automatic prompt generation, MIDL 2026: improves muSAM, competitive with Cellpose-SAM [25]; micro_sam 1.8.x on PyPI [26]; "Segment Anything for Microscopy 2" bioRxiv Nov 2026 (search snippet only, not fetched) [27] | check repo | Heavy | cells | micro-sam yes, APG/v2 no |
 | **ZS-N2N / Noise2Detail** | Single-image denoisers, no training set; N2D (Oct 2025) tested on real fluorescence noise [28]; CPU timing unconfirmed | check | Small net but needs torch | `pre` hook, all | no (`noise2void` is) |
 | **DINOv3** | ViT-S 21M, ConvNeXt-T 29M; gated download, own licence; an HPA fluorescence recipe on the FINO branch (2026) [29] | DINOv3 License, gated [29] | Heavy | few-shot candidate features | no (DINOv2 is, Apache) |
 | **SAM 3 / 3.1** | ~0.9B params (third-party figure), SAM License, gated checkpoints with rejected requests reported [30]; MIDL 2026 benchmark: not competitive with microscopy models, missed the prompt "nucleus" (secondary source) [31] | SAM License | Very heavy | none | no |
-| **scikit-image 0.26** (already what Pyodide ships) | New `max_step_cost` on `graph.MCP.find_costs` [32] | BSD | free | vascular geodesic bridges (ledger L6): cap a bridge's worst step | n/a |
+| **scikit-image 0.26** (already what Pyodide ships) | New `max_step_cost` on `graph.MCP.find_costs` [32] | BSD | free | geodesic vessel bridges: cap a bridge's worst step | n/a |
 | **HyperBank** | Differentiable bank of classical operators (Frangi, Sauvola pyramid, structure tensor, LoG) fitted few-shot; ICIP 2026 workshop; no code link [33] | none stated | idea only | an idea for a learnable version of our own trick chain | no |
-| **3D light-sheet foundation model** | Few-shot segmentation, public weights, licence not stated [34] | unknown | Heavy | vascular in principle | no |
-| **Pyvane, VesselVio, VesselExpress** | Published CD31 / vessel graph pipelines [35] | - | - | vascular | Pyvane and VesselVio already in the study docs |
+| **3D light-sheet foundation model** | Few-shot segmentation, public weights, licence not stated [34] | unknown | Heavy | vessel networks in principle | no |
+| **Pyvane, VesselVio, VesselExpress** | Published CD31 / vessel graph pipelines [35] | - | - | vessel networks | Pyvane and VesselVio already in a study's literature |
 
-Microglia soma detectors and node-of-Ranvier finders: the searches found nothing open and current beyond a 2023 YOLOv3 microglia detector and commercial tools [36], and no released NoR tool [37]. Nothing to borrow there.
+Microglia soma detectors and node-of-Ranvier finders: the searches found nothing open and current beyond a 2023 YOLOv3 microglia detector and commercial tools [36], and no released node-of-Ranvier tool [37]. Nothing to borrow there.
 
 ### Top 8 by expected value, with a cheap first test
 
 | # | Candidate | First test | Kill |
 |---|---|---|---|
-| 1 | Forest on multiscale features, held-out, vascular | The section B experiment | No held-out gain beyond noise |
-| 2 | scikit-image `max_step_cost` in the geodesic bridge | Zero install: rerun L6 with a step-cost cap on the four stacks | Grade and plausibility both unchanged |
-| 3 | U-FISH as an enhancement map for NoR | Run the 680 kB ONNX on the reference slide's red channel; look at the map over the 72 real / 93 not spots before any scoring | Map does not separate real from not better than the current red score (AUC on the labels) |
+| 1 | Forest on multiscale features, held-out, on vessel stacks | The section B experiment | No held-out gain beyond noise |
+| 2 | scikit-image `max_step_cost` in the geodesic bridge | Zero install: rerun the bridge step with a step-cost cap on the vessel stacks | Grade and plausibility both unchanged |
+| 3 | U-FISH as an enhancement map for point objects | Run the 680 kB ONNX on the reference slide's red channel; look at the map over the 72 real / 93 not spots before any scoring | Map does not separate real from not better than the current red score (AUC on the labels) |
 | 4 | kimimaro centerlines on the filled vessel mask | One CA1 stack: count short-loop edges and twin traces against V5 | The ledger's own test: "CA1 loop count unchanged" |
-| 5 | Zoo scan | One listing of bioimage.io models filtered for vessel / spot / microglia with ONNX weights; no install | Nothing matches our modality |
+| 5 | Zoo scan | One listing of bioimage.io models filtered for vessel / spot / cell with ONNX weights; no install | Nothing matches our modality |
 | 6 | vesselFM 08/2026 zero-shot as a second opinion | One 160 um tile on CPU, time it, compare its mask to V5's kept and dropped curves | Over ~10 min per tile, or it adds none of the 9 judged-missed vessels |
 | 7 | Frozen deep features + forest (Convpaint-style, DINOv2-S) | Only if #1 survives and plateaus: same folds, swap the feature bank | No held-out gain over #1 |
-| 8 | Cellpose-SAM / muSAM-APG zero-shot soma proposals | Only once microglia has owner ground truth: one section, CPU, count somas against marks | Worse than the first classical detector |
+| 8 | Cellpose-SAM / muSAM-APG zero-shot soma proposals | Only once a cell study has owner ground truth: one section, CPU, count somas against marks | Worse than the first classical detector |
 
 ## Sources
 

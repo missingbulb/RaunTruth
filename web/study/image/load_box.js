@@ -14,10 +14,10 @@ import { RECENT } from "../../base/follows.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
 
-export const LOCAL_RECENT = "nor-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
+export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
-export const RECENT_TAGS = "nor-recent-tags";
-const FILE_HANDLES = "nor-file-handles-v1"; // the IndexedDB database of those references
+export const RECENT_TAGS = "rauntruth-recent-tags";
+const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
 /** @import { esc } from "../../base/text.js" */
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */

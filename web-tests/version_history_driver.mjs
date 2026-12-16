@@ -38,7 +38,7 @@ const shot = async (page, name, sel) => { if (shots) await (sel ? page.locator(s
 
 // a page whose browser last saw `seen` (null: never visited)
 async function open(seen, theme = "dark", keeps = {}) {
-  const device = w.device().keeps({ "nor-theme": theme, ...(seen ? { "nor-seen-version": JSON.stringify(seen) } : {}), ...keeps });
+  const device = w.device().keeps({ "rauntruth-theme": theme, ...(seen ? { "rauntruth-seen-version": JSON.stringify(seen) } : {}), ...keeps });
   await watchReads(await device.context(), ["version_history.json"]);
   const page = await device.opens(undefined, { until: "none" });
   await historyRead(page);
@@ -50,7 +50,7 @@ const historyRead = async (page) => {
   await readsDone(page);
 };
 const bubble = (page) => page.evaluate(() => !$("#whats-new").hidden && $("#whats-new-open").textContent);
-const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-seen-version")));
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-seen-version")));
 // the releases listed: [version, marked new]
 const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#history-list section")].map((s) => [s.querySelector("h3").firstChild.textContent, !!s.querySelector(".tag")]));
 
@@ -124,7 +124,7 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
 }
 
 // ---- the history's "Don't show the popup after updates" turns the bubble off ----
-const bubbleOff = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-update-bubble-off")));
+const bubbleOff = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-update-bubble-off")));
 const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
 {
   const { ctx, page } = await open(VERSION);
@@ -139,7 +139,7 @@ const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
   await ctx.close();
 }
 {
-  const { ctx, page } = await open("0.10928.2", "dark", { "nor-update-bubble-off": "true" });
+  const { ctx, page } = await open("0.10928.2", "dark", { "rauntruth-update-bubble-off": "true" });
   await mustHold(!(await bubble(page)) && await stored(page) === VERSION, "with it ticked, an update shows no bubble, and the version is remembered");
   await page.click("#sb-version");
   await mustHold(await offBox(page), "and the history shows it ticked");

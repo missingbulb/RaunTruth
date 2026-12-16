@@ -130,7 +130,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   if (studies) w.studies.editList(() => JSON.parse(fs.readFileSync(studies, "utf8")));
   // inList: the list of studies names ROOT as each rooted study's root, so that Drive's sharing of it decides who is a member (shell/study/members)
   // (TestStudy, which the site never publishes, is put in it rooted)
-  if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "teststudy") ? [] : [{ id: "teststudy", title: "TestStudy", stage: "Develop", root: ROOT }])] : list));
+  if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root || m.id === "teststudy" ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "teststudy") ? [] : [{ id: "teststudy", title: "TestStudy", stage: "Develop", root: ROOT }])] : list));
 
   const close = async () => { await browser.close(); server.close(); py?.kill(); };
   const done = async (code) => { await close(); process.exit(code); };
@@ -158,9 +158,9 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (editHistory) device.withEditHistoryShown();
     if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
-    if (signedIn && !("nor-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
+    if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
-    device.welcomed(welcome || "nor-welcome" in seed ? null : signedIn ? "google" : "anonymous");
+    device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));
     if (prepare) await prepare(ctx);

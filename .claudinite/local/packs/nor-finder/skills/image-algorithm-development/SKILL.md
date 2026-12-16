@@ -27,7 +27,7 @@ artifact of the one outside it.
 
 A new study's brief usually names the stains, the question and the groups, and rarely what the
 analysis must output or what counts as one object; the costliest rework here came from those
-(microglia's per-cell volume asked of one 2D plane; vascular's z-step left an "open question").
+(a per-cell volume asked of one 2D plane; a z-step left an "open question").
 Before asking anything, fill one card from the brief, the files' metadata and a look at two or
 three images, one row per item, each tagged `brief`, `file`, `by eye` or `guess`:
 
@@ -428,8 +428,7 @@ what changed there, a measure of it, and your verdict - better, worse or neutral
 with the pictures and say plainly where the new one is worse. The owner judges the change on the
 image itself, whatever the scores say: a change the scorer cannot see (a width it does not
 grade, a join a few µm long) is shown here or nowhere. Build it with the study's own tool where it
-has one (Vascular: `studies/vascular/lab/compare_versions.py STACK OLD NEW OUT --truth TRUTH`,
-the old answer from the lab's run cache of the base branch), and wait for the owner's read before
+has one (the old answer from the lab's run cache of the base branch), and wait for the owner's read before
 merging.
 
 **How to take the answer:** the owner tends to answer with a rule ("anything touching the edge is

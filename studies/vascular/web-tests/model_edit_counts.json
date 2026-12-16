@@ -1,0 +1,50 @@
+{
+ "approve": {
+  "changed": {
+   "10x": 1,
+   "1x": 1,
+   "40x": 1
+  },
+  "scales": true
+ },
+ "decline": {
+  "changed": {
+   "10x": 1,
+   "1x": 1,
+   "40x": 1
+  },
+  "scales": true
+ },
+ "delete-segment": {
+  "changed": {
+   "10x": 6461,
+   "1x": 647,
+   "40x": 25841
+  },
+  "scales": false
+ },
+ "move": {
+  "changed": {
+   "10x": 3,
+   "1x": 3,
+   "40x": 3
+  },
+  "scales": true
+ },
+ "review": {
+  "changed": {
+   "10x": 4,
+   "1x": 4,
+   "40x": 4
+  },
+  "scales": true
+ },
+ "undecide": {
+  "changed": {
+   "10x": 1,
+   "1x": 1,
+   "40x": 1
+  },
+  "scales": true
+ }
+}

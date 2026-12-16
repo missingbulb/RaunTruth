@@ -41,7 +41,7 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   await check(got.channel[0] === "Dim" && got.channel[1] === "#00ff00", "the first channel row's name and colour are the settings file's", got);
   await check(got.ring === "#ff00ff" && got.areasShown && got.areas === "6", "the ground truth's ring colour and the Areas menu's count are the settings file's", got);
   // what the page read is kept with the sign-in, for the study opened offline
-  const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).learned);
+  const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).learned);
   await check(learned?.["settings:teststudy"]?.title === "Renamed", "the page keeps the study's settings with the sign-in", learned);
   await page.context().close();
 
@@ -88,12 +88,14 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
 
 // the switcher lists names and stages from the directory, and asks Drive only who may open each
 {
-  w.studies.listed("nor", { title: "Listed name", stage: "Analyze" });
+  // a study of the repo's own besides TestStudy
+  const other = w.drive.studies.find((id) => id !== "teststudy");
+  w.studies.listed(other, { title: "Listed name", stage: "Analyze" });
   const members = (calls) => calls.filter((c) => c.kind === "batch" && calls[calls.indexOf(c) + 1]?.batched && calls[calls.indexOf(c) + 1].fields === "id");
   let n = drive.calls.length;
   const page = await open(true, { directory: true });
   await idle(page);
-  const row = await page.evaluate(() => { const a = document.querySelector('#study-list a[data-id="nor"]'); return a && [a.querySelector(".name").textContent, a.querySelector(".stage-tag").textContent]; });
+  const row = await page.evaluate((id) => { const a = document.querySelector(`#study-list a[data-id="${id}"]`); return a && [a.querySelector(".name").textContent, a.querySelector(".stage-tag").textContent]; }, other);
   await check(row?.[0] === "Listed name" && row?.[1] === NAME.Analyze, "the switcher's row is the directory's name and stage", row);
   const calls = drive.calls.slice(n);
   const rootsListed = await page.evaluate(async () => (await (await fetch("studies.json")).json()).map((m) => m.root).filter(Boolean)).catch(() => []);

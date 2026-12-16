@@ -85,6 +85,10 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Set by the owner on 2026-12-08. `files` in the study's `study.json`; the shell reads the `.vsi` and its `.ets`
   (`req/shell/drive/kept-images`). Iba1 and CD68 show at first, DAPI hidden. Test:
   `web-tests/test_study_contract.py`.
+
+  Set by the owner on 2026-12-09 (`req/shell/channels/rows`): the study's colours should come from the files, so it
+  leaves each channel's colour to the file. Set by the owner on 2026-11-16, for its IX83 images: an Olympus cellSens
+  image opens whole (`req/shell/image/cellsens`).
   </details>
 
 - `req/microglia/truth/actions` The tagger's work is GT actions on cells named by id: a verdict, a cell added, an area checked; the file holds the cells not rejected, and the history the rest.
@@ -113,7 +117,7 @@ are the study's results, so the outlines must be exact and the page gives tools 
 - `req/microglia/truth/keys` While tagging, F is a microglia, J is not, Space is the area's No missed microglia here, Backspace is Back and S is Skip.
   <details>
 
-  The scheme every study shares (`req/nor/truth/keys`, `req/shell/image/keys`), declared in `study.json`'s `actions`.
+  The scheme every study's walk shares (`req/shell/image/keys`), declared in `study.json`'s `actions`.
   Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
@@ -156,7 +160,7 @@ are the study's results, so the outlines must be exact and the page gives tools 
 - `req/microglia/truth/tasks` While annotating, the tasks are one walk, area by area, one cell at a time in the left bar, each area ending with its check for missed cells.
   <details>
 
-  Asked by the owner on 2026-12-08, the NoR study's walk (`req/nor/truth/order`) for a cell that is a point.
+  Asked by the owner on 2026-12-08: a walk of one item at a time, area by area, for a cell that is a point.
   **Tentative**. The image is cut into the shell's areas, 8 × 8 at first (`req/shell/ground-truth/areas`); in each,
   its cells to decide top to bottom, the cells added there, then its check. The open area's row alone is listed ("Area
   2"), its steps Cells 1/3 and Missed at its head, Back and Skip on its row; the cell shows under them as a crop of

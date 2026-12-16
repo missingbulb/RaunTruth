@@ -41,14 +41,14 @@ versions it read. A non-terrible version missing from it makes its finds look ne
 ## 2. Run the sweep
 
 The shared lab's sweep runs any study whose image is a dict of planes and whose `score` returns
-`items` (`lab/mutate.py`'s header says what else it needs). On NoR:
+`items` (`lab/mutate.py`'s header says what else it needs):
 
 ```
-python3 lab/mutate.py nor sweep --base tl
+python3 lab/mutate.py <study> sweep --base <version>
 ```
 
-It writes `studies/nor/data/raw/mutate/sweep.json` (never in git). For each flagged mutant it also
-writes a sheet, `<mutation with : and @ as _>.png`, beside it. `python3 lab/mutate.py nor list` shows
+It writes `studies/<study>/data/raw/mutate/sweep.json` (never in git). For each flagged mutant it also
+writes a sheet, `<mutation with : and @ as _>.png`, beside it. `python3 lab/mutate.py <study> list` shows
 which tricks run in this container. A study the sweep cannot run yet gets what it needs before its
 first sweep.
 
@@ -62,7 +62,7 @@ A sweep over the base's own constants is not this route: it is
 [tuning-parameters](../tuning-parameters/SKILL.md)' work, even when the ask was to mutate the
 algorithm randomly.
 
-The sweep places each trick in three **slots**, on the image's planes (NoR: `nav`, `caspr`):
+The sweep places each trick in three **slots**, on the image's planes:
 
 - `pre:<trick>@<plane>[+<plane>]` transforms planes before the base runs.
 - `verify:<trick>@<plane>:reject` fails the passes lowest on the trick's output (the study's `verify` stage).
@@ -91,7 +91,7 @@ rises with N, so a bar set by a few nulls lets many real mutants clear it by luc
 as mutants, about one mutant per slot clears it by chance alone.
 
 A mutant is flagged only when it rescues or rejects more items than the best null in its slot. The
-nulls also show how far `P(better)` swings by chance (on NoR's labels a noise mutant reached 0.82).
+nulls also show how far `P(better)` swings by chance (on one study's labels a noise mutant reached 0.82).
 So read a mutant's `P(better)` beside its slot's nulls, never alone.
 
 `stats` gives the Wasserstein-1 distance and the std ratio of a measured quantity against the
@@ -111,7 +111,7 @@ Take the flagged mutants, strongest first, and for each one:
    channel, the slot and the quantile:
 
    ```
-   python3 lab/mutate.py nor one 'verify:unsharp-mask(r_u=1.5)@nav:reject=0.2'
+   python3 lab/mutate.py <study> one 'verify:unsharp-mask(r_u=1.5)@<plane>:reject=0.2'
    ```
 
    `one` reads the chance bar from the last sweep in its `--out`, and says so when there is none.
@@ -152,9 +152,9 @@ development history, as [image-algorithm-development](../image-algorithm-develop
   even when it looks weak for today's studies or today's ground truth; the pool is for algorithms
   not yet written.
 
-- **A trick tried on a study**: add a `readings` item to its entry - `study`, `date`, and `seen`,
-  one line of what it did there - and keep the entry whatever it showed; a result on one study is
-  a reading about that study, never a reason to drop the trick.
+- **A trick tried on a study**: add an item to that study's `lab/trick_readings.yaml` - `trick`,
+  `date`, and `seen`, one line of what it did there - and keep the pool entry whatever it showed; a
+  result on one study is a reading about that study, never a reason to drop the trick.
 
 - **A trick needing a package not in `requirements.txt`**: install the package ad hoc in the
   session. Each function imports its own packages, so a missing one only marks that trick

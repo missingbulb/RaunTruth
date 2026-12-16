@@ -190,11 +190,18 @@ def test_a_test_file_takes_the_conftest_of_each_folder_above_it():
     assert reads.conftests('a/b/test_x.py', files) == {'conftest.py', 'a/conftest.py'}
 
 
-def test_the_map_reads_back_as_it_was_written(tmp_path):
+def test_the_map_reads_back_as_it_was_written(tmp_path, monkeypatch):
+    in_tmp(tmp_path, monkeypatch)
     _, found = fold(('t/test_a.py::test_one (call)', 'node', [['r', 'app/a.js']]), ('t/test_b.py::test_two (call)', 'pytest', []))
     recorded_at = {'commit': 'c0', 'at': '2026-12-01', 'run': None}
-    reads.write(found, recorded_at, tmp_path / 'map.json')
-    assert reads.load(tmp_path / 'map.json') == {**found, 'recorded': recorded_at}
+    reads.write(found, recorded_at)
+    assert reads.load() == {**found, 'recorded': recorded_at}
+
+
+def in_tmp(tmp_path, monkeypatch):
+    import by_study
+    monkeypatch.setattr(by_study, 'ROOT', str(tmp_path))
+    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'test_reads.GENERATED.json'))
 
 
 def test_a_file_gone_from_the_tree_leaves_the_map_and_a_test_whose_file_went_leaves_with_it():
@@ -209,7 +216,8 @@ def test_a_file_gone_from_the_tree_leaves_the_map_and_a_test_whose_file_went_lea
     assert 'web/folder/' not in {f for s in reads.pruned(found, ['web-tests/test_kept.py'])['sets'] for f in s}
 
 
-def test_the_map_says_at_its_top_how_it_is_made_again(tmp_path):
-    reads.write(reads._sets({'web-tests/test_a.py::t': {'web/a.js'}}, []), {'commit': 'c', 'at': 'd', 'run': None}, tmp_path / 'm.json')
-    first = (tmp_path / 'm.json').read_text().splitlines()[1]
-    assert 'reads.py prune' in first and json.loads((tmp_path / 'm.json').read_text())['tests'] == {'web-tests/test_a.py::t': [0]}
+def test_the_map_says_at_its_top_how_it_is_made_again(tmp_path, monkeypatch):
+    in_tmp(tmp_path, monkeypatch)
+    reads.write(reads._sets({'web-tests/test_a.py::t': {'web/a.js'}}, []), {'commit': 'c', 'at': 'd', 'run': None})
+    first = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()[1]
+    assert 'reads.py prune' in first and json.loads((tmp_path / 'test_reads.GENERATED.json').read_text())['tests'] == {'web-tests/test_a.py::t': [0]}

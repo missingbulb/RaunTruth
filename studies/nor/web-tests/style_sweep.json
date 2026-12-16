@@ -1,0 +1,20 @@
+{
+  "about": "What the shell's style sweep (web-tests/style_sweep_driver.mjs) reads of this study: `model` the file its model runs on (image or stack); `marks` what the model draws on it, each mark a match, and how many at least; `card` the card of the walk's step; `verdicts` the card's buttons to approve and reject, Back, and what must then be drawn; `study` what the sweep's study file says beside the stage; `samples` the module whose sweep(dir) writes the files it loads; `runs` the module whose sweepRun(sweep) stands in for its first step's run.",
+  "model": "image",
+  "marks": [
+    "#overlay g[data-i]",
+    1
+  ],
+  "card": "#task-card",
+  "verdicts": {
+    "yes": "#task-card .verdict .up",
+    "no": "#task-card .verdict .down",
+    "back": "#task-back",
+    "drawn": [
+      "#overlay.gt g.yes",
+      "#overlay.gt g.no",
+      "#task-card .card.approved"
+    ]
+  },
+  "samples": "web-tests/style_sweep.py"
+}

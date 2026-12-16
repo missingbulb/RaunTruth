@@ -45,16 +45,26 @@
 - **Rejected:** a weekly task of its own (a second reader of the same run, owning half the same
   question).
 
+## 2026-12-16 · reworded · a study's part of the tests' records is in its folder (#1604)
+- **Source:** the owner chose "Split per study" for the test tools' records.
+- **Reason:** `req/checks/study-records`: the records keep each study's part in
+  `studies/<id>/test-records/`.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
 ## 2026-12-16 · policy-changed · the task runs every test itself for its times, map and waits
 - **Source:** the owner: "If it's a weekly task that uses the file access map - why not have just
   that weekly task generate the data for itself, and simplify all other runs? I don't mind once a
   week running all tests once more."
 - **Reason:** the nightly Tests run existed only to record the times and the map for this task; with
-  it gone, Tests is one thing on every push, and the data comes from the one run that reads it.
+  it gone, Tests is one thing on every push, and the data comes from the one run that reads it. the
+  records keep each study's part in `studies/<id>/test-records/`, so the run's commit names those
+  files beside the shared ones.
 - **Actor:** @missingbulb (owner), who approved `packages: write` on the executor job for the image
-  pull.
+  pull. @missingbulb (owner).
 - **Mechanism:** code-work pulls main's Chromium test image, runs every test with `--durations=0`
   and `TEST_READS`, writes `long_test_durations.json` and the folded map, commits them on the target
-  branch and hands the shard and waits reports to the agent.
+  branch and hands the shard and waits reports to the agent. the worker's committed paths.
 - **Rejected:** keeping the nightly recording and only moving the download (two runs owning one
   measurement).
+- **Model:** claude-opus-5-5

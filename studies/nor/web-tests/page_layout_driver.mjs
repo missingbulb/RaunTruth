@@ -44,7 +44,7 @@ const tagger = w.tagger("nor");
 async function found(width, stage) {
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage })
-    .keeps({ "nor-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
+    .keeps({ "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));

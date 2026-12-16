@@ -43,7 +43,7 @@ def test_the_text_has_a_line_per_item_and_per_action_and_one_edit_changes_only_i
 def test_a_file_that_is_no_envelope_is_refused(out):
     o = out['old']
     assert o['refused'] and 'not a model file' in o['refused']
-    assert o['formatted'] and 'not a model file' in o['formatted'] and 'nor-model/1' in o['formatted']
+    assert o['formatted'] and 'not a model file' in o['formatted'] and 'acme-model/1' in o['formatted']
 
 
 def test_an_envelope_of_a_later_major_is_refused(out):
@@ -53,4 +53,4 @@ def test_an_envelope_of_a_later_major_is_refused(out):
 
 def test_the_study_key_is_the_id_and_the_models_version(out):
     # a study that names its model's version says it itself
-    assert out['tag'] == ['vascular/2', 'teststudy/1', 'nor/1', 'shelves/2', 'shelves/1']
+    assert out['tag'] == ['zet/2', 'teststudy/1', 'acme/1', 'qxr/2', 'qxr/1']
