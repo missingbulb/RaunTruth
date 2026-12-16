@@ -159,8 +159,6 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     } else if (driver) {
       action = await driver.next({ i, before, offered });
       if (!action) break;
-    } else if (!before.app) {
-      action = { kind: "event", event: "returnToApp" };
     } else {
       action = choose(offered, rnd);
     }
