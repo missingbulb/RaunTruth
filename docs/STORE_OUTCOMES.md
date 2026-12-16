@@ -1,6 +1,7 @@
 # Store outcomes and the change matrix: design and plan
 
-Status: plan, awaiting the owner's answers to the decisions in §4 before building.
+Status: plan; the owner answered §4 on 2026-12-16 (Q1-Q4 approved, S1, S3, S4, S7 accepted). Q5 waits for the flow-state
+screenshots, Q7 only arises if the coverage spike fails.
 
 ## The problem
 
@@ -110,10 +111,10 @@ The cost guard is the rollback trigger: a breach fails this PR, and the revert i
 
 | Q | Decision | Case |
 |---|---|---|
-| Q1 | After a 401 on any read or write, wait for sign-in and repeat the request once | At most one extra request; ends "Google refused (401)" on saves |
-| Q2 | `account.js`'s settings sync waits for sign-in like every other call | Same call, later; today it warns and drops |
-| Q3 | Copy × renamed (S6): a name lookup that misses while the id is held asks the id once, answers `changed` | One read on the miss path; otherwise a duplicate settings or model file is created |
-| Q4 | Binned files (S5): add `trashed` to reads that already fetch details, or accept as unsupported | No new request; real Drive answers a binned file by id |
+| Q1 | After a 401 on any read or write, wait for sign-in and repeat the request once | At most one extra request; ends "Google refused (401)" on saves. **Approved** |
+| Q2 | `account.js`'s settings sync waits for sign-in like every other call | Same call, later; today it warns and drops. **Approved** |
+| Q3 | Copy × renamed (S6): a name lookup that misses while the id is held asks the id once, answers `changed` | One read on the miss path; otherwise a duplicate settings or model file is created. **Approved** |
+| Q4 | Binned files (S5): add `trashed` to reads that already fetch details, or accept as unsupported | No new request; real Drive answers a binned file by id. **Approved: add `trashed`** |
 | Q5 | Wording per kind ("could not check"; one refusal line per `denied.why`) | Asked with flow-state screenshots before hand-off |
 | Q7 | Only if the coverage spike fails: non-`ok` outcomes written to the problem report's action log | A product feature, but production code |
 
@@ -121,13 +122,13 @@ Silent cells:
 
 | | Cell | Recommendation |
 |---|---|---|
-| S1 | A stale "may not" keeps controls hidden | Accept as `unsupported`: a reload re-asks (the alternative re-asks on tab return, a new call) |
+| S1 | A stale "may not" keeps controls hidden | Accept as `unsupported`: a reload re-asks (the alternative re-asks on tab return, a new call). **Accepted** |
 | S2 | An image added elsewhere is not listed | Already the requirement: listed after a Setup rebuild |
-| S3 | A stale name, or an item moved out of the study folder, still in the index | Accept until the Setup rebuild |
-| S4 | The screen shows a copy edited elsewhere | Accept: saves are guarded by `changed` |
+| S3 | A stale name, or an item moved out of the study folder, still in the index | Accept until the Setup rebuild. **Accepted** |
+| S4 | The screen shows a copy edited elsewhere | Accept: saves are guarded by `changed`. **Accepted** |
 | S5 | A binned file still answers by id | Q4 |
 | S6 | A renamed settings or model file gets a duplicate | Q3 |
-| S7 | The screen shows a study whose settings file is gone | Accept: the next read answers `missing` |
+| S7 | The screen shows a study whose settings file is gone | Accept: the next read answers `missing`. **Accepted** |
 
 ## 5. Table 1, first fill
 
