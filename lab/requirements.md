@@ -112,8 +112,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22. The stage is read from the study file only: a study file that names none is
   `unknown`, never a default stage. `lab/stage.py` prints it; `lab/fetch.py` and `lab/run.py` print it as they start.
-  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so, and the NoR
-  mutation-sweep task ends its run clean with the same message, nothing changed. Test: `lab/tests/test_lab.py`.
+  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so. Test: `lab/tests/test_lab.py`.
   </details>
 
 - `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.

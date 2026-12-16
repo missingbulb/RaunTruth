@@ -69,7 +69,6 @@
 "dev/tools/test-image/test_inputs.py::test_the_tag_moves_with_what_the_image_takes_in_and_with_nothing_else": 0.5,
 "dev/tools/trick_pool/test_pool.py::test_each_runnable_trick_runs_on_a_real_crop[gabor-max]": 0.7,
 "dev/tools/trick_pool/test_pool.py::test_each_runnable_trick_runs_on_a_real_crop[richardson-lucy]": 0.4,
-"lab/tests/test_lab.py::test_the_mutation_sweep_task_stops_clean_when_the_study_is_frozen": 0.7,
 "lab/tests/test_screen.py::test_prove_needs_20_variants_and_picks_the_smallest_margin_that_drops_no_tie": 0.4,
 "lab/tests/test_screen.py::test_run_needs_a_proof_on_the_current_code_and_full_scores_only_what_the_crops_keep": 0.7,
 "studies/microglia/algorithm-tests/test_finder.py::test_a_cell_in_a_damaged_area_is_left_out": 1.0,

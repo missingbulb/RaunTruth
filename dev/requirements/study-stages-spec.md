@@ -394,8 +394,7 @@ Depends on WP4 (marks format), can run beside WP5-6.
   - **Test:** two GT files differing only in `history` and `tagger` give the same dataset SHA.
 - `lab/stage` The lab prints the study's stage from the study file, and unattended tasks stop on Review or
   Public.
-  - **Test:** stub study file at Review: `run.py --write` exits with "frozen"; `mutation-sweep`'s task worker exits clean
-    with the same message (rule `writing-exit-path`).
+  - **Test:** stub study file at Review: `run.py --write` exits with "frozen".
 
 ### WP8 - the Review freeze and the published score
 

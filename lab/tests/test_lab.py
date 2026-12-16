@@ -26,7 +26,6 @@ import stage as lab_stage
 import study as lab_study
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'dev', 'tools', 'build'))
 from build import study_dirs
-from drivers import run_driver
 
 
 def png(width, height, pixels):
@@ -284,39 +283,6 @@ def test_the_stage_command_says_the_stage_and_stops_an_unattended_run_when_froze
 def test_no_study_keeps_a_list_of_its_images():
     assert not glob.glob(os.path.join(lab_study.ROOT, 'studies', '*', 'data', 'sources.json')), \
         'a study\'s images are its study file\'s on Drive'
-
-
-def test_the_mutation_sweep_task_stops_clean_when_the_study_is_frozen(tmp_path):
-    # the task's worker under node, against a stub of the SDK it imports and a stub lab/stage.py giving each exit
-    task = os.path.join(lab_study.ROOT, '.claudinite', 'local', 'packs', 'nor-study', 'tasks', 'mutation-sweep')
-    work = tmp_path / 'work'
-    sdk = work / 'node_modules' / '@claudinite' / 'sdk'
-    sdk.mkdir(parents=True)
-    (sdk / 'package.json').write_text('{"name":"@claudinite/sdk","type":"module","main":"index.js"}')
-    (sdk / 'index.js').write_text(
-        'export const requestAgent = (x) => ({ agent: x });\n'
-        'export const fail = (kind, message) => { throw Object.assign(new Error(message), { kind }); };\n')
-    (work / 'package.json').write_text('{"type":"module"}')
-    shutil.copy(os.path.join(task, 'worker.mjs'), work / 'worker.mjs')
-    (work / 'repo' / 'lab').mkdir(parents=True)
-
-    def worker_says(code, out='', err=''):
-        (work / 'repo' / 'lab' / 'stage.py').write_text(
-            f'import sys\nprint({out!r})\nprint({err!r}, file=sys.stderr)\nsys.exit({code})\n')
-        script = ('import { worker } from "./worker.mjs";'
-                  f'const logs = []; const r = await worker({{ root: {str(work / "repo")!r}, log: (m) => logs.push(m) }});'
-                  'console.log(JSON.stringify({ r: r ?? null, logs }));')
-        return run_driver(None, node_args=['--input-type=module', '-e', script], cwd=work, check=False)
-
-    frozen = worker_says(3, 'the study is in Review, so its ground truth and scores are frozen')
-    assert frozen.returncode == 0, frozen.stderr
-    assert json.loads(frozen.stdout)['r'] is None and 'frozen' in frozen.stdout
-    open_ = worker_says(0, 'stage: develop')
-    assert open_.returncode == 0 and 'agent' in json.loads(open_.stdout)['r']
-    unset = worker_says(2, '', 'RAUNTRUTH_STUDY_NOR is not set')
-    assert unset.returncode == 0 and 'agent' in json.loads(unset.stdout)['r'], 'the agent session holds the variable'
-    broken = worker_says(1, '', 'Traceback')
-    assert broken.returncode != 0 and 'Traceback' in broken.stderr
 
 
 def test_every_version_is_scored_by_the_study_s_own_scorer_and_summed(acme):

@@ -79,8 +79,7 @@ _Last updated 2026-11-26._
 
 ## Next
 0. **Mutation sweeps** (ledger §6): `python3 lab/mutate.py nor sweep` splices the repo's trick pool into tl and
-   reports what no finder does, above a chance bar of null mutants; the nor-study `mutation-sweep`
-   task runs it weekly. M1a (a red floor relative to the image's own passes) is tl's default; grow
+   reports what no finder does, above a chance bar of null mutants; run it by hand. M1a (a red floor relative to the image's own passes) is tl's default; grow
    M2 (band-passed Caspr at the detection stage) once submitted ground truth arrives.
 1. The 20 labelled real NoRs that both finders miss (ledger §2 and v10 REPORT): mostly faint
    one-sided paranodes and "not found" spots.
