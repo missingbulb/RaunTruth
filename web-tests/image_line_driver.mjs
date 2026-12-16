@@ -285,6 +285,20 @@ try {
   check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 4) && calls().includes("download") && !calls().includes("list"), "online, opening the dialog reads the index again, listing no folder", calls());
   check(await page.evaluate((id) => JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id]?.index?.images?.some((f) => f.name === "new.png"), ROOT), "and keeps what it says now in place of the old one");
   await page.click("#remote-dlg button[value=close]");
+
+  // ---- req/shell/load/selector: a row's × once the list was drawn again over its rows ----
+  // a device that opened the study's three images lately: one × draws the list again, the next × takes its row off and the
+  // focus goes to the row that takes its place
+  {
+    const again = await w.visitorWithLink(slides).openedLately("teststudy", [FILES[0], NOW - HOUR], [FILES[1], NOW - 2 * HOUR], [FILES[2], NOW - 3 * HOUR]).opens("teststudy");
+    await again.waitForFunction(() => window.$ && $("#title").textContent === "TestStudy");
+    await again.click("#image-pick");
+    for (let k = 0; k < 2; k++) { await again.hover("#image-menu .recent:nth-child(1)"); await again.click("#image-menu .recent:nth-child(1) .forget"); }
+    const left = await again.evaluate(() => ({ rows: [...document.querySelectorAll("#image-menu .recent .name")].map((n) => n.textContent).join(),
+      focus: document.activeElement.closest(".recent")?.querySelector(".name")?.textContent ?? document.activeElement.id }));
+    check(left.rows === "never.png" && left.focus === "never.png", "the list drawn again, a row's × takes it off, the focus going to the row that takes its place", left);
+    await again.context().close();
+  }
 } finally {
   await device.close(); await browser.close(); server.close();
 }

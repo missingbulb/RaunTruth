@@ -17,7 +17,7 @@ import { redraw } from "../../base/redrawn.js";
 /** @import { Account } from "../../shell/account.js" */
 /** @typedef {StoreSource | {kind: "local", id?: undefined, folder?: undefined}} SeenSource */
 /** @typedef {{name: string, sha256: string, source: SeenSource | null}} TaggedImage */
-/** @typedef {"write" | "view" | "unpermitted" | "unset" | "unknown" | "signedout" | "nosave" | "unanswered"} Access */
+/** @typedef {"write" | "view" | "unpermitted" | "unset" | "none" | "offline" | "failed" | "signedout" | "nosave" | "unanswered"} Access */
 /**
  * @typedef {({locked: true, refused?: undefined, moved?: undefined, doc?: undefined}
  *   | {refused: "repeated", locked?: undefined, moved?: undefined, doc?: undefined}
@@ -31,9 +31,12 @@ const SAY = {
   unset: "The folder of this image is not known, so nothing can be uploaded beside it.",
   view: "View only: the store lets you only view this image's folder. Ask the study owner for edit access.",
   unpermitted: "No permission: you did not let this site add files for you. Sign out, then sign in again and tick that box.",
-  unknown: "Your sign-in ran out. Sign in again to save.",
+  offline: "You are offline: your work stays on this device, and an upload waits here until your next click online.",
   unanswered: "The store did not answer whether you may save to this study. Reload the page to ask again.",
 };
+// the access not read for an error, why its message
+/** @type {(remote: {label: string}, why: string) => string} */
+const FAILED = (remote, why) => `${remote.label} did not say whether you may save beside this image${why ? ": " + why.replace(/\.$/, "") : ""}.`;
 /** @param {{label: string}} remote */
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
 
@@ -53,9 +56,10 @@ export function truthTagger({ account, remote, place, image, on, may }) {
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace };
-  // the access last read to the open image's folder: "write" | "view" | "unpermitted" | "unset" | "unknown", or "signedout" | "nosave"
-  // for who may not save at all; epoch: the draw a late answer belongs to
-  let access = /** @type {Access | null} */ (null), epoch = 0;
+  // the access last read to the open image's folder: "write" | "view" | "unpermitted" | "unset", "none" with no image, "offline" or
+  // "failed" where it could not be read (why: the error), or "signedout" | "nosave" for who may not save at all; epoch: the draw a late
+  // answer belongs to
+  let access = /** @type {Access | null} */ (null), why = "", epoch = 0;
   // the access lines as the page loaded, put back when the study leaves
   const asStarted = asLoaded([...document.querySelectorAll("#left .gt-access")]);
   // the study's marks, from its root's study file
@@ -75,23 +79,26 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     return index ? index.images.filter((x) => x.folder === folder).map((x) => x.name) : [im.name];
   };
 
-  /** @returns {Promise<Access>} */
+  /** @returns {Promise<[Access, string?]>} */
   async function read() {
     const im = image();
-    if (!im) return "unknown";
-    if (!remote.owns(im.source)) return "write";
+    if (!im) return ["none"];
+    if (!remote.owns(im.source)) return ["write"];
     const id = await folderOfImage(im);
-    if (!id) return "unset";
-    try { return (await sd.access(id)) ?? "unknown"; } catch { return "unknown"; }
+    if (!id) return ["unset"];
+    const unread = () => (document.documentElement.classList.contains("offline") ? "offline" : "failed");
+    try { return [(await sd.access(id)) ?? unread()]; } catch (e) { return [unread(), /** @type {Error} */ (e).message || String(e)]; }
   }
+  /** @returns {string | undefined} */
+  const says = () => (access === "failed" ? FAILED(remote, why) : SAY[/** @type {keyof typeof SAY} */ (access)]);
   function paint() {
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#left .gt-access"))) {
       el.dataset.access = access || "";
       // a tagger who may write, or whose access is still being read, is told nothing
-      el.hidden = !on() || !SAY[/** @type {keyof typeof SAY} */ (access)];
+      el.hidden = !on() || !says();
       // while the access is read again the line is only hidden, so the same line said again is not drawn anew (req/shell/rendering/no-rebuild)
       if (el.hidden) { if (access !== null || !on()) el.replaceChildren(); continue; }
-      redraw(el, Object.assign(document.createElement("span"), { className: "gt-say", textContent: SAY[/** @type {keyof typeof SAY} */ (access)] }));
+      redraw(el, Object.assign(document.createElement("span"), { className: "gt-say", textContent: says() }));
     }
   }
   // the line drawn again, its access read afresh
@@ -103,8 +110,8 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     const m = may();
     if (m === null) return;
     if (m !== true) { access = m === undefined ? "unanswered" : account.signedIn() ? "nosave" : "signedout"; return paint(); }
-    const got = await read();
-    if (mine === epoch) { access = got; paint(); }
+    const [got, error = ""] = await read();
+    if (mine === epoch) { access = got; why = error; paint(); }
   }
 
   return {
@@ -138,12 +145,12 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     // an extraction's file, read now and parsed: the one download
     /** @param {string} id */
     async read(id) { return parseModel(await reader.text(id)); },
-    // why Save is off for the image open, "" when it is on. A sign-in that ran out, or a store that did not answer, is no
-    // reason: the save is tried and, failing, waits for the next click (req/shell/annotate/survives)
+    // why Save is off for the image open, "" when it is on. Being offline, or a store that did not answer, is no reason: the
+    // save is tried and, failing, waits for the next click (req/shell/annotate/survives)
     blocked() {
       const im = image();
       if (!im || !remote.owns(im.source)) return LOCAL_GT(remote);
-      if (access && access !== "write" && access !== "unknown") return SAY[access];
+      if (access && !["write", "none", "offline", "failed"].includes(access)) return SAY[/** @type {keyof typeof SAY} */ (access)];
       return "";
     },
     // the study's document written beside the image as its model, the image open or im, an image {name, sha256, source} a save waiting

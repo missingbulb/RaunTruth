@@ -47,8 +47,9 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {StoreItem & { ets?: string }} FolderFile
  */
 /**
- * A folder of the study: its parent, its files, its subfolders' ids, the access the store gives this site, why it was not listed
- * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "unknown" | null }} FolderNode
+ * A folder of the study: its parent, its files, its subfolders' ids, the access the store gives this site ("offline" or "failed" where it
+ * was not read, unread then the error, if any), why it was not listed
+ * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "offline" | "failed" | null, unread?: string }} FolderNode
  */
 /**
  * What the study file says of how its images are grouped and hidden, and its z-step
@@ -79,13 +80,18 @@ import { redraw } from "../base/redrawn.js";
 const MAX_FOLDERS = 200;
 // the tag Hide gives the images selected, and the hide rule that goes with it
 const HIDDEN = "hidden";
-// what each access means beside a folder
-const ACCESS = {
-  write: ["Writable", "This site may add files here for you."],
-  view: ["View only", "The store lets you only view this folder: ask its owner for edit access."],
-  unpermitted: ["No permission", "You did not let this site add files for you: sign out, then sign in again and tick that box."],
-  unknown: ["Checking…", "Your sign-in is being renewed."],
-};
+// what each access means beside a folder, by the store's label; why: the error that kept a "failed" one from being read
+/** @type {(access: FolderNode["access"], label: string, why?: string) => [string, string]} */
+function accessSays(access, label, why = "") {
+  /** @type {Record<string, [string, string]>} */
+  const says = {
+    write: ["Writable", "This site may add files here for you."],
+    view: ["View only", "The store lets you only view this folder: ask its owner for edit access."],
+    unpermitted: ["No permission", "You did not let this site add files for you: sign out, then sign in again and tick that box."],
+    offline: ["Offline", `You are offline, so ${label} was not asked whether this site may add files here.`],
+  };
+  return says[access ?? ""] ?? ["Not known", `${label} did not say whether this site may add files here${why ? ": " + why.replace(/\.$/, "") : ""}.`];
+}
 
 // a preview as an ImageJ TIFF a study's Python opens: a flat image's channels, a stack's slices
 /**
@@ -274,9 +280,10 @@ export function dataMode(ctx) {
   async function checkAccess() {
     const all = [...nodes.values()];
     /** @type {Access[]} */
-    let got;
-    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; }
-    all.forEach((n, k) => { n.access = got[k] || "unknown"; });
+    let got, why = "";
+    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; why = /** @type {Error} */ (e).message || String(e); }
+    const unread = offline() ? "offline" : "failed";
+    all.forEach((n, k) => { n.access = got[k] || unread; n.unread = got[k] ? undefined : why; });
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
@@ -555,10 +562,10 @@ export function dataMode(ctx) {
     const all = ordered(), writable = (/** @type {FolderNode} */ n) => n.access === "write";
     const built = all.map(/** @returns {{ n: FolderNode, rows: ImageRow[], st: ImageState[], todo: number, shared: SharedName[], section: FolderSection }} */ (n) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
-      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = ACCESS[n.access || "unknown"];
-      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
+      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = accessSays(n.access, remote.label, n.unread);
+      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access ?? "failed", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
         updatable: !!todo && writable(n) && !pressing.has(n.id),
-        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? ACCESS[n.access || "unknown"][1] : `Make the missing or out-of-date previews and read the models saved since`,
+        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? a[1] : `Make the missing or out-of-date previews and read the models saved since`,
         tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };
     });
     const inScope = built.filter((b) => !folderChosen || b.n.id === folderChosen);
