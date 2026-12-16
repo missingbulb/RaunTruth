@@ -19,7 +19,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 const PNG = { name: "acme.png", mimeType: "image/png", buffer: greyPng(8, 8, () => 128) };
 // the Image Viewer, which opens a file of this computer, with one open
 async function open({ motion = true, reducedMotion = "no-preference", sizeKeywords = true, displayMotion = true } = {}) {
-  let device = w.device().with({ reducedMotion }).keeps({ "nor-motion": JSON.stringify(motion) });
+  let device = w.device().with({ reducedMotion }).keeps({ "rauntruth-motion": JSON.stringify(motion) });
   if (!sizeKeywords) device = device.withoutSizeKeywordMotion();
   if (!displayMotion) device = device.withoutDisplayMotion();
   const ctx = await device.context();

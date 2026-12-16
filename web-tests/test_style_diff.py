@@ -22,7 +22,7 @@ def recording(top, view, elements, dom=('/html[0] @lang=en',)):
 
 
 def same(tmp_path, name):
-    return recording(tmp_path / name, 'nor', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)']},
+    return recording(tmp_path / name, 'acme', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)']},
                                               '/html[0]/body[0]/p[0]': {'': [], '::before': ['content:"x"']}})
 
 
@@ -32,60 +32,60 @@ def test_two_recordings_of_the_same_looks_differ_nowhere(tmp_path):
 
 
 def test_one_property_moved_is_a_difference(tmp_path, capsys):
-    b = recording(tmp_path / 'b', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 4)']},
+    b = recording(tmp_path / 'b', 'acme', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 4)']},
                                           '/html[0]/body[0]/p[0]': {'': ['opacity:0.99'], '::before': ['content:"x"']}})
     assert style_diff.differences(same(tmp_path, 'a'), b) == [
-        ('nor', '/html[0]/body[0]/div#a', 'color', 'rgb(1, 2, 3)', 'rgb(1, 2, 4)'),
-        ('nor', '/html[0]/body[0]/p[0]', 'opacity', '1', '0.99')]
+        ('acme', '/html[0]/body[0]/div#a', 'color', 'rgb(1, 2, 3)', 'rgb(1, 2, 4)'),
+        ('acme', '/html[0]/body[0]/p[0]', 'opacity', '1', '0.99')]
     assert style_diff.main([str(tmp_path / 'a'), str(b)]) == 1
     assert '2 differences' in capsys.readouterr().out
 
 
 def test_the_tags_own_value_written_out_is_no_difference(tmp_path):
-    b = recording(tmp_path / 'b', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)', 'display:block']},
+    b = recording(tmp_path / 'b', 'acme', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)', 'display:block']},
                                           '/html[0]/body[0]/p[0]': {'': [], '::before': ['content:"x"']}})
     assert style_diff.differences(same(tmp_path, 'a'), b) == []
 
 
 def test_an_address_on_the_test_server_is_the_same_whatever_its_port(tmp_path):
-    at = lambda name, port: recording(tmp_path / name, 'nor', {'/html[0]/body[0]/div#a': {'': [f'background-image:url("http://127.0.0.1:{port}/a.svg")']}},
+    at = lambda name, port: recording(tmp_path / name, 'acme', {'/html[0]/body[0]/div#a': {'': [f'background-image:url("http://127.0.0.1:{port}/a.svg")']}},
                                       dom=(f'/html[0]/body[0]/img[0] @src=http://127.0.0.1:{port}/a.svg',))
     assert style_diff.differences(at('a', 34909), at('b', 37583)) == []
-    moved = recording(tmp_path / 'c', 'nor', {'/html[0]/body[0]/div#a': {'': ['background-image:url("http://127.0.0.1:1/b.svg")']}},
+    moved = recording(tmp_path / 'c', 'acme', {'/html[0]/body[0]/div#a': {'': ['background-image:url("http://127.0.0.1:1/b.svg")']}},
                       dom=('/html[0]/body[0]/img[0] @src=http://127.0.0.1:1/a.svg',))
     assert [d[2] for d in style_diff.differences(tmp_path / 'a', moved)] == ['background-image']
 
 
 def test_a_time_taken_said_in_the_page_is_the_same_whatever_it_took(tmp_path):
     status = '/html[0]/body[0]/footer#statusbar/span#status text='
-    a = recording(tmp_path / 'a', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
-    b = recording(tmp_path / 'b', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 12.3 s.', '/html[0] @data-help=took 7 ms'))
+    a = recording(tmp_path / 'a', 'acme', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
+    b = recording(tmp_path / 'b', 'acme', {}, dom=(status + 'Drawn: 6 vessels, in 12.3 s.', '/html[0] @data-help=took 7 ms'))
     assert style_diff.differences(a, b) == []
     # a count, or a number of another unit, is no time taken
-    c = recording(tmp_path / 'c', 'nor', {}, dom=(status + 'Drawn: 7 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
-    d = recording(tmp_path / 'd', 'nor', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 px'))
+    c = recording(tmp_path / 'c', 'acme', {}, dom=(status + 'Drawn: 7 vessels, in 0.1 s.', '/html[0] @data-help=took 40 ms'))
+    d = recording(tmp_path / 'd', 'acme', {}, dom=(status + 'Drawn: 6 vessels, in 0.1 s.', '/html[0] @data-help=took 40 px'))
     assert [x[2] for x in style_diff.differences(a, c)] == ['dom text']
     assert [x[2] for x in style_diff.differences(a, d)] == ['dom @data-help']
 
 
 def test_what_is_drawn_or_recorded_in_one_alone_is_a_difference(tmp_path):
-    b = recording(tmp_path / 'b', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)']},
+    b = recording(tmp_path / 'b', 'acme', {'/html[0]/body[0]/div#a': {'': ['color:rgb(1, 2, 3)']},
                                           '/html[0]/body[0]/p[0]': {'': []}}, dom=('/html[0] @lang=he',))
     recording(b, 'setup', {})
     assert style_diff.differences(same(tmp_path, 'a'), b) == [
-        ('nor', '/html[0]/body[0]/p[0]::before', 'element', 'drawn', '(none)'),
-        ('nor', '/html[0]', 'dom @lang', '@lang=en', '@lang=he'),
+        ('acme', '/html[0]/body[0]/p[0]::before', 'element', 'drawn', '(none)'),
+        ('acme', '/html[0]', 'dom @lang', '@lang=en', '@lang=he'),
         ('setup', '', 'view', '(none)', 'recorded')]
 
 
 def test_the_mask_hides_the_noise_of_two_runs_and_nothing_else(tmp_path, capsys):
-    noisy = lambda name, c, o: recording(tmp_path / name, 'nor', {'/html[0]/body[0]/div#a': {'': [f'color:{c}', f'opacity:{o}']}})
+    noisy = lambda name, c, o: recording(tmp_path / name, 'acme', {'/html[0]/body[0]/div#a': {'': [f'color:{c}', f'opacity:{o}']}})
     a, b, now = noisy('a', 'red', '1'), noisy('b', 'blue', '1'), noisy('now', 'green', '0.5')
     mask = tmp_path / 'mask.json'
     assert style_diff.main([str(a), str(b), '--write-mask', str(mask)]) == 0
-    assert 'mask nor: 1 of 1 elements (100.00%)' in capsys.readouterr().out
+    assert 'mask acme: 1 of 1 elements (100.00%)' in capsys.readouterr().out
     assert style_diff.main([str(a), str(now), '--mask', str(mask)]) == 1
-    assert capsys.readouterr().out.splitlines() == ['nor /html[0]/body[0]/div#a opacity: 1 -> 0.5', 'stylesheet links are not compared', '1 differences']
+    assert capsys.readouterr().out.splitlines() == ['acme /html[0]/body[0]/div#a opacity: 1 -> 0.5', 'stylesheet links are not compared', '1 differences']
 
 
 def test_pictures_are_compared_pixel_for_pixel(tmp_path):
@@ -101,13 +101,13 @@ def test_pictures_are_compared_pixel_for_pixel(tmp_path):
 
 
 def test_the_stylesheets_a_page_links_are_left_to_the_guards_of_its_link_lines(tmp_path, capsys):
-    linked = lambda name, *sheets: recording(tmp_path / name, 'nor', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
+    linked = lambda name, *sheets: recording(tmp_path / name, 'acme', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
         '/html[0]/head[0]/link#favicon @href=icon.svg', '/html[0]/head[0]/link#favicon @rel=icon',
         *(line for i, s in enumerate(sheets) for line in (f'/html[0]/head[0]/link[{i}] @href={s}', f'/html[0]/head[0]/link[{i}] @rel=stylesheet'))))
     assert style_diff.differences(linked('a', 'shared/style.css', 'study.css'), linked('b', 'base/tokens.css', 'base/base.css', 'study.css')) == []
     assert style_diff.main([str(tmp_path / 'a'), str(tmp_path / 'b')]) == 0
     assert 'stylesheet links are not compared' in capsys.readouterr().out
-    icon = recording(tmp_path / 'c', 'nor', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
+    icon = recording(tmp_path / 'c', 'acme', {'/html[0]/body[0]/div#a': {'': ['color:red']}}, dom=(
         '/html[0]/head[0]/link#favicon @href=other.svg', '/html[0]/head[0]/link#favicon @rel=icon',
         '/html[0]/head[0]/link[0] @href=shared/style.css', '/html[0]/head[0]/link[0] @rel=stylesheet'))
     assert [d[1:3] for d in style_diff.differences(tmp_path / 'a', icon)] == [('/html[0]/head[0]/link#favicon', 'dom @href')]
@@ -116,10 +116,10 @@ def test_the_stylesheets_a_page_links_are_left_to_the_guards_of_its_link_lines(t
 def test_a_mask_naming_views_by_a_pattern_hides_that_noise_in_every_view_it_matches_and_no_other(tmp_path, capsys):
     bar = '/html[0]/body[0]/footer#statusbar/span#sb-res'
     width = lambda name, view, w: recording(tmp_path / name, view, {bar: {'': [f'width:{w}px', 'color:red']}})
-    for view in ('nor~hover', 'nor-view~edit-history~hover', 'nor~focus'):
+    for view in ('acme~hover', 'acme-view~edit-history~hover', 'acme~focus'):
         width('a', view, 40), width('b', view, 52)
-    width('b', 'nor~active', 41), width('a', 'nor~active', 40)
+    width('b', 'acme~active', 41), width('a', 'acme~active', 40)
     mask = tmp_path / 'mask.json'
     mask.write_text(json.dumps({'*~hover': {bar: ['width']}, '*~active': {bar: ['width']}}))
     assert style_diff.main([str(tmp_path / 'a'), str(tmp_path / 'b'), '--mask', str(mask)]) == 1
-    assert capsys.readouterr().out.splitlines() == [f'nor~focus {bar} width: 40px -> 52px', 'stylesheet links are not compared', '1 differences']
+    assert capsys.readouterr().out.splitlines() == [f'acme~focus {bar} width: 40px -> 52px', 'stylesheet links are not compared', '1 differences']

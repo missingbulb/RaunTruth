@@ -34,7 +34,7 @@ const file = (name) => files.find((f) => f.name === name);
 // file kept on it before the page opens, {url, headers, bytes} as Cache Storage holds it
 async function start(previews) {
   const device = w.visitorWithLink(shown).kept();
-  if (previews) device.keepsCached("nor-previews-v1", [{ ...previews, bytes: Buffer.from(previews.bytes, "base64") }]);
+  if (previews) device.keepsCached("rauntruth-previews-v1", [{ ...previews, bytes: Buffer.from(previews.bytes, "base64") }]);
   const page = await device.opens(undefined, { until: "title" });
   if (previews) await page.evaluate(() => window.worldCached);
   return { device, page, readsFrom: drive.calls.length };
@@ -115,14 +115,14 @@ try {
 
   // the copy kept on this device; a page opened with it reads it, and a new previews file on Drive is downloaded again
   const kept = await page.evaluate(async () => {
-    const c = await caches.open("nor-previews-v1"), [q] = await c.keys(), r = q && await c.match(q);
+    const c = await caches.open("rauntruth-previews-v1"), [q] = await c.keys(), r = q && await c.match(q);
     if (!r) return null;
     const b = new Uint8Array(await r.arrayBuffer());
     return { url: q.url, headers: Object.fromEntries(r.headers), bytes: btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")) };
   });
   const pvBytes = file(PREVIEWS).bytes;
   check(kept && kept.url.endsWith("/drive-previews/" + shown.id) && Buffer.from(kept.bytes, "base64").equals(pvBytes)
-    && kept.headers["x-nor-sha256"] === createHash("sha256").update(pvBytes).digest("hex"),
+    && kept.headers["x-rauntruth-sha256"] === createHash("sha256").update(pvBytes).digest("hex"),
     `the previews file is kept on this device, by its folder, with its SHA-256: ${kept?.url}, ${JSON.stringify(kept?.headers)}`);
   {
     const seeded = await start(kept);

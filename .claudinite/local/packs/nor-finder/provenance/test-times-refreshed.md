@@ -20,6 +20,13 @@
 - **Actor:** @missingbulb (owner).
 - **Landed:** #1263
 
+## 2026-12-16 · reworded · a study's part of the tests' records is in its folder (#1604)
+- **Source:** the owner chose "Split per study" for the test tools' records.
+- **Reason:** `req/checks/study-records`: the records keep each study's part in
+  `studies/<id>/test-records/`.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
 ## 2026-12-16 · reworded · the start reads main's file, refreshed weekly by test-balance
 - **Reason:** `shard.py measure` is gone: no Tests run prints every test's time any more, and the
   weekly test-balance task runs every test itself and lands the times, so the start reads main's

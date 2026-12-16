@@ -41,21 +41,29 @@ def test_a_run_that_could_not_collect_or_finish_its_tests_fails_whatever_the_eng
         assert other_engines.verdict('firefox', code, CHROMIUM_ONLY) == code
 
 
-def test_the_run_leaves_out_only_what_chromium_alone_can_measure():
-    """A test marked chromium_only (it needs what only Playwright's Chromium offers) is left out; the rest of the
-    memory test's module, and every other full test, is run."""
+MARKED = """import pytest
+pytestmark = pytest.mark.full
+@pytest.mark.chromium_only
+def test_measured_by_chromium_alone(): pass
+def test_any_other(): pass
+"""
+
+
+def collected_by_the_run(tmp_path):
     import subprocess
     import sys
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    (tmp_path / 'test_marked.py').write_text(MARKED)
     out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
-                          'studies/nor/web-tests/test_memory.py', 'web-tests/test_offline_page.py', 'web-tests/test_ruler_page.py'],
-                         cwd=root, capture_output=True, text=True).stdout
-    collected = [line for line in out.splitlines() if '::' in line]
-    assert len(collected) >= 2, out
-    assert not any('test_page_holds_no_more_after_repeats' in line for line in collected), collected
-    assert not any('test_offline_page.py' in line for line in collected), collected
-    assert any('test_ruler_page.py' in line for line in collected), collected
+                          'test_marked.py'], cwd=tmp_path, capture_output=True, text=True).stdout
+    return [line for line in out.splitlines() if '::' in line]
 
+
+def test_the_run_leaves_out_only_what_chromium_alone_can_measure(tmp_path):
+    """A test marked chromium_only (it needs what only Playwright's Chromium offers) is left out; the rest of its
+    module, and every other full test, is run."""
+    collected = collected_by_the_run(tmp_path)
+    assert not any('test_measured_by_chromium_alone' in line for line in collected), collected
+    assert any('test_any_other' in line for line in collected), collected
 
 
 def test_a_runner_given_a_group_runs_that_group_alone():

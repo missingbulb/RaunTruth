@@ -70,12 +70,16 @@ read for a title matcher; matching the titles is not part of it.
   listed and opened too: the shell decodes it for the view (`req/shell/image/open`), and the study's Python reads
   the file itself, through Pillow's HEIF plugin, never what the view decoded (`req/shell/python/file-bytes`). Test:
   `studies/shelves/algorithm-tests/test_books.py`, `web-tests/test_image_open.py`.
+
+  Set by the owner on 2026-11-10 (`req/shell/channels/rows`, `req/shell/image/toolbar`): its photos are the camera's
+  colours, nothing to unmix, so it shows no channel rows, and they have no scale, so it hides the ruler; its
+  `study.json`'s `view.hide` names both. Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
   <details>
 
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model view layer draws each
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the model view layer draws each
   book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
   mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
   high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
@@ -95,7 +99,7 @@ read for a title matcher; matching the titles is not part of it.
   one the study's list marks default, and how it works and scores is in the Analysis box's fold; the other finders are
   run where the list's default names them, and by a batch on Study Setup. What follows is how they were offered before.
 
-  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as NoR's and Vascular's are, in
+  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as any study's may be, in
   the shell's list (`req/shell/processing/algorithms`), today's first under a name of its own and beside it an
   earlier one that behaves differently enough to be worth choosing. Text-guided is R9, the finder as it stands
   (`algorithm/books.py`), recall first. Set by the owner on 2026-11-15, once R9 had replaced it, precise is R8 as it was
@@ -200,12 +204,15 @@ read for a title matcher; matching the titles is not part of it.
   its box lies inside the shell's summary mask (`req/shell/summary/mask`), every book with no mask. The shell's
   Download Summary saves the three counts and a row per book, its number, view and text
   (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Decided by the owner on 2026-11-23 (`req/setup/results`): the results measure it declares, books, counts what each
+  extraction's document holds and is not the study's final number.
   </details>
 
 - `req/shelves/summary/sure` A row's hover help says how sure the reading is only while annotating, of a book not yet approved.
   <details>
 
-  Set by the owner with the model hints (`docs/future-directions/model-hints/README.md`). The reader's confidence in a
+  Set by the owner with the model hints ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)). The reader's confidence in a
   book, 0 to 1, is not part of the model: a run gives it beside the model, as the book's hint (`probability`), and a
   file holds none. A row's hover help says the book's view, and while annotating, for a book not yet approved, how sure
   its reading is (`spine, 90% sure`); a viewer, or an approved book, sees the view alone. Tests:
@@ -243,10 +250,19 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
+- `req/shelves/truth/final` A model is Final once it holds at least one book, every book right and none missed.
+  <details>
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
+  §4), the study's rule for `req/shell/ground-truth/final`: at least one book, every book right (a wrong one is taken
+  out), and None missed. Test: `studies/shelves/web-tests/test_gt_actions.py`.
+  </details>
+
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.
   <details>
 
-  Set by the owner on 2026-11-15, as for NoR's and Vascular Measurements' tasks, but with keys the title's text box
+  Set by the owner on 2026-11-15, as for other studies' tasks, but with keys the title's text box
   leaves free, since letters there are typing: Enter, in the title or anywhere in the task, is Right with the title
   typed, the same as the button, and moves on. A title still exactly as the reader read it is never approved by one
   key: the first Enter says "Left as read: Enter again if it is exactly right" under it, and a second Enter approves.
@@ -280,8 +296,8 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/truth/task` One ground-truth task: each book in turn, in the order they stand, has its corners, turn and title set right, and the missed books are added.
   <details>
 
-  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as
-  NoR's finding and measuring are. Someone annotating finds and reads the books, then works down
+  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as a
+  study may make finding and measuring one task. Someone annotating finds and reads the books, then works down
   the Analysis Tasks box: Books ("12/40 Books"), one book at a time, its straightened picture across
   the box, Flip and Turn 90° beside Hebrew, English and Both, its title in a text box filled with what the
   reader read, and Right or Not a book under it, with Back and Skip on its row; its corners drag on the photo,
@@ -331,10 +347,10 @@ read for a title matcher; matching the titles is not part of it.
   - A book not yet approved opens with its title's text box focused and all its text selected, to retype.
   - Flip alone turns the picture: no Turn 90°, and no language choice, the title's language being plain from what is
     typed; a book read again is read in Hebrew and English.
-  - Removed by the owner on 2026-11-29: approved books are no longer cut out of the photo while tagging; each book's text on
-    its backing (`req/shelves/books/text`) keeps it legible.
+  - Removed by the owner on 2026-11-29 (`req/shell/ground-truth/tagging`): approved books are no longer cut out of the
+    photo while tagging; each book's text on its backing (`req/shelves/books/text`) keeps it legible enough.
   - The model's file since 2026-12-08 (`shelves/2`, the owner's calls in
-    `docs/future-directions/model-format/README.md`): the books in the model's own order, the finder's and then each
+    [the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)): the books in the model's own order, the finder's and then each
     added one where it was added, none moved when another goes; each its `id`, its four
     `corners` to a tenth of a pixel, clockwise from the one at the top left of its text as it reads, and its text: `fields` where the text is set field by field, `text`
     where it is the spine's text whole, never both. The photo's size is the file's `image.size`. Nothing of the
@@ -368,11 +384,20 @@ read for a title matcher; matching the titles is not part of it.
   book, take a box off the photo and out of the walk, found or added alike; nothing is left faint on the photo,
   and Back no longer brings it back.
 
-  Changed on 2026-11-17 with the GT action log (`docs/future-directions/edit-log/README.md`), replacing what is above
+  Changed on 2026-11-17 with the GT action log ([the edit-log design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/edit-log)), replacing what is above
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
   Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Set by the owner on 2026-11-29 (`req/shell/analysis/modes`): an analysis Start began counts as a model on view from
+  Start on, so its photo can be edited before Find books answers; a press of Enter Edit Mode or Back to View Mode asks
+  Python nothing and keeps the study as it is. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
+  §1, phase B), its layers (`req/shell/image/layers`): the book outlines are model, the current book's corner dots and
+  the book being drawn edit.
   </details>
 
 - `req/shelves/visibility` The study is shown to its owner's account alone.

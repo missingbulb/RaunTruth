@@ -114,7 +114,7 @@ async function click(page) {
 }
 {
   // animations off, a setting that follows the user: nothing slides, and the button still shuts and hides
-  tester.savedSettings({ "nor-motion": "false" });
+  tester.savedSettings({ "rauntruth-motion": "false" });
   const { ctx, page } = await session(-3600e3);
   await click(page);
   check(await page.evaluate(() => document.documentElement.dataset.motion === "off") && await flickerOpen(page), "with animations off, \"Why the flicker?\" opens after a renewal");
@@ -130,7 +130,7 @@ async function click(page) {
   check(await page.evaluate(() => $("#flicker-dlg").open) && !(await flickerOpen(page)), "clicking \"Why the flicker?\" opens its dialog and shuts the button");
   await page.check("#flicker-off");
   await page.click("#flicker-dlg button[value=close]");
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed") || "[]").includes("renewal-flicker")),
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed") || "[]").includes("renewal-flicker")),
     "closing it with \"Don't show this again\" ticked keeps that among the tips the user closed");
   await page.clock.fastForward(3600e3);
   const { asked } = await click(page);
@@ -145,7 +145,7 @@ async function click(page) {
   const { got, asked } = await click(page);
   check(got === "private.png" && reads()[0] === OLD, "in the token's last ten minutes, a click reads Drive at once with the token it still has", { got, reads: reads() });
   check(asked.length === 1, "and renews the token early", asked);
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).token === "renewed-token"), "the renewed token kept");
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).token === "renewed-token"), "the renewed token kept");
   const again = await click(page);
   check(again.asked.length === 1 && reads().at(-1) === NEW, "and the next click reads with the renewed token, asking nothing more", { again, reads: reads() });
   await ctx.close(); google.answerAfter = () => null;

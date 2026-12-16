@@ -20,7 +20,7 @@ def test_a_driver_sending_a_page_to_an_address_itself_is_found(tmp_path):
 
 def test_the_device_the_truth_log_the_world_the_explorer_and_a_comment_are_not(tmp_path):
     assert findings(tmp_path, {
-        'web-tests/a_driver.mjs': ('const page = await device.opens("nor");\n'
+        'web-tests/a_driver.mjs': ('const page = await device.opens("acme");\n'
                                    'await device.visits("/app/teststudy", { in: page });\n'
                                    'log.goto(n); opened.goto(0); log.goto(99);\n'
                                    '// page.goto(origin) skips the device\n'),

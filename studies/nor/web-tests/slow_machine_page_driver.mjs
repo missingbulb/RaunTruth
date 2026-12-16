@@ -146,12 +146,12 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await shot(page, "memory_popup");
   await shot(page, "memory_popup_box", "#memory-dlg");
   await page.check("#memory-off"); await page.click("#memory-dlg button.primary");
-  const kept = await page.evaluate(() => localStorage.getItem("nor-memory-tip-off"));
+  const kept = await page.evaluate(() => localStorage.getItem("rauntruth-memory-tip-off"));
   mustHold(kept === "true", `Don't show this again is kept: ${kept}`);
   await device.close();
 }
 {
-  const { device, page } = await open(2, { "nor-memory-tip-off": "true" });
+  const { device, page } = await open(2, { "rauntruth-memory-tip-off": "true" });
   mustHold(!(await page.evaluate(() => $("#memory-dlg").open)), "a page opened with the popup turned off does not show it");
   // running out of memory shows it anyway, without the opt-out
   await openFromDrive(page, image); await free(page, "#image-pick");

@@ -112,7 +112,7 @@ too wide nearly free. **Every radius × 1.2 raises F1 0.767 → 0.792 while agre
 | id | idea (source) | mechanism | result on the GT stack | verdict / revisit if |
 |---|---|---|---|---|
 | L10 | Pooled widths (`recipe:reaver-quantify-network`, `recipe:vesselvio-graph-features`) | each edge one robust median half-height radius, shrunk to its run's; tapers kept where known | F1 0.723-0.724, width agreement 0.148-0.182 | dropped: `fit_widths` already pools along the edge; a constant radius loses real tapers |
-| L11 | Width at the vessel's depth (`recipe:snt-astar-semiautomatic-tracing`, `recipe:nor-literature-caspr-profile-half-max`) | cross profiles from the raw slices at the edge's depth ±1, averaged along a width, one half-height read; outer flanks of a wall-stained double peak | F1 0.778-0.781 but agreement 0.135-0.157 (reads 12-15% wide: the raw slices keep the halo the flattened picture removes) | dropped: its gain is the widening trap. Double peaks are 0.8% of profiles, so wall staining is not why v5 reads narrow |
+| L11 | Width at the vessel's depth (`recipe:snt-astar-semiautomatic-tracing`, `recipe:ranvier-node-papers-caspr-profile-half-max`) | cross profiles from the raw slices at the edge's depth ±1, averaged along a width, one half-height read; outer flanks of a wall-stained double peak | F1 0.778-0.781 but agreement 0.135-0.157 (reads 12-15% wide: the raw slices keep the halo the flattened picture removes) | dropped: its gain is the widening trap. Double peaks are 0.8% of profiles, so wall staining is not why v5 reads narrow |
 | L12 | Promote candidate edges (`recipe:sgext-merge-low-high-info-graphs`) | faint `candidate` edges become vessels when attached and line-tested | killed before building: candidates lie on 3 µm of the missed truth; 15% of their length is on a vessel | dropped: the missed vessels are not in the model at all |
 | L13 | Oriented multiscale ridge map as a second candidate source (`recipe:twombli-multiscale-ridge-mask-metrics`, `recipe:curvetrace-oriented-line-filter-link`, `recipe:snt-frangi-skeleton-to-tree`) | per-slice Sato at the graph's radius quartiles in noise units, averaged along 16 orientations over 10 µm, hysteresis between background and confirmed-edge percentiles; new pieces off v5's tubes added | missed runs score 7.6 on the map against 0-2 turned 90°; added vessels half true at every threshold: best F1 0.773 (+0.0065, noise) | dropped; revisit with a second gate (continuity across slices) on what it adds |
 
@@ -239,7 +239,7 @@ locked models), and on the other three originals against the Fable labels (L1), 
 
 ## Every drawn vessel in the model, its probability a hint (owner, 2026-12-15)
 
-`docs/future-directions/model-hints/README.md`: a version's run is now `{model, hints}`, and every edge it traced is
+[the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints): a version's run is now `{model, hints}`, and every edge it traced is
 in the model, the faint ones included; each link's hint is the share of its edge's centerline inside the confident
 mask. Nothing else in any version changed: on the lab's four stacks, the internal output of every version hashed the
 same before and after the faint passes were renamed, and the new model with its links under `FAINT_BELOW` taken out

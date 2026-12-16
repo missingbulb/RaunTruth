@@ -382,3 +382,14 @@ def test_the_graded_items_say_what_the_answer_keeps():
     got = scorer.score(model, doc)['items'] + nor_finder.refused_items(model, doc)
     assert [(it['label'], it['hit']) for it in got] == [(1, True), (1, False), (1, False), (0, True), (0, False)]
     assert score([cand(*PLACES[0])], doc)['tp'] == 1.0
+
+
+def test_a_frozen_file_is_its_model_alone():
+    """issue 1100: the lab's frozen form carries no rejected items read from the history, so the dataset SHA is the
+    model's."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
+    import fetch
+    frozen = fetch.model_only(three(deleted=[(300, 300)]))
+    assert 'history' not in frozen and 'rejected' not in frozen
+    assert fetch.model_sha256(frozen) == fetch.model_sha256(three()), 'a reject in the history changes no SHA'
+    assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'

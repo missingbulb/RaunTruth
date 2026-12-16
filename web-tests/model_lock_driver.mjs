@@ -117,16 +117,16 @@ await page.evaluate(() => { $("#image-menu").open = true; });
 await orMissed(page.waitForSelector('#recent .gt-tag[data-state="locked"] .lock-icon', { state: "attached", timeout: STEP }));
 await idle(page);
 const recent = await page.evaluate(() => ({ colour: getComputedStyle(document.querySelector('#recent .gt-tag[data-state="locked"] .lock-icon')).color,
-  kept: JSON.parse(localStorage.getItem("nor-recent-tags") || "{}"), recents: localStorage.getItem("nor-drive-recent") }));
+  kept: JSON.parse(localStorage.getItem("rauntruth-recent-tags") || "{}"), recents: localStorage.getItem("rauntruth-drive-recent") }));
 await check(["rgb(245, 196, 0)", "rgb(184, 134, 11)"].includes(recent.colour), "the recents show the locked model's lock in gold", recent.colour);
 await check(Object.values(recent.kept.teststudy || {}).some((g) => g?.locked), "and keep each recent's tag on this device", recent.kept);
 await page.context().close();
 // another visit draws the kept lock with the recents, before the menu is opened or the study file read again: this
 // device's, with no settings of the person's kept in Drive, whose recents would replace these as the first visit last saved them
-page = await open(true, { email: OTHER, name: "Someone", seed: { "nor-drive-recent": recent.recents, "nor-recent-tags": JSON.stringify(recent.kept) } });
+page = await open(true, { email: OTHER, name: "Someone", seed: { "rauntruth-drive-recent": recent.recents, "rauntruth-recent-tags": JSON.stringify(recent.kept) } });
 await page.waitForSelector("#recent .recent", { state: "attached" });
 await check(await page.evaluate(() => !$("#image-menu").open && !!document.querySelector('#recent .gt-tag[data-state="locked"] .lock-icon')),
-  "on another visit the recents carry the kept lock at once, the menu not yet opened", await page.evaluate(() => ({ ids: [...document.querySelectorAll("#recent .recent")].map((b) => b.dataset.id), tags: localStorage.getItem("nor-recent-tags"), study: window.shellForTests?.study?.id })));
+  "on another visit the recents carry the kept lock at once, the menu not yet opened", await page.evaluate(() => ({ ids: [...document.querySelectorAll("#recent .recent")].map((b) => b.dataset.id), tags: localStorage.getItem("rauntruth-recent-tags"), study: window.shellForTests?.study?.id })));
 await page.context().close();
 
 // the model unlocked: someone else is shown no lock and no badge

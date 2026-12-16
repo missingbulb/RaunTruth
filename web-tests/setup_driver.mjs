@@ -86,7 +86,7 @@ await page.context().close();
 // on Drive coming in while Drive is asked for the roles give no verdict, the roles still unknown, and Drive's answer shows them the folders
 {
   const roles = held();
-  w.user(EMAIL).named("Tester").savedSettings({ "nor-theme": "dark" });
+  w.user(EMAIL).named("Tester").savedSettings({ "rauntruth-theme": "dark" });
   drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
   page = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true, prepare: (ctx) => ctx.addInitScript(() => {
     window.notesSaid = [];

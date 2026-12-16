@@ -7,7 +7,7 @@ import type { ShellState, ShellForTests } from "./study/shell.js";
 import type { SetupForTests } from "./study-management/setup.js";
 
 // the page's settings that belong to where the site is deployed, which config.js sets and the build writes
-interface NorConfig {
+interface SiteConfig {
   readonly google: {
     // reads files and folders shared as "Anyone with the link"; empty, Load from Google Drive is off
     readonly apiKey: string;
@@ -39,7 +39,8 @@ declare global {
   var showSaveFilePicker: ((options?: SaveFilePickerOptions) => Promise<FileSystemFileHandle>) | undefined;
 
   interface Window {
-    NOR_CONFIG: NorConfig;
+    RAUNTRUTH_CONFIG: SiteConfig;
+    renamedStorage?: { done: Promise<unknown>, record: (r: Record<string, unknown>) => Record<string, unknown> };
     // for the page's tests, which drive it from outside: the study page's state, and either page's lookup and parts
     st?: ShellState;
     $?: Query;

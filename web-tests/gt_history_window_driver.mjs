@@ -217,7 +217,7 @@ const place = await page.evaluate(() => ({ analysis: !!$("#history-btn").closest
   afterMode: !!($("#edit-mode").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
 await check(place.analysis && place.tool && place.icon && place.afterMode && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
   "Edit History's switch is an icon button in the Analysis box, after the mode button, pressed while the window shows; there is no checkbox for it", place);
-const kept = await page.evaluate(() => [sessionStorage.getItem("nor-gt-history"), localStorage.getItem("nor-gt-history")]);
+const kept = await page.evaluate(() => [sessionStorage.getItem("rauntruth-gt-history"), localStorage.getItem("rauntruth-gt-history")]);
 await check(kept[0] === "on" && kept[1] === null, "the choice is kept for the visit, in the tab's storage, and not on the device", kept);
 await page.reload(); // visits again on purpose (a reload is the subject): the choice is the visit's, kept by the tab across a reload
 await tagger(page);

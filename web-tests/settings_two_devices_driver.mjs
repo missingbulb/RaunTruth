@@ -29,7 +29,7 @@ const signedIn = () => w.device().keepsStudyDirectory().welcomed("google").signe
 const pages = await Promise.all([signedIn().opens("teststudy", { until: "title" }), signedIn().opens("teststudy", { until: "title" })]);
 await both;
 for (const p of pages) await idle(p);
-const kept = await Promise.all(pages.map((p) => p.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in") || "{}").fileId)));
+const kept = await Promise.all(pages.map((p) => p.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "{}").fileId)));
 check(files().length === 2, "two devices' first saves at once make a settings file each", { files: files().map((f) => f.id) });
 check(kept[0] !== kept[1] && kept.every((id) => files().some((f) => f.id === id)), "and each device keeps its own", { kept });
 await browser.close();

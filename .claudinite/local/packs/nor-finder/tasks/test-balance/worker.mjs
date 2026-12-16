@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { commitMessage, fail, git, requestAgent } from '@claudinite/sdk';
 
 const UNEVEN = 1, WAITING = 1;
-// written by the run, then committed: each test's time and what each test read
-const DATA = ['dev/tools/test-image/long_test_durations.json', 'dev/tools/test-image/test_reads.GENERATED.json'];
+// written by the run, then committed: each test's time and what each test read, each study's part in its own folder
+const DATA = ['dev/tools/test-image/long_test_durations.json', 'dev/tools/test-image/test_reads.GENERATED.json',
+  'studies/*/test-records/long_test_durations.json', 'studies/*/test-records/test_reads.GENERATED.json'];
 const READS = '.pytest_cache/test-reads';
 
 async function remote(...args) {

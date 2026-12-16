@@ -37,6 +37,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Changed by the owner on 2026-11-19: the item views that listed the cards, each with its own sort
   and Options menu, are removed (missingbulb/RaunTruth#740); the cogwheel is the only place the
   options are set.
+
+  Set by the owner on 2026-11-29, as the toolbar's menus became the shell's (`req/shell/image/toolbar`): the node card
+  keeps its own Options menu.
   </details>
 
 - `req/nor/downloads` The shell's Download Summary gives the summary as a CSV and its Download Analysis the analysis and the nodes' table; Upload writes the Analysis File.
@@ -129,6 +132,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Changed by the owner on 2026-11-04: the item view is shelved (`req/shell/views/second`), so in
   every mode the main area is the image alone, with the Show menu above it (`req/nor/show-menu`);
   removed by the owner on 2026-11-19 (missingbulb/RaunTruth#740).
+
+  A crop or picture narrower than its box shrinks as a whole (`req/shell/image/proportions`). Test:
+  `studies/nor/web-tests/test_page_layout.py`.
   </details>
 
 - `req/nor/metrics` On the released site each finder shows its precision and recall.
@@ -139,13 +145,16 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`studies/nor/web/`), like everything else the page fetches. Test:
   `web-tests/test_published_site.py`, which checks that every file a study's page module fetches is
   published.
+
+  Decided by the owner on 2026-11-23 (`req/setup/results`): the results measures it declares, nodes kept and NoRs
+  added, count what each extraction's document holds and are not the study's final numbers.
   </details>
 
 - `req/nor/model/nodes` A NoR model is its `nodes` alone: each a number, the line of its whole length and its red rectangle, to a tenth of a pixel.
   <details>
 
   Set by the owner on 2026-12-08 (the model's file, call 12 of
-  [`docs/future-directions/model-format/README.md`](../../docs/future-directions/model-format/README.md)), in place of
+  [the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)), in place of
   `nor-model/1`, with "this does not change the UI controls the user has to set the GT, just the model". A node is
   `[id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]` (`model.schema.json`): the line of its length, and its red rectangle by
   two opposite corners, lying along that line; the rectangle's side along the line is the red length, its side across
@@ -278,6 +287,12 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   SHA-256, Drive link, finder, what was marked). With nothing marked the popup says how to mark and
   exports nothing (`studies/nor/web-tests/test_ground_truth_page.py`). What happens to a submission is
   the study's R10.
+
+  Its steps (`req/shell/steps`, its `study.json` `phases`) are Run algorithm and Review all items: Run algorithm is
+  done while the image was searched with the finder and settings now chosen, Review all items while the Save button
+  (`req/nor/downloads`) says the ground truth is complete: some vote cast, every added NoR and every finalist decided;
+  corrected by the owner on 2026-10-31, so the filters rejecting every finalist never moves the step on while the
+  button still says what is missing. Test: `studies/nor/web-tests/test_ground_truth_page.py`.
   </details>
 
 - `req/nor/summary/density` The summary gives the finalists' density, in NoRs per mm² when the file has a scale.
@@ -306,6 +321,20 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-04: the mask shows only while the summary does, so before a model it is neither drawn nor listed in the submit
   popup, and comes back with the summary; changed on 2026-11-21: the summary shows beside the tasks while the user
   annotates (`req/shell/left-bar/shells`), so the mask is drawn then too (`studies/nor/web-tests/test_truth_tasks_page.py`).
+
+  Its mask from before 2026-11-16 keeps its key (`req/shell/summary/mask`). Test:
+  `studies/nor/web-tests/test_ground_truth_page.py`.
+  </details>
+
+- `req/nor/truth/final` A model is Final once every node the finder numbered has a verdict, every NoR added is approved and every pixel of the image is checked for missed NoRs.
+  <details>
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
+  §4), the study's rule for `req/shell/ground-truth/final`: a verdict on every node the finder numbered, filtered out
+  or not, at least one verdict given, every NoR the tagger added approved, and every pixel of the image checked for
+  missed NoRs, whatever the areas. Tests: `studies/nor/web-tests/test_nor_gt_actions.py`,
+  `studies/nor/web-tests/test_gt_actions_page.py`.
   </details>
 
 - `req/nor/truth/keys` While tagging, a key gives the open item's verdict, so the hands stay on the keyboard.
@@ -346,6 +375,12 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-07). Changed by the owner on 2026-11-29: nothing decided or done is cut out of the image any more (the cut
   out of 2026-11-04, each decided node and each area done blacked out, is gone), so the page fetches no picture
   for it. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
+  §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs, a shown ground truth and the
+  selection ring are model, the area frame tools, and on the image nothing is edit, the line handles being on the
+  cards. **Tentative**: the selection ring is model, since it marks a model element in view mode too.
   </details>
 
 - `req/nor/truth/menu` In edit mode, right-clicking a node offers its verdicts, and right-clicking in an area its check, each the GT action its card or the task makes.
@@ -374,7 +409,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   whole region of the image is done rather than nodes scattered over it. In each area its
   finalists, then the NoRs the user added there, each top to bottom, and last
   the area's check for missed NoRs; then the next area. The grid is not drawn on the image; the area being worked
-  on is framed (`req/nor/truth/marks`). Set by the owner on 2026-11-24: while the user annotates, the minimap shows the
+  on is framed (`req/nor/truth/marks`). Set by the owner on 2026-11-24 (the minimap was not repurposed to show the area progress, as another study's
+  was; "It should"): while the user annotates, the minimap shows the
   areas (`req/shell/ground-truth/area-map`): an area is done once each of its steps is, its check included, and begun
   once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/web-tests/test_truth_tasks_page.py`,
   `studies/nor/web-tests/test_nor_model_js.py` (`test_walk.mjs`).

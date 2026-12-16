@@ -23,8 +23,7 @@ import { fallsTo } from "./shards.mjs";
 import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { moveToData } from "./folder_index.mjs";
-import { studyDir } from "./repo_file.mjs";
-import { finderRun } from "../studies/microglia/web-tests/finder_stand_in.mjs";
+import { studyDir, studyDirs } from "./repo_file.mjs";
 
 // the elements carrying hidden that draw all the same: their place in the page, and the display they compute
 const shownHidden = (page) => page.evaluate(() => [...document.querySelectorAll("[hidden]")]
@@ -73,9 +72,15 @@ const { standIn } = await import("./stand_in_drive.mjs");
 const [answers, studies, rootDir, shard, out] = process.argv.slice(2);
 const REPO = path.join(import.meta.dirname, "..");
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
-const MICROGLIA = JSON.parse(fs.readFileSync(answers, "utf8")).microglia;
-// the Microglia Finder's Python stood in for: its run finds the cells drawn in its image
-const { w, drive, root, ROOT, open: openPage, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+// what its sweep's samples wrote, of each study that has them
+const SAMPLED = JSON.parse(fs.readFileSync(answers, "utf8")).sweep ?? {};
+// the studies swept with their models, each as its web-tests/style_sweep.json says
+const SWEPT = studyDirs(REPO).filter(({ dir }) => fs.existsSync(path.join(dir, "web-tests", "style_sweep.json")))
+  .map(({ id, dir }) => ({ id, dir, ...JSON.parse(fs.readFileSync(path.join(dir, "web-tests", "style_sweep.json"), "utf8")) }));
+const OF = Object.fromEntries(SWEPT.map((s) => [s.id, s]));
+// a study's Python stood in for where its sweep names a run
+const runs = Object.fromEntries(await Promise.all(SWEPT.filter((s) => s.runs).map(async (s) => [s.id, (await import(path.join(s.dir, s.runs))).sweepRun(SAMPLED[s.id])])));
+const { w, drive, root, ROOT, open: openPage, check, done, origin } = await standIn({ answers, studies, rootDir, runs });
 // each view opened with the stage it gives in the study file too: a page of an earlier view may have saved its own there
 /** @type {typeof openPage} */
 const open = (signedIn, o) => { if (o?.study && "stage" in o.study) root.saysStudy({ stage: o.study.stage }); return openPage(signedIn, o); };
@@ -138,7 +143,7 @@ const OPENERS = {
   "settings-dlg": ["#user-menu summary", "#open-settings"],
   "usage-dlg": ["#user-menu summary", "#manage-storage"],
   "batch-run-dlg": ["#user-menu summary", "#open-batch-run"],
-  "offline-dlg": ["#user-menu summary", "#manage-storage", '#storage-list .group[data-group="study:microglia"] .make-offline'],
+  "offline-dlg": ["#user-menu summary", "#manage-storage", '#storage-list .group[data-group^="study:"] .make-offline'],
   "stage-change-dlg": ["#stage-menu > summary", "#stage-up"],
 };
 const visible = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
@@ -188,11 +193,11 @@ const everyOpen = async (page, name) => {
   }
 };
 
-const seed = { "nor-theme": "dark" };
+const seed = { "rauntruth-theme": "dark" };
 const opened = (id, more = {}) => open(true, { id, seed: { ...seed, ...more.seed }, study: { stage: "Develop", ...more.study }, prepare: more.prepare, cached: more.cached });
 // an image this device keeps, so the storage list holds a row; its date fixed, so its age reads the same each run
-const KEPT = (id) => [{ cache: "nor-images-v1", url: `${origin}/web/drive-image/kept`, bytes: fs.readFileSync(FILES_OF[id].image),
-  headers: { "x-nor-name": "kept.png", "x-nor-saved-at": String(Date.UTC(2026, 0, 1)), "x-nor-path": encodeURIComponent("[]"), "x-nor-study": id } }];
+const KEPT = (id) => [{ cache: "rauntruth-images-v1", url: `${origin}/web/drive-image/kept`, bytes: fs.readFileSync(FILES_OF[id].image),
+  headers: { "x-rauntruth-name": "kept.png", "x-rauntruth-saved-at": String(Date.UTC(2026, 0, 1)), "x-rauntruth-path": encodeURIComponent("[]"), "x-rauntruth-study": id } }];
 const loaded = (page) => page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden)
   .catch(async (e) => { throw new Error(`no image loaded: ${await page.textContent("#status")}; ${e.message.split("\n")[0]}`); });
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")).phases.some((p) => p.action);
@@ -203,7 +208,7 @@ const ownStandIn = async (study) => {
 };
 // each view: its name, and how it is reached; a fresh context each
 const VIEWS = [];
-for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "viewer"]) {
+for (const study of ["teststudy", ...SWEPT.map((s) => s.id), "viewer"]) {
   VIEWS.push([`${study}`, async () => {
     const own = await ownStandIn(study);
     const page = await opened(study, { seed: own.seed, prepare: own.prepare, cached: study === "teststudy" ? KEPT(study) : [] });
@@ -214,9 +219,9 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "vi
 }
 // what each study's model draws on the image, each mark a match, and how many at least: a model with none drawn would
 // leave its marks' rules unread with nothing to say so
-const MARKS = { nor: ["#overlay g[data-i]", 1], microglia: ["#overlay .mg-cells .cell", 4], shelves: ["#overlay .bs-book", 1], vascular: ["#vm-net-map .route", 1] };
+const MARKS = Object.fromEntries(SWEPT.filter((s) => s.marks).map((s) => [s.id, s.marks]));
 // and the card of the walk's step, where the study annotates item by item
-const CARD = { nor: "#task-card", microglia: "#mg-task-card" };
+const CARD = Object.fromEntries(SWEPT.filter((s) => s.card).map((s) => [s.id, s.card]));
 const drawn = async (page, study, where) => {
   const [sel, least] = MARKS[study] ?? [];
   const n = sel ? await page.evaluate((s) => document.querySelectorAll(s).length, sel) : null;
@@ -225,12 +230,7 @@ const drawn = async (page, study, where) => {
 };
 // the verdicts of a study whose walk goes item by item: the card's buttons to approve and reject, Back, and
 // what must then be drawn, each a match, so a verdict's rules cannot go unread unnoticed
-const VERDICTS = {
-  nor: { yes: "#task-card .verdict .up", no: "#task-card .verdict .down", back: "#task-back", drawn: ["#overlay.gt g.yes", "#overlay.gt g.no", "#task-card .card.approved"] },
-  microglia: { yes: "#mg-task-card .verdict .up", no: "#mg-task-card .verdict .down", back: "#mg-task-back", drawn: ["#overlay .mg-cells .found.yes", "#overlay .mg-cells .found.no"] },
-  // the stack's model holds one junction to judge: its card is read with its verdicts offered, none pressed
-  vascular: { drawn: ["#task-card .verdict button.yes", "#task-card .verdict button.no", "#task-card .verdict button.neutral"] },
-};
+const VERDICTS = Object.fromEntries(SWEPT.filter((s) => s.verdicts).map((s) => [s.id, s.verdicts]));
 // one item approved and the next rejected, then Back twice to the approved one's card; with no buttons named,
 // the card as it first shows
 const verdicts = async (page, study, where) => {
@@ -254,15 +254,14 @@ const verdicts = async (page, study, where) => {
 };
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
 // its verdicts; the Edit History window shown over the first
-const MODELS = [["teststudy", "image"], ["nor", "image"], ["vascular", "stack"], ["shelves", "image"], ["microglia", "image"]];
-const microglia = { study: { files: { from: ["local"], accept: ".png" }, groundTruth: { areas: 2 } } };
+const MODELS = [["teststudy", "image"], ...SWEPT.filter((s) => s.model).map((s) => [s.id, s.model])];
 for (const [study, kind] of MODELS) {
   for (const edit of [true, false]) {
     const name = `${study}-${edit ? "model" : "view"}`;
     VIEWS.push([name, async () => {
-      const own = study === "microglia" ? microglia : await ownStandIn(study);
-      const page = await opened(study, { seed: own.seed, prepare: own.prepare, study: own.study });
-      await page.setInputFiles("#file", study === "microglia" ? MICROGLIA.image : FILES_OF[study][kind]);
+      const own = await ownStandIn(study);
+      const page = await opened(study, { seed: own.seed, prepare: own.prepare, study: OF[study]?.study ?? own.study });
+      await page.setInputFiles("#file", SAMPLED[study]?.[kind] ?? FILES_OF[study][kind]);
       await loaded(page);
       await fromScratch(page, "#run", { run: oneRun(study), edit });
       if (edit) await drawn(page, study, name); else if (MARKS[study]) await page.waitForFunction((s) => document.querySelector(s), MARKS[study][0]);

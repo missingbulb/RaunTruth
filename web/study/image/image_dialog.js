@@ -33,7 +33,7 @@ import { imageCards } from "../../shell/image_cards.js";
 /** @import { loadBox, Recent } from "./load_box.js" */
 
 // {study root id: {at, index}}: each study's index as the dialog last read it, for working offline (req/shell/load/study-images)
-export const STUDY_INDEX = "nor-study-index";
+export const STUDY_INDEX = "rauntruth-study-index";
 /**
  * @typedef {{ folders: IndexFolder[], images: IndexImage[], hide: string[] }} KeptIndex
  * @typedef {Record<string, { at: number, index: KeptIndex, signedIn: boolean }>} KeptIndexes

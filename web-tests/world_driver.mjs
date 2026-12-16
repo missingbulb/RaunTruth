@@ -1,7 +1,7 @@
 // The world a test sets up (world.mjs), as the page meets it: a device keeps the keys it was given, and opens on them;
 // a user signed in on it is who the page names, its token may do only the scopes it was signed in with, what the page learned for them is kept with it, and the
 // settings another device of theirs left on Drive are the ones it takes; a device with no one signed in is the
-// device's own; a kept device holds the cache entries it was given; a public folder holds the image it was given, a file given at Drive's top is in no folder, and a folder the site made is the site's, one named by its id holding what a test puts in it; a folder's sharing said afresh is the one Drive lists; a device visits an address as given; a deploy
+// device's own; a kept device holds the cache entries it was given, and a device the database records it was given; a public folder holds the image it was given, a file given at Drive's top is in no folder, and a folder the site made is the site's, one named by its id holding what a test puts in it; a folder's sharing said afresh is the one Drive lists; a device visits an address as given; a deploy
 // with no Google client offers no sign-in.
 //   node web-tests/world_driver.mjs
 import { pw, launch, check, expecting } from "./harness.mjs";
@@ -15,19 +15,19 @@ const browser = await launch(pw), w = world(browser, origin);
 try {
   w.site.withGoogle();
 
-  const kept = w.device().keeps({ "nor-motion": "false" });
+  const kept = w.device().keeps({ "rauntruth-motion": "false" });
   const motion = await (await kept.opens("teststudy", { until: "title" })).evaluate(() => document.documentElement.dataset.motion);
   check(motion === "off", "a device opens on the keys it keeps", motion);
   await kept.close();
 
   // second-visit-in-test: a second tab of the same device is the case
-  const twoTabs = w.device().keeps({ "nor-motion": "false" });
-  await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.setItem("nor-motion", "true"));
-  const second = await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.getItem("nor-motion"));
+  const twoTabs = w.device().keeps({ "rauntruth-motion": "false" });
+  await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.setItem("rauntruth-motion", "true"));
+  const second = await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.getItem("rauntruth-motion"));
   check(second === "true", "a second tab of the device finds what the page kept, not the keys it was given again", second);
   await twoTabs.close();
 
-  const ada = w.user("ada@acme.example").named("Ada Lovelace").savedSettings({ "nor-theme": "dark" });
+  const ada = w.user("ada@acme.example").named("Ada Lovelace").savedSettings({ "rauntruth-theme": "dark" });
   const hers = w.device().signedInAs(ada);
   const page = await hers.opens("teststudy", { until: "title" });
   check(await page.textContent("#who-name") === "Ada Lovelace", "a user signed in on a device is who the page names", await page.textContent("#who-name"));
@@ -44,7 +44,7 @@ try {
 
   // what the page learned of the studies she may open, kept with her run-out sign-in
   const knowing = w.device().signedInAs(ada, { tokenLeft: -1, learned: { members: ["teststudy"] } });
-  const learned = await (await knowing.opens("teststudy", { until: "title" })).evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in"))?.learned);
+  const learned = await (await knowing.opens("teststudy", { until: "title" })).evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.learned);
   check(learned?.members?.join() === "teststudy", "a device signed in with what the page learned for her keeps it with the sign-in", learned);
   await knowing.close();
 
@@ -62,6 +62,14 @@ try {
   }, origin + "/acme.bin");
   check(there?.bytes.join() === "1,2,3" && there.header === "one", "a kept device holds the cache entries it was given", there);
   await profile.close();
+
+  const holding = w.device().keepsDatabase("acme-db", "things", [["k", { n: 1 }]]);
+  const held2 = await (await holding.opens("teststudy", { until: "title" })).evaluate(async () => {
+    await window.worldCached;
+    return await new Promise((ok) => { const q = indexedDB.open("acme-db"); q.onsuccess = () => { const g = q.result.transaction("things").objectStore("things").get("k"); g.onsuccess = () => { q.result.close(); ok(g.result); }; }; });
+  });
+  check(held2?.n === 1, "a device holds the database records it was given", held2);
+  await holding.close();
 
   const visitor = w.device();
   const typed = await visitor.visits("/web/teststudy?from=typed", { until: "title" });
@@ -117,8 +125,9 @@ try {
     check(w.drive.writers.get(data.id)?.has(tagger.email) && w.drive.writers.get(more.id)?.has(tagger.email) && !w.drive.writers.get(root.id)?.has(tagger.email)
       && !w.drive.files.some((f) => f.parent === root.id && f.name === "Extractions"),
     "a user who annotates a study may write its listed data folders, not its root, and no Extractions folder is made", [...w.drive.writers.keys()]);
-    const bareRoot = w.studyFolder("nor"), before = w.drive.files.length;
-    const lone = w.user("alone@acme.example").annotates("nor"), named = bareRoot.study()?.folders ?? [], made = w.drive.files.slice(before);
+    // a rooted study whose root no step above has touched
+    const bare = w.drive.studies.find((s) => s !== "teststudy"), bareRoot = w.studyFolder(bare), before = w.drive.files.length;
+    const lone = w.user("alone@acme.example").annotates(bare), named = bareRoot.study()?.folders ?? [], made = w.drive.files.slice(before);
     check(named.length === 1 && w.drive.writers.get(named[0])?.has(lone.email) && !w.drive.writers.get(bareRoot.id)?.has(lone.email)
       && !made.some((f) => f.parent === bareRoot.id && f.folder),
     "a study that lists no folder is given a data folder of its own, listed in its study file, apart from its root: the root holds no Data folder and the annotator may not write it", [named, made.map((f) => [f.name, f.parent])]);

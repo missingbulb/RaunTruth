@@ -1,6 +1,8 @@
 package checks
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -19,7 +21,6 @@ func toldFindings(t *testing.T, changed []string, messages ...string) []string {
 
 func TestAChangeToThePageWithNoLineIsFound(t *testing.T) {
 	want(t, toldFindings(t, []string{"web-tests/test_x.py", "web/study/shell.js"}, "Fix the bubble"), `^web/study/shell\.js `)
-	want(t, toldFindings(t, []string{"studies/nor/web/finder.js"}, "Fix the bubble"), `^studies/nor/web/finder\.js `)
 	// pending work with no commit yet still owes the line its commit will carry
 	want(t, toldFindings(t, []string{"web/study/shell.js"}), `^web/study/shell\.js `)
 }
@@ -30,7 +31,39 @@ func TestALineOrNoneTellsIt(t *testing.T) {
 }
 
 func TestAChangeAwayFromThePageOwesNone(t *testing.T) {
-	want(t, toldFindings(t, []string{"studies/nor/docs/notes.md", "web-tests/test_x.py", "dev/tools/build/build.py", "studies/web.md"}, "Lab notes"))
+	want(t, toldFindings(t, []string{"studies/acme/docs/notes.md", "web-tests/test_x.py", "dev/tools/build/build.py", "studies/web.md"}, "Lab notes"))
+}
+
+// a change inside one study is not told: the history the page shows is the shell's
+func TestAChangeInsideOneStudyOwesNone(t *testing.T) {
+	want(t, toldFindings(t, []string{"studies/acme/web/finder.js"}, "Fix the finder"))
+}
+
+func TestALineNamingAStudyIsFound(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{"studies/acme/study.json": "{\"title\": \"Acme Counter\"}\n", "studies/zet/study.json": "{\"title\": \"ZeT Finder\"}\n"}
+	var tracked []string
+	for rel, text := range files {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		tracked = append(tracked, rel)
+	}
+	told := func(line string) []string {
+		f := &checksdk.Fake{Tracked: tracked, ChangedFiles: []string{"web/study/shell.js"}, Messages: []string{"Fix\n\nVersion-history: " + line + "\n"}}
+		var out []string
+		for _, x := range versionHistoryTold(f.Repo(root)) {
+			out = append(out, x.Sentence)
+		}
+		return out
+	}
+	want(t, told("In Acme Counter, the menu closes."), `\bacme\b`)
+	want(t, told("ZeT's cards open at once."), `\bzet\b`)
+	want(t, told("The menu closes; acme counters stay."))
 }
 
 func TestTheLastLineIsAtMostTwentyWords(t *testing.T) {

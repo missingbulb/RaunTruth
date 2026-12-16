@@ -1,7 +1,7 @@
 // The user's last actions on this device (req/shell/report/action-log): what they clicked, ticked, chose or
 // opened, and the errors the page met, newest last, for a problem report to quote. Kept in the browser, so a
 // report filed after a reload still has what led to it; the page sends it nowhere.
-export const ACTIONS = "nor-actions"; // [{at, kind, text}]: at an ISO time, kind "action" or "error"
+export const ACTIONS = "rauntruth-actions"; // [{at, kind, text}]: at an ISO time, kind "action" or "error"
 /** @typedef {"action" | "error"} ActionKind */
 /** @typedef {{at: string, kind: ActionKind, text: string}} Action */
 const KEEP = 200;

@@ -5,7 +5,7 @@
 import { owning } from "./redrawn.js";
 
 // the event each part of the page follows the network by, fired on window as it goes or comes back: detail {online}
-export const CONNECTION = "nor-connection";
+export const CONNECTION = "rauntruth-connection";
 
 // an attribute the hold on a control owns while it lasts, for what puts the page back to leave as it is
 const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);

@@ -15,8 +15,7 @@ makes a **screen** in front of that verdict cheap, so many ideas can be tried an
 survivors pay for a full run. The screen only drops variants; it never keeps one, and a number it
 gives is never reported as a gain.
 
-Measured on vascular, 2026-12-10, on 25 variants of v6 over four stacks
-(`studies/vascular/lab/LEDGER.md` L30-L31): a full run costs about 49 s of CPU per variant with
+Measured on one study, 2026-12-10, on 25 variants of a version over four stacks: a full run costs about 49 s of CPU per variant with
 scoring; a screen on crops caught 5 or 6 of the 7 clearly worse variants and dropped at most one
 of 17 ties, at a margin of .01 F1.
 
@@ -39,16 +38,16 @@ python3 lab/perf.py STUDY profile VERSION
 
 Compute that prefix once per image, keyed by the parameters that feed it, and run only the
 stages after it per variant. This screen is exact: its output is the full run's, bit for bit.
-Vascular: v2's and v3's stages are 8.0 of v6's 8.6 s per stack, so a variant of v4-v6's own
-cut-offs re-runs in under a second.
+In one study the shared early stages were 8.0 of 8.6 s per stack, so a variant of the later
+stages' cut-offs re-ran in under a second.
 
 Hash every variant's output: a variant identical to another needs no score, and a parameter
-whose values all give one output is dead (vascular's `SIGNAL_OVER_NOISE` from 1.0 to 2.5).
+whose values all give one output is dead (one study's signal-over-noise cut-off, from 1.0 to 2.5).
 
 ## 2. Screen on crops
 
 When the stages after the cache are still slow, run them on crops, with the lab's screen once the
-study's module has the hooks its docstring names (vascular has them):
+study's module has the hooks its docstring names:
 
 ```
 python3 lab/screen.py STUDY prove VARIANTS.json
@@ -60,22 +59,22 @@ python3 lab/screen.py STUDY run VARIANTS.json
 
 It applies every rule below; what it cannot know is which image-wide quantities a study's later
 stages recompute, which its `seeds` hook must cover. A screen saves time only when most variants
-are clearly worse: on vascular's 25, where most tie, the crops were 4.3× faster and the whole
+are clearly worse: on one study's 25, where most tied, the crops were 4.3× faster and the whole
 screen no faster than the full score (L32):
 
 - **Seed each crop from the full image**: cut every image-wide quantity from the full run (the
   normalised signal, the background and noise scale, masks, and the field medians and
   percentiles later stages compare against), never recompute it on the crop. A crop that
-  recomputes them runs a different algorithm: on vascular a plain crop's answer agreed with the
+  recomputes them runs a different algorithm: in one study a plain crop's answer agreed with the
   full stack's inside its core at F1 .76 whatever its halo, and a crop seeded with three of
   them, .92.
 - **Score only the core.** Run on the core plus a halo, and exclude everything outside the core
-  on both sides (the scorer's damaged areas). Vascular: a 48 px (26 µm) halo; 96 px added
+  on both sides (the scorer's damaged areas). One study: a 48 px (26 µm) halo; 96 px added
   nothing. Make the core several times the longest reach of anything the variants change (a
-  spur, bridge or island length); 256 px (141 µm) is vascular's starting size.
+  spur, bridge or island length); 256 px (141 µm) was one study's starting size.
 - **Weight the crops as the full score weights the truths.** Where one truth carries most of the
   full score's length or items, it carries as much of the screen's, or the screen ranks by the
-  other truths. Vascular's one screen miss, `SPUR_WIDTHS=4`, was worse on the owner's stack's
+  other truths. One study's one screen miss, a spur-width setting, was worse on the owner's stack's
   crops and better on the model-labelled tiles, which held half the crops' truth and a quarter
   of the full score's.
 - **Choose the crops once, by seed**: the truth's own scope (its tiles) where it has one, and
@@ -86,7 +85,7 @@ screen no faster than the full score (L32):
   one image of several turns the screen into single-input tuning.
 
 Seeding costs the prefix once per image and per value of the parameters that feed it; a variant
-that changes those (vascular's `BACKGROUND_UM`) pays more than a full run.
+that changes those (a background radius, say) pays more than a full run.
 
 ## 3. Prove the screen before trusting it
 

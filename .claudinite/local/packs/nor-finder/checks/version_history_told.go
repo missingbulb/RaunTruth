@@ -10,7 +10,8 @@ import (
 
 // A change that alters what a user of the page sees tells it in its own Version-history line, which the site build
 // reads off the squash; one that tells nothing is missing from the history for good. Work not yet committed is part
-// of the change, so it owes the line the commit carrying it will hold.
+// of the change, so it owes the line the commit carrying it will hold. The history is the shell's: a change inside one
+// study is not told, and a line names no study.
 
 func init() {
 	checksdk.Register(checksdk.Check{
@@ -23,8 +24,8 @@ func init() {
 	})
 }
 
-// what a user of the page sees: the shell's page and each study's
-var pageFile = regexp.MustCompile(`^(web|studies/[^/]+/web)/`)
+// what every user of the page sees: the shell's page
+var pageFile = regexp.MustCompile(`^web/`)
 
 const vhMaxWords = 20
 
@@ -49,6 +50,14 @@ func versionHistoryTold(repo checksdk.Repo) []checksdk.Finding {
 	}
 	if strings.EqualFold(*last, "none") {
 		return nil
+	}
+	for _, st := range shStudies(repo, repo.Tracked()) {
+		if m := st.matcher.FindString(*last); m != "" {
+			return []checksdk.Finding{{
+				Sentence: "the Version-history line names the study " + st.id + " (" + m + "): \"" + *last + "\"",
+				Fix:      "tell only what changed for every study's users, or say \"Version-history: none\" for a change inside one study",
+			}}
+		}
 	}
 	if n := len(strings.Fields(*last)); n > vhMaxWords {
 		return []checksdk.Finding{{

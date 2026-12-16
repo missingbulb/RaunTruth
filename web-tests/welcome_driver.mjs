@@ -140,7 +140,7 @@ try {
     "signed in already, Sign in with Google goes on as the user with no guide");
   await b.open();
   await b.page.click("#welcome-anonymous");
-  check(!(await signedIn(b.page)) && await b.page.evaluate(() => localStorage.getItem("nor-google-sign-in")) === null, "there Continue anonymously signs out");
+  check(!(await signedIn(b.page)) && await b.page.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "there Continue anonymously signs out");
 
   // signed in, remembered
   await b.open();
@@ -187,9 +187,9 @@ try {
   });
 
   // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
-  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["nor-theme"] }).welcomed("google", { remembered: false }) });
+  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
   check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
-  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in"))?.changed?.includes("nor-theme")), "and the settings waiting for Google Drive stay waiting");
+  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
   await e.page.evaluate(() => { sessionStorage.setItem("net", "up"); window.netDown = false; dispatchEvent(new Event("online")); });
   await e.open();
   check(await popup(e.page), "the next visit online asks again");
@@ -263,7 +263,7 @@ try {
   // signed out there, the other tab's change starts nothing that could write the record later: a sign-in written
   // back would be written by the click itself
   await h2.click("#theme");
-  check(await h2.evaluate(() => localStorage.getItem("nor-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
+  check(await h2.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
 
   // no Google client
   w.site.withoutGoogleClient();

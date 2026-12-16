@@ -22,7 +22,7 @@ once their answer is in the ground truth.
 
 ## 1. Decide whether the ground truth can carry a fit at all
 
-A fit counts only if its gain survives held-out ground truth, in every fold. NoR's ledger §5 (T1)
+A fit counts only if its gain survives held-out ground truth, in every fold. One study's ledger
 is the calibration: ten filter values fitted on 72 real spots gained 0.06-0.10 F1 in sample, and
 the gain vanished on held-out folds. Before sweeping, run the cheapest version of that test, a
 two-fold split over the parameters you mean to tune. If the gain does not survive it, stop. Report
@@ -40,11 +40,11 @@ tuning is no longer held out.
 ## 3. Sweep one parameter at a time, then the top pairs
 
 - Sweep each parameter over a range in its own scale-free units, around the current value, with
-  everything else fixed. Plot F1 (and P, R) against it. On NoR, over every image with ground truth
+  everything else fixed. Plot F1 (and P, R) against it. Over every image with ground truth
   (`--truth lab` or `--truth drive` for one set of files):
 
   ```
-  python3 lab/items.py nor ablate tl 'tl:min_snr=3' 'tl:min_snr=4'
+  python3 lab/items.py <study> ablate <version> '<version>:<param>=3' '<version>:<param>=4'
   ```
 
   A study without a lab command that scores a parameter override gets one before its first sweep.

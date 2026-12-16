@@ -49,7 +49,7 @@ const askedWhole = (id, ms) => asked(id).whole ? Promise.resolve() : Promise.rac
 // [{url, headers, bytes}] as Cache Storage holds them
 async function start({ keys = {}, thumbs = [] } = {}) {
   const device = w.device().with({ viewport: { width: 1280, height: 900 } }).keeps(keys)
-    .keepsCached("nor-thumbs-v1", thumbs.map((t) => ({ ...t, bytes: Buffer.from(t.bytes, "base64") })));
+    .keepsCached("rauntruth-thumbs-v1", thumbs.map((t) => ({ ...t, bytes: Buffer.from(t.bytes, "base64") })));
   const page = await device.opens("nor", { until: "none" });
   page.setDefaultTimeout(LOAD);
   await page.evaluate(() => window.worldCached);
@@ -95,9 +95,9 @@ console.log("select and Open work");
 
 // an opened image keeps its thumbnail in the browser, shown next time without a download
 await page.evaluate((id) => { st.W = 8; st.H = 8; const v = (k) => Uint8Array.from({ length: 64 }, (_, i) => (i * k) % 256); st.img = { planes: Uint8Array.from([...v(3), ...v(5), ...v(7)]), n: 3 }; shellForTests.saveThumb(id); }, stranger.id);
-await until(page, async (url) => !!(await (await caches.open("nor-thumbs-v1")).match(url)), `${origin}/web/drive-thumb/${stranger.id}`);
+await until(page, async (url) => !!(await (await caches.open("rauntruth-thumbs-v1")).match(url)), `${origin}/web/drive-thumb/${stranger.id}`);
 const kept = await page.evaluate(async () => {
-  const c = await caches.open("nor-thumbs-v1");
+  const c = await caches.open("rauntruth-thumbs-v1");
   return Promise.all((await c.keys()).map(async (q) => {
     const r = await c.match(q), b = new Uint8Array(await r.arrayBuffer());
     return { url: q.url, headers: Object.fromEntries(r.headers), bytes: btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")) };
@@ -107,7 +107,7 @@ console.log("thumbnails kept:", kept.map((t) => t.url.split("/").pop()).join(" |
 if (!kept.some((t) => t.url.endsWith(stranger.id) && /jpeg/.test(t.headers["content-type"]))) await done(1, "the saved thumbnail was not kept in the browser");
 
 // with Show thumbnails off in Settings, nothing is downloaded
-const fresh = await start({ keys: { "nor-drive-thumbs": JSON.stringify("off") }, thumbs: kept });
+const fresh = await start({ keys: { "rauntruth-drive-thumbs": JSON.stringify("off") }, thumbs: kept });
 const before = thumbsServed;
 let thumbsAsked = 0;
 fresh.on("request", (q) => { if (/\/ready-thumbs\/.*\.jpg$/.test(q.url())) thumbsAsked++; });

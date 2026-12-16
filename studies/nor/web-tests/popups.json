@@ -1,0 +1,6 @@
+{
+ "panel": "#card-menu",
+ "anchored": {
+  "#card-menu > .pop": "#card-menu"
+ }
+}

@@ -7,8 +7,7 @@ lands *here* should be a directive an agent can act on, not a description of how
 a rule a deterministic check can enforce belongs in this pack's `declared-checks.json` instead,
 and a procedure with a nameable trigger in its own `skills/<name>/SKILL.md`.
 
-What is specific to one study lives here too, its skill scoped to the study's folder and its rule
-naming the study. A lesson that would hold in another repo does not belong here — propose it to
+What is specific to one study lives in that study's folder, never in this pack. A lesson that would hold in another repo does not belong here — propose it to
 the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
@@ -34,13 +33,13 @@ the Claudinite canon instead, where every repo gets it.
   about it to the shell; never write study code that builds or draws what the shell could own once.
   (study-contributes-data)
 
-## The Vascular study
+## A study's samples
 
-- **Needing a fact about the vascular samples or the acquisition that the files do not carry** (the
-  z-step, a stain, an objective, which region a stack shows) — ask the owner for it in the thread,
+- **Needing a fact about a study's samples or acquisition that the files do not carry** (the
+  z-step, a stain, an objective, which region an image shows) — ask the owner for it in the thread,
   as one direct question, before treating it as unknown; a listed "open question" is not asking.
-  Record the answer, with who gave it, where the value is read from (the z-step in the study file,
-  set in Study Setup; the rest in `studies/vascular/study.json`). (ask-before-unknown)
+  Record the answer, with who gave it, where the value is read from (the study file, set in Study
+  Setup, or the study's own `study.json`). (ask-before-unknown)
 
 ## Production and its tests
 
@@ -107,9 +106,8 @@ the Claudinite canon instead, where every repo gets it.
   of that exact case asserting how it behaves today, passing, marked `unsupported(issue, why)`, and close the issue
   naming the test; the test census is the list of them, never a document. (unsupported-as-tests)
 
-- **Testing code that needs a study's image** - draw a small one in the test (NoR's is
-  `studies/nor/algorithm-tests/synthetic_nor.py`); never a study's real data, which no test
-  downloads. (tests-draw-images)
+- **Testing code that needs a study's image** - draw a small one in the test; never a study's real
+  data, which no test downloads. (tests-draw-images)
 
 - **Guarding a study algorithm's quality** - record it once per version, in the effort that makes
   the version (its precision, recall and dataset SHA), never in a test that re-scores it on every
@@ -160,8 +158,8 @@ the Claudinite canon instead, where every repo gets it.
   `dev/tools/test-image/long_test_durations.json` as main holds it, waking the weekly `test-balance`
   task where it is stale, to see where the time goes; finish by refreshing it from the pull request's
   own run, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one commit and its
-  runners' logs fed to `durations.py`, moving a file between the groups in `groups.json` wherever
-  one's total stands out. (test-times-refreshed)
+  runners' logs fed to `durations.py`, moving a file between the groups in `groups.json`, or a
+  study's own, wherever one's total stands out. (test-times-refreshed)
 
   ```
   gh workflow run claudinite-scheduler.yml -f wake=nor-finder/test-balance
@@ -214,10 +212,10 @@ the Claudinite canon instead, where every repo gets it.
 
 ## The page's version history
 
-- **Changing what a user of the NoR Finder page sees** — tell it in a `Version-history:` line of
-  one of the pull request's commit messages, at most 20 words a user reads, or
-  `Version-history: none`; never in a file the pull requests share. The `writing-version-history`
-  skill says how. (page-version-history)
+- **Changing what a user of the page sees** — tell it in a `Version-history:` line of one of the
+  pull request's commit messages, at most 20 words a user reads and naming no study, or
+  `Version-history: none`, which a change inside one study always says; never in a file the pull
+  requests share. The `writing-version-history` skill says how. (page-version-history)
 
 ## Ground truth
 

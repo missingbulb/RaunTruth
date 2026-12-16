@@ -36,7 +36,7 @@ const PLANT = ([plants, root]) => {
       let clicks = 0;
       document.addEventListener("click", (e) => {
         if (!e.isTrusted || ++clicks !== Number(arg)) return;
-        const token = JSON.parse(localStorage.getItem("nor-google-sign-in") || "null")?.token, b = "planted";
+        const token = JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "null")?.token, b = "planted";
         const body = `--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: "planted.txt", parents: [root] })}\r\n--${b}\r\nContent-Type: text/plain\r\n\r\nplanted\r\n--${b}--`;
         fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", { method: "POST", body,
           headers: { authorization: "Bearer " + token, "content-type": `multipart/related; boundary=${b}` } });
@@ -150,7 +150,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     accessRemoved: { when: () => !!world.user && (drive.readers.get(s.ROOT)?.has(world.user.email) || !!drive.writers.get(s.ROOT)?.has(world.user.email)),
       run: () => { root.unsharedWith(world.user.email); } },
     switchStudy: { when: (v) => v.online !== false, run: (n) => {
-      const to = world.switchTo || ["viewer", "nor", world.study];
+      const to = world.switchTo || ["viewer", world.study];
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };

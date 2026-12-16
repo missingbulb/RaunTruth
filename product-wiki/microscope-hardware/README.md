@@ -24,7 +24,7 @@ and analysis software in [microscopy tools](../microscopy-tools/README.md). This
 | Point-scanning confocal / multiphoton | Point detectors: PMT, GaAsP, hybrid (HyD) | One image per detector channel, built pixel by pixel from the scan. Frame size is chosen in software | Scan field, zoom and the chosen pixel count, not a sensor. See below |
 | Light-sheet | Camera | Large z-stacks, often tiled, sometimes skewed volumes that must be deskewed (§5) | Camera pixel ÷ magnification. The z step is set by how the sheet or stage moves |
 
-- **Spinning disk with SoRa.** Yokogawa pairs the 2.8× changer with a 100× objective and the 4.0× with a 60×. It quotes an "effective scan field of view" of 61 × 57 µm and 71 × 67 µm, and XY resolution of 150 nm, or 120 nm after deconvolution ([Yokogawa SoRa](https://yokogawa.com/us/solutions/products-platforms/life-science/spinning-disk-confocal/super-resolution)). The same page lists 3i (Marianas, VIVO) as a CSU partner. If the changer is in the path and the software does not know it, the recorded pixel size is wrong by 2.8× or 4×. The lab's 0.1746 µm/px = 11 µm ÷ 63 shows that the changer was **not** in use for those files (derived from `studies/nor/data/README.md`).
+- **Spinning disk with SoRa.** Yokogawa pairs the 2.8× changer with a 100× objective and the 4.0× with a 60×. It quotes an "effective scan field of view" of 61 × 57 µm and 71 × 67 µm, and XY resolution of 150 nm, or 120 nm after deconvolution ([Yokogawa SoRa](https://yokogawa.com/us/solutions/products-platforms/life-science/spinning-disk-confocal/super-resolution)). The same page lists 3i (Marianas, VIVO) as a CSU partner. If the changer is in the path and the software does not know it, the recorded pixel size is wrong by 2.8× or 4×. The lab's 0.1746 µm/px = 11 µm ÷ 63 shows that the changer was **not** in use for those files (derived from the lab's own notes on those files).
 - **Point detectors.** Leica's Power HyD S detectors run in two modes: "analog" detection, which "delivers the highest dynamic range", and **photon counting**, with "ultra-low dark noise". Leica's newer "Power Counting" claims "more than twice dynamic range" over classical counting, because it can tell overlapping photons apart ([Leica, The Power HyD Detector Family](https://www.leica-microsystems.com/the-power-hyd-detector-family/)). In counting mode a pixel value is a photon count, not an amplified voltage. Detector gain (high voltage) and offset are recorded in the vendor file, and Bio-Formats maps `Detector:Gain`/`Offset` from CZI, LIF and OIR files (§4 table).
 - **Scanning under SlideBook.** 3i's Scanning module drives galvanometer scanners "via resonant scanning or standard x,y scanning" for point-scanning confocal and multiphoton imaging ([3i SlideBook](https://www.intelligent-imaging.com/slidebook)).
 
@@ -164,7 +164,7 @@ Every sixth file of the 55 in `owner-scans` (10 files, SHA-256 verified against 
 
 - **Maximum value across all 30 channels: 3,781.** No pixel is above 4095, and the maximum is a single pixel in every channel (1–2 pixels at the max). Nothing is clipped. The data fit 12 bits, but the SlideBook → ImageJ export does not record which camera mode was used. This is consistent with either mode at these signal levels, so it is **not** evidence of the 12-bit mode.
 - **Exact zeros: 29 of 30 channels have minimum 0.** The share of zero pixels per channel ranges from 0.0% to 15.8% (median 1.3%). A raw Prime 95B frame sits on a ~100 bias (§2.1), so these values were background- or offset-subtracted and clipped at 0, somewhere between SlideBook and the "Edited" TIFFs.
-- **The exception:** channel 1 of `Left Up- Edited/Slide5_4AP_NoR.sld - Slice2_up_left2.tif` has minimum **109**, 1st percentile 127, median 156, and no zeros. That matches an un-subtracted ~100 bias. The other two channels of the same file have zeros. **Baselines differ between channels within one file**, so a fixed absolute threshold, or an intensity ratio across channels, means different things per channel.
+- **The exception:** channel 1 of one sampled file (slide 5, slice 2, from the `Left Up- Edited` folder) has minimum **109**, 1st percentile 127, median 156, and no zeros. That matches an un-subtracted ~100 bias. The other two channels of the same file have zeros. **Baselines differ between channels within one file**, so a fixed absolute threshold, or an intensity ratio across channels, means different things per channel.
 - Median values are 8–71 counts. The signal sits low in the range, so most of the 16-bit container is unused.
 
 ## Sources
@@ -212,9 +212,9 @@ Every sixth file of the 55 in `owner-scans` (10 files, SHA-256 verified against 
 - Which Prime 95B mode (12-bit Sensitivity or 16-bit HDR) and which exposure did the lab use? The raw `.sld` or the SlideBook capture settings would say.
 - Where were the lab's images background-subtracted (SlideBook capture, a SlideBook operation, or ImageJ), and why does one channel keep its offset?
 - What is the NA of the lab's 63× (or 60× + relay) objective? The Nyquist figures in §3 assume 1.4.
-- Should NoR Finder warn when a file has many exact zeros (clipped background) or values ≤ 4095 with a pile-up at 4095 (12-bit saturation)?
-- Should NoR Finder run the pixel-size sanity check of §3 and flag implausible ratios?
-- Could NoR Finder accept a SlideBook `.sldy` folder (NumPy + YAML) through a directory picker?
+- Should the page warn when a file has many exact zeros (clipped background) or values ≤ 4095 with a pile-up at 4095 (12-bit saturation)?
+- Should the page run the pixel-size sanity check of §3 and flag implausible ratios?
+- Could the page accept a SlideBook `.sldy` folder (NumPy + YAML) through a directory picker?
 - Which of the SlideBook gain settings (Full Well, Balanced, Sensitivity, Combined Gain) did the lab use? The facility page's gain figures are not Teledyne's and should be checked against the camera's Certificate of Performance.
 - Does SlideBook record PrimeEnhance, defect correction or the readout mode in `.sld`/`.sldy` metadata?
 
@@ -222,6 +222,8 @@ Every sixth file of the 55 in `owner-scans` (10 files, SHA-256 verified against 
 
 - **2026-10-30** — initial seed: camera model (EMVA 1288), sCMOS/EMCCD comparison, Prime 95B specs and on-camera processing, pixel size and Nyquist, a Bio-Formats metadata-mapping table for nine acquisition packages, multi-dimensional output layouts, a pitfalls table, and measured value statistics of 10 lab files.
 - **2026-11-29** — Prime 95B gain per mode added from a facility's SlideBook camera page (12-bit: 2 / 1 / 0.5 e⁻/ADU; 16-bit: 1.2). Single third-party source; gap narrowed, not closed.
+
+- **2026-12-16** — open questions asked of the page, not one study (one study's name read as the page); §7's exception cited by slide and slice, not by its file name; §2's pointer to one study's data notes reworded. No claim changed.
 
 ## Gaps / not verified
 

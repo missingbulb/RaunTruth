@@ -3,9 +3,7 @@
 This page covers technology only. Part (a) is about how researchers make ground truth for
 microscopy images, and the file formats that ground truth arrives in. Part (b) is about the
 libraries used to build and score image-processing algorithms, and which of them run inside
-Pyodide, where NoR Finder runs. The repo's prior-art review
-(`studies/nor/docs/literature/prior-art-detection.md`) covers *published node detectors* and is
-not repeated here.
+Pyodide, where the page runs a study's algorithm.
 
 Researched 2026-10-30. "In Pyodide" means present in the
 [Pyodide 314.0.7 lock file](https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide-lock.json),
@@ -13,7 +11,7 @@ the version the repo pins.
 
 ## Key insights
 
-- The counting tools biologists already use (Fiji multi-point, Cell Counter) give point lists, a better fit for nodes than masks.
+- Biologists already count with Fiji multi-point and Cell Counter, which give point lists: a better fit for point-like objects than masks.
 - ilastik's method (pixel features plus a random forest) can be rebuilt in the browser from scikit-image and scikit-learn, both in Pyodide.
 - Cellpose and StarDist cannot run in Pyodide. Cellpose-SAM's weights alone are about 1.23 GB.
 - Point-detection scoring is a one-to-one assignment within a distance cutoff. Spotiflow's default of 3 px should be set in µm for our data.
@@ -39,8 +37,8 @@ the version the repo pins.
 | **Label Studio** | Images, text, audio, video, time series | "Various model formats" | Apache-2.0 ([LICENSE](https://github.com/HumanSignal/label-studio/blob/develop/LICENSE)) | Self-hosted with Docker ([README](https://github.com/HumanSignal/label-studio)). Same caveat as CVAT. |
 | **arivis Cloud** (formerly APEER) | Partial annotation for training cloud models | — | Proprietary | Renamed from APEER, not discontinued ([ZEISS KB](https://knowledge.zeiss.com/rms/en/arivis-cloud/getting-started/what-is-arivis-cloud)). |
 
-**What fits a two-channel *point* problem.** A node of Ranvier is an object with a position and
-a length, not a large blob. The tools whose natural output is a *point list* or a *line* are the
+**What fits a two-channel *point* problem.** A point-like object has a position and perhaps a
+length, not a large blob. The tools whose natural output is a *point list* or a *line* are the
 right fit: the multi-point tool, Cell Counter, napari Points, and QuPath points or lines. The
 brush tools (Labkit, ilastik, the Cellpose GUI) produce masks. These are only needed if a
 segmenter is trained.
@@ -158,10 +156,14 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
 - **2026-11-22** — CVAT 16-bit question: two maintainer-side sources added (a GSoC 2023 ideas page and the merged PR #5005 that made `I;16` TIFFs load). Both say display is 8-bit; neither is recent, so the open question stands.
 - **2026-12-13** — CVAT 16-bit question re-checked: #10178 still open with no maintainer reply or linked PR, and it asks for pseudocolor, not 16-bit display. Added PR #7100 (a 2023 TIFF-stored-as-JPEG fix, silent on bit depth). Open question stands.
 
+- **2026-12-16** — the page's examples made study-agnostic: the pointer to one study's prior-art notes
+  removed, one study's name read as the page, and the point-problem paragraph and open questions
+  worded for any point-like object. No claim changed.
+
 ## Open questions
 
-- Which annotation tool will the owner's lab actually use to mark nodes: points, lines or masks?
-- What matching tolerance in µm makes a detected node "the same" as an annotated one?
+- Which annotation tool will a lab actually use to mark point-like objects: points, lines or masks?
+- What matching tolerance in µm makes a detected point "the same" as an annotated one?
 - Does a current CVAT release display and export a 16-bit two-channel TIFF without reducing it to 8 bits? A test with one real lab file would settle it.
 
 ## Gaps / not verified

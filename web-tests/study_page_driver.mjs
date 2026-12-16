@@ -42,7 +42,7 @@ let stub = true;
 const slow = {};
 // the switcher's titles, as the build lists the studies
 // what the switcher offers a visitor signed in, whose Google can read every study's root (shell/study/members): the build's list
-const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title);
+const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title).sort((a, b) => a.localeCompare(b));
 
 // answers every request the way web/worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
@@ -87,14 +87,14 @@ try {
   const seen = await page.evaluate(() => ({
     title: document.title, h1: document.querySelector("#title").textContent,
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent), accept: document.querySelector("#file").accept,
-    other: !!document.querySelector("#nor-summary"), path: location.pathname, icon: document.querySelector("#favicon").href,
+    other: [...document.querySelectorAll("link[rel=stylesheet]")].some((l) => /\/studies\/(?!teststudy\/)/.test(l.getAttribute("href"))), path: location.pathname, icon: document.querySelector("#favicon").href,
   }));
   console.log(JSON.stringify(seen));
   if (seen.title !== "TestStudy" || seen.h1 !== "TestStudy") problems.push("the page does not carry the study's title");
   if (!seen.icon.endsWith("/studies/teststudy/web/icon.svg")) problems.push("the tab's icon is not the study's own: " + seen.icon);
   // no image is open yet, so no channel rows (req/shell/channels/rows)
   if (seen.channels.length || seen.accept !== ".png") problems.push("the page lists channels before an image, or the study's file types are not the page's");
-  if (seen.other) problems.push("another study's panels are on the page");
+  if (seen.other) problems.push("another study's stylesheet is on the page");
   if (seen.path !== "/web/teststudy") problems.push("the old ?study= address was not rewritten to the study's path: " + seen.path);
   await page.evaluate(() => { window.stayed = true; });
   const menu = () => page.evaluate(() => ({
@@ -103,7 +103,7 @@ try {
   }));
   const testStudyMenu = await menu();
   console.log(JSON.stringify(testStudyMenu));
-  if (testStudyMenu.items.join() !== titles.join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + testStudyMenu.items);
+  if (testStudyMenu.items.join() !== titles.map((t) => (t === "TestStudy" ? t + "*" : t)).join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + testStudyMenu.items);
   if (testStudyMenu.right) problems.push("the page still has a right bar");
   // req/shell/header: each row ends in its study's stage, a small bordered label in its colour no wider than its
   // word; a study with no stage shows none; the icons lined up; room to the row's right edge, and no tick on the one on show
@@ -229,29 +229,31 @@ try {
   if (viewerMenu.items.join() !== titles.map((t) => (t === "Image Viewer" ? t + "*" : t)).join()) problems.push("the switcher does not mark the study on show: " + viewerMenu.items);
   await headIcon("/studies/viewer/web/icon.svg");
 
-  // into NoR Finder by a click, then back: NoR's panels and listeners leave with it
+  // into another study by a click, then back: its panels and listeners leave with it
+  const other = offered.find((m) => m.id !== "teststudy" && m.id !== "viewer");
   await page.click("#study-menu summary");
-  await page.click('#study-list a[data-id="nor"]');
-  await page.waitForSelector("#nor-summary", { state: "attached" });
+  await page.click(`#study-list a[data-id="${other.id}"]`);
+  await page.waitForFunction((t) => document.title === t, other.title);
   await page.waitForFunction(() => document.querySelector("#status").textContent !== "Reading the image…" && document.querySelector("#busy").hidden);
-  const inNor = await shown();
-  console.log(JSON.stringify(inNor), "listeners", await listeners());
-  if (inNor.css.some((h) => h.includes("studies/viewer/"))) problems.push("the Image Viewer left its stylesheet behind: " + inNor.css);
-  if (!inNor.stayed || inNor.path !== "/web/nor" || inNor.title !== "NoR Finder") problems.push("choosing NoR Finder did not swap it in at /web/nor: " + JSON.stringify(inNor));
-  if (inNor.image || inNor.file !== "") problems.push("an image opened in NoR Finder after the switch: " + JSON.stringify(inNor));
-  // a summary goes with the study that set it: NoR's Summary box carries no Download Summary of TestStudy's
+  const inOther = await shown();
+  console.log(JSON.stringify(inOther), "listeners", await listeners());
+  if (inOther.css.some((h) => h.includes("studies/viewer/"))) problems.push("the Image Viewer left its stylesheet behind: " + inOther.css);
+  if (!inOther.stayed || inOther.path !== `/web/${other.id}` || inOther.title !== other.title) problems.push(`choosing ${other.title} did not swap it in at /web/${other.id}: ` + JSON.stringify(inOther));
+  if (inOther.image || inOther.file !== "") problems.push(`an image opened in ${other.title} after the switch: ` + JSON.stringify(inOther));
+  // a summary goes with the study that set it: the other study carries no Download Summary of TestStudy's
   if (await page.isVisible("#summary-dl")) problems.push("Download Summary is still offered after the study that set the summary left");
-  if (!inNor.icon.endsWith("/studies/nor/web/icon.svg")) problems.push("switching to NoR Finder did not swap in its icon: " + inNor.icon);
-  await headIcon("/studies/nor/web/icon.svg");
+  if (!inOther.icon.endsWith(`/studies/${other.id}/web/icon.svg`)) problems.push(`switching to ${other.title} did not swap in its icon: ` + inOther.icon);
+  await headIcon(`/studies/${other.id}/web/icon.svg`);
   await page.goBack();
-  await page.waitForFunction(() => document.title === "Image Viewer" && !document.querySelector("#nor-summary"));
+  await page.waitForFunction((id) => document.title === "Image Viewer"
+    && ![...document.querySelectorAll("link[rel=stylesheet]")].some((l) => l.getAttribute("href").includes(`/studies/${id}/`)), other.id);
   const back = await shown(), after = await listeners();
   console.log(JSON.stringify(back), "listeners", after);
   if (!back.stayed || back.path !== "/web/") problems.push("Back did not return to the Image Viewer in place: " + JSON.stringify(back));
-  if (after !== alone) problems.push(`NoR Finder left listeners behind: ${after} on the shell, ${alone} before it came`);
-  if (others(back.css).length) problems.push("NoR Finder left its stylesheet behind: " + back.css);
+  if (after !== alone) problems.push(`${other.title} left listeners behind: ${after} on the shell, ${alone} before it came`);
+  if (others(back.css).length) problems.push(`${other.title} left its stylesheet behind: ` + back.css);
   await page.goForward();
-  await page.waitForSelector("#nor-summary", { state: "attached" });
+  await page.waitForFunction((t) => document.title === t, other.title);
   if (!(await shown()).stayed) problems.push("Forward reloaded the page");
 
   // a study's own path opens it fresh

@@ -1,8 +1,8 @@
 // Drives the page (web/) in headless Chromium against a stand-in Drive API and a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py). Checks req/shell/load/from: the Image Viewer opens from this computer and from
 // Drive, its recent files from the computer reopened through the browser's reference to them (a stand-in file picker
-// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy,
-// NoR Finder and Vascular Measurements open from Google Drive alone, with no way to the computer, their dialog
+// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy and
+// every other listed study open from Google Drive alone, with no way to the computer, their dialog
 // listing the study's index with no link to paste (req/shell/drive/dialog). Then req/shell/load/selector on the
 // teststudy: the Image box's top line, a selector of the images opened lately, newest first, each with how long ago,
 // the first selected; Drive's button at the line's right, and Unload between them once an image is open. Then the
@@ -10,6 +10,7 @@
 // reads the index again when opened online. Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/image_line_driver.mjs ANSWERS STUDIES [SHOTS]
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
@@ -22,6 +23,9 @@ import { image } from "./images.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, shots] = process.argv.slice(2);
+// the studies the build lists other than the Image Viewer, each opening from Google Drive alone
+const LISTED = JSON.parse(fs.readFileSync(studies, "utf8")).filter((m) => m.id !== "viewer");
+const ELSEWHERE = LISTED.find((m) => m.id !== "teststudy").id;
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const PNG = image.png("picked.png").bytes;
@@ -59,11 +63,11 @@ const RECENT = [
   { id: "linethree00000000001", name: "three.png", path: ["Old", "slides from the spring imaging round, second microscope, every channel and every z-step kept"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
   { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
   { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
-  { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: "nor", at: NOW },
+  { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: ELSEWHERE, at: NOW },
 ];
 let callsFrom = 0;
 // a device of its own remembering the folder's link and the images opened lately
-const device = w.visitorWithLink(slides).kept().keeps({ "nor-drive-recent": JSON.stringify(RECENT) }), ctx = await device.context();
+const device = w.visitorWithLink(slides).kept().keeps({ "rauntruth-drive-recent": JSON.stringify(RECENT) }), ctx = await device.context();
 const calls = () => drive.calls.slice(callsFrom).filter((c) => !c.batched).map((c) => c.kind).filter((k) => k === "list" || k === "download");
 // the browser's own file picker hands over picked.png
 filePicker(ctx).picks("picked.png", PNG);
@@ -102,9 +106,9 @@ try {
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && st.fileName === "picked.png");
     check(filePicker(ctx).shown === 1, "chosen there, the file opens again with no picker shown");
     await page.click("#image-pick"); await page.hover("#image-menu .recent"); await page.click("#image-menu .recent .forget");
-    const refs = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("nor-file-handles-v1"); q.onsuccess = () => { const g = q.result.transaction("files").objectStore("files").count(); g.onsuccess = () => { q.result.close(); ok(g.result); }; }; }));
+    const refs = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("rauntruth-file-handles-v1"); q.onsuccess = () => { const g = q.result.transaction("files").objectStore("files").count(); g.onsuccess = () => { q.result.close(); ok(g.result); }; }; }));
     await idle(page);
-    check(!(await rows()).length && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-local-recent")).length)) === 0 && (await refs()) === 0,
+    check(!(await rows()).length && (await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-local-recent")).length)) === 0 && (await refs()) === 0,
       "its × takes the file from this computer off the list, the browser's reference to it let go");
     await page.keyboard.press("Escape");
   } else {
@@ -119,11 +123,12 @@ try {
   check(await page.evaluate(() => $("#remote-dlg").open) && await shown("#viewer-link") && (await shown("#viewer-go")), "the Image Viewer's Drive dialog takes a pasted link");
   await page.click("#remote-dlg button[value=close]");
   await page.click("#user-menu summary"); await page.click("#open-settings");
-  check(await page.evaluate(() => $("#settings-dlg").open && !!$("#settings-dlg [name=nor-theme]")) && !(await page.$("#settings-dlg [name=nor-load-source]")), "where Load reads from is no setting");
+  check(await page.evaluate(() => $("#settings-dlg").open && !!$("#settings-dlg [name=rauntruth-theme]")) && !(await page.$("#settings-dlg [name=nor-load-source]")), "where Load reads from is no setting");
   await page.keyboard.press("Escape");
 
   // ---- TestStudy, and the real studies, open from Google Drive alone ----
-  for (const [id, title] of [["nor", "NoR Finder"], ["vascular", "Vascular Measurements"], ["teststudy", "TestStudy"]]) {
+  if (LISTED.length < 3) throw new Error(`the build lists ${LISTED.length} studies besides the Image Viewer: the walk is not looking at them`);
+  for (const { id, title } of LISTED) {
     await device.visits("/web/" + id, { in: page, until: "none" });
     await mounted(title);
     check(!(await shown("#load-main")) && !(await shown("#load-menu")) && (await shown("#image-menu")) && (await shown("#load-remote")),
@@ -181,7 +186,7 @@ try {
   });
   check(forget.last && forget.right && forget.tip === "Remove from this list" && forget.shown === "visible", "the row under the mouse shows its ×, at its right edge", forget);
   await page.click("#image-menu .recent:nth-child(2) .forget");
-  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("nor-drive-recent")).map((x) => x.name).join());
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-drive-recent")).map((x) => x.name).join());
   check((await rows()).map((x) => x.name).join() === "kept.png,far.png,undated.png" && (await page.evaluate(() => $("#image-menu").open && !window.st.img)),
     "its × takes three.png off the list, opening nothing, the list still open", await rows());
   check((await kept()) === "kept.png,far.png,undated.png,elsewhere.png", "and off the recents kept, another study's left as they were", await kept());
@@ -205,7 +210,7 @@ try {
   check(d.every((x) => x.fresh === null && !/2026/.test(x.meta)), "a row shows no date, and marks no image new", d);
   await page.dblclick(KEPT);
   check(await page.evaluate(() => document.querySelector("#status").textContent === "Image loaded."), "the image opens from the dialog");
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
+  await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 1);
   // the box folds once the image is open, a step coming after Load: a click opens it again
   await page.click("#image-box.folded");
   check(await page.evaluate(() => !$("#image-box").classList.contains("folded") && $("#unload").getClientRects().length > 0) && /kept\.png/.test(await page.textContent("#image-pick")), "once open, the selector names the image");
@@ -236,7 +241,7 @@ try {
   });
   check(order.edge && order.beside && order.below && order.right, "a row's size sits at its edge with the mark beside it, when it was opened on the line below", order);
   check(order.tip === "Available for offline", "the mark carries a tiny tooltip", order);
-  check(await page.evaluate((id) => !!JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id], ROOT), "the study's index is kept on this device");
+  check(await page.evaluate((id) => !!JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}")[id], ROOT), "the study's index is kept on this device");
   await page.click("#remote-dlg button[value=close]");
   // req/shell/offline/mark: the selector lists what every device opened, so it marks the image kept on this one
   await page.click("#image-pick");
@@ -283,7 +288,7 @@ try {
   await page.click("#load-remote");
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 4, null, { timeout: STEP }));
   check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 4) && calls().includes("download") && !calls().includes("list"), "online, opening the dialog reads the index again, listing no folder", calls());
-  check(await page.evaluate((id) => JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id]?.index?.images?.some((f) => f.name === "new.png"), ROOT), "and keeps what it says now in place of the old one");
+  check(await page.evaluate((id) => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}")[id]?.index?.images?.some((f) => f.name === "new.png"), ROOT), "and keeps what it says now in place of the old one");
   await page.click("#remote-dlg button[value=close]");
 
   // ---- req/shell/load/selector: a row's × once the list was drawn again over its rows ----

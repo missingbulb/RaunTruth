@@ -8,7 +8,7 @@ import { signInIn } from "./google_sign_in.mjs";
 export function driveUnderNode({ apiKey = "" } = {}) {
   const world = {}, drive = driveIn(world), signIn = signInIn(world), respond = driveAnswers(drive, signIn);
   // the deploy's variables, as its config.js gives them to the page
-  globalThis.window = { ...globalThis.window, NOR_CONFIG: { google: { apiKey } } };
+  globalThis.window = { ...globalThis.window, RAUNTRUTH_CONFIG: { google: { apiKey } } };
   // the browser's network, which the page follows, there throughout
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   globalThis.addEventListener ??= () => {};

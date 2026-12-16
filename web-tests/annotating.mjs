@@ -5,7 +5,7 @@
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
 //   await fromScratch(page, "#run", { run: false });   Start alone, the runner waiting to be pressed
 //   await fromScratch(page, "#run", { edit: false });  the model the run made left in view mode
-//   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
+//   await defaultIs(context, "acme", "v2");          before the page opens: the study's list marks that algorithm default
 //   await loadStored(page);                         Load Common Model, read-only
 //   await leaveAnnotating(page);                    Unload analysis
 // Where the study has a first step's button (a selector), the wait includes it being usable again.

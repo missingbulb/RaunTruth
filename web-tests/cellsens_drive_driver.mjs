@@ -49,7 +49,7 @@ await pressDrive(indexed);
 await opensWhole(indexed, "an index row of before");
 
 // the recently opened, in a page that has read no index yet, by a visitor not signed in
-const recents = { "nor-drive-recent": JSON.stringify([{ id: vsi.id, name: "scan.vsi", path: [], study: "teststudy", at: Date.now() }]) };
+const recents = { "rauntruth-drive-recent": JSON.stringify([{ id: vsi.id, name: "scan.vsi", path: [], study: "teststudy", at: Date.now() }]) };
 async function opensFromRecents(page, how) {
   await page.evaluate(() => window.worldCached);
   await pickRecent(page, 1);
@@ -59,7 +59,7 @@ async function opensFromRecents(page, how) {
 }
 await opensFromRecents(await open(false, { ...STUDY, seed: recents }), "a recent image with no copy kept here");
 const keptAt = await indexed.evaluate((id) => new URL("drive-image/" + encodeURIComponent(id), location.href).href, vsi.id);
-await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ cache: "nor-images-v1", url: keptAt, bytes: vsi.bytes, headers: { "x-nor-name": "scan.vsi" } }] }),
+await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ cache: "rauntruth-images-v1", url: keptAt, bytes: vsi.bytes, headers: { "x-rauntruth-name": "scan.vsi" } }] }),
   "a recent image whose .vsi alone is kept here");
 
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study

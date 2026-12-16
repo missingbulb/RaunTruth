@@ -16,7 +16,7 @@ show (they link to that repo, by the owner's choice).
 ## Read next
 
 - [`WORKING-GUIDE.md`](WORKING-GUIDE.md) — the owner's rules for images, overlays, metrics and calibration.
-- [`STATUS.md`](STATUS.md) — where things stand and the agreed next step.
+- [`STATE.md`](STATE.md) — where things stand and the agreed next step.
 - [`3D-STACKS.md`](3D-STACKS.md) — the 3D work, the vessel model and the owner's decisions on it.
 - [`../lab/README.md`](../lab/README.md) and its `LEDGER.md` — how the versions are run and scored, and every attempt.
 - [`scoring.md`](scoring.md) — how a model is scored against ground truth (3D tube overlap, in µm), why, and its validation.

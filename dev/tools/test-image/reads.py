@@ -325,21 +325,45 @@ def prune():
     write(pruned(found, tracked()), found['recorded'])
 
 
-def write(found, recorded, path=None):
-    """The map as a file, a set and a test to a line, so a refresh changes the lines whose reads moved."""
+def _expand(found):
+    return {t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items()}
+
+
+def _dump(found, recorded, path):
+    """One part of the map as a file, a set and a test to a line, so a refresh changes the lines whose reads moved."""
     lines = ['{', f'"made": {json.dumps(MADE)},', f'"recorded": {json.dumps(recorded, sort_keys=True)},', f'"all": {json.dumps(found["all"])},', '"sets": [']
     lines += [json.dumps(s) + ',' for s in found['sets'][:-1]] + [json.dumps(s) for s in found['sets'][-1:]] + ['],', '"tests": {']
     tests = [f'{json.dumps(t)}: {json.dumps(ns, separators=(",", ":"))}' for t, ns in found['tests'].items()]
     lines += [t + ',' for t in tests[:-1]] + tests[-1:] + ['}', '}']
-    with open(path or MAP, 'w', encoding='utf-8') as f:
+    with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
 
 
-def load(path=None):
-    with open(path or MAP, encoding='utf-8') as f:
-        found = json.load(f)
-    found.pop('made', None)
-    return found
+def write(found, recorded):
+    """The map, each read a study's where its test or its file lies in that study (req/checks/study-records)."""
+    import by_study
+    parts = {None: {}}
+    for test, read in _expand(found).items():
+        for f in read:
+            mine, theirs = by_study.owner(test), by_study.owner(f)
+            # one study's test reading another's file is kept by neither: it matters only while both are here
+            if mine and theirs and mine != theirs:
+                continue
+            parts.setdefault(mine or theirs, {}).setdefault(test, set()).add(f)
+    by_owner = {study: _sets(part, found['all'] if study is None else []) for study, part in parts.items()}
+    by_study.write(MAP, by_owner, lambda part, path: _dump(part, recorded, path))
+
+
+def load():
+    """The map, every part as one."""
+    import by_study
+    parts = by_study.read(MAP)
+    shared = parts[None]
+    reads = {}
+    for part in parts.values():
+        for test, read in _expand(part).items():
+            reads.setdefault(test, set()).update(read)
+    return {**_sets(reads, shared['all']), 'recorded': shared['recorded']}
 
 
 def records(folder):

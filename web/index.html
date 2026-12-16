@@ -25,9 +25,10 @@
 <link rel="stylesheet" href="study/analysis/analysis.css">
 <!-- cookieless visit counts (Cloudflare Web Analytics), on the released site only -->
 <script defer src="../analytics.js"></script>
+<script src="base/renamed_storage.js"></script>
 <script>
   // before the first paint, so a light-mode user never sees a dark flash
-  try { const t = localStorage.getItem("nor-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* no storage */ }
+  try { const t = localStorage.getItem("rauntruth-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* no storage */ }
 </script>
 </head>
 <body>
@@ -240,7 +241,7 @@
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>
     <ul id="request-lines">
-      <li data-line="name"><label class="line-name" for="request-name">Study name</label><span class="mark"></span><input id="request-name" type="text" placeholder="e.g. Vascular Measurements" autocomplete="off" spellcheck="false"><span class="verdict"></span></li>
+      <li data-line="name"><label class="line-name" for="request-name">Study name</label><span class="mark"></span><input id="request-name" type="text" placeholder="e.g. Retina Layer Thickness" autocomplete="off" spellcheck="false"><span class="verdict"></span></li>
       <li data-line="root"><label class="line-name" for="request-root"><svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>Root folder</label><span class="mark"><svg class="checking" viewBox="0 0 24 21" width="18" height="16" aria-label="Checking" hidden><use href="#remote-logo"/></svg></span><span class="field"><input id="request-root" type="text" autocomplete="off" spellcheck="false"><button id="request-check" type="button" class="again" data-needs-network data-help="Check the folder again" aria-label="Check the folder again" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.5H10"/></svg></button></span><span class="say"><span class="verdict"></span><button id="request-share" type="button" class="link" data-needs-network hidden>Fix</button></span></li>
       <li data-line="data" class="inside"><span class="line-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z"/></svg>Data</span><span class="mark"></span><span class="verdict"></span></li>
       <li data-line="literature" class="inside"><span class="line-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z"/></svg>Literature</span><span class="mark"></span><span class="verdict"></span></li>

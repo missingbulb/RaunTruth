@@ -28,3 +28,10 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · a line names no study; a change inside one study says none (#1604)
+- **Reason:** the owner's call that the history is the shell's alone; the example no longer names a
+  study.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

@@ -46,7 +46,7 @@ const CASES = {
     console.log("study: " + await got("/studies/acme/study.json") + " other: " + await got("/studies/other/study.json"));
   },
   ownroute: async () => {
-    await page.route("**/web/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: "window.NOR_CONFIG = {};" }));
+    await page.route("**/web/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: "window.RAUNTRUTH_CONFIG = {};" }));
     console.log(await got("/web/config.js"));
   },
   // a failed check fails the run, whatever the test sets its exit code to

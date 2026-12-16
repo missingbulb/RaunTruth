@@ -18,7 +18,7 @@ import { STAGES } from "./stages.js";
 
 // {study id: {title?, stage?, description?, signedIn}}: a key a study's file did not say is absent, and a study whose file
 // was asked for and not read has only signedIn
-export const DIRECTORY = "nor-study-directory";
+export const DIRECTORY = "rauntruth-study-directory";
 /** @type {(keyof StudyValues)[]} */
 const VALUES = ["title", "stage", "description"];
 
