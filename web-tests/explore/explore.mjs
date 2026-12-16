@@ -110,6 +110,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("dialog", (d) => { seen.dialogs.push(`${d.type()}: ${d.message()}`); (action?.confirm ? d.accept() : d.dismiss()).catch((e) => seen.dialogs.push("unanswered: " + e.message)); });
   page.on("filechooser", (fc) => fc.setFiles(prepared.files[action?.file || "png"]).catch((e) => seen.dialogs.push("chooser: " + e.message)));
   page.on("download", (d) => seen.downloads.push(d.suggestedFilename()));
+  // whether each study's file came in the last time the page read it: offline the site answers nothing, as the walk's device
+  // keeps no copy of the site (no service worker), so a study the page mounts again then (Start New, Unload) is not back in
+  const studyRead = new Map(), STUDY_FILE = /\/studies\/([\w-]+)\/study\.json$/;
+  const readOf = (q) => new URL(q.url()).pathname.match(STUDY_FILE)?.[1];
+  page.on("requestfinished", (q) => { const id = readOf(q); if (id) studyRead.set(id, true); });
+  page.on("requestfailed", (q) => { const id = readOf(q); if (id) studyRead.set(id, false); });
   // a tab is the step's that opened it, told as the browser opens it, before its page has come in
   ctx.on("page", async (p) => {
     if (p === page) return;
@@ -211,7 +217,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)
-    const comesIn = (id) => after.title.endsWith(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, id), "study.json"), "utf8")).title);
+    const comesIn = (id) => studyRead.get(id) !== false && after.title.endsWith(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, id), "study.json"), "utf8")).title);
     if (settled === true && after.app && after.study !== null && elementsOf[after.study || "viewer"] && comesIn(after.study || "viewer")) {
       const study = after.study || "viewer";
       const expect = await oracle.ask({ study, vars: after.vars });
