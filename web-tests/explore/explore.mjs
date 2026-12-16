@@ -137,6 +137,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // once the world has taken this person's access to the study's folder (the accessRemoved event), Drive answers every read of it
   // or of what it holds 404 and Chromium's console says so of each; the page says the folder cannot be seen
   let accessGone = false;
+  // Chromium's line for a read of a file the world removed (the driveRemoved event), which a listing taken before still offers
+  const removedRead = () => w.removed.size ? new RegExp(`status of 404 .*www\\.googleapis\\.com/drive/v3/files/(?:${[...w.removed].join("|")})\\b`) : null;
   // once the walk has been on Study Setup, whose listing of the study's folders runs on after the step that started it
   let onSetup = false;
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
@@ -184,7 +186,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     let error = null, said;
     // what a person offline or in this world sees the page say is not a finding of its own
     const allow = new RegExp([...allowed.map((r) => r.source), NETWORK_GONE.source, "^(warning|error): .*(offline|ERR_INTERNET_DISCONNECTED)",
-      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : [])].map((p) => `(?:${p})`).join("|"));
+      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : []), ...(removedRead() ? [removedRead().source] : [])].map((p) => `(?:${p})`).join("|"));
     // what the person picks, in the browser's own picker or its file chooser, is the action's file
     filePicker(ctx).picks(prepared.files[action.file || "png"]);
     const settled = await expecting(allow, async () => {
@@ -213,7 +215,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
     for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
-      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
+      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)

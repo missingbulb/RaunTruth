@@ -110,6 +110,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
+  // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
+  const removed = new Set();
   // whether the world has taken the network away: off the app, on the browser's own error page, the page cannot say
   let cut = false;
   // each event: when it can happen, given the vars the page shows and the whole look, and what it does, given a number
@@ -142,6 +144,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     driveRemoved: { when: () => theirs().length > 0, run: (n) => {
       const f = theirs()[n % theirs().length];
       w.removeFile(f);
+      removed.add(f.id);
       return f.name;
     } },
     driveRenamed: { when: () => theirs().length > 0, run: (n) => {
@@ -157,5 +160,5 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }
