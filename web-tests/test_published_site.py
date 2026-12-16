@@ -227,6 +227,13 @@ def test_the_landing_page_opens_the_app_and_lists_no_study(tmp_path):
     assert 'src="analytics.js"' in landing
 
 
+def test_the_landing_page_says_phones_and_tablets_are_not_supported(tmp_path):
+    """req/shell/site/landing, req/shell/browsers/supported: beside the browsers, a phone or tablet is said to be outside them."""
+    build.assemble(ROOT, str(tmp_path), {})
+    said = re.sub(r'<[^>]+>', ' ', (tmp_path / 'index.html').read_text().partition('Supported browsers')[2].partition('</ul>')[0])
+    assert re.search(r'phones? and tablets? are not supported', said, re.I), said
+
+
 def test_every_folder_the_build_publishes_from_is_one_a_release_watches():
     """req/shell/site/published-files: wrangler.json's watch_dir is what tells a release that a change reaches the site."""
     watched = json.load(open(os.path.join(ROOT, 'wrangler.json')))['build']['watch_dir']

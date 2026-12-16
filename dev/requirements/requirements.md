@@ -3152,7 +3152,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02, so a visitor who gets a link learns what this is before landing in
   the tool. `rauntruth.com/` says what the site does and for whom, that images are analysed in the
   browser and never uploaded, and that it is free and open source; it opens the app (`req/shell/site/app-address`),
-  lists the supported browsers (`req/shell/browsers/supported`), and links the privacy policy, the terms and the
+  lists the supported browsers (`req/shell/browsers/supported`), saying that phones and tablets are not supported (set by
+  the owner on 2026-12-16), and links the privacy policy, the terms and the
   license. Changed by the owner on 2026-11-21: it lists no study, since who may see a study is read at run time from
   Drive's sharing (`req/shell/study/members`); the app's switcher (`req/shell/header`) lists them, and the page says so.
   Added by the owner on 2026-11-23: it shows the site's intro video, hosted on YouTube. Until a visitor presses play
