@@ -8,6 +8,7 @@ import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
 import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../shell/stages.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { Stage } from "../shell/stages.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
@@ -23,7 +24,7 @@ import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../sh
 export function setupStage({ $, reader, writer, place, changed, calls }) {
   const box = $("#stage-box"), dlg = /** @type {HTMLDialogElement} */ ($("#stage-freeze-dlg")), ask = /** @type {HTMLDialogElement} */ ($("#stage-change-dlg")), msg = $("#stage-msg"), steps = $("#stage-steps");
   const menu = /** @type {HTMLDetailsElement} */ ($("#stage-menu")), cog = /** @type {HTMLElement} */ (menu.querySelector(":scope > summary")), up = /** @type {HTMLButtonElement} */ ($("#stage-up")), back = /** @type {HTMLButtonElement} */ ($("#stage-back"));
-  steps.replaceChildren(...STAGES.map((name) => {
+  redraw(steps, ...STAGES.map((name) => {
     const li = document.createElement("li");
     li.dataset.stage = name; li.dataset.light = LIGHT[name]; li.dataset.help = `${WHAT[name]} ${NEXT[name]}`; li.dataset.helpSide = "below";
     li.innerHTML = '<span class="stage-name"></span>';

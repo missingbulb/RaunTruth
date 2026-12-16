@@ -3,6 +3,7 @@
 // summaries are the site's own list of them.
 "use strict";
 import { el } from "../base/dom.js";
+import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { StudyPlace } from "../shell/study_stage.js" */
@@ -64,13 +65,13 @@ export function setupLiterature({ $, reader, place, calls, study, summariesAt, l
       const files = folder ? (await reader.all(folder)).filter((f) => !f.folder) : [];
       if (!slot.done()) return;
       const { papers, orphans: alone } = paired(files, known);
-      list.replaceChildren(...papers.map((p) => {
+      redraw(list, ...papers.map((p) => {
         const li = document.createElement("li"), a = el("a", { className: "name" }, p.name);
         a.href = linkOf(p.id); a.target = "_blank"; a.rel = "noopener";
         li.append(a, ...(p.summary ? [el("span", { className: "of" }, p.summary.title), el("span", { className: "has yes" }, "summary")] : [el("span", { className: "has no" }, "no summary in the repo")]));
         return li;
       }));
-      $("#literature-summaries").replaceChildren(...alone.map((s) => { const li = document.createElement("li"); li.append(el("span", { className: "name" }, s.title), el("span", { className: "of" }, s.paper || s.file)); return li; }));
+      redraw($("#literature-summaries"), ...alone.map((s) => { const li = document.createElement("li"); li.append(el("span", { className: "name" }, s.title), el("span", { className: "of" }, s.paper || s.file)); return li; }));
       orphans.hidden = !alone.length;
       const n = papers.length, with_ = papers.filter((p) => p.summary).length;
       say(!folder ? "The study's root has no Literature folder." : !n ? "The Literature folder holds no file."

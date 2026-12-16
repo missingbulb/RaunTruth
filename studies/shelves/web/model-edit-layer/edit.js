@@ -35,7 +35,7 @@ export function mount(shell, { FIELD }) {
     }
     if (!handles?.isConnected) { handles = el("g", {}); glyphs().prepend(handles); }
     of = book.id;
-    handles.replaceChildren(...book.corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r, "data-corner": i })));
+    shell.redraw(handles, ...book.corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r, "data-corner": i })));
   }, { same: w.shallow });
 
   // ---------- a missed book drawn by its four corners ----------

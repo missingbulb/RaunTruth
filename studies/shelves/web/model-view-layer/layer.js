@@ -59,7 +59,7 @@ export function mount(shell) {
       const g = into?.isConnected ? into : layer();
       if (g !== into) {
         into = g; drawn.clear();
-        g.replaceChildren(...items.map((b) => { const k = book(b, current); drawn.set(b.id, k); return k; }));
+        shell.redraw(g, ...items.map((b) => { const k = book(b, current); drawn.set(b.id, k); return k; }));
       } else for (const [b, i] of entering) { const k = book(b, current); drawn.set(b.id, k); g.insertBefore(k, g.children[i] ?? null); }
       entering = [];
     },

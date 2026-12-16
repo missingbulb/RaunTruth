@@ -119,8 +119,10 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     const wrap = el("div", { className: "tags-add-row" }), input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder: "Add a tag" });
     input.setAttribute("aria-label", "A tag to add"); input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
     const go = el("button", { className: "tags-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
-    go.onclick = (e) => { e.stopPropagation(); add(input.value, input); };
-    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(input.value, input); } };
+    // the field the event came from, the one standing on the page: a redraw keeps it and drops the one made here
+    const field = (/** @type {Event} */ e) => /** @type {HTMLInputElement} */ (/** @type {Element} */ (/** @type {Element} */ (e.currentTarget).closest(".tags-add-row")).querySelector(".tags-add"));
+    go.onclick = (e) => { e.stopPropagation(); const i = field(e); add(i.value, i); };
+    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const i = field(e); add(i.value, i); } };
     wrap.append(input, go);
     return wrap;
   }
@@ -133,7 +135,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
     a.onclick = (e) => {
       e.preventDefault();
-      navigator.clipboard.writeText(a.href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
+      navigator.clipboard.writeText(/** @type {HTMLAnchorElement} */ (e.currentTarget).href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
     };
     return a;
   }
@@ -155,7 +157,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     const adder = tagAdder((text, input) => on.tag(target, text, input));
     const desc = el("textarea", { className: "desc", rows: 3, value: row.description || "" });
     desc.dataset.needsNetwork = ""; desc.dataset.logAs = "an image's description"; desc.setAttribute("aria-label", "Description");
-    desc.onchange = () => on.describe(row.id, desc.value.trim());
+    desc.onchange = (e) => on.describe(row.id, /** @type {HTMLTextAreaElement} */ (e.currentTarget).value.trim());
     const label = el("label", { className: "desc-row" }); label.append(el("span", { className: "hint" }, "Description"), desc);
     const says = el("p", { className: "tags-msg hint", role: "status" });
     if (row.msg) { says.textContent = row.msg.text; says.classList.toggle("err", !!row.msg.err); }
@@ -213,7 +215,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
       r.append(open);
     }
     r.onclick = (e) => { if (!/** @type {Element} */ (e.target).closest(".pick, a, button")) on.open(row.id); };
-    r.onkeydown = (e) => { if (e.key === "Enter" && e.target === r) on.open(row.id); };
+    r.onkeydown = (e) => { if (e.key === "Enter" && e.target === e.currentTarget) on.open(row.id); };
     return r;
   }
   
@@ -224,7 +226,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     const access = el("span", { className: "access" }, section.access.text); access.dataset.access = section.access.key; access.dataset.help = section.access.help;
     const update = el("button", { className: "update-previews", type: "button", disabled: !section.updatable }, "Update previews");
     update.dataset.needsNetwork = ""; update.dataset.help = section.updateHelp;
-    update.onclick = () => on.update(section.id, update);
+    update.onclick = (e) => on.update(section.id, /** @type {HTMLButtonElement} */ (e.currentTarget));
     const tags = el("div", { className: "folder-tags" }), list = el("div", { className: "tags-list" });
     /** @type {TagTarget} */
     const target = { kind: "folder", id: section.id };
@@ -246,7 +248,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     draw({ sections, opened, chip, counts }) {
       const was = kept(), coming = opened && opened !== shownOpen;
       shownOpen = opened;
-      rowsEl.replaceChildren(...sections.map((s) => {
+      redraw(rowsEl, ...sections.map((s) => {
         const sec = el("section", { className: "folder-rows" }); sec.dataset.id = s.id;
         const rows = el("div", { className: "rows" });
         for (const row of s.rows) {
