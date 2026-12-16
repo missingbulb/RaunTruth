@@ -150,27 +150,35 @@ const tagSays = () => said("#detail-pane .tags-msg");
 const asked = ["t2.tif", "t3.tif", "t4.tif"];
 const askModel = async (how = page) => { await page.click(`#images-rows .img-row:has(.name:text-is("${asked.shift()}")) .label .name`); await how.click("#batch-request"); };
 const batchSays = () => said("#batch-msg");
+// each case's body, for a site saving through act and telling through says
+const binned = (site, act, says) => async () => {
+  w.trashFile(indexRecord());
+  await act();
+  await check((await says()).err, `${site}: the index file put in Drive's bin, the page says it was not saved`, await says());
+};
+const renamed = (site, act, says) => async () => {
+  w.renameFile(settings, "renamed.json");
+  await act();
+  await check((await says()).err && /under its name/.test((await says()).text), `${site}: the study's file renamed in Drive, the page says it is not there under its name`, await says());
+};
+const cut = (site, act, says) => async () => {
+  const index = root.study().index_file;
+  await cutAt((c) => c.kind === "write" && c.id === index, () => act(unsettled(page)));
+  await check((await says()).err, `${site}: offline as it is saved, the page says it was not`, await says());
+};
 // the offline case last: the save the network cuts may reach Drive all the same, which leaves nothing for a save after it to do
-for (const [site, act, says] of [["data.tags", tagIt, tagSays], ["data.request", askModel, batchSays]]) {
-  await covering(page, site, "copy", "trashed", async () => {
-    w.trashFile(indexRecord());
-    await act();
-    await check((await says()).err, `${site}: the index file put in Drive's bin, the page says it was not saved`, await says());
-  });
-  w.restoreFile(indexRecord());
-  await covering(page, site, "copy", "renamed", async () => {
-    w.renameFile(settings, "renamed.json");
-    await act();
-    await check((await says()).err && /under its name/.test((await says()).text), `${site}: the study's file renamed in Drive, the page says it is not there under its name`, await says());
-  });
-  w.renameFile(settings, SETTINGS);
-  await expecting(SAYS, () => covering(page, site, "copy", "offline", async () => {
-    const index = root.study().index_file;
-    await cutAt((c) => c.kind === "write" && c.id === index, () => act(unsettled(page)));
-    await check((await says()).err, `${site}: offline as it is saved, the page says it was not`, await says());
-  }), { maybe: true });
-  await online();
-}
+await covering(page, "data.tags", "copy", "trashed", binned("data.tags", tagIt, tagSays));
+w.restoreFile(indexRecord());
+await covering(page, "data.tags", "copy", "renamed", renamed("data.tags", tagIt, tagSays));
+w.renameFile(settings, SETTINGS);
+await expecting(SAYS, () => covering(page, "data.tags", "copy", "offline", cut("data.tags", tagIt, tagSays)), { maybe: true });
+await online();
+await covering(page, "data.request", "copy", "trashed", binned("data.request", askModel, batchSays));
+w.restoreFile(indexRecord());
+await covering(page, "data.request", "copy", "renamed", renamed("data.request", askModel, batchSays));
+w.renameFile(settings, SETTINGS);
+await expecting(SAYS, () => covering(page, "data.request", "copy", "offline", cut("data.request", askModel, batchSays)), { maybe: true });
+await online();
 
 // Update previews. What the store kept goes as the network comes back, so a press after online() reads each folder afresh.
 // A save the cut catches still reaches Drive, which leaves that folder nothing more to make: such a case comes last on its folder.
