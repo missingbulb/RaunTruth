@@ -80,7 +80,6 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     if (/** @type {StoreRows} */ (last).listed.includes(ref.id)) return say("That folder is in the study already.");
     /** @returns {boolean | null} */
     const unsaid = () => null;
-    // holds: id, verdict, sign-in
     const shared = await remote.publicly(ref.id).settle("sources.publicly", { ok: ({ value }) => value, missing: () => unsaid(), denied: () => unsaid(), unknown: () => unsaid() });
     link.value = "";
     await change([.../** @type {StoreRows} */ (last).listed, ref.id], shared === false ? `Added. It is not shared as "Anyone with the link", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
