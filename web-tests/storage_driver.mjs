@@ -11,9 +11,10 @@
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/storage_driver.mjs [SHOTS]
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { studyManifest } from "./repo_file.mjs";
+import { studyManifest, studyDir } from "./repo_file.mjs";
 import { until, orMissed } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
@@ -34,50 +35,56 @@ const { origin, server } = await serveSite({
   "/web/vendor/wheels.json": "[]",
 });
 
-// what a browser that has used the page keeps: the shell's keys and the NoR study's, as their code writes them
+// what a browser that has used the page keeps: the shell's keys and the test study's, as their code writes them
 const PIC = "data:image/jpeg;base64," + "A".repeat(4000);
 const SEED = {
   "rauntruth-theme": "dark",
   "nor-load-source": JSON.stringify("drive"),
-  "nor-show-v1": JSON.stringify({ nums: false }),
-  "nor-mask-v1:slide 1.tif": JSON.stringify([[[0, 0], [5, 0], [5, 5]]]),
-  "nor-mask-v1:other.tif": JSON.stringify([[[1, 1], [6, 1], [6, 6]]]),
+  "teststudy-show-v1": JSON.stringify({ nums: false }),
+  "teststudy-mask-v1:slide 1.tif": JSON.stringify([[[0, 0], [5, 0], [5, 5]]]),
+  "teststudy-mask-v1:other.tif": JSON.stringify([[[1, 1], [6, 1], [6, 6]]]),
   // a draft as the page kept it before the drafts were in IndexedDB
-  "gt-draft|nor|old draft.tif|ab": JSON.stringify({ log: [], model: {} }),
+  "gt-draft|teststudy|old draft.tif|ab": JSON.stringify({ log: [], model: {} }),
   "acme-key": "x",
 };
+// a study the repo carries running Python with numpy among its packages, every one of which the test study names too
+const OTHER = fs.readdirSync(path.join(repo, "studies")).sort().map((id) => studyManifest(path.join(repo, "studies", id)))
+  .find((m) => m.python?.packages.includes("numpy"));
+if (!OTHER) { console.error("no study runs Python with numpy"); process.exit(2); }
+// the test study's Python: the other's packages, and two only it names
+const VIEW_PACKAGE = "acmeview", TEST_PACKAGES = [...OTHER.python.packages, OWN_PACKAGE, VIEW_PACKAGE];
 // Python as the CDN holds it: itself, a lock naming a stand-in file per package, the packages two studies or more
-// use and one only NoR Finder does, as it is served here; the build's vendored wheels, none here
+// use and two only the test study does, as it is served here; the build's vendored wheels, none here
 const { PYODIDE, CORE } = await import(path.join(repo, "web", "study", "python_files.js"));
-const LOCK = { packages: Object.fromEntries(["numpy", "scipy", "scikit-image", "lazy-loader", "packaging", "pillow", OWN_PACKAGE].map((n) => [n, { file_name: `${n}-1-py3-none-any.whl`, sha256: "" }])) };
-// numpy, which Vascular Measurements uses too; pillow, which NoR Finder alone does among the studies listed
+const LOCK = { packages: Object.fromEntries(TEST_PACKAGES.map((n) => [n, { file_name: `${n}-1-py3-none-any.whl`, sha256: "" }])) };
+// numpy, which the other study uses too; the test study's own two, which no other listed study does
 const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN = PYODIDE + LOCK.packages[OWN_PACKAGE].file_name;
-const PILLOW = PYODIDE + LOCK.packages.pillow.file_name;
-// the studies the cases below are written for, as the build lists them: one with no Python, one with a package of its own
+const VIEW = PYODIDE + LOCK.packages[VIEW_PACKAGE].file_name;
+// the studies the cases below are written for, as the build lists them: one with no Python, one with packages of its own
 // and one sharing all of its packages
-const CASES = ["viewer", "nor", "vascular"];
-const LISTED = JSON.stringify(CASES.map((d) => studyManifest(path.join(repo, "studies", d)))
-  .map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title)));
+const CASES = [studyManifest(path.join(repo, "studies", "viewer")), studyManifest(studyDir(repo, "teststudy")), OTHER];
+const ORDER = CASES.map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title));
+const LISTED = JSON.stringify(ORDER);
 
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
-// NoR Finder with a package of its own, which no other study names
-w.studies.edit("nor", (m) => ({ ...m, python: { ...m.python, packages: [...m.python.packages, OWN_PACKAGE] } }));
-// NoR Finder's own folder, which its dialog lists: two images, whose bytes need only be a real picture, which the
+// the test study with its packages
+w.studies.edit("teststudy", (m) => ({ ...m, python: { ...m.python, packages: TEST_PACKAGES } }));
+// the test study's own folder, which its dialog lists: two images, whose bytes need only be a real picture, which the
 // worker never reads; and a subfolder, listed after the images, holding an image named as the first one
-const nor = w.studyFolder("nor"), at = { createdTime: "2026-10-01T10:00:00Z" };
-const DRIVE = ["acme one.png", "acme two.png"].map((name) => nor.holds(image.png(name), at));
-const sub = nor.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
-// NoR's index of them (req/shell/data/index), which Open Image lists
-nor.indexes([...folderImages(w.drive.files, nor.id, "NoR"), ...folderImages(w.drive.files, sub.id, "sub")]);
+const folder = w.studyFolder("teststudy"), at = { createdTime: "2026-10-01T10:00:00Z" };
+const DRIVE = ["acme one.png", "acme two.png"].map((name) => folder.holds(image.png(name), at));
+const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
+// its index of them (req/shell/data/index), which Open Image lists
+folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
-// a device of its own with what a browser that has used the page keeps, opened at NoR Finder; seed: more browser keys
+// a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
 // kept before the page opens
 async function start({ seed = {} } = {}) {
-  const device = w.visitorWithLink(nor).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
+  const device = w.visitorWithLink(folder).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
-  return { device, page: await device.opens("nor", { until: "title" }) };
+  return { device, page: await device.opens("teststudy", { until: "title" }) };
 }
 const { device, page } = await start();
 // how often each image was downloaded from Drive
@@ -85,18 +92,18 @@ const downloads = new Proxy({}, { get: (_, id) => drive.calls.filter((c) => c.ki
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 try {
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
-  // package two studies use and two only NoR Finder does; and two images kept from Drive, one in NoR Finder
+  // package two studies use and two only the test study does; and two images kept from Drive, one in the test study
   await page.evaluate(async ({ core, shared, own }) => {
     const c = await caches.open("third-party-v1"), at = { "x-rauntruth-cached-at": String(Date.now()) };
     for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: at }));
     await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: at }));
     const im = await caches.open("rauntruth-images-v1"), url = (id) => new URL("drive-image/" + id, location.href).href;
-    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "nor" } }));
+    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "teststudy" } }));
     await im.put(url("ID9"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "old.tif" } }));
     const th = await caches.open("rauntruth-thumbs-v1");
     for (const [id, name] of [["ID1", "slide%201.tif"], ["ID2", "other.tif"]])
       await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()) } }));
-  }, { core: CORE, shared: [...SHARED, PILLOW], own: OWN });
+  }, { core: CORE, shared: [...SHARED, VIEW], own: OWN });
 
   // req/shell/offline/mark: a study whose Python is all here is marked in the switcher, green, a state rather than a
   // prompt: a tiny tooltip and no question-mark pointer, what it means in full said to assistive tech
@@ -110,7 +117,7 @@ try {
   const green = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--yes)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
   const viewerMark = marks.find((m) => m.id === "viewer") || {};
   // the Image Viewer names no Python: the site's own copy is all it needs, and its mark says so
-  check(viewerMark.mark === "Available offline: this study needs nothing beyond the site, which is kept on this device." && !marks.find((m) => m.id === "nor")?.mark,
+  check(viewerMark.mark === "Available offline: this study needs nothing beyond the site, which is kept on this device." && !marks.find((m) => m.id === "teststudy")?.mark,
     `the switcher marks the study that needs nothing more here, and only it: ${JSON.stringify(marks)}`);
   check(viewerMark.colour === green && viewerMark.title === "Available for offline" && viewerMark.cursor !== "help",
     `the mark is green, with a tiny tooltip and no question-mark pointer: ${JSON.stringify({ ...viewerMark, green })}`);
@@ -142,21 +149,22 @@ try {
     [...g.querySelectorAll(".entry")].map((e) => ({ kind: e.dataset.kind, name: e.querySelector(".name").textContent, what: e.querySelector(".what")?.textContent || "", size: e.querySelector(".size").textContent, del: !!e.querySelector(".del") }))])));
   let g = await groups();
   const names = (k, kind) => (g[k] || []).filter((e) => !kind || e.kind === kind).map((e) => e.name);
-  check(Object.keys(g).join() === "study:viewer,study:nor,study:vascular,shared", `a section per study, by title, then the shared: ${Object.keys(g)}`);
+  check(Object.keys(g).join() === [...ORDER.map((m) => "study:" + m.id), "shared"].join(), `a section per study, by title, then the shared: ${Object.keys(g)}`);
   const heads = await page.$$eval("#storage-list > *", (es) => es.map((e) => (e.matches("h3") ? "# " + e.textContent : e.dataset.group + " " + e.querySelector(".title")?.textContent)));
-  check(heads.join("|") === "# Studies|study:viewer Image Viewer|study:nor NoR Finder|study:vascular Vascular Measurements|# Shared|shared Shared", `the studies under Studies, then Shared under Shared: ${heads.join("|")}`);
+  check(heads.join("|") === ["# Studies", ...ORDER.map((m) => `study:${m.id} ${m.title}`), "# Shared", "shared Shared"].join("|"), `the studies under Studies, then Shared under Shared: ${heads.join("|")}`);
   const clears = await page.$$eval("#storage-list .clear", (bs) => bs.map((b) => b.textContent));
   check(clears.length && clears.every((t) => t === "Clear cache"), `each section's button to clear it says Clear cache: ${clears}`);
-  const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
-  check(titles[0].mark && !titles[1].mark && /Image Viewer/.test(titles[0].text) && /NoR Finder/.test(titles[1].text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
-  check(names("study:nor", "python").join() === `${OWN_PACKAGE},pillow` && /300 KB/.test(g["study:nor"].find((e) => e.kind === "python").size), `a study's own Python packages, by package: ${JSON.stringify(g["study:nor"])}`);
-  check(names("study:nor", "image").sort().join() === "old.tif,slide 1.tif", `the images kept in a study, by name, one kept before studies were told apart with the study on show: ${names("study:nor", "image")}`);
-  const pics = g["study:nor"].filter((e) => e.kind === "thumb");
+  const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
+  const titled = (id) => titles.find((t) => t.group === "study:" + id) || {};
+  check(titled("viewer").mark && !titled("teststudy").mark && /Image Viewer/.test(titled("viewer").text) && /TestStudy/.test(titled("teststudy").text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
+  check(names("study:teststudy", "python").join() === `${OWN_PACKAGE},${VIEW_PACKAGE}` && /300 KB/.test(g["study:teststudy"].find((e) => e.kind === "python").size), `a study's own Python packages, by package: ${JSON.stringify(g["study:teststudy"])}`);
+  check(names("study:teststudy", "image").sort().join() === "old.tif,slide 1.tif", `the images kept in a study, by name, one kept before studies were told apart with the study on show: ${names("study:teststudy", "image")}`);
+  const pics = g["study:teststudy"].filter((e) => e.kind === "thumb");
   check(pics.length === 1 && /2 images/.test(pics[0].what), `the study's thumbnails, one record for all: ${JSON.stringify(pics)}`);
-  check(names("study:nor", "selections").sort().join() === "other.tif,slide 1.tif", `the study on show's selections, by image: ${names("study:nor", "selections")}`);
+  check(names("study:teststudy", "selections").sort().join() === "other.tif,slide 1.tif", `the study on show's selections, by image: ${names("study:teststudy", "selections")}`);
   const oldDrafts = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("gt-draft|")));
   check(!oldDrafts.length, `a draft kept in the settings' storage is deleted as the page opens: ${oldDrafts}`);
-  const slide = g["study:nor"].find((e) => e.kind === "selections" && e.name === "slide 1.tif");
+  const slide = g["study:teststudy"].find((e) => e.kind === "selections" && e.name === "slide 1.tif");
   check(slide && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);
   check(names("shared").sort().join() === "Python itself,numpy", `what two studies or more use is shared: ${names("shared")}`);
   const all = Object.values(g).flat();
@@ -167,25 +175,25 @@ try {
 
   // deleting one image's selections removes its keys only
   page.once("dialog", (d) => d.accept());
-  await page.click('#storage-list .group[data-group="study:nor"] .entry[data-kind=selections][data-name="slide 1.tif"] .del');
+  await page.click('#storage-list .group[data-group="study:teststudy"] .entry[data-kind=selections][data-name="slide 1.tif"] .del');
   await page.waitForFunction(() => !document.querySelector('#storage-list .entry[data-kind=selections][data-name="slide 1.tif"]'));
   const k = await page.evaluate(() => Object.keys(localStorage));
-  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("nor-mask-v1:other.tif"), `deleting an image removes its selections only: ${k}`);
+  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("teststudy-mask-v1:other.tif"), `deleting an image removes its selections only: ${k}`);
   check(await page.isVisible("#storage-reload"), "and offers to reload the page, which still holds them");
 
   // deleting the thumbnails empties their cache and touches no setting
-  await page.click('#storage-list .group[data-group="study:nor"] .entry[data-kind=thumb] .del');
+  await page.click('#storage-list .group[data-group="study:teststudy"] .entry[data-kind=thumb] .del');
   await page.waitForFunction(() => !document.querySelector('#storage-list .entry[data-kind=thumb]'));
   const thumbs = await page.evaluate(async () => (await (await caches.open("rauntruth-thumbs-v1")).keys()).length);
   check(thumbs === 0, `deleting the thumbnails empties their cache: ${thumbs} left`);
 
   // a study's Clear cache purges it, leaving what other studies use
   page.once("dialog", (d) => d.accept());
-  await page.click('#storage-list .group[data-group="study:nor"] .clear');
-  await page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:nor"] .entry'));
+  await page.click('#storage-list .group[data-group="study:teststudy"] .clear');
+  await page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:teststudy"] .entry'));
   const left = await page.evaluate(async ({ own, shared }) => ({ own: !!(await caches.match(own)), shared: (await Promise.all(shared.map((u) => caches.match(u)))).every(Boolean),
     image: !!(await caches.match(new URL("drive-image/ID1", location.href).href)) || !!(await caches.match(new URL("drive-image/ID9", location.href).href)),
-    selections: Object.keys(localStorage).filter((x) => x.startsWith("nor-mask-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
+    selections: Object.keys(localStorage).filter((x) => x.startsWith("teststudy-mask-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
   check(!left.own && !left.image && !left.selections && left.shared && left.other === "x", `a study's Clear cache deletes its own packages, images and selections, and keeps the shared and what nobody names: ${JSON.stringify(left)}`);
   g = await groups();
   check(names("shared").length === 2, "and leaves the shared section alone", names("shared"));
@@ -194,11 +202,11 @@ try {
   // req/shell/account/settings: the settings kept on this device only are listed in Settings, each to clear
   await page.click("#user-menu summary"); await page.click("#open-settings");
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
-  check(local.some((e) => e.key === "nor-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "rauntruth-theme"),
+  check(local.some((e) => e.key === "teststudy-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "rauntruth-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
-  await page.uncheck('#settings-dlg input[name="device-only"][value="nor-show-v1"]');
+  await page.uncheck('#settings-dlg input[name="device-only"][value="teststudy-show-v1"]');
   await page.click("#settings-save");
-  check(await page.evaluate(() => localStorage.getItem("nor-show-v1") === null && localStorage.getItem("rauntruth-theme") === "dark"), "clearing one there forgets it on Save, and only it");
+  check(await page.evaluate(() => localStorage.getItem("teststudy-show-v1") === null && localStorage.getItem("rauntruth-theme") === "dark"), "clearing one there forgets it on Save, and only it");
   // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
@@ -273,7 +281,7 @@ try {
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
   g = await groups();
-  check(names("study:nor", "image").join() === DRIVE[0].name && /\d/.test(g["study:nor"].find((e) => e.kind === "image").size), `Manage storage lists the saved image in its study: ${JSON.stringify(g["study:nor"])}`);
+  check(names("study:teststudy", "image").join() === DRIVE[0].name && /\d/.test(g["study:teststudy"].find((e) => e.kind === "image").size), `Manage storage lists the saved image in its study: ${JSON.stringify(g["study:teststudy"])}`);
   await page.click("#usage-dlg button[value=close]");
   await drive();
   // req/shell/offline/mark: in the Drive dialog, still open beneath, the kept image is marked, the other not
@@ -331,12 +339,12 @@ try {
   const inStudy = async (id) => {
     await device.visits("/web/index.html?study=" + id, { in: page, until: "none" });
     // the steps are made once the study has mounted, as the recents are drawn
-    await page.waitForFunction(() => shellForTests.steps.length);
+    await page.waitForFunction(() => window.shellForTests?.steps.length);
     return page.evaluate(() => document.querySelectorAll("#image-menu .recent").length);
   };
-  const other = await inStudy("vascular");
+  const other = await inStudy(OTHER.id);
   check(other === 0, `another study lists none of the images opened in this one: ${other}`);
-  const back = await inStudy("nor");
+  const back = await inStudy("teststudy");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
 
   // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache

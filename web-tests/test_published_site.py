@@ -359,7 +359,9 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT)
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
-    assert {'index.html', 'study/shell.js', 'sw.js', '../studies/nor/study.json'} <= {f['path'] for f in files}
+    listed = {f['path'] for f in files}
+    assert {'index.html', 'study/shell.js', 'sw.js'} <= listed
+    assert [p for p in listed if re.fullmatch(r'\.\./studies/[^/]+/study\.json', p)]
 
 
 def test_the_build_lists_each_studys_article_summaries_with_the_paper_each_names(tmp_path):

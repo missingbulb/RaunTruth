@@ -124,6 +124,9 @@ const stageIs = async (page, stage) => {
   });
   await mustHold(!s.bar && s.label === (SHOWN[stage] ?? null) && (s.key || null) === stage && s.page === stage, stage ? `the stage, ${stage}, is the open study's label in the switcher, and not in the status bar` : "a study with no stage shows none, in the switcher or the status bar", s);
 };
+// a study the switcher lists other than the test study and the Image Viewer: each is in Develop, loading from the store
+const anotherStudy = (page) => page.evaluate(() => [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id)
+  .find((id) => id !== "teststudy" && id !== "viewer"));
 // hovering a study's stage label in the switcher lists the stages, that study's own highlighted
 const hoverStage = async (page, id) => {
   if (!(await page.evaluate(() => document.querySelector("#study-menu").open))) await page.click("#study-menu summary");
@@ -602,8 +605,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   const { ctx, page } = await open("teststudy");
   await stageIs(page, "Review");
   // another study's label speaks of that study
-  const other = await hoverStage(page, "nor");
-  await mustHold(other[1]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering NoR Finder's label highlights its own stage, the Study Directory's Tag & Optimize", other);
+  const other = await hoverStage(page, await anotherStudy(page));
+  await mustHold(other[1]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering a Develop study's label highlights its own stage, the Study Directory's Tag & Optimize", other);
   // with animations off, leaving it closes it all the same
   const was = await page.evaluate(() => { const m = document.documentElement.dataset.motion; document.documentElement.dataset.motion = "off"; return m; });
   await page.mouse.move(1300, 100);
@@ -641,9 +644,9 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await shines(page, []);
   // switching study in place: its stage and steps come with it, and it starts with no image open
   await page.click("#study-menu summary");
-  await page.click('#study-list a[data-id="nor"]');
+  await page.click(`#study-list a[data-id="${await anotherStudy(page)}"]`);
   await page.waitForFunction(() => document.documentElement.dataset.stage === "Develop");
-  // NoR Finder loads from Drive (req/shell/load/from): with no image opened there yet, Drive's button is the step's
+  // a study loading from the store (req/shell/load/from): with no image opened there yet, Drive's button is the step's
   await shines(page, ["#load-remote"]);
   await ctx.close();
 }

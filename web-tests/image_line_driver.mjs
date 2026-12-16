@@ -1,8 +1,8 @@
 // Drives the page (web/) in headless Chromium against a stand-in Drive API and a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py). Checks req/shell/load/from: the Image Viewer opens from this computer and from
 // Drive, its recent files from the computer reopened through the browser's reference to them (a stand-in file picker
-// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy,
-// NoR Finder and Vascular Measurements open from Google Drive alone, with no way to the computer, their dialog
+// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy and
+// every other listed study open from Google Drive alone, with no way to the computer, their dialog
 // listing the study's index with no link to paste (req/shell/drive/dialog). Then req/shell/load/selector on the
 // teststudy: the Image box's top line, a selector of the images opened lately, newest first, each with how long ago,
 // the first selected; Drive's button at the line's right, and Unload between them once an image is open. Then the
@@ -10,6 +10,7 @@
 // reads the index again when opened online. Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/image_line_driver.mjs ANSWERS STUDIES [SHOTS]
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
@@ -22,6 +23,9 @@ import { image } from "./images.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, shots] = process.argv.slice(2);
+// the studies the build lists other than the Image Viewer, each opening from Google Drive alone
+const LISTED = JSON.parse(fs.readFileSync(studies, "utf8")).filter((m) => m.id !== "viewer");
+const ELSEWHERE = LISTED.find((m) => m.id !== "teststudy").id;
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const PNG = image.png("picked.png").bytes;
@@ -59,7 +63,7 @@ const RECENT = [
   { id: "linethree00000000001", name: "three.png", path: ["Old", "slides from the spring imaging round, second microscope, every channel and every z-step kept"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
   { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
   { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
-  { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: "nor", at: NOW },
+  { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: ELSEWHERE, at: NOW },
 ];
 let callsFrom = 0;
 // a device of its own remembering the folder's link and the images opened lately
@@ -123,7 +127,8 @@ try {
   await page.keyboard.press("Escape");
 
   // ---- TestStudy, and the real studies, open from Google Drive alone ----
-  for (const [id, title] of [["nor", "NoR Finder"], ["vascular", "Vascular Measurements"], ["teststudy", "TestStudy"]]) {
+  if (LISTED.length < 3) throw new Error(`the build lists ${LISTED.length} studies besides the Image Viewer: the walk is not looking at them`);
+  for (const { id, title } of LISTED) {
     await device.visits("/web/" + id, { in: page, until: "none" });
     await mounted(title);
     check(!(await shown("#load-main")) && !(await shown("#load-menu")) && (await shown("#image-menu")) && (await shown("#load-remote")),
