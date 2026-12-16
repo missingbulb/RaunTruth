@@ -430,8 +430,10 @@ nobody has decided: what the page does there is not a requirement yet.
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
   ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
   on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
-  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Test:
-  `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
+  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Set by
+  the owner on 2026-12-15: where the access to the image's folder could not be read, the line says what is wrong, never a
+  sign-in: offline, that the work stays on this device and an upload waits for a click online; after an error, the error.
+  With no image open it says nothing. Test: `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
 - `req/shell/annotate/survives` Annotation mode and unsaved work survive the token running out and going offline; a save waits for the next click, and a count says how many images wait.
@@ -825,7 +827,9 @@ nobody has decided: what the page does there is not a requirement yet.
   offline says so and asks Drive nothing (`req/setup/page`). Going offline
   inside Data Management keeps what is open: the column and the folder's box say they need the internet and do
   nothing until the network is back, and what reaches Drive (Approve, Update previews, Needs
-  GT) is held with them; the Image box, the shell's own, stays usable. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
+  GT) is held with them; the Image box, the shell's own, stays usable. Set by the owner on 2026-12-15: a folder whose access
+  could not be read says what is wrong, never a sign-in: Offline when the network went as it was asked, Not known with the
+  error otherwise. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
 - `req/shell/data/preview-images` An image chosen in Data Management opened from its preview; since 2026-12-08 choosing opens nothing.
@@ -5095,7 +5099,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
 
   Set by the owner on 2026-11-03. The nightly full run (the workflow's own schedule) runs the full
   set again on Playwright's Firefox and on its WebKit, standing for Safari; a push to main does not, and
-  neither gates a release. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
+  neither gates a release. Each engine's set is split across runners by the groups the Chromium set is (`shard.py`), so
+  no engine's night waits on one runner. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
   its failures as a warning on the run and the night stays green; once its browser is listed, a failure
   fails the night as any other test does. A test that needs what only Playwright's Chromium offers is marked
   `chromium_only` and left out of those runs: the page's memory, read through Chromium's DevTools, and working

@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "studies-hints 78d68651",
+ "recorded": "claude/serene-lamport-pkxskx-setup-label-redraw 49a8ceaa",
  "scenarios": {
   "drag": {
    "10x": {
@@ -45,7 +45,7 @@
       }
      },
      "layouts": 18,
-     "listeners": -16,
+     "listeners": 0,
      "loops": 0,
      "mutations": {
       "layer": 4,
@@ -53,7 +53,7 @@
       "summary": 24,
       "tasks": 44
      },
-     "nodes": -65,
+     "nodes": 0,
      "recalcs": 25,
      "webgl": {
       "draws": 0,
@@ -155,7 +155,7 @@
       }
      },
      "layouts": 18,
-     "listeners": -16,
+     "listeners": 0,
      "loops": 0,
      "mutations": {
       "layer": 4,
@@ -163,7 +163,7 @@
       "summary": 24,
       "tasks": 44
      },
-     "nodes": -65,
+     "nodes": 0,
      "recalcs": 25,
      "webgl": {
       "draws": 0,
@@ -711,7 +711,7 @@
      }
     },
     "layouts": 6,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -719,7 +719,7 @@
      "summary": 2,
      "tasks": 16
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -765,7 +765,7 @@
      }
     },
     "layouts": 6,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -773,7 +773,7 @@
      "summary": 2,
      "tasks": 16
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -822,7 +822,7 @@
      }
     },
     "layouts": 141,
-    "listeners": 16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 80,
@@ -830,7 +830,7 @@
      "summary": 320,
      "tasks": 520
     },
-    "nodes": 65,
+    "nodes": 0,
     "recalcs": 340,
     "webgl": {
      "draws": 0,
@@ -876,7 +876,7 @@
      }
     },
     "layouts": 141,
-    "listeners": 16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 80,
@@ -884,7 +884,7 @@
      "summary": 320,
      "tasks": 520
     },
-    "nodes": 65,
+    "nodes": 0,
     "recalcs": 340,
     "webgl": {
      "draws": 0,
@@ -933,7 +933,7 @@
      }
     },
     "layouts": 2,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -941,7 +941,7 @@
      "summary": 14,
      "tasks": 10
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 8,
     "webgl": {
      "draws": 0,
@@ -987,7 +987,7 @@
      }
     },
     "layouts": 2,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -995,7 +995,7 @@
      "summary": 14,
      "tasks": 10
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 8,
     "webgl": {
      "draws": 0,
@@ -1044,7 +1044,7 @@
      }
     },
     "layouts": 8,
-    "listeners": 16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 4,
@@ -1052,7 +1052,7 @@
      "summary": 16,
      "tasks": 26
     },
-    "nodes": 65,
+    "nodes": 0,
     "recalcs": 17,
     "webgl": {
      "draws": 0,
@@ -1098,7 +1098,7 @@
      }
     },
     "layouts": 8,
-    "listeners": 16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 4,
@@ -1106,7 +1106,7 @@
      "summary": 16,
      "tasks": 26
     },
-    "nodes": 65,
+    "nodes": 0,
     "recalcs": 17,
     "webgl": {
      "draws": 0,
@@ -1155,7 +1155,7 @@
      }
     },
     "layouts": 2,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -1163,7 +1163,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 8,
     "webgl": {
      "draws": 0,
@@ -1209,7 +1209,7 @@
      }
     },
     "layouts": 2,
-    "listeners": -16,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -1217,7 +1217,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": -65,
+    "nodes": 0,
     "recalcs": 8,
     "webgl": {
      "draws": 0,

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the test set in the test image, on this checkout, on an engine (chromium when none is named), as CI does:
 #   sh dev/tools/test-image/run.sh IMAGE [firefox|webkit]
-# GROUP, set, runs that group of the Chromium set (shard.py); REACHED leaves out the tests marked reached that the
+# GROUP, set, runs that group of the set (shard.py), on any engine; REACHED leaves out the tests marked reached that the
 # change does not reach, and TIMED runs the tests timed against a bound (shard.py run); DURATIONS=0 prints every test's
 # time; TEST_READS, a folder of this checkout, has the run write there what each test read (reads.py).
 # The container's network is an internal one, with no way off this machine: a test that downloads anything fails, and

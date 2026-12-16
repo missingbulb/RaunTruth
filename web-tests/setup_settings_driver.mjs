@@ -174,6 +174,11 @@ await section("Image View Defaults", async () => {
   first.release(); drive.hold = () => null; await idle(page);
   await check(study().channels?.[0]?.white === 251 && study().channels?.[1]?.name === "Gamma" && study().channels?.[1]?.white === 200,
     "a channel named while a moved point is being written: both are kept", study().channels);
+  // another study chosen and this one again, its channel fields drawn a second time over the ones it drew: a description typed is saved
+  for (const id of ["nor", "teststudy"]) { await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page); }
+  n = writes();
+  await page.fill('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Drawn again."); await page.press('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Enter"); await idle(page);
+  await check(writes() === n + 1 && study().channels?.[0]?.about === "Drawn again.", "the study chosen again, a channel's description typed is saved", study().channels);
   await page.context().close();
 
   // a fresh device with that Drive: the study page starts the channel at that point

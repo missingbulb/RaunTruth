@@ -62,7 +62,7 @@
 #images-rows .folder-head .folder-notes { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-weight: 400; }
 #images-rows .folder-head .folder-notes:not(:has(.repeat-banner, .folder-msg:not(:empty))) { display: none; }
 .folder-head .access { font-size: var(--fs-3); padding: 1px 7px; border-radius: 9px; white-space: nowrap; border: 1px solid currentColor; color: var(--warn); font-weight: 500; }
-.folder-head .access[data-access=unknown] { color: var(--dim); }
+.folder-head .access:is([data-access=offline], [data-access=failed]) { color: var(--dim); }
 .folder-head .update-previews { border-color: var(--warn); color: var(--warn); }
 .folder-head .folder-msg { margin: 0; overflow-wrap: anywhere; }
 /* a heading whose menu is open stands over the heading stuck right below it, as a folder holding only folders has */

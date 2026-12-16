@@ -70,11 +70,12 @@ export function panel(lent) {
     name.placeholder = "Name"; about.placeholder = "Description";
     for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
       input.dataset.needsNetwork = "";
-      input.onchange = async () => {
-        const value = input.value.trim(), was = declared[k][key] ?? "";
-        if (value === was || (key === "name" && !value)) { input.value = was; return; }
+      // the field on the page, which a later draw may keep in place of this one
+      input.onchange = async (e) => {
+        const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
+        if (value === was || (key === "name" && !value)) { field.value = was; return; }
         const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) input.value = was;
+        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) field.value = was;
       };
     }
     const r = Object.assign(document.createElement("div"), { className: "set-row view-field" });
