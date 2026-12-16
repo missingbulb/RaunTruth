@@ -60,7 +60,8 @@ def write_answers(png, d):
     sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
     import build
     studies = d / 'studies.json'
-    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..'))))
+    # the test study listed with the site's, so a test can switch back to it
+    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..')) + [dict(id='teststudy', title='TestStudy', stage='Develop')]))
     return str(out), str(studies)
 
 

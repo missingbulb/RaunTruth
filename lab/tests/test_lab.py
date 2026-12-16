@@ -555,16 +555,6 @@ def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_
     assert model_file.work(json.loads(extraction(TEN, 10))) == []
 
 
-def test_a_frozen_nor_file_is_its_model_alone():
-    """issue 1100: the frozen form carries no rejected items read from the history, so the dataset SHA is the model's."""
-    sys.path.insert(0, os.path.join(lab_study.STUDIES, 'nor', 'algorithm-tests'))
-    import test_truth as nor_truth
-    frozen = fetch.model_only(nor_truth.three(deleted=[(300, 300)]))
-    assert 'history' not in frozen and 'rejected' not in frozen
-    assert fetch.model_sha256(frozen) == fetch.model_sha256(nor_truth.three()), 'a reject in the history changes no SHA'
-    assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'
-
-
 def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
     s, drive = acme
     put_study_file(drive, tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))

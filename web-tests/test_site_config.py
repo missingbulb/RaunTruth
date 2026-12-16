@@ -2,6 +2,7 @@
 
 Run: python3 web-tests/test_site_config.py
 """
+import glob
 import json
 import os
 import re
@@ -82,9 +83,10 @@ def test_the_directory_is_ordered_by_title(tmp_path):
 
 def test_a_study_page_carries_the_study_jsons_title_and_description(tmp_path):
     """req/shell/site/icons: og:title, og:description and <title> of app/<id>.html are the study.json's, which a link preview can read."""
-    meta = json.load(open(os.path.join(ROOT, 'studies', 'nor', 'study.json')))
+    first = sorted(glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')))[0]
+    meta = json.load(open(first))
     build.assemble(ROOT, str(tmp_path), {})
-    page = (tmp_path / 'app' / 'nor.html').read_text()
+    page = (tmp_path / 'app' / (os.path.basename(os.path.dirname(first)) + '.html')).read_text()
     assert f"<title>{meta['title']}</title>" in page
     assert re.search(r'og:title" content="' + re.escape(meta['title']) + '"', page)
     assert re.search(r'og:description" content="' + re.escape(meta['description']), page)

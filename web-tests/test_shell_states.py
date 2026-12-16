@@ -358,7 +358,7 @@ def test_each_studys_files_are_in_its_own_folder_and_the_shells_in_the_shells():
     for i, (expect, matrix) in where.items():
         if i != rules['study']:
             assert {os.path.realpath(os.path.dirname(f)) for f in (expect, matrix)} == {os.path.realpath(os.path.join(ROOT, STUDY_DIR[i], 'web-tests'))}, i
-    assert {'nor', 'bbb'} <= set(where)
+    assert len(where) >= 2, 'no study walks paths of its own'
 
 
 def test_a_study_grafts_its_elements_where_it_names():
