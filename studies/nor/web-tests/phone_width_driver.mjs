@@ -2,11 +2,11 @@
 // (#1099): phones are not supported (req/shell/browsers/supported), and there NoR Finder's header, toolbar and status
 // bar, signed in, run past the window's right edge.
 // Exits 1 on a failed check, 2 when it cannot run.
-//   node web-tests/phone_width_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
-import { world } from "./world.mjs";
-import { serveSite } from "./site_server.mjs";
-import { idle } from "./page_until.mjs";
+//   node studies/nor/web-tests/phone_width_driver.mjs
+import { pw, launch, check } from "../../../web-tests/harness.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { serveSite } from "../../../web-tests/site_server.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 
 // the controls the explorer's phone world finds cut off, each by its place on the page
 const CONTROLS = ["#user-menu > summary", "#theme", "#show > summary", "#ruler-btn", "#zoom-in", "#sb-net", "#sb-version"];
