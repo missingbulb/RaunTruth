@@ -13,6 +13,9 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { STEP } from "./deadlines.mjs";
+import { idle } from "./page_until.mjs";
+import { expecting } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [shots] = process.argv.slice(2);
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
@@ -73,6 +76,75 @@ try {
   check(NAMES.every((n) => r[n].kept), "once done, every image is marked kept: " + JSON.stringify(r));
   await orMissed(page.waitForFunction(() => !document.querySelector('#sb-calls .net-call.on[data-server="store"]'), null, { timeout: STEP }));
   check(!(await chip()), "and the status bar no longer shows a call to Drive: " + JSON.stringify(await chip()));
+
+  // req/shell/drive/outcomes: what changes in Drive, or the network going, does to the popup's reading of the folder and to a download
+  const sub = folder.folder("sub");
+  sub.holds(image.png("six.png", { seed: 6 }));
+  const [four, five] = ["four.png", "five.png"].map((name, i) => folder.holds(image.png(name, { seed: 4 + i })));
+  const files = () => page.textContent("#offline-files");
+  // a visit kept what it listed: a new one lists the folder as it is now
+  await device.visits("/web/teststudy", { in: page, until: "title" });
+  await page.click("#user-menu summary");
+  await page.click("#manage-storage");
+  await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
+  const asked = (gate) => Promise.race([gate.asked, new Promise((_, no) => setTimeout(() => no(new Error("the request held was never asked: " + JSON.stringify(drive.calls.slice(-6).map((c) => [c.kind, c.id, c.parent])))), STEP))]);
+  // the popup opened again, held as its first request of the kind and folder or file asked comes
+  const reopened = async (gate, ask) => {
+    if (await page.evaluate(() => document.querySelector("#offline-dlg").open)) await page.click("#offline-close");
+    drive.hold = (call) => (ask(call) ? gate.hold() : null);
+    await unsettled(page).click('#storage-list .group[data-group="study:teststudy"] .make-offline');
+    await asked(gate);
+  };
+  // the subfolder deleted as the popup reads it
+  let gate = held();
+  await expecting(/404/, () => covering(page, "offline.listing", "listing", "deleted", async () => {
+    await reopened(gate, (c) => c.kind === "list" && c.parent === sub.id);
+    w.removeFile(sub.record); gate.release();
+    await idle(page);
+  }));
+  check(/folder could not be read/.test(await files()), "a folder deleted as the popup reads it: the popup says the folder could not be read: " + JSON.stringify(await files()));
+  // the network gone as the popup reads the folder
+  gate = held();
+  await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
+    await covering(page, "offline.listing", "listing", "offline", async () => {
+      await reopened(gate, (c) => c.kind === "list" && c.parent === folder.id);
+      await ctx.setOffline(true, { cutting: true });
+      await idle(page);
+    });
+    drive.hold = () => null; gate.release();
+  }, { maybe: true });
+  // the popup's own word on the network gone may replace the failure's, as the page learns it is offline
+  check(/folder could not be read|once you are online/.test(await files()), "the network gone as the popup reads the folder: it says the folder could not be read now: " + JSON.stringify(await files()));
+  await ctx.setOffline(false);
+  // an image deleted as it is about to download, then the network gone under another's download
+  await page.click("#offline-close");
+  drive.hold = () => null;
+  await page.click('#storage-list .group[data-group="study:teststudy"] .make-offline');
+  await page.waitForFunction(() => document.querySelectorAll("#offline-files input.file:not(:disabled)").length === 2 && !document.querySelector("#offline-go").disabled);
+  gate = held();
+  drive.hold = (call) => (call.kind === "download" && call.id === four.id ? gate.hold() : null);
+  await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
+    await covering(page, "offline.download", "id", "offline", async () => {
+      await unsettled(page).click("#offline-go");
+      await asked(gate);
+      await ctx.setOffline(true, { cutting: true });
+      await idle(page);
+    });
+    drive.hold = () => null; gate.release();
+  }, { maybe: true });
+  check(/^Could not finish/.test(await line()), "the network gone under a download ends it, saying it could not finish: " + JSON.stringify(await line()));
+  await ctx.setOffline(false);
+  await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
+  gate = held();
+  drive.hold = (call) => (call.kind === "download" && call.id === five.id ? gate.hold() : null);
+  await expecting(/404/, () => covering(page, "offline.download", "id", "deleted", async () => {
+    await unsettled(page).click("#offline-go");
+    await asked(gate);
+    w.removeFile(five); gate.release();
+    await idle(page);
+  }));
+  check(/^Could not finish/.test(await line()), "an image deleted as it downloads ends the download, saying it could not finish: " + JSON.stringify(await line()));
+  drive.hold = () => null;
 } finally {
   await browser.close();
   server.close();
