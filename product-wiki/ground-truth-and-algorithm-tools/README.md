@@ -146,6 +146,7 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
 - [CVAT #10178](https://github.com/cvat-ai/cvat/issues/10178)
 - [CVAT #2987](https://github.com/cvat-ai/cvat/issues/2987)
 - [CVAT PR #5005](https://github.com/cvat-ai/cvat/pull/5005)
+- [CVAT PR #7100](https://github.com/cvat-ai/cvat/pull/7100)
 - [GSoC 2023](https://github.com/cvat-ai/cvat/wiki/GSoC-2023)
 
 ## Growth log
@@ -155,6 +156,7 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
 - **2026-11-15** — CVAT 16-bit question partly answered: TIFF is listed as supported, but the only
   bit-depth evidence is one user's report of 8-bit downsampling. Label Studio still unchecked.
 - **2026-11-22** — CVAT 16-bit question: two maintainer-side sources added (a GSoC 2023 ideas page and the merged PR #5005 that made `I;16` TIFFs load). Both say display is 8-bit; neither is recent, so the open question stands.
+- **2026-12-13** — CVAT 16-bit question re-checked: #10178 still open with no maintainer reply or linked PR, and it asks for pseudocolor, not 16-bit display. Added PR #7100 (a 2023 TIFF-stored-as-JPEG fix, silent on bit depth). Open question stands.
 
 ## Open questions
 
@@ -173,6 +175,11 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
   its opening post was read, so it says nothing about current behaviour. Maintainer-side sources (2026-11-22): the GSoC 2023 ideas page says CVAT converts 16-bit to 8-bit, and
   [PR #5005](https://github.com/cvat-ai/cvat/pull/5005) (merged Jan 2023) fixed loading of `I;16` TIFFs while the maintainer called a 16-bit contrast UI non-trivial. Both are 2023; export bit depth is not addressed by either. Whether CVAT keeps
   16-bit multichannel TIFFs intact is still unverified: test a real file before suggesting it to a lab.
+  Re-checked 2026-12-13: #10178 is still open with the `enhancement` label, no maintainer reply and no linked
+  branch or PR, and it asks for pseudocolor lookup tables on grayscale rather than for 16-bit display, so it
+  is a request, not a fix. One related storage bug: before [PR #7100](https://github.com/cvat-ai/cvat/pull/7100)
+  (merged 2023-12-28; release notes of v2.10.0 list it as fixed) TIFFs were saved in CVAT's original chunks as JPEG
+  with a `.tif` extension. That PR does not mention bit depth, so it does not answer the question.
 - **16-bit support in Label Studio** was not checked. Its task-import guide (fetched 2026-11-15)
   does not mention TIFF or bit depth, which is an absence in that page and not a finding about the product.
 - **ilastik export formats and platforms**, and **Cellpose GUI export formats** beyond

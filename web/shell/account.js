@@ -127,7 +127,7 @@ export const FLICKER_WHY = [
 ];
 export const SIGNED_IN = "nor-google-sign-in";
 // what the Storage tab calls that key
-export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token for the hour";
+export const SIGNED_IN_LABEL = "Who is signed in with Google, Google's token for the hour, and what was last read from Drive as them: the studies they may open, their roles, each study's stage, settings and file ids";
 
 // keys: the browser keys whose settings follow the user; applied(): runs once Drive's settings have replaced them;
 // changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
@@ -207,13 +207,15 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     for (const k of keys) { try { const v = localStorage.getItem(k); if (v !== null) out[k] = v; } catch { /* no storage */ } }
     return out;
   };
-  // Drive's settings replace this device's: a key the file lacks is one the user never set
+  // Drive's settings replace this device's: a key the file lacks is one the user never set; the page draws them again
+  // only where one differs from what this device held
   /** @param {Record<string, unknown>} record */
   const apply = (record) => {
+    const was = JSON.stringify(here());
     for (const k of keys) {
       try { if (typeof record[k] === "string") localStorage.setItem(k, record[k]); else localStorage.removeItem(k); } catch { /* no storage */ }
     }
-    applied();
+    if (JSON.stringify(here()) !== was) applied();
   };
 
   // a call to Google with the user's token; a refused token is forgotten, to be renewed on the next click

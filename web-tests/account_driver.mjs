@@ -371,7 +371,7 @@ try {
     const dev = w.device().keepsStudyDirectory().welcomed("google").signedInAs(dee), sent = [];
     (await dev.context()).on("request", (q) => { if (/upload\/drive/.test(q.url()) && q.method() !== "GET") sent.push(JSON.parse(q.postData())); });
     const reading = heldBack();
-    google.holdRead = () => reading.hold();
+    google.holdRead = ({ find }) => find ? null : reading.hold();
     const d = await device(dev);
     await reading.asked;
     await unsettled(d.page).click("#theme");

@@ -6,6 +6,8 @@
 // handlers, its own properties and a form control's value, so it acts as the new one would; a listener added with
 // addEventListener is the kept node's own. A node already on the page is put in place as itself. What a part of the page
 // that said so with owning() puts on another's element (an action's key on its control) is left as it is.
+// put(el, { hidden, textContent, ..., attrs, classes }) stands in for a run of plain writes to one element, each made only
+// where it differs: a write of what an element already holds is still a change of the page to the browser.
 "use strict";
 
 /** @type {string[] | undefined} */
@@ -89,6 +91,23 @@ function children(parent, nodes) {
   const keep = new Set(want);
   for (const n of stood) if (!keep.has(n)) n.remove();
   want.forEach((n, k) => { if (parent.childNodes[k] !== n) parent.insertBefore(n, parent.childNodes[k] ?? null); });
+}
+
+/**
+ * The element brought to what it should show: each property (hidden, disabled, checked, textContent, tabIndex, ...) set, each
+ * attribute (data-help, aria-label, ...) set, removed where null or false and present empty where true, and each class on or
+ * off, each only where it differs from what the element holds.
+ * @param {HTMLElement} el
+ * @param {Record<string, unknown> & { attrs?: Record<string, string | boolean | null>, classes?: Record<string, boolean> }} what
+ */
+export function put(el, { attrs = {}, classes = {}, ...props }) {
+  for (const [k, v] of Object.entries(props)) if (Reflect.get(el, k) !== v) Reflect.set(el, k, v);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === false) { if (el.hasAttribute(k)) el.removeAttribute(k); continue; }
+    const text = v === true ? "" : v;
+    if (el.getAttribute(k) !== text) el.setAttribute(k, text);
+  }
+  for (const [k, on] of Object.entries(classes)) if (el.classList.contains(k) !== on) el.classList.toggle(k, on);
 }
 
 /**

@@ -2,7 +2,8 @@
 // user may see, why one may not be opened here, and the menu that finds one by typing. What it needs of the page it is
 // handed: where studies live and how one is opened, the open study, whether the store is not to be asked now (storeUnasked), its
 // stage's tag, and, on a page that keeps studies for offline,
-// the offline marks (offlineCopy, markOffline, markOf). Each study is shown as the settings file its owner keeps names it, as this
+// the offline marks (offlineCopy, markOffline, markOf); on the page that manages studies (manages), only those it can manage. Each
+// study is shown as the settings file its owner keeps names it, as this
 // device last read it (req/shell/study/directory), the list the release wrote standing in until it has.
 import { members, memberCalls, readable, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
@@ -26,7 +27,7 @@ const iconShown = new WeakMap();
 /**
  * @template {{ id: string }} F
  * @template M
- * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: typeof store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
+ * @typedef {{ $: Query, calls: NetworkCalls, signIn: Account, remote: typeof store, HOME: string, addressOf: (id: string) => string, goTo: (id: string) => void, current: () => Pick<ShownStudy, "id" | "stage" | "title"> | null, storeUnasked: () => boolean, stageTag: (tag: HTMLElement, stage: string | null | undefined) => void, stageHover: (tag: HTMLElement) => void, showStage: () => void, stagePop: HTMLElement, manages?: boolean, offlineCopy?: () => { available(): Promise<Set<string>>, studyFiles(): Promise<F[]> }, markOffline?: (el: Element, what: M, on: boolean) => void, markOf?: (file: F | undefined) => M }} StudyMenuDeps
  */
 /** @typedef {{ calls: string[], took: (answers: BatchAnswer[]) => void }} JoinedCalls */
 /** @typedef {Pick<ShownStudy, "id" | "stage" | "title">} Shown */
@@ -37,7 +38,7 @@ const iconShown = new WeakMap();
  * @param {StudyMenuDeps<F, M>} deps
  */
 export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
-  stagePop, offlineCopy, markOffline, markOf }) {
+  stagePop, manages = false, offlineCopy, markOffline, markOf }) {
   // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
   // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
   // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
@@ -136,7 +137,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(/** @type {Shown} */ (current()).stage ? { stage: /** @type {Shown} */ (current()).stage } : {}), ...(/** @type {Shown} */ (current()).title ? { title: /** @type {Shown} */ (current()).title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
     $("#study-stale").textContent = `The list is as ${remote.short} last said.`;
-    const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map(rowOf);
+    const list = $("#study-list"), shown = drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds, manages })).map(rowOf);
     shown.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
     while (list.children.length > shown.length) /** @type {Element} */ (list.lastElementChild).remove();
     for (const id of rowsOf.keys()) if (!shown.some((a) => a.dataset.id === id)) rowsOf.delete(id);
@@ -217,6 +218,9 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   function filterStudies() {
     const q = /** @type {HTMLInputElement} */ ($("#study-search")).value.trim().toLowerCase();
     for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) a.hidden = !!q && !/** @type {Element} */ (a.querySelector(".name")).textContent.toLowerCase().includes(q);
+    // on the page that manages studies, a visitor signed out is offered none until they sign in
+    const none = manages && !q && !signIn.signedIn() ? "Sign in to see your studies" : "No study matches.";
+    if ($("#study-none").textContent !== none) $("#study-none").textContent = none;
     $("#study-none").hidden = rows().length > 0;
     mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
   }

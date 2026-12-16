@@ -25,6 +25,7 @@ import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
 import { studyPlace } from "../storage/study_root.js";
+import { readKept, keepsFiles } from "../shell/remembered_files.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
@@ -243,13 +244,14 @@ problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
 // ---------- the study's address, and the switcher ----------
 // the site's own folder: the study page's address is a study's id there, the default study's the folder itself
 const HOME = new URL("../", import.meta.url).pathname;
-const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
+// the study the address names, null where it names none (req/setup/page)
+const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study");
 const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where the switcher takes this page: the other study's setup
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
 const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
-  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop });
+  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
 studyRequest({ $, remote, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
@@ -265,6 +267,7 @@ addEventListener("popstate", () => swap());
 function swap() {
   swapping = swapping.then(async () => {
     const id = studyOf(location), was = manifest?.id;
+    if (!id) return chooseStudy();
     if (id === was) return;
     // a study whose file cannot be read does not come in, and the one on show stays, at its own address
     let read;
@@ -284,6 +287,17 @@ addEventListener(CONNECTION, (e) => {
   if (e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
 });
 // the study comes in, counted as the page's work until it is in
+// What the open reads, asked at once on a device where this account opened the study before: the root's listing and the
+// settings file beside the check whether it may open the study, and once it may, what that file names and the account's roles
+// in the root; the walk of the data folders and the sharing check, which open only for a manager, ahead of the roles' answer
+// only where the account managed the study last time. The open's own reads then take these answers (req/setup/open-reads)
+/** @param {string} id @param {Promise<boolean>} allowed */
+async function readAhead(id, allowed) {
+  const manager = /** @type {StoreRoles | null} */ (signIn.learned("roles:" + id))?.manager === true;
+  await Promise.all([place.settings({ summaries: true }).catch(() => null),
+    allowed.then((yes) => (yes ? place.roles().catch(() => null) : null)),
+    ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
+}
 /** @type {(id: string, read?: Response) => Promise<void>} */
 const mountStudy = (id, read) => work.during(mountNow(id, read), `study ${id} coming in`);
 /**
@@ -297,7 +311,16 @@ async function mountNow(id, read) {
   if (!r.ok) throw new Error(`no study "${id}"`);
   manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   storeRoles = null;
-  const no = await selector.refusal(manifest);
+  // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
+  // study; the reads below take them only where the root's listing and the settings file name the same
+  // (req/shell/study/remembered-reads)
+  const known = !!place.root() && signIn.signedIn() && !!signIn.token() && !offlineNow();
+  if (known) {
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+  }
+  const refused = selector.refusal(manifest);
+  if (known && keepsFiles(signIn, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
+  const no = await refused;
   if (no) {
     manifest = null;
     history.replaceState(null, "", addressOf(DEFAULT_STUDY));
@@ -446,4 +469,8 @@ $("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsEle
 window.$ = $; window.shellForTests = { work, calls };
 
 selector.load();
-mountStudy(studyOf(location)).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+// with no study in the address, the switcher's list is open and nothing more (req/setup/page)
+function chooseStudy() { $("#title").textContent = "Select Study"; /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }
+const named = studyOf(location);
+if (named) mountStudy(named).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+else chooseStudy();
