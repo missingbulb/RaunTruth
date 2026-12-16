@@ -7,6 +7,7 @@ import { isHidden } from "../formats/tags.js";
 import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { popup, closesOnLeave } from "../base/placement.js";
+import { keepFiles } from "./remembered_files.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
@@ -85,6 +86,8 @@ export async function readStage({ manifest, remote, signIn, place, offline, fres
       if (file) onSettings(manifest.id, file.doc);
       if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
       if (file && signIn.signedIn()) signIn.learn(settings, kept(file));
+      // the ids it was read from, for the next visit to read at once (req/shell/study/remembered-reads)
+      if (file && signIn.signedIn()) keepFiles(signIn, manifest.id, file);
       // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
       if (file) manifest.spacing = file.spacing;
     } catch (e) { if (!/** @type {{ noAccess?: boolean } | undefined} */ (e)?.noAccess) console.warn("the study's stage was not read:", e); }

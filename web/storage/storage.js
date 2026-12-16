@@ -154,6 +154,9 @@ export const store = (() => {
       if (onStart || onChunk) return remote.file(id, name, onStart, onChunk);
       return once(key("download", id), () => remote.file(id, name), { fresh: true, keep: false, join: true });
     },
+    // a document by an id only guessed to name it, kept as file() keeps it: a file() of the same id takes its answer
+    /** @param {string} id @param {string} name @returns {Promise<StoreFile>} */
+    guess: (id, name) => once(key("file", id), () => remote.guessed(id, name), { fresh }),
     /** @param {string} id @param {number} n @param {AbortSignal} [signal] */
     head: (id, n, signal) => (signal ? remote.head(id, n, signal) : once(key("head", id, n), () => remote.head(id, n), { fresh: true, keep: false, join: true })),
   });

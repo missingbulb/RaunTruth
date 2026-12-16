@@ -119,6 +119,8 @@ await check((await cells(page)).join() === first.join(), "choosing Images & Mode
   const h = holdListing(sub);
   await page.reload(); // visits again on purpose (a reload is the subject): what the place shows while the store is read, the listing held
   await h.asked;
+  // a device that opened the study asks the listing ahead, before the page is on show: what a person sees is the place once shown
+  await page.waitForFunction(() => $("#images-rows").checkVisibility({ visibilityProperty: true }));
   const waiting = await page.evaluate(() => ({ rows: document.querySelectorAll("#images-rows .img-row").length, wait: document.querySelector("#images-rows .net-wait")?.textContent.trim() || null, busy: $("#images-rows").getAttribute("aria-busy") }));
   await check(waiting.rows === 0 && /Loading the study's folders from Google Drive/.test(waiting.wait || "") && waiting.busy === "true", "while the folders are read the rows' place is empty and says what is loading", waiting);
   const during = await chip(page);
