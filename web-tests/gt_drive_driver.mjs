@@ -271,4 +271,29 @@ for (const offline of [true, false]) {
     "with Drive failing to answer, the line shows the error, one full stop ending it, and nothing of a sign-in", said);
 }
 
+// req/shell/data/roles: the roles asked as the study opens, and the network gone under the question: no Study Setup and no Upload
+// on a guess, though this user manages the study
+{
+  const asked = held();
+  drive.drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) ? asked.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  let shown;
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|roles not read"), async () => {
+    await covering(page, "study.roles", "verdict", "offline", async () => {
+      await asked.asked;
+      // the study's files read first, which the question does not wait on
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's files"));
+      const unread = page.waitForEvent("console", { predicate: (m) => /roles not read/.test(m.text()), timeout: STEP });
+      await page.context().setOffline(true, { cutting: true });
+      await unread;
+    });
+    // the network back as soon as the question failed, so the study's own parts load
+    await page.context().setOffline(false);
+    await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
+    drive.drive.hold = () => null; asked.release();
+    shown = await page.evaluate(() => ({ setup: !document.querySelector("#open-setup").hidden, upload: !document.querySelector("#gt-submit").hidden }));
+    await page.context().close();
+  }, { maybe: true });
+  await check(!shown.setup && !shown.upload, "the roles not answered, neither Study Setup nor Upload is offered on a guess", shown);
+}
 await done(0);
