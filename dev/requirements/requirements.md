@@ -5126,6 +5126,16 @@ starting the longest of its tests first on two workers per core (set by the owne
   fails so the change is read. Test: `web-tests/test_page_loads_page.py`.
   </details>
 
+- `req/checks/push-gate` A session's `git push` runs the Claudinite checks over the change first, and a blocking finding stops the push.
+  <details>
+
+  Set by the owner on 2026-12-16, after a session pushed a commit whose Claudinite check failed in CI: the Stop hook
+  runs those checks at a turn's end, and a push made mid-turn went out unchecked. A Claude Code hook before each Bash
+  call (`dev/tools/build/push_gate.py`, wired in the repo's Claude settings) runs `cn check work-and-world`, the CI
+  gate, on a command that pushes and refuses it with the findings where the checks break. Test:
+  `web-tests/test_push_gate.py`.
+  </details>
+
 - `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
   <details>
 
