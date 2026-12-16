@@ -107,7 +107,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const png = fs.readFileSync(prepared.files.png);
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
-  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
   // each event: when it can happen, and what it does, given a number drawn for it
