@@ -21,23 +21,29 @@ const READING_LINE = 0.3;
 export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }) {
   const cards = /** @type {HTMLElement[]} */ ([...scroller.querySelectorAll(".set-card[id]")]);
   const ids = new Set(cards.map((c) => c.id));
-  rail.append(...[...scroller.querySelectorAll(".set-group")].map((group) => {
-    const g = el("div", { className: "rail-group" }, el("span", { className: "rail-stage", textContent: group.querySelector(".set-group-name")?.textContent ?? "" }),
-      ...[...group.querySelectorAll(".set-card[id]")].map((c) => {
-        const a = el("a", { href: `#${c.id}`, textContent: c.querySelector("h3")?.textContent ?? c.id });
-        a.dataset.section = c.id;
-        return a;
-      }));
-    g.dataset.stage = /** @type {HTMLElement} */ (group).dataset.stage ?? "";
-    return g;
-  }));
-  const entries = /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll("a[data-section]")]);
+  // the settings page's entries drawn once the page is first shown, not while it waits hidden for a study
+  let /** @type {HTMLAnchorElement[]} */ entries = [];
+  const build = () => {
+    if (entries.length || !cards.length) return;
+    rail.append(...[...scroller.querySelectorAll(".set-group")].map((group) => {
+      const g = el("div", { className: "rail-group" }, el("span", { className: "rail-stage", textContent: group.querySelector(".set-group-name")?.textContent ?? "" }),
+        ...[...group.querySelectorAll(".set-card[id]")].map((c) => {
+          const a = el("a", { href: `#${c.id}`, textContent: c.querySelector("h3")?.textContent ?? c.id });
+          a.dataset.section = c.id;
+          return a;
+        }));
+      g.dataset.stage = /** @type {HTMLElement} */ (group).dataset.stage ?? "";
+      return g;
+    }));
+    entries = /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll("a[data-section]")]);
+  };
 
   // the section the rail marks; the one chosen, until the page has brought it to its top; whether the mark stays on the one chosen until
   // the reader scrolls, and where the page came to rest with it
   let /** @type {string} */ current = "images", /** @type {string | null} */ held = null, pinned = false, framed = false, rest = 0;
   /** @param {string} id */
   function mark(id) {
+    build();
     current = id;
     for (const a of entries) { if (a.dataset.section === id) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }
     // the marked entry kept in the rail's sight, the rail alone scrolled

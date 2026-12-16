@@ -106,7 +106,7 @@
                 <button type="button" data-chip="unlocked" aria-pressed="false">Unlocked <span class="n">0</span></button>
                 <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
               </div></div>
-            <div id="images-rows" class="image-cards" data-log-as="an image in the list"></div>
+            <div id="images-rows" class="image-cards" role="grid" aria-multiselectable="true" data-log-as="an image in the list"></div>
             <!-- what can be done to the images selected (req/setup/batch) -->
             <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network hidden><button id="batch-clear" type="button" aria-label="Clear the selection">×</button><span id="batch-for"></span><button id="batch-tag" type="button" data-needs-network>Add a tag…</button><button id="batch-untag" type="button" data-needs-network>Take a tag off…</button><button id="batch-request" type="button" data-needs-network>Request a model</button><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button></div>
             <p id="batch-msg" class="hint" role="status"></p>

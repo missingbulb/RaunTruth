@@ -186,7 +186,7 @@ await expecting(NETWORK_GONE, async () => {
 
 // the folders' access not read: the network gone just before it is asked, or Drive not answering it: each folder says which,
 // and nothing of a sign-in
-const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-rows header .access");
+const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-head .access");
   return a && { key: a.dataset.access, text: a.textContent, help: a.dataset.help }; }).then((h) => h.jsonValue());
 {
   // the batch that asks the folders' access, the one after the study folder's name is asked, failing

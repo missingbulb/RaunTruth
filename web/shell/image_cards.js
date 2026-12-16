@@ -42,11 +42,13 @@ const CHEVRON = '<svg class="chev" viewBox="0 0 16 16" width="12" height="12" ar
  * @param {CardOptions} [options]
  */
 export function imageCards(list, { leading, trailing, tagChip, head, folds = true, select, onChoose, onEnter, onFold } = {}) {
-  list.classList.add("image-cards");
+  // the markup's own attributes left as they are: one set again is a change all the same
+  const say = (/** @type {string} */ name, /** @type {string} */ value) => { if (list.getAttribute(name) !== value) list.setAttribute(name, value); };
+  if (!list.classList.contains("image-cards")) list.classList.add("image-cards");
   const slotted = !!(leading || trailing);
   if (select) {
-    list.setAttribute("role", "grid");
-    list.setAttribute("aria-multiselectable", String(select === "many"));
+    say("role", "grid");
+    say("aria-multiselectable", String(select === "many"));
   }
   // the file and group each node stands for now, a kept node taking the newer
   const /** @type {Map<string, CardFile>} */ files = new Map(), /** @type {Map<string, HTMLElement>} */ cards = new Map();
