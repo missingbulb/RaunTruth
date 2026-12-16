@@ -220,3 +220,4 @@ def test_a_settings_file_renamed_in_the_store_is_met_as_changed_and_never_writte
     """req/shell/drive/outcomes (Q3): asked by its id, the save answers changed, and so does the save tried again; once
     the file is binned, one is made anew."""
     assert out['renamed'] == {'renamed': 'changed', 'again': 'changed', 'made': 1, 'asked': 3, 'gone': 'ok', 'madeAgain': 2}
+    assert out['renamedKept'] == {'renamed': 'changed', 'gone': 'ok'}

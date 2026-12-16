@@ -414,7 +414,8 @@ async function saveNow(batch) {
   const { reader, writer, root } = batch[0];
   try {
     const was = await readNow(reader, root, { fresh: true }), held = settingsSeen.get(root);
-    if (!was.file && held && reader.exists) { if (await reader.exists(held)) throw renamed(); settingsSeen.delete(root); }
+    const asking = past(reader, true);
+    if (!was.file && held && asking.exists) { if (await asking.exists(held)) throw renamed(); settingsSeen.delete(root); }
     const theirs = was.file && !(await madeHere(writer, was.file));
     // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
     const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());

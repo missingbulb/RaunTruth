@@ -111,6 +111,21 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   out.renamed = { renamed, again, made, asked: m.calls.filter(([k]) => k === "exists").length, gone, madeAgain: m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length };
 }
 
+// the same, through a reader that keeps its first answer for the visit beside a fresh one: a settings file deleted after a save
+// met it renamed is asked of the store anew, and made again
+{
+  const m = memory(), kept = new Map();
+  const reader = { ...m.reader, exists: async (id) => { if (!kept.has(id)) kept.set(id, await m.reader.exists(id)); return kept.get(id); }, fresh: m.reader };
+  await root.startStudy({ reader, writer: m.writer, root: "R10", data: null, by: "dm@acme.example" }).orThrow();
+  await sr.read(reader, "R10", { fresh: true });
+  const settings = m.files.find((f) => f.name === sr.SETTINGS);
+  settings.name = "renamed elsewhere.json";
+  const renamed = (await root.setFolders({ reader, writer: m.writer, root: "R10", folders: ["x"] }).answer()).peek().kind;
+  settings.trashed = true;
+  const gone = (await root.setFolders({ reader, writer: m.writer, root: "R10", folders: ["x"] }).answer()).peek().kind;
+  out.renamedKept = { renamed, gone };
+}
+
 // the study index (req/shell/data/index) in the one study file: written when it differs from the one there, not when it is
 // the same, and a study file made by hand left alone
 {
