@@ -168,7 +168,7 @@ await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async ()
   });
   w.drive.hold = () => null; download.release();
 }, { maybe: true });
-const unreached = { ...(await said()), image: await page.evaluate(() => window.st.fileName ?? null), busy: await page.evaluate(() => !document.querySelector("#busy").hidden) };
+const unreached = { ...(await said()), image: await page.evaluate(() => window.st.fileName || null), busy: await page.evaluate(() => !document.querySelector("#busy").hidden) };
 await check(unreached.open && unreached.image === null && !unreached.busy, "the network gone under a download, no image opens and the dialog is open again", unreached);
 await device.backOnline(page);
 await close();
