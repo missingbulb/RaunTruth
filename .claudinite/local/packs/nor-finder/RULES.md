@@ -91,6 +91,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 - **A test failing on every run of one engine** - file it as that engine's bug, in an issue of its own, never under
   a `flaky` mark: the mark is for a failure that comes and goes. (engine-failure-not-flaky)
 
+- **The owner declaring a case unsupported** (a bug they will not fix, a use they do not serve) - record it as a test
+  of that exact case asserting how it behaves today, passing, marked `unsupported(issue, why)`, and close the issue
+  naming the test; the test census is the list of them, never a document. (unsupported-as-tests)
+
 - **Testing code that needs a study's image** - draw a small one in the test (NoR's is
   `studies/nor/algorithm-tests/synthetic_nor.py`); never a study's real data, which no test downloads.
   (tests-draw-images)

@@ -5379,3 +5379,15 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   A type's words reach its declaration only from a JSDoc block of its own: TypeScript hands the words among several
   `@typedef`s of one block to the wrong ones, so a block that holds several holds no words. Test: `web-tests/test_types.py`.
   </details>
+
+- `req/checks/unsupported` Every case the owner declared unsupported is a test of that case asserting how it behaves today, marked `unsupported`; the census lists them all.
+  <details>
+
+  Set by the owner on 2026-12-16, in place of a written list of unsupported cases. The test asserts the case's behaviour
+  as it is, wrong as that is, and passes; the mark, `unsupported(issue, why)`, names the issue the owner closed and why
+  the case is not supported, and a mark lacking either fails the test (`dev/tools/build/pytest_ci.py`). When the
+  behaviour changes the test fails like any other, its failure naming the unsupported case: where the case is now
+  supported, the test asserts that and the mark comes off. Every unsupported case is listed, with its issue, in the line
+  `dev/tools/build/test_census.py` prints. Tests: `dev/tools/test-image/test_unsupported_mark.py`,
+  `web-tests/test_test_census.py`.
+  </details>
