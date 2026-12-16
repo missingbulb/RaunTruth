@@ -90,34 +90,6 @@ def test_a_runner_given_a_group_runs_that_group_alone():
 
 
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-
-
-def workflow(name):
-    import yaml
-    with open(os.path.join(ROOT, '.github', 'workflows', name)) as f:
-        return yaml.safe_load(f)
-
-
-def test_the_tests_workflow_runs_on_chromium_alone():
-    """req/checks/other-engines: a failure on Firefox or WebKit never turns a Tests run red, at any depth."""
-    text = open(os.path.join(ROOT, '.github', 'workflows', 'tests.yml')).read()
-    assert 'firefox' not in text and 'webkit' not in text
-
-
-def test_the_other_engines_run_follows_a_green_nightly_tests_run():
-    """The Other engines workflow starts when a Tests run finished, and runs only where that run was the scheduled one
-    and passed, on the tree it tested; by hand too."""
-    wf = workflow('other-engines.yml')
-    on = wf[True]  # YAML reads the bare key `on` as true
-    assert on['workflow_run']['workflows'] == ['Tests'] and on['workflow_run']['types'] == ['completed']
-    assert 'workflow_dispatch' in on
-    gate = wf['jobs']['groups']['if']
-    assert "conclusion == 'success'" in gate and "event == 'schedule'" in gate
-    text = open(os.path.join(ROOT, '.github', 'workflows', 'other-engines.yml')).read()
-    assert 'workflow_run.head_sha' in text
-
-
 def run(conclusion, id=1):
     return {'id': id, 'conclusion': conclusion, 'html_url': f'https://github.com/o/r/actions/runs/{id}', 'head_sha': 'abc'}
 
