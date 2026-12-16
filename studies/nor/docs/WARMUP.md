@@ -22,7 +22,7 @@ Full specification, including the parts the overview leaves unstated:
 
 ## Where things stand
 
-[`../lab/STATE.md`](../lab/STATE.md) holds the current state — the default finder, its
+[`STATE.md`](STATE.md) holds the current state — the default finder, its
 scores, what to run — and is updated in every PR that changes it, so this file does not repeat it.
 
 Run the tests: `pip install -r requirements.txt && python3 -m pytest web-tests studies` from the repo root (the page tests also need `npm i --prefix web-tests pyodide@314.0.7` and Playwright's Chromium). CI runs every test on Chromium, in the test image with no network (`dev/tools/test-image/`), on every PR and nightly (`.github/workflows/tests.yml`), and on each push to main whose tree no run tested yet (`.github/workflows/release.yml`), where a green run wakes the site release; nightly it adds Firefox and WebKit.
@@ -126,12 +126,13 @@ web/         the study's page: panels, script, style, algorithm_metrics.json (th
 web/model/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a node has an id
              (c1, c2, … the finder's, kept by place across runs; u1, u2, … the tagger's added NoRs); the file is the study's model (`nor/2`, model.schema.json: `nodes`, each a number, a line and a red rectangle; the ids c… and u… are the page's own, numbers in the file and the history)
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
-lab/         the research records: STATE.md, ledger.md, the lab's labels (truth/), browser measurements
+lab/         the research records: ledger.md, the lab's labels (truth/), browser measurements
 data/        README.md: where the Drive images are and how the lab fetches them (the images stay out of git)
 algorithm-tests/  the algorithm's requirements, on drawn images (synthetic_nor.py), never the study's own
 web-tests/   the page's requirements for this study: its drivers and page tests
 docs/
   WARMUP.md                          this file
+  STATE.md                           where things stand: the default finder, the ground truth, what is next
   requirements.md                    standing constraints on HOW it is built, which no user sees;
                                      what the page does is ../requirements.md
   results/                           iteration notes; R1 is the first
@@ -149,4 +150,4 @@ through `truth.labels_of` (`algorithm/truth.py`): `/2` as it always was, `/3` as
 history's last run that a `delete` in the history names and the file no longer lists (one absent with no delete is not known, and no label).
 
 `algorithm/` is **the pipeline**: the finders the page runs and the lab scores; the lab tooling is the
-shared [`../../../lab/`](../../../lab/README.md), and [`../lab/STATE.md`](../lab/STATE.md) says which file does what.
+shared [`../../../lab/`](../../../lab/README.md), and [`STATE.md`](STATE.md) says which file does what.

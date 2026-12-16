@@ -381,7 +381,7 @@ with the cell borders, and short gaps are normal.
 
 **Sources.** PECAM-1 junctional localization (e.g. Privratsky & Newman 2014, *Cell Tissue Res*
 355:607; background knowledge, not re-read this session); the one-to-two-cell capillary wall from
-the 2023 EM study (B7). The repo's own observation of stain dropouts is in `docs/STATUS.md`.
+the 2023 EM study (B7). The repo's own observation of stain dropouts is in `docs/STATE.md`.
 
 **Confidence.** Medium.
 

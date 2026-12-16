@@ -1,4 +1,4 @@
-# Status — vessel quantification
+# State — vessel quantification
 
 > Current state and next step. Working rules & visualization conventions: [WORKING-GUIDE.md](WORKING-GUIDE.md).
 > Full measured numbers: [results-first-pass.md](results-first-pass.md).

@@ -5,6 +5,8 @@ read, and one JSON per photo out for a title matcher. Matching the titles is not
 page to the owner's Google account alone (`visibility`, `req/shell/study/visibility`) at `/app/shelves`. What the
 page must do is `req/shelves` in [its requirements](../requirements.md).
 
+Where things stand is [STATE.md](STATE.md).
+
 ## Map
 
 ```
@@ -676,5 +678,5 @@ the candidates, leave-one-photo-out (once more photos are tagged).
 - Hebrew word spaces in the `lines` reader: runs are now parted by the word lists (R7); a run of names neither list
   holds stays whole.
 - R5's own breaks: several covers on the ledge and the bench missed, two half boxed; pale spines on a pale wall; piles of books lying flat.
-- A study pack (`shelves-study`) for its improving-on-ground-truth skill and its ground-truth intake, once there is
-  ground truth to take in.
+- Its ground-truth intake, once there is more ground truth to take in; the refit itself follows the pack's
+  `refitting-on-new-ground-truth` skill.

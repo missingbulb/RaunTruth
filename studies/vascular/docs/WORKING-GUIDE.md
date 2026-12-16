@@ -2,7 +2,7 @@
 
 > **Read this before doing any image work or showing progress on this project.** It captures how the
 > project owner wants images handled and how progress is visualized. These are durable rules, not a
-> status report — for current state and next steps see [STATUS.md](STATUS.md).
+> status report — for current state and next steps see [STATE.md](STATE.md).
 
 ## Project in one line
 
@@ -98,7 +98,7 @@ The owner iterated to this exact style — keep it:
 | `algorithm/` | The study's algorithm, the only Python the page loads: `vascular.py` (read a stack, the versions, the scorer), `vessel_model.py` (the tracer), `evidence.py` (widths and the plausibility card), `v2_…` to `v5_…` (the versions). |
 | `lab/` | Research records: `LEDGER.md` (every extraction attempt) and `truth/` (the provisional Fable labels). The shared harness that runs and scores the versions is the repo's `lab/`. |
 | `docs/results-first-pass.md` | The first pass's measured results on the figure panels, calibration, limitations. |
-| `docs/STATUS.md` | Current state and agreed next step. |
+| `docs/STATE.md` | Current state and agreed next step. |
 | `docs/3D-STACKS.md` | The 3D work on the raw stacks: why flattening is not enough, what the literature does, open questions, ledger. |
 | `data/README.md` | The owner's raw confocal stacks: kept in the study root's `Data` folder on Google Drive, never in git; fetched by `python3 lab/fetch.py vascular`. What is known about the microscope and how to read the stacks. |
 

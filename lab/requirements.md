@@ -115,6 +115,14 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so. Test: `lab/tests/test_lab.py`.
   </details>
 
+- `req/lab/state` Every study with an algorithm says where it stands in its `docs/STATE.md`, the file a session reads first.
+  <details>
+
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1604): the studies had kept it under `lab/`, under `docs/`
+  or as `STATUS.md`, and some had none. It names the default version, the ground truth and what is next; the stage
+  the owner last gave is recorded there too (the study-stages map). Test: `lab/tests/test_lab.py`.
+  </details>
+
 - `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.
   <details>
 

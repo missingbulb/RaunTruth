@@ -242,7 +242,7 @@ version before. The spot-by-spot record of the versions before the shared lab is
 [`studies/nor/lab/quality_baseline.json`](../lab/quality_baseline.json). No
 test re-scores a finder on a real image; the tests run every finder on a drawn image
 (`algorithm-tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
-cover it, the reference slide is scored on Claude's labels, not the owner's (`lab/STATE.md`).
+cover it, the reference slide is scored on Claude's labels, not the owner's (`docs/STATE.md`).
 
 ## R10 — Ground truth is read from the GT marks of the study's study file, never kept in git
 
