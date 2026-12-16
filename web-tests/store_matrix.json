@@ -1,0 +1,126 @@
+{
+  "about": "The store matrix (req/checks/store-matrix, docs/STORE_OUTCOMES.md): what the page can hold from an earlier action, the changes that can happen behind it, and what the next request meets for each pair (req/shell/drive/outcomes). A cell is an outcome kind, {read, write} where a read and a write meet different ones ({download} where an operation that downloads a file's bytes, marked downloads, meets another than a read does), {each} where one that answers each item's own status inside its answer, marked each, does, {gate} where a verdict asked only before a write, marked gates, does, {made} where one that changes only what the user's page made, marked made, does, {bare} where a write whose answer carries no file details (binning, sharing), marked bare, does, 'absorbed' (the layer handles it and no caller sees it), 'n/a' (it cannot happen), or {silent} (it reaches no request) with the owner's decision.",
+  "held": {
+    "id": "the id of a file or folder: an index entry, a previews file, a model, the settings file, a pasted link",
+    "copy": "a copy of a file's contents: the settings, index or model file, the user's own settings",
+    "verdict": "an answer about who may do what: roles, access, publicly, ours",
+    "listing": "a folder's listing: its items, the index's entries, the study list, members, permissions",
+    "sign-in": "the user's Google sign-in and its token"
+  },
+  "changes": {
+    "deleted": { "says": "deleted for good elsewhere", "intents": ["removeFile"], "explorer": "driveRemoved" },
+    "trashed": { "says": "put in Drive's bin elsewhere", "intents": ["trashFile"], "explorer": "driveTrashed" },
+    "renamed": { "says": "renamed, or moved out of its folder, elsewhere", "intents": ["renameFile", "moveFile"], "explorer": "driveRenamed" },
+    "edited": { "says": "edited or created elsewhere, another device or person", "intents": ["rewriteFile"], "explorer": "driveRewritten" },
+    "unshared": { "why": "view", "says": "its sharing changed: no longer shared with this account, or only for viewing", "intents": ["accessRemoved", "viewableOnly"], "explorer": "accessRemoved" },
+    "token-expired": { "says": "the sign-in's token ran out with no click behind it", "intents": ["tokenRunsOut"], "explorer": "expireToken" },
+    "signed-out": { "why": "signed-out", "says": "signed out in another tab", "intents": ["signedOutElsewhere"], "explorer": "signedOutElsewhere" },
+    "offline": { "why": "offline", "says": "the network went", "intents": ["offline"], "explorer": "offline" },
+    "throttled": { "why": "throttled", "says": "Google throttles the site's downloads", "intents": ["driveThrottles"], "explorer": "driveThrottles" }
+  },
+  "to_add": {
+    "about": "the world intents and explorer events the changes name that the tests do not have yet (docs/STORE_OUTCOMES.md, commits 3 and 11): test_store_matrix.py fails on a name that is neither there nor here, and on one here that is there",
+    "intents": ["accessRemoved", "signedOutElsewhere", "offline", "driveThrottles"],
+    "explorer": ["driveTrashed", "driveRewritten", "driveThrottles"]
+  },
+  "cells": {
+    "id": {
+      "deleted": { "read": "missing", "write": "missing", "each": "ok", "note": "each item's own status answers inside an ok answer, a missing item among them" },
+      "trashed": { "read": "missing", "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "download": { "silent": "S8", "decision": "unsupported", "says": "a binned file downloaded by an id whose name the page holds answers its bytes: no details read to see the bin" }, "each": "ok", "note": "S5: a read of a file's details meets missing (Q4)", "bare": "ok" },
+      "renamed": { "read": "ok", "write": "ok", "note": "Drive's ids survive a rename or a move" },
+      "edited": "ok",
+      "unshared": { "read": "missing", "write": "denied", "made": { "silent": "S11", "decision": "unsupported", "says": "Drive keeps an owner's rights: one whose write to a study's folder is taken away still saves to the files and folders their page made there" }, "each": "ok" },
+      "token-expired": "absorbed",
+      "signed-out": { "read": "ok", "write": "denied", "note": "a read goes on as anyone, by the site's key" },
+      "offline": "unknown",
+      "throttled": { "read": "ok", "download": "unknown", "write": "ok", "note": "Google throttles downloads alone: a file's details still answer" }
+    },
+    "copy": {
+      "deleted": "missing",
+      "trashed": "missing",
+      "renamed": { "silent": "S6", "decision": "approved", "now": "changed", "says": "a save whose name lookup misses while it holds the id asks the id once and meets changed (Q3, approved 2026-12-16)" },
+      "edited": { "read": "ok", "write": "changed", "screen": { "silent": "S4", "decision": "unsupported", "says": "the screen keeps the copy it read until reloaded; saves meet changed" } },
+      "unshared": "denied",
+      "token-expired": "absorbed",
+      "signed-out": "denied",
+      "offline": "unknown",
+      "throttled": "ok"
+    },
+    "verdict": {
+      "deleted": { "read": "n/a", "write": "missing" },
+      "trashed": { "read": "n/a", "write": "missing" },
+      "renamed": "n/a",
+      "edited": "n/a",
+      "unshared": { "read": { "silent": "S1", "decision": "unsupported", "says": "a stale 'may not' keeps controls hidden until a reload re-asks (accepted 2026-12-16)" }, "write": "denied" },
+      "token-expired": "absorbed",
+      "signed-out": { "read": "ok", "write": "denied", "gate": "denied", "note": "asking, never 'may not': a verdict asked while signed out answers null, or by the site's key where it is the link's; one asked only before a write (gates) is denied, as the write would be" },
+      "offline": "unknown",
+      "throttled": "ok"
+    },
+    "listing": {
+      "deleted": { "read": "missing", "write": "missing", "each": "ok", "note": "each item's own status answers inside an ok answer, a missing item among them" },
+      "trashed": { "read": { "silent": "S10", "decision": "unsupported", "says": "a binned folder lists empty: Drive bins what it holds with it" }, "write": { "silent": "S9", "decision": "approved", "now": "missing", "says": "a save reads trashed from Drive's answer to it and meets missing (S9, approved 2026-12-16)" }, "each": "ok", "bare": "ok" },
+      "renamed": { "silent": "S3", "decision": "unsupported", "says": "a stale name, or an item moved out of the study, stays in the index until Study Setup rebuilds it (accepted 2026-12-16)" },
+      "edited": { "silent": "S2", "decision": "requirement", "says": "an image added elsewhere is listed after a Study Setup rebuild (req/shell/data/index)" },
+      "unshared": { "read": "missing", "write": "missing", "each": "ok", "note": "each item's own status answers inside an ok answer, a missing item among them" },
+      "token-expired": "absorbed",
+      "signed-out": "absorbed",
+      "offline": "unknown",
+      "throttled": "ok"
+    },
+    "sign-in": {
+      "deleted": "n/a",
+      "trashed": "n/a",
+      "renamed": "n/a",
+      "edited": "n/a",
+      "unshared": "denied",
+      "token-expired": "absorbed",
+      "signed-out": "absorbed",
+      "offline": "unknown",
+      "throttled": "n/a"
+    }
+  },
+  "silent": {
+    "S1": { "decision": "unsupported", "by": "owner", "on": "2026-12-16" },
+    "S2": { "decision": "requirement", "by": "owner", "on": "2026-12-16" },
+    "S3": { "decision": "unsupported", "by": "owner", "on": "2026-12-16" },
+    "S4": { "decision": "unsupported", "by": "owner", "on": "2026-12-16" },
+    "S5": { "decision": "approved", "by": "owner", "on": "2026-12-16", "says": "a binned file reads as missing: the trashed field asked on every read of a file's details (Q4)" },
+    "S6": { "decision": "approved", "by": "owner", "on": "2026-12-16", "says": "Q3" },
+    "S7": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "a study whose settings file is gone stays on screen until the next read meets missing" },
+    "S8": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "a binned file downloaded by an id whose name the page holds still gives its bytes; a details read or a Study Setup rebuild meets it missing" },
+    "S9": { "decision": "approved", "by": "owner", "on": "2026-12-16", "says": "a save reads trashed from Drive's answer to it, at no extra request, and meets missing" },
+    "S10": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "a binned folder lists empty until restored" },
+    "S11": { "decision": "unsupported", "by": "owner", "on": "2026-12-16", "says": "Drive keeps an owner's rights; the manager can still move or delete those files" }
+  },
+  "operations": {
+    "file": { "door": "read", "downloads": true, "holds": ["id"] },
+    "guess": { "door": "read", "downloads": true, "holds": ["id"] },
+    "guessed": { "door": "read", "downloads": true, "holds": ["id"] },
+    "head": { "door": "read", "downloads": true, "holds": ["id"] },
+    "checksum": { "door": "read", "holds": ["id"] },
+    "name": { "door": "read", "holds": ["id"] },
+    "parent": { "door": "read", "holds": ["id"] },
+    "names": { "door": "read", "holds": ["id"], "each": true },
+    "image": { "door": "read", "downloads": true, "holds": ["id"] },
+    "begin": { "door": "read", "downloads": true, "holds": ["id"] },
+    "list": { "door": "read", "holds": ["listing", "id"] },
+    "all": { "door": "read", "holds": ["listing", "id"] },
+    "named": { "door": "read", "holds": ["listing", "id"] },
+    "batched": { "door": "read", "holds": ["listing", "id"], "each": true },
+    "batch": { "door": "read", "holds": ["listing", "id"], "each": true },
+    "permissions": { "door": "read", "holds": ["listing", "id"] },
+    "publicly": { "door": "read", "holds": ["verdict"] },
+    "canWrite": { "door": "read", "holds": ["verdict"] },
+    "access": { "door": "read", "holds": ["verdict"] },
+    "accessOf": { "door": "read", "holds": ["verdict"] },
+    "ours": { "door": "read", "gates": true, "holds": ["verdict"] },
+    "create": { "door": "write", "holds": ["id"] },
+    "folder": { "door": "write", "holds": ["id"] },
+    "replace": { "door": "write", "made": true, "holds": ["id", "copy"] },
+    "mark": { "door": "write", "made": true, "holds": ["id"] },
+    "share": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
+    "unshare": { "door": "write", "made": true, "bare": true, "holds": ["id", "verdict"] },
+    "trash": { "door": "write", "made": true, "bare": true, "holds": ["id"] }
+  }
+}

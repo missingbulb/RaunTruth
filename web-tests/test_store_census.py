@@ -1,0 +1,212 @@
+"""req/checks/store-matrix: the store matrix's census (dev/tools/build/store_census.py, store_sites.mjs) and a test's
+claim on a cell (store_cells.mjs), on a drawn page: each thing the census refuses seen refused, and the same page
+without it seen passing."""
+import json
+import os
+import shutil
+import sys
+
+import pytest
+from drivers import run_driver
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
+import store_census  # noqa: E402 - found in its folder, once that is on the path
+
+pytestmark = pytest.mark.full
+
+MATRIX = {
+    'held': {'id': 'an id', 'copy': 'a copy'},
+    'changes': {'deleted': {'says': 'deleted'}, 'edited': {'says': 'edited'}, 'unshared': {'why': 'view', 'says': 'unshared'},
+                'offline': {'why': 'offline', 'says': 'offline'}},
+    'cells': {'id': {'deleted': 'missing', 'edited': {'silent': 'S1', 'decision': 'unsupported'}, 'unshared': {'read': 'denied', 'write': 'denied'}, 'offline': 'unknown'},
+              'copy': {'deleted': 'missing', 'edited': {'read': 'ok', 'write': 'missing'}, 'unshared': 'n/a', 'offline': 'absorbed'}},
+    'silent': {'S1': {'decision': 'unsupported'}},
+    'operations': {'name': {'door': 'read', 'holds': ['id']}, 'replace': {'door': 'write', 'holds': ['id']}},
+}
+BUDGET = {'cell_seconds': 1.5, 'total_seconds': 120}
+# the layer, drawn: a read by id that answers missing for "gone", a write, and an operation the table does not name
+LAYER = '''import { Answer, Pending, ok } from "./outcomes.js";
+/** @import { Ok, Missing, Denied, Unknown } from "./outcomes.js" */
+/** @template T @typedef {Ok<T> | Missing | Denied | Unknown} Read */
+/** @template T @param {T} v @returns {Pending<Read<T>>} */
+const answered = (v) => new Pending(Promise.resolve(new Answer(/** @type {Read<T>} */ (v === "gone" ? { kind: "missing", message: "gone", error: null } : ok(v)))));
+export const store = { name: (/** @type {string} */ id) => answered(id), replace: (/** @type {string} */ id) => answered(id), roles: (/** @type {string} */ id) => answered(id) };
+export const inside = (/** @type {string} */ id) => store.name(id).orThrow();
+'''
+PAGE = '''import { store } from "./storage/store.js";
+/** @param {string} id */
+export const title = (id) => store.name(id).settle("page.title", { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: (o) => o.why });
+/** @param {string} id */
+export function saved(id) {
+  // holds: copy
+  return store.replace(id).map((v) => v.length).settle("page.saved", { ok: (o) => o.value, missing: () => 0, denied: () => 0, unknown: () => 0 });
+}
+'''
+# what the census refuses in a page's own code, each on a line of its own
+BAD_PAGE = '''import { store } from "./storage/store.js";
+const NAME = "page.named";
+const onMissing = () => null;
+/** @param {string} id */
+export const unheld = (id) => store.roles(id).settle("page.unheld", { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: () => null });
+/** @param {string} id */
+export const first = (id) => store.name(id).settle("page.twice", { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: () => null });
+/** @param {string} id */
+export const second = (id) => store.name(id).settle("page.twice", { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: () => null });
+/** @param {string} id */
+export const named = (id) => store.name(id).settle(NAME, { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: () => null });
+/** @param {string} id */
+export const handed = (id) => store.name(id).settle("page.handed", { ok: (o) => o.value, missing: onMissing, denied: () => null, unknown: () => null });
+/** @param {string} id */
+export const thrown = (id) => store.name(id).orThrow();
+/** @param {string} id */
+export const peeked = async (id) => (await store.name(id).answer()).peek();
+/** @param {string} id */
+export const strange = (id) => store.name(id).settle("page.strange", { ok: (o) => o.value, missing: () => null, denied: () => null, unknown: () => null });
+'''
+CLAIMS = '''import { covering, unsupportedCell } from "../../store_cells.mjs";
+// await covering(page, "page.title", "id", "unshared", async () => {});   a claim a comment shows is none
+await covering(page, "page.title", "id", "deleted", async () => {});
+await covering(page, "page.title", "id", "offline", async () => {});
+await unsupportedCell("page.title", "denied", 12, "the owner will not serve it", async () => {});
+await covering(page, "page.saved", "copy", "deleted", async () => {});
+await covering(page, 'page.saved', "copy", "edited", async () => {});
+await unsupportedCell("page.saved", "denied", 12, "the owner will not serve it", async () => {});
+await unsupportedCell("page.saved", "unknown", 12, "the owner will not serve it", async () => {});
+'''
+
+
+def draw(root, page=PAGE, claims=CLAIMS, matrix=MATRIX):
+    for rel, text in (('web/storage/store.js', LAYER), ('web/page.js', page), ('web-tests/page_driver.mjs', claims),
+                      ('web-tests/store_matrix.json', json.dumps(matrix)), ('web-tests/store_matrix_budget.json', json.dumps(BUDGET))):
+        os.makedirs(os.path.dirname(root / rel), exist_ok=True)
+        (root / rel).write_text(text)
+    shutil.copy(os.path.join(HERE, '..', 'web', 'storage', 'outcomes.js'), root / 'web' / 'storage' / 'outcomes.js')
+    return str(root)
+
+
+@pytest.fixture(scope='module')
+def good(tmp_path_factory):
+    """The drawn page as the census passes it, its sites listed once: (root, sites)."""
+    root = draw(tmp_path_factory.mktemp('good'))
+    assert store_census.main(['--root', root, '--write']) == 0
+    return root, store_census.listed(root)
+
+
+@pytest.fixture(scope='module')
+def bad(tmp_path_factory):
+    root = draw(tmp_path_factory.mktemp('bad'), page=BAD_PAGE, claims='')
+    return [what for _, what in store_census.census(root)['fails']], store_census.census(root)
+
+
+def redrawn(good, tmp_path, **changed):
+    """The census of the good page with its claims or table drawn otherwise: its fails, as rule: what."""
+    root, sites = good
+    shutil.copytree(root, tmp_path, dirs_exist_ok=True)
+    draw(tmp_path, **changed)
+    return [f'{rule}: {what}' for rule, what in store_census.census(str(tmp_path), sites=sites)['fails'] if rule != 'doc' or 'doc' in changed.get('expect', '')]
+
+
+def test_a_page_whose_every_cell_is_claimed_passes_and_is_counted(good):
+    c = store_census.census(good[0], sites=good[1])
+    assert c['fails'] == []
+    # the title's missing and unknown(offline), the save's missing: claimed; the three denied or unknown no change gives: unsupported
+    assert c['summary'] == 'store matrix: 6 cells, 3 claimed, 3 unsupported'
+
+
+def test_a_site_is_read_with_its_operation_its_outcomes_and_what_it_holds(good):
+    sites = {s['site']: s for s in good[1]['sites']}
+    assert set(sites) == {'page.title', 'page.saved'} and good[1]['escapes'] == []
+    assert sites['page.title']['op'] == 'name' and sites['page.title']['kinds'] == ['ok', 'missing', 'denied', 'unknown']
+    assert sites['page.title']['readsWhy'] == {'ok': False, 'missing': False, 'denied': False, 'unknown': True}
+    assert sites['page.saved']['op'] == 'replace' and sites['page.saved']['holds'] == ['copy']
+    start, end = sites['page.title']['handlers']['missing']
+    assert PAGE[start:end] == '() => null'
+
+
+@pytest.mark.parametrize('what', [
+    '"page.unheld" (op roles): its operation is none',
+    'the site "page.twice" is also at web/page.js:7',
+    'settle() names its site with NAME',
+    '"page.handed" hands settle() something other than one arrow function per outcome',
+    'web/page.js:15: reaches a store answer with .orThrow() outside the storage layer',
+    'web/page.js:17: reaches a store answer with .answer() outside the storage layer',
+    'web/page.js:17: reaches a store answer with .peek() outside the storage layer',
+    'page.strange / missing: no test claims it (by id x deleted)',
+    'page.strange / denied: no test claims it (by id x unshared)',
+])
+def test_the_census_refuses_in_a_pages_code(bad, what):
+    assert any(what in f for f in bad[0]), '\n'.join(bad[0])
+
+
+def test_a_site_the_census_could_not_place_is_not_also_told_uncovered(bad):
+    assert not any(f.startswith('page.unheld /') for f in bad[0]), '\n'.join(bad[0])
+
+
+@pytest.mark.parametrize('line, what', [
+    ('', 'page.title / unknown(offline): no test claims it (by id x offline)'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait covering(page, "page.nowhere", "id", "deleted", async () => {});', 'names no site'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait covering(page, "page.title", "token", "deleted", async () => {});', 'names no held thing'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait covering(page, "page.title", "id", "burnt", async () => {});', 'names no change'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait covering(page, "page.title", "copy", "deleted", async () => {});', 'the site holds id, not copy'),
+    ('await covering(page, "page.title", "id", "edited", async () => {});', 'Table 1 gives a read of it silent'),
+    ('await covering(page, "page.title", "id", change, async () => {});', 'covering() does not name its cell with strings written there'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait unsupportedCell("page.title", "changed", 12, "why", async () => {});', 'names no outcome the site handles past ok'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait unsupportedCell("page.title", "denied", 12, " ", async () => {});', 'names no issue, or no reason'),
+    ('await covering(page, "page.title", "id", "offline", async () => {});\nawait unsupportedCell("page.title", "denied", issue, why, async () => {});', 'unsupportedCell() does not name its cell'),
+])
+def test_the_census_refuses_in_the_tests_claims(good, tmp_path, line, what):
+    claims = CLAIMS.replace('await covering(page, "page.title", "id", "offline", async () => {});', line)
+    assert claims != CLAIMS
+    fails = redrawn(good, tmp_path, claims=claims)
+    assert any(what in f for f in fails), '\n'.join(fails)
+
+
+def test_a_silent_case_with_no_decision_is_refused_and_one_decided_is_not(good, tmp_path):
+    fails = redrawn(good, tmp_path, matrix={**MATRIX, 'silent': {}})
+    assert fails == ['silent: the silent case S1 (id x edited) has no decision under "silent"']
+
+
+def test_a_stale_document_is_refused_and_written_anew_passes(good, tmp_path):
+    root = shutil.copytree(good[0], tmp_path, dirs_exist_ok=True)
+    doc = os.path.join(root, store_census.DOC)
+    with open(doc, 'a', encoding='utf-8') as f:
+        f.write('edited by hand\n')
+    assert [rule for rule, _ in store_census.census(str(root), sites=good[1])['fails']] == ['doc']
+    os.remove(doc)
+    assert [rule for rule, _ in store_census.census(str(root), sites=good[1])['fails']] == ['doc']
+    assert store_census.main(['--root', str(root), '--write']) == 0
+    text = open(doc, encoding='utf-8').read()
+    assert '| `page.title` | `web/page.js` | name (read) | id | unknown(offline) | id x offline | web-tests/page_driver.mjs |' in text, text
+    assert 'unsupported #12 (web-tests/page_driver.mjs)' in text
+
+
+# a claim made under Node on the drawn page: Drive said to have answered 404, and the title asked of an id that is gone,
+# then of one that is there, whose missing handler never runs
+CLAIMING = '''import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { covering, underNode } from %(cells)s;
+const { title } = await import(pathToFileURL(path.join(process.env.STORE_MATRIX_ROOT, "web", "page.js")).href);
+const drive = { calls: [] }, node = underNode({ drive, signIn: { tokens: new Map() } });
+const answered = (status) => drive.calls.push({ method: "GET", kind: "details", fields: "name", status, answered: 1 });
+await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
+'''
+
+
+def claimed(good, tmp_path, id):
+    script = tmp_path / 'claiming.mjs'
+    script.write_text(CLAIMING % {'cells': json.dumps('file://' + os.path.join(HERE, 'store_cells.mjs'))})
+    r = run_driver(str(script), id, env={**os.environ, 'STORE_MATRIX_ROOT': good[0]}, check=False)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_a_claim_whose_handler_ran_after_drives_answer_holds_and_says_its_time(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'gone')
+    assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
+    line = next(l for l in out.splitlines() if l.startswith('store-cells: '))
+    assert list(json.loads(line[len('store-cells: '):])['cells']) == ['page.title/id/deleted']
+
+
+def test_a_claim_whose_handler_did_not_run_fails(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'here')
+    assert code == 1 and 'FAILED: store cell page.title / id x deleted: the missing handler of "page.title" ran' in out, out

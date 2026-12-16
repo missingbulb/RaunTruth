@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 import other_engines
+import store_census
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 # what the test image runs on Chromium
@@ -73,8 +74,9 @@ def said(c):
     unsupported = '; '.join(f"{u['test'].split('::')[-1]} (#{u['issue']})" for u in c['unsupported'])
     return (f"{c['all']} tests in all: {c['chromium']} run on Chromium in every pull request and on main, "
             f"{late} postponed to the nightly ({each})" + (f"; ignored where they fail: {ignored}" if ignored else '')
-            + (f"; unsupported, as recorded: {unsupported}" if unsupported else '') + '.')
+            + (f"; unsupported, as recorded: {unsupported}" if unsupported else '') + '.'
+            + (f" The {c['store_matrix']}." if c.get('store_matrix') else ''))
 
 
 if __name__ == '__main__':
-    print(said(census(ROOT, chromium_paths(), other_engines.PATHS)))
+    print(said({**census(ROOT, chromium_paths(), other_engines.PATHS), 'store_matrix': store_census.census(ROOT)['summary']}))
