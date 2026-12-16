@@ -24,7 +24,7 @@ import { boot } from "./world.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
-import { bookkeeping, change, ORACLES } from "./oracles.mjs";
+import { bookkeeping, change, ORACLES, shownByRenewal } from "./oracles.mjs";
 import { write } from "./report.mjs";
 import { studyDir, studyDirs } from "../repo_file.mjs";
 
@@ -126,6 +126,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // how many tokens Google had issued when an event ended them: until it issues the page another, the page's calls
   // with the old one are refused, as Chromium's console says of each, and the page may say so too
   let tokensWhenEnded = null;
+  // when the last step that renewed the sign-in of a person signed in settled: Google's window gave the page a token
+  let renewedAt = null;
   // once the world has taken this person's access to the study's folder (the accessRemoved event), Drive answers every read of it
   // or of what it holds 404 and Chromium's console says so of each; the page says the folder cannot be seen
   let accessGone = false;
@@ -171,7 +173,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     tried.set(sig(action), (tried.get(sig(action)) || 0) + 1);
     seen = outside();
     for (const m of heard) m.late = true;
-    const marks = { calls: drive.calls.length, writes: drive.writes.length, gcalls: google.calls.length, asked: google.asked.length };
+    const marks = { calls: drive.calls.length, writes: drive.writes.length, gcalls: google.calls.length, asked: google.asked.length, tokens: google.tokens.size };
     const offline = !before.vars.online;
     let error = null, said;
     // what a person offline or in this world sees the page say is not a finding of its own
@@ -189,6 +191,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     if (["string", "number"].includes(typeof said)) action.said = said;
     if (action.event === "accessRemoved") accessGone = true;
     if (["expireToken", "signedOutElsewhere"].includes(action.event)) tokensWhenEnded = google.tokens.size;
+    if (before.vars.signedIn && google.tokens.size > marks.tokens) renewedAt = Date.now();
     let after;
     try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
@@ -212,6 +215,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     if (settled === true && after.app && after.study !== null && elementsOf[after.study || "viewer"] && comesIn(after.study || "viewer")) {
       const study = after.study || "viewer";
       const expect = await oracle.ask({ study, vars: after.vars });
+      const sinceRenewal = renewedAt === null ? null : Date.now() - renewedAt;
       const now = await read(page, expect);
       // what the vars cannot say, left to the person's eye (effects.json's shellStates.unread)
       const unread = EFFECTS.shellStates.unread.filter((u) => Object.entries(u.html).every(([k, v]) => after.html[k] === v)).map((u) => u.under);
@@ -226,7 +230,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       // an element shown while the pointer or the keyboard is on another, which the step left it on (effects.json's shellStates.hovered)
       const held = new Set();
       for (const h of EFFECTS.shellStates.hovered) if (await page.evaluate((w) => !!document.querySelector(`${w}:hover, ${w}:focus`), h.while)) held.add(h.select);
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on") && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on")
+        && !(now[e.name].seen === "on" && shownByRenewal(EFFECTS, e.select, sinceRenewal)) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };
