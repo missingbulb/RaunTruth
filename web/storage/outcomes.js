@@ -1,11 +1,11 @@
 // What the storage layer answers (req/shell/drive/outcomes): one of a few outcomes, never a status code, and a caller reaches
-// what it asked for only by saying what the page does for each outcome it can meet (settle). Drive, the sign-in or the network
+// what it asked for only by saying what the page does for each outcome it can meet (settle). The store, the sign-in or the network
 // may change behind the page between two of its requests; whatever changed reaches a caller as one of these.
 "use strict";
 
 /**
- * Why the store would not: Drive gives this account only a view, the sign-in's box is unticked, the file was not picked in
- * Google's window, the page did not make the file, or nobody is signed in
+ * Why the store would not: it gives this account only a view, the sign-in's box is unticked, the file was not picked in
+ * the store's own window, the page did not make the file, or nobody is signed in
  * @typedef {"view" | "unpermitted" | "not-picked" | "not-ours" | "signed-out"} DeniedWhy
  */
 /**

@@ -30,7 +30,7 @@ const account = (() => {
     refused() { stale = true; },
     async forRead() {
       if (out) return null;
-      if (stale) { await new Promise((ok) => setTimeout(ok, 1)); token = signIn.signedIn({ email: OWNER }).token; stale = false; }
+      if (stale) { await Promise.resolve(); token = signIn.signedIn({ email: OWNER }).token; stale = false; }
       return token;
     },
     again() { out = false; stale = false; token = signIn.signedIn({ email: OWNER }).token; },
@@ -118,7 +118,7 @@ async function played(op, change) {
   CHANGES[change](how.of(world), world, operation.door);
   let o;
   try {
-    o = (await Promise.race([how.ask(world).answer(), new Promise((_, no) => setTimeout(() => no(new Error("no answer")), ANSWERS_WITHIN))])).peek();
+    o = (await Promise.race([how.ask(world).answer(), new Promise((_, no) => setTimeout(() => no(new Error("no answer")), ANSWERS_WITHIN))])).peek(); // bounds a hang: one that never answers is a pair not met
   } catch (e) { return { ...row, got: `threw: ${e?.message ?? e}`, as: "not met" }; }
   const calls = drive.calls.slice(from).filter((c) => !c.batched), refusals = calls.filter((c) => c.status === 401).length;
   const why = "why" in o ? `(${o.why})` : "";

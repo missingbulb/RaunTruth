@@ -89,7 +89,8 @@ process.on("exit", (code) => {
   if (!Object.keys(cells).length && !unsupportedCells) return;
   const total = +Object.values(cells).reduce((a, b) => a + b, 0).toFixed(3);
   console.log("store-cells: " + JSON.stringify({ cells, total, unsupported: unsupportedCells }));
-  if (total > BUDGET.total_seconds) { console.error(`FAILED: the store cells took ${total} s together, past the budget's ${BUDGET.total_seconds} s`); if (code === 0) process.exitCode = 1; }
+  // checks.mjs's own exit hook has already run by now, so this one sets the exit code itself
+  if (!check(total <= BUDGET.total_seconds, `the store cells take the budget's ${BUDGET.total_seconds} s at most together`, total) && code === 0) process.exitCode = 1;
 });
 
 export async function covering(subject, site, held, change, body) {
