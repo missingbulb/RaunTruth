@@ -17,7 +17,7 @@ const NAMES = { A: ["a1.png", "a2.png", "a3.png", "a4.png"], B: ["b1.png", "b2.p
 const pics = {}, rec = {};
 let seed = 1;
 for (const [k, f] of [["A", A], ["B", B]]) for (const n of NAMES[k]) { pics[n] = image.png(n, { width: 80, height: 60, seed: seed++ }); rec[n] = f.holds(pics[n]); }
-const locked = A.holds({ name: "a2_model.json", bytes: Buffer.from("{}") });
+const locked = A.holds({ name: "a2_model.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: "a2.png" }, model: { labels: [], marks: [], checked: false, size: [80, 60] }, history: [], snapshots: {} })) });
 root.indexes(Object.entries(rec).map(([n, r]) => ({ id: r.id, name: n, folder: r.parent, path: [r.parent === A.id ? "Slides" : "Fields"], size: pics[n].bytes.length, sha: sha(pics[n]), modified: r.modified })),
   { folders: [{ id: A.id, name: "Slides" }, { id: B.id, name: "Fields" }] });
 root.saysStudy({ folders: [A.id, B.id], marks: { [sha(pics["a2.png"])]: { locked: { file: locked.id, by: EMAIL } } } });

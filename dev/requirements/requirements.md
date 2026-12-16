@@ -912,6 +912,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
+  Changed by the owner on 2026-12-16. A model saved since the folder's summary no longer counts as a preview out of
+  date: Study Setup reads it by itself (`req/shell/extractions/summary`), and Update previews shows, and counts, only
+  while a preview is missing or out of date. What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
@@ -1489,8 +1493,16 @@ nobody has decided: what the page does there is not a requirement yet.
   question and the status line's. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
+- `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup, which brings it up to date by itself as it opens, so its rows show every count and drawing from one read per folder.
   <details>
+
+  Changed by the owner on 2026-12-16: "Updating models sounds like a banal, quick action that the app can do at will.
+  No approval needed, no button, no clicks. Just update." Study Setup, opening a study for one the store lets write a
+  folder, reads each model saved since the folder's summary entry, drops the entries of models gone, and writes the
+  summary once, naming it in the settings file where it is new, unasked. A visit with nothing newer reads no model and
+  writes nothing. Update previews no longer counts models: its button and its count are the previews' alone. What
+  follows is the requirement before it, kept for the record. Test: `web-tests/test_setup_images_page.py` with
+  `web-tests/setup_images_summary_driver.mjs`.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner approved Study Setup showing
   each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09); Drive

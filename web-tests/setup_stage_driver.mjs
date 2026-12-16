@@ -21,7 +21,7 @@ const Y = "y@lab.example";
 
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 // the model the lock is on, saved beside the image as the main app saves it
-FILES.push({ id: "stagemodel0000000001", name: "img1_model.json", parent: ROOT, folder: false, bytes: Buffer.from("{}"), mine: true, props: {}, modified: "2026-11-02T10:00:00Z" });
+FILES.push({ id: "stagemodel0000000001", name: "img1_model.json", parent: ROOT, folder: false, bytes: Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: "img1.png" }, model: { labels: [], marks: [], checked: false, size: [80, 60] }, history: [], snapshots: {} })), mine: true, props: {}, modified: "2026-11-02T10:00:00Z" });
 const LOCKED = "stagemodel0000000001";
 studyFile({ stage: "Develop", marks: { [shaOf("img1.png")]: { locked: { file: LOCKED, by: Y } } } });
 const study = () => root.study();

@@ -248,6 +248,7 @@ export function dataMode(ctx) {
       slot.done();
       draw();
       await index(of, cut);
+      await catchUp(of);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
@@ -613,11 +614,11 @@ export function dataMode(ctx) {
     const writable = (/** @type {FolderNode} */ n) => n.access === "write", filtering = chip !== "all" || tagFilter.size > 0;
     const built = ordered().map(/** @returns {{ n: FolderNode, rows: ImageRow[], section: FolderSection }} */ ({ n, path }) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
-      const stale = st.filter(unpreviewed).length, todo = stale + models.read.length + models.orphans.length, a = accessSays(n.access, remote.label, n.unread);
+      const stale = st.filter(unpreviewed).length, a = accessSays(n.access, remote.label, n.unread);
       return { n, rows, section: { id: n.id, name: n.name, path: path.join(" / "), shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote),
         access: { key: n.access ?? "failed", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows,
-        stale: todo && writable(n) ? stale || todo : 0, updating: pressing.has(n.id),
-        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? a[1] : `Make the missing or out-of-date previews and read the models saved since`,
+        stale: stale && writable(n) ? stale : 0, updating: pressing.has(n.id),
+        updateHelp: !stale ? `Every image has an up-to-date preview; ${remote.label} pictures the photos` : !writable(n) ? a[1] : `Make the missing or out-of-date previews`,
         tags: folderTags(n.id), hidden: folderTags(n.id, HIDDEN_TAGS), inherited: givenTo(n.id, true, folderTags(n.id)), hiddenInherited: givenTo(n.id, true, folderTags(n.id, HIDDEN_TAGS), HIDDEN_TAGS),
         msg: says.get(n.id) || null, headed: !filtering || n.folders.length > 0 } };
     });
@@ -730,6 +731,34 @@ export function dataMode(ctx) {
     const line = `Asked for a model of ${images(ask.length)}.`;
     await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
   }
+  // each writable folder's model summary brought up to date as the study opens, unasked (req/shell/extractions/summary): the models saved
+  // since their entries read, the entries of models gone dropped, the summary written once; what fails is said at the folder
+  /** @type {Map<string, Promise<void>>} */
+  let catching = new Map();
+  /** @param {number} of */
+  function catchUp(of) {
+    if (!place.root() || offline() || !editable()) return Promise.resolve();
+    for (const n of nodes.values()) {
+      if (n.access !== "write" || catching.has(n.id)) continue;
+      const wanted = summaryWork(n, states(n, previews.get(n.id) ?? null));
+      if (!wanted.read.length && !wanted.orphans.length) continue;
+      catching.set(n.id, (async () => {
+        try {
+          const filed = await updateSummary(n, wanted, (t, err) => { if (err) say(n.id, t, true); });
+          if (!filed || of !== epoch) return;
+          const held = await place.settings();
+          if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} });
+          if (of !== epoch) return;
+          summaries.set(n.id, filed.entries);
+          draw();
+        } catch (e) {
+          if (/** @type {StoreError} */ (e).throttled) ctx.throttle();
+          if (of === epoch) say(n.id, `The models saved since were not read: ${/** @type {Error} */ (e).message || String(e)}`, true);
+        }
+      })());
+    }
+    return Promise.all(catching.values()).then(() => {});
+  }
   // a folder's listing read again, what the page knows of each file the listing does not give kept
   /** @param {FolderNode} n */
   async function relist(n) {
@@ -752,7 +781,7 @@ export function dataMode(ctx) {
         const f = await previewsFile(n, true);
         if (f === undefined) return tell(`The study's previews could not be read from ${remote.label}. Try again.`, true);
         if (f && !(await sd.ours(f.id))) return tell(`This folder's previews file, ${f.name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
-        const pv = f ? await ctx.folderPreviews(n, f) : null, all = states(n, pv), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
+        const pv = f ? await ctx.folderPreviews(n, f) : null, all = (await catching.get(n.id), states(n, pv)), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
         const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
         let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
         if (todo.length) {
@@ -844,7 +873,7 @@ export function dataMode(ctx) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
       epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; drawing = undefined; order = null;
-      previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all"; tagFilter = new Set();
+      previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); catching = new Map(); imageSays = null; chip = "all"; tagFilter = new Set();
       rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();
       ctx.setup?.leave();
@@ -859,7 +888,7 @@ export function dataMode(ctx) {
     foldersChanged(known) {
       if (!manifest) return;
       for (const [id, name] of known || []) folderNames.set(id, name);
-      epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map();
+      epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map(); catching = new Map();
       if (on()) return load();
     },
     // the list scrolled to a folder's heading, or to its top for none
