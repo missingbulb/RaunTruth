@@ -92,6 +92,17 @@ Silent cases, each with the owner's decision:
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/study_directory_driver.mjs |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | denied |  | **none** |
 | `directory.settings` | `web/shell/study_directory.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/study_directory_driver.mjs |
+| `images.models` | `web/study/image/image_dialog.js` | batched (read) | listing, id | missing |  | **none** |
+| `images.models` | `web/study/image/image_dialog.js` | batched (read) | listing, id | denied |  | **none** |
+| `images.models` | `web/study/image/image_dialog.js` | batched (read) | listing, id | unknown | listing x offline, id x offline | web-tests/image_dialog_driver.mjs |
+| `images.open` | `web/study/image/image_dialog.js` | image (read) | id | missing | id x deleted, id x unshared | web-tests/image_dialog_driver.mjs |
+| `images.open` | `web/study/image/image_dialog.js` | image (read) | id | denied |  | **none** |
+| `images.open` | `web/study/image/image_dialog.js` | image (read) | id | unknown(offline) | id x offline | web-tests/image_dialog_driver.mjs |
+| `images.open` | `web/study/image/image_dialog.js` | image (read) | id | unknown(throttled) | id x throttled | web-tests/drive_throttle_driver.mjs |
+| `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | missing | copy x deleted, copy x trashed | **none** |
+| `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | denied | copy x signed-out | **none** |
+| `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | changed | copy x renamed, copy x edited | web-tests/image_study_data_driver.mjs |
+| `images.save` | `web/study/image/image_study_data.js` | writeImage (write) | copy | unknown | copy x offline | web-tests/image_study_data_driver.mjs |
 | `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | missing |  | **none** |
 | `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
 | `members.readable` | `web/shell/members.js` | batch (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/study_directory_driver.mjs |
@@ -101,6 +112,12 @@ Silent cases, each with the owner's decision:
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | missing |  | **none** |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | denied |  | **none** |
 | `menu.open` | `web/shell/study_menu.js` | publicly (read) | verdict | unknown | verdict x offline | web-tests/study_directory_driver.mjs |
+| `offline.download` | `web/study/offline.js` | file (read) | id | missing | id x deleted, id x unshared | web-tests/offline_progress_driver.mjs |
+| `offline.download` | `web/study/offline.js` | file (read) | id | denied |  | **none** |
+| `offline.download` | `web/study/offline.js` | file (read) | id | unknown | id x offline, id x throttled | web-tests/offline_progress_driver.mjs |
+| `offline.listing` | `web/study/offline.js` | list (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/offline_progress_driver.mjs |
+| `offline.listing` | `web/study/offline.js` | list (read) | listing, id | denied |  | **none** |
+| `offline.listing` | `web/study/offline.js` | list (read) | listing, id | unknown | listing x offline, id x offline | web-tests/offline_progress_driver.mjs |
 | `request.count` | `web/shell/study_request.js` | all (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/study_request_driver.mjs |
 | `request.count` | `web/shell/study_request.js` | all (read) | listing, id | denied |  | **none** |
 | `request.count` | `web/shell/study_request.js` | all (read) | listing, id | unknown | listing x offline, id x offline | **none** |
@@ -156,7 +173,27 @@ Silent cases, each with the owner's decision:
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/setup_sources_driver.mjs |
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
 | `sources.unlisted` | `web/study-management/panels/sources.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/setup_sources_driver.mjs |
-| `study.roles` | `web/study/shell.js` | roles (read) | verdict | unknown | verdict x offline | **none** |
+| `study.addressImage` | `web/study/shell.js` | begin (read) | id | missing | id x deleted, id x unshared | web-tests/image_address_driver.mjs |
+| `study.addressImage` | `web/study/shell.js` | begin (read) | id | denied |  | **none** |
+| `study.addressImage` | `web/study/shell.js` | begin (read) | id | unknown | id x offline, id x throttled | **none** |
+| `study.batchImage` | `web/study/shell.js` | image (read) | id | missing | id x deleted, id x unshared | web-tests/batch_run_driver.mjs |
+| `study.batchImage` | `web/study/shell.js` | image (read) | id | denied |  | **none** |
+| `study.batchImage` | `web/study/shell.js` | image (read) | id | unknown | id x offline, id x throttled | web-tests/batch_run_driver.mjs |
+| `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | **none** |
+| `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | denied |  | **none** |
+| `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | unknown | listing x offline, id x offline | web-tests/gt_drive_driver.mjs |
+| `study.original` | `web/study/shell.js` | image (read) | id | missing | id x deleted, id x unshared | **none** |
+| `study.original` | `web/study/shell.js` | image (read) | id | denied |  | **none** |
+| `study.original` | `web/study/shell.js` | image (read) | id | unknown(offline) | id x offline | **none** |
+| `study.original` | `web/study/shell.js` | image (read) | id | unknown(throttled) | id x throttled | **none** |
+| `study.roles` | `web/study/shell.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/gt_drive_driver.mjs |
+| `tagger.access` | `web/study/truth/truth_tagger.js` | access (read) | verdict | missing |  | **none** |
+| `tagger.access` | `web/study/truth/truth_tagger.js` | access (read) | verdict | denied |  | **none** |
+| `tagger.access` | `web/study/truth/truth_tagger.js` | access (read) | verdict | unknown | verdict x offline | web-tests/gt_drive_driver.mjs |
+| `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | missing | copy x deleted, copy x trashed | **none** |
+| `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | denied | copy x signed-out | **none** |
+| `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | changed | copy x renamed, copy x edited | web-tests/model_lock_driver.mjs |
+| `tagger.lock` | `web/study/truth/truth_tagger.js` | writeMarks (write) | copy | unknown | copy x offline | web-tests/model_lock_driver.mjs |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | studies/viewer/web-tests/image_browser_driver.mjs |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | denied | sign-in x unshared | **none** |
 | `viewer.listing` | `studies/viewer/web/image-browser/browser.js` | list (read) | listing, id, sign-in | unknown(offline) | listing x offline, id x offline, sign-in x offline | studies/viewer/web-tests/image_browser_driver.mjs |
