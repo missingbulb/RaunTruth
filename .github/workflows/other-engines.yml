@@ -1,12 +1,11 @@
 name: Non-Chromium Browser Tests
-# The full set on Firefox and WebKit (req/checks/other-engines), once the nightly Tests run on main passed, on the tree
-# that run tested, each engine's split by the Chromium runners' groups (shard.py); by hand too. It gates nothing: the
-# daily other-engines-fix task reads its last run.
+# The full set on Firefox and WebKit (req/checks/other-engines): nightly, once main's newest commit that is not a
+# release passed Tests (tested.py), and by hand; each engine split by the Chromium runners' groups (shard.py). It gates
+# nothing: the daily other-engines-fix task reads its last run.
 on:
-  workflow_run:
-    workflows: [Tests]
-    types: [completed]
-    branches: [main]
+  # nightly, best-effort: GitHub may fire it late or drop a night
+  schedule:
+    - cron: '22 3 * * *'
   workflow_dispatch:
 concurrency:
   group: other-engines
@@ -15,32 +14,39 @@ concurrency:
 defaults:
   run:
     shell: bash
-# a run by hand, or after a nightly Tests run on main that passed; every job but the last asks it itself, so none waits on another to start
 jobs:
+  # nightly, main's Tests run, waited on while it is going; and the names of the runners' groups
   groups:
     name: Route Tests
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 70
     permissions:
+      actions: read
       contents: read
     outputs:
       names: ${{ steps.names.outputs.names }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          sparse-checkout: dev/tools/test-image
+          fetch-depth: 50
+          filter: blob:none
           persist-credentials: false
+      # by hand, on whatever branch it names, it runs ungated
+      - if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          said=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" HEAD) && ok=1 || ok=
+          echo "Tests: $said" >> "$GITHUB_STEP_SUMMARY"
+          echo "$said"
+          [ -n "$ok" ]
       - id: names
         run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
   image:
     name: Load tests image
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
     uses: ./.github/workflows/test-image.yml
     with:
       engines: firefox webkit
-      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
     permissions:
       contents: read
       packages: write
@@ -60,7 +66,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false

@@ -1,11 +1,9 @@
 """req/checks/quick-loop/reads: the files of the repo each test reads, recorded from its own Python, the Pythons and
 the Nodes it starts, and folded into a map."""
-import io
 import json
 import os
 import subprocess
 import sys
-import zipfile
 
 import pytest
 
@@ -197,44 +195,6 @@ def test_the_map_reads_back_as_it_was_written(tmp_path):
     recorded_at = {'commit': 'c0', 'at': '2026-12-01', 'run': None}
     reads.write(found, recorded_at, tmp_path / 'map.json')
     assert reads.load(tmp_path / 'map.json') == {**found, 'recorded': recorded_at}
-
-
-def gh_answering(monkeypatch, artifacts, held):
-    import shard
-    monkeypatch.setattr(shard, 'gh', lambda *a: json.dumps({'artifacts': artifacts}))
-    packed = io.BytesIO()
-    with zipfile.ZipFile(packed, 'w') as z:
-        z.writestr(os.path.basename(reads.MAP), json.dumps(held))
-    asked = []
-    monkeypatch.setattr(subprocess, 'run', lambda args, **k: asked.append(args) or subprocess.CompletedProcess(args, 0, packed.getvalue(), b''))
-    return asked
-
-
-def test_the_map_is_taken_from_the_newest_run_on_main_that_uploaded_one(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'test_reads.GENERATED.json'))
-    held = {'recorded': {'commit': 'c' * 40, 'at': '2026-12-10', 'run': 'https://example.test/runs/7'}, 'all': [], 'sets': [], 'tests': {}}
-    run = {'head_branch': 'main'}
-    asked = gh_answering(monkeypatch, [{'id': 3, 'expired': False, 'workflow_run': {'head_branch': 'a-branch'}},
-                                       {'id': 2, 'expired': True, 'workflow_run': run}, {'id': 1, 'expired': False, 'workflow_run': run}], held)
-    reads.measure('acme/repo')
-    assert asked[0][-1] == 'repos/acme/repo/actions/artifacts/1/zip'
-    assert reads.load() == held and 'runs/7' in capsys.readouterr().out
-
-
-def test_with_no_recorded_run_on_main_the_map_is_left_as_it_is(tmp_path, monkeypatch):
-    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'test_reads.GENERATED.json'))
-    asked = gh_answering(monkeypatch, [{'id': 3, 'expired': False, 'workflow_run': {'head_branch': 'a-branch'}}], {})
-    reads.measure('acme/repo')
-    assert asked == [] and not os.path.exists(reads.MAP)
-
-
-def test_a_download_github_refuses_fails_saying_what_it_answered(tmp_path, monkeypatch):
-    monkeypatch.setattr(reads, 'MAP', str(tmp_path / 'test_reads.GENERATED.json'))
-    gh_answering(monkeypatch, [{'id': 5, 'expired': False, 'workflow_run': {'head_branch': 'main'}}], {})
-    monkeypatch.setattr(subprocess, 'run', lambda args, **k: subprocess.CompletedProcess(args, 1, b'', b'HTTP 410: Artifact has expired'))
-    with pytest.raises(SystemExit) as failed:
-        reads.measure('acme/repo')
-    assert 'artifacts/5/zip' in str(failed.value) and 'HTTP 410' in str(failed.value)
 
 
 def test_a_file_gone_from_the_tree_leaves_the_map_and_a_test_whose_file_went_leaves_with_it():

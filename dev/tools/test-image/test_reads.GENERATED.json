@@ -1,5 +1,5 @@
 {
-"made": "made by reads.py record or measure; a change that deletes or moves a file runs python3 dev/tools/test-image/reads.py prune",
+"made": "made by reads.py fold, from a run of every test; a change that deletes or moves a file runs python3 dev/tools/test-image/reads.py prune",
 "recorded": {"at": "2026-12-12", "commit": "900729860a48881b5ff6d0c8786d23399e4122b5", "run": null},
 "all": ["dev/tools/build/version_history.py", "lab/study_layout.py"],
 "sets": [

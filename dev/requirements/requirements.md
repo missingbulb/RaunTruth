@@ -5009,13 +5009,14 @@ nobody has decided: what the page does there is not a requirement yet.
   written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
 starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
   the tests (set by the owner on 2026-12-12, in place of a second Full tests workflow running the same set unsplit), on
-  each push to a pull request and to main, and nightly (set by the owner on 2026-12-16). Every run runs every test: the
+  each push to a pull request and to main (set by the owner on 2026-12-16). Every run runs every test: the
   Claudinite checks and the five groups on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
-  machine's load cannot fail it). A pull request's run adds the quick loop's guards; a run on main prints every test's
-  time; the nightly run records what each test read and prunes the images. Firefox and WebKit run in a workflow of
-  their own after a green night (`req/checks/other-engines`). The `full` mark still names the tests that
+  machine's load cannot fail it). A pull request's run adds the quick loop's guards. Each test's time and what each
+  test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs every test in main's
+  Chromium image and lands both (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
+  Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
   their own (set by the owner on 2026-11-16), so a PR breaking one is red before it merges.
@@ -5032,9 +5033,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   libraries the page pins and what each study names for its Python and its services, never the page's code or a
   study's other settings (set by the owner on 2026-11-21). One is built only when that changes
   (`.github/workflows/test-image.yml`), its layers in the order each changes, least often first, from the layers of the
-  engine's image built last wherever they still match; each night on main the images no run needs any more, older
-  than 14 days and neither main's nor a cache tag, are deleted (set by the owner on 2026-11-21;
-  `dev/tools/test-image/prune.py`, test `dev/tools/test-image/test_prune.py`); each run pulls it and runs the tests in it on a network with no way off
+  engine's image built last wherever they still match; each week the images no run needs any more, older
+  than 14 days and neither main's nor a cache tag, are deleted (set by the owner on 2026-11-21; weekly, by the
+  `image-prune` task, since 2026-12-16; `dev/tools/test-image/prune.py`, test `dev/tools/test-image/test_prune.py`); each run pulls it and runs the tests in it on a network with no way off
   the machine (`dev/tools/test-image/run.sh`), so a test that downloads anything fails rather than slowing every run. Test: `dev/tools/test-image/test_inputs.py`.
   </details>
 
@@ -5081,13 +5082,14 @@ starting the longest of its tests first on two workers per core (set by the owne
   `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
-- `req/checks/other-engines` Every night, once the nightly Tests run passed, a workflow of its own runs the full set on Firefox and WebKit; a daily task sets an agent fixing it when its last run failed.
+- `req/checks/other-engines` Every night, once Tests passed on main's newest commit, a workflow of its own runs the full set on Firefox and WebKit; a daily task sets an agent fixing it when its last run failed.
   <details>
 
   Changed by the owner on 2026-12-16: the Firefox and WebKit runs left the Tests workflow, which runs on Chromium alone
-  at every depth, so a failure on another engine no longer turns the nightly Tests run red or holds up anyone's work on
-  Chrome. The Non-Chromium Browser Tests workflow (`.github/workflows/other-engines.yml`) runs when a scheduled Tests run on main
-  passed, on the tree that run tested, and by hand; a nightly Tests run that failed starts none. Its failures open no
+  alone, so a failure on another engine no longer turns Tests red or holds up anyone's work on Chrome. The
+  Non-Chromium Browser Tests workflow (`.github/workflows/other-engines.yml`) runs nightly on main, once Tests passed
+  on its newest commit that is not a release (`dev/tools/test-image/tested.py`), and by hand; a night where that run
+  failed runs none. Its failures open no
   issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
   (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
   pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
@@ -5157,10 +5159,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
   starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
   `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
-  session's build wrote, what the build read to write it. The nightly Tests run records it, each group apart, folds the groups' records into one map and uploads it as the
-  `test-reads` artifact, and the weekly `test-balance` task downloads it through `gh` and takes it in with the tests'
-  times (`reads.py measure`), its agent landing both every week (the upload, the download and the weekly hand-off each
-  approved by the owner on 2026-12-11); `reads.py record` makes it from a
+  session's build wrote, what the build read to write it. The weekly `test-balance` task records it, running every
+  test in main's Chromium image, folds it and lands it with the tests' times every week (set by the owner on
+  2026-12-16, in place of the nightly Tests run recording it for the task to download); `reads.py record` makes it from a
   run here, and `reads.py prune` takes out of it what a change deleted or moved, in that change. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
   tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
   listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
@@ -5305,7 +5306,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
   sleep, a poll's interval, frames, the driver's actions and its calls into the page (through DevTools too), pages opened and closed, and the
   driver's own steps between them. A run printing every test's time (`--durations=0`,
-  as the release and nightly Tests runs do) prints a `WAITS` line per passed page test beside it, and
+  as the weekly `test-balance` task's run does) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
   and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
   and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs

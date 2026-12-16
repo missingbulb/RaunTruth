@@ -1,14 +1,10 @@
 name: Tests
-# Every test, on Chromium, on each push to a pull request and to main (req/checks/ci-sets); nightly too, where the run
-# also records what each test read and prunes the images. The other engines run in a workflow of their own after a
-# green night (req/checks/other-engines).
+# Every test, on Chromium, on each push to a pull request and to main (req/checks/ci-sets). The other engines run in a
+# workflow of their own, nightly (req/checks/other-engines).
 on:
   pull_request:
   push:
     branches: [main]
-  # nightly, best-effort: GitHub may fire it late or drop a night; a failed night mails whoever last changed this line
-  schedule:
-    - cron: '22 3 * * *'
   workflow_dispatch:
 # a new push to a pull request supersedes the run on its previous head; every other run finishes
 concurrency:
@@ -124,16 +120,6 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           GROUP: ${{ matrix.group }}
-          # every test's time, which the weekly test-balance task reads (shard.py measure)
-          DURATIONS: ${{ github.event_name != 'pull_request' && '0' || '' }}
-          # what each test read (req/checks/quick-loop/reads), nightly
-          TEST_READS: ${{ github.event_name == 'schedule' && '.pytest_cache/test-reads' || '' }}
-      # one folder a group, since each runner's processes number from the same start
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'schedule'
-        with:
-          name: test-reads-${{ strategy.job-index }}
-          path: .pytest_cache/test-reads
       # the timeline trace of each render-cost scenario that counted above its baseline (render_cost.py)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -145,52 +131,4 @@ jobs:
       - name: Name the failed tests the change would not have reached
         if: failure()
         run: python3 dev/tools/test-image/quick.py missed .pytest_cache/v/cache/lastfailed
-
-  # what every group's tests read, folded into one map, which the weekly test-balance task takes in (reads.py measure)
-  fold:
-    name: Fold what the tests read
-    needs: shard
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: test-reads-*
-          path: .pytest_cache/groups
-      - name: Fold what the tests read into the map
-        run: |
-          mkdir -p .pytest_cache/test-reads
-          for d in .pytest_cache/groups/*/; do for f in "$d"*; do mv "$f" ".pytest_cache/test-reads/$(basename "$d")-$(basename "$f")"; done; done
-          python3 dev/tools/test-image/reads.py fold .pytest_cache/test-reads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-reads
-          path: dev/tools/test-image/test_reads.GENERATED.json
-
-  # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
-  prune:
-    name: Prune unused test images
-    needs: image
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && python3 dev/tools/test-image/prune.py "$IMAGE" 14
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          IMAGE: ${{ needs.image.outputs.image }}
 
