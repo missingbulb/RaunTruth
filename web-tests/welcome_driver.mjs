@@ -18,7 +18,8 @@ import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, LOAD } from "./deadlines.mjs";
+import { bounded } from "./page_bound.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,17 +37,19 @@ const ada = w.user("ada@acme.example").named("Ada Lovelace");
 const askedGoogle = (page) => page.evaluate((src) => !!document.querySelector(`script[src="${src}"]`), GSI);
 
 // a visit on a device, one never welcomed unless it says; offline, the browser says so; open(): visiting again
+// (each call to the browser bounded, a hang naming the call: missingbulb/RaunTruth#1603)
 async function device({ offline = false, on = w.device().welcomed(null) } = {}) {
-  const ctx = await on.context();
+  const ctx = await bounded("a device's context", () => on.context());
   if (offline) await ctx.addInitScript(() => { window.netDown = sessionStorage.getItem("net") !== "up"; Object.defineProperty(Navigator.prototype, "onLine", { get: () => !window.netDown }); });
   // the device opens the site on this tab, heard from the start
-  (await ctx.newPage()).on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
+  const tab = await bounded("a device's newPage", () => ctx.newPage());
+  tab.on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
   // the popup and the tip are decided as the shell's module runs, before the study's title is shown
-  const page = await on.opens(undefined, { until: "title" });
+  const page = await bounded("a device's page opening to its title", () => on.opens(undefined, { until: "title" }), { page: tab, timeout: LOAD });
   const open = () => on.visits("/web/index.html", { in: page, until: "title" });
   return { ctx, page, open, on };
 }
-const popup = (page) => page.evaluate(() => { const d = document.querySelector("#welcome-dlg"); return !!d && d.open && d.matches(":modal"); });
+const popup = (page) => bounded("the popup() evaluate", () => page.evaluate(() => { const d = document.querySelector("#welcome-dlg"); return !!d && d.open && d.matches(":modal"); }), { page });
 const signedIn = (page) => page.evaluate(() => !document.querySelector("#sign-out").hidden);
 const signInTip = (page) => page.evaluate(() => {
   const t = document.querySelector('.tip-bubble[data-tip="sign-in"]'), a = document.querySelector("#user-menu summary");
