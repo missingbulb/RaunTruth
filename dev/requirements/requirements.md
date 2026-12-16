@@ -3152,7 +3152,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02, so a visitor who gets a link learns what this is before landing in
   the tool. `rauntruth.com/` says what the site does and for whom, that images are analysed in the
   browser and never uploaded, and that it is free and open source; it opens the app (`req/shell/site/app-address`),
-  lists the supported browsers (`req/shell/browsers/supported`), and links the privacy policy, the terms and the
+  lists the supported browsers (`req/shell/browsers/supported`), saying that phones and tablets are not supported (set by
+  the owner on 2026-12-16), and links the privacy policy, the terms and the
   license. Changed by the owner on 2026-11-21: it lists no study, since who may see a study is read at run time from
   Drive's sharing (`req/shell/study/members`); the app's switcher (`req/shell/header`) lists them, and the page says so.
   Added by the owner on 2026-11-23: it shows the site's intro video, hosted on YouTube. Until a visitor presses play
@@ -5378,4 +5379,16 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   page's files (`--emitDeclarationOnly`); a parameter, return or field there that is `any`, written or inferred, fails.
   A type's words reach its declaration only from a JSDoc block of its own: TypeScript hands the words among several
   `@typedef`s of one block to the wrong ones, so a block that holds several holds no words. Test: `web-tests/test_types.py`.
+  </details>
+
+- `req/checks/unsupported` Every case the owner declared unsupported is a test of that case asserting how it behaves today, marked `unsupported`; the census lists them all.
+  <details>
+
+  Set by the owner on 2026-12-16, in place of a written list of unsupported cases. The test asserts the case's behaviour
+  as it is, wrong as that is, and passes; the mark, `unsupported(issue, why)`, names the issue the owner closed and why
+  the case is not supported, and a mark lacking either fails the test (`dev/tools/build/pytest_ci.py`). When the
+  behaviour changes the test fails like any other, its failure naming the unsupported case: where the case is now
+  supported, the test asserts that and the mark comes off. Every unsupported case is listed, with its issue, in the line
+  `dev/tools/build/test_census.py` prints. Tests: `dev/tools/test-image/test_unsupported_mark.py`,
+  `web-tests/test_test_census.py`.
   </details>
