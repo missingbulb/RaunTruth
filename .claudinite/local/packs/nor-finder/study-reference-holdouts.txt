@@ -11,10 +11,7 @@ web-tests/explore/test_explore.py
 web-tests/explore/world.mjs
 web-tests/image_line_driver.mjs
 web-tests/members_driver.mjs
-web-tests/model_edit_bench.mjs
-web-tests/model_edit_counts.json
 web-tests/offline_driver.mjs
-web-tests/popups_driver.mjs
 web-tests/setup_settings_driver.mjs
 web-tests/shell_states_driver.mjs
 web-tests/status_bar_driver.mjs
