@@ -36,13 +36,13 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-15. Each time Google's window renews the sign-in of the user already signed in and
-  gives a token (`req/shell/drive/renewal-corner`), a "Why the flicker?" button slides open in the status bar between
+  gives a token (`req/shell/drive/renewal`), a "Why the flicker?" button slides open in the status bar between
   the report icon and the version, as the disk, memory, network and CPU unfold (`req/shell/status-bar/resources`),
   and slides shut three seconds later, or as soon as it is clicked; while it is open the icons to its left move over
   to make room (the owner's call, over `req/shell/status-bar`'s anchoring). Clicking it opens "Why the flicker?": that
   the site has no server, so the user's Drive is reached only from their own browser; that without one Google gives
   only a key lasting an hour; and that a new key comes only from Google's own window opened in a click, so it flashes
-  open in a corner and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
+  open and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
   </details>
@@ -103,7 +103,7 @@ nobody has decided: what the page does there is not a requirement yet.
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
-  other's sync. Test: `web-tests/test_account_page.py`,
+  other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
   </details>
 
@@ -1080,17 +1080,6 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
-- `req/shell/drive/renewal-corner` Google's window renewing a sign-in opens in the bottom-right corner of the screen, at the size Google asks; a first sign-in opens it where Google puts it.
-  <details>
-
-  Set by the owner on 2026-12-15. Renewing a sign-in for the user already signed in opens Google's window, which
-  closes by itself (`req/shell/drive/renewal`, `req/shell/account/sign-in-again`); centred, it flashes over the work. So
-  the page opens it in the bottom-right corner of the screen the page is on, whole on that screen, keeping the width
-  and height Google's script asks for: Google's address bar stays readable, and a window Google keeps open for the user
-  to answer stays usable. A first sign-in, whose screens the user reads, opens it where Google's script places it.
-  Google's script choosing the window's place is not something Google documents: if it changes, the window opens where
-  Google puts it. Test: `web-tests/test_drive_renewal_page.py`.
-  </details>
 
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
