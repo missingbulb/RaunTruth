@@ -262,16 +262,18 @@ try {
         "a settings file deleted once its root is listed shows the study as the list names it, keeping no name for it", [shown[C], now[C]]);
     });
     await deleted.page.context().close();
-    // Google throttling the site's downloads before a first visit: no settings file is read, and the list's names stand
-    const device = w.device().signedInAs(ada), page = await (await device.context()).newPage();
-    await covering(page, "directory.settings", "id", "throttled", async () => {
-      w.driveThrottles();
-      await expecting(/throttl|ERR_FAILED/, async () => { await device.opens(A, { until: "title" }); await idle(page); });
-      const shown = await names(page);
-      check(shown[B]?.[0] === B && !(await kept(page))?.[B]?.title, "settings files Google throttles show their studies as the list names them", shown);
+    // Google throttling the site's downloads from before a first visit: the settings files go unread, the list's names standing
+    w.driveThrottles();
+    await expecting(/throttl|ERR_FAILED/, async () => {
+      const throttled = await listingHeld(() => {});
+      await covering(throttled.page, "directory.settings", "id", "throttled", async () => {
+        await throttled.read();
+        const shown = await names(throttled.page);
+        check(shown[B]?.[0] === B && !(await kept(throttled.page))[B]?.title, "settings files Google throttles show their studies as the list names them", shown);
+      });
+      await throttled.page.context().close();
     });
     w.driveThrottles(false);
-    await page.context().close();
   }
 
   // (l) the network gone while a page waits for the list of studies: who may open each study, the roots' listings and whether

@@ -335,19 +335,23 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
     await failed("offline, the root's check fails its row, saying why");
   }));
 
-  const cut = rootOf("Cut root", { sub: true });
+  // a folder deleted once the listing above it is answered, before the page lists it in turn
+  const deletedAfter = async (list, above, gone) => {
+    const answered = drive.next(listOf(above));
+    list.release();
+    await answered;
+    w.removeFile(gone.record);
+    await expecting(/404/, () => idle(page));
+  };
+  const cut = rootOf("Cut root", { sub: true }), rootList = await checkedHolding(cut.r, listOf(cut.r));
   await covering(page, "request.count", "listing", "deleted", async () => {
-    const list = await checkedHolding(cut.r, listOf(cut.d));
-    w.removeFile(cut.d.record);
-    await expecting(/404/, async () => { list.release(); await idle(page); });
-    await failed("a Data folder deleted while it is counted fails the root's row");
+    await deletedAfter(rootList, cut.r, cut.d);
+    await failed("a Data folder deleted once the root is listed fails the root's row");
   });
-  const cutBelow = rootOf("Cut below", { sub: true });
+  const cutBelow = rootOf("Cut below", { sub: true }), dataList = await checkedHolding(cutBelow.r, listOf(cutBelow.d));
   await covering(page, "request.count-below", "listing", "deleted", async () => {
-    const list = await checkedHolding(cutBelow.r, listOf(cutBelow.day));
-    w.removeFile(cutBelow.day.record);
-    await expecting(/404/, async () => { list.release(); await idle(page); });
-    await failed("a folder in Data deleted while it is counted fails the root's row");
+    await deletedAfter(dataList, cutBelow.d, cutBelow.day);
+    await failed("a folder in Data deleted once Data is listed fails the root's row");
   });
 
   // Fix, the root's sharing changed by its link, meeting a root deleted
