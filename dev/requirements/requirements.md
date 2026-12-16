@@ -970,7 +970,7 @@ nobody has decided: what the page does there is not a requirement yet.
   redrawn one), else to the nearest one still there (the next control of its box or dialog, of the box
   around that, out to the page's first), never to the page's body. A click on nothing that takes the
   keyboard leaves it on the body, and the page keeps it there. Tests: `web-tests/test_dialog_focus_page.py`,
-  `web-tests/test_welcome_page.py`.
+  `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
   </details>
 
 - `req/shell/dialogs/focus-returns` When a dialog or menu closes, keyboard focus goes back to the control that opened it.
