@@ -76,7 +76,7 @@
     {"family": "on the image", "match": {"kind": "^(canvas|drag)$"}, "may": ["storage.*", "html.*"], "writes": 0},
     {"family": "a key", "match": {"kind": "^key$"}, "may": ["dialog", "open", "storage.*", "html.*", "class.*", "popup", "url"], "writes": 0},
     {"family": "offline", "match": {"event": "^offline$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog"], "writes": 0},
-    {"family": "online", "match": {"event": "^online$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog", "settings"], "writes": "any"},
+    {"family": "online", "match": {"event": "^online$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog", "settings", "popup", "signin"], "writes": "any"},
     {"family": "navigation", "match": {"event": "^(reload|back|switchStudy|returnToApp)$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "settings", "signin"], "writes": 0},
     {"family": "Google elsewhere", "match": {"event": "^(expireToken|signedOutElsewhere|googleAnswers|pickerAnswers)$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "signin"], "writes": 0},
     {"family": "Drive elsewhere", "match": {"event": "^(driveAdded|driveRemoved|driveRenamed|accessRemoved)$"}, "may": ["storage.*", "html.*", "dialog"], "writes": 0},
