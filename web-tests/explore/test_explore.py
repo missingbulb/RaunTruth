@@ -468,8 +468,8 @@ def test_what_enter_download_image_and_signing_back_in_on_reconnecting_change_is
     const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
       change: { categories }, always: effects.always }).map((f) => f.sig);
     console.log(JSON.stringify([
-      odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.nor-drive-recent', 'url']),
-      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.nor-actions']),
+      odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
+      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.rauntruth-actions']),
       odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
       odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
     ]));
