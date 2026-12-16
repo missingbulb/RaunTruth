@@ -50,7 +50,7 @@ jobs:
           echo "depth=$DEPTH" >> "$GITHUB_OUTPUT"
           echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
           echo "Depth: $DEPTH" >> "$GITHUB_STEP_SUMMARY"
-  # at every depth
+  # at every depth; every commit and tree but only the blobs git reads, sparing the session-history branches' gigabyte
   check:
     name: Claudinite Checks
     runs-on: ubuntu-latest
@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       # Claudinite's checks; the engine update keeps these steps current.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -107,6 +108,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - run: python3 dev/tools/test-image/quick.py check
   # every test, on Chromium, at every depth (req/checks/ci-sets), in the test image, with no way off the machine: a group
@@ -176,6 +178,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
