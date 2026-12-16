@@ -3,7 +3,7 @@
   "always": ["storage.rauntruth-actions"],
   "bookkeeping": {
     "signedIn": {"categories": ["settings", "signin", "storage.rauntruth-google-sign-in"], "why": "a followed setting is saved to the user's own storage 400 ms after the last change, so on any later step, and a token not fresh is renewed in the next click, whatever it was for"},
-    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open closes it, and opens nothing", "actions": ["click"]}
+    "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control or on the image, closes it, and opens nothing", "actions": ["click", "canvas", "drag"]}
   },
   "shellStates": {"openedBy": [
     {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},

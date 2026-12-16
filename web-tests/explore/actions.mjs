@@ -133,8 +133,18 @@ export async function perform(w, a, files) {
     case "file": return void await at.setInputFiles(files[a.file], { timeout: QUICK });
     case "canvas": case "drag": {
       await at.scrollIntoViewIfNeeded({ timeout: QUICK });
-      const b = await at.boundingBox();
-      if (!b) throw new Error("the canvas went before it could be clicked");
+      // the part of it a person sees: a picture zoomed past its scroller, or past the window, is pressed where it shows
+      const b = await at.evaluate((el) => {
+        let r = el.getBoundingClientRect(), [l, t, rt, bt] = [r.left, r.top, r.right, r.bottom];
+        for (let e = el.parentElement; e; e = e.parentElement) {
+          if (getComputedStyle(e).overflow === "visible") continue;
+          const c = e.getBoundingClientRect();
+          [l, t, rt, bt] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(rt, c.right), Math.min(bt, c.bottom)];
+        }
+        [l, t, rt, bt] = [Math.max(l, 0), Math.max(t, 0), Math.min(rt, innerWidth), Math.min(bt, innerHeight)];
+        return rt - l >= 1 && bt - t >= 1 ? { x: l, y: t, width: rt - l, height: bt - t } : null;
+      }, null, { timeout: QUICK });
+      if (!b) throw new Error("the canvas went, or shows nowhere, before it could be pressed");
       const [x, y] = [b.x + a.at[0] * b.width, b.y + a.at[1] * b.height];
       if (a.kind === "canvas") return void await page.mouse.click(x, y);
       await page.mouse.move(x, y); await page.mouse.down();
