@@ -266,7 +266,7 @@
     "on_fail": "block",
     "since": "2026-11-15",
     "failureMessage": "a test that reads a study's downloaded images fails or skips wherever they were not fetched, so CI never exercises it, and no test downloads real data",
-    "fix": "draw a small image in the test (studies/nor/algorithm-tests/synthetic_nor.py draws NoR's) instead of reading the study's data/raw folder",
+    "fix": "draw a small image in the test instead of reading the study's data/raw folder",
     "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/.*\\.(m?js|py)$/",
     "matchLines": [
       {

@@ -22,16 +22,16 @@ A pair qualifies when:
 - each is within noise of the best (no evidence either way by the keep rule in image-algorithm-development State 4), **or**
   each holds items that only it finds.
 
-On NoR:
+For two versions A and B:
 
 ```
-python3 lab/items.py nor ablate tl rf
+python3 lab/items.py <study> ablate A B
 ```
 
 ## 2. Measure the complementarity, with the oracle bounds first
 
 ```
-python3 lab/items.py nor table tl rf fill
+python3 lab/items.py <study> table A B <fusion>
 ```
 
 It prints each version's P and R, the **union's recall** and the **intersection's precision**,
@@ -51,20 +51,20 @@ and the graded items only one version keeps. Items are matched within the lab's 
 2. **Propose and verify**: the high-recall version proposes, and the other's decision on the same
    item (its filter, its score) verifies.
 3. **Cascade**: one decides the items it is sure of, and the other decides the rest. "Sure" is a
-   quantile of the measurement the version ranks by (NoR tl: `tl_score`). A version without one
+   quantile of the measurement the version ranks by. A version without one
    gets a score field in its candidates first.
 4. **Transplant**: lift the one rule behind the class B is better at (step 2) into A as a switch,
    and ablate it there. This is often the best outcome, because the result is one version to
    maintain, not two.
 5. **Stack**: a small model (logistic, or a shallow tree) over both versions' per-item features.
    Fit it on the tuning part of [tuning-parameters](../tuning-parameters/SKILL.md)' split, and
-   report it once on the held-out part. On a few dozen items a stack overfits: NoR's ledger §5 (T1)
+   report it once on the held-out part. On a few dozen items a stack overfits: one study's ledger
    lost a fitted gain on held-out folds with 72 real spots. Say so and stop at pattern 4.
 
 A fusion is a version. Register it in the lab, then ablate it against the better parent:
 
 ```
-python3 lab/items.py nor ablate <better parent> <fusion>
+python3 lab/items.py <study> ablate <better parent> <fusion>
 ```
 
 It is a new version of the study's algorithm: record its quality before the page offers it, and its entry in the study's

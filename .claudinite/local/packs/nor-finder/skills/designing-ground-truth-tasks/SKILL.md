@@ -11,10 +11,8 @@ metadata:
 
 While annotating is open in a study (Setup, Develop or Analyze), the page exists to make ground truth, not to look at
 results. The person is working through a to-do list; the page should give them the pace of one
-item, one verdict, the next item, and show the progress on the image itself. The NoR study is the
-reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth/marks` in
-`studies/nor/requirements.md`, `studies/nor/web/nor.js`, and its test
-`studies/nor/web-tests/test_truth_tasks_page.py`.
+item, one verdict, the next item, and show the progress on the image itself. The shell's ground-truth requirements
+(`req/shell/ground-truth/*` in `dev/requirements/requirements.md`) are the reference.
 
 ## What the page is while ground truth is made
 
@@ -73,21 +71,21 @@ reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth
 ## Progress the person can see
 
 - **The tasks are one walk, area by area**, never one pass per task: cut the image into a grid
-  (NoR: 10 × 10, a fraction of the image, never a pixel size), take the rows of areas top to
+  (10 × 10, say: a fraction of the image, never a pixel size), take the rows of areas top to
   bottom, each row the way back from the last so the next area borders the one just done, and in
-  each area do every task's items there (NoR: its finalists, its rejected, what was added there,
+  each area do every task's items there (its finalists, its rejected, what was added there,
   each top to bottom), then its check for missed items, before the next area. Separate passes
   leave every region unfinished until the last one reaches it. The task rows are counters; the
   current item's row is the open one, and clicking a row goes to its next item along the walk.
 - **A study walked by areas has a task per area, and lists only the open one.** "Area 23", its steps
   at its head as the shell's step buttons, each with how far it has come ("Finalists 2/5",
   "Missed to do") and opened by a click; the bar keeps a part per area, as long as its steps, so
-  the whole image's progress still reads at a glance. A study not walked by areas (Shelves) keeps
+  the whole image's progress still reads at a glance. A study not walked by areas keeps
   a row per task.
 - **Frame the area the walk is in** on the image, zooming in when it is small there as the walk
   enters it. The grid itself is never drawn.
 - **Leave the image whole as work is done.** A decided item's outline goes, and nothing is cut or
-  blacked out of the image: the owner dropped that for NoR and Vascular, not needing it.
+  blacked out of the image: the owner dropped that, not needing it.
 - **The area's check is its last step**: let the person add what the algorithm missed there,
   each added item a step of its own, and a "No missed … here" button checks the area. The
   missed-items task is done when every area is checked and every added item decided.

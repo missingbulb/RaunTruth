@@ -2,19 +2,8 @@
 # they are made study-agnostic. Entries are only ever removed: a file that no longer names a study fails the check.
 # Adding one needs the owner's word.
 .claudinite/local/packs/nor-finder/RULES.md
-.claudinite/local/packs/nor-finder/checks/test_basenames_test.go
-.claudinite/local/packs/nor-finder/declared-checks.json
-.claudinite/local/packs/nor-finder/skills/designing-ground-truth-tasks/SKILL.md
-.claudinite/local/packs/nor-finder/skills/explaining-to-a-child/SKILL.md
-.claudinite/local/packs/nor-finder/skills/fusing-algorithms/SKILL.md
-.claudinite/local/packs/nor-finder/skills/image-algorithm-development/SKILL.md
-.claudinite/local/packs/nor-finder/skills/mutating-an-algorithm/SKILL.md
+.claudinite/local/packs/nor-finder/skills/improve-on-ground-truth/SKILL.md
 .claudinite/local/packs/nor-finder/skills/refitting-on-new-ground-truth/SKILL.md
-.claudinite/local/packs/nor-finder/skills/screening-many-variants/SKILL.md
-.claudinite/local/packs/nor-finder/skills/solving-a-transformed-view/SKILL.md
-.claudinite/local/packs/nor-finder/skills/speeding-up-an-algorithm/SKILL.md
-.claudinite/local/packs/nor-finder/skills/tuning-parameters/SKILL.md
-.claudinite/local/packs/nor-finder/tests/test_page_through_device.py
 dev/requirements/requirements.md
 dev/tools/perf/render_timings.json
 dev/tools/test-image/groups.json

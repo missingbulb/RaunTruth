@@ -120,7 +120,7 @@ func TestASubsetBySelectionIsNotTheSuite(t *testing.T) {
 	got := ciFindings(t, code, func(root string) []checksdk.ToolCall {
 		return []checksdk.ToolCall{
 			edit(root, "studies/x/web/a.js"),
-			bash("python3 -m pytest web-tests studies lab -k shelves"),
+			bash("python3 -m pytest web-tests studies lab -k acme"),
 			bash(".claudinite/bin/cn check work-and-world"),
 			bash("git push"),
 		}
