@@ -190,21 +190,13 @@
 /* the stack flat from straight above, the shell's picture in the 3D view's place (req/shell/image/views-2d) */
 #v3-stage .v3-side { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 /* the image's tags and areas, under the image picked: for its owner, its tags as one field, its chips and the text to add one
-   inside it, its Add showing once there is text to add; then a row per kind of area, its columns those of the channels' rows
+   inside it (the field drawn as every page's tag field is), its Add showing once there is text to add; then a row per kind of area, its columns those of the channels' rows
    below, so that eyes, names and right edges line up down the box: its eye, its name and its count, and at the right a large +
    and the bin, icons free of a button's frame as a tag's × is */
 #areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 6px; align-items: center;
   margin: -2px 0 10px; font-size: var(--fs-8); }
 #areas > :not(.areas-row) { grid-column: 1 / -1; }
-.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
-  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
-.tag-field:focus-within { border-color: var(--accent); }
 #areas-tags { display: contents; }
-.tag-field .tag-chip { font-size: var(--fs-7); padding: 2px 3px 2px 9px; background: var(--panel); }
-.tag-field .tag-chip { margin: 3px 0; }
-.tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
-.tag-field .tag-chip .untag { font-size: var(--fs-10); padding: 0 4px; }
-.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
 #file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
 .areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 2px 0; }
 .areas-row > * { grid-row: 1; }

@@ -3,7 +3,7 @@
 // (stages.js); the page hands it the study on show and what this user may do there.
 "use strict";
 import { STAGES, NAME, LIGHT, WHAT, NEXT, stageOf, gates, lines } from "./stages.js";
-import { isHidden } from "../formats/tags.js";
+import { hiddenImage } from "../formats/tags.js";
 import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { popup, closesOnLeave } from "../base/placement.js";
@@ -151,7 +151,7 @@ export function stagePopup({ $, esc, place, current, may }) {
     try {
       const s = await place.settings();
       if (!s?.index) return null;
-      const images = s.index.images.filter((im) => may().manager || !isHidden(im.tags || [], s.hide));
+      const images = s.index.images.filter((im) => may().manager || !hiddenImage(im, s.hide));
       return { images: images.length, locked: images.filter((im) => !!lockedFile(marksOf(s.marks, im.sha))).length };
     } catch (e) { console.warn("the study's gate was not measured:", e); return null; }
   }

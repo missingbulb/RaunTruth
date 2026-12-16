@@ -14,8 +14,10 @@ import { readHistory } from "../models/truth_actions.js";
  * @typedef {{ size: [number, number], dots: [number, number][] }} Drawing
  */
 /**
- * An image's entry: modified the model file's last-saved time it was made from, measures the study's by key
- * @typedef {{ modified: string | null, measures: Record<string, number | null>, started: string, made_by: string | null, edits: number, reviewed: boolean | null, drawing?: Drawing }} SummaryEntry
+ * An image's entry: modified the model file's last-saved time it was made from, measures the study's by key; final and progress the
+ * study's own reading of the model, null where it gives none; saved_by who saved it last, as its history names them
+ * @typedef {{ modified: string | null, measures: Record<string, number | null>, started: string, made_by: string | null, saved_by: string | null, edits: number,
+ *   reviewed: boolean | null, final: boolean | null, progress: number | null, drawing?: Drawing }} SummaryEntry
  */
 /**
  * A summary file's document, as read
@@ -26,11 +28,13 @@ import { readHistory } from "../models/truth_actions.js";
  * @typedef {{ modified: string | null | undefined }} ListedModel
  */
 /**
- * The study's drawing of a model's document
  * A drawing as a study's module makes it, kept once it is checked
  * @typedef {{ size?: unknown, dots?: unknown } | null | undefined} MadeDrawing
  */
-/** @typedef {(doc: ModelDoc) => MadeDrawing} StudyDraw */
+/**
+ * The study's reading of a model's document: its drawing, whether it is final and its progress, each undefined where the study gives none
+ * @typedef {(doc: ModelDoc) => { drawing?: MadeDrawing, final?: unknown, progress?: unknown }} StudyRead
+ */
 
 export const SUMMARY = "RaunTruth-models.json";
 export const SUMMARY_FORMAT = "rauntruth-models/1";
@@ -41,9 +45,10 @@ const DRAWING_CAP = 2000;
 /** @type {(doc: SummaryFile | null | undefined) => Record<string, SummaryEntry | undefined>} */
 export const entriesOf = (doc) => (doc?.format === SUMMARY_FORMAT && doc.images && typeof doc.images === "object" && !Array.isArray(doc.images) ? /** @type {Record<string, SummaryEntry | undefined>} */ (doc.images) : {});
 
-// the entry that counts for an image's model as the folder lists it: the one made from that very save of it, else null
+// the entry that counts for an image's model as the folder lists it: the one made from that very save of it, holding what an entry holds
+// now, else null
 /** @type {(entry: SummaryEntry | null | undefined, model: ListedModel | null) => SummaryEntry | null} */
-export const currentEntry = (entry, model) => (entry && model && typeof entry === "object" && entry.modified === model.modified ? entry : null);
+export const currentEntry = (entry, model) => (entry && model && typeof entry === "object" && entry.modified === model.modified && "final" in entry && "saved_by" in entry ? entry : null);
 
 // how many of a folder's models its summary has an entry for that counts: models are the folder's listed model files as
 // [{imageId, modified}]; the reader for whoever shows the models without reading each file
@@ -64,37 +69,44 @@ export function capped(drawing) {
   return { size, dots };
 }
 
-// the study's own module for its ground truth, where it names one, loaded once per study: its load(doc) and summary(model)
+// the study's own module for its ground truth, where it names one, loaded once per study: its load(doc), and its summary, final and
+// progress of the model where it has them
 /**
  * @param {Pick<SetupStudy, "id" | "groundTruth"> | null | undefined} manifest
- * @returns {Promise<StudyDraw | null>}
+ * @returns {Promise<StudyRead | null>}
  */
-export async function studyDrawing(manifest) {
+export async function studyReading(manifest) {
   const actions = manifest?.groundTruth?.actions;
   if (!actions) return null;
   try {
     const module = await import(new URL(`../studies/${manifest.id}/${actions}`, location.href).href);
-    return typeof module.summary === "function" && typeof module.load === "function" ? (doc) => module.summary(module.load(doc)) : null;
+    if (typeof module.load !== "function") return null;
+    /** @type {(name: string, model: unknown) => unknown} */
+    const of = (name, model) => (typeof module[name] === "function" ? module[name](model) : undefined);
+    return (doc) => { const model = module.load(doc); return { drawing: /** @type {MadeDrawing} */ (of("summary", model)), final: of("final", model), progress: of("progress", model) }; };
   } catch (e) {
-    console.warn("the study's model drawing could not be loaded:", e);
+    console.warn("the study's model reading could not be loaded:", e);
     return null;
   }
 }
 
-// the entry of a model read from its file's text: modified is the file's last-saved time as the folder lists it, draw the study's drawing
+// the entry of a model read from its file's text: modified is the file's last-saved time as the folder lists it, read the study's reading
 // of a model's document or null
 /**
- * @param {{ text: string, modified: string | null, measures: StudyMeasure[], draw: StudyDraw | null }} read
+ * @param {{ text: string, modified: string | null, measures: StudyMeasure[], read: StudyRead | null }} given
  * @returns {Promise<SummaryEntry>}
  */
-export async function entryOf({ text, modified, measures, draw }) {
+export async function entryOf({ text, modified, measures, read }) {
   const doc = parseModel(text);
-  let drawing = null;
-  try { drawing = draw ? capped(draw(doc)) : null; } catch (e) { console.warn("a model's drawing was not made:", e); }
+  /** @type {ReturnType<StudyRead>} */
+  let study = {};
+  try { study = read ? read(doc) : {}; } catch (e) { console.warn("the study could not read a model:", e); }
+  const drawing = capped(study.drawing), progress = study.progress;
   const actions = await readHistory(doc?.history).catch(() => []);
   return {
     modified, measures: Object.fromEntries(measures.map((m) => [m.key, measureOf(doc, m)])), started: await howOf(doc),
-    made_by: actions.find((a) => a?.by)?.by ?? null, edits: actions.length,
-    reviewed: typeof doc.checked === "boolean" ? doc.checked : null, ...(drawing ? { drawing } : {}),
+    made_by: actions.find((a) => a?.by)?.by ?? null, saved_by: actions.findLast((a) => a?.by)?.by ?? null, edits: actions.length,
+    reviewed: typeof doc.checked === "boolean" ? doc.checked : null, final: typeof study.final === "boolean" ? study.final : null,
+    progress: typeof progress === "number" && progress >= 0 && progress <= 1 ? progress : null, ...(drawing ? { drawing } : {}),
   };
 }

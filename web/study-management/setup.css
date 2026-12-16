@@ -41,7 +41,6 @@
 #images-panes > * { min-height: 0; min-width: 0; }
 #list-pane { display: flex; flex-direction: column; min-height: 0; }
 #images-rows { flex: 1; min-height: 0; overflow-y: auto; }
-#batch-bar { position: sticky; bottom: 0; }
 #tags-pane, #detail-pane { overflow-y: auto; }
 #setup-page { min-height: 0; min-width: 0; overflow-y: auto; padding: 0 var(--pad) 40vh 0; }
 /* a stage's group: its name and dot, a line in its colour down the left of its sections */
@@ -120,7 +119,6 @@
 .holds { font-size: var(--fs-3); padding: 1px 5px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: var(--fs-8); color: var(--dim); }
 .tag-chip.inherited .from { color: var(--dim); font-size: var(--fs-4); }
-#batch-msg { overflow-wrap: anywhere; }
 /* Study Setup's Results (req/setup/results) */
 #results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 #results-scroll { overflow-x: auto; margin: 4px 0; }

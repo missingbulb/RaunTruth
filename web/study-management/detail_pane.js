@@ -1,7 +1,9 @@
 // The detail pane of Study Setup's Images & Models (req/setup/images-models): what is selected. One image: its larger picture, its folder,
-// size and model's facts, its tags and hidden tags (a folder's in words beside it), a field adding either kind, its description, the
-// links to it on the study page and in the store, the two links to copy (req/setup/image) and Lock on the study page; several: the tags on
-// all of them, those on some with a press giving them to the rest, and a field adding a tag to them all; none, one dim line.
+// size and model's facts, its tags as one field the study page's way (its hidden tags and a folder's among them, a tag typed into it
+// added as the kind the study holds it as), its description, the links to it on the study page and in the store, the two links to copy
+// (req/setup/image) and Lock on the study page; several: the tags on all of them, those on some with a press giving them to the rest, and
+// a field adding a tag to them all. Either way, Hidden from members and Request a model act on what is selected (req/setup/batch); none,
+// one dim line.
 "use strict";
 import { el } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
@@ -9,12 +11,14 @@ import { HIDDEN_TAGS } from "../formats/tags.js";
 import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { TagKind } from "../formats/tags.js" */
-/** @import { ImageRow } from "./images_list.js" */
+/** @import { ImageRow, Said } from "./images_list.js" */
 
 /**
- * What the person did in the pane; tag and tagMany answer why a tag was refused or not saved, or null
- * @typedef {{ tag(id: string, text: string, o: { hidden: boolean }): Promise<string | null>, untag(id: string, tag: string, o: { hidden: boolean }): void,
- *   describe(id: string, text: string): void, tagMany(ids: string[], text: string, kind: TagKind): Promise<string | null>, untagMany(ids: string[], tag: string, kind: TagKind): void }} DetailActions
+ * What the person did in the pane; tag and tagMany answer why a tag was refused or not saved, or null; hide and request why they were
+ * not done, or null
+ * @typedef {{ tag(id: string, text: string): Promise<string | null>, untag(id: string, tag: string, o: { hidden: boolean }): void,
+ *   describe(id: string, text: string): void, tagMany(ids: string[], text: string): Promise<string | null>, untagMany(ids: string[], tag: string, kind: TagKind): void,
+ *   hide(ids: string[], on: boolean): Promise<string | null>, request(ids: string[]): Promise<string | null> }} DetailActions
  */
 
 const NONE = "—";
@@ -22,12 +26,16 @@ const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : Strin
 
 /**
  * @param {{ $: Query, sizeText: (n: number) => string, status: (text: string, err?: boolean) => void, short: string,
- *   picture: (id: string) => string | null | undefined, known: (text: string) => TagKind | null, on: DetailActions }} deps
+ *   picture: (id: string) => string | null | undefined, on: DetailActions }} deps
  */
-export function detailPane({ $, sizeText, status, short, picture, known, on }) {
+export function detailPane({ $, sizeText, status, short, picture, on }) {
   const pane = $("#detail-pane");
   // what the pane shows now, to draw it again only when that changes
   let shownAs = "";
+  /** @type {Said | null} */
+  let saidNow = null;
+  // the pane's line: what was last said of the images it shows
+  const said = (/** @type {Said | null} */ s) => { const p = el("p", { className: "tags-msg hint", role: "status" }); if (s) { p.textContent = s.text; p.classList.toggle("err", !!s.err); } return p; };
   // the element a handler was called on: a redraw keeps the nodes on the page and gives them the new nodes' handlers, so a handler
   // reaches what it acts on from there, never through the nodes it was made beside
   const live = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (e.currentTarget);
@@ -46,47 +54,55 @@ export function detailPane({ $, sizeText, status, short, picture, known, on }) {
     };
     return a;
   }
-  // a field a tag is typed in, Hidden tag beside it, and its button; typed: what the field held, kept through a redraw. A tag the study
-  // holds shows its kind in the box, which then cannot change it. Once add answers, the field and the box are cleared, or what was typed
-  // is put back and why it was not added said in the pane's line, as an error
-  /** @param {string} placeholder @param {(text: string, hidden: boolean) => Promise<string | null>} add @param {{ text: string, hidden: boolean }} typed */
-  function adder(placeholder, add, typed) {
-    const wrap = el("div", { className: "tags-add-row" });
+  // what went wrong, said in the pane's line, as an error
+  const fail = (/** @type {HTMLElement | null | undefined} */ says, /** @type {string | null} */ why) => { if (why && says?.isConnected) { says.textContent = why; says.classList.add("err"); } };
+  // the tags as one field, the study page's way: the chips, then the text typed to add one, and its Add once there is text; typed: what the
+  // field held, kept through a redraw. Once add answers, the field is cleared, or what was typed is put back and why it was not added said
+  /** @param {HTMLElement[]} chips @param {string} placeholder @param {(text: string) => Promise<string | null>} add @param {{ text: string }} typed */
+  function field(chips, placeholder, add, typed) {
+    const wrap = el("div", { className: "tag-field" });
+    wrap.dataset.logAs = "a tag of the image";
     const input = el("input", { className: "tags-add", type: "text", spellcheck: false, autocomplete: "off", placeholder, value: typed.text, "aria-label": placeholder });
     input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
-    const hidden = el("input", { type: "checkbox", className: "tags-add-hidden", checked: typed.hidden });
-    // the box as the owner left it, for a tag the study does not hold
-    hidden.dataset.chosen = String(typed.hidden);
-    /** @param {HTMLInputElement} field @param {HTMLInputElement} box */
-    const kindShown = (field, box) => { const k = known(field.value); box.disabled = !!k; box.checked = k ? k === HIDDEN_TAGS : box.dataset.chosen === "true"; };
-    hidden.onchange = (e) => { const box = /** @type {HTMLInputElement} */ (live(e)); if (!box.disabled) box.dataset.chosen = String(box.checked); };
-    input.oninput = (e) => { const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row")); kindShown(/** @type {HTMLInputElement} */ (live(e)), /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"))); };
-    kindShown(input, hidden);
-    const kind = el("label", { className: "tags-add-kind" }, hidden, " Hidden tag");
-    const go = el("button", { className: "tags-add-go", type: "button" }, "Add"); go.dataset.needsNetwork = "";
+    const go = el("button", { className: "tags-add-go link", type: "button" }, "Add"); go.dataset.needsNetwork = "";
     const send = async (/** @type {Event} */ e) => {
-      const row = /** @type {HTMLElement} */ (live(e).closest(".tags-add-row")), says = saysIn(e);
-      const now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add")), box = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add-hidden"));
-      const text = now.value, hidden = box.checked;
-      now.value = ""; box.checked = false; box.disabled = false; box.dataset.chosen = "false";
-      const why = await add(text, hidden);
+      const row = /** @type {HTMLElement} */ (live(e).closest(".tag-field")), says = saysIn(e), now = /** @type {HTMLInputElement} */ (row.querySelector(".tags-add"));
+      const text = now.value;
+      if (!text.trim()) return;
+      now.value = "";
+      const why = await add(text);
       if (!why) return;
-      if (!now.value) { now.value = text; box.dataset.chosen = String(hidden); kindShown(now, box); }
-      if (says?.isConnected) { says.textContent = why; says.classList.add("err"); }
+      if (!now.value) now.value = text;
+      fail(says, why);
     };
     go.onclick = send;
     input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); send(e); } };
-    wrap.append(input, go, kind);
+    // a click on the field's empty part puts the caret in its text
+    wrap.onclick = (e) => { if (e.target === e.currentTarget) /** @type {HTMLInputElement} */ (live(e).querySelector(".tags-add")).focus(); };
+    wrap.append(...chips, input, go);
     return wrap;
+  }
+  // Hidden from members, ticked where every image given is hidden and part-ticked where some are, and Request a model, held back while
+  // one of them has a locked model
+  /** @param {ImageRow[]} rs */
+  function acts(rs) {
+    const ids = rs.map((r) => r.id), hiddenN = rs.filter((r) => r.hiddenFromMembers).length;
+    const box = el("input", { type: "checkbox", className: "image-hidden", checked: hiddenN === rs.length });
+    box.indeterminate = hiddenN > 0 && hiddenN < rs.length; box.dataset.needsNetwork = ""; box.dataset.logAs = "Hidden from members";
+    box.onchange = async (e) => fail(saysIn(e), await on.hide(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
+    const request = el("button", { type: "button", className: "request-model", disabled: rs.some((r) => r.locked) }, "Request a model");
+    request.dataset.needsNetwork = "";
+    request.onclick = async (e) => fail(saysIn(e), await on.request(ids));
+    return el("div", { className: "detail-acts" }, el("label", { className: "hidden-row" }, box, " Hidden from members"), request);
   }
   // what is typed in the pane now, where it shows the same images
   /** @param {string} key */
   const typedNow = (key) => {
     const same = pane.firstElementChild?.getAttribute("data-for") === key;
-    const input = /** @type {HTMLInputElement | null} */ (pane.querySelector(".tags-add")), box = /** @type {HTMLInputElement | null} */ (pane.querySelector(".tags-add-hidden"));
+    const input = /** @type {HTMLInputElement | null} */ (pane.querySelector(".tags-add"));
     const desc = /** @type {HTMLTextAreaElement | null} */ (pane.querySelector("textarea.desc"));
-    return same ? { text: input?.value || "", hidden: !!box?.checked, desc: desc?.value ?? null, focus: document.activeElement && pane.contains(document.activeElement) ? document.activeElement.className : null }
-      : { text: "", hidden: false, desc: null, focus: null };
+    return same ? { text: input?.value || "", desc: desc?.value ?? null, focus: document.activeElement && pane.contains(document.activeElement) ? document.activeElement.className : null }
+      : { text: "", desc: null, focus: null };
   };
   const big = (/** @type {string} */ id) => {
     const box = el("div", { className: "detail-pic" }), src = picture(id);
@@ -104,15 +120,12 @@ export function detailPane({ $, sizeText, status, short, picture, known, on }) {
     };
     const cur = r.entry, m = r.model;
     const state = !m ? "No model" : m.lock === "locked" ? `Locked${m.by ? " by " + m.by : ""}` : "Unlocked";
-    const tags = el("div", { className: "tags-list" }); tags.dataset.logAs = "a tag of the image";
-    tags.append(...r.tags.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: false }))), ...r.inherited.map((g) => tagChip(g.tag, { from: g.from })));
-    const hidden = el("div", { className: "tags-list hidden-list" });
-    hidden.append(...r.hidden.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: true }), true)), ...r.hiddenInherited.map((g) => tagChip(g.tag, { from: g.from, hidden: true })));
+    const chips = [...r.tags.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: false }))), ...r.hidden.map((t) => ownChip(t, () => on.untag(r.id, t, { hidden: true }), true)),
+      ...r.inherited.map((g) => tagChip(g.tag, { from: g.from })), ...r.hiddenInherited.map((g) => tagChip(g.tag, { from: g.from, hidden: true }))];
     const desc = el("textarea", { className: "desc", rows: 3, value: typed.desc ?? r.description ?? "", "aria-label": "Description" });
     desc.dataset.needsNetwork = ""; desc.dataset.logAs = "an image's description";
     desc.onchange = (e) => on.describe(r.id, /** @type {HTMLTextAreaElement} */ (live(e)).value.trim());
-    const says = el("p", { className: "tags-msg hint", role: "status" });
-    if (r.msg) { says.textContent = r.msg.text; says.classList.toggle("err", !!r.msg.err); }
+    const says = said(saidNow);
     const links = el("div", { className: "detail-links" });
     if (r.address) links.append(labelled(openPage(r.address), "Open on the study page"));
     links.append(labelled(inStore(r.storeLink, short), `Show in ${short}`));
@@ -123,8 +136,8 @@ export function detailPane({ $, sizeText, status, short, picture, known, on }) {
         ["Made by", "maker", cur ? dash(cur.made_by) : NONE], ["Last saved", "saved", m ? day(m.modified) : NONE], ["Started", "started", cur ? dash(cur.started) : NONE],
         ["Reviewed", "reviewed", cur && typeof cur.reviewed === "boolean" ? (cur.reviewed ? "Yes" : "No") : NONE],
         ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE]]),
-      tags, hidden, adder("Add a tag", (text, h) => on.tag(r.id, text, { hidden: h }), typed),
-      el("label", { className: "desc-row" }, el("span", { className: "hint" }, "Description"), desc), says, links);
+      field(chips, "Add a tag", (text) => on.tag(r.id, text), typed),
+      el("label", { className: "desc-row" }, el("span", { className: "hint" }, "Description"), desc), acts([r]), says, links);
     return box;
   }
   // an icon link with its words beside it
@@ -147,28 +160,28 @@ export function detailPane({ $, sizeText, status, short, picture, known, on }) {
       else {
         const c = tagChip(h.tag, { hidden }), rest = ids.filter((id) => !h.on.includes(id));
         const plus = el("button", { type: "button", className: "give-rest", help: "Add it to the rest" }, "+"); plus.dataset.needsNetwork = "";
-        plus.onclick = async (e) => { const says = saysIn(e), why = await on.tagMany(rest, h.tag, h.kind); if (why && says?.isConnected) { says.textContent = why; says.classList.add("err"); } };
+        plus.onclick = async (e) => { const says = saysIn(e); fail(says, await on.tagMany(rest, h.tag)); };
         // a no-break space, as a chip's flex lays out its parts with no space between them
         c.append(el("small", { className: "of" }, `\u00a0${h.on.length} of ${n}`), plus);
         some.append(c);
       }
     }
-    const msg = el("p", { className: "tags-msg hint", role: "status" });
+    const msg = said(saidNow);
     const pics = el("div", { className: "detail-pics" }, ...rs.slice(0, 3).map((r) => big(r.id)));
     box.append(el("h3", { className: "detail-name" }, `${n} images`), pics, ...(all.childElementCount ? [el("h4", {}, `Tags on all ${n}`), all] : []),
       ...(some.childElementCount ? [el("h4", {}, "On some"), some] : []),
-      adder(`Add a tag to the ${n} images`, (text, hidden) => on.tagMany(ids, text, hidden ? HIDDEN_TAGS : "tags"), typed), msg);
+      field([], `Add a tag to the ${n} images`, (text) => on.tagMany(ids, text), typed), acts(rs), msg);
     return box;
   }
 
   return {
-    // the images selected; editable: whether the stage lets their tags change
-    /** @param {ImageRow[]} rs @param {{ editable: boolean }} o */
-    draw(rs, { editable }) {
+    // the images selected; editable: whether the stage lets their tags change; said: what was last said of them
+    /** @param {ImageRow[]} rs @param {{ editable: boolean, said: Said | null }} o */
+    draw(rs, { editable, said: told }) {
       const key = rs.map((r) => r.id).join(",");
-      const now = JSON.stringify([editable, rs.map((r) => [r.id, r.name, r.tags, r.inherited, r.hidden, r.hiddenInherited, r.visible, r.hiddenAll, r.description, r.msg, r.model, r.entry, r.address, r.size, picture(r.id) ?? null])]);
+      const now = JSON.stringify([editable, told, rs.map((r) => [r.id, r.name, r.tags, r.inherited, r.hidden, r.hiddenInherited, r.visible, r.hiddenAll, r.description, r.hiddenFromMembers, r.requested, r.locked, r.model, r.entry, r.address, r.size, picture(r.id) ?? null])]);
       if (now === shownAs) return;
-      shownAs = now;
+      shownAs = now; saidNow = told;
       const typed = typedNow(key);
       pane.toggleAttribute("data-frozen", !editable);
       redraw(pane, !rs.length ? el("p", { className: "detail-none hint" }, "No image selected") : rs.length === 1 ? one(rs[0], typed) : many(rs, typed));

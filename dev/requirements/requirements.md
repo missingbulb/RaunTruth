@@ -685,8 +685,18 @@ nobody has decided: what the page does there is not a requirement yet.
   the study file stays as it was. The Image Viewer, with no root, has the folder whose link was pasted.
   </details>
 
-- `req/shell/data/hidden` A study owner hides images by their tags, from the tag's own menu in Study Setup; hidden images are left out of Open Image.
+- `req/shell/data/hidden` A study owner hides an image from members in Study Setup, as a property of the image; hidden images are left out of Open Image.
   <details>
+
+  Changed by the owner on 2026-12-16. Hidden is a property of the image, `hidden: true` in its record in the index
+  file's tags and on its index entry, set and cleared from the detail pane's Hidden from members for the images
+  selected (`req/setup/batch`); to hide images by a tag, the owner selects them by the tag (`req/setup/tags-panel`) and
+  hides them. No tag hides anything and no hide rule is written any more: the first time Study Setup writes the index
+  of a study holding hide rules, each image a rule hid is made hidden itself, the `hidden` tag the Hide of before gave
+  is taken off where a rule named it, and the rules are dropped, in that one write. Open Image and the study page leave
+  out an image hidden either way, while a rule of before is still in the file. Study Setup still lists hidden images,
+  each card marked. Test: `web-tests/test_setup_images_page.py`, `web-tests/test_study_index_page.py`. What follows is
+  the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15, after the build was verified. A hide rule names one tag exactly and hides the
   images carrying that tag; no rule stands for a family of tags. Taking a tag off every image (`req/setup/tags-panel`)
@@ -722,6 +732,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/hidden-tags` A study keeps hidden tags beside its tags, set in Study Setup alone; the study page never reads, shows or uses one.
   <details>
+
+  Changed by the owner on 2026-12-16. A tag is made hidden, or a hidden tag one members see, with its eye in the tags
+  pane (`req/setup/tags-panel`), in one save over every image and folder holding it; nothing else chooses a kind. A
+  string the study holds nowhere is added as a tag, and one it holds as the kind it holds it as; the Hidden tag boxes
+  are gone. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15, a third time. Hidden is a property of the tag, study-wide: a string is a hidden tag
   on every image and folder holding it, or a tag on every one, and is listed once (`req/setup/tags-panel`). Adding a
@@ -911,6 +926,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
+
+  Changed by the owner on 2026-12-16. A model saved since the folder's summary no longer counts as a preview out of
+  date: Study Setup reads it by itself (`req/shell/extractions/summary`), and Update previews shows, and counts, only
+  while a preview is missing or out of date. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
@@ -1489,8 +1508,16 @@ nobody has decided: what the page does there is not a requirement yet.
   question and the status line's. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
+- `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup, which brings it up to date by itself as it opens, so its rows show every count and drawing from one read per folder.
   <details>
+
+  Changed by the owner on 2026-12-16: "Updating models sounds like a banal, quick action that the app can do at will.
+  No approval needed, no button, no clicks. Just update." Study Setup, opening a study for one the store lets write a
+  folder, reads each model saved since the folder's summary entry, drops the entries of models gone, and writes the
+  summary once, naming it in the settings file where it is new, unasked. A visit with nothing newer reads no model and
+  writes nothing. Update previews no longer counts models: its button and its count are the previews' alone. What
+  follows is the requirement before it, kept for the record. Test: `web-tests/test_setup_images_page.py` with
+  `web-tests/setup_images_summary_driver.mjs`.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner approved Study Setup showing
   each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09); Drive
@@ -4237,8 +4264,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click or checkbox, and acts on the selection from a bar at the list's foot: adds or takes off a tag, requests a model, hides.
+- `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model.
   <details>
+
+  Changed by the owner on 2026-12-16. The bar at the list's foot is gone; the detail pane, which shows the selection,
+  acts on it: its tag field adds a tag to every image selected, a chip's × or a tag on some's + takes it off or gives
+  it to the rest, Hidden from members (ticked where every image selected is hidden, part-ticked where some are) hides
+  them or shows them again (`req/shell/data/hidden`), and Request a model asks for a model of each, held back while one
+  has a locked model; the selection stays once a write is done. Esc lets the selection go. Test:
+  `web-tests/test_setup_page.py`, `web-tests/test_setup_images_page.py`. What follows is the requirement before it,
+  kept for the record.
 
   Changed by the owner on 2026-12-15, a third time. Add a tag… adds a tag the study holds as the kind it holds it as,
   its Hidden tag box showing that kind and not changing it, and refuses nothing for its kind
@@ -4413,6 +4448,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
   <details>
 
+  Changed by the owner on 2026-12-16. The detail pane shows the image's tags as the study page's tag field does: its
+  chips inside one field, a folder's dashed and a hidden tag marked off the page, and a tag typed into the field and
+  Enter or Add adds it, with no Hidden tag box (`req/shell/data/hidden-tags`). The image's picture shows whole in its
+  box, whatever its shape. Test: `web-tests/test_setup_images_page.py`. What follows is the requirement before it, kept
+  for the record.
+
   Changed by the owner on 2026-12-15, after the build was verified. As members see it lists the images as Open Image
   does, flat and sorted by name, with no grouping. Fixed on 2026-12-15 after verification: switching to As members see
   it clears the selection, nothing is selected there, and the detail pane shows its empty line. A folder's heading
@@ -4477,6 +4518,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
+- `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
+  <details>
+
+  Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **100%** where
+  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the share of the study's tasks done on it as a
+  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
+  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
+  the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
+  model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
+  the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
+  `saved_by`; an entry written before them is read again once. The percentage, chosen by the owner on 2026-12-16, is
+  the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
+  the share checked; of its counts, those tallied; of its regions, those done. Tests: `web-tests/test_setup_images_page.py`.
+  </details>
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 
@@ -4904,8 +4959,15 @@ nobody has decided: what the page does there is not a requirement yet.
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test: `web-tests/test_setup_sources_page.py`.
   </details>
 
-- `req/setup/tags-panel` Images & Models lists every tag and hidden tag flat with its count; a tag filters the list, and its menu hides its images from members, renames it or takes it off every image.
+- `req/setup/tags-panel` Images & Models lists every tag and hidden tag flat with its count; a click on a tag selects its images, and its pencil renames it, its bin takes it off every image and its eye makes it hidden.
   <details>
+
+  Changed by the owner on 2026-12-16. The ⋯ menu and the filter are gone. A click on a tag selects the images listed
+  carrying it, with Ctrl, Cmd or Shift beside the selection (`req/setup/batch`), No tags those carrying none. Beside
+  each tag, while the study may be changed: a pencil, Rename…; a bin, Take off every image…; and an eye, making the tag
+  hidden or a hidden tag one members see (`req/shell/data/hidden-tags`), drawn on a hidden tag always and on the others
+  under the pointer. No tag hides images any more (`req/shell/data/hidden`). Test: `web-tests/test_setup_images_page.py`.
+  What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15, a third time. Each string is listed once, under Tags or under Hidden tags as the
   study holds it (`req/shell/data/hidden-tags`), counting every image holding it, its own or a folder's. Renaming a tag

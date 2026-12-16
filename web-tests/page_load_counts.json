@@ -323,16 +323,21 @@
      "GET permissions of rauntruth-study.json",
      "batch",
      "batch",
-     "list Data"
+     "download RaunTruth-models.json"
     ],
     "batched": [
      "details of Data (capabilities(canAddChildren))",
      "details of Data (name)",
      "details of the study's folder (capabilities(canAddChildren))"
     ]
+   },
+   {
+    "asked": [
+     "list Data"
+    ]
    }
   ],
-  "usable": 2,
+  "usable": 3,
   "draws": {
    "title": 1,
    "studyMenu": 5,
@@ -351,12 +356,12 @@
    "studyMenu": 1,
    "userMenu": 0,
    "stage": 1,
-   "rail": 1,
+   "rail": 2,
    "folders": 1,
    "note": 2,
-   "tags": 1,
-   "chips": 1,
-   "rows": 1,
+   "tags": 2,
+   "chips": 2,
+   "rows": 2,
    "status": 1
   },
   "later": {

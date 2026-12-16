@@ -51,6 +51,9 @@ export function where(a, model) {
 // whether the model is final (req/shell/ground-truth/final): its count checked, the study's one task
 export const final = (model) => !!model?.checked;
 
+// how much of its one task is done (req/setup/images-models/model-column)
+export const progress = (model) => (model?.checked ? 1 : 0);
+
 export function document(model) {
   return { labels: [{ threshold: model.threshold, count: model.count }], marks: model.marks.map(({ id, x, y }) => ({ id, x, y })), checked: model.checked,
     ...(model.size ? { size: model.size } : {}) };

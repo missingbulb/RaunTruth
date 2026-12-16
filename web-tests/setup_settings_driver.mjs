@@ -33,7 +33,7 @@ const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: await modelBytes(m
 // the folder's model summary, as Study Setup's Update previews left it: two of the three images have an entry
 const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).id;
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
-  images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, edits: 1, reviewed: true }])) })) }, { bySite: true });
+  images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, saved_by: Y, edits: 1, reviewed: true, final: null, progress: null }])) })) }, { bySite: true });
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
 studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 

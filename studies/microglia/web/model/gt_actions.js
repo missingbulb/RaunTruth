@@ -110,6 +110,15 @@ export function covered(boxes, b) {
   if (b[2] <= b[0] || b[3] <= b[1]) return true;
   return !pieces(boxes, b, (p) => !boxes.some((q) => inside(q, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2)));
 }
+// the share of box b's area in the boxes, 0 to 1
+/** @param {readonly Box[]} boxes @param {Box} b */
+export function checkedShare(boxes, b) {
+  const all = (b[2] - b[0]) * (b[3] - b[1]);
+  if (all <= 0) return 1;
+  let inBoxes = 0;
+  pieces(boxes, b, (p) => { if (boxes.some((q) => inside(q, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2))) inBoxes += (p[2] - p[0]) * (p[3] - p[1]); return false; });
+  return inBoxes / all;
+}
 /** @param {Box} q @param {Box} b */
 const meets = (q, b) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3];
 // the boxes with box b's pixels taken out of them
@@ -207,6 +216,14 @@ export const isAdded = mine;
 export function final(m) {
   const [W, H] = m.size ?? [];
   return !!W && !!H && m.cells.every((c) => c.verdict) && covered(m.checked, [0, 0, W, H]);
+}
+// how much of its tasks are done (req/setup/images-models/model-column): the mean of the cells given a verdict and the
+// share of the image checked
+/** @param {Model} m */
+export function progress(m) {
+  const [W, H] = m.size ?? [];
+  const decided = m.cells.length ? m.cells.filter((c) => c.verdict).length / m.cells.length : 1;
+  return (decided + (W && H ? checkedShare(m.checked, [0, 0, W, H]) : 0)) / 2;
 }
 
 // ---------- how an action reads, and where it is ----------
