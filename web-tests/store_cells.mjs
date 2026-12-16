@@ -44,6 +44,8 @@ const siteNamed = async (site) => {
   return found[0];
 };
 
+// the coverage session of each page
+const pageSessions = new WeakMap();
 // the engine's count of each function's calls from start() to its ran(file, [from, to]): Chromium's, by its DevTools
 // protocol, or Node's own, by its inspector; null where the engine has none to ask
 async function counting(subject) {
@@ -54,9 +56,11 @@ async function counting(subject) {
     post = (method, params) => session.post(method, params); end = async () => session.disconnect();
   } else {
     if (subject.context().browser()?.browserType().name() !== "chromium") return null;
-    const cdp = await subject.context().newCDPSession(subject);
-    // the session stays attached: Chromium drops a context's offline as a session detaches, and the page would go online
-    post = (method, params) => cdp.send(method, params); end = () => cdp.send("Profiler.disable");
+    // one session a page, kept while it is open: Chromium undoes the page's network emulation, offline included, when a
+    // session detaches
+    if (!pageSessions.has(subject)) pageSessions.set(subject, await subject.context().newCDPSession(subject));
+    const cdp = pageSessions.get(subject);
+    post = (method, params) => cdp.send(method, params);
   }
   await post("Profiler.enable");
   await post("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
