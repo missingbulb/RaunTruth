@@ -1,6 +1,6 @@
 ---
 name: designing-a-scoring-method
-description: Designing, validating or improving how a study scores its algorithm against ground truth (its score(answer, truth) and SCORING). Use when a study gets its first scorer, when the owner questions what its precision and recall mean, or when an algorithm's real progress fails to move its score.
+description: How a study scores its algorithm against ground truth. Use for a first scorer, when its precision and recall are questioned, or when progress leaves the score unmoved.
 metadata:
   body: workflow
 ---

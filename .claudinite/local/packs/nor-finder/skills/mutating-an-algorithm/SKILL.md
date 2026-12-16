@@ -1,6 +1,6 @@
 ---
 name: mutating-an-algorithm
-description: Splicing computer-vision tricks from the repo's trick pool into a study's best algorithm, scoring each mutant for any sign of good against ground truth above a chance bar, and growing a signal into a new version. Use when running a study's mutation sweep (by hand or from its scheduled task), when algorithm-ideation picks the mutation route, or when adding a trick to the pool.
+description: Splicing tricks from the repo's trick pool into a study's best algorithm, growing a signal into a version. Use for a mutation sweep, ideation's mutation route, or adding a trick.
 metadata:
   body: workflow
   usage:

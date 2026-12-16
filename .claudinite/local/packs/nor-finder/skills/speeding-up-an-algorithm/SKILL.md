@@ -1,6 +1,6 @@
 ---
 name: speeding-up-an-algorithm
-description: A performance pass on a study's algorithm - time and peak memory, in raw Python and in the page's Pyodide - that keeps a change only when the output is bit-identical. Use at the end of a long stretch of algorithm work, when a lab run creeps past what a feedback round tolerates, or when asked for performance or memory analysis. Not deployment sizing (memory limits, instance sizes, device ports).
+description: A performance pass on a study's algorithm, time and memory, keeping only bit-identical changes. Use after long algorithm work, when a lab run grows slow, or for performance analysis.
 metadata:
   body: workflow
   usage:

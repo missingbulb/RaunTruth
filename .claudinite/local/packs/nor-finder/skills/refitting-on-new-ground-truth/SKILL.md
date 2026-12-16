@@ -1,6 +1,6 @@
 ---
 name: refitting-on-new-ground-truth
-description: The order of work when new ground truth joins a study - re-score the lab's registry, see what moved, retire what became terrible, recover the newly marked misses at generation, re-tune on the larger set, and land it without losing what the base found. Use when ground truth is added to any study, or when asked to improve its algorithms on new labels. A study with its own skill for this (NoR - improve-on-ground-truth) is entered through that skill, which carries the commands for each step.
+description: The order of work when new ground truth joins a study. Use when ground truth is added, or to improve algorithms on new labels; NoR enters through improve-on-ground-truth.
 metadata:
   body: workflow
   usage:

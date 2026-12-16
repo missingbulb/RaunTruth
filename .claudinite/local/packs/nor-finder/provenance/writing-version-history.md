@@ -22,3 +22,9 @@
 
 ## 2026-11-30 · reworded · the job it named became the version-history-told work check
 - **Reason:** the Tests workflow's version-history job was removed for that check.
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.

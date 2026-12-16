@@ -1,6 +1,6 @@
 ---
 name: solving-a-transformed-view
-description: Running a computer-vision trick on a study's images, then having a vision-capable subagent solve the detection task by eye on the transformed views, scoring its marks against ground truth and mining how it decided into a new algorithm. Use when algorithm-ideation picks this route, or when a trick's map looks informative but no rule over it has worked.
+description: A vision-capable subagent solving the detection task by eye on trick-transformed views, mined into a new algorithm. Use when algorithm-ideation picks this route, or a trick's map looks informative.
 metadata:
   body: workflow
   usage:

@@ -1,6 +1,6 @@
 ---
 name: image-algorithm-development
-description: State-by-state procedure for developing an image detection, segmentation or reading algorithm with an owner validating - which of the inputs, the approved render, the answer key and the grader exists yet, what to build next, what to ask and when to stop. Use when starting, resuming or iterating on any such algorithm, from microscope channels to phone photos.
+description: State-by-state procedure for developing an image detection, segmentation or reading algorithm with an owner validating. Use when starting, resuming or iterating on any such algorithm.
 metadata:
   body: workflow
   usage:

@@ -1,6 +1,6 @@
 ---
 name: algorithm-ideation
-description: Finding a genuinely new algorithm when a study's current one is stuck - two iterations without a gain, a failure class every fix trades against another, or the owner asking for a new version. Names the wall, then runs the five routes to a new version (mutation, published pipelines, child explanation, transformed view, fresh lenses) and hands a near-tie to fusion.
+description: Finding a new algorithm when a study's current one is stuck: two iterations without a gain, fixes trading one failure for another, or the owner asking for a new version.
 metadata:
   body: workflow
   usage:

@@ -1,6 +1,6 @@
 ---
 name: triaging-issues
-description: Triaging the project's open GitHub issues - a range, a label, the explorer's findings or the whole backlog - into what is done, still happening, a quick win or heavy, with the owner deciding each. Use when asked to triage, review or go over open issues.
+description: Triaging the project's open GitHub issues into done, still happening, quick win or heavy, the owner deciding each. Use when asked to triage, review or go over open issues.
 metadata:
   body: workflow
 ---

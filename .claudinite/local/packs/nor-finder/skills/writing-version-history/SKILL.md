@@ -1,6 +1,6 @@
 ---
 name: writing-version-history
-description: Telling a change in the page's version history - the one Version-history line a pull request's commit message carries, at most 20 words a user reads. Use when a change alters what a user of the page sees, or when the version-history check fails a pull request.
+description: Telling a change in the page's version history: one Version-history line in a commit message. Use when a change alters what a page user sees, or that check fails.
 metadata:
   body: workflow
   usage:

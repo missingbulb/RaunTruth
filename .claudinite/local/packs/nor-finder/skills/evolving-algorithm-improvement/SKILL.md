@@ -1,6 +1,6 @@
 ---
 name: evolving-algorithm-improvement
-description: The weekly round that grows the repo's means of improving algorithms - new tools, tricks, dictionary rows and ways to use them, tried on the studies and kept on a live list - and then improves this process itself from what the round gained. Use when the weekly improvement task runs, or when asked to scout tools, rehash the to-try list, or improve how algorithms are improved.
+description: The weekly round that grows the repo's means of improving algorithms. Use when the weekly improvement task runs, or when asked to scout tools or rehash the to-try list.
 metadata:
   body: workflow
   usage:
