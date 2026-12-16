@@ -57,6 +57,7 @@ import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TEST_STUDIES } from "./repo_file.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -298,7 +299,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [], databases = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -347,6 +348,9 @@ export function world(browser, origin) {
         // goes at once
         withoutDisplayMotion() { displayMotion = false; return device; },
         kept() { profile = true; return device; },
+        // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
+        // (req/shell/study/viewer-choice)
+        drawsTestStudyIn3d() { in3d = true; return device; },
         // study id's study.json as this device alone is served it, with these keys (its stage, say)
         withStudy(id, keys) { served.push([id, keys]); return device; },
         // a browser context made elsewhere, which then holds what the device keeps
@@ -370,6 +374,8 @@ export function world(browser, origin) {
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (counted) await ctx.addInitScript(installCounts);
+          if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
+            body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           const seed = { ...kept };
           if (directory) {

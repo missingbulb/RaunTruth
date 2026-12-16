@@ -1,4 +1,4 @@
-// Drives the 3D viewer (web/study/image/viewer3d.js) in headless Chromium, in the vascular study (viewer image3d), on a drawn
+// Drives the 3D viewer (web/study/image/viewer3d.js) in headless Chromium, in TestStudy drawing in 3D, on a drawn
 // stack the page reads itself: two channels, the first a bright tube climbing through depth and a
 // second one level across it, the second a blob. Checks req/shell/viewer-3d: a stack opens on the 3D view, which draws it; the
 // channel rows drive it (hiding a channel or raising its black point darkens it); the toolbar's right holds Look from's
@@ -52,10 +52,15 @@ const browser = await launch(pw), w = world(browser, origin);
 // the deploy with a Google key, the page offering no sign-in
 w.site.withoutGoogleClient();
 // the drawn stack's levels shown as drawn, so a check can name the colour a voxel gives
-w.studies.edit("vascular", (m) => ({ ...m, view: { ...m.view, stretch: false } }));
-// the z-step the owner set in Vascular's Study Setup (req/setup/z-step), for stacks whose file records none
-w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
-const device = w.device().with(SOFTWARE_3D);
+// TestStudy reading the drawn stack's two channels, the first coloured by depth in 3D, as a study of vessels might, and
+// drawing each channel's brightest along a ray with its black point read off the flattened image
+w.studies.edit("teststudy", (m) => ({ ...m,
+  channels: [{ name: "CD31", colour: "#ff0000", shown: true, depth: true, about: "the vessels" }, { name: "DAPI", colour: "#0000ff", shown: false, about: "the nuclei" }],
+  view: { render: "brightest", upper: 0.999, blackPoint: "flattened", stretch: false } }));
+// the z-step the owner set in TestStudy's Study Setup (req/setup/z-step), for stacks whose file records none
+w.studyFolder("teststudy").saysStudy({ spacing: { um: 1, by: "the owner" } });
+// TestStudy drawing in 3D, as a study whose layers do
+const device = w.device().with(SOFTWARE_3D).drawsTestStudyIn3d();
 let page;
 
 // the 3D view's picture as it is now: mean red, green and blue (0-255), and how many pixels are lit
@@ -81,7 +86,7 @@ const level = async (k, which, v) => page.evaluate(([k, which, v]) => {
 }, [k, which, v]);
 
 try {
-  page = await device.opens("vascular");
+  page = await device.opens("teststudy");
   // the 3D view needs WebGL2, which a headless browser may lack: then only the rest is checked
   const gl3d = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl3d) {
@@ -351,7 +356,7 @@ try {
 
     await page.evaluate(() => { const s = $("#v3-z1"); s.value = 0; s.dispatchEvent(new Event("input", { bubbles: true })); });
     const slab = await picture();
-    check(slab.sum < top.sum * 0.6, `showing only the first slice hides the rest: brightness ${top.sum.toFixed(1)} → ${slab.sum.toFixed(1)}`);
+    check(slab.lit < top.lit * 0.6, `showing only the first slice hides the rest: ${top.lit} → ${slab.lit} lit pixels`);
 
     // req/shell/viewer-3d: who stated the spacing is the spacing's tooltip, and no text sits over the 3D view
     const said = await page.evaluate(() => ({ tip: $("#v3-zs").dataset.help, over: [...$("#v3-stage").querySelectorAll("p")].filter((e) => e.checkVisibility() && e.textContent.trim()).map((e) => e.textContent) }));
@@ -485,21 +490,24 @@ try {
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
   // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
-  // 3 switches any stack, the NoR stack with no model yet as well
+  // 3 switches any stack, one with no model yet as well: TestStudy as it is, drawing in 2D alone
   if (gl3d) {
-    await device.visits("/web/nor", { in: page, until: "none" });
-    await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
+    const flat = w.device().with(SOFTWARE_3D);
+    const was = page;
+    page = await flat.opens("teststudy");
     await page.setInputFiles("#file", { name: "stack.tif", mimeType: "image/tiff", buffer: STACK.bytes });
     await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack.tif", null, { timeout: STEP }));
     await frames(page);
-    const inNor = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
-    check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
+    const inFlat = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!inFlat.in3d && inFlat.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inFlat)}`);
     await page.keyboard.down("Digit3"); await frames(page);
     const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
     check(held.in3d && !held.flat && held.key, `and with no model yet, 3 has its tile and shows the stack in 3D while held: ${JSON.stringify(held)}`);
     await page.keyboard.up("Digit3"); await frames(page);
     const back = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
     check(!back.in3d && back.flat, `and let go, back in 2D: ${JSON.stringify(back)}`);
+    await page.context().close();
+    page = was;
   }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read
@@ -509,7 +517,7 @@ try {
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
   });
   noGl.on("weberror", (e) => check(false, "page error, no WebGL2: " + e.error().message));
-  const p2 = await bare.opens("vascular");
+  const p2 = await bare.drawsTestStudyIn3d().opens("teststudy");
   await openFromDrive(p2, STACK);
   check(await p2.evaluate(() => !!window.shellForTests.page.get("image")), "the stack opens");
   const seen = await p2.evaluate(() => ({ shape: window.shellForTests.viewer.three?.meta?.shape || null, flat: !$("#stage").hidden, switch: !!$("#v3-switch") }));
