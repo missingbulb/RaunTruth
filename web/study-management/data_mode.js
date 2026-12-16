@@ -722,7 +722,7 @@ export function dataMode(ctx) {
       if (!wanted.read.length && !wanted.orphans.length) continue;
       catching.set(n.id, (async () => {
         try {
-          const filed = await updateSummary(n, wanted, (t, err) => { if (err) say(n.id, t, true); });
+          const filed = await updateSummary(n, wanted, (t, err) => { if (err) say(n.id, t, true); }, { quiet: true });
           if (!filed || of !== epoch) return;
           const held = await place.settings();
           if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} });
@@ -805,9 +805,10 @@ export function dataMode(ctx) {
    * @param {FolderNode} n
    * @param {SummaryWork} wanted
    * @param {(t: string, err?: boolean) => void} tell
+   * @param {{ quiet?: boolean }} [o] quiet: written with nothing said once it is in, as no one asked for it
    * @returns {Promise<{ id: string, created: boolean, entries: Record<string, SummaryEntry | undefined> } | false>}
    */
-  async function updateSummary(n, wanted, tell) {
+  async function updateSummary(n, wanted, tell, { quiet = false } = {}) {
     const s = await place.settings({ fresh: true });
     let file = s?.summaryFiles?.[n.id] ? { id: s.summaryFiles[n.id] } : n.files.find((x) => x.name.toLowerCase() === SUMMARY.toLowerCase()) || null;
     if (file && !(await sd.ours(file.id))) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
@@ -824,7 +825,9 @@ export function dataMode(ctx) {
       catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
     const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
-    return calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, async () => {
+    /** @type {<T>(run: () => Promise<T>) => Promise<T>} */
+    const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
+    return write(async () => {
       const saved = file ? await sd.replace(file.id, blob) : await sd.create(n.id, SUMMARY, blob), id = file ? file.id : saved.id;
       place.nameSummary(n.id, id);
       return { id, created: !s?.summaryFiles?.[n.id], entries };
