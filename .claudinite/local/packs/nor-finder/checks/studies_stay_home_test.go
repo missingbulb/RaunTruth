@@ -86,3 +86,18 @@ func TestAHeldOutFileIsAllowedUntilItNamesNoStudy(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+// inside a study, another's id is as likely a word of its own vocabulary, and an all-capitals short name is an acronym
+// anywhere; a path, a requirement, a title, a possessive or a coined name still names it
+func TestInsideAStudyOnlyAReferenceNamesAnother(t *testing.T) {
+	got := studiesHomeFindings(t, homeWorld(map[string]string{
+		"studies/qxr/study.json":    "{\"title\": \"QXR Leakage\"}\n",
+		"studies/acme/web/acme.js":  "const parts = {'zet': 1}; // the QXR of the tissue\nas ZeT does\n",
+		"studies/zet/docs/notes.md": "as QXR's, never as Acme's\nthe Acme Counter's walk\nreq/acme/truth/order\n",
+		"docs/a.md":                 "a QXR in the tissue\n",
+	}))
+	want := []string{"studies/acme/web/acme.js:2", "studies/zet/docs/notes.md:1", "studies/zet/docs/notes.md:1", "studies/zet/docs/notes.md:2", "studies/zet/docs/notes.md:3"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

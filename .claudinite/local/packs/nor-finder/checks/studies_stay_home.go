@@ -41,14 +41,20 @@ var (
 type shStudy struct {
 	id      string
 	matcher *regexp.Regexp
+	// in another study's folder, where its vocabulary may hold this one's id or short name as a word
+	inStudy *regexp.Regexp
 }
 
 // shNames is how text names a study: its path, its requirement ids, its id as a quoted string, its title, and its
-// short name - the title's first word, whole where it is coined (a capital past its first letter: ZeT, QXR), only as a
-// possessive where it is an ordinary word that biology uses too (Retina's) - and the id capitalized the same way.
-func shNames(id, title string) *regexp.Regexp {
+// short name - the title's first word, whole where it is coined (ZeT), only as a possessive where it is an ordinary
+// word or an acronym that biology uses too (Retina's, QXR's) - and the id capitalized the same way. In another study's
+// folder or pack the id as a quoted string does not count: there it is as likely that study's own word for a tissue.
+func shNames(id, title string, inStudy bool) *regexp.Regexp {
 	q := regexp.QuoteMeta(id)
-	alts := []string{`studies/` + q + `\b`, `req/` + q + `/`, "[\"'`]" + q + "[\"'`/]"}
+	alts := []string{`studies/` + q + `\b`, `req/` + q + `/`}
+	if !inStudy {
+		alts = append(alts, "[\"'`]"+q+"[\"'`/]")
+	}
 	if title != "" {
 		alts = append(alts, regexp.QuoteMeta(title))
 	}
@@ -74,13 +80,14 @@ func shNames(id, title string) *regexp.Regexp {
 	return regexp.MustCompile(strings.Join(alts, "|"))
 }
 
+// shCoined: a capital past the first letter, and not all capitals, which is an acronym the field shares
 func shCoined(w string) bool {
+	inner, lower := false, false
 	for i, r := range []rune(w) {
-		if i > 0 && unicode.IsUpper(r) {
-			return true
-		}
+		inner = inner || i > 0 && unicode.IsUpper(r)
+		lower = lower || unicode.IsLower(r)
 	}
-	return false
+	return inner && lower
 }
 
 func shStudies(repo checksdk.Repo, tracked []string) []shStudy {
@@ -102,7 +109,7 @@ func shStudies(repo checksdk.Repo, tracked []string) []shStudy {
 		if text, ok := repo.Read(rel); ok {
 			_ = json.Unmarshal([]byte(text), &meta)
 		}
-		out = append(out, shStudy{m[1], shNames(m[1], meta.Title)})
+		out = append(out, shStudy{m[1], shNames(m[1], meta.Title, false), shNames(m[1], meta.Title, true)})
 	}
 	return out
 }
@@ -137,8 +144,12 @@ func studiesStayHome(repo checksdk.Repo) []checksdk.Finding {
 			if shHome(rel, s.id) {
 				continue
 			}
+			matcher := s.matcher
+			if strings.HasPrefix(rel, "studies/") || strings.HasPrefix(rel, ".claudinite/local/packs/") && strings.Contains(strings.SplitN(strings.TrimPrefix(rel, ".claudinite/local/packs/"), "/", 2)[0], "-study") {
+				matcher = s.inStudy
+			}
 			for n, l := range strings.Split(text, "\n") {
-				m := s.matcher.FindString(l)
+				m := matcher.FindString(l)
 				if m == "" {
 					continue
 				}

@@ -95,7 +95,7 @@ read for a title matcher; matching the titles is not part of it.
   one the study's list marks default, and how it works and scores is in the Analysis box's fold; the other finders are
   run where the list's default names them, and by a batch on Study Setup. What follows is how they were offered before.
 
-  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as NoR's and Vascular's are, in
+  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as any study's may be, in
   the shell's list (`req/shell/processing/algorithms`), today's first under a name of its own and beside it an
   earlier one that behaves differently enough to be worth choosing. Text-guided is R9, the finder as it stands
   (`algorithm/books.py`), recall first. Set by the owner on 2026-11-15, once R9 had replaced it, precise is R8 as it was
@@ -246,7 +246,7 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.
   <details>
 
-  Set by the owner on 2026-11-15, as for NoR's and Vascular Measurements' tasks, but with keys the title's text box
+  Set by the owner on 2026-11-15, as for other studies' tasks, but with keys the title's text box
   leaves free, since letters there are typing: Enter, in the title or anywhere in the task, is Right with the title
   typed, the same as the button, and moves on. A title still exactly as the reader read it is never approved by one
   key: the first Enter says "Left as read: Enter again if it is exactly right" under it, and a second Enter approves.
@@ -280,8 +280,8 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/truth/task` One ground-truth task: each book in turn, in the order they stand, has its corners, turn and title set right, and the missed books are added.
   <details>
 
-  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as
-  NoR's finding and measuring are. Someone annotating finds and reads the books, then works down
+  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as a
+  study may make finding and measuring one task. Someone annotating finds and reads the books, then works down
   the Analysis Tasks box: Books ("12/40 Books"), one book at a time, its straightened picture across
   the box, Flip and Turn 90° beside Hebrew, English and Both, its title in a text box filled with what the
   reader read, and Right or Not a book under it, with Back and Skip on its row; its corners drag on the photo,

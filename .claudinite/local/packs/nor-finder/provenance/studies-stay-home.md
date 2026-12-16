@@ -2,13 +2,15 @@
 - **Source:** the owner, reviewing where studies are named outside `studies/`: "add a rule/check to
   the local pack to help us avoid making these references in the future".
 - **Reason:** a study is removable only if deleting its folder and its `-study` pack leaves nothing
-  naming it.
+  naming it. BBB's `'vascular'` compartment key and the literature's "BBB" read as references to
+  other studies.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a coded world check reading each study's id and title from its study.json, never a
   hard-coded list; comments count, since the owner wants them study-agnostic too. The default study
   is the shell's and exempt. A holdouts list, the owner's chosen ratchet, carries the files being
-  cleaned within the same pull request and only shrinks.
+  cleaned within the same pull request and only shrinks. a narrower matcher for files under
+  `studies/` and a `*-study` pack; an all-capitals short name counts only as a possessive anywhere.
 - **Rejected:** the bare short name of an ordinary-word title ("Vascular", "Microglia"): biology
   uses the word, and the recipe book names published pipelines by it; only its possessive counts.
 - **Landed:** #1604

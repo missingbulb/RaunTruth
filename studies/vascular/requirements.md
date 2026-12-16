@@ -262,16 +262,16 @@ owner's decisions on the stacks and the vessel model, are
   gone; the shell's one Run algorithm button runs the algorithm with the stack's file and its spacing, and what the
   model view has to say is on the status line. Where Execute is named below, Run algorithm stands in its place.
 
-  Set by the owner on 2026-11-04, as NoR's Processing box. The box lists the extraction lab's
+  Set by the owner on 2026-11-04, the shell's Processing box (`req/shell/processing/algorithms`). The box lists the extraction lab's
   versions (`studies/vascular/algorithm/`, its `VERSIONS`), the default first; How the algorithm
   works shows the chosen version's own description; Execute, at the box's end, runs it in the
   page's Python on the stack open, as the lab runs it (scored, with the spacing between slices the
   page shows), and the model it draws opens over the stack. The study ships no drawn models: a
   stack opens with none until Execute, and no model file is loaded in its place: an image, then the
-  algorithm, as NoR's (owner, 2026-11-07). What the model holds is in Summary (owner, 2026-11-07: the left bar
+  algorithm (owner, 2026-11-07). What the model holds is in Summary (owner, 2026-11-07: the left bar
   is the shell's, `req/shell/left-bar/shells`); its edits are undone and redone in the Analysis Tasks box
   (`req/vascular/model/correct`). Draw a missed vessel is a ground-truth action, offered only by a
-  right-click on the image in an area of the tasks (`req/vascular/truth/tasks`; owner, 2026-11-07). Changed by the owner on 2026-11-04: the box behaves as NoR's
+  right-click on the image in an area of the tasks (`req/vascular/truth/tasks`; owner, 2026-11-07). Changed by the owner on 2026-11-04: the box behaves as the shell's
   (`req/shell/processing/algorithms`). Each algorithm in the list carries its own icon and its name, and its
   precision and recall against the provisional labels (`lab/truth/`, a model's
   verdicts, not the owner's); How the <name> algorithm works gives its steps as a nested list
@@ -366,8 +366,8 @@ owner's decisions on the stacks and the vessel model, are
   stays green, so it never vanishes into the signal it marks. Vessel widths draws each
   vessel as wide as the model says. Changed by the owner on 2026-11-07, everything that sets how the model shows
   is at the toolbar's left (`req/shell/image/toolbar`): Vessel widths and Everything, Detected and Missed, with the reach
-  beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07, as NoR's
-  (`req/nor/show-menu`): all of them, the four views included, are in one Show menu at the toolbar's left. Changed by
+  beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07:
+  all of them, the four views included, are in one Show menu at the toolbar's left. Changed by
   the owner on 2026-11-16, the views are on the number keys too, each listed in the image's keys legend
   (`req/shell/image/keys`) while a model shows, its row filled blue while its view is the one shown. Changed by the
   owner on 2026-11-16, every view is a number, held at any time a model shows, and each number means one thing
@@ -483,7 +483,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/mask` The shell's summary mask, lassoed on the stack from straight above, limits the summary to the tissue inside it, through every slice.
   <details>
 
-  Set by the owner on 2026-11-16, as NoR's; the mask itself is the shell's (`req/shell/summary/mask`), turned to µm by
+  Set by the owner on 2026-11-16; the mask itself is the shell's (`req/shell/summary/mask`), turned to µm by
   the image's scale. Tissue counts where it lies from above, a junction where it lies, a branch and a piece of tube
   where their middle lies. Test: `studies/vascular/web-tests/test_model_page.py`,
   `studies/vascular/web-tests/test_vessel_summary.mjs`.
@@ -512,7 +512,7 @@ owner's decisions on the stacks and the vessel model, are
      vessel, the mask's or not; a point inside a vessel has none.
 
   A branch counts where its middle lies, a junction where it lies, a piece of tube where its middle lies. 6, 7, 8 and
-  the branch lengths show as histograms, as NoR's (`req/nor/summary/histograms`). 1 to 7 are sums and counts over the
+  the branch lengths show as histograms. 1 to 7 are sums and counts over the
   model's points and segments, under 5 ms on a whole stack's model (owner, 2026-11-16; 5 ms, not 1, set by the owner on 2026-11-17). The shell's Download
   Summary saves them, a row each, the four distributions with their statistics (`req/shell/summary/download`). Test:
   `studies/vascular/web-tests/test_vessel_summary.mjs`, `studies/vascular/web-tests/test_model_page.py`.
@@ -600,7 +600,7 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/order` The areas come one after another, all of an area's work before the next.
   <details>
 
-  As NoR's (`req/nor/truth/order`): the stack's field is cut into areas, never drawn on the stack, the rows of areas top to
+  The stack's field is cut into areas (`req/shell/ground-truth/areas`), never drawn on the stack, the rows of areas top to
   bottom, each row the way back from the last; all of an area's work, its lines, its missed vessels and its junctions,
   before the next area. Changed by the owner on 2026-11-07: how many areas is the person's to choose in the tasks
   box (from one area for the whole field to 10 × 10, 4 × 4 at first; the shell's Areas menu since 2026-11-19,

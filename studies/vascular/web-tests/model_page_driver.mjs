@@ -65,7 +65,7 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
-  // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
+  // req/vascular/model/run: the Processing box runs the algorithm on the image open; no model file is loaded
   check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
     "the Processing box offers no model file to load, only Run algorithm");
   await fromScratch(page, "#run");

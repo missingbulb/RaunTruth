@@ -503,7 +503,7 @@ here is a score.
   a gradient threshold, each edge was several pixels wide and its votes smeared across leans; thinning them to one
   pixel starved the vote below its threshold, and keeping only lines that cross no stronger line dropped real
   edges (a thin spine's two sides, measured a degree or two apart, cross somewhere in a tall shelf). scikit-image's
-  Canny and Hough, as the prototype used them, are what work; NoR Finder loads the same package.
+  Canny and Hough, as the prototype used them, are what work; the page's Pyodide already offers the package.
 
 ### R0 — the first finder and the three readers (2026-11-04)
 
