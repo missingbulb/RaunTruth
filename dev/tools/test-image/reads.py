@@ -350,7 +350,11 @@ def write(found, recorded):
     parts = {None: {}}
     for test, read in _expand(found).items():
         for f in read:
-            parts.setdefault(by_study.owner(test) or by_study.owner(f), {}).setdefault(test, set()).add(f)
+            mine, theirs = by_study.owner(test), by_study.owner(f)
+            # one study's test reading another's file is kept by neither: it matters only while both are here
+            if mine and theirs and mine != theirs:
+                continue
+            parts.setdefault(mine or theirs, {}).setdefault(test, set()).add(f)
     by_owner = {study: _sets(part, found['all'] if study is None else []) for study, part in parts.items()}
     by_study.write(MAP, by_owner, lambda part, path: _dump(part, recorded, path))
 

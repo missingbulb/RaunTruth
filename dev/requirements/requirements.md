@@ -5309,7 +5309,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   read, the runner groups its tests join and its render timings go with it. Each record keeps the shell's part where it
   was (`dev/tools/test-image/`, `dev/tools/perf/`) and a study's part under `studies/<id>/test-records/`, by the same
   file name: what a test of the study measured, what any test read of the study's files, a group's files under the
-  study, and the study's timing rows. Writing a record splits it, a study left with no part losing its file; reading
+  study, and the study's timing rows; one study's test reading another study's file is kept by neither, mattering only
+  while both are here. Writing a record splits it, a study left with no part losing its file; reading
   joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.
   </details>

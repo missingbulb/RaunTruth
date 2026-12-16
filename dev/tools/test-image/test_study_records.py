@@ -56,6 +56,15 @@ def test_what_any_test_read_of_a_study_is_kept_in_its_folder(root):
         {t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items()}
 
 
+def test_a_study_s_test_reading_another_study_s_file_is_kept_by_neither(root):
+    os.makedirs(root / 'studies' / 'zet')
+    found = reads._sets({STUDY_TEST: {'web/a.js', 'studies/zet/study.json'}}, [])
+    reads.write(found, {'at': '2026-12-16', 'commit': 'c', 'run': None})
+    assert not os.path.exists(root / 'studies' / 'zet' / 'test-records' / 'test_reads.GENERATED.json')
+    back = reads.load()
+    assert {f for n in back['tests'][STUDY_TEST] for f in back['sets'][n]} == {'web/a.js'}
+
+
 def test_a_group_s_files_under_a_study_are_matched_before_the_shared_patterns(root):
     os.makedirs(root / 'dev')
     with open(shard.GROUPS, 'w', encoding='utf-8') as f:
