@@ -64,10 +64,13 @@ function shellOracle() {
   return { ask: (q) => new Promise((ok) => { waiting.push(ok); py.stdin.write(JSON.stringify(q) + "\n"); }), close: () => py.kill() };
 }
 
-// the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not
-async function settle(page) {
+// the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not.
+// A page not of the site at origin (the browser's own, telling the network is gone) has no work of the site's to wait on
+async function settle(page, origin) {
   try {
     await page.waitForLoadState("load", { timeout: STEP });
+    const at = await page.evaluate(() => location.href);
+    if (!at.startsWith(origin + "/")) return "not a page of the site: " + at;
     await idle(page, { timeout: STEP });
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")
       && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"), null, { timeout: STEP });
@@ -148,7 +151,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     }
     return dead;
   };
-  await settle(page);
+  await settle(page, w.origin);
   await driver?.opened({ page, w, files: prepared.files, out });
   let before = await look(page);
   const allowed = [...EFFECTS.allow.map((a) => a.pattern), ...(world.allow || [])].map((p) => new RegExp(p));
@@ -179,7 +182,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
-        return settle(page);
+        return settle(page, w.origin);
       };
       return driver ? driver.around(go) : go();
     }, { maybe: true });
