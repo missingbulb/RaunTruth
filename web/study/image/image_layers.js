@@ -25,7 +25,7 @@ export function kindsShown(page) {
   return { tools: true, model, edit: model && page.get("analysis") === "edit" };
 }
 
-// The views over the image, the shell's in either viewer (req/shell/image/views-2d, req/vascular/model/view): which content
+// The views over the image, the shell's in either viewer (req/shell/image/views-2d): which content
 // shows, "alone" (the model alone) or null (the model over the image), and, on a stack, whether it shows in the 2D
 // viewer. A click keeps a toggle on or off ("alone", "swap"); a held key flips its toggle over
 // what is kept until let go, keys held together in the order pressed. show({content, flat}) hears each change. set(v) puts

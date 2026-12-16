@@ -171,7 +171,7 @@ const autoSave = () => readJSON(AUTO_SAVE, "on") !== "off";
 // the images this device saved an extraction of, {study: [SHA-256]}, for the Load dialog to say which are yours (req/shell/extractions/marks-shown)
 const GT_SAVED = "nor-gt-saved";
 const UNLOAD_PYTHON = "nor-unload-python"; // true: Python is shut down as each of a study's runs ends
-// the page's memory with a study's Python loaded (studies/nor/lab/browser/MEMORY.md), and the device
+// the page's memory with a study's Python loaded, and the device
 // memory below which it asks the user to free some: browsers say only how much a computer has in all, never
 // how much is free
 const PAGE_GB = 1, LOW_GB = 4;
@@ -1848,7 +1848,7 @@ keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the imag
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) /** @type {HTMLInputElement} */ ($("#show-markings")).checked = on; keys.refresh(); });
-// key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d, req/vascular/model/view),
+// key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
 // and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D
 // or 2D the same; each image opens with neither. The page's imageView and flat are the view on show, which the viewers
 // draw.
