@@ -161,6 +161,10 @@ const TAGS_FORMAT = "rauntruth-tags/1";
 const NAMES = { data: ["data"] };
 /** @type {Map<string, { value: StudySettings, previews: boolean, summaries: boolean }>} */
 const known = new Map();
+// per root, the settings file a read last found there, kept past a read that no longer finds it by its name until the store
+// says it is gone: a save asks it by that id rather than make a second one beside it (req/shell/drive/outcomes)
+/** @type {Map<string, string>} */
+const settingsSeen = new Map();
 // per root, the listing of the root and the settings file's document, shared by every read of the visit that needs no more of the
 // root than where its folders are
 /** @type {Map<string, { value: Promise<Head> }>} */
@@ -301,6 +305,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { value, previews, summaries });
+  if (value.file) settingsSeen.set(root, value.file);
   return withFallback(value, fallbacks.get(root));
 }
 
@@ -408,8 +413,8 @@ const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id
 async function saveNow(batch) {
   const { reader, writer, root } = batch[0];
   try {
-    const held = known.get(root)?.value.file ?? null, was = await readNow(reader, root, { fresh: true });
-    if (!was.file && held && reader.exists && (await reader.exists(held))) throw renamed();
+    const was = await readNow(reader, root, { fresh: true }), held = settingsSeen.get(root);
+    if (!was.file && held && reader.exists) { if (await reader.exists(held)) throw renamed(); settingsSeen.delete(root); }
     const theirs = was.file && !(await madeHere(writer, was.file));
     // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
     const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());
@@ -706,7 +711,7 @@ export const writeIndex = (set) => answered(indexWrite(set).then((w) => { if (w 
 const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, names) => r.named(folder, names).orThrow(), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS).orThrow()).bytes),
   bytes: async (id) => (await r.file(id, PREVIEWS).orThrow()).bytes, publicly: (id) => r.publicly(id).orThrow(),
   guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS).orThrow(); },
-  ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => a.settle("study.settings-held", { ok: () => true, missing: () => false, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })) } : {}) });
+  ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
 

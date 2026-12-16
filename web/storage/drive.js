@@ -13,6 +13,7 @@ import { accepts, isTiff, previewedHere } from "../formats/accepts.js";
 import { isVsi, pairBytes } from "../formats/vsi.js";
 import { work } from "../base/pending.js";
 import { Answer, Pending, ok } from "./outcomes.js";
+import { throttle } from "./drive_throttle.js";
 /** @import { IndexImage } from "./study_root.js" */
 /** @import { Ok, Missing, Denied, Unknown, Refusal } from "./outcomes.js" */
 
@@ -247,8 +248,8 @@ export const remote = (() => {
 
   // Google answers a burst of downloads by refusing the site's for a while, without the header that lets a page
   // read the refusal: a download that fails while the file's details still answer is that, an Error with
-  // throttled set
-  const throttled = () => Object.assign(new Error(THROTTLING), { throttled: true });
+  // throttled set, the store's wait begun (req/shell/drive/throttle)
+  const throttled = () => { throttle(); return Object.assign(new Error(THROTTLING), { throttled: true }); };
   /** @param {string} id @param {RequestInit} [init] @param {boolean} [missing] */
   async function download(id, init = {}, missing = false) {
     const at = `${API}/${encodeURIComponent(id)}`;

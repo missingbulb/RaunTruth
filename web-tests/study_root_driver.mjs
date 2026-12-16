@@ -22,6 +22,7 @@ function memory({ publicly = false } = {}) {
   const reader = {
     all: async (parent) => { calls.push(["all", parent]); return files.filter((f) => f.parent === parent && !f.trashed).map((f) => ({ id: f.id, name: f.name, folder: !!f.folder })); },
     text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
+    exists: async (id) => { calls.push(["exists", id]); return files.some((f) => f.id === id && !f.trashed); },
   };
   if (publicly) reader.publicly = async (id) => { calls.push(["publicly", id]); return !!files.find((f) => f.id === id)?.shared; };
   const writer = answering({
@@ -92,6 +93,22 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
     writes: m.calls.filter(([k]) => k !== "all" && k !== "text").slice(0, 1), listed: s.folders.length === 2 && s.folders[1] === other.id,
     keysKept: !("extractions" in doc) && doc.set_by === "dm@acme.example", afterSetup: kept.length === 2,
     made: { format: made.format, folders: made.folders.length }, refused, handWrites: hand.calls.filter(([k]) => k !== "all" && k !== "text").length };
+}
+
+// a settings file renamed in the store after the page read it (req/shell/drive/outcomes, Q3): a save asks its id once, meets
+// changed, and makes no second settings file beside it; one deleted for good is made anew
+{
+  const m = memory();
+  await root.startStudy({ reader: m.reader, writer: m.writer, root: "R9", data: null, by: "dm@acme.example" }).orThrow();
+  await sr.read(m.reader, "R9", { fresh: true });
+  const settings = m.files.find((f) => f.name === sr.SETTINGS);
+  settings.name = "renamed elsewhere.json";
+  const renamed = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
+  const again = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
+  const made = m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length;
+  settings.trashed = true;
+  const gone = (await root.setFolders({ reader: m.reader, writer: m.writer, root: "R9", folders: ["x"] }).answer()).peek().kind;
+  out.renamed = { renamed, again, made, asked: m.calls.filter(([k]) => k === "exists").length, gone, madeAgain: m.calls.filter(([k, name]) => k === "create" && name === sr.SETTINGS).length };
 }
 
 // the study index (req/shell/data/index) in the one study file: written when it differs from the one there, not when it is

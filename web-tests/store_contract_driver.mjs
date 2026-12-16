@@ -100,7 +100,12 @@ const CHANGES = {
   offline: () => { offline = true; Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); },
   throttled: () => { drive.outage = "throttled"; },
 };
+// the browser's storage, where the store keeps the wait a throttled download begins
+const kept = new Map();
+globalThis.localStorage = /** @type {Storage} */ (/** @type {unknown} */ ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }));
+const { throttled: waiting } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "storage", "drive_throttle.js")).href);
 const restored = () => {
+  kept.clear();
   offline = false; drive.outage = null;
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   account.again(); store.unbegin();
@@ -130,7 +135,9 @@ async function played(op, change) {
   }
   // the reason too, where the change has one of its own and the outcome carries one
   const reason = why && MATRIX.changes[change].why ? `(${MATRIX.changes[change].why})` : why;
-  return { ...row, expected: expected + (o.kind === expected ? reason : ""), got: o.kind + why, as: o.kind === expected && why === reason ? "met" : "not met" };
+  // a download Drive throttles begins the store's wait itself (req/shell/drive/throttle)
+  const waits = o.kind === "unknown" && o.why === "throttled" ? waiting() : true;
+  return { ...row, expected: expected + (o.kind === expected ? reason : ""), got: o.kind + why + (waits ? "" : ", no wait begun"), as: o.kind === expected && why === reason && waits ? "met" : "not met" };
 }
 
 const out = [];
