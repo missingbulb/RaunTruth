@@ -51,7 +51,7 @@ and an edit made another way is caught at Stop.
 | `growth-from-session` | claudinite | Learn from the live session once, right after a merge: mine this conversation for lessons and land them in a small PR of their own. Run `cn growth from-session --decide` first; load this only when it prints run. |
 | `image-algorithm-development` | nor-finder | State-by-state procedure for developing an image detection, segmentation or reading algorithm with an owner validating. Use when starting, resuming or iterating on any such algorithm. |
 | `improve-comments` | basics | Improve a repo's own comments as a pass of their own: delete, correct, add the why. Never as a side effect of another change. |
-| `improve-on-ground-truth` | nor-study | Improving the NoR finders when new ground truth is marked GT in the study file (its dataset SHA moved), or when asked to improve them on the ground truth. |
+| `improve-on-ground-truth` | nor-finder | Improving the NoR finders when new ground truth is marked GT in the study file (its dataset SHA moved), or when asked to improve them on the ground truth. |
 | `learning-a-technology` | claudinite | Teach a repo a technology nobody there has used yet. Use when asked to host, send or publish through something new, or to research it and create a skill. |
 | `merge-to-main` | git-github | Merge the change in front of the owner into main. Use when the owner approves the current branch or PR, or asks to merge or land it into main. |
 | `mutating-an-algorithm` | nor-finder | Splicing tricks from the repo's trick pool into a study's best algorithm, growing a signal into a version. Use for a mutation sweep, ideation's mutation route, or adding a trick. |

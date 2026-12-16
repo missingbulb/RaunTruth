@@ -113,3 +113,9 @@
   the NoR study's word for each item the finder lists and keeps filter failures inside the finder as spots.
 - **Actor:** @missingbulb (owner), through the model-hints design.
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · moved · from nor-study into nor-finder, scoped to studies/nor/ as before (#1594)
+- **Reason:** the owner folded the study packs into the repo's one local pack.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the same skill and `paths:` trigger, now under nor-finder.
+- **Landed:** #1594

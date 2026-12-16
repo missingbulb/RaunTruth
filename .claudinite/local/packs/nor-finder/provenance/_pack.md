@@ -73,3 +73,10 @@
   Tesseract, so CI and every session need both (#1011).
 - **Actor:** Claude.
 - **Mechanism:** the pack's env setup and probe.
+
+## 2026-12-16 · scope-changed · the nor-study and vascular-study packs are folded in (#1594)
+- **Reason:** the owner saw no need for a pack per study; their live skill and rule moved here, and
+  the histories of their retired elements with them.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the routing guidance in `pack.json` and the RULES.md preamble.
+- **Landed:** #1594
