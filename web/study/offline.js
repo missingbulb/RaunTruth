@@ -5,7 +5,7 @@
 // Making a study available offline (req/shell/offline/per-study), from the Storage tab: a popup of what the study's Python and the images
 // in its remote folder take, then the download; and Install as an app, at the top of the tab.
 // deps: $, esc, sizeText; remote, the remote store; kept(id), whether an image is kept on this device;
-// keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled() and throttle(), the store's wait (req/shell/drive/throttle); stored(),
+// keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled(), whether the store's wait is on (req/shell/drive/throttle); stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../storage/study_layout.js";
@@ -17,7 +17,7 @@ import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
-/** @import { ListedFile, StoreError } from "../storage/drive.js" */
+/** @import { ListedFile } from "../storage/drive.js" */
 /** @import { RemoteStore, StudyManifest, StudyJson } from "./study_contract.js" */
 /** @import { ListedStudy } from "../shell/study_directory.js" */
 /**
@@ -30,7 +30,7 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {{ $: Query, esc: (s: string) => string, sizeText: (n: number) => string, remote: RemoteStore,
  *   kept: (id: string) => Promise<boolean>, keptIn: () => Promise<Set<string>>,
  *   keep: (id: string, name: string, bytes: ArrayBuffer, where: KeptWhere) => Promise<unknown>,
- *   throttled: () => boolean, throttle: () => void, stored: () => void, calls?: NetworkCalls }} OfflineDeps
+ *   throttled: () => boolean, stored: () => void, calls?: NetworkCalls }} OfflineDeps
  */
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
@@ -67,7 +67,7 @@ export function markOffline(el, what, on) {
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
 /** @param {OfflineDeps} deps */
-export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored, calls }) {
+export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, stored, calls }) {
   // ---------- offline by default ----------
   const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
   const { isOffline, unreached } = connection({ online: $("#sb-online"), net: $("#sb-net"),
@@ -203,7 +203,16 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       const at = /** @type {{ id: string, path: string[] }} */ (queue.shift());
       if (seen.has(at.id)) continue;
       seen.add(at.id);
-      for (const f of await remote.list(at.id, s.manifest.files.accept).orThrow()) {
+      /** @param {string} message */
+      const unread = (message) => `Its ${remote.label} folder could not be read: ${message}`;
+      const listed = await remote.list(at.id, s.manifest.files.accept).settle("offline.listing", {
+        ok: ({ value }) => value,
+        missing: ({ message }) => unread(message),
+        denied: ({ message }) => unread(message),
+        unknown: ({ message }) => unread(message),
+      });
+      if (typeof listed === "string") return listed;
+      for (const f of listed) {
         if (f.folder) queue.push({ id: f.id, path: [...at.path, f.name] });
         else if (!keptByPage(f.name)) found.push({ ...f, path: at.path, study: s.id, kept: await kept(f.id) });
       }
@@ -236,8 +245,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     /** @type {FolderImage[] | string} */
     let images = [];
     try { images = await imagesOf(s); } catch (e) {
-      if (/** @type {StoreError} */ (e).throttled) throttle();
-      images = `Its ${remote.label} folder could not be read: ${/** @type {StoreError} */ (e).message || e}`;
+      images = `Its ${remote.label} folder could not be read: ${/** @type {Error} */ (e).message || e}`;
     }
     if (asked !== run) return;
     if (typeof images === "string") $("#offline-files").innerHTML = `<p class="hint">${esc(images)}</p>`;
@@ -371,18 +379,23 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       }
       for (const [i, f] of chosen.entries()) {
         if (signal.aborted) break;
-        if (throttled()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
+        if (throttled()) throw new Error(remote.words.throttling);
         const row = /** @type {HTMLElement} */ (rowOf.get(f.id)), before = done;
         doing = `${i + 1} of ${chosen.length}`; begin(row); say(true);
+        // a refusal ends the download, said as it stopped it
         const got = await remote.file(f.id, f.name, null, (buf, n, total) => {
           done = before + n; rowState(row, "downloading", n, total || f.size); say();
-        }).orThrow();
+        }).settle("offline.download", {
+          ok: ({ value }) => value,
+          missing: ({ error }) => { throw error; },
+          denied: ({ error }) => { throw error; },
+          unknown: ({ error }) => { throw error; },
+        });
         await keep(f.id, got.name, got.bytes, { path: f.path, study: f.study });
         done = before + got.bytes.byteLength; images++; rowState(row, "done"); say(true);
       }
     } catch (e) {
-      if (/** @type {StoreError} */ (e).throttled) throttle();
-      if (/** @type {StoreError} */ (e).name !== "AbortError") error = e;
+      if (/** @type {Error} */ (e).name !== "AbortError") error = e;
     }
     for (const r of rows) if (r.dataset.state !== "done") rowState(r, null);
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;

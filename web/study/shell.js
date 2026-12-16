@@ -1576,7 +1576,8 @@ async function mountNow(id, read, address = false) {
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
-  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).orThrow().catch(() => {}), "the study's root read");
+  // the reads below meet whatever it met themselves
+  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).settle("study.earlyRoot", { ok: () => {}, missing: () => {}, denied: () => {}, unknown: () => {} }), "the study's root read");
   // beside it, the study's files and the address's model by the ids this device keeps for the account, which the reads below
   // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
   if (readsRoot() && signIn.signedIn()) {
@@ -1961,7 +1962,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, esc, sizeText, remote, throttled, calls, stored: () => diskBar(),
   kept: async (id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null)), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
@@ -1985,7 +1986,12 @@ const batchRunner = {
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
   async run(/** @type {StoreSource} */ source, /** @type {string | null} */ algorithm, /** @type {AbortSignal} */ signal) {
     const step = /** @type {StudyPhase} */ (/** @type {StudyManifest} */ (manifest).phases.find((p) => p.action)), button = /** @type {HTMLButtonElement} */ ($("#run"));
-    const { name, bytes } = /** @type {StoreFile} */ (await remote.image(source.id, source.name, { trusted: true }).orThrow());
+    const { name, bytes } = await remote.image(source.id, source.name, { trusted: true }).settle("study.batchImage", {
+      ok: ({ value }) => /** @type {StoreFile} */ (value),
+      missing: ({ error }) => { throw error; },
+      denied: ({ error }) => { throw error; },
+      unknown: ({ error }) => { throw error; },
+    });
     algorithms.api.choose(algorithm);
     batching = true;
     try { await openBytes(name, bytes, source); } finally { batching = false; }
@@ -2015,15 +2021,22 @@ async function loadOriginalNow(source) {
   let /** @type {ReturnType<typeof peek> | undefined} */ push;
   try {
     // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
-    const f = /** @type {StoreFile & { kept: boolean }} */ (await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }).orThrow());
+    /** @param {string} message */
+    const failed = (message) => { busy(false); status("Error: " + message, true); return null; };
+    const f = await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
+      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }).settle("study.original", {
+      ok: ({ value }) => /** @type {(StoreFile & { kept: boolean }) | null} */ (value),
+      missing: ({ message }) => failed(message),
+      denied: ({ message }) => failed(message),
+      unknown: ({ why, message }) => { if (why !== "offline" && why !== "throttled") return failed(message); busy(false); notice(message); return null; },
+    });
+    if (!f) return;
     if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
     picture(source.id, f.name, f.bytes);
     openBytes(f.name, f.bytes, opened);
   } catch (e) {
     busy(false);
-    if (/** @type {StoreError} */ (e).offline || /** @type {StoreError} */ (e).throttled) return notice(/** @type {StoreError} */ (e).message);
-    status("Error: " + (/** @type {StoreError} */ (e).message || e), true);
+    status("Error: " + (/** @type {Error} */ (e).message || e), true);
   }
 }
 $("#load-original").onclick = () => { signIn.renew(); loadOriginal(page.get("image")?.source); };
@@ -2110,7 +2123,8 @@ async function addressEarly(stage) {
   if (!want || !manifest || st.img || throttled() || offlineCopy.offline()) return;
   const entry = (await place.index().catch(() => null))?.images?.find((i) => imageAddress.names(want, i));
   if (!entry || !manifest) return;
-  const opening = remote.begin(entry.id, entry.name, entry.path || []).orThrow();
+  // the open from the address takes it over, and meets whatever it met itself
+  const opening = remote.begin(entry.id, entry.name, entry.path || []).settle("study.addressImage", { ok: () => {}, missing: () => {}, denied: () => {}, unknown: () => {} });
   const looking = entry.sha && signIn.signedIn() && allows(stage, "annotate") ? lookEarly({ name: entry.name, sha256: entry.sha, source: remote.source(entry.id) }) : null;
   await Promise.all([opening, looking].map((p) => p?.catch(() => {})));
 }

@@ -130,7 +130,14 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, line, said }) => {
     show();
     try {
-      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).orThrow());
+      // a refusal fails the save, as said below and on the status bar
+      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
+        ok: () => {},
+        missing: ({ error }) => { throw error; },
+        denied: ({ error }) => { throw error; },
+        changed: ({ error }) => { throw error; },
+        unknown: ({ error }) => { throw error; },
+      }));
       place.forgetIndex();
     } catch (e) {
       if (of === id) undo();

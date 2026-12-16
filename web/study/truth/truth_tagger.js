@@ -87,7 +87,14 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     const id = await folderOfImage(im);
     if (!id) return ["unset"];
     const unread = () => (document.documentElement.classList.contains("offline") ? "offline" : "failed");
-    try { return [(await sd.access(id).orThrow()) ?? unread()]; } catch (e) { return [unread(), /** @type {Error} */ (e).message || String(e)]; }
+    /** @param {string} message @returns {[Access, string]} */
+    const unsaid = (message) => [unread(), message];
+    return sd.access(id).settle("tagger.access", {
+      ok: ({ value }) => [value ?? unread()],
+      missing: ({ message }) => unsaid(message),
+      denied: ({ message }) => unsaid(message),
+      unknown: ({ message }) => unsaid(message),
+    });
   }
   /** @returns {string | undefined} */
   const says = () => (access === "failed" ? FAILED(remote, why) : SAY[/** @type {keyof typeof SAY} */ (access)]);
@@ -132,7 +139,16 @@ export function truthTagger({ account, remote, place, image, on, may }) {
      * @param {string | null} file
      * @param {string | null} [sha256]
      */
-    lock(sha, file, sha256 = null) { return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).orThrow(); },
+    lock(sha, file, sha256 = null) {
+      // a refusal fails the lock, which its caller says
+      return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
+        ok: () => {},
+        missing: ({ error }) => { throw error; },
+        denied: ({ error }) => { throw error; },
+        changed: ({ error }) => { throw error; },
+        unknown: ({ error }) => { throw error; },
+      });
+    },
     // what the image's folder holds of its model (truth_folders.js lookup), null where it has none, where the image's folder is not
     // known or where another image in it shares its name: one request
     /** @param {TaggedImage} img */
