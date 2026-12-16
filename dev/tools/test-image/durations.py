@@ -15,7 +15,7 @@ LEAST = 0.25
 def took(lines):
     out = {}
     for line in lines:
-        m = re.match(r'^\s*([\d.]+)s (?:call|setup|teardown)\s+(\S+)', line)
+        m = re.match(r'^\s*([\d.]+)s (?:call|setup|teardown)\s+(.+?)\s*$', line)
         if m:
             out[m.group(2)] = out.get(m.group(2), 0) + float(m.group(1))
     return {i: round(s, 1) for i, s in sorted(out.items()) if s > LEAST}

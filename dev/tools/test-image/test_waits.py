@@ -39,3 +39,9 @@ def test_the_table_tells_each_band_whole_with_python_for_the_rest():
     rows = dict(waits.by_band(*run(('t.py::page', 12, {'launch': 1000, 'debounce': 3000, 'steps': 6000}), ('t.py::plain', 0.5, None))))
     assert (rows['10-20 s']['debounce'], rows['10-20 s']['start'], rows['10-20 s']['python']) == (3, 1, 2)
     assert rows['0-1 s']['python'] == 0.5
+
+
+def test_a_test_whose_id_holds_a_space_is_read_whole():
+    seconds, ledger = run(('t.py::page[no hints]', 10, {'debounce': 3000, 'steps': 7000}))
+    assert seconds == {'t.py::page[no hints]': 10.0}
+    assert ledger['t.py::page[no hints]']['ms']['debounce'] == 3000
