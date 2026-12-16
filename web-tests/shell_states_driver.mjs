@@ -1,5 +1,5 @@
 // Walks the shell's states (req/checks/shell-states) in a browser, against the stand-in Google of stand_in_drive.mjs
-// serving ROOT: each path of EXPECT (shell-states.GENERATED.json) opens its study as its root says, takes its
+// serving ROOT: each path of EXPECT (the shell's shell-states.GENERATED.json or a study's own states.GENERATED.json) opens its study as its root says, takes its
 // actions one after another, and at every state reads each element as shown, disabled, folded or gone, against what
 // the rules expect; after its last state, the first path of each study and root goes to another study and back, each
 // page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
@@ -25,6 +25,7 @@ import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
@@ -46,8 +47,8 @@ const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL, OTHER] });
 // each image of the study's Drive folder has its common model there, the owner's, not locked, from before any page opens: found
 // as the image opens, it is what Load Common Model loads
 for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.test(f.name))) {
-  w.of(DATA).holds({ name: modelName(image.name), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
-    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true })) });
+  w.of(DATA).holds({ name: modelName(image.name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
+    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true }) });
 }
 const ready = (page) => page.waitForFunction(() => /^(Ready|Image loaded|Counted)/.test(document.querySelector("#status").textContent));
 // done: the page settled, its drawers and fades over (a spinner going round never ends, so it is left out)
@@ -283,6 +284,8 @@ const walk = async (k, p) => {
       studiesOf(ctx).editList((list) => list.map((s) => (s.id === p.study ? { ...s, stage: p.stage } : !p.signedIn && s.id === "nor" ? { ...s, root: null } : s)));
     },
   };
+  // the study file names the path's stage: a page of an earlier path may have saved its own there
+  root.saysStudy({ stage: p.stage });
   const page = await open(p.signedIn, opened);
   await page.waitForFunction((s) => (document.documentElement.dataset.stage ?? null) === s, p.stage);
   await ready(page);

@@ -8,7 +8,7 @@ import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { drive, open, check, done, origin } = await standIn({ answers, studies, rootDir });
+const { w, drive, open, check, done, origin, EMAIL } = await standIn({ answers, studies, rootDir });
 const T = "t@example.com";
 
 // the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
@@ -33,7 +33,7 @@ await check(await page.evaluate(() => !document.querySelector("#sb-res, #usage-d
 await page.context().close();
 
 // the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict
-// but waits for Renew sign-in, and its click renews the token and the folders show, with no refused read
+// but asks to sign back in (req/shell/account/sign-in-again), and its click renews the token and the folders show, with no refused read
 {
   const main = await open(true, { prepare: (ctx) => ctx.clock.install() });
   await main.click("#user-menu summary");
@@ -41,12 +41,12 @@ await page.context().close();
   const refused = [];
   main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });
   const [late] = await Promise.all([main.waitForEvent("popup"), main.click("#open-setup")]);
-  await late.waitForSelector("#setup-note button");
+  await late.waitForFunction(() => document.querySelector("#sign-in-again-dlg")?.open, null, { timeout: 20000 });
   const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
-  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens waiting for Renew sign-in, with no verdict", says);
-  await late.click("#setup-note button");
+  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens asking to sign back in, with no verdict", says);
+  await late.click("#sign-in-again");
   await late.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
-    .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
+    .catch(async () => check(false, "signing back in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
   await idle(late);
   await check(!refused.length, "no read was refused", refused);
   await main.context().close();
@@ -81,16 +81,42 @@ await page.context().close();
   await page.context().close();
 }
 
-// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the note
-// waits with a Renew sign-in button and gives no verdict; its click renews the token and the folders show
+// the owner's first visit to Study Setup on this device, nothing learned of their roles here: the settings another device of theirs left
+// on Drive coming in while Drive is asked for the roles give no verdict, the roles still unknown, and Drive's answer shows them the folders
+{
+  const roles = held();
+  w.user(EMAIL).named("Tester").savedSettings({ "nor-theme": "dark" });
+  drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
+  page = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true, prepare: (ctx) => ctx.addInitScript(() => {
+    window.notesSaid = [];
+    new MutationObserver(() => { const n = document.querySelector("#setup-note"); if (n && !n.hidden) window.notesSaid.push(n.textContent); })
+      .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  }) });
+  await roles.asked;
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  const asking = await page.evaluate(() => ({ text: $("#setup-note").textContent, said: [...new Set(window.notesSaid)] }));
+  await check(!/may not/.test(asking.text) && !asking.said.some((s) => /may not/.test(s)),
+    "the owner's settings applied while Drive is asked on a first visit, they are never told this account may not", asking);
+  drive.hold = () => null; roles.release();
+  await idle(page);
+  const after = await page.evaluate(() => ({ folders: document.querySelectorAll("#setup-rail [data-folder]").length, note: $("#setup-note").hidden,
+    said: [...new Set(window.notesSaid)] }));
+  await check(after.folders === 2 && after.note && !after.said.some((s) => /may not/.test(s)),
+    "Drive's answer shows the owner the folders, having never said this account may not", after);
+  await page.context().close();
+  w.user(EMAIL).named("Tester").savedSettings(null);
+}
+
+// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the page
+// asks to sign back in and the note gives no verdict; signing back in renews the token and the folders show
 page = await open(true, { setup: true, until: Date.now() - 1000 });
 await idle(page);
-const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, button: $("#setup-note button")?.textContent.trim() || null, data: $("#data-col").hidden }));
-await check(!/may not/.test(ran.text) && /sign-in/.test(ran.text) && ran.button === "Renew sign-in" && ran.data,
-  "with the token run out, the note waits for a renewed sign-in, offering Renew sign-in, and says no verdict", ran);
-await page.click("#setup-note button");
+const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, asked: $("#sign-in-again-dlg").open, data: $("#data-col").hidden }));
+await check(!/may not/.test(ran.text) && /^Checking/.test(ran.text) && ran.asked && ran.data,
+  "with the token run out, the page asks to sign back in, and the note says what it checks and no verdict", ran);
+await page.click("#sign-in-again");
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
-  .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
+  .catch(async () => check(false, "signing back in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await page.context().close();
 
 // offline: it says it needs the internet and asks Drive nothing

@@ -1,5 +1,6 @@
 // The icons on the keys legend's tiles (req/shell/image/keys): a fixed drawing of what each numbered view shows, the
 // same in every study; key 3's the view a click turns to.
+import { replaceChangedHTML } from "../../base/redrawn.js";
 
 // a few cells of an image, and the marks a model draws round them
 const CELLS = [[11, 12, 6], [28, 10, 4.5], [22, 25, 7], [9, 31, 4.5], [32, 31, 5.5]];
@@ -8,6 +9,7 @@ const marks = (dx = 0, k = 1, filled = false) => `<g class="k-mark${filled ? " k
   `<circle cx="${dx + x * k}" cy="${y * k + (1 - k) * 20}" r="${r * k * 0.8}"/>`).join("")}</g>`;
 const BG = `<rect width="40" height="40" class="k-bg"/>`;
 
+/** @type {Record<string, () => string>} */
 const ICONS = {
   // 1 the model alone, over black
   "alone-key": () => marks(0, 1, true),
@@ -23,15 +25,20 @@ const ICONS = {
 };
 
 // the icon of the view key id names into its tile; key 3's by the view a click turns to
+/**
+ * @param {string} id
+ * @param {{ flat?: boolean }} [opts]
+ */
 export function drawViewIcon(id, { flat = false } = {}) {
   const thumb = document.querySelector(`#${id} .key-thumb, #key-${id} .key-thumb`);
   const draw = ICONS[id === "swap-key" ? (flat ? "swap-3d" : "swap-2d") : id];
   if (!thumb || !draw) return;
-  thumb.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${BG}${draw()}</svg>`;
+  replaceChangedHTML(thumb, `<svg viewBox="0 0 40 40" aria-hidden="true">${BG}${draw()}</svg>`);
 }
 
 // the 3D view's Panning tile: what a drag does now, a hand while it pans, an orbit while it turns the view (Lucide's
 // hand and rotate-3d, ISC licence)
+/** @type {(name: string, d: string[]) => string} */
 const line = (name, d) => `<svg viewBox="-3 -3 30 30" data-icon="${name}" aria-hidden="true"><rect x="-3" y="-3" width="30" height="30" class="k-bg"/><g class="k-line"
   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d.map((p) => `<path d="${p}"/>`).join("")}</g></svg>`;
 export const PAN_ICONS = {

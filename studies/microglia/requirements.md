@@ -19,8 +19,10 @@ are the study's results, so the outlines must be exact and the page gives tools 
 
   Asked by the owner on 2026-12-08 ("the initial algorithm for detection"), a quick first version, not a tuned one:
   `docs/ALGORITHM.md`, M1. The study's Python (`algorithm/microglia_finder.py`, numpy and scipy only) reads the pair
-  the page keeps (`req/shell/image/cellsens`) and returns a `microglia-model/1` answer (`model.schema.json`): each
-  cell's soma centre in the image's pixels, its radius where measured, none checked. `web/algorithms.json` lists
+  the page keeps (`req/shell/image/cellsens`) and returns an answer, which `model` makes the run's output,
+  `{model, hints}` (`req/shell/study/model-schema`): a `microglia-model/2` model (`model.schema.json`), each cell's soma centre in the
+  image's pixels and its radius where measured, and no hint, since the finder's strength is in sigmas, not a
+  probability. `web/algorithms.json` lists
   `bright` (the default, set by the owner on 2026-12-08) and `blobs`; `web/algorithm_metrics.json` records both as unmeasured, precision and recall
   null. Test: `algorithm-tests/test_finder_bridge.py`.
   </details>
@@ -71,8 +73,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
 - `req/microglia/algorithm/scored-by-place` A model is scored against ground truth by pairing cells one-to-one, nearest first, within a soma radius, and paired cells' outlines by their overlap.
   <details>
 
-  `scorer.py` (`req/shell/study/scorer`). Undecided cells count neither way, and where the truth lists checked areas
-  only cells inside them count. Outlines: the mean intersection over union of the pairs both outlined. Test:
+  `scorer.py` (`req/shell/study/scorer`). Every cell of the truth is a cell and the whole image is the area; no history
+  is read, so a half-tagged file is left out whole by the lab (`undone`), never scored in part. Outlines: the mean
+  intersection over union of the pairs both outlined. Test:
   `algorithm-tests/test_scorer.py`.
   </details>
 
@@ -84,14 +87,17 @@ are the study's results, so the outlines must be exact and the page gives tools 
   `web-tests/test_study_contract.py`.
   </details>
 
-- `req/microglia/truth/actions` The tagger's work is GT actions on cells named by id: a verdict, a cell added, an area checked; the file holds the cells approved and added, checked, and those undecided, unchecked.
+- `req/microglia/truth/actions` The tagger's work is GT actions on cells named by id: a verdict, a cell added, an area checked; the file holds the cells not rejected, and the history the rest.
   <details>
 
   Asked by the owner on 2026-12-08 ("the basic work for GT tagging controls"). **Tentative**: built before the owner
   walked it. `web/model/gt_actions.js`: the finder's cells keep its ids (c1, c2, …), a cell the tagger adds is
   u1, u2, …, approved as it is added, and their no removes it; a no on a finder's cell leaves it out of the file (the
-  history keeps it). The model is final (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every
-  pixel of the image is checked for missed cells, whatever the areas. Test: `web-tests/test_microglia_gt_actions.py`.
+  history keeps it). A yes is the shell's `approve` and an area checked the shell's `checked`, kept in the history and
+  handed back as `work` (`req/shell/study/model-schema`). The lab leaves out a ground-truth file with a finder's cell
+  not approved, or part of the image not checked (`microglia_finder.py`'s `undone`). The model is final
+  (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every pixel of the image is checked for
+  missed cells, whatever the areas. Tests: `web-tests/test_microglia_gt_actions.py`, `algorithm-tests/test_undone.py`.
   </details>
 
 - `req/microglia/truth/add` While annotating, a click on no cell in the walk's area adds a cell the finder missed there; the right-click menu adds one anywhere.
@@ -111,33 +117,35 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/marks` Each cell is drawn as its outline and its nucleus; while annotating, a candidate waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
+- `req/microglia/truth/marks` Each cell is drawn as its outline and its centre point, its nucleus or else its soma's centre; while annotating, a cell waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
   <details>
 
   **Tentative**. Magenta because the image's own colours, the file's Iba1 green and CD68 yellow, sit farthest from it: on a
   section's brightest 5% of pixels (as shown, DAPI hidden) its median cosine similarity in RGB is 0.33, against 0.63 for
   cyan and 0.78 for white (measured 2026-12-09 on `112-3_current_3667.vsi`, once the study left the channels' colours to
   the file). It is also the ring of Edit
-  History (`groundTruth.ring`). The Model menu switches Candidates and Added cells while annotating, and Cells,
+  History (`groundTruth.ring`). The centre point stays on an approved cell and goes with a rejected one while annotating,
+  asked by the owner on 2026-12-13. The Model menu switches To decide and Added cells while annotating, and Cells,
   Rejected by you and cell numbers while viewing. Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with three tools: Grow, Brush and Erase.
+- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with two tools, Brush and Erase, each shown as its icon, a paintbrush and an eraser, both one fixed size.
   <details>
 
-  Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Grow: a click
-  on a process takes in what the cell's own Iba1 reaches there from its soma, the bottleneck path from the nucleus
-  no darker than the clicked pixel; Brush paints, Erase cuts and keeps the part joined to the nucleus; the slider
-  and [ ] set the brush's radius in µm, G, B and E pick a tool. Each change is one GT action, `outline`, undone as
-  any other; a cell added by a click is outlined by Grow at once. The tools' hover help approved by the owner on
-  2026-12-12, the slider's in µm.
-  Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`.
+  Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Brush paints,
+  Erase cuts and keeps the part joined to the nucleus; B and E pick a tool. Each change is one GT action, `outline`, undone as any other; a cell added by a click is outlined at once
+  by the brightest paths from where it was clicked (`web/model/grow.js`). A third tool, Grow (a click on a process
+  taking in what the soma's brightest path reaches there), was dropped by the owner on 2026-12-13 as not useful, and
+  the two left became icons then, with one brush radius, 0.7 µm, and no slider or [ ] keys to change it; the history
+  still names an old Grow action as such. The tools' hover help approved by the owner on
+  2026-12-12.
+  Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`, `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
 - `req/microglia/truth/summary` The Summary box counts the cells inside the summary's mask, those rejected left out, and the share of the CD68 inside them; Download Summary adds CD68 inside against outside and the cells' morphology.
   <details>
 
-  **Tentative**. Set by the owner on 2026-12-08: the count, nothing before there are candidates; the CD68 line
+  **Tentative**. Set by the owner on 2026-12-08: the count, nothing before the finder has run; the CD68 line
   under it added on 2026-12-12 (`req/microglia/algorithm/cd68`). Download Summary's rows: the cells, those approved
   and outlined, CD68 inside (by area, with the 1 µm band, by intensity), the inside / outside ratio, the densities
   and their ratio, and the medians of the finder's measures over the cells whose outline is as found
@@ -145,13 +153,13 @@ are the study's results, so the outlines must be exact and the page gives tools 
   `web-tests/test_microglia_truth_tasks_page.py` (the count).
   </details>
 
-- `req/microglia/truth/tasks` While annotating, the tasks are one walk, area by area, one candidate cell at a time in the left bar, each area ending with its check for missed cells.
+- `req/microglia/truth/tasks` While annotating, the tasks are one walk, area by area, one cell at a time in the left bar, each area ending with its check for missed cells.
   <details>
 
   Asked by the owner on 2026-12-08, the NoR study's walk (`req/nor/truth/order`) for a cell that is a point.
   **Tentative**. The image is cut into the shell's areas, 8 × 8 at first (`req/shell/ground-truth/areas`); in each,
-  its candidates top to bottom, the cells added there, then its check. The open area's row alone is listed ("Area 2"),
-  its steps Candidates 1/3 and Missed at its head, Back and Skip on its row; the candidate shows under them as a crop of
+  its cells to decide top to bottom, the cells added there, then its check. The open area's row alone is listed ("Area
+  2"), its steps Cells 1/3 and Missed at its head, Back and Skip on its row; the cell shows under them as a crop of
   the image twice as wide as tall, its soma ringed, with A microglia and Not a microglia side by side under it. A
   verdict moves on to the walk's next step not done, and once none is left to Save. The walk's area is framed on the
   image and zoomed to as the walk enters it; a cell clicked on the image opens its step. Test:

@@ -1,8 +1,8 @@
 // Drives the vascular study's GT actions in a GT stage (req/vascular/model/correct, req/vascular/model/ground-truth) in headless
 // Chromium against a stand-in worker (stand_in.mjs), annotating: a point dragged is one action at its drop and none
 // while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, and
-// Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are offered
-// once as a base. Exits 1 on a failed check, 2 when it cannot run.
+// Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are deleted,
+// nothing of them offered. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
@@ -14,7 +14,6 @@ import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
-import { oldKey } from "../web/services/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
@@ -105,7 +104,7 @@ try {
     for (const e of model.edges) for (const id of [e.a, e.b]) deg.set(id, (deg.get(id) || 0) + 1);
     for (const e of model.edges) for (const [tip, next] of [[e.a, e.via[0]?.id ?? e.b], [e.b, e.via.at(-1)?.id ?? e.a]]) {
       const p = points[tip], q = points[next];
-      if (deg.get(tip) === 1 && e.state !== "rejected" && inArea(tip) && inArea(next) && inView(p) && inView(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 12) return { tip, next, p, q, kinds: [kinds[tip], kinds[next]] };
+      if (deg.get(tip) === 1 && e.verdict !== "rejected" && inArea(tip) && inArea(next) && inView(p) && inView(q) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 12) return { tip, next, p, q, kinds: [kinds[tip], kinds[next]] };
     }
     return null;
   }, [W, H]);
@@ -146,27 +145,15 @@ try {
   await page.click("#annotate-local");
   check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Continue brings the model back with its replay verified, and no Execute");
 
-  // the edits kept before Edit History: offered once, as a base, forgotten when a draft holds them
-  const run = await doc();
-  const meta = { ...model, algorithm: run.algorithm, asked: run.asked };
-  const key = oldKey(meta);
-  const candidate = run.edges.findIndex((e) => e.state === "candidate");
-  const earlier = { ...run, edges: run.edges.map((e, k) => (k === candidate ? { ...e, state: "accepted" } : e)) };
+  // the edits kept before Edit History, under a key of the study's own: deleted as the study opens, nothing of them offered after Execute
+  const key = "mv-model:abc123", earlier = await doc();
   await device.close();
   await open({ drafts, keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
   await opened();
   await execute();
-  check(await page.evaluate(() => !$("#gt-load-legacy").hidden), "the old draft is offered");
-  const accepted = async () => (await doc()).edges.filter((e) => e.state === "accepted").length;
-  const had = await accepted();
-  const offered = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
-  check(/^Load earlier edits/.test(offered.text) && /2 actions/.test(offered.title) && await page.evaluate((k) => localStorage.getItem(k) !== null, key),
-    `the old store is offered once Execute has run: ${JSON.stringify(offered)}`);
-  check(had === run.edges.filter((e) => e.state === "accepted").length, "and is not loaded unasked");
-  await page.click("#gt-load-legacy");
-  check((await accepted()) === had + 1, "Load earlier edits makes them the base");
   await idle(page);
-  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "the draft keeps the base by itself, and only then the old key is forgotten");
+  check(await page.evaluate((k) => localStorage.getItem(k) === null && ![...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)), key),
+    "the old edits are gone and nothing of them is offered");
 } catch (e) {
   failed = true; console.error(e);
 }

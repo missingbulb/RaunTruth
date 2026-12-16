@@ -10,9 +10,7 @@ python3 lab/fetch.py vascular
 ```
 
 They land in `data/raw/images/` (git-ignored, gone with the container). The study file's index records each
-stack's Drive id and SHA-256, so a stack replaced on Drive stops the fetch rather than being used unnoticed; only the
-stacks ground truth is on are fetched, so the previews and the two-channel originals in `Data/Originals uncropped/`
-(about 660 MB together) are not. This follows
+stack's Drive id and SHA-256, so a stack replaced on Drive stops the fetch rather than being used unnoticed. This follows
 the image commit rule in [`studies/vascular/docs/WORKING-GUIDE.md`](../docs/WORKING-GUIDE.md): real
 data is worth keeping, but a 170 MB stack cannot go through git (below).
 
@@ -25,8 +23,14 @@ The study's Drive root, [`VascularColoring`](https://drive.google.com/drive/fold
 
 | what | where |
 |---|---|
-| The working set: the four stacks below cut to **CD31 only** and to the slices that carry vessels, chosen by the owner in the 3D viewer (2026-10-02): `cd31_ca1_x20_r_1_slices13-30`, `cd31_ca1_x20_r_2_slices1-24`, `cd31_frontal_x20_r_1_slices1-12`, `cd31_frontal_x20_r_2_slices6-29` (slice numbers count from 1 in the original). Layout `ZYX`, 16-bit, pixels unchanged, 0.55 µm/px kept; the source and range are in each file's ImageJ `Info`. 35–69 MB each. | directly in `Data/` |
-| Four z-stacks from session `4.2.26.sld`, 20×, mouse brain: `cd31_ca1_x20 r 1`/`r 2` (hippocampal CA1) and `cd31_frontal_x20 r 1`/`r 2` (frontal cortex). DAPI + CD31, all 30 slices. ≈165 MB each. Not fetched: no ground truth is on them. | `Data/Originals uncropped/` |
+| The working set: four z-stacks from session `4.2.26.sld`, 20×, mouse brain, as the microscope exported them: `cd31_ca1_x20 r 1`/`r 2` (hippocampal CA1) and `cd31_frontal_x20 r 1`/`r 2` (frontal cortex). DAPI + CD31, all 30 slices. ≈165 MB each. | directly in `Data/` |
+
+Until 2026-12-14 the study worked on CD31-only crops of these, cut to the slices the owner chose
+(`…_slices13-30`, `…_slices1-24`, `…_slices1-12`, `…_slices6-29`, pixels unchanged). The owner went
+back to the originals that day. The one corrected model, on `cd31_frontal_x20_r_1_slices1-12`,
+carried over as it was: that crop is slices 1–12 of the original's CD31 channel, pixel for pixel, so
+every point keeps its x, y and slice. The lab's provisional labels (`lab/truth/`) were re-keyed to
+the originals the same way.
 
 The `rauntruth-previews.tiff` files beside them are the page's previews, not stacks.
 

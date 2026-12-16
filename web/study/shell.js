@@ -1,7 +1,7 @@
 // The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
 // none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
 // computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
-// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
+// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal}), or watch([keys], fn) for several), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
 // network and CPU) and the version history.
 //
@@ -19,6 +19,8 @@ import { storedPart } from "../formats/vsi.js";
 import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
 import { el } from "../base/dom.js";
+import { keptChildren } from "../base/kept_children.js";
+import { redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
 import { within, after, settle as settling } from "../base/pacing.js";
 import { work } from "../base/pending.js";
@@ -29,7 +31,7 @@ import { imageMenus } from "./image/image_menus.js";
 import { viewer3d } from "./image/viewer3d.js";
 import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
-import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
+import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
@@ -49,10 +51,10 @@ import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
-import { truthDrafts } from "./truth/truth_drafts.js";
+import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
 import { analysisName, marksOf } from "../models/truth_folders.js";
 import { lockedFile, lockIcon } from "../models/lock.js";
-import { studyPlace } from "../storage/study_root.js";
+import { studyPlace, readFolders } from "../storage/study_root.js";
 import { imageStudyData } from "./image/image_study_data.js";
 import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -61,16 +63,17 @@ import { actions } from "./actions.js";
 import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
-import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image/image_keeping.js";
+import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
 import { imageDialog, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
+import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
 import { esc, sizeText } from "../base/text.js";
 import { analysisBox, OUTBOX } from "./analysis/analysis_box.js";
@@ -78,11 +81,81 @@ import { batchRun } from "./analysis/batch_run.js";
 import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
+/** @import { Query } from "../shell/page.js" */
+/** @import { CallEnd } from "../shell/network_calls.js" */
+/** @import { StoreError, StoreSource, StoreFile } from "../storage/drive.js" */
+/** @import { StudyIndex } from "../storage/study_root.js" */
+/**
+ * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
+ *   ShellState as ShellFields, KeptFile, ImageSource, OpenedMeta, ResultMessage, OpenedMessage, WorkerAnswer, StudyTable, StudyViewer,
+ *   ViewPatch, ShellView, Frozen, Watched, GtAction, StudyPhase } from "./study_contract.js"
+ * @import { BridgeMessage, ServiceReply } from "./bridge.js"
+ * @import { Viewing, StoreList, Route, Listed } from "./analysis/analysis_shell.js"
+ * @import { ModelDoc } from "../models/model_file.js"
+ * @import { ViewToggle } from "./image/image_layers.js"
+ */
+/**
+ * The shell's own fields, as the page's tests read them
+ * @typedef {ShellFields} ShellState
+ */
+/**
+ * Every hook the study hands over: its page module's and those its parts gave
+ * @typedef {PartHooks<unknown, ModelDoc>} Hooks
+ */
+/**
+ * @typedef {StudyHooks & Hooks["channel-display"] & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
+ *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
+ */
+/**
+ * What the worker says beside each message: whose study, how busy Python is, what it downloaded and holds
+ * @typedef {{ study?: string, busy?: { ms: number, since: number | null }, net?: number, heap?: number, files?: number }} WorkerNews
+ */
+/**
+ * @typedef {{ type: "ready", info: Json, code?: string | null, secs?: number }} ReadyMessage
+ * @typedef {{ type: "error", text: string, offline?: boolean }} ErrorMessage
+ * @typedef {{ type: "busy" }} BusyMessage
+ * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
+ */
+/**
+ * A step of the study's, in order (req/shell/steps)
+ * @typedef {{ key: string, name: string, button?: string, done: boolean, action?: string }} Step
+ */
+/**
+ * What the store lets the signed-in user do in the study, and how sure that is
+ * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
+ */
+/**
+ * The study indexes kept on this device, by the root they were read from
+ * @typedef {{ [root: string]: { index?: StudyIndex | null, signedIn?: boolean } | undefined }} KeptIndexes
+ */
+/**
+ * A call of Python's on its way
+ * @typedef {{ end: () => void, left: boolean }} PyCall
+ */
+/**
+ * A wait on the worker's next message of a kind
+ * @typedef {{ ok: (m: WorkerMessage) => void, bad: (e: Error) => void }} Waiter
+ */
+/**
+ * What the site keeps on this device, an entry of the Storage tab
+ * @typedef {{ kind: string, name: string, what?: string, size: number, del?: (() => unknown) | null, held?: boolean, ask?: boolean }} StoredEntry
+ */
+/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, folders?: boolean, kind?: "site" | "study" }} StoredSection */
+/**
+ * A button whose action takes a while
+ * @typedef {HTMLButtonElement & { onclick: (((e: MouseEvent) => unknown) & { slow?: boolean }) | null }} SlowButton
+ */
+/**
+ * What the page's tests drive it through
+ * @typedef {{ saveThumb: typeof saveThumb, page: typeof page, work: typeof work, calls: typeof calls, tasks: typeof tasks, mask: typeof summaryMasks.api,
+ *   readonly viewer: StudyViewer | null, readonly watched: Watched<object, unknown> | null, readonly steps: { key: string, name: string, done: boolean }[] }} ShellForTests
+ */
 
-const $ = (s) => document.querySelector(s);
+const $ = /** @type {Query} */ ((s) => document.querySelector(s));
 // the status line with nothing under way
 const READY = "Ready. Load an image.";
 // Batch run on the study's own page (req/shell/batch), once the page is built
+/** @type {ReturnType<typeof batchRun> | null} */
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog();
@@ -94,8 +167,6 @@ const BARS = "nor-bars-v1"; // {left}: the left bar's width in pixels (a right b
 const AUTO_SAVE = "nor-drive-autosave";
 // Auto-save images (req/shell/drive/kept-images): an image downloaded from the remote store is kept on this device
 const autoSave = () => readJSON(AUTO_SAVE, "on") !== "off";
-// a tagger's ground-truth draft of an image, by study, image name and SHA-256 (req/shell/ground-truth/draft)
-const GT_DRAFT = "gt-draft|";
 // the images this device saved an extraction of, {study: [SHA-256]}, for the Load dialog to say which are yours (req/shell/extractions/marks-shown)
 const GT_SAVED = "nor-gt-saved";
 const UNLOAD_PYTHON = "nor-unload-python"; // true: Python is shut down as each of a study's runs ends
@@ -113,12 +184,15 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
+const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
 const signIn = account({
+  renewed: () => flickers.renewed(),
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
   owed: (what) => work.begin(what),
-  guide: guide($("#guide-dlg")),
-  menu: $("#user-menu"),
+  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
+  guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
+  menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
@@ -131,7 +205,12 @@ const signIn = account({
 remote.use(signIn);
 remote.watched((sending, what = "") => calls.begin("store", what, { sending }));
 // Python and its packages coming in, from when its thread starts until it says it is ready or fails
+/** @type {CallEnd | null} */
 let pythonComing = null;
+/**
+ * @param {boolean} on
+ * @param {boolean} [failed]
+ */
 function pythonLoads(on, failed) {
   $("#spin").classList.toggle("on", on);
   if (on) pythonComing ||= calls.begin("python", "Python and its packages");
@@ -147,11 +226,13 @@ $("#remote-throttle-say").textContent = remote.words.throttled;
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
 const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study on show (req/shell/data/roles), read as the study comes in
+/** @type {StoreRoles} */
 let storeRoles = { manager: false, tagger: false };
 // While the sign-in's token has run out, or the store does not answer, they are the ones it last gave this user here,
 // marked as such: stale until the next renewal reads them again, failed when it was asked and did not say
+/** @returns {Promise<StoreRoles>} */
 async function readRoles() {
-  const name = "roles:" + manifest.id, last = () => signIn.learned(name) || { manager: false, tagger: false };
+  const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
   try {
     const got = await place.roles();
@@ -164,19 +245,23 @@ async function readRoles() {
 }
 // whether the roles held are the store's answer to this sign-in, not a guess kept from before
 const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
-// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
-function renewSignIn(e) {
-  const b = e.currentTarget; b.disabled = true; b.classList.add("working");
-  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
-}
 const truth = truthTagger({ account: signIn, remote, place,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(),
-  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined),
-  awaiting: (el, says) => calls.awaiting(el, says, { label: "Renew sign-in", run: renewSignIn }) });
+  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined) });
 
-function readJSON(key, fallback = {}) {
-  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+/**
+ * @template [T=Json]
+ * @param {string} key
+ * @param {T} [fallback]
+ * @returns {Json | T}
+ */
+function readJSON(key, fallback = /** @type {T} */ ({})) {
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
 }
+/**
+ * @param {string} key
+ * @param {unknown} v
+ */
 function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
@@ -185,24 +270,26 @@ function writeJSON(key, v) {
 // read: only what the site's key read stays on show (req/shell/drive/dialog)
 function forgetReadSignedIn() {
   for (const key of [STUDY_INDEX, DIRECTORY]) {
-    const kept = readJSON(key), left = Object.fromEntries(Object.entries(kept).filter(([, e]) => e?.signedIn === false));
+    const kept = /** @type {{ [key: string]: { signedIn?: boolean } | null }} */ (readJSON(key)), left = Object.fromEntries(Object.entries(kept).filter(([, e]) => e?.signedIn === false));
     if (Object.keys(left).length !== Object.keys(kept).length) writeJSON(key, left);
   }
 }
 
 // the page's state: the shell's fields below, and whatever the study keeps beside them
+/** @type {ShellFields} */
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null, pictured: null, notHere: false, unkept: false, failed: false };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
 // over it, null or "alone" (the model alone, req/shell/image/views-2d); and the viewer's own fields.
-const page = pageState({ image: null, opening: null, modelShown: true, imageView: null, flat: false }, { changed: () => watched?.touch() });
+const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, modelShown: true, imageView: null, flat: false }), { changed: () => watched?.touch() });
 // the study's view state and its model, watched (watched_state.js): built as a study mounts, null between studies
+/** @type {ReturnType<typeof watchedState<{}, object>> | null} */
 let watched = null;
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
-const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
+const SHELL_STATE = new Set(/** @type {(keyof ShellFields)[]} */ (Object.keys(st))), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
 // the shell's own popups, placed as every popup is (req/shell/popups/placement): the header's (header.js), the list of recent images as
 // wide as its selector, and every other menu under its button, before the page as it loaded is taken
 headerPopups($);
@@ -217,19 +304,24 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
-let study = {}, view = null, manifest = null, base = "";
+const { dropOldThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, turning, imageUrl } = imageKeeping({ st, diskBar, get view() { return view; }, get manifest() { return manifest; } });
+let /** @type {AllHooks} */ study = {}, /** @type {StudyViewer | null} */ view = null, /** @type {StudyManifest | null} */ manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
+/** @type {string | null} */
 let studyCode = null;
 
 // ---------- status ----------
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
-let said = null, loading = "";
+let /** @type {{ text: string, err: boolean } | null} */ said = null, loading = "";
 const say = () => {
   const s = $("#status"); said ||= { text: s.textContent, err: false };
   s.textContent = loading && !said.err ? loading : said.text; s.classList.toggle("err", said.err);
 };
+/**
+ * @param {string} text
+ * @param {boolean} [err]
+ */
 function status(text, err) {
   said = { text, err: !!err }; say();
   if (err) log.add(text, "error");
@@ -239,6 +331,11 @@ function status(text, err) {
 // the spinner and elapsed time shown while Python loads or works. look "scan": work over an image shows a
 // photocopier's light sweeping across it instead of the spinner; "peek": the image painting as it arrives
 // stays in view, the text in a pill below it
+/**
+ * @param {boolean} on
+ * @param {string} [text]
+ * @param {"scan" | "peek" | null | false} [look]
+ */
 function busy(on, text, look) {
   st.busySince = on ? st.busySince || Date.now() : 0;
   $("#spin").classList.toggle("on", on); $("#busy").hidden = !on;
@@ -247,29 +344,32 @@ function busy(on, text, look) {
   $("#busy-text").textContent = text || $("#status").textContent;
 }
 // a study's own work: over an image the light sweeps it, whatever the study is doing (req/shell/waiting/visible)
-const studyBusy = (on, text) => busy(on, text, st.img ? "scan" : null);
+const studyBusy = (/** @type {boolean} */ on, /** @type {string | undefined} */ text) => busy(on, text, st.img ? "scan" : null);
 // the memory the tab holds: Python's (the bulk, and it never shrinks), its files and, in Chrome and Edge, the
 // page's own scripts, plus an estimate of what a page cannot read
 function statusBar() {
   const { js, total } = memoryNow(), gb = navigator.deviceMemory, el = $("#sb-memory");
   showNumber(el, total == null ? "" : `${mbOf(total)} MB`);
-  el.classList.toggle("warn", !!gb && total > gb * 2 ** 30 / 4);
-  el.dataset.help = total == null ? "" : `Python ${mbOf(st.heap)} MB, its files ${mbOf(st.files)} MB` + (js ? `, the page ${mbOf(js)} MB` : "") +
+  el.classList.toggle("warn", !!gb && /** @type {number} */ (total) > gb * 2 ** 30 / 4);
+  el.dataset.help = total == null ? "" : `Python ${mbOf(/** @type {number} */ (st.heap))} MB, its files ${mbOf(st.files)} MB` + (js ? `, the page ${mbOf(js)} MB` : "") +
     `, and an estimated ${UNREAD_MB} MB for Python's compiled code and the browser. Click for more.`;
   if (tabOn("memory")) ramList();
 }
 function memoryNow() {
-  const js = performance.memory?.usedJSHeapSize;
+  const js = (/** @type {Performance & { memory?: { usedJSHeapSize: number } }} */ (performance)).memory?.usedJSHeapSize;
   return { js, total: st.heap == null ? null : st.heap + st.files + (js || 0) + UNREAD_MB * 2 ** 20 };
 }
-const mbOf = (n) => Math.round(n / 2 ** 20);
+const mbOf = (/** @type {number} */ n) => Math.round(n / 2 ** 20);
 
 // the Memory tab: what holds the tab's memory, the image and the study's results within the page's share
 function ramList() {
   const { js, total } = memoryNow(), gb = navigator.deviceMemory;
-  const image = Object.values(st.img || {}).reduce((a, c) => a + (c?.byteLength || 0), 0);
-  const within = [...(st.img ? [["The image", `${st.W} × ${st.H} px, each colour layer`, image, true]] : []),
-    ...(study.memory?.() || []).map((r) => [r.name, r.what, r.size, true])];
+  const image = Object.values(st.img || {}).reduce((/** @type {number} */ a, c) => a + (/** @type {{ byteLength?: number } | null} */ (c)?.byteLength || 0), 0);
+
+  /** @type {[name: string, what: string, size: number | null | undefined, within?: boolean][]} */
+  const within = [...(st.img ? [/** @type {[string, string, number, boolean]} */ (["The image", `${st.W} × ${st.H} px, each colour layer`, image, true])] : []),
+    ...(study.memory?.() || []).map((r) => /** @type {[string, string, number, boolean]} */ ([r.name, r.what, r.size, true]))];
+  /** @type {[name: string, what: string, size: number | null | undefined, within?: boolean][]} */
   const rows = [
     ["Python", "Its memory as far as it has grown", st.heap],
     ["Python's files", "Python's library, its packages and the study's code", st.files],
@@ -278,13 +378,19 @@ function ramList() {
     ["Compiled code and the browser", "An estimate: a page cannot read it", UNREAD_MB * 2 ** 20],
   ];
   $("#ram-total").textContent = total == null ? "Python is still loading." : `This tab holds about ${mbOf(total)} MB` + (gb ? ` of this computer's ${gb} GB.` : ".");
-  $("#ram-list").replaceChildren(...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
+  redraw($("#ram-list"), ...rows.map(([name, what, size, within]) => entry(name, what, size == null ? "–" : sizeText(size), within)));
 }
 // a row of a tab: a name, what it is beneath, and a size
+/**
+ * @param {string} name
+ * @param {string} what
+ * @param {string} size
+ * @param {boolean} [within]
+ */
 function entry(name, what, size, within) {
   const row = document.createElement("div"); row.className = "entry" + (within ? " within" : "");
   row.innerHTML = '<span class="label"><span class="name"></span><span class="what"></span></span><span class="size"></span>';
-  row.querySelector(".name").textContent = name; row.querySelector(".what").textContent = what; row.querySelector(".size").textContent = size;
+  /** @type {HTMLElement} */ (row.querySelector(".name")).textContent = name; /** @type {HTMLElement} */ (row.querySelector(".what")).textContent = what; /** @type {HTMLElement} */ (row.querySelector(".size")).textContent = size;
   return row;
 }
 $("#sb-memory").onclick = () => usage("memory");
@@ -298,17 +404,17 @@ async function diskBar() {
   const { sections, settings, overhead } = got;
   showDisk(sections.reduce((a, x) => a + x.entries.reduce((b, e) => b + e.size, 0), settings + overhead));
 }
-const showDisk = (n) => showNumber($("#sb-disk"), sizeText(n));
+const showDisk = (/** @type {number} */ n) => showNumber($("#sb-disk"), sizeText(n));
 $("#sb-disk").onclick = () => usage("storage");
 
 const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
 // ---------- animations: on unless the user turned them off in the CPU tab (motion.js) ----------
-const motion = $("#motion");
+const motion = /** @type {HTMLInputElement} */ ($("#motion"));
 const drawMotion = () => { motion.checked = motionOn(); showMotion(); };
 drawMotion();
 motion.onchange = () => { writeJSON(MOTION, motion.checked); showMotion(); };
 // ---------- Python after a run: kept loaded for the next, unless the user trades the speed for the memory ----------
-const unloading = $("#unload-python");
+const unloading = /** @type {HTMLInputElement} */ ($("#unload-python"));
 const showUnloading = () => { unloading.checked = readJSON(UNLOAD_PYTHON, false) === true; };
 showUnloading();
 unloading.onchange = () => { writeJSON(UNLOAD_PYTHON, unloading.checked); unloadIfDone(); };
@@ -322,16 +428,20 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // ---------- the study's stage and steps ----------
 // What the stage opens (req/shell/study/stage): the one table of stages.js read for the study on show, whose stage is its study file's
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
-const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
+const stageAllows = (/** @type {import("../shell/stages.js").Action} */ action) => !!manifest && allows(manifest.stage, action);
+// whether opening the study reads its root: the roles do for a sign-in that holds a token, the stage for a visitor not signed in
+const readsRoot = () => !!manifest && !!place.root() && (signIn.signedIn() ? !!signIn.token()
+  : manifest.stage != null && remote.ready && !document.documentElement.classList.contains("offline"));
 const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
+/** @param {import("../shell/stages.js").Stage | null} stage */
 function setStage(stage) {
   if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;
   manifest.stage = stage;
   showStage(); showBoxes(); drawAnnotate(); imageData?.draw();
 }
-const showStage = () => showStageOf($, manifest);
+const showStage = () => showStageOf($, /** @type {StudyManifest} */ (manifest));
 helps($);
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
@@ -341,11 +451,13 @@ const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => (
 // the study mounted afresh in it on the same image, or from Enter Edit Mode, in place, until the image goes or the mode is left;
 // route says how it began: "scratch" | "local" | "stored". resume holds a choice made until the study has the image again:
 // {then()} what to do once it has.
-let annotating = false, route = null, resume = null;
+let annotating = false, /** @type {Route | null} */ route = null, /** @type {{ readonly then: () => void } | null} */ resume = null;
 // the annotation of the store shown read-only, {label, doc, counts}, or null, and what the store's list of them held when last asked
-let viewing = null, storeList = null;
+let /** @type {Viewing | null} */ viewing = null, /** @type {StoreList | null} */ storeList = null;
 // the extraction the annotation being made was edited from, its file's id, which Save records (req/shell/extractions/list)
+/** @type {string | null} */
 let editBase = null;
+
 const makesTruth = () => !!manifest && stageAllows("annotate") && annotating;
 // The analysis's mode (req/shell/analysis/modes): "none", no model on the image; "view", a model drawn on it; "edit", the model
 // being edited. The page state holds it, and the toolbar's Enter Edit Mode / Back to View Mode is drawn from it.
@@ -358,6 +470,7 @@ function analysisNow() {
 function drawMode() { if (manifest) page.set({ analysis: analysisNow() }); }
 // Enter Edit Mode and Back to View Mode change the mode in place (req/shell/analysis/modes): annotation mode on or off over
 // the model on view, the study told through its tasks' tagging, and what the shell shows of the mode drawn again
+/** @param {boolean} on */
 function editing(on) {
   annotating = !!on;
   menus.mode(makesTruth());
@@ -376,6 +489,7 @@ page.watch("analysis", (a) => {
 const maySave = () => signIn.signedIn() && storeRoles.tagger;
 const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
 // the Image box's study data of the image open (image_study_data.js)
+/** @type {ReturnType<typeof imageStudyData> | null} */
 let imageData = null;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
@@ -390,18 +504,18 @@ function showAccess() {
   wantList();
   drawAnnotate();
 }
-// the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in
-$("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) $("#user-menu").open = false; };
+// the link's own doing: a click may open one window, so a sign-in run out is renewed on the page it opens
+$("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its
 // study.json; the step to do now is the first not done.
-let steps = [], shone = [];
+let /** @type {Step[]} */ steps = [], /** @type {HTMLElement[]} */ shone = [];
 const stepsWatch = new MutationObserver(() => drawSteps());
 // kept: the steps done so far stay done, as the mode changes
 function makeSteps(kept = false) {
   const was = new Map(kept ? steps.map((p) => [p.key, p.done]) : []);
-  steps = [{ key: "load", name: "Load image", button: loadButton() }, ...manifest.phases.map((p) => (p.action ? { ...p, button: "#run" } : p)),
+  steps = [{ key: "load", name: "Load image", button: loadButton() }, .../** @type {StudyManifest} */ (manifest).phases.map((p) => /** @type {Omit<Step, "done">} */ (p.action ? { ...p, button: "#run" } : p)),
     ...(makesTruth() ? [{ key: "submit", name: "Upload", button: "#gt-submit" }] : [])]
     .map((p) => ({ ...p, done: !!was.get(p.key) }));
   // a step's button shines only while it can be pressed
@@ -413,7 +527,12 @@ function makeSteps(kept = false) {
   tasks.stepped();
 }
 // a step done or not
+/**
+ * @param {string} key
+ * @param {boolean} done
+ */
 function step(key, done) {
+
   const p = steps.find((x) => x.key === key);
   if (!p) return;
   if (done && !p.done) {
@@ -430,30 +549,41 @@ function drawSteps() {
   for (const b of shone.splice(0)) b.classList.remove("shine");
   steps.forEach((p, k) => {
     // a step of the study's whose button waits behind Start: Start is what to press now
-    const own = p.button && $(p.button), b = own && route !== "scratch" && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? $("#annotate-choices > [data-lead]") : own;
+    const own = p.button && $(p.button), b = /** @type {HTMLButtonElement | "" | undefined} */ (own && route !== "scratch" && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? $("#annotate-choices > [data-lead]") : own);
     if (b && k === now && !b.disabled && !b.hidden) { b.classList.add("shine"); shone.push(b); }
   });
 }
 
 // ---------- buttons whose action takes a while: disabled, with a small spinner, until the action is done ----------
 // the worker's next message of a kind ("opened", or "result:<action>"), or its error
+/** @type {{ [kind: string]: Waiter[] }} */
 const waiting = {};
-const kindOf = (m) => (m.type === "result" ? "result:" + m.action : m.type);
-const until = (kind) => new Promise((ok, bad) => (waiting[kind] ||= []).push({ ok, bad }));
+const kindOf = (/** @type {WorkerMessage} */ m) => (m.type === "result" ? "result:" + m.action : m.type);
+const until = /** @type {StudyShell["until"]} */ ((/** @type {string} */ kind) => /** @type {Promise<WorkerMessage>} */ (new Promise((ok, bad) => (waiting[kind] ||= []).push({ ok, bad }))));
 // a wait that working() takes up a frame later: its failure counted as handled from the start, so the study leaving
 // within that frame is no uncaught error
+/** @type {<P extends Promise<unknown>>(p: P) => P} */
 const taken = (p) => { p.catch(() => {}); return p; };
+/** @param {WorkerMessage} m */
 function settle(m) {
   if (m.type === "error") for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(new Error(m.text)));
-  else if (waiting[kindOf(m)] && !study.holds?.(m)) waiting[kindOf(m)].splice(0).forEach((x) => x.ok(m));
+  else if (waiting[kindOf(m)] && !study.holds?.(/** @type {WorkerAnswer} */ (m))) waiting[kindOf(m)].splice(0).forEach((x) => x.ok(m));
 }
 // a frame after the button is disabled, so it shows before the work holds the page
-const painted = () => new Promise((ok) => requestAnimationFrame(() => after(0, ok)));
+const painted = () => /** @type {Promise<void>} */ (new Promise((ok) => requestAnimationFrame(() => after(0, ok))));
 // a button's action, counted as the page's work from the press until it is done
+/**
+ * @param {HTMLButtonElement} btn
+ * @param {() => unknown} action
+ */
 function working(btn, action) {
   if (btn.classList.contains("working")) return;
   return work.during(holding(btn, action), `#${btn.id} at work`);
 }
+/**
+ * @param {HTMLButtonElement} btn
+ * @param {() => unknown} action
+ */
 async function holding(btn, action) {
   btn.classList.add("working"); btn.disabled = true;
   // whatever the page redraws meanwhile, the button stays held until the action is done
@@ -464,7 +594,7 @@ async function holding(btn, action) {
     await study.settled?.();
   } catch (e) {
     // the study leaving ends the wait on purpose: nothing went wrong
-    if (!e?.cancelled) console.warn(e);
+    if (!(/** @type {{ cancelled?: boolean } | null | undefined} */ (e))?.cancelled) console.warn(e);
   } finally {
     hold.disconnect(); btn.classList.remove("working"); btn.disabled = false; study.idle?.();
   }
@@ -478,26 +608,28 @@ async function runAlgorithm() {
   await algorithms.api.ready;
   const algorithm = algorithms.api.key;
   if (!algorithm) return status("The study names no default algorithm, so nothing ran.", true);
-  for (const p of manifest.phases.filter((x) => x.action)) {
-    studyBusy(true, manifest.progress?.[p.action] || `${p.name}…`);
-    const args = { ...((await study.starting?.(p.action)) || {}), algorithm };
+  for (const p of /** @type {StudyManifest} */ (manifest).phases.filter((x) => x.action)) {
+    studyBusy(true, /** @type {StudyManifest} */ (manifest).progress?.[/** @type {string} */ (p.action)] || `${p.name}…`);
+    const args = { ...((await study.starting?.(/** @type {string} */ (p.action))) || {}), algorithm };
     const answered = taken(until(`result:${p.action}`));
-    call(p.action, args);
+    call(/** @type {string} */ (p.action), args);
     // a step that fails ends the run: the page has said why, on the status line, as for any of Python's errors
     try { await answered; } catch { return; }
   }
 }
 // Run algorithm waits for an image, and for a study with an algorithm to run
-function drawRun() { const b = $("#run"); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
+function drawRun() { const b = /** @type {HTMLButtonElement} */ ($("#run")); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
 // before an analysis has started (a batch run on Study Setup, the button hidden), Run algorithm starts one as Start does
 $("#run").onclick = () => (route === "scratch" ? runAlgorithm() : startAnalysis());
 // once only: the shell's own buttons outlive a study, so a study slowing one again on its next mount would hold
 // it from inside its own hold, and the click would do nothing
-const slow = (btn) => {
-  if (btn.onclick?.slow) return;
-  const act = btn.onclick; btn.onclick = Object.assign((e) => working(btn, () => act.call(btn, e)), { slow: true });
+const slow = (/** @type {HTMLElement} */ btn) => {
+  if ((/** @type {SlowButton} */ (btn)).onclick?.slow) return;
+  const act = /** @type {(e: MouseEvent) => unknown} */ (btn.onclick); btn.onclick = Object.assign((/** @type {MouseEvent} */ e) => working(/** @type {HTMLButtonElement} */ (btn), () => act.call(btn, e)), { slow: true });
 };
+
 slow($("#run"));
+
 page.watch("image", drawRun);
 
 // ---------- Python ----------
@@ -517,9 +649,9 @@ async function start() {
     offlineCopy.keepSite().then(diskBar, (e) => console.warn("no copy of the site for offline:", e));
   }
   status(READY); statusBar(); diskBar();
-  moveThumbs().catch((e) => console.warn("the thumbnails kept before could not be moved:", e));
+  dropOldThumbs(); dropOldDrafts();
   keepPython();
-  if (navigator.deviceMemory <= LOW_GB) memoryTip();
+  if (/** @type {number} */ (navigator.deviceMemory) <= LOW_GB) memoryTip();
 }
 // Python's own files and the study's packages kept on this device while the page is open, those not there yet, one
 // after another and below everything else, so the first Run only starts Python (req/shell/python/on-run)
@@ -531,7 +663,7 @@ async function keepPythonNow() {
   st.unkept = false;
   try {
     const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
-    const urls = [...CORE, ...packagesOf(python, lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
+    const urls = [...CORE, ...packagesOf(/** @type {NonNullable<StudyManifest["python"]>} */ (python), lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
     for (const u of urls) {
       if (manifest?.id !== id || st.worker) return;
       if (!(await caches.match(u))) await (await fetch(u, { priority: "low" })).arrayBuffer();
@@ -558,42 +690,51 @@ function pythonWorker() {
 // the study owner's areas (req/shell/data/damaged, req/shell/data/area-of-interest), from its study index, the one kept on
 // this device offline; none for an image the index does not hold. A preview's areas are counted, never drawn: its pixels are
 // not the image's
+/** @param {ImageSource | null} source */
 async function studyAreas(source) {
   if (!source?.id || !remote.owns(source) || !place.root()) return;
-  let ix = readJSON(STUDY_INDEX)[place.root()]?.index || null;
+  let ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[/** @type {string} */ (place.root())]?.index || null;
   if (!offlineCopy.offline()) ix = await place.index().catch(() => ix);
   const im = ix?.images?.find((i) => i.id === source.id);
   if (st.source !== source) return;
-  imageData.of(source.id, im || {});
+  /** @type {NonNullable<typeof imageData>} */ (imageData).of(source.id, im || {});
   page.set({ tags: { of: source.id, tags: im?.tags || [] } });
-  if (im && source.kind !== "preview") summaryMasks.areas({ damaged: im.damaged || [], interest: im.interest || [] });
+  if (im && source.kind !== "preview") summaryMasks.areas(/** @type {Parameters<typeof summaryMasks.areas>[0]} */ ({ damaged: im.damaged || [], interest: im.interest || [] }));
 }
 // one of the study's Python actions; its answer reaches the study's result hook. Python starts with the first, and is
 // handed the image's file as it is stored before any (req/shell/python/file-bytes)
+/**
+ * @param {string} action
+ * @param {object} [args]
+ * @param {unknown} [echo]
+ */
 function call(action, args, echo) {
   if (!st.worker) { pythonLoads(true); pythonWorker(); }
   if (st.kept && st.held !== st.kept) {
     const bytes = st.kept.bytes.slice(0);
-    st.worker.postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
+    /** @type {Worker} */ (st.worker).postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
     st.held = st.kept;
   }
   // the study owner's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
   pyCalls.push({ end: work.begin(`Python ${action}`), left: false });
-  st.worker.postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+  /** @type {Worker} */ (st.worker).postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
 }
 
 // Python started, and its code version known: the ones waiting on it, {ok, bad}
+/** @type {{ ok: () => void, bad: (e: Error) => void }[]} */
 const started = [];
 function pythonReady() {
   if (st.ready) return Promise.resolve();
   if (!st.worker) { pythonLoads(true); pythonWorker(); }
-  return new Promise((ok, bad) => started.push({ ok, bad }));
+  return /** @type {Promise<void>} */ (new Promise((ok, bad) => started.push({ ok, bad })));
 }
 // the run a batch waits on, ended by this when Python answers it with an error
+/** @type {((e: Error) => void) | null} */
 let runFailed = null;
 
 // ---------- the low-memory popup: on a computer with little memory, and whenever the page runs out of it ----------
 const OUT_OF_MEMORY = /MemoryError|out of memory|Memory\.grow|allocation failed|Maximum memory|OOM/i;
+/** @param {boolean} [ranOut] */
 function memoryTip(ranOut) {
   if (!ranOut && readJSON(MEMORY_TIP, false)) return;
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform);
@@ -602,14 +743,16 @@ function memoryTip(ranOut) {
     ? "The page ran out of memory. Please close other tabs and apps, then reload the page."
     : `This computer has ${navigator.deviceMemory} GB of memory and this page needs about ${PAGE_GB} GB. ` +
       "Please close other tabs and apps, so it does not slow down or stop.";
-  $("#memory-never").hidden = !!ranOut; $("#memory-off").checked = false;
-  if (!$("#memory-dlg").open) $("#memory-dlg").showModal();
+  $("#memory-never").hidden = !!ranOut; /** @type {HTMLInputElement} */ ($("#memory-off")).checked = false;
+  if (!(/** @type {HTMLDialogElement} */ ($("#memory-dlg"))).open) /** @type {HTMLDialogElement} */ ($("#memory-dlg")).showModal();
 }
-$("#memory-off").onchange = () => writeJSON(MEMORY_TIP, $("#memory-off").checked);
+$("#memory-off").onchange = () => writeJSON(MEMORY_TIP, /** @type {HTMLInputElement} */ ($("#memory-off")).checked);
 
 // Python's calls on their way, each ended by its answer, its error, or Python stopped; left: asked by a study the
 // person has since left, whose answer is nobody's, even once they are back in that study
+/** @type {PyCall[]} */
 const pyCalls = [];
+/** @param {WorkerMessage} m */
 function onWorker(m) {
   const asked = m.type === "result" || m.type === "error" ? pyCalls.shift() : null;
   asked?.end();
@@ -623,7 +766,7 @@ function onWorker(m) {
   if (m.type === "opened") return statusBar();
   handle(m); settle(m); statusBar(); ended(m);
 }
-const ended = (m) => (m.type === "result" || m.type === "error") && unloadIfDone();
+const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type === "error") && unloadIfDone();
 // Python shut down once nothing is asked of it, when the user chose to (req/shell/resources-dialog/unload-python): its
 // memory freed, and the next call starts it again and hands it the image again
 function unloadIfDone() {
@@ -632,6 +775,7 @@ function unloadIfDone() {
   Object.assign(st, { worker: null, held: null, ready: false, heap: null, files: 0 });
   statusBar();
 }
+/** @param {WorkerMessage} m */
 function handle(m) {
   if (m.type === "progress") status(m.text);
   else if (m.type === "error") {
@@ -651,14 +795,17 @@ function handle(m) {
     study.result?.(m.action, m.meta, m.bytes, m.echo);
   } else if (m.type === "ask") {
     // a version asking for a service only the page has: the study answers it ({meta, bytes}), and the version goes on
-    const worker = st.worker, reply = (r) => worker?.postMessage(r, r.bytes ? [r.bytes.buffer] : []);
-    Promise.resolve().then(() => study.serve(m.service, m.meta, m.bytes))
+    const worker = st.worker, reply = (/** @type {ServiceReply} */ r) => worker?.postMessage(r, r.bytes ? [r.bytes.buffer] : []);
+    Promise.resolve().then(() => /** @type {NonNullable<AllHooks["serve"]>} */ (study.serve)(m.service, m.meta, m.bytes))
       .then((r) => reply({ type: "reply", value: r?.meta ?? null, bytes: r?.bytes ?? null }),
-        (e) => reply({ type: "reply", error: String(e?.message || e) }));
+        (e) => reply({ type: "reply", error: String(/** @type {Error | null | undefined} */ (e)?.message || e) }));
+
   }
 }
 // the image the page has read, shown: in the page's state, the viewer, the steps and the study
+/** @param {OpenedMessage & { images: Uint8Array }} m */
 function imageOpened(m) {
+
   st.um = m.meta.um; st.umY = m.meta.um_y;
   page.set({ opening: null, image: { name: st.fileName, source: st.source, W: m.meta.W, H: m.meta.H, um: st.um, umY: st.umY,
     info: m.meta.info, more: m.meta.more || [], planes: m.images, channels: m.meta.channels || null, Z: m.meta.Z || 1, spacing: m.meta.spacing ?? null } });
@@ -687,26 +834,32 @@ function imageOpened(m) {
   });
   truth.paint(); drawAnnotate(); drawWaiting();
   if (st.source && st.source.kind === "local" && makesTruth()) notice(LOCAL_GT(remote));
-  if (remote.owns(st.source) && st.pictured !== st.source.id) saveThumb(st.source.id, st.fileName);
+  if (remote.owns(st.source) && st.pictured !== /** @type {StoreSource} */ (st.source).id) saveThumb(/** @type {StoreSource} */ (st.source).id, st.fileName);
   addressOfOpened();
 }
 
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
-  get manifest() { return manifest; }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
+  // read only while a study is on show
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
   get openRecent() { return openRecent; }, get steps() { return steps; } });
 // source: where the image came from, {kind: "local"} or the remote store's source of it
-const openBytes = (name, bytes, source) => work.during(openNow(name, bytes, source), `opening ${name}`);
+const openBytes = (/** @type {string} */ name, /** @type {ArrayBuffer} */ bytes, /** @type {ImageSource} */ source) => work.during(openNow(name, bytes, source), `opening ${name}`);
+/**
+ * @param {string} name
+ * @param {ArrayBuffer} bytes
+ * @param {ImageSource} source
+ */
 async function openNow(name, bytes, source) {
   // an image chosen while the study is still coming in opens into it, once it is in
   await work.during(studyIn.catch(() => {}), "waiting for the study");
-  if (st.img && !gtSession.leaving("open another image")) return;
+  if (st.img && !gtSession.leaving()) return;
   // another image asks again how to get annotations: the study comes in afresh, out of annotation mode
   if (annotating && !resume) { annotating = false; route = null; viewing = null; editBase = null; await restudy(false); }
-  const opened = taken(until("opened")); working(loadHolder(), () => opened);
+  const opened = taken(until("opened")); working(/** @type {HTMLButtonElement} */ (loadHolder()), () => opened);
   st.fileName = name; st.source = source;
   for (const p of steps) p.done = false;
   drawSteps();
@@ -716,20 +869,21 @@ async function openNow(name, bytes, source) {
   summaryCsv.clear(); summaryMasks.left();
   study.opening?.(name, source);
   st.sha = await sha256(storedPart(bytes));
-  if (remote.owns(source)) noteSha(source.id, st.sha);
+  if (remote.owns(source)) noteSha(/** @type {StoreSource} */ (source).id, st.sha);
   page.set({ opening: { name } }); statusBar();
-  view.clear();
+  /** @type {StudyViewer} */ (view).clear();
   busy(true, "Reading the image…", st.peeked && "peek");
   let im;
-  try { im = inOrder(await openImage(bytes, manifest.view || {}), study.order); } catch (e) {
+  try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
     busy(false); page.set({ opening: null });
-    return onWorker({ type: "error", text: `${name} could not be read: ${e.message || e}` });
+    return onWorker({ type: "error", text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}` });
   }
   if (st.kept !== kept) return; // another image came meanwhile, or none is open
   const images = im.images;
   const meta = { W: im.W, H: im.H, Z: im.Z, um: im.um, um_y: im.umY, spacing: im.spacing, info: im.info, more: im.more, channels: im.channels };
   imageOpened({ type: "opened", meta, images }); settle({ type: "opened", meta }); statusBar();
 }
+/** @param {Uint8Array<ArrayBuffer>} bytes */
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -737,7 +891,7 @@ async function sha256(bytes) {
 // when it has one
 function peek() {
   st.peeked = false;
-  return study.painter ? view.preview(study.painter) : () => false;
+  return study.painter ? /** @type {StudyViewer} */ (view).preview(study.painter) : () => false;
 }
 // settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
 // links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
@@ -747,6 +901,7 @@ try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });
+
   Object.assign(st, { kept: null, held: null, fileName: "", source: null, sha: "", um: null, umY: null });
   page.set({ image: null, opening: null });
   viewing = null; storeList = null; listing++;
@@ -760,7 +915,7 @@ function restudy(again = true) {
     const { ready, readyInfo } = st, id = manifest.id, image = again && st.img ? st.kept : null;
     dropImage();
     leaveStudy();
-    try { await mountStudy(id); } catch (e) { return status("Error: " + (e.message || e), true); }
+    try { await mountStudy(id); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     if (ready) { st.ready = true; st.readyInfo = readyInfo; study.ready?.(readyInfo); }
     statusBar(); status(READY);
     if (image) await openBytes(image.name, image.bytes, image.source);
@@ -769,10 +924,12 @@ function restudy(again = true) {
 // The study mounted again, on the image open or (again false) with none, the page held on screen as it is until it is back
 // (req/shell/annotate/held): the browser keeps showing what it showed while the change is made, where it can
 function restudyHeld(again = true) { return work.during(restudyHeldNow(again), "the study started over"); }
+/** @param {boolean} again */
 function restudyHeldNow(again) {
   if (!document.startViewTransition) return restudy(again);
   const root = document.documentElement;
   root.dataset.held = "";
+  /** @type {ReturnType<typeof restudy> | undefined} */
   let mounted;
   const t = document.startViewTransition(() => (mounted = restudy(again)));
   t.ready.catch(() => {}); // the browser giving the hold up shows the page as it then is: only the hold is lost
@@ -783,41 +940,56 @@ function restudyHeldNow(again) {
 
 // what the study says of an image's model, {needed, locked, saved}, or null where it says nothing: from the study
 // index's requests for ground truth, the study file's marks and this device's record of what it saved
-const savedHere = () => { const l = readJSON(GT_SAVED, {})[manifest?.id]; return new Set(Array.isArray(l) ? l : []); };
-const noteSaved = (sha) => {
-  const all = readJSON(GT_SAVED, {}), l = new Set(Array.isArray(all[manifest.id]) ? all[manifest.id] : []);
-  if (!l.has(sha)) writeJSON(GT_SAVED, { ...all, [manifest.id]: [...l, sha] });
+/** @typedef {{ [study: string]: string[] | undefined }} SavedShas */
+const savedHere = () => { const l = /** @type {SavedShas} */ (readJSON(GT_SAVED, {}))[/** @type {string} */ (manifest?.id)]; return new Set(Array.isArray(l) ? l : []); };
+const noteSaved = (/** @type {string} */ sha) => {
+  const all = /** @type {SavedShas} */ (readJSON(GT_SAVED, {})), l = new Set(Array.isArray(all[/** @type {StudyManifest} */ (manifest).id]) ? all[/** @type {StudyManifest} */ (manifest).id] : []);
+  if (!l.has(sha)) writeJSON(GT_SAVED, { ...all, [/** @type {StudyManifest} */ (manifest).id]: [...l, sha] });
 };
+/**
+ * @param {Map<string, { needed: boolean }>} map
+ * @param {import("../models/lock.js").Marks} marks
+ * @param {string} name
+ * @param {string} sha
+ * @returns {{ needed: boolean | null, locked: boolean, saved: boolean } | null}
+ */
 function standing(map, marks, name, sha) {
   const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: savedHere().has(sha) };
   return g.needed || g.saved || g.locked ? g : null;
 }
 // an image's tag, [text, title, state], from its standing: its model locked (the lock alone), else saved from here, else GT wanted
+/**
+ * @param {ReturnType<typeof standing>} g
+ * @returns {[text?: string, title?: string, state?: string]}
+ */
 function truthTag(g) {
   if (!g) return [];
   if (g.locked) return ["", "Its model is locked by the study's owner", "locked"];
   if (g.saved) return ["yours: saved", "You saved its model from this device", "saved"];
   return g.needed ? ["GT wanted", "A study owner marked it as needing ground truth", "wanted"] : [];
 }
+/** @type {(tag: HTMLElement | null, g: ReturnType<typeof standing>) => void} */
 const putTruthTag = (tag, g) => {
   const [text, title, state] = truthTag(g);
   if (!tag || !state) return;
-  if (state === "locked") { tag.innerHTML = lockIcon(); tag.setAttribute("role", "img"); tag.setAttribute("aria-label", "Locked"); } else tag.textContent = text;
+  if (state === "locked") { tag.innerHTML = lockIcon(); tag.setAttribute("role", "img"); tag.setAttribute("aria-label", "Locked"); } else tag.textContent = /** @type {string} */ (text);
   Object.assign(tag.dataset, { help: title, state });
 };
 
 const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
-  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
-  get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
+  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
+  // read only while a study is on show
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
 
-const bytesOf = (k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
+const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
 
 // ---------- the user: whoever opened the page on this device, and what the site keeps here ----------
 // what each of the shell's own setting keys holds, in the user's words
+/** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -825,33 +997,41 @@ const OWN_SETTINGS = {
 const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
 // which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
+/** @type {(s: import("./offline.js").StudyFiles | undefined) => "site" | "study"} */
 const markOf = (s) => (s && !s.manifest.python && !s.manifest.offline?.length ? "site" : "study");
 // a package's name from its wheel's file name
-const packageOf = (url) => decodeURIComponent(url.split("/").pop()).split("-")[0].replace(/_/g, "-");
+const packageOf = (/** @type {string} */ url) => decodeURIComponent(/** @type {string} */ (url.split("/").pop())).split("-")[0].replace(/_/g, "-");
 // [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
+/** @returns {Promise<{ sections: StoredSection[], settings: number, overhead: number }>} */
 async function inventory() {
-  const drop = (...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
-  const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return []; });
-  const live = await offlineCopy.available().catch(() => new Set());
-  const sections = studies.map((s) => ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
+  const drop = (/** @type {string[]} */ ...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
+  const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return /** @type {import("./offline.js").StudyFiles[]} */ ([]); });
+  const live = await offlineCopy.available().catch(() => /** @type {Set<string>} */ (new Set()));
+  const sections = studies.map((s) => /** @type {StoredSection} */ ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
+  /** @type {StoredSection} */
   const shared = { id: "shared", title: "Shared", about: SHARED_ABOUT, entries: [] };
   // a study's own, else the study on show's: kept before images were told apart by study
-  const sectionOf = (id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
+  const sectionOf = (/** @type {string | null | undefined} */ id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
   // each section's thumbnails and its folders' previews, one record
-  const thumbsOf = new Map(), thumb = (x, size, del, preview) => {
+  /** @typedef {{ pics: number, previews: number, size: number, dels: (() => unknown)[] }} Thumbs */
+  const /** @type {Map<StoredSection, Thumbs>} */ thumbsOf = new Map(), /** @type {(x: StoredSection, size: number, del: () => unknown, preview?: boolean) => void} */ thumb = (x, size, del, preview) => {
     const t = thumbsOf.get(x) || { pics: 0, previews: 0, size: 0, dels: [] };
     t[preview ? "previews" : "pics"]++; t.size += size; t.dels.push(del); thumbsOf.set(x, t);
   };
-  const unused = { size: 0, dels: [] };
+  const unused = { size: 0, dels: /** @type {(() => unknown)[]} */ ([]) };
   // the study each remote image belongs to: the one it was kept in, else the one it was last opened in
+  /** @type {{ [id: string]: string }} */
   const studyOf = {};
-  for (const r of readJSON(RECENT, [])) if (r.study && !(r.id in studyOf)) studyOf[r.id] = r.study;
-  let settings = 0, overhead = 0, keys = [];
+  for (const r of /** @type {{ id: string, study?: string }[]} */ (readJSON(RECENT, []))) if (r.study && !(r.id in studyOf)) studyOf[r.id] = r.study;
+  let settings = 0, overhead = 0, /** @type {string[]} */ keys = [];
+
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
-  const stores = window.caches ? await Promise.all((await caches.keys()).map(async (n) => ({ name: n, cache: await caches.open(n) }))) : [];
+  const stores
+ = window.caches ? await Promise.all((await caches.keys()).map(async (n) => ({ name: n, cache: await caches.open(n) }))) : [];
   const images = stores.find((c) => c.name === IMAGES);
   if (images) for (const q of await images.cache.keys()) { const kept = (await images.cache.match(q))?.headers.get(IMAGE_STUDY); if (kept) studyOf[idOf(q.url)] = kept; }
 
+  /** @type {Map<string, { name: string, whats: Set<string>, keys: string[], size: number, dels?: (() => unknown)[] }>} */
   const selections = new Map();
   for (const k of keys) {
     if (OWN_SETTINGS[k]) { settings += bytesOf(k); continue; }
@@ -863,14 +1043,6 @@ async function inventory() {
       } else sectionOf(masked.study).entries.push({ kind: "selections", name: masked.image, what: "Your selections: summary mask", size: bytesOf(k), del: () => drop(k), held: true, ask: true });
       continue;
     }
-    if (k.startsWith(GT_DRAFT)) {
-      const rest = k.slice(GT_DRAFT.length), id = rest.slice(0, rest.indexOf("|")), name = rest.slice(id.length + 1, rest.lastIndexOf("|"));
-      if (id === manifest?.id) {
-        const im = selections.get(name) || { name, whats: new Set(), keys: [], size: 0 };
-        im.whats.add("ground-truth draft"); im.keys.push(k); im.size += bytesOf(k); selections.set(name, im);
-      } else sectionOf(id).entries.push({ kind: "selections", name, what: "Your selections: ground-truth draft", size: bytesOf(k), del: () => drop(k), held: true, ask: true });
-      continue;
-    }
     const s = study.stored?.(k);
     if (s && s.group === "images") {
       const im = selections.get(s.image) || { name: s.image, whats: new Set(), keys: [], size: 0 };
@@ -879,6 +1051,7 @@ async function inventory() {
     else overhead += bytesOf(k);
   }
   // a draft of ground truth kept in IndexedDB joins its image's selections, in its study's section (req/shell/ground-truth/save-draft)
+  /** @type {Awaited<ReturnType<typeof gtDrafts.all>>} */
   let kept = [];
   try { kept = await gtDrafts.all(); } catch (e) { console.warn("the ground-truth drafts could not be read:", e); }
   for (const r of kept) {
@@ -892,10 +1065,13 @@ async function inventory() {
     del: () => { drop(...im.keys); return Promise.all((im.dels || []).map((f) => f())); }, held: true, ask: true });
 
   // the packages: whose they are; Python itself, the lock naming its packages and the build's vendored list, shared
+  /** @type {Map<string, import("./offline.js").StudyFiles[]>} */
   const users = new Map();
   for (const s of studies) for (const u of s.python) users.set(u, [...(users.get(u) || []), s]);
-  const itself = new Set(offlineCopy.core), python = { size: 0, dels: [] };
-  const code = {}, site = { size: 0, files: 0, del: null };
+  const itself = new Set(offlineCopy.core), python = { size: 0, dels: /** @type {(() => unknown)[]} */ ([]) };
+
+  const /** @type {{ [study: string]: number }} */ code = {}, site = { size: 0, files: 0, del: /** @type {(() => Promise<boolean>) | null} */ (null) };
+
   for (const { name: c, cache } of stores) {
     for (const req of await cache.keys()) {
       // one dropped since the keys were read, as the thumbnails beyond the latest hundred are, is gone
@@ -931,7 +1107,7 @@ async function inventory() {
       else { unused.size += size; unused.dels.push(del); }
     }
   }
-  for (const x of sections) if (code[x.study]) x.entries.push({ kind: "code", name: "Its pages and code", what: "Part of the site's copy, kept whole with it", size: code[x.study] });
+  for (const x of sections) if (code[/** @type {string} */ (x.study)]) x.entries.push({ kind: "code", name: "Its pages and code", what: "Part of the site's copy, kept whole with it", size: code[/** @type {string} */ (x.study)] });
   for (const [x, t] of thumbsOf) {
     const what = [t.pics && `${t.pics} ${t.pics === 1 ? "image" : "images"}`, t.previews && `${t.previews} ${t.previews === 1 ? "folder's" : "folders'"} previews`].filter(Boolean).join(", ");
     x.entries.push({ kind: "thumb", name: "Thumbnails", what: `Small pictures for the ${remote.label} dialog: ${what}`, size: t.size, del: () => Promise.all(t.dels.map((d) => d())) });
@@ -944,38 +1120,41 @@ async function inventory() {
   return { sections: all, settings, overhead };
 }
 // the Storage tab; fresh: just opened, every section folded, where a redraw after a deletion keeps what the user unfolded
+/** @param {boolean} fresh */
 function storageTab(fresh) { return work.during(listStorage(fresh), "the storage listing"); }
+/** @param {boolean} fresh */
 async function listStorage(fresh) {
-  const list = $("#storage-list"), open = new Set(fresh ? [] : [...list.querySelectorAll(".group[open]")].map((g) => g.dataset.group));
+  const list = $("#storage-list"), open = new Set(fresh ? [] : [.../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll(".group[open]"))].map((g) => g.dataset.group));
   if (fresh) { list.textContent = "Reading what this device keeps…"; $("#storage-total").textContent = ""; }
   const { sections, settings, overhead } = await inventory();
   const held = () => { $("#storage-reload").hidden = false; $("#storage-msg").textContent = "The page still holds what you deleted until it reloads."; };
+  /** @type {(items: StoredEntry[], ask: string | false | undefined) => Promise<void>} */
   const act = async (items, ask) => {
     if (ask && !confirm(ask)) return;
-    for (const e of items) await e.del();
+    for (const e of items) await /** @type {() => unknown} */ (e.del)();
     if (items.some((e) => e.held)) held();
     storageTab(false);
   };
   let total = settings + overhead;
-  const heading = (text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
-  list.replaceChildren(...sections.flatMap((x, k) => {
+  const heading = (/** @type {string} */ text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
+  redraw(list, ...sections.flatMap((x, k) => {
     const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
     box.innerHTML = `<summary><span class="title">${esc(x.title)}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`;
-    if (x.mark) markOffline(box.querySelector(".title"), x.kind || "study", true);
+    if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "link make-offline", textContent: "Make Available Offline" });
-      make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(x.study, () => storageTab(false)); };
-      box.firstChild.append(make);
+      make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
+      /** @type {HTMLElement} */ (box.firstChild).append(make);
     }
     if (gone.length) {
       const clear = Object.assign(document.createElement("button"), { type: "button", className: "link clear", textContent: "Clear cache" });
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
       clear.onclick = (e) => { e.preventDefault(); act(gone, ask); };
-      box.firstChild.append(clear);
+      /** @type {HTMLElement} */ (box.firstChild).append(clear);
     }
     const needs = x.folders ? "its Python and at least one of its images" : "its Python";
     const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
@@ -984,9 +1163,9 @@ async function listStorage(fresh) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       row.innerHTML = `<span class="label"><span class="name"></span>${e.what ? '<span class="what"></span>' : ""}</span><span class="size">${sizeText(e.size)}</span>` +
         (e.del ? `<button type="button" class="del" data-help="Delete from this device" aria-label="Delete ${esc(e.name)} from this device">×</button>` : `<span class="del-none"></span>`);
-      row.querySelector(".name").textContent = e.name;
-      if (e.what) row.querySelector(".what").textContent = e.what;
-      if (e.del) row.querySelector(".del").onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
+      /** @type {HTMLElement} */ (row.querySelector(".name")).textContent = e.name;
+      if (e.what) /** @type {HTMLElement} */ (row.querySelector(".what")).textContent = e.what;
+      if (e.del) /** @type {HTMLElement} */ (row.querySelector(".del")).onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
       box.append(row);
     }
     if (!x.study) return [heading("Shared"), box];
@@ -995,36 +1174,39 @@ async function listStorage(fresh) {
   const est = await navigator.storage?.estimate?.().catch(() => null);
   showDisk(total);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings", textContent: "Settings" });
-  link.onclick = () => { $("#usage-dlg").close(); $("#open-settings").click(); };
-  $("#storage-total").replaceChildren(`This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
+  link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
+  redraw($("#storage-total"), `This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
     (est?.quota ? `; the browser allows it up to ${sizeText(est.quota)}.` : "."));
   $("#storage-cache").textContent = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
     "The site can neither measure nor clear that cache; the browser's own \"clear browsing data\" for cached files does.";
 }
 // the menu's avatar lies over the header's: a click on it closes the menu, as one on the header's would
-$("#who-avatar").onclick = () => { $("#user-menu").open = false; };
-$("#manage-storage").onclick = () => { $("#user-menu").open = false; usage("storage"); };
+$("#who-avatar").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
+$("#manage-storage").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; usage("storage"); };
 
 // the settings kept on this device only, the shell's and the study on show's, each {key, label, size}; who is signed
 // in is Sign out's to forget
+/** @returns {{ key: string, label: string, size: string }[]} */
 function deviceSettings() {
+  /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
-  return keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && k !== SIGNED_IN && k !== AUTO_SAVE ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? study.stored(k).what : null;
+  return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && k !== SIGNED_IN && k !== AUTO_SAVE ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
-  }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label));
+  }).filter(Boolean)).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const settings = settingsDialog({
-  dialog: $("#settings-dlg"),
+  dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   fields: () => [
     { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
     { key: THUMBS, label: `Show thumbnails in the ${remote.label} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
     { key: MEMORY_TIP, label: "Show the low-memory popup", kind: "toggle", on: false, off: true, fallback: false },
+    { key: UPDATE_BUBBLE, label: "Show the popup after updates", kind: "toggle", on: false, off: true, fallback: false },
     { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
     { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
-    { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+    { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
     { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
     { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
     { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
@@ -1048,24 +1230,29 @@ function reapply() {
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   drawMotion(); showUnloading(); showResources(); showRecent(); showAccess();
 }
-$("#open-settings").onclick = () => { $("#user-menu").open = false; settings.open(); };
+$("#open-settings").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
 $("#usage-dlg").addEventListener("close", () => { $("#storage-msg").textContent = ""; });
 
 // ---------- downloads and ground truth ----------
 // a download (req/shell/image/download): where the browser can ask, it asks where to save and under which name, offering name;
 // elsewhere, or where it refuses to ask, the browser saves it as its own settings say
+/**
+ * @param {string} name
+ * @param {BlobPart} text
+ * @param {string} [type]
+ */
 async function saveFile(name, text, type) {
   const blob = new Blob([text], type ? { type } : {});
   if (typeof window.showSaveFilePicker === "function") {
     const ext = /\.[^.]+$/.exec(name)?.[0];
     let handle = null;
     try { handle = await window.showSaveFilePicker({ suggestedName: name, ...(type && ext ? { types: [{ accept: { [type]: [ext] } }] } : {}) }); }
-    catch (e) { if (e?.name === "AbortError") return; }
+    catch (e) { if (/** @type {Error | null | undefined} */ (e)?.name === "AbortError") return; }
     if (handle) {
       try {
         await work.during((async () => { const w = await handle.createWritable(); await w.write(blob); await w.close(); })(), `saving ${handle.name}`);
-      } catch (e) { return status(`${handle.name} could not be saved: ${e.message || e}`, true); }
+      } catch (e) { return status(`${handle.name} could not be saved: ${/** @type {Error} */ (e).message || e}`, true); }
       return calls.downloaded(handle.name);
     }
   }
@@ -1076,11 +1263,12 @@ async function saveFile(name, text, type) {
 }
 $("#image-dl").onclick = () => { if (st.kept) saveFile(st.kept.name, st.kept.bytes); };
 // the shell's icons, by name, as SVG markup: done, part, todo
-const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
+const icon = (/** @type {string} */ name) =>
+ `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
-let listing = 0, listedFor = null;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+let listing = 0, /** @type {Listed | null} */ listedFor = null;
+const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => watched?.setByShell(patch), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -1093,12 +1281,14 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
 // the tables a study offers beside the analysis (req/shell/extractions/save): [{key, label, suffix, head(), rows()}], read as one is saved
+/** @type {readonly StudyTable[]} */
 let studyTables = [];
 
 // ---------- problems: a report of what went wrong (problem_report.js) ----------
 // the page's state as a report quotes it: never the image's name
+/** @returns {import("../shell/problem_report.js").StateLines} */
 function pageNow() {
-  const im = page.get("image"), from = (s) => (remote.owns(s) ? remote.label : "this computer");
+  const im = page.get("image"), from = (/** @type {ImageSource | null} */ s) => (remote.owns(s) ? remote.label : "this computer");
   return [
     ["Site version", VERSION],
     ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
@@ -1111,6 +1301,10 @@ function pageNow() {
 problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------
+/**
+ * @param {string} text
+ * @param {{ signOut?: boolean }} [opts]
+ */
 function notice(text, { signOut = false } = {}) {
   $("#notice-text").textContent = text; $("#notice").hidden = false;
   $("#notice-sign-out").hidden = !signOut;
@@ -1122,14 +1316,14 @@ $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out
 // ---------- the left bar's boxes ----------
 // Load, Analysis and Summary (req/shell/left-bar/folding): a box waits, folded to its title and inert, until the stage before it
 // is done, opens as that ends, and between those stays as the user left it; Load folds once an image is in.
-const boxes = () => document.querySelectorAll(".box.foldable");
-const waits = (b) => (b.id === "analysis-box" ? !page.get("image") : b.id === "summary-box" ? !page.get("image") || !hasModel() : false);
+const boxes = () => /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable"));
+const waits = (/** @type {HTMLElement} */ b) => (b.id === "analysis-box" ? !page.get("image") : b.id === "summary-box" ? !page.get("image") || !hasModel() : false);
 function drawBoxes() {
   for (const b of boxes()) {
     const w = waits(b), was = b.classList.contains("waits");
     if (w) b.classList.add("folded"); else if (was) b.classList.remove("folded");
     b.classList.toggle("waits", w);
-    const h = b.querySelector(":scope > .sec-head h2");
+    const h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
     h.setAttribute("aria-disabled", String(w)); h.tabIndex = w ? -1 : 0;
   }
   drawEdges();
@@ -1141,27 +1335,29 @@ function drawBoxes() {
 function drawEdges() {
   if (!manifest) return;
   const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
+  /** @type {{ [box: string]: string | null }} */
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
   // why each edge has its colour, and what changes it: a warning's on a round mark at the box's corner, in the tip box
   // while it is hovered; green's on the box's title (a tooltip)
+  /** @type {{ [box: string]: { [colour: string]: string } }} */
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
     "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
       red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
     "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
   for (const b of boxes()) {
-    const e = edge[b.id], h = b.querySelector(":scope > .sec-head h2");
+    const e = edge[b.id], h = /** @type {HTMLElement} */ (b.querySelector(":scope > .sec-head h2"));
     if (e) b.dataset.edge = e; else delete b.dataset.edge;
     const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
-    let dot = h.querySelector(":scope > .edge-why");
+    let dot = /** @type {HTMLElement | null} */ (h.querySelector(":scope > .edge-why"));
     if (warns && !dot) {
       dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
       dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Warning");
       h.prepend(dot);
     }
-    if (warns) dot.dataset.help = text; else dot?.remove();
+    if (warns) /** @type {HTMLElement} */ (dot).dataset.help = text; else dot?.remove();
     if (text && !warns) h.dataset.help = text; else h.removeAttribute("data-help");
   }
 }
@@ -1171,31 +1367,35 @@ function foldLoad() {
   if (st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
 }
 // a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent
+/** @param {string} text */
 function outline(text) {
   const out = document.createDocumentFragment();
   for (const para of text.split(/\n\s*\n/)) {
+    /** @type {{ indent: number, el: HTMLElement }[]} */
     const lists = []; // the open lists, outermost first: {indent, el}
     for (const line of para.split("\n").filter((l) => l.trim())) {
+
       const m = line.match(/^(\s*)(-|\d+\.)\s+(.*)$/);
       if (!m) { const p = document.createElement("p"); p.textContent = line.trim(); out.append(p); lists.length = 0; continue; }
       const indent = m[1].length, tag = m[2] === "-" ? "UL" : "OL";
-      while (lists.length && lists.at(-1).indent > indent) lists.pop();
-      if (lists.length && lists.at(-1).indent === indent && lists.at(-1).el.tagName !== tag) lists.pop();
-      if (!lists.length || lists.at(-1).indent < indent) {
+      while (lists.length && /** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).indent > indent) lists.pop();
+      if (lists.length && /** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).indent === indent && /** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).el.tagName !== tag) lists.pop();
+      if (!lists.length || /** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).indent < indent) {
         const el = document.createElement(tag);
-        (lists.length ? lists.at(-1).el.lastElementChild : out).append(el);
+        (lists.length ? /** @type {Element} */ (/** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).el.lastElementChild) : out).append(el);
         lists.push({ indent, el });
       }
-      const li = document.createElement("li"); li.textContent = m[3]; lists.at(-1).el.append(li);
+      const li = document.createElement("li"); li.textContent = m[3]; /** @type {{ indent: number, el: HTMLElement }} */ (lists.at(-1)).el.append(li);
     }
   }
   return out;
 }
 // A drawer opening or folding slides, and those below it slide to their new places: the stylesheet's motion, each
 // drawer a shape of its own, clipped to the left bar, so a browser that cannot clip one changes them at once
+/** @param {() => void} change */
 function slide(change) {
   if (still() || !document.startViewTransition || !CSS.supports("view-transition-group", "contain")) return change();
-  const root = document.documentElement, all = [...document.querySelectorAll("#left > .box")];
+  const root = document.documentElement, all = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#left > .box"))];
   all.forEach((b, k) => { b.style.viewTransitionName = "drawer-" + k; });
   root.dataset.drawers = "";
   const t = document.startViewTransition(change);
@@ -1203,15 +1403,15 @@ function slide(change) {
   t.finished.finally(() => { all.forEach((b) => { b.style.viewTransitionName = ""; }); delete root.dataset.drawers; });
 }
 function foldable() {
-  document.querySelectorAll(".box.foldable > .sec-head h2").forEach((h) => {
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable > .sec-head h2")).forEach((h) => {
     h.tabIndex = 0; h.setAttribute("role", "button");
-    const box = h.closest(".box"), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
+    const box = /** @type {HTMLElement} */ (h.closest(".box")), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
     // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
-    const head = h.closest(".sec-head"), control = (t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
+    const head = /** @type {HTMLElement} */ (h.closest(".sec-head")), control = (/** @type {Element} */ t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
     // the edge's mark only says why, and folds nothing
-    const why = (t) => !!t.closest(".edge-why");
-    box.onclick = (e) => { if (!why(e.target) && (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target)))) flip(); };
-    h.onkeydown = (e) => { if (!why(e.target) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
+    const why = (/** @type {Element} */ t) => !!t.closest(".edge-why");
+    box.onclick = (e) => { if (!why(/** @type {Element} */ (e.target)) && (box.classList.contains("folded") || (head.contains(/** @type {Element} */ (e.target)) && !control(/** @type {Element} */ (e.target))))) flip(); };
+    h.onkeydown = (e) => { if (!why(/** @type {Element} */ (e.target)) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
   });
   unfoldFirst();
 }
@@ -1231,14 +1431,14 @@ const PLUGS = [
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle)
 // and one a study moves out of it is its own again
 function toolbarMenus() {
-  for (const m of document.querySelectorAll("#view .toolbar details.menu, details.menu[aria-disabled]")) {
+  for (const m of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll("#view .toolbar details.menu, details.menu[aria-disabled]"))) {
     const off = !page.get("image") && !!m.closest("#view .toolbar");
     m.inert = off; if (off) { m.setAttribute("aria-disabled", "true"); m.open = false; } else m.removeAttribute("aria-disabled");
   }
 }
 page.watch("image", toolbarMenus);
 // the image back in view
-function showImage() { view.minimapView(); }
+function showImage() { /** @type {StudyViewer} */ (view).minimapView(); }
 
 // ---------- the left bar and theme ----------
 // what is brought into view in the bar, by a scroll to it or a Tab onto it, stops above Update Common Model's row resting
@@ -1250,9 +1450,10 @@ function showImage() { view.minimapView(); }
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
 // It stays open (req/shell/left-bar/static).
 {
-  const lay = $("#layout"), saved = readJSON(BARS), g = $("#gutter-left"), bar = $("#left");
+  const lay = $("#layout"), saved = /** @type {{ left?: number }} */ (readJSON(BARS)), g = $("#gutter-left"), bar = $("#left");
   const MIN = 200;
-  const set = (w) => {
+  const set = (/** @type {number | null | undefined} */ w) => {
+
     if (w == null) { lay.style.removeProperty("--lw"); return; }
     lay.style.setProperty("--lw", Math.round(Math.max(MIN, Math.min(w, innerWidth * 0.4))) + "px");
   };
@@ -1280,11 +1481,12 @@ const inView = pauseOffscreen();
 // The page's own folder: a study's address is its id there, the default study's the folder itself. An
 // address from before paths, ?study=<id>, names the same study.
 const HOME = new URL("../", import.meta.url).pathname;
+/** @param {Location} loc */
 function studyOf(loc) {
   const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
   return (rest && rest !== "index" ? rest : new URLSearchParams(loc.search).get("study")) || DEFAULT_STUDY;
 }
-const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
+const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where a study is switched to
 const addressOf = studyAddress;
 
@@ -1294,17 +1496,19 @@ studyRequest({ $, remote, signIn });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
+/** @type {Promise<unknown>} */
 let swapping = Promise.resolve();
+/** @param {string} id */
 function goTo(id) {
-  $("#study-menu").open = false;
-  if (studyOf(location) === id || !gtSession.leaving("choose another study")) return;
+  /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = false;
+  if (studyOf(location) === id || !gtSession.leaving()) return;
   history.pushState(null, "", addressOf(id));
   swap();
 }
 addEventListener("popstate", () => {
   swap();
   // after the study the address names is in; not one of the swaps, as what it loads asks for swaps of its own
-  work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (e.message || e), true));
+  work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
 });
 // the network back: a study whose Python could not load loads again, on a Python of its own, since a worker
 // keeps a module it failed to download failed; and the storage it then kept shows
@@ -1323,11 +1527,12 @@ function swap() {
     const id = studyOf(location), was = manifest?.id;
     if (id === was) return;
     // a study whose file cannot be read does not come in, and the one on show stays, at its own address
+    /** @type {Response | undefined} */
     let read;
     if (was) {
       try { if (!/^[\w-]+$/.test(id) || !(read = await calls.during("site", "the study", () => fetch(`../studies/${id}/study.json`))).ok) throw new Error(`no study "${id}"`); } catch (e) {
         history.replaceState(null, "", addressOf(was) + location.hash);
-        return status("Error: " + (e.message || e), true);
+        return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
     }
     annotating = false; route = null; resume = null; editBase = null;
@@ -1335,30 +1540,45 @@ function swap() {
     leaveStudy();
     try {
       await mountStudy(id, read);
-    } catch (e) { return status("Error: " + (e.message || e), true); }
+    } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
     // Python, not started, starts on this study at its first Run; its files are kept meanwhile
     if (!st.worker) return keepPython();
     pythonLoads(true);
-    st.worker.postMessage({ type: "study", id: manifest.id });
+    st.worker.postMessage({ type: "study", id: /** @type {StudyManifest} */ (manifest).id });
   });
 }
 
 // the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
-let lifetime = new AbortController(), mounted = [], templates = new Map(), css = null;
+let lifetime = new AbortController(), /** @type {ChildNode[]} */ mounted = [], /** @type {Map<string, HTMLTemplateElement>} */ templates = new Map(),
+  /** @type {HTMLLinkElement[] | null} */ css = null;
 // its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
-// read: its study.json's answer, where the caller has it already
-const mountStudy = (id, read) => (studyIn = work.during(mountNow(id, read), `study ${id} coming in`));
-async function mountNow(id, read) {
+// read: its study.json's answer, where the caller has it already; address: whether the address's image is opened once it is in
+/**
+ * @param {string} id
+ * @param {Response} [read]
+ * @param {boolean} [address]
+ */
+const mountStudy = (id, read, address = false) => (studyIn = work.during(mountNow(id, read, address), `study ${id} coming in`));
+/**
+ * @param {string} id
+ * @param {Response} [read]
+ * @param {boolean} [address]
+ * @returns {Promise<void>}
+ */
+async function mountNow(id, read, address = false) {
   if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
   base = `../studies/${id}/`;
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
   if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = complete(await r.json(), id);
+  manifest = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
-  $("#file").accept = manifest.files.accept; placeLoad();
+  /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
+  // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
+  // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
+  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
   const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
@@ -1366,42 +1586,45 @@ async function mountNow(id, read) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
-  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
+  const own = studyFiles(manifest, base);
+  const staged = readStage();
+  if (address) work.during(staged.then(addressEarly, () => {}), "the address's image begun");
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), staged]); imageData?.draw();
   selector.draw();
-  document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
+  document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
+  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
-  $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
+  /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
   // files beside it: the page module's first, then each part's, in the parts' order
   // a study's page module declares its view state (req/shell/study/watched); one that declares none is refused, as a part
   // with no slot is, and the study opens with no page code of its own
-  let pageModule = await import(new URL(base + manifest.page, location.href).href);
+  /** @type {StudyPageModule<{}, object, GtAction, ModelDoc>} */
+  let pageModule = await own.page;
   if (!("viewState" in pageModule)) {
     console.warn(`the study's page module declares no viewState: ${manifest.page}`);
     pageModule = { viewState: {} };
   }
   const parts = pageModule.parts || {};
-  for (const part of Object.keys(parts)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
-  const webOf = [{ dir: "web/", ...pageModule }, ...Object.keys(PARTS).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
-  css = webOf.filter((w) => w.style).map((w) => {
+  for (const part of Object.keys(parts)) if (!PARTS[/** @type {PartName} */ (part)]) console.warn(`the study names a part the shell has no slot for: ${part}`);
+  css = webOf(pageModule).filter((w) => w.style).map((w) => {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
   });
-  const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
-    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.dir + w.panels))).text(), "text/html")));
+  const panelsOf = await Promise.all((await own.panels).map(async (r) => new DOMParser().parseFromString(await r.text(), "text/html")));
   for (const panels of panelsOf) {
-    for (const t of panels.querySelectorAll("template[data-slot]")) {
+    for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-slot]"))) {
       const nodes = [...document.importNode(t.content, true).childNodes];
-      for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
+      for (const n of nodes) if (n.nodeType === 1) /** @type {HTMLElement} */ (n).dataset.studyPanel = "";
       // a docked panel goes to the corner it names (req/shell/image/screen-layers)
-      if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(n, n.dataset.dock); }
+      if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(/** @type {HTMLElement} */ (n), /** @type {string} */ (/** @type {HTMLElement} */ (n).dataset.dock)); }
       else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
       mounted.push(...nodes);
     }
-    for (const t of panels.querySelectorAll("template[data-template]")) {
-      if (templates.has(t.dataset.template)) console.warn(`the study names two templates "${t.dataset.template}"; the first is kept`);
-      else templates.set(t.dataset.template, t);
+    for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-template]"))) {
+      if (templates.has(/** @type {string} */ (t.dataset.template))) console.warn(`the study names two templates "${t.dataset.template}"; the first is kept`);
+      else templates.set(/** @type {string} */ (t.dataset.template), t);
+
     }
   }
   if (panelsOf.length) menusIn(document);
@@ -1409,12 +1632,12 @@ async function mountNow(id, read) {
   menus.draw({ model: manifest.modelMenu, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
   if ($("#show-markings")) {
-    $("#show-markings").checked = page.get("modelShown");
-    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
-    $("#show-markings").disabled = !runs();
+    /** @type {HTMLInputElement} */ ($("#show-markings")).checked = page.get("modelShown");
+    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: /** @type {HTMLInputElement} */ (e.target).checked }));
+    /** @type {HTMLInputElement} */ ($("#show-markings")).disabled = !runs();
   }
-  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) views.act(b.dataset.v, "click"); });
-  $("#show-pop #model-dim")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) views.set({ flat: b.dataset.v === "2d" }); });
+  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = /** @type {Element} */ (e.target).closest("button"); if (b && !b.disabled) views.act(/** @type {ViewToggle} */ (b.dataset.v), "click"); });
+  $("#show-pop #model-dim")?.addEventListener("click", (e) => { const b = /** @type {Element} */ (e.target).closest("button"); if (b && !b.disabled) views.set({ flat: b.dataset.v === "2d" }); });
   drawViews();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
@@ -1422,16 +1645,17 @@ async function mountNow(id, read) {
   view ||= viewer3d(shell, viewer2d(shell, { zoomed: (zoom) => watched?.setByShell({ zoom }) }));
   view.active?.(true);
   // a stack opens in 3D where one of the study's layers draws there, or the study has none
-  const layers = ["model-view-layer", "model-edit-layer"].map((p) => parts[p]).filter(Boolean);
-  draws3d = !layers.length || layers.some((l) => l.on3d);
+  const layers = /** @type {PartName[]} */ (["model-view-layer", "model-edit-layer"]).map((p) => parts[p]).filter(Boolean);
+  draws3d = !layers.length || layers.some((l) => /** @type {NonNullable<typeof l>} */ (l).on3d);
+
   view.channels(manifest.channels);
-  algorithms.mount(manifest, base, lifetime.signal);
+  algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
-  gtSession.mount(manifest.groundTruth?.actions ? await import(new URL(base + manifest.groundTruth.actions, location.href).href) : null);
+  gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
-  gtSession.api.on((m, why, action) => watched.logged(why, action), lifetime.signal);
+  gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);
@@ -1453,6 +1677,7 @@ async function mountNow(id, read) {
 // which the study's page module lists; the shell mounts each into that part's slot, in this order, after the page module,
 // handing each what the page module shares (its hooks' shared). A slot's hooks are taken from its part alone, never from
 // the page module, frozen, and the shell narrowed (narrowed()).
+/** @type {Record<PartName, (keyof AllHooks)[]>} */
 const PARTS = {
   "channel-display": ["painter", "order"],
   "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
@@ -1463,33 +1688,69 @@ const PARTS = {
   "summary-box": [],
   "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
+// the folders of the study's web/ that name panels and a stylesheet: the page module's, then each of its parts' in the
+// parts' order
+/**
+ * @param {StudyPageModule<{}, object, GtAction, ModelDoc>} pageModule
+ * @returns {{ dir: string, style?: string, panels?: string }[]}
+ */
+function webOf(pageModule) {
+  const parts = pageModule.parts || {};
+  return [{ dir: "web/", ...pageModule }, .../** @type {PartName[]} */ (Object.keys(PARTS)).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
+}
+// the study's own files, each asked for at once, once the study may be opened and before the reads of its storage answer
+// (req/shell/study/files-early): its page module and the panels it and its parts name (none where it declares no viewState),
+// its ground truth's actions and its algorithms' files; the study is put together from them in its own order
+/**
+ * @param {StudyManifest} m
+ * @param {string} at  the study's folder
+ */
+function studyFiles(m, at) {
+  const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
+  /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
+  const page = import(url(m.page));
+  const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
+    .map((w) => calls.during("site", "the study's panels", () => fetch(at + w.dir + w.panels)))));
+  const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
+  /** @type {Record<string, Promise<Response>>} */
+  const algorithms = Object.fromEntries((m.algorithms ? [m.algorithms.list, m.algorithms.metrics] : []).filter(Boolean).map((rel) => [rel, fetch(at + rel)]));
+  for (const p of [page, panels, actions, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
+  return { page, panels, actions, algorithms };
+}
+/** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
 async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
   const shared = deepFrozen(study.shared || {});
-  for (const [part, hooks] of Object.entries(PARTS)) {
+  for (const [part, hooks] of /** @type {[PartName, (keyof AllHooks)[]][]} */ (Object.entries(PARTS))) {
     if (!named[part]) continue;
-    const own = (await named[part].mount(narrowed(part), shared)) || {};
-    for (const h of hooks) if (h in own) study[h] = own[h];
+    const own = /** @type {AllHooks} */ ((await named[part].mount(narrowed(part), shared)) || {});
+    for (const h of hooks) if (h in own) /** @type {{ [hook: string]: unknown }} */ (study)[h] = own[h];
   }
 }
 // plain objects and arrays frozen through, a function frozen as an object and not entered
+/**
+ * @template T
+ * @param {T} v
+ * @returns {Frozen<T>}
+ */
 function deepFrozen(v) {
-  if (typeof v === "function") return Object.freeze(v);
-  if (!v || typeof v !== "object" || Object.isFrozen(v)) return v;
-  if (!Array.isArray(v) && ![Object.prototype, null].includes(Object.getPrototypeOf(v))) return v;
+  if (typeof v === "function") return /** @type {Frozen<T>} */ (Object.freeze(v));
+  if (!v || typeof v !== "object" || Object.isFrozen(v)) return /** @type {Frozen<T>} */ (v);
+  if (!Array.isArray(v) && ![Object.prototype, null].includes(Object.getPrototypeOf(v))) return /** @type {Frozen<T>} */ (v);
   Object.freeze(v);
   for (const x of Object.values(v)) deepFrozen(x);
-  return v;
+  return /** @type {Frozen<T>} */ (v);
 }
 // the shell's own fields of st, read alone: a study keeps its state in its view state
 const stateRead = new Proxy(st, {
-  get: (t, k) => (SHELL_STATE.has(k) ? t[k] : undefined),
+  get: (t, k) => (SHELL_STATE.has(/** @type {keyof ShellFields} */ (k)) ? t[/** @type {keyof ShellFields} */ (k)] : undefined),
   set() { throw new Error("shell.state is read-only: keep study state in viewState"); },
   defineProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
   deleteProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
 });
 // which of the shell's view-state keys a study writes, by who may (req/shell/study/watched): "page" its page module, else
 // the part's slot; a key not named here is anyone's
+/** @type {{ [key: string]: (PartName | "page")[] | undefined }} */
 const WRITERS = {
   hover: ["model-view-layer", "model-edit-layer"],
   task: ["ground-truth-tasks", "context-menu", "page"],
@@ -1499,28 +1760,42 @@ const WRITERS = {
 // the shell as a study's page module ("page") or one of its parts (its slot) receives it: st read alone, the
 // watched state's watches named under who registers them; a part's log only acted on and read, never listened to, and
 // the page's state only read and watched
+/**
+ * @overload
+ * @param {"page"} who
+ * @returns {StudyShell<{}, object, GtAction, ModelDoc>}
+ */
+/**
+ * @overload
+ * @param {PartName} who
+ * @returns {PartShell<{}, object, GtAction, ModelDoc>}
+ */
+/** @param {PartName | "page"} who */
 function narrowed(who) {
-  const w = watched.forStudies, named = (n) => `${who}/${n}`;
-  const set = (patch) => {
+  const w = /** @type {NonNullable<typeof watched>} */ (watched).forStudies, named = (/** @type {string} */ n) => `${who}/${n}`;
+  const set = (/** @type {ViewPatch<{}, object>} */ patch) => {
     for (const k of Object.keys(patch)) if (WRITERS[k] && !WRITERS[k].includes(who)) throw new Error(`view state "${k}" is not written by ${who}`);
     w.set(patch);
   };
-  const members = Object.getOwnPropertyDescriptors(shell);
+  const members = /** @type {PropertyDescriptorMap} */ (Object.getOwnPropertyDescriptors(shell));
   members.state = { value: stateRead, enumerable: true };
-  members.watched = { value: Object.freeze({ ...w, set, watch: (n, ...a) => w.watch(named(n), ...a), watchEach: (n, ...a) => w.watchEach(named(n), ...a) }), enumerable: true };
+  members.watched = { value: Object.freeze({ ...w, set,
+    watch: /** @type {typeof w.watch} */ ((n, ...a) => w.watch(named(n), ...a)), watchEach: /** @type {typeof w.watchEach} */ ((n, ...a) => w.watchEach(named(n), ...a)) }), enumerable: true };
   if (who !== "page") {
     const { act, model, document, count, blank } = shell.gt;
     members.gt = { value: Object.freeze({ act, model, document, count, blank }), enumerable: true };
     members.page = { value: Object.freeze({ get: page.get, watch: page.watch }), enumerable: true };
   }
-  return Object.freeze(Object.defineProperties({}, members));
+  return /** @type {StudyShell<{}, object, GtAction, ModelDoc>} */ (Object.freeze(Object.defineProperties({}, members)));
 }
+
 // the study's hooks to the viewer, a pick on the image while the user annotates opening the thing's task at it, and a pick on
 // nothing changing nothing; a double-click picks before the study acts on it (req/shell/ground-truth/selection)
+/** @param {AllHooks} s */
 function selecting(s) {
   return Object.assign(Object.create(s), {
-    pick: (it) => { if (!tasks.tagging()) s.pick?.(it); else tasks.picked(it); },
-    open: (it) => { if (tasks.tagging()) tasks.picked(it); s.open?.(it); },
+    pick: (/** @type {unknown} */ it) => { if (!tasks.tagging()) s.pick?.(it); else tasks.picked(it); },
+    open: (/** @type {unknown} */ it) => { if (tasks.tagging()) tasks.picked(it); s.open?.(it); },
   });
 }
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and
@@ -1531,10 +1806,11 @@ const STUDY_BOXES = { tasks: "#tasks-box", summary: "#summary-box" };
 const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
-  const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
+  const filled = (/** @type {string} */ sel) => !!$(sel).querySelector("[data-study-panel]");
+
   // the runner from Start New on, while the image carries no model or one standing on the study's empty model: before a
   // run, and while a run is under way; the tasks only where the runner is not (req/shell/processing/runner)
-  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !gtSession.api.runnable());
   $("#processing-box").hidden = !runner;
   drawRun();
   $("#tasks-box").hidden = runner || !filled("#tasks-box") || !makesTruth();
@@ -1566,7 +1842,7 @@ const imageOpen = () => !!manifest && !!page.get("image");
 keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
-page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
+page.watch("modelShown", (on) => { if ($("#show-markings")) /** @type {HTMLInputElement} */ ($("#show-markings")).checked = on; keys.refresh(); });
 // key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d, req/vascular/model/view),
 // and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D
 // or 2D the same; each image opens with neither. The page's imageView and flat are the view on show, which the viewers
@@ -1575,30 +1851,30 @@ const views = viewToggles(({ content, flat }) => page.set({ imageView: content, 
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => imageOpen() && !!view?.can3d;
 keys.add({ id: "alone-key", label: "Model", title: "Hold 1 to see the model alone while held; click to keep it", keys: ["Digit1", "Numpad1"],
-  kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", phase) });
+  kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", /** @type {"down" | "up" | "click"} */ (phase)) });
 // key 3's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
 keys.add({ id: "swap-key", label: "2D", title: "Hold 3 to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
   keys: ["Digit3", "Numpad3"], kind: "hold", legend: true, active: in3d,
-  on: () => false, handler: (phase) => views.act("swap", phase) });
+  on: () => false, handler: (phase) => views.act("swap", /** @type {"down" | "up" | "click"} */ (phase)) });
 function drawViews() {
-  for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
-  for (const b of document.querySelectorAll("#show-pop #model-dim button")) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
+  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#show-pop #model-mode button"))) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
+  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#show-pop #model-dim button"))) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
   const swap = $("#swap-key .key-label");
   if (swap) swap.textContent = page.get("flat") ? "3D" : "2D";
   drawViewIcon("swap-key", { flat: !!page.get("flat") });
 }
-for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
+page.watch(["imageView", "flat"], () => { drawViews(); keys.refresh(); });
 page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
 // key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
-  let frame = null, framed = true;
+  let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
   keys.add({ id: "area-key", label: "Area", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
     handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
-    current(fn) { frame = fn || null; framed = true; keys.refresh(); },
+    current(/** @type {((on: boolean) => void) | null} */ fn) { frame = fn || null; framed = true; keys.refresh(); },
     get framed() { return framed; },
   };
 })();
@@ -1606,7 +1882,7 @@ for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawView
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
-  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => manifest?.id,
+  image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
@@ -1618,7 +1894,7 @@ function leaveStudy() {
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController();
   menus.clear();
-  truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); imageData.left();
+  truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); /** @type {NonNullable<typeof imageData>} */ (imageData).left();
   for (const n of mounted.splice(0)) n.remove();
   templates.clear();
   screen.hint(null);
@@ -1629,16 +1905,20 @@ function leaveStudy() {
   // the dialog's own browser goes while the study's hooks are still there to say so
   remoteLeft();
   study = {}; manifest = null; watched = null; view?.use({}); view?.leave();
-  for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
+  for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) /** @type {Record<keyof ShellFields, unknown>} */ (st)[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
   tasks.leave(); gtSession.leave(); area.current(null); batch?.leave();
   restoreLoaded();
 }
 
+/** @satisfies {Omit<StudyShell<{}, object, GtAction, ModelDoc>, "watched">} */
 const shell = {
-  $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
+  $, state: st,
+ page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
+  // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
+  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
   template(name) {
     const t = templates.get(name);
@@ -1675,18 +1955,19 @@ const shell = {
   // the study's declared actions (req/shell/image/keys): handle({id: fn(phase, {event, control})}), report({state: value});
   // add(spec), a viewer's own
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
-  get viewer() { return view; }, get study() { return manifest; }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
+  get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
 const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, calls, stored: () => diskBar(),
   kept: async (id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null)), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
     const c = await caches.open(IMAGES).catch(() => null), out = new Set();
-    for (const q of c ? await c.keys() : []) { const s = (await c.match(q))?.headers.get(IMAGE_STUDY); if (s) out.add(s); }
+    for (const q of c ? await c.keys() : []) { const s = (await /** @type {Cache} */ (c).match(q))?.headers
+.get(IMAGE_STUDY); if (s) out.add(s); }
     return out;
   } });
 // what the storage layer keeps on this device, and when it answers from it (req/shell/drive/storage)
-remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null,
+remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null,
   stored: () => diskBar(), throttle: () => throttle() });
 // What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.
@@ -1698,20 +1979,20 @@ const batchRunner = {
   // Python started, and the study's code version as a run records it, null where Python did not tell
   async version() { await pythonReady(); return studyCode; },
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
-  async run(source, algorithm, signal) {
-    const step = manifest.phases.find((p) => p.action), button = $("#run");
-    const { name, bytes } = await remote.image(source.id, source.name, { trusted: true });
+  async run(/** @type {StoreSource} */ source, /** @type {string | null} */ algorithm, /** @type {AbortSignal} */ signal) {
+    const step = /** @type {StudyPhase} */ (/** @type {StudyManifest} */ (manifest).phases.find((p) => p.action)), button = /** @type {HTMLButtonElement} */ ($("#run"));
+    const { name, bytes } = /** @type {StoreFile} */ (await remote.image(source.id, source.name, { trusted: true }));
     algorithms.api.choose(algorithm);
     batching = true;
     try { await openBytes(name, bytes, source); } finally { batching = false; }
     if (page.get("image")?.source !== source) throw new Error(`${name} was not opened, so ${step.name} did not run on it.`);
     if (button.disabled) throw new Error(`${step.name} is not available on ${name}.`);
     const stop = new AbortController();
-    const ended = new Promise((ok, bad) => {
+    const ended = /** @type {Promise<void>} */ (new Promise((ok, bad) => {
       gtSession.api.on((_, why) => { if (why === "run") ok(); }, stop.signal);
       runFailed = bad;
       signal?.addEventListener("abort", () => bad(new Error("The batch was stopped.")), { once: true });
-    });
+    }));
     button.click();
     try { await ended; } finally { stop.abort(); runFailed = null; }
     return { ...(await gtSession.fileDoc({ named: false })), image: { name, sha256: st.sha, ...remote.cite(source) } };
@@ -1721,32 +2002,33 @@ const batchRunner = {
 batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
 // the image itself, for the preview on show: the copy kept on this device, else downloaded from the remote store
-function loadOriginal(source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
+function loadOriginal(/** @type {ImageSource | null | undefined} */ source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
+/** @param {ImageSource | null | undefined} source */
 async function loadOriginalNow(source) {
   if (!source?.id) return;
   const opened = remote.source(source.id, { name: source.name, folder: source.folder });
-  const mb = (n) => (n / 1048576).toFixed(1);
-  let push;
+  const mb = (/** @type {number} */ n) => (n / 1048576).toFixed(1);
+  let /** @type {ReturnType<typeof peek> | undefined} */ push;
   try {
     // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
-    const f = await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      onChunk: (buf, got, total) => { push(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } });
+    const f = /** @type {StoreFile & { kept: boolean }} */ (await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
+      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }));
     if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
     picture(source.id, f.name, f.bytes);
     openBytes(f.name, f.bytes, opened);
   } catch (e) {
     busy(false);
-    if (e.offline || e.throttled) return notice(e.message);
-    status("Error: " + (e.message || e), true);
+    if (/** @type {StoreError} */ (e).offline || /** @type {StoreError} */ (e).throttled) return notice(/** @type {StoreError} */ (e).message);
+    status("Error: " + (/** @type {StoreError} */ (e).message || e), true);
   }
 }
 $("#load-original").onclick = () => { signIn.renew(); loadOriginal(page.get("image")?.source); };
 
 // the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too
-const welcomed = welcome({ dialog: $("#welcome-dlg"), account: signIn, avatar: $("#user-menu summary"), tip });
+const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
 $("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign-in"); });
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
-$("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) closeTip("sign-in"); });
+$("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
 window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get watched() { return watched?.forStudies ?? null; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
@@ -1755,6 +2037,7 @@ window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, ca
 let looked = Promise.resolve();
 // the image an address asked for, {id, model}, from the moment it is asked until its model is loaded or given up on: what it
 // loads pushes no entry of its own
+/** @type {{ id: string | undefined, model: boolean } | null} */
 let applying = null;
 // the request that last named the open image in the address, the older ones' answers dropped
 let naming = 0;
@@ -1762,21 +2045,22 @@ let naming = 0;
 let batching = false;
 // a stored model is open on view, or taken into edit mode
 const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
-const hashAt = (hash) => location.pathname + location.search + hash;
-const keptIndex = () => readJSON(STUDY_INDEX)[place.root()]?.index ?? null;
-// an image's number in the study index, or null for one with none or from this computer; the index kept on this device
-// answers when the store's cannot be read
-async function numberOf(source) {
+const hashAt = (/** @type {string} */ hash) => location.pathname + location.search + hash;
+const keptIndex = () => /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[/** @type {string} */ (place.root())]?.index ?? null;
+// an image's SHA-256 in the study index, or null for one the index does not hold or from this computer; the index kept on this
+// device answers when the store's cannot be read
+/** @param {ImageSource | null} source */
+async function shaOf(source) {
   if (!source || !remote.owns(source)) return null;
   const ix = await place.index().catch(keptIndex);
-  return ix?.images?.find((i) => i.id === source.id)?.n ?? null;
+  return ix?.images?.find((i) => i.id === source.id)?.sha ?? null;
 }
 // an entry pushed for what the user has just loaded, naming it
 async function nameWhatIsOpen() {
   const mine = ++naming, source = st.source;
-  const n = st.img ? await numberOf(source) : null;
+  const sha = st.img ? await shaOf(source) : null;
   if (mine !== naming || st.source !== source) return;
-  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.pushState(null, "", hashAt(want));
 }
 // an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
@@ -1787,7 +2071,7 @@ function addressOfOpened() {
   work.during(nameWhatIsOpen(), "the address naming the image");
 }
 async function addressModel() {
-  const asked = applying;
+  const asked = /** @type {NonNullable<typeof applying>} */ (applying);
   try {
     if (asked.model) {
       await looked.catch(() => {});
@@ -1796,7 +2080,7 @@ async function addressModel() {
   } finally {
     applying = null;
     // a model the store does not hold leaves the image alone, and the address saying so
-    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ n: imageAddress.parse(location.hash)?.n })));
+    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ sha: imageAddress.parse(location.hash)?.sha })));
   }
 }
 // the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
@@ -1804,44 +2088,65 @@ function viewingChanged() {
   if (applying) return;
   if (modelOpen()) return void nameWhatIsOpen();
   const at = imageAddress.parse(location.hash);
-  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ n: at.n })));
+  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ sha: at.sha })));
 }
 // Unload image: the study again with no image, and the address naming none
+/** @param {boolean} [again] */
 function unloadImageHeld(again) {
   return restudyHeld(again).then((r) => {
     if (again === false && imageAddress.parse(location.hash)) history.replaceState(null, "", hashAt(""));
     return r;
   });
 }
+// The image the address names, and the look for its model, begun as soon as the study index names it, while the study
+// still comes in (req/shell/study/early-reads): its open from the address takes them over. stage: the study's, as read.
+/** @param {import("../shell/stages.js").Stage | null} stage */
+async function addressEarly(stage) {
+  const want = imageAddress.parse(location.hash);
+  if (!want || !manifest || st.img || throttled() || offlineCopy.offline()) return;
+  const entry = (await place.index().catch(() => null))?.images?.find((i) => imageAddress.names(want, i));
+  if (!entry || !manifest) return;
+  const opening = remote.begin(entry.id, entry.name, entry.path || []);
+  const looking = entry.sha && signIn.signedIn() && allows(stage, "annotate") ? lookEarly({ name: entry.name, sha256: entry.sha, source: remote.source(entry.id) }) : null;
+  await Promise.all([opening, looking].map((p) => p?.catch(() => {})));
+}
 // the page made to be what the address names, at the start and after Back or Forward
 async function openAddress() {
   applying = null;
   if (!manifest) return;
-  const want = imageAddress.parse(location.hash), now = st.img ? await numberOf(st.source) : null;
+  const want = imageAddress.parse(location.hash), now = st.img ? await shaOf(st.source) : null;
   if (!want) {
-    if (now != null && gtSession.leaving("unload it")) await restudyHeld(false);
+    if (now != null && gtSession.leaving()) await restudyHeld(false);
     return;
   }
-  if (now === want.n) {
+  // the image open is the one asked for: by its SHA-256 with no index read, or by its number as the index says
+  let entry = null;
+  if (!imageAddress.names(want, { sha: now })) {
+    let unread = false;
+    const ix = await place.index().catch(() => { unread = true; return null; });
+    entry = (unread ? keptIndex() : ix)?.images?.find((i) => imageAddress.names(want, i)) ?? null;
+    if (!entry) {
+      putBackAddress(now);
+      return status(unread ? `Could not read the study's images to find image ${imageAddress.label(want)}.` : `This study has no image ${imageAddress.label(want)}.`, true);
+    }
+  }
+  // an address of before, or a longer start of the SHA-256, is replaced by the image's own, with no entry added
+  const own = imageAddress.format({ sha: entry ? entry.sha : now, model: want.model });
+  if (own && own !== location.hash) history.replaceState(null, "", hashAt(own));
+  if (!entry || (now && entry.sha === now)) {
     if (modelOpen() && !want.model) clearAnnotations();
-    else if (want.model && !modelOpen()) { applying = { id: st.source.id, model: true }; await addressModel(); }
+    else if (want.model && !modelOpen()) { applying = { id: /** @type {StoreSource} */ (st.source).id, model: true }; await addressModel(); }
     return;
-  }
-  let unread = false;
-  const ix = await place.index().catch(() => { unread = true; return null; });
-  const entry = (unread ? keptIndex() : ix)?.images?.find((i) => i.n === want.n);
-  if (!entry) {
-    putBackAddress(now);
-    return status(unread ? `Could not read the study's images to find image ${want.n}.` : `This study has no image numbered ${want.n}.`, true);
   }
   applying = { id: entry.id, model: want.model };
-  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openNumber()); throw e; }
-  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openNumber()); }
+  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openSha()); throw e; }
+  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openSha()); }
 }
 // the address naming what is open, over one that named what could not be opened (req/shell/image/address)
-const openNumber = () => (st.img ? numberOf(st.source) : Promise.resolve(null));
-function putBackAddress(n) {
-  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+const openSha = () => (st.img ? shaOf(st.source) : Promise.resolve(null));
+/** @param {string | null} sha */
+function putBackAddress(sha) {
+  const want = imageAddress.format({ sha, model: !!sha && modelOpen() });
   if (want !== location.hash) history.replaceState(null, "", hashAt(want));
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
@@ -1849,6 +2154,6 @@ if ((new URLSearchParams(location.search).has("study") || location.pathname.ends
 selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
-const first = mountStudy(studyOf(location));
+const first = mountStudy(studyOf(location), undefined, true);
 swapping = first.catch(() => {});
-first.then(start).then(openAddress).catch((e) => status("Error: " + (e.message || e), true));
+first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));

@@ -1,6 +1,7 @@
 """req/shell/study/model-schema and req/shell/study/scorer: every study that makes a model describes it in
 model.schema.json and scores one model against another in scorer.py, both at the top of its folder. The schema's own
-examples are models of it; each scores perfectly against itself, and the shell's fields change no score."""
+examples are models of it; each scores perfectly against itself, and the shell's fields change no score. A model holds
+no state, no probability and no work, and a run's output is its model with hints naming its elements."""
 import copy
 import glob
 import importlib.util
@@ -36,7 +37,7 @@ def scorer(d):
 
 def with_shell_fields(doc):
     out = copy.deepcopy(doc)
-    out.update(history={'format': 'rauntruth-gt-history/2', 'actions': [{'type': 'run', 'by': 'x'}]}, tagger='x@example.com',
+    out.update(history={'lines': [['2026-12-07T00:00:00Z', 'x@example.com'], [0, 'run', 'above', None, None, None]], 'snapshots': {}}, tagger='x@example.com',
                created='2026-12-07T00:00:00Z', accepted=True, base={'anything': 1})
     return out
 
@@ -53,8 +54,52 @@ def test_the_schema_is_one_and_its_examples_are_models_of_it(d):
 
 
 @pytest.mark.parametrize('d', MODELLED, ids=ids)
-def test_a_model_holds_no_candidates(d):
-    assert 'candidate' not in json.dumps(schema(d)).lower(), 'a model lists what it found, not what it rejected'
+def test_a_model_holds_only_what_was_found(d):
+    assert 'candidate' not in json.dumps(schema(d)).lower(), 'a model lists what it found, not what it rejected'  # word-ban waived: the word it bans
+
+
+# what a model holds of the algorithm's doubt or a person's work, none of which is a model's (req/shell/study/model-schema)
+NOT_A_MODELS = {'state', 'proposed', 'confidence', 'checked', 'checked_areas', 'uncertain', 'hints', 'work'}
+# the studies still holding some of them, each until its own step of the model-hints change
+# (docs/future-directions/model-hints/README.md, its section 8)
+# takes them out; the tests' own study marks its model finished by a `checked` of its own, a stand-in for the shell's
+STILL_TO_MOVE = {'teststudy': {'checked'}}
+
+
+def property_names(node):
+    """Every property name a schema defines, at any depth."""
+    if isinstance(node, dict):
+        out = set(node.get('properties', {})) if isinstance(node.get('properties'), dict) else set()
+        return out.union(*(property_names(v) for v in node.values()))
+    if isinstance(node, list):
+        return set().union(*(property_names(v) for v in node))
+    return set()
+
+
+@pytest.mark.parametrize('d', MODELLED, ids=ids)
+def test_a_model_holds_no_state_no_probability_and_no_work(d):
+    held = property_names(schema(d)) & NOT_A_MODELS
+    assert held == STILL_TO_MOVE.get(os.path.basename(d), set()), sorted(held)
+
+
+@pytest.mark.parametrize('d', MODELLED, ids=ids)
+def test_a_run_output_is_its_model_with_hints_naming_its_elements(d):
+    """A study that names its elements' ids (its algorithm's `ids`) takes {model, hints}: every example model with a
+    hint on each of its elements is a sound run output, and one naming an element it does not hold is not."""
+    mod = build.study_layout.read(d)
+    sys.path.insert(0, os.path.join(HERE, '..', 'lab'))
+    import hints
+    # a study's ids may import its own modules when called, so its paths stay on until the examples are read
+    sys.path[:0] = [os.path.normpath(os.path.join(d, p)) for p in mod['python']['paths']]
+    try:
+        algorithm = importlib.import_module(mod['python']['entry'])
+        for e in schema(d)['examples']:
+            element_ids = list(algorithm.ids(e))
+            assert element_ids and all(isinstance(i, str) for i in element_ids)
+            assert hints.problems({'model': e, 'hints': {i: {'probability': .5} for i in element_ids}}, element_ids) == []
+            assert hints.problems({'model': e, 'hints': {'no such element': {}}}, element_ids) != []
+    finally:
+        del sys.path[:len(mod['python']['paths'])]
 
 
 @pytest.mark.parametrize('d', MODELLED, ids=ids)

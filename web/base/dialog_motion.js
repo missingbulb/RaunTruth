@@ -10,10 +10,11 @@ const HOLDS_ITSELF = CSS.supports("overlay", "auto");
 const SHOWN_WHILE_GOING = "display: block; position: fixed; inset-block: 0; overflow: auto; z-index: 2147483647;"
   + " max-width: calc(100% - 6px - 2em); max-height: calc(100% - 6px - 2em); pointer-events: none;";
 
+/** @param {() => boolean} still */
 export function dialogMotion(still) {
-  let pressed = null, at = 0;
+  let pressed = /** @type {Element | null} */ (null), at = 0;
   document.addEventListener("click", (e) => {
-    pressed = e.target.closest?.("button, a, summary, [role=button], [role=menuitem], [role=tab]") || null;
+    pressed = /** @type {Element} */ (e.target).closest?.("button, a, summary, [role=button], [role=menuitem], [role=tab]") || null;
     at = performance.now();
   }, true);
 
@@ -25,6 +26,10 @@ export function dialogMotion(still) {
     ...[...acted].map((id) => `#${CSS.escape(id)}, #${CSS.escape(id)}::backdrop { transition: none; }`),
     ...[...going.keys()].map((id) => `#${CSS.escape(id)}:not([open]) { ${SHOWN_WHILE_GOING} }
       @starting-style { #${CSS.escape(id)}:not([open]) { opacity: 1; transform: none; } }`)].join("\n"));
+  /**
+   * @param {HTMLDialogElement} d
+   * @param {string | null} from
+   */
   function back(d, from) {
     if (!d.id) return;
     if (from) came.set(d.id, from); else came.delete(d.id);
@@ -34,11 +39,12 @@ export function dialogMotion(still) {
   // a dialog whose own action was pressed goes at once: what the action started is what the page shows next, and its
   // work would hold a closing motion half way
   document.addEventListener("click", (e) => {
-    const d = e.target.closest?.("dialog[open]");
-    const b = d?.id && e.target.closest("button.primary");
+    const d = /** @type {Element} */ (e.target).closest?.("dialog[open]");
+    const b = d?.id && /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest("button.primary"));
     if (b && b.value !== "close" && !/^(Close|Cancel|OK)$/.test(b.textContent.trim()) && !acted.has(d.id)) { acted.add(d.id); write(); }
   }, true);
 
+  /** @param {HTMLDialogElement} d */
   function grow(d) {
     const from = pressed;
     pressed = null;
@@ -48,6 +54,10 @@ export function dialogMotion(still) {
     requestAnimationFrame(() => d.open && start(d, from));
   }
 
+  /**
+   * @param {HTMLDialogElement} d
+   * @param {Element} from
+   */
   function start(d, from) {
     const b = from.getBoundingClientRect(), r = d.getBoundingClientRect();
     if (!b.width || !b.height || !r.width || !r.height) return;
@@ -61,6 +71,7 @@ export function dialogMotion(still) {
     try { d.animate([{ opacity: 0 }, { opacity: 1 }], { ...grow, pseudoElement: "::backdrop" }); } catch { /* a browser that cannot animate the backdrop darkens it at once */ }
   }
 
+  /** @param {HTMLDialogElement} d */
   function hold(d) {
     const mine = {};
     going.set(d.id, mine);
@@ -71,10 +82,11 @@ export function dialogMotion(still) {
     Promise.allSettled(motions.map((a) => a.finished)).then(over);
   }
 
+  /** @type {WeakSet<HTMLDialogElement>} */
   const modal = new WeakSet();
   new MutationObserver((changes) => {
     for (const c of changes) {
-      const d = c.target;
+      const d = /** @type {HTMLDialogElement} */ (c.target);
       if (d.localName !== "dialog") continue;
       if (c.oldValue === null && d.open && d.matches(":modal")) { modal.add(d); grow(d); }
       else if (c.oldValue !== null && !d.open && modal.has(d)) { modal.delete(d); if (d.id && !HOLDS_ITSELF) hold(d); }

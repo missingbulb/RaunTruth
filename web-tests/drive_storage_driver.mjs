@@ -49,7 +49,7 @@ await idle(page);
 let from = drive.calls.length;
 // the requests Drive got since the last step, by kind and file, and whether the logo turned meanwhile
 const step = async () => {
-  const got = drive.calls.slice(from).map((c) => `${c.kind}${c.piece ? " piece" : ""} ${drive.files.find((f) => f.id === (c.id || c.parent))?.name ?? c.id ?? c.parent ?? ""}`);
+  const got = drive.calls.slice(from).map((c) => `${c.kind}${c.piece ? " piece" : ""}${c.batched ? " batched" : ""} ${drive.files.find((f) => f.id === (c.id || c.parent))?.name ?? c.id ?? c.parent ?? ""}`);
   from = drive.calls.length;
   const said = await page.evaluate(() => { const n = window.driveSaid; window.driveSaid = 0; return n; });
   return { got, said };
@@ -67,8 +67,10 @@ await openImages();
 let s = await step();
 check(s.got.filter((g) => g === "download RaunTruth-previews.tiff").length === 1, "Open Image downloads the folder's previews file once: " + JSON.stringify(s.got));
 
-// Open Image reads the study index afresh each time (req/shell/drive/dialog): that one read, and nothing else
-const indexOnly = (got) => got.length === 1 && got[0] === "download RaunTruth-images.json";
+// Open Image reads the study index afresh each time (req/shell/drive/dialog): that one read, and nothing else but the one
+// batch request searching the image folder for its models
+const indexOnly = (got) => JSON.stringify(got.filter((g) => !/^(batch|list batched) /.test(g))) === '["download RaunTruth-images.json"]'
+  && got.filter((g) => g.startsWith("batch ")).length === 1;
 await openImages();
 s = await step();
 check(indexOnly(s.got), "Open Image again in the same visit reads the index afresh and nothing else: " + JSON.stringify(s.got));

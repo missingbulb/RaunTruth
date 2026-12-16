@@ -40,3 +40,18 @@ func TestTheLastLineIsAtMostTwentyWords(t *testing.T) {
 	// the last line is the one kept, so an earlier long one is no matter
 	want(t, toldFindings(t, []string{"web/study/shell.js"}, words(21), words(3)))
 }
+
+// the engine gives the messages newest first, the commits oldest first: the line kept is the newest commit's
+func TestTheNewestCommitsLineIsTheOneKept(t *testing.T) {
+	long := "Version-history: " + strings.TrimSpace(strings.Repeat("word ", 21)) + "\n"
+	told := func(messages ...string) []string {
+		f := &checksdk.Fake{ChangedFiles: []string{"web/study/shell.js"}, Commits: []checksdk.Commit{{Subject: "Old"}, {Subject: "New"}}, Messages: messages}
+		var out []string
+		for _, x := range versionHistoryTold(f.Repo(t.TempDir())) {
+			out = append(out, x.Sentence)
+		}
+		return out
+	}
+	want(t, told("New\n\nVersion-history: The bubble shows.\n", "Old\n\n"+long))
+	want(t, told("New\n\n"+long, "Old\n\nVersion-history: The bubble shows.\n"), `\b21 words`)
+}

@@ -5,9 +5,17 @@
 "use strict";
 import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
+import { keptChildren } from "../../base/kept_children.js";
+/** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
+/** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
+/** @typedef {{closest(selector: string): TaskElement | null} & Element} Closest */
+/** @typedef {{tagging?: boolean, areas?: number | null}} Held */
+/** @typedef {TaskStep & {on: boolean}} StepShown */
 
 // of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
 // else the first (req/shell/ground-truth/selection)
+/** @type {(items: readonly TaskItem[]) => TaskItem | null} */
 export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? null;
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
@@ -15,41 +23,73 @@ export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? nu
 // says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not;
 // locked(): whether the image's model is locked (req/shell/extractions/lock), Update Common Model off while it is;
 // held(patch): told each time tagging starts or stops, {tagging}, and the areas' count changes, {areas}
+/**
+ * @param {object} deps
+ * @param {Query} deps.$
+ * @param {(name: string) => string} deps.icon
+ * @param {() => boolean} deps.started
+ * @param {(on: boolean) => void} deps.heardBy
+ * @param {() => void} deps.restated
+ * @param {() => boolean} deps.changed
+ * @param {() => boolean} [deps.locked]
+ * @param {(patch: Held) => void} [deps.held]
+ */
 export function truthTasks({ $, icon, started, heardBy, restated, changed, locked = () => false, held = () => {} }) {
-  let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
+  let pick = /** @type {((key: string) => void) | null} */ (null), submit = /** @type {(() => void) | null} */ (null), heard = /** @type {((on: boolean) => void) | null} */ (null), untick = /** @type {((key: string) => void) | null} */ (null), wants = false, on = false;
   // the study's items on the image (req/shell/ground-truth/selection): itemsOf(thing), go(item), current(); listed, whether
   // it has said its tasks
-  let itemsOf = null, go = null, current = null, listed = false;
+  let itemsOf = /** @type {((thing: unknown) => readonly TaskItem[] | null | undefined) | null} */ (null), go = /** @type {((item: TaskItem) => void) | null} */ (null), current = /** @type {(() => TaskNow | null) | null} */ (null), listed = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
-  let n = null, moved = [];
+  let n = /** @type {number | null} */ (null), moved = /** @type {((count: number) => void)[]} */ ([]);
+  // the open task's steps, kept by key from one redraw to the next so the keyboard stays on a step (req/shell/kept-lists):
+  // their group, its buttons and the pick their clicks go to
+  let stepBox = /** @type {HTMLDivElement | null} */ (null), stepKids = /** @type {ReturnType<typeof keptChildren<StepShown, HTMLButtonElement>> | null} */ (null), stepPick = /** @type {((key: string) => void) | null | undefined} */ (null);
+  /** @type {(b: HTMLButtonElement, t: StepShown) => void} */
+  const drawStep = (b, t) => {
+    const text = t.said ? `${t.name} ${t.said}` : t.name;
+    if (b.textContent !== text) b.textContent = text;
+    if (b.getAttribute("aria-pressed") !== String(t.on)) b.setAttribute("aria-pressed", String(t.on));
+    b.classList.toggle("done", !!t.done);
+  };
+  /** @param {StepShown} t */
+  const makeStep = (t) => {
+    const b = Object.assign(document.createElement("button"), { type: "button" });
+    b.dataset.step = t.key; b.onclick = () => stepPick?.(t.key);
+    drawStep(b, t);
+    return b;
+  };
   $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
-  $("#gt-areas").onchange = (e) => { n = +e.target.value; held({ areas: n }); for (const fn of moved) fn(n); };
-  const rows = () => [...$("#gt-tasks").children].filter((li) => li.dataset.task !== "submit");
-  const counter = (key) => [...$("#gt-counters").children].find((b) => b.dataset.task === key);
+  $("#gt-areas").onchange = (e) => { n = +/** @type {HTMLSelectElement} */ (e.target).value; held({ areas: n }); for (const fn of moved) fn(n); };
+  const rows = () => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-tasks").children)].filter((li) => li.dataset.task !== "submit");
+  /** @param {string} key */
+  const counter = (key) => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-counters").children)].find((b) => b.dataset.task === key);
+  /** @param {string} key */
   const row = (key) => rows().find((li) => li.dataset.task === key) || null;
-  const part = (key) => [...$("#gt-bar").children].find((p) => p.dataset.task === key);
+  /** @param {string} key */
+  const part = (key) => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].find((p) => p.dataset.task === key);
   const ico = $("#gt-submit .gt-ico");
   ico.innerHTML = ["done", "part", "todo"].map((n) => icon(n).replace("<svg ", `<svg class="${n}" `)).join("");
 
   $("#gt-submit").onclick = () => submit?.();
   $("#gt-tasks").addEventListener("click", (e) => {
-    const t = e.target.closest("button.t, button.tick"), li = t?.closest("li");
+    const t = /** @type {Element} */ (e.target).closest("button.t, button.tick"), li = /** @type {TaskElement | null | undefined} */ (t?.closest("li"));
     if (!li || li.parentElement !== $("#gt-tasks")) return;
     // a done task's tick takes it back where the study says how, else opens it again as its name does
-    if (t.classList.contains("tick") && untick) return untick(li.dataset.task);
+    if (/** @type {Element} */ (t).classList.contains("tick") && untick) return untick(li.dataset.task);
     pick?.(li.dataset.task);
   });
-  $("#gt-counters").addEventListener("click", (e) => { const b = e.target.closest("button[data-task]"); if (b) pick?.(b.dataset.task); });
-  $("#gt-bar").addEventListener("click", (e) => { const p = e.target.closest("span[data-task]"); if (p) pick?.(p.dataset.task); });
+  $("#gt-counters").addEventListener("click", (e) => { const b = /** @type {Closest} */ (e.target).closest("button[data-task]"); if (b) pick?.(b.dataset.task); });
+  $("#gt-bar").addEventListener("click", (e) => { const p = /** @type {Closest} */ (e.target).closest("span[data-task]"); if (p) pick?.(p.dataset.task); });
   // Upload's tooltip: what the study says is left to do, else the tasks still open, by name
   let said = "";
   function retitle() {
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
-    const open = [...$("#gt-bar").children].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
+    const open = [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
     if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
     if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
     $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
   }
+  /** @param {boolean} now */
   function tagged(now) {
     if (!now) for (const el of [...rows(), ...$("#gt-counters").children, ...$("#gt-bar").children]) el.classList.remove("now");
   }
@@ -60,6 +100,10 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // how the study takes a done task back; itemsOf the task items a thing on the image is, [{task, step, item, done}],
     // go(item) making one the open task's item and current() saying which is, {task, step, item}, item null where the open
     // task has none (req/shell/ground-truth/selection). The same tasks again keep their rows, and what the study put on them.
+    /**
+     * @param {readonly TaskDef[] | null} tasks
+     * @param {TaskHooks<unknown>} [hooks]
+     */
     list(tasks, hooks = {}) {
       pick = hooks.pick || pick; submit = hooks.submit || submit; heard = hooks.tagging || heard; untick = hooks.untick || untick;
       itemsOf = hooks.itemsOf || itemsOf; go = hooks.go || go; current = hooks.current || current; listed = true;
@@ -72,7 +116,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
         const li = document.createElement("li");
         li.dataset.task = t.key;
         li.innerHTML = `<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`;
-        const b = li.querySelector(".t");
+        const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;
         $('#gt-tasks > li[data-task="submit"]').before(li);
@@ -89,45 +133,65 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // how far a task has got: did of all, done once every one is (or as the study says); did null while not known,
     // of null for a task with no total, which shows its count alone and is done when the study says; shown, when given,
     // what the row says in the count's place, "" for nothing, the bar's part still did of all
-    count(key, did, of, done = did != null && of > 0 && did >= of, shown) {
-      const li = row(key), p = part(key);
+    /**
+     * @param {string} key
+     * @param {number | null} did
+     * @param {number | null} of
+     * @param {boolean} [done]
+     * @param {string} [shown]
+     */
+    count(key, did, of, done = did != null && /** @type {number} */ (of) > 0 && did >= /** @type {number} */ (of), shown) {
+      const li = row(key), p = /** @type {TaskElement} */ (part(key));
       if (!li) return;
-      const says = shown ?? (did == null ? "" : of == null ? String(did) : `${did}/${of}`), c = counter(key);
-      li.querySelector(".n").textContent = c.querySelector(".n").textContent = says;
+      const says = shown ?? (did == null ? "" : of == null ? String(did) : `${did}/${of}`), c = /** @type {TaskElement} */ (counter(key));
+      /** @type {HTMLElement} */ (li.querySelector(".n")).textContent = /** @type {HTMLElement} */ (c.querySelector(".n")).textContent = says;
       // a task that says no count is its bar part alone, done or not
       c.hidden = !says; li.classList.toggle("bare", !says);
       li.classList.toggle("done", !!done); c.classList.toggle("done", !!done);
       retitle();
       const whole = of == null ? 1 : Math.max(of, 1), part_ = of == null ? (done ? 1 : 0) : did != null && of ? Math.min(did / of, 1) : 0;
-      p.style.flexGrow = did == null ? 1 : whole; p.style.setProperty("--done", did == null ? 0 : part_);
+      p.style.flexGrow = String(did == null ? 1 : whole); p.style.setProperty("--done", String(did == null ? 0 : part_));
     },
     // the open task, its name in bold: its row, for the study to put its item and tools on; null for none, and
     // always null while the user is not annotating
+    /**
+     * @param {string | null} key
+     * @returns {TaskElement | null}
+     */
     open(key) {
       if (!on) key = null;
-      for (const el of [...rows(), ...$("#gt-counters").children, ...$("#gt-bar").children]) el.classList.toggle("now", el.dataset.task === key);
+      for (const el of [...rows(), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-counters").children), .../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)]) el.classList.toggle("now", el.dataset.task === key);
       // walked by areas, the open area's row alone is listed (req/shell/ground-truth/tasks); its part of the bar stands for each
       for (const li of rows()) li.hidden = n != null && li.dataset.task !== key;
       return key == null ? null : row(key);
     },
     // the steps of the open task, at the head of its work: steps [{key, name, said, done}], now the one on, pick(key) heard
     // on a click; none, or no open task, clears them
+    /**
+     * @param {string | null} key
+     * @param {readonly TaskStep[] | null} [steps]
+     * @param {string | null} [now]
+     * @param {(key: string) => void} [pick]
+     */
     steps(key, steps, now, pick) {
-      for (const el of $("#gt-tasks").querySelectorAll(".gt-steps")) el.remove();
+      for (const el of $("#gt-tasks").querySelectorAll(".gt-steps")) if (el !== stepBox) el.remove();
       const li = key == null ? null : row(key);
-      if (!li || !steps?.length) return;
-      const box = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
-      box.setAttribute("aria-label", "The area's steps");
-      for (const t of steps) {
-        const b = Object.assign(document.createElement("button"), { type: "button", textContent: t.said ? `${t.name} ${t.said}` : t.name });
-        b.dataset.step = t.key; b.setAttribute("aria-pressed", String(t.key === now));
-        if (t.done) b.classList.add("done");
-        b.onclick = () => pick?.(t.key);
-        box.append(b);
+      if (!li || !steps?.length) { stepBox?.remove(); stepBox = stepKids = null; return; }
+      if (!stepBox) {
+        stepBox = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
+        stepBox.setAttribute("aria-label", "The area's steps");
+        stepKids = keptChildren(stepBox, makeStep, { refresh: drawStep });
       }
-      li.querySelector(".task-body").prepend(box);
+      stepPick = pick;
+      /** @type {NonNullable<typeof stepKids>} */ (stepKids).set(steps.map((t) => ({ ...t, on: t.key === now })));
+      const body = /** @type {HTMLElement} */ (li.querySelector(".task-body"));
+      if (body.firstElementChild !== stepBox) body.prepend(stepBox);
     },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
+    /**
+     * @param {boolean} [now]
+     * @returns {boolean}
+     */
     tagging(now) {
       if (now === undefined) return on;
       now = !!now;
@@ -138,12 +202,13 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     },
     // a thing picked on the image while the user annotates opens its task at it (req/shell/ground-truth/selection): whether
     // it was one of the tasks' items
+    /** @param {unknown} thing */
     picked(thing) {
       if (!on || thing == null || !itemsOf) return false;
       const e = firstOpen(itemsOf(thing) ?? []);
       if (!e) return false;
-      go(e);
-      const now = current();
+      /** @type {(item: TaskItem) => void} */ (go)(e);
+      const now = /** @type {() => TaskNow | null} */ (current)();
       if (now?.task !== e.task || now?.item !== e.item || (e.step != null && now?.step !== e.step))
         console.error(`the item picked is not the open task's (req/shell/ground-truth/selection): picked ${JSON.stringify(e)}, open ${JSON.stringify(now)}`);
       return true;
@@ -156,32 +221,42 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // fy) and box(a, W, H), as gt_areas.js, at the count now
     areas: {
       count: () => n,
+      /** @param {(count: number) => void} fn */
       on(fn) { moved.push(fn); },
-      place: (a) => Areas.place(a, n),
-      areaAt: (fx, fy) => Areas.areaAt(fx, fy, n),
-      box: (a, W, H) => Areas.box(a, n, W, H),
+      /** @param {number} a */
+      place: (a) => Areas.place(a, /** @type {number} */ (n)),
+      /** @type {(fx: number, fy: number) => number} */
+      areaAt: (fx, fy) => Areas.areaAt(fx, fy, /** @type {number} */ (n)),
+      /** @type {(a: number, W?: number, H?: number) => [x0: number, y0: number, x1: number, y1: number]} */
+      box: (a, W, H) => Areas.box(a, /** @type {number} */ (n), W, H),
     },
     // the study arriving: start, the count it starts at from its study.json, or none
+    /** @param {number | null} [start] */
     mount(start) {
       n = start ?? null; moved = []; held({ areas: n });
       $("#gt-areas-row").hidden = n == null;
-      if (n != null) $("#gt-areas").value = String(n);
+      if (n != null) /** @type {HTMLSelectElement} */ ($("#gt-areas")).value = String(n);
     },
     // whether Submit can be pressed, whether the ground truth is done, partly done or not started where known, and
     // what is left to do as its tooltip
+    /**
+     * @param {boolean} on
+     * @param {"done" | "part" | "todo"} [state]
+     * @param {string} [title]
+     */
     ready(on, state, title) {
-      const b = $("#gt-submit");
+      const b = /** @type {HTMLButtonElement} */ ($("#gt-submit"));
       wants = !!on; b.disabled = !wants || !started() || !changed() || locked();
       if (state) b.dataset.state = state; else delete b.dataset.state;
       said = title || ""; retitle();
       restated?.();
     },
     // the study's steps moved: Submit follows its first one
-    stepped() { $("#gt-submit").disabled = !wants || !started() || !changed() || locked(); retitle(); },
+    stepped() { /** @type {HTMLButtonElement} */ ($("#gt-submit")).disabled = !wants || !started() || !changed() || locked(); retitle(); },
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = stepBox = stepKids = stepPick = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; /** @type {HTMLSelectElement} */ ($("#gt-areas")).selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

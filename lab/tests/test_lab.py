@@ -63,22 +63,28 @@ def extraction(img, count, created='2026-11-01T00:00:00Z', tagger='a@x'):
                            history=dict(actions=[dict(type='run', by=tagger)]), labels=[dict(count=count)])).encode()
 
 
-def put_study_file(drive, **changes):
-    doc = dict(format='rauntruth-study/2', stage='Develop',
-               index=dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
-                                              dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))]),
+INDEX_FILE_ID = 'indexdrive-private'
+
+
+def put_study_file(drive, index_file=INDEX_FILE_ID, tags=None, **changes):
+    """The study file, naming its index file, which holds the index and the tags."""
+    doc = dict(format='rauntruth-study/3', stage='Develop', index_file=index_file,
                marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x')),
-                      sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'), gt=dict(file='oldgtdrive-twenty', by='b@x'),
-                                        official=dict(file='officialdrive-twenty', by='a@x'))})
+                      sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'))})
     doc.update(changes)
     drive.files[STUDY_FILE_ID] = json.dumps({k: v for k, v in doc.items() if v is not None}).encode()
+    if index_file is None:
+        return
+    drive.files[index_file] = json.dumps(dict(format='rauntruth-images/1', folders=[],
+                                              images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
+                                                      dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))],
+                                              tags=tags or dict(images={}, folders={}))).encode()
 
 
 @pytest.fixture
 def acme(tmp_path, monkeypatch):
     """TestStudy copied as `acme` under a scratch studies/, with two images and their marks on a stand-in Drive
-    that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18, its
-    marks of before (GT and official) files of 7 and 99 that are never scored."""
+    that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18."""
     studies = tmp_path / 'studies'
     shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'teststudy'), studies / 'acme')
     monkeypatch.setattr(lab_study, 'STUDIES', str(studies))
@@ -86,8 +92,7 @@ def acme(tmp_path, monkeypatch):
     monkeypatch.setenv('RAUNTRUTH_STUDY_ACME', STUDY_FILE_ID)
     drive = StandInDrive({'imgdrive-ten': TEN, 'imgdrive-twenty': TWENTY,
                           'gtdrive-ten': extraction(TEN, 10),
-                          'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x'),
-                          'oldgtdrive-twenty': extraction(TWENTY, 7), 'officialdrive-twenty': extraction(TWENTY, 99)})
+                          'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x')})
     put_study_file(drive)
     fetch.images('acme', drive)
     return lab_study.Study('acme'), drive
@@ -100,7 +105,7 @@ def test_the_images_are_the_study_file_s_by_name_and_hash_and_the_repo_records_n
     assert not os.path.exists(os.path.join(s.dir, 'data', 'sources.json'))
     drive.downloads.clear()
     fetch.images('acme', drive)
-    assert drive.downloads == [STUDY_FILE_ID], 'an image fetched before is verified, not fetched again'
+    assert drive.downloads == [STUDY_FILE_ID, INDEX_FILE_ID], 'an image fetched before is verified, not fetched again'
 
 
 def test_an_image_changed_on_drive_is_refused(acme):
@@ -116,9 +121,9 @@ def test_fetch_downloads_exactly_the_files_the_study_file_names_and_prints_no_dr
     shutil.rmtree(s.data)
     drive.downloads.clear()
     fetch.main(['acme'], drive)
-    assert sorted(drive.downloads) == sorted([STUDY_FILE_ID, 'imgdrive-ten', 'imgdrive-twenty', 'gtdrive-ten', 'gtdrive-twenty'])
+    assert sorted(drive.downloads) == sorted([STUDY_FILE_ID, INDEX_FILE_ID, 'imgdrive-ten', 'imgdrive-twenty', 'gtdrive-ten', 'gtdrive-twenty'])
     seen = capsys.readouterr()
-    assert not any(i in seen.out + seen.err for i in ('unique', 'imgdrive', 'gtdrive'))
+    assert not any(i in seen.out + seen.err for i in ('unique', 'imgdrive', 'gtdrive', 'indexdrive'))
     assert 'stage: develop' in seen.out
 
 
@@ -158,11 +163,25 @@ def test_the_ground_truth_is_the_locked_models_alone_and_a_lock_naming_another_i
     s, drive = acme
     kept, refused = fetch.truth('acme', drive)
     assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18] and refused == {}
-    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
     drive.files['gtdrive-ten'] = extraction(TWENTY, 10)
     kept, refused = fetch.truth('acme', drive)
     assert [t['doc']['labels'][0]['count'] for t in kept] == [18]
     assert len(refused) == 1
+
+
+def test_a_lock_that_records_its_file_s_sha_is_scored_only_while_the_file_still_has_it(acme):
+    s, drive = acme
+    as_locked = drive.files['gtdrive-ten']
+    put_study_file(drive, marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x', sha256=sha(as_locked))),
+                                 sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'))})
+    kept, refused = fetch.truth('acme', drive)
+    assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18] and refused == {}
+    # changed after the lock: the lock that recorded the SHA refuses it, the one that recorded none follows its file
+    drive.files['gtdrive-ten'] = extraction(TEN, 11, '2026-11-09T00:00:00Z', 'b@x')
+    drive.files['gtdrive-twenty'] = extraction(TWENTY, 19, '2026-11-09T00:00:00Z', 'b@x')
+    kept, refused = fetch.truth('acme', drive)
+    assert [t['doc']['labels'][0]['count'] for t in kept] == [19]
+    assert list(refused) == [f'gt/{sha(TEN)[:8]}'] and 'changed since it was locked' in refused[f'gt/{sha(TEN)[:8]}']
 
 
 def test_a_mark_follows_its_file_s_latest_content(acme):
@@ -212,7 +231,7 @@ def test_the_model_only_form_of_an_envelope_is_that_of_the_file_before_it():
         fetch.model_only(dict(new, format='rauntruth-model/3'))
 
 
-def test_a_files_actions_are_read_from_each_form_of_history():
+def test_a_files_actions_are_read_from_its_plain_history_alone():
     import base64
     import zlib
     import model_file
@@ -223,9 +242,10 @@ def test_a_files_actions_are_read_from_each_form_of_history():
     assert model_file.actions(plain) == want
     sessions = [dict(by=0, parent=None, actions=[[0, 'run', dict(run, output={})], [4, 'delete-mark', dict(mark='m1')]])]
     v2 = dict(history=dict(format='rauntruth-gt-history/2', deflate=base64.b64encode(zlib.compress(json.dumps(dict(people=['a@x'], sessions=sessions)).encode())).decode()))
-    assert model_file.actions(v2) == want
+    # a history of a form before the plain lines gives none
+    assert model_file.actions(v2) == []
     v1 = dict(history=dict(format='rauntruth-gt-history/1', actions=[dict(run, type='run', output={}), dict(type='delete-mark', mark='m1')]))
-    assert model_file.actions(v1) == want
+    assert model_file.actions(v1) == []
     assert model_file.actions(dict(labels=[])) == []
     # an action written by position keeps its values as they are written: the lab knows no study's columns
     tupled = enveloped(TEN, 10, [['2026-12-08T09:00:00Z'], [0, 'flip', 'b1'], [1, 'approve', 'b1', {'fields': {'title': 'T'}}], [1, 'undo-all']])
@@ -426,10 +446,9 @@ FROZEN_ON = '2026-11-23'
 
 def started_from(img, count, algorithm, code, note=None):
     """An extraction whose history begins with a run of the algorithm, as the page's saves do."""
-    doc = json.loads(extraction(img, count))
-    doc['history'] = dict(actions=[dict(type='run', algorithm=algorithm, version=dict(site='1.0', code=code), output={}),
-                                   dict(type='delete-mark', mark='m1')])
-    doc['labels'][0]['note'] = note
+    doc = enveloped(img, count, [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', algorithm, None, {'site': '1.0', 'code': code}, None],
+                                 [4, 'delete-mark', {'mark': 'm1'}]])
+    doc['model']['labels'][0]['note'] = note
     return json.dumps(doc).encode()
 
 
@@ -465,7 +484,6 @@ def test_the_freeze_commits_one_model_only_file_per_locked_model_and_none_of_bef
         text = open(os.path.join(gt_dir(s), name)).read()
         assert not any(w in text for w in ('history', 'tagger', 'created', 'a@x', 'b@x', 'imgid-private', 'drive_id')), name
         assert json.loads(text)['image']['sha256'] == name[:-5]
-    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
 
 
 def test_the_freeze_publishes_the_scores_with_their_stamp_measured_on_the_committed_files(reviewing):
@@ -489,7 +507,7 @@ def test_the_metrics_record_which_algorithm_version_each_gt_file_started_from(re
     drive.files['gtdrive-twenty'] = extraction(TWENTY, 18)
     freeze.main(['acme'], drive, today=FROZEN_ON)
     started = {i['image_sha256']: i['started_from'] for i in json.load(open(s.metrics_path()))['images']}
-    assert started == {sha(TEN): dict(algorithm='above', code='abcdef0123456789'), sha(TWENTY): None}
+    assert started == {sha(TEN): dict(algorithm=dict(key='above'), code='abcdef0123456789'), sha(TWENTY): None}
 
 
 def test_the_metrics_read_the_first_run_of_a_file_written_as_an_envelope(reviewing):
@@ -572,7 +590,7 @@ def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_
 
 
 def test_a_frozen_nor_file_is_its_model_alone():
-    """issue 1100: the frozen form carries no rejected candidates read from the history, so the dataset SHA is the model's."""
+    """issue 1100: the frozen form carries no rejected items read from the history, so the dataset SHA is the model's."""
     sys.path.insert(0, os.path.join(lab_study.STUDIES, 'nor', 'algorithm-tests'))
     import test_truth as nor_truth
     frozen = fetch.model_only(nor_truth.three(deleted=[(300, 300)]))
@@ -581,49 +599,36 @@ def test_a_frozen_nor_file_is_its_model_alone():
     assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'
 
 
-def put_split_study_file(drive, index_file='indexdrive-private', **changes):
-    """The settings file of the format after (rauntruth-study/3): it names an index file, which holds the index and the tags."""
-    put_study_file(drive, format='rauntruth-study/3', index=None, index_file=index_file, **changes)
-    inline = dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
-                                     dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))])
-    drive.files[index_file] = json.dumps(dict(format='rauntruth-images/1', **inline,
-                                              tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))).encode()
-
-
-def test_a_settings_file_naming_an_index_file_gives_the_same_images_and_corpus_as_one_holding_its_index(acme):
-    s, drive = acme
-    before = (fetch.images('acme', drive), fetch.corpus('acme', drive))
-    put_split_study_file(drive)
-    assert fetch.images('acme', drive) == before[0]
-    assert fetch.corpus('acme', drive) == before[1]
-
-
 def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive, tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))
     sf = fetch.study_file('acme', drive)
     assert sf.damaged() == {sha(TEN): [[[0, 0], [1, 0], [1, 1]]]}
 
 
-def test_a_settings_file_of_the_format_before_holding_its_index_is_read_as_it_was(acme):
+def test_an_index_and_tags_held_in_the_study_file_itself_are_not_read(acme):
+    """lab/study-file: a study file of before 2026-12-10 held them; none does now"""
     s, drive = acme
-    drive.downloads.clear()
+    held = json.loads(drive.files[INDEX_FILE_ID])
+    put_study_file(drive, index_file=None, format='rauntruth-study/2', index=dict(folders=[], images=held['images']),
+                   tags=None)
+    doc = json.loads(drive.files[STUDY_FILE_ID]); doc['tags'] = dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={})
+    drive.files[STUDY_FILE_ID] = json.dumps(doc).encode()
     sf = fetch.study_file('acme', drive)
-    assert sf.doc['format'] == 'rauntruth-study/2' and len(sf.index_images()) == 2
-    assert drive.downloads == [STUDY_FILE_ID], 'no index file is asked for where the settings file names none'
+    assert sf.index_images() == [] and sf.damaged() == {}
 
 
 def test_the_index_file_is_asked_for_by_the_id_the_settings_file_names_and_only_once(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive)
     drive.downloads.clear()
     fetch.study_file('acme', drive)
-    assert drive.downloads == [STUDY_FILE_ID, 'indexdrive-private']
+    assert drive.downloads == [STUDY_FILE_ID, INDEX_FILE_ID]
 
 
 def test_an_index_file_the_transport_cannot_fetch_stops_the_lab_naming_the_settings_key_and_no_id(acme, capsys):
     s, drive = acme
-    put_split_study_file(drive, index_file='gone-private')
+    put_study_file(drive, index_file='gone-private')
     del drive.files['gone-private']
     with pytest.raises(SystemExit) as stop:
         fetch.study_file('acme', drive)
@@ -635,7 +640,7 @@ def test_an_index_file_the_transport_cannot_fetch_stops_the_lab_naming_the_setti
 
 def test_an_index_file_that_is_not_json_stops_the_lab_naming_the_settings_key(acme):
     s, drive = acme
-    put_split_study_file(drive)
+    put_study_file(drive)
     drive.files['indexdrive-private'] = b'<html>sign in</html>'
     with pytest.raises(SystemExit) as stop:
         fetch.study_file('acme', drive)

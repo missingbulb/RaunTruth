@@ -12,6 +12,8 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { aspect } from "./setup_page.mjs";
+import { modelBytes } from "./world.mjs";
+import { writeHistory } from "../web/models/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { ROOT, w, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -21,13 +23,13 @@ const Y = "y@lab.example";
 
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const subOf = (name) => w.of(leftover.id).folder(`${name.replace(/\.[^.]*$/, "")}__${shaOf(name).slice(0, 8)}`, { bySite: true });
-const body = (name, extra, count) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true, ...extra }));
+const body = (name, extra, count) => modelBytes({ created: "2026-11-01T10:00:00Z", image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true, ...extra });
 // img1's locked model is a batch run's of the algorithm `above` (it names no tagger and begins with that run); img2's is y's own; img3 has
 // only the marks of before, GT and official, on y's own
 const run1 = subOf("img1.png").holds({ name: "run_above__abcdef01.json",
-  bytes: body("img1.png", { history: { format: "rauntruth-gt-history/1", actions: [{ type: "run", algorithm: { key: "above", params: { threshold: 128 } }, version: { site: "1.0", code: "abcdef0123456789" }, output: {} }] } }, 7) }, { bySite: true });
-const own2 = subOf("img2.png").holds({ name: await personFile(Y), bytes: body("img2.png", { tagger: Y }, 5) }, { bySite: true });
-const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: body("img3.png", { tagger: Y }, 9) }, { bySite: true });
+  bytes: await body("img1.png", { created: undefined, history: await writeHistory([{ type: "run", at: "2026-11-01T10:00:00.000Z", algorithm: { key: "above", params: { threshold: 128 } }, version: { site: "1.0", code: "abcdef0123456789" }, output: {} }]) }, 7) }, { bySite: true });
+const own2 = subOf("img2.png").holds({ name: await personFile(Y), bytes: await body("img2.png", { tagger: Y }, 5) }, { bySite: true });
+const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: await body("img3.png", { tagger: Y }, 9) }, { bySite: true });
 studyFile({ stage: "Analyze", marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
   [shaOf("img3.png")]: { gt: { file: own3.id, by: Y }, official: { file: own3.id, by: Y } } } });
 const locked = new Set([run1.id, own2.id]);

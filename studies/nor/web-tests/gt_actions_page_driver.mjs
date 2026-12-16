@@ -1,9 +1,9 @@
 // Drives the page (web/) in headless Chromium with the stand-in worker of the memory test and checks the NoR Finder's GT actions
-// (req/nor/candidates/remembered): a thumbs down takes a candidate out and Ctrl+Z brings it back, a length end dragged and
+// (req/nor/nodes/remembered): a thumbs down takes a node out and Ctrl+Z brings it back, a length end dragged and
 // dropped is one GT action and Escape records none, an added NoR keeps its id, the checked areas are actions, none of it is
-// written to the browser's per-file keys, Save Draft keeps it and Load draft brings it back with no Find Candidates (each
-// candidate drawn from its box, no outline), what the five older keys held is offered once after Find Candidates, recorded as GT
-// actions at the click and forgotten when a draft holds it, and Edit History's ring is drawn round the row's candidate in the study's colour.
+// written to the browser's per-file keys, Save Draft keeps it and Load draft brings it back with no Find Nodes (each
+// node drawn from its box, no outline), the keys the page kept before GT actions are deleted with nothing of them offered,
+// and Edit History's ring is drawn round the row's node in the study's colour.
 //   node tests/gt_actions_page_driver.mjs ANSWERS IMAGE
 import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
@@ -68,7 +68,7 @@ function newDevice({ drafts = [], keys = {} } = {}) {
   return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown();
 }
 const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
-// Find Candidates pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
+// Find Nodes pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
 async function find(page) {
   await unfold(page, "#analysis-box");
   if (await page.isVisible("#run")) await page.click("#run"); else await page.evaluate(() => $("#run").click());
@@ -121,22 +121,22 @@ try {
   await unfold(page, "#analysis-box");
   await settle(page);
   const total = await page.evaluate(() => nor.state.order.length);
-  mustHold((await rows(page)).join() === `Algorithm ran: ${total} candidates,Image opened` && await unsaved(page) === 0,
-    "Find Candidates is the log's run: Edit History says it, and no GT action is yet unsaved", await rows(page));
+  mustHold((await rows(page)).join() === `Algorithm ran: ${total} nodes,Image opened` && await unsaved(page) === 0,
+    "Find Nodes is the log's run: Edit History says it, and no GT action is yet unsaved", await rows(page));
 
-  // a thumbs down takes the candidate out of those that remain; Ctrl+Z brings it back
+  // a thumbs down takes the node out of those that remain; Ctrl+Z brings it back
   const first = await page.evaluate(() => nor.state.sel);
-  const n = await page.evaluate((i) => nor.numOf(nor.candOf(i)), first);
+  const n = await page.evaluate((i) => nor.numOf(nor.nodeOf(i)), first);
   await page.click("#task-card .verdict .down");
   await settle(page);
   let s = await read(page);
   const m1 = await page.evaluate(() => nor.model());
-  mustHold(s.forced.some(([i, v]) => i === first && v === "out") && m1.deleted.length === 1 && !m1.cands.some((c) => c.i === first) && (await rows(page))[0] === `Deleted #${n}` && await unsaved(page) === 1,
-    `thumbs down is one GT action, "Deleted #${n}", and the candidate is no longer among those that remain`, [s, await rows(page)]);
+  mustHold(s.forced.some(([i, v]) => i === first && v === "out") && m1.deleted.length === 1 && !m1.nodes.some((c) => c.i === first) && (await rows(page))[0] === `Deleted #${n}` && await unsaved(page) === 1,
+    `thumbs down is one GT action, "Deleted #${n}", and the node is no longer among those that remain`, [s, await rows(page)]);
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("Control+z");
   s = await read(page);
-  mustHold(!s.forced.length && (await page.evaluate(() => nor.model().deleted.length)) === 0 && await unsaved(page) === 0, "Ctrl+Z brings the candidate back", s);
+  mustHold(!s.forced.length && (await page.evaluate(() => nor.model().deleted.length)) === 0 && await unsaved(page) === 0, "Ctrl+Z brings the node back", s);
   await page.keyboard.press("Control+y");
   s = await read(page);
   mustHold(s.forced.length === 1 && await unsaved(page) === 1, "and Ctrl+Y does it again", s);
@@ -154,14 +154,14 @@ try {
     "Escape in the middle of a drag records nothing", [await rows(page), await unsaved(page)]);
   await drag(page, await handle(page, "length", 1), 0, -30);
   await settle(page);
-  const t = await page.evaluate((i) => nor.numOf(nor.candOf(i)), target);
+  const t = await page.evaluate((i) => nor.numOf(nor.nodeOf(i)), target);
   mustHold(await unsaved(page) === before + 1 && (await rows(page))[0] === `Moved the lines of #${t}` && await page.evaluate((i) => nor.state.edits.has(i), target),
     `the drop is one GT action: "${(await rows(page))[0]}"`, [await rows(page), await unsaved(page)]);
   await page.click("#gt-undo");
   mustHold(await page.evaluate((i) => !nor.state.edits.has(i), target), "Undo puts the finder's lines back");
   await page.click("#gt-redo");
-  mustHold(await page.evaluate((i) => !/Lengths adjusted/.test(nor.card(nor.candOf(i), "selected").textContent), target),
-    "the selected candidate's card says nothing of its moved lines: Undo takes them back");
+  mustHold(await page.evaluate((i) => !/Lengths adjusted/.test(nor.card(nor.nodeOf(i), "selected").textContent), target),
+    "the selected node's card says nothing of its moved lines: Undo takes them back");
   // an approval, then a width moved and taken back by Undo
   await page.click("#task-card .verdict .up");
   await settle(page);
@@ -204,7 +204,7 @@ try {
   await settle(page);
   mustHold((await keys(page)).length === 0, "none of it is kept in the browser's per-file keys, nor in a draft of the study's own", await keys(page));
 
-  // Edit History's ring: round the candidate of the row hovered, in the study's colour
+  // Edit History's ring: round the node of the row hovered, in the study's colour
   const ringColour = await page.evaluate(() => getComputedStyle($("#view")).getPropertyValue("--gt-ring").trim());
   mustHold(ringColour === study.groundTruth.ring, `the ring's colour is the study's: ${ringColour}`);
   const rowAt = await page.evaluate((word) => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.textContent.includes(word)); li.scrollIntoView({ block: "nearest" }); const r = li.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }, `Approved #${t}`);
@@ -212,25 +212,25 @@ try {
   await page.waitForFunction(() => document.querySelector('#overlay g[data-layer="ring"] *'));
   const ring = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'), line = getComputedStyle(g.lastElementChild), under = getComputedStyle(g.firstElementChild);
     return { box: g.dataset.box.split(",").map(Number), stroke: line.stroke, casing: under.stroke, over: parseFloat(under.strokeWidth) - parseFloat(line.strokeWidth), solid: +under.strokeOpacity }; });
-  const wanted = await page.evaluate((i) => nor.candOf(i).bb, target);
-  mustHold(JSON.stringify(ring.box) === JSON.stringify(wanted) && ring.stroke === "rgb(0, 255, 150)", `hovering the row of an approval rings its candidate's box in the study's colour: ${JSON.stringify(ring)}`, { wanted });
+  const wanted = await page.evaluate((i) => nor.nodeOf(i).bb, target);
+  mustHold(JSON.stringify(ring.box) === JSON.stringify(wanted) && ring.stroke === "rgb(0, 255, 150)", `hovering the row of an approval rings its node's box in the study's colour: ${JSON.stringify(ring)}`, { wanted });
   mustHold(ring.casing === "rgb(0, 0, 0)" && ring.over >= 3 && ring.solid >= .7, "on a dark casing wider than it, so it reads over the image's own green", ring);
   await page.mouse.move(5, 5);
 
-  // the window yields to the selected candidate's card at the top right, the two docked down one side (req/shell/image/screen-layers);
+  // the window yields to the selected node's card at the top right, the two docked down one side (req/shell/image/screen-layers);
   // the card shows only outside tagging: forced on here to see it
   const clear = await page.evaluate(() => {
     const win = $("#edit-history").getBoundingClientRect(), before = win.height;
-    $("#selected-box").hidden = false; $("#selected").replaceChildren(nor.card(nor.candOf(nor.state.order[0].i), "selected"));
+    $("#selected-box").hidden = false; $("#selected").replaceChildren(nor.card(nor.nodeOf(nor.state.order[0].i), "selected"));
     return before;
   });
   await page.waitForFunction(() => $("#selected-box").getBoundingClientRect().height > 0);
   const yielded = await page.evaluate(() => { const w = $("#edit-history").getBoundingClientRect(), c = $("#selected-box").getBoundingClientRect(), v = $("#view").getBoundingClientRect(); return { winTop: w.top, boxBottom: c.bottom, winBottom: w.bottom, viewBottom: v.bottom, height: w.height }; });
-  mustHold(yielded.winTop >= yielded.boxBottom + 11 && yielded.height <= clear && yielded.winBottom <= yielded.viewBottom, "Edit History's top yields to the selected candidate's card at the top right: one side's panels never meet", { yielded, clear });
+  mustHold(yielded.winTop >= yielded.boxBottom + 11 && yielded.height <= clear && yielded.winBottom <= yielded.viewBottom, "Edit History's top yields to the selected node's card at the top right: one side's panels never meet", { yielded, clear });
   await page.evaluate(() => { $("#selected-box").hidden = true; $("#selected").replaceChildren(); });
   await page.waitForFunction((h) => $("#edit-history").getBoundingClientRect().height === h, clear);
 
-  // Save Draft stores the image's draft on the device; a page opened with it there: Load draft brings it all back with no Find Candidates
+  // Save Draft stores the image's draft on the device; a page opened with it there: Load draft brings it all back with no Find Nodes
   const kept = await read(page);
   let draft = await saveDraft(page);
   const [rec] = draft.stored, recActions = userActions(await readHistory(rec.log));
@@ -239,7 +239,7 @@ try {
     `Save Draft stores the image's draft on the device: the page's document of the work and its ${draft.actions} GT actions`, { stored: draft.stored.map((r) => [r.study, r.name, r.count]), actions: recActions });
   await dev.close();
   ({ dev, page } = await openWithDraft(draft.stored));
-  mustHold((await read(page)).forced.length === 0 && await page.evaluate(() => !nor.state.meta), "a draft is offered and not loaded unasked: no candidate is shown before it", await read(page));
+  mustHold((await read(page)).forced.length === 0 && await page.evaluate(() => !nor.state.meta), "a draft is offered and not loaded unasked: no node is shown before it", await read(page));
   await continueDraft(page);
   const back = await read(page);
   mustHold(JSON.stringify(back) === JSON.stringify({ ...kept, count: 0 }) || JSON.stringify([back.forced, back.edits, back.added, back.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]),
@@ -247,20 +247,20 @@ try {
   const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#run").disabled,
     rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits]) .t")].map((x) => x.textContent.trim()).slice(0, 3) }));
   mustHold(drawn.groups === total && drawn.outlines === 0 && await page.evaluate(() => !$("#run").checkVisibility()),
-    "each candidate is drawn from its box, with no outline, and with the draft's model on the image there is no Run algorithm", drawn);
+    "each node is drawn from its box, with no outline, and with the draft's model on the image there is no Run algorithm", drawn);
   await settle(page);
 
-  // a draft loaded over another finder's candidates takes the page's place whole: no vote lands on a candidate that is not its own
+  // a draft loaded over another finder's nodes takes the page's place whole: no vote lands on a node that is not its own
   page.on("dialog", (d) => d.accept());
-  const saved = await page.evaluate(() => ({ finder: nor.state.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
+  const saved = await page.evaluate(() => ({ finder: nor.state.meta.finder, places: [...nor.model().nodes, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
   const draftFinder = async (r) => (await readHistory(r.log)).find((a) => a.type === "run")?.algorithm?.key;
-  mustHold(draft.stored.length === 1 && await draftFinder(draft.stored[0]) === saved.finder, `the device's draft is the work on ${saved.finder}'s candidates`, await Promise.all(draft.stored.map(draftFinder)));
+  mustHold(draft.stored.length === 1 && await draftFinder(draft.stored[0]) === saved.finder, `the device's draft is the work on ${saved.finder}'s nodes`, await Promise.all(draft.stored.map(draftFinder)));
   // a session that does nothing but approve is a change worth keeping: each approval is a GT action (req/shell/ground-truth/final)
-  const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i)), a0 = await unsaved(page);
+  const undecided = await page.evaluate(() => nor.model().nodes.filter((c) => !c.approved).slice(0, 3).map((c) => c.i)), a0 = await unsaved(page);
   for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
   await settle(page);
-  mustHold(undecided.length === 3 && await unsaved(page) === a0 + 3 && /^Approved \d+ candidates$/.test((await rows(page))[0]),
-    "approving three candidates and nothing else makes three GT actions", { undecided, actions: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
+  mustHold(undecided.length === 3 && await unsaved(page) === a0 + 3 && /^Approved \d+ nodes$/.test((await rows(page))[0]),
+    "approving three nodes and nothing else makes three GT actions", { undecided, actions: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
   for (let k = 0; k < 3; k++) await page.click("#gt-undo");
   await settle(page);
   mustHold(await unsaved(page) === a0, "undone, those three are gone", await unsaved(page));
@@ -271,79 +271,25 @@ try {
   await continueDraft(page);
   mustHold(await page.evaluate((f) => nor.state.meta?.finder === f, saved.finder), `on a device whose default finder is ${other}, Continue loads the draft at the finder it was made with, ${saved.finder}`);
   const taken = await page.evaluate(() => ({ places: nor.state.order.map((c) => `${Math.round(c.cx)},${Math.round(c.cy)}`).sort(), finder: nor.state.meta.finder,
-    votes: [...nor.state.forced.keys()].every((i) => [...nor.model().cands, ...nor.model().deleted].some((c) => c.i === i && Math.round(c.x) === Math.round(nor.state.cands[i].cx) && Math.round(c.y) === Math.round(nor.state.cands[i].cy))) }));
+    votes: [...nor.state.forced.keys()].every((i) => [...nor.model().nodes, ...nor.model().deleted].some((c) => c.i === i && Math.round(c.x) === Math.round(nor.state.spots[i].cx) && Math.round(c.y) === Math.round(nor.state.spots[i].cy))) }));
   mustHold(JSON.stringify(taken.places) === JSON.stringify(saved.places) && taken.finder === saved.finder && taken.votes && JSON.stringify((await read(page)).forced) === JSON.stringify(kept.forced),
-    "Continue then shows the draft's candidates, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
+    "Continue then shows the draft's nodes, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
   await dev.close();
 
-  // what the five older keys held: offered once after Find Candidates, as a draft, and forgotten when a draft holds it
-  let dev2 = newDevice();
-  page = await open(dev2);
-  await find(page);
-  const seen = await page.evaluate(() => ({ name: st.fileName, finder: nor.state.meta.finder, order: nor.state.order.slice(0, 4).map((c) => [Math.round(c.cx), Math.round(c.cy)]), line: nor.linesOf(nor.state.order[2]) }));
-  const old = {
-    marks: { [seen.order[0].join()]: "in", [seen.order[1].join()]: "out" },
-    edits: { [seen.order[2].join()]: { length: seen.line.length.map((p) => [p[0] + 1, p[1] + 1]) }, [seen.order[0].join()]: { approved: true } },
-    added: [{ lines: { length: [[10, 10], [20, 10]], red: [[12, 10], [18, 10]], width: [[15, 8], [15, 12]] }, verdict: "in" }, { lines: { length: [[30, 30], [40, 30]], red: [[32, 30], [38, 30]], width: [[35, 28], [35, 32]] }, verdict: "out" }],
-    areas: [3, 7] };
-  await dev2.close();
-  dev2 = newDevice({ keys: {
-    [`nor-marks-v1:${seen.name}|${seen.finder}`]: JSON.stringify(old.marks), [`nor-edits-v1:${seen.name}|${seen.finder}`]: JSON.stringify(old.edits),
-    [`nor-added-v1:${seen.name}`]: JSON.stringify(old.added), [`nor-areas-v1:${seen.name}`]: JSON.stringify(old.areas) } });
+  // what the page kept in the browser before GT actions: deleted as the study opens, and nothing of it offered after Find Nodes
+  const OLD = { "nor-marks-v1:old.tif|ridge": JSON.stringify({ "10,20": "in" }), "nor-edits-v1:old.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
+    "nor-added-v1:old.tif": "[]", "nor-missing-v1:old.tif": "[]", "nor-areas-v1:old.tif": "[3]", "nor-filter-settings-v1": JSON.stringify({ values: {}, off: [] }) };
+  const dev2 = newDevice({ keys: OLD });
   page = await open(dev2, false);
-  mustHold(await page.evaluate(() => $("#gt-load-legacy").hidden), "what the older keys hold is not offered before Find Candidates has run");
   await fromScratch(page, "#run");
   await unfold(page, "#analysis-box");
-  await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
-  const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
-  mustHold(/^Load earlier edits/.test(offer.text) && /your earlier work in this browser/.test(offer.title) && (await read(page)).forced.length === 0 && (await keys(page)).length === 4,
-    "it is offered once, not loaded unasked, its keys kept", { offer, keys: await keys(page) });
-  mustHold(/7 actions/.test(offer.title), "saying how many GT actions it makes", offer);
   await settle(page);
-  await page.click("#gt-load-legacy");
-  mustHold(await page.evaluate(() => nor.state.areas.size === 2), "the earlier edits load, two areas");
-  const got = await read(page), lm = await page.evaluate(() => nor.model()), lrows = await rows(page);
-  mustHold(JSON.stringify(got.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && got.edits.length === 2 && JSON.stringify(got.added) === JSON.stringify([["u1", "in"]]) && JSON.stringify(got.areas) === "[3,7]",
-    "Load earlier edits brings the votes, the lengths, the added NoR approved (the one thumbed down is gone) and the areas", got);
-  mustHold(lm.deleted.length === 1 && Math.round(lm.deleted[0].x) === seen.order[1][0] && await unsaved(page) === 7 && lrows.some((r) => /^Deleted #\d+$/.test(r)) && !lrows.some((r) => /^Ground truth/.test(r))
-    && await page.evaluate(() => nor.state.order.length === nor.model().cands.length + nor.model().deleted.length),
-    "each as a GT action of the log, the old thumbs down a delete of its candidate, and no candidate out of the model", { lrows, deleted: lm.deleted.map((c) => c.id) });
-  // with the model on the image there is no Run algorithm to run again
-  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the earlier edits on the image there is no Run algorithm");
-  await page.click("#gt-undo");
-  mustHold(JSON.stringify((await read(page)).areas) === "[3]", "and Undo takes back the last of them alone", await read(page));
-  await idle(page);
-  mustHold((await keys(page)).every((k) => k.startsWith("gt-draft|")), "the draft keeps it by itself and only then the old keys are forgotten", await keys(page));
+  const left = await page.evaluate((ks) => ks.filter((k) => localStorage.getItem(k) !== null), Object.keys(OLD));
+  mustHold(!left.length && !(await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /earlier edits/i.test(b.textContent)))),
+    "the older keys are gone and nothing of them is offered", left);
   await dev2.close();
 
-  // a /2 file read as a draft with no log is a base: its votes, rejections, added NoR and lengths
-  let dev3 = newDevice();
-  page = await open(dev3);
-  await find(page);
-  const file = await page.evaluate(() => {
-    const [a, b] = nor.state.order, info = nor.imageInfo(), lab = (c, label) => ({ id: nor.numOf(c), x: c.cx, y: c.cy, label, source: "user", lines: nor.linesOf(c) });
-    return { format: "norfinder-ground-truth/2", image: info, finder: nor.state.meta.finder, finder_settings: {}, filters: { values: {}, off: [] },
-      labels: [lab(a, 1), lab(b, 0), { id: 99, kind: "missing", x: 40, y: 40, label: 1, source: "user", radius_px: 12, lines: { length: [[30, 40], [50, 40]], red: [[34, 40], [46, 40]], width: [[40, 36], [40, 44]] } }],
-      first: [a.i, b.i] };
-  });
-  // the file kept as this device's draft of the image, with no history, and loaded in a page opened afresh
-  const asDraft = async (f) => {
-    await dev3.close();
-    ({ dev: dev3, page } = await openWithDraft([{ study: "nor", sha256: f.image.sha256, name: f.image.name, saved: new Date().toISOString(), log: [], model: f, replay: "none" }]));
-    await continueDraft(page);
-  };
-  await asDraft(file);
-  const loaded = await read(page);
-  mustHold(loaded.forced.length === 2 && JSON.stringify(loaded.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && JSON.stringify(loaded.added) === JSON.stringify([["u1", "in"]]),
-    "a /2 file read as a draft brings its approval, its rejection and its added NoR", loaded);
-  const keptImage = await page.evaluate(() => nor.document().image);
-  mustHold(["width", "height", "um_per_px", "location"].every((k) => JSON.stringify(keptImage?.[k]) === JSON.stringify(file.image[k])),
-    "a stored file the log starts from keeps its image's size, scale and location", { keptImage, stored: file.image });
-  // with the file's model on the image there is no Run algorithm, so nothing carries it onto a new run
-  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the file read as a draft there is no Run algorithm", await read(page));
-  await dev3.close();
-
-  // req/nor/truth/menu: in edit mode a candidate's verdicts and its area's check from the right-click menu, each the GT
+  // req/nor/truth/menu: in edit mode a node's verdicts and its area's check from the right-click menu, each the GT
   // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all
   const dev4 = newDevice();
   page = await open(dev4, false);
@@ -361,17 +307,17 @@ try {
   let c = await spot();
   mustHold(!!c, "a finalist to right-click on the image");
   const viewItems = await menuAt(c.at);
-  // nor any other edit (req/nor/candidates/add-missed): no Add a NoR Here, so the page opens no menu of its own
-  mustHold(!viewItems.length && await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a candidate offers none of its verdicts, nor its area's check, nor Add a NoR Here: the page opens no menu", viewItems);
+  // nor any other edit (req/nor/nodes/add-missed): no Add a NoR Here, so the page opens no menu of its own
+  mustHold(!viewItems.length && await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a node offers none of its verdicts, nor its area's check, nor Add a NoR Here: the page opens no menu", viewItems);
   await page.keyboard.press("Escape");
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.nor?.state.passes && $("#busy").hidden && !document.querySelector("button.working"));
   await settle(page);
   c = await spot();
-  const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
-  // where the candidate is on the screen now: the walk may have framed another area since
-  // read once it holds still and nothing covers it: a panel over the image (the selected candidate's card, Edit History)
-  // may lie on it, so a covered candidate is scrolled to the middle of the view, and its place is read when three frames
+  const no = await page.evaluate((i) => nor.numOf(nor.nodeOf(i)), c.i), n0 = await unsaved(page);
+  // where the node is on the screen now: the walk may have framed another area since
+  // read once it holds still and nothing covers it: a panel over the image (the selected node's card, Edit History)
+  // may lie on it, so a covered node is scrolled to the middle of the view, and its place is read when three frames
   // running put it, uncovered, in one spot
   const atNow = async () => (await page.waitForFunction((i) => {
     const g = document.querySelector(`#overlay g[data-i="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
@@ -412,7 +358,7 @@ try {
   // the rings let go, the file's model the session's, the study's panel the same node, Python and the view transitions
   // asked nothing
   const fileDoc = await page.evaluate(() => { nor.decide(nor.state.order.find((c) => !nor.state.forced.has(c.i)).i, "approve"); return nor.document(); });
-  const approvedThen = await page.evaluate(() => nor.model().cands.filter((c) => c.approved).length);
+  const approvedThen = await page.evaluate(() => nor.model().nodes.filter((c) => c.approved).length);
   // the file a person downloads, which holds the history that says what they approved; the model alone says none of it
   await page.click("#analysis-dl");
   const [savedFile] = await Promise.all([page.waitForEvent("download"), page.click(`#analysis-dl-menu [data-key="analysis"]`)]);
@@ -437,7 +383,7 @@ try {
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!nor.model());
   await settle(page);
   const entered = await page.evaluate(() => ({ rings: document.querySelectorAll("#overlay .truth-marks").length, same: $("#summary") === window.panelBefore,
-    sent: pySent.slice(window.sentBefore), transitions, approved: nor.model().cands.filter((c) => c.approved).length }));
+    sent: pySent.slice(window.sentBefore), transitions, approved: nor.model().nodes.filter((c) => c.approved).length }));
   mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === approvedThen,
     "Enter Edit Mode on it is in place: the read-only rings gone, the file's verdicts in the session, the study's panel the same, nothing asked of Python, no view transition", entered);
   await dev5.close();

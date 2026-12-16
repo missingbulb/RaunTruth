@@ -4,21 +4,31 @@
 // told the window answered. The steps and their words are the caller's: {title, go, wait, steps: [{text (HTML), shot
 // (an image's URL), from (where the screenshot was published)}]}.
 "use strict";
+import { redrawHTML } from "../base/redrawn.js";
 
+/** @typedef {{ text: string, shot?: string, from?: string }} GuideStep */
+/** @typedef {{ title: string, go: string, wait: string, steps: GuideStep[] }} Guide */
+/** @typedef {ReturnType<typeof guide>} GuideDialog */
+
+/** @param {HTMLDialogElement} dialog */
 export function guide(dialog) {
-  const $ = (s) => dialog.querySelector(s);
+  /** @param {string} s */
+  const $ = (s) => /** @type {HTMLElement} */ (dialog.querySelector(s));
   // waiting: {ok, fail} of the guide waiting for its go button
+  /** @type {{ ok: () => void, fail: () => void } | null} */
   let waiting = null;
+  /** @param {"ok" | "fail"} how */
   const settle = (how) => { const w = waiting; waiting = null; w?.[how](); };
 
+  /** @param {Guide} g */
   const draw = (g) => {
     $("#guide-title").textContent = g.title;
     $("#guide-go").textContent = g.go;
     $("#guide-wait").textContent = g.wait;
-    $("#guide-steps").innerHTML = g.steps.map((s) => {
+    redrawHTML($("#guide-steps"), g.steps.map((s) => {
       const pic = s.shot ? `<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
       return `<li><p>${s.text}</p>${pic}</li>`;
-    }).join("");
+    }).join(""));
     dialog.classList.remove("waiting");
   };
 
@@ -30,6 +40,10 @@ export function guide(dialog) {
   return {
     // in the user's click: the guide g; resolves in the click on its go button, so the window can be asked for
     // there; rejects, with cancelled set, when closed before
+    /**
+     * @param {Guide} g
+     * @returns {Promise<void>}
+     */
     open(g) {
       settle("fail");
       draw(g);

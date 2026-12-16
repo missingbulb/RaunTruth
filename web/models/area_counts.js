@@ -4,4 +4,5 @@
 
 export const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
 
+/** @param {number} k */
 export const countLabel = (k) => (k === 1 ? "The whole field" : `${k} × ${k}`);

@@ -2,7 +2,7 @@
 // req/shell/analysis/others-model, req/shell/annotate/choice) in headless Chromium on TestStudy, against the stand-in
 // Google of stand_in_drive.mjs serving ROOT: Save writing the image's one model and replacing it, keeping the old revision, the
 // files of before left alone; Load Common Model offered once the image has a model, and loading it; a save that finds the model
-// moved ahead writing nothing, replaying this session's edits on the newer model and landing once uploaded again; someone
+// moved ahead asking before writing over it, No downloading the person's own and Yes writing exactly the model on screen; someone
 // else's model said before editing it; and someone signed out loading the model, its line naming nobody. Exits 1 on a failed
 // check, 2 when it cannot run.
 //   node web-tests/extractions_driver.mjs ANSWERS STUDIES ROOT IMAGE SECOND
@@ -72,7 +72,7 @@ const saved = async (page) => {
     drive.hold = () => null; write.release();
     await idle(page);
   } else await page.click("#gt-send");
-  await page.waitForFunction(() => /^Uploaded|not uploaded|^Someone saved/.test($("#gt-msg").textContent));
+  await page.waitForFunction(() => /^Uploaded|not uploaded|^Nothing was uploaded/.test($("#gt-msg").textContent));
   const msg = await page.textContent("#gt-msg");
   await page.click("#gt-close");
   return msg;
@@ -86,8 +86,9 @@ await opened(page, image);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-file").checkVisibility());
 await idle(page);
 await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
-// req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other folder
-const asks = drive.calls.filter((c) => c.kind === "list" && c.names?.includes(modelOf(image)));
+// req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other
+// folder; Open Image's batched search for its rows' models apart
+const asks = drive.calls.filter((c) => c.kind === "list" && !c.batched && c.names?.includes(modelOf(image)));
 await check(asks.length === 1 && asks[0].parent === DATA && !drive.calls.some((c) => c.parent === leftover.id || c.parent === sub.id),
   "an image opening makes one request for its model, a query by name on the image's own folder, and asks nothing of the Analysis folder of before", asks.map((c) => [c.parent, c.names]));
 await fromScratch(page, "#run");
@@ -99,7 +100,7 @@ const model = () => drive.files.find((f) => f.parent === DATA && f.name === mode
 await check(!!model() && (await ta.lastBy(bodyOf(model()).history)).by === ME,
   "it is written as the image's model", model() && bodyOf(model()));
 await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", modelOf(image)]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
-  && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
+  && JSON.parse(mine.bytes.toString()).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
 await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
 await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, not locked: a GT or official mark of before locks nothing");
@@ -122,8 +123,8 @@ await check(files[0].revisions.length + 1 === 2 && keptForever.includes(files[0]
 await check(JSON.stringify(writes.slice(before).map(([w]) => w)) === JSON.stringify(["create", "replace"]), "and Save wrote the file and its replacement, nothing else", writes.slice(before));
 await page.context().close();
 
-// ---- the model moves ahead after it is loaded: the save writes nothing, replays this session's edits on the newer model, and
-// lands once uploaded again
+// ---- the model moves ahead after it is loaded (req/shell/extractions/save-safe): the upload asks before replacing it; No
+// writes nothing and downloads the user's analysis, Yes writes the model on screen as it is, nothing of the other's merged in
 const theModel = files[0];
 page = await open(true, { email: ME });
 await opened(page, second);
@@ -131,21 +132,29 @@ await loadCommon(page);
 await page.click("#edit-mode");
 await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && window.teststudy?.model()?.marks.length === n, marksNow);
 await page.click("#fx-add");
+const onScreen = await page.evaluate(() => window.teststudy.model());
 // yael, elsewhere, checks the count and saves
 const was = bodyOf(theModel), at = new Date().toISOString();
-const theirs = [...await ta.readHistory(was.history), { type: "check", on: true, at, by: YAEL, session: at }];
-const yaelsModel = ta.replay(fx, theirs).model;
-w.rewriteFile(theModel, await modelText({ ...fx.document(yaelsModel), study: was.study, image: was.image, history: await ta.writeHistory(theirs) }));
-const yaels = Buffer.from(theModel.bytes), w1 = writes.length;
+const theirs = [...await ta.readHistory(was.history), { type: "check", on: !was.checked, at, by: YAEL, session: at }];
+w.rewriteFile(theModel, await modelText({ ...fx.document(ta.replay(fx, theirs).model), study: was.study, image: was.image, history: await ta.writeHistory(theirs) }));
+const yaels = Buffer.from(theModel.bytes), w1 = writes.length, revs = theModel.revisions.length;
+const askedOver = [];
+page.once("dialog", (d) => { askedOver.push(d.message()); return d.dismiss(); });
+const download = page.waitForEvent("download");
 const said = await saved(page);
-await check(/^Someone saved this model after you loaded it/.test(said) && /your 1 edit replayed on it/.test(said) && Buffer.compare(theModel.bytes, yaels) === 0 && writes.length === w1,
-  "the upload finds the model moved ahead: it writes nothing over it and says the user's edit was replayed on it", { said, writes: writes.slice(w1) });
-await check(await page.evaluate((n) => window.teststudy.model().checked === true && window.teststudy.model().marks.length === n + 1, marksNow),
-  "the page now holds yael's check, and the user's added mark on it");
-await check(/^Uploaded/.test(await saved(page)), "uploaded again, it lands");
-const merged = bodyOf(theModel), mergedActs = await ta.readHistory(merged.history);
-await check(merged.checked === true && merged.marks.length === marksNow + 1 && mergedActs.some((a) => a.by === YAEL) && mergedActs.at(-1).by === ME,
-  "the model holds both: yael's session, then the user's", { checked: merged.checked, marks: merged.marks.length, by: mergedActs.map((a) => a.by ?? null) });
+const got = await download;
+await check(askedOver.length === 1 && askedOver[0] === `${YAEL} saved a model of this image on ${new Date(at).toLocaleDateString("en-US")}. Replace it with yours? Theirs stays in Drive's version history.`,
+  "the upload finds yael's model there and asks, naming her and the day", askedOver);
+await check(said === "Nothing was uploaded. Your analysis was downloaded as a file." && Buffer.compare(theModel.bytes, yaels) === 0 && writes.length === w1 && /_analysis\.json$/.test(got.suggestedFilename()),
+  "No: nothing written over hers, the user's analysis downloaded", { said, writes: writes.slice(w1), name: got.suggestedFilename() });
+await check(await page.evaluate((m) => JSON.stringify(window.teststudy.model()) === JSON.stringify(m), onScreen), "and the model on screen is the user's, untouched");
+page.once("dialog", (d) => { askedOver.push(d.message()); return d.accept(); });
+await check(/^Uploaded/.test(await saved(page)) && askedOver.length === 2, "Yes: it uploads", askedOver);
+const over = bodyOf(theModel), overActs = await ta.readHistory(over.history);
+await check(JSON.stringify(over.marks.map((m) => [m.id, m.x, m.y])) === JSON.stringify(onScreen.marks.map((m) => [m.id, m.x, m.y])) && over.checked === onScreen.checked && !overActs.some((a) => a.by === YAEL && a.at === at)
+  && theModel.revisions.length === revs + 1 && keptForever.includes(theModel.name),
+  "the file is the model the user saw, nothing of yael's check merged in, and hers kept as a past version", { checked: over.checked, by: overActs.map((a) => a.by ?? null) });
+const mergedActs = overActs, merged = over;
 await page.context().close();
 
 // ---- someone else's model (req/shell/analysis/others-model): yael saves last; entering edit mode on it says so once, the user

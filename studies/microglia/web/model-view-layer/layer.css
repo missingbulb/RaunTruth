@@ -3,10 +3,11 @@
    a thin ring at a soma with none, in magenta or white, which the image's own green Iba1 and yellow CD68 never carry;
    numbers beside them while viewing. */
 #overlay .mg-outline { image-rendering: pixelated; pointer-events: none; }
-#overlay .mg-cells .outlined > circle:not(.mg-nucleus) { display: none; }
+#overlay .mg-cells .outlined > circle:not(.mg-centre) { display: none; }
 #overlay .mg-cells .mg-outline { opacity: .75; }
 #overlay .mg-cells .no .mg-outline { opacity: .45; }
-#overlay .mg-cells .cell circle.mg-nucleus { fill: #fff; stroke: #000; stroke-width: .4; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* every cell's centre point, in each state but rejected while annotating */
+#overlay .mg-cells .cell circle.mg-centre, #overlay .mg-truth circle.mg-centre, #overlay.mg-gt .mg-cells .found.yes circle.mg-centre { display: inline; fill: #fff; stroke: #000; stroke-width: .4; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; pointer-events: none; }
 #overlay .mg-ring-outline .mg-outline { opacity: 1; }
 #overlay { --mg-c: #ff00ff; }
 #overlay .mg-cells circle, #overlay .mg-truth circle, #overlay .mg-ring { fill: none; vector-effect: non-scaling-stroke; }
@@ -18,7 +19,7 @@
 #overlay.no-cells .mg-cells .cell:not(.no), #overlay.no-rejected .mg-cells .no, #overlay.no-nums .mg-cells text { display: none; }
 #overlay .mg-ring { stroke: #fff; stroke-width: 1.25; pointer-events: none; }
 #overlay .mg-truth circle { stroke: var(--mg-c); stroke-width: 1.5; }
-/* annotating: a candidate waiting is a faint thin white ring, a decided one's goes; a cell the tagger added keeps a thin
+/* annotating: a cell waiting is a faint thin white ring, a decided one's goes; a cell the tagger added keeps a thin
    magenta ring; the walk's cell has a magenta ring and its area a dashed magenta frame */
 #overlay.mg-gt .mg-cells text { display: none; }
 #overlay.mg-gt .mg-cells .found.todo circle { stroke: #fff; stroke-opacity: .7; }

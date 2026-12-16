@@ -64,8 +64,8 @@ owner's decisions on the stacks and the vessel model, are
   file whose `excluded_regions` mark damage still shows it hatched and leaves it out of the counts. Every edit is one GT
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
-  history goes back to the algorithm's model, or to the earlier edits once they were loaded. Edits made earlier in this
-  browser under the study's own key are offered once as a draft (`req/shell/ground-truth/legacy`). A tip dropped where
+  history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key are deleted
+  (`req/shell/ground-truth/old-stores`). A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
   and the model's knots and set widths are amber, and green is the colour furthest from every palette and every mark
@@ -126,6 +126,14 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/graph` The model is a graph of points and links in the stack's pixels; what a person did on it is its history.
   <details>
 
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): a link is `[a, b]`, with no
+  confidence: a third value, written before, is read as nothing, and the file keeps `vascular/4`. The algorithm's run
+  is `{model, hints}`: every link it drew is in the model, and beside it, by the link's `a-b`, its `probability`, the
+  share of its centerline inside the confident mask (`vessel_model.as_model`); a run also carries the stack's name and
+  the dense areas the page marks. A run snapshot written before, the extractor's edges with a `state`, is read with
+  the meaning it was written with: an edge not traced with confidence is in the model only where that history approves
+  it. Test: `studies/vascular/algorithm-tests/test_hints_subset.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+
   Set by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`). A model's file, `vascular/4`
   (`model.schema.json`), holds `nodes`, each `[id, x, y, z, width]`, and `links`, each `[a, b]` with the algorithm's
   confidence third where it is below 1; `excluded`, the damaged areas' outlines, where there are any; and in the file's
@@ -149,20 +157,23 @@ owner's decisions on the stacks and the vessel model, are
   model its history made, with the work its history says; one read alone has every link a vessel nobody has judged.
 
   The page's controls are as before, but one: a width can no longer be put back to the algorithm's estimate, an action
-  no key or button made any more; a history that holds one still replays. A file or a draft of before is still read:
-  its model as the graph of its vessels, and a history whose ids are of before (a person's points from 1,000,000 up,
-  segments `s1` and `u1`) as a base, its edits no longer undone one by one, until the file is migrated. The stored files
-  are migrated once (`dev/tools/model-migration/`): a file with a history keeps it, each action said as now with the ids
-  of now, and must replay to the stored model; a file with none gets one session holding its model and the work done on
-  it. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
+  no key or button made any more; a history that holds one still replays. The stored files were migrated once, on
+  2026-12-08: a file with a history kept it, each action said as now with the ids of now; a file with none got one
+  session holding its model and the work done on it. Changed by the owner on 2026-12-13, every stored file being the
+  graph: a file of before (`vessel-model/1`, `vessel-model/3`) is refused, and a segment named as before the numbers
+  (`s1`) names none. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
   matches a model to a model, a vessel running from a tip or a junction to the next through its points. Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
-  `studies/vascular/web-tests/test_vascular_migration.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
   `studies/vascular/algorithm-tests/test_scoring.py`.
   </details>
 
 - `req/vascular/model/ground-truth` The corrected model is the study's ground truth.
   <details>
+
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): a faint vessel is in the model
+  like any other; one nobody kept is in the file unless a person rejected it, and its probability is the run's hint,
+  never in the file. Where what follows says a faint vessel nobody kept is only a hint, this holds.
 
   Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): the file is the graph of the vessels there, and
   `checked`, `checked_junctions`, `reviewed_regions` and a width's `{um, how}` are its history's; ids are plain numbers,
@@ -186,13 +197,19 @@ owner's decisions on the stacks and the vessel model, are
   read back take ids of the page's own, so an action after a model read from its file names the ids the reading gave,
   a point a person adds from 1,000,000 up and a segment from `u1`, apart from the algorithm's. Each edge of the file
   reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
-  format before is still read, and written as the model the next time it is saved. Test:
+  format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
   `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
   `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>
 
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
   <details>
+
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`), resolving the **Tentative**
+  below: a vessel left alone is in the model, a doubtful one too; only one a person rejected is not. The model holds
+  no state of a vessel: whether a person approved one is its history's, and in edit mode a vessel not yet approved is
+  drawn as such (`req/vascular/model/view`). A history written before keeps its meaning: an edge its run held back is
+  in only where that history approved it.
 
   Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): a vessel in the file is a link, and whether a
   person accepted it is the history's `approve`, no `checked` of the file.
@@ -205,7 +222,7 @@ owner's decisions on the stacks and the vessel model, are
   model being tagged keeps its open vessels open, so the tasks still ask about them; a model read back from a file has
   its unchecked vessels open to a verdict, and a run after it carries every one of those verdicts
   (`req/vascular/model/correct`). The scorer reads a file of a format before the same way
-  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and `candidate` are not, anywhere in the
+  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and an old run's held-back state are not, anywhere in the
   stack. **Tentative**: that a low-confidence vessel left alone is left out rather than kept. Test:
   `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_file.py`.
   </details>
@@ -285,8 +302,36 @@ owner's decisions on the stacks and the vessel model, are
   the truth ends. Test: `studies/vascular/algorithm-tests/test_small_gaps.py`.
   </details>
 
+- `req/vascular/model/vessel-slab` The default extraction draws nothing from the depths beyond the slices that carry the vessels, unless a vessel lies very close to them.
+  <details>
+
+  Set by the owner on 2026-12-15, going back from the CD31 crops to the uncropped originals: "the area that was
+  cropped out should not create any model elements (unless something very close to the cut is detected)". The
+  slices that carry the vessels are measured on each stack: each slice's share of pixels as bright as a confident
+  vessel, and the run of slices around the richest that keep at least half its share. On the four originals it gives
+  the slices the owner kept by eye, or one to three more beyond the cut; the model's depths stay those of the whole
+  stack. **Tentative**: half the peak share, measured on four stacks (`lab/LEDGER.md`, L33). Test:
+  `studies/vascular/algorithm-tests/test_vessel_slab.py`.
+  </details>
+
 - `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
+
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): every vessel the algorithm drew
+  is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
+  over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
+  layer. In edit mode a vessel nobody has approved is drawn in orange, one stroke like any vessel (the owner's call:
+  green reads as done): of the oranges, the one furthest from the channels alone and together, the overlay's colour
+  over any palette, and the dense areas' amber, and no nearer a depth palette than to those but turbo, which runs
+  through every orange; an approved one as the viewer draws it. How a vessel is drawn costs the same whatever its
+  verdict or probability: the open vessel's dashes come with the frame its mark already asks for.
+  On the vessels not yet approved of the open task, its vessel, else its area, the algorithm's probability shows as
+  the line's dash: under a third dotted, from a third to two thirds short dashes,
+  over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
+  it; the viewer never shows it. Where what follows says the low-confidence vessels show
+  faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
+  `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_unverified_colour.mjs`,
+  `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
   by depth, is coloured along each vessel by its depth there, in the colours the stack's own signal takes at that depth,
@@ -447,6 +492,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/metrics` Summary gives the model's eight numbers over the tissue counted: the mask, else the whole field.
   <details>
 
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): over the model's vessels, every
+  one but those a person rejected; a doubtful one still to judge is counted.
+
   Set by the owner on 2026-11-16. Over the confirmed vessels, the extractor's confident ones and those approved (a
   low-confidence one still to judge or declined is not counted),
   outside a ground-truth stage (`req/shell/left-bar/shells`). The tissue is the field the mask leaves, minus the damaged
@@ -516,6 +564,12 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
 
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): Keep and Reject apply on a
+  vessel not yet approved whose probability is under one half, as the Doubts card's do; Reject takes the vessel out of
+  the model. The menu's Approve this vessel and Decline this vessel apply on any vessel not yet approved, and its note
+  gives that vessel's probability (its words kept, "low confidence: 0.35"); a left click asks the verdict on a doubt
+  alone, as before.
+
   Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): Agree with this width records
   each of the vessel's points' half-height width, and Can't tell this width says so on each of its points.
 
@@ -557,6 +611,12 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
+
+  Changed by the owner on 2026-12-15 (`docs/future-directions/model-hints/README.md`): Doubts asks of each vessel of
+  the area not yet approved whose probability is under one half (`DOUBT_BELOW`), lowest first: Keep approves it,
+  Reject takes it out of the model. An area done approves what stands in it, a doubtful vessel left unanswered
+  included: it is kept, not rejected. The card and the progress keep their words ("Low confidence · N µm"). Where what
+  follows says an area done declines a low-confidence vessel not kept, this holds.
 
   Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): an area done, and its Missed step, are the
   history's `checked` actions, of the area's box in pixels and slices, and no `reviewed_regions` of the file.

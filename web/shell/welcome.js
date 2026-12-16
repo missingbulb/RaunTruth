@@ -4,14 +4,24 @@
 // the network (req/shell/offline/default).
 // deps: dialog, the popup; account, the sign-in (req/shell/account/sign-in); tip(id, anchor, text), a tip the user can close for good.
 "use strict";
+/** @import { Account } from "./account.js" */
+/** @typedef {{ choice: string, remember: boolean }} WelcomeChoice */
 // {choice: the account's kind | "anonymous", remember: boolean}, the answer this device gave last
 export const WELCOME = "nor-welcome";
 
+/**
+ * @param {{ dialog: HTMLDialogElement, account: Account, avatar: Element, tip: (id: string, anchor: Element, text: string) => void }} deps
+ * @returns {{ chose(): void, forgot(): void }}
+ */
 export function welcome({ dialog, account, avatar, tip }) {
-  const $ = (s) => dialog.querySelector(s);
-  const read = () => { try { return JSON.parse(localStorage.getItem(WELCOME)) || null; } catch { return null; } };
+  /** @param {string} s */
+  const $ = (s) => /** @type {HTMLElement} */ (dialog.querySelector(s));
+  /** @returns {WelcomeChoice | null} */
+  const read = () => { try { return JSON.parse(/** @type {string} */ (localStorage.getItem(WELCOME))) || null; } catch { return null; } };
+  /** @param {WelcomeChoice | null} v */
   const write = (v) => { try { if (v) localStorage.setItem(WELCOME, JSON.stringify(v)); else localStorage.removeItem(WELCOME); } catch { /* private mode: this visit only */ } };
-  const choose = (choice) => write({ choice, remember: $("#welcome-remember").checked });
+  /** @param {string} choice */
+  const choose = (choice) => write({ choice, remember: /** @type {HTMLInputElement} */ ($("#welcome-remember")).checked });
 
   $("#welcome-sign-in").textContent = account.words.signIn;
   $("#welcome-failed").textContent = account.words.failed;
@@ -23,7 +33,7 @@ export function welcome({ dialog, account, avatar, tip }) {
   $("#welcome-sign-in").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") reach(); });
   // the popup stays until the sign-in answers; a window cancelled or blocked says so, to try again or go on anonymously
   $("#welcome-sign-in").onclick = () => {
-    const remember = $("#welcome-remember").checked;
+    const remember = /** @type {HTMLInputElement} */ ($("#welcome-remember")).checked;
     $("#welcome-failed").hidden = true;
     account.signIn().then(() => { write({ choice: account.kind, remember }); dialog.close(); },
       (e) => { $("#welcome-failed").hidden = !!e.cancelled; });
@@ -39,7 +49,7 @@ export function welcome({ dialog, account, avatar, tip }) {
   } else {
     $("#welcome-who").textContent = user ? `Signed in as ${user.name}.` : "";
     $("#welcome-who").hidden = !user;
-    $("#welcome-remember").checked = false; $("#welcome-failed").hidden = true;
+    /** @type {HTMLInputElement} */ ($("#welcome-remember")).checked = false; $("#welcome-failed").hidden = true;
     dialog.showModal();
   }
   return {

@@ -70,11 +70,11 @@ let seen = 0, worst = { skew: 0 };
 for (const width of [1000, 1600]) {
   const { device, page } = await found(width, "Review");
     // ---- the selected card over the image's top right corner, only while one is selected; Submit Ground
-  // Truth not in the image view; no right bar (req/nor/layout, req/nor/candidates/decide, req/nor/downloads) ----
+  // Truth not in the image view; no right bar (req/nor/layout, req/nor/nodes/decide, req/nor/downloads) ----
   if (await page.isVisible("#selected-box")) mustHold(false, "the selected card shows with nothing selected", true);
   const sc = await page.locator("#scroller").boundingBox();
   await page.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2);
-  await page.mouse.wheel(200, 0); // a sideways swipe steps to the first candidate
+  await page.mouse.wheel(200, 0); // a sideways swipe steps to the first node
   await page.waitForSelector("#selected-box", { state: "visible" });
   const layout = await page.evaluate(() => {
     const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
@@ -108,7 +108,7 @@ for (const width of [1000, 1600]) {
 // a GT study: the image and the task's card in the left bar, at the left bar's narrowest
 for (const width of [1000, 1600]) {
   const { device, page } = await found(width, "Develop");
-  // the walk may open on an area's check; the finalists' row goes to a candidate
+  // the walk may open on an area's check; the finalists' row goes to a node
   await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
   if (!(await page.evaluate(() => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
   const got = await measure(page), task = got.filter((g) => g.where === "task-card").length;

@@ -190,13 +190,15 @@ def test_the_short_tests_are_over_budget_once_their_seconds_shared_among_a_runne
     assert quick.over_budget(at | {'more': 0.3})
 
 
-def _collected(ids, run):
-    """The ids the plugin keeps of those collected, in the order it leaves them, for a plan to run the long tests in run."""
+def _collected(ids, run, every_loop=()):
+    """The ids the plugin keeps of those collected, in the order it leaves them, for a plan to run the long tests in run;
+    every_loop, the ids marked to run in every quick loop."""
     import os
     import tempfile
     gone = []
     config = types.SimpleNamespace(hook=types.SimpleNamespace(pytest_deselected=lambda items: gone.extend(items)))
-    items = [types.SimpleNamespace(nodeid=i) for i in ids]
+    items = [types.SimpleNamespace(nodeid=i, get_closest_marker=lambda name, i=i: name == 'every_loop' and i in every_loop or None)
+             for i in ids]
     real, quick.took_here = quick.took_here, lambda: TOOK
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
         json.dump({'run': run, 'left': {}}, f)
@@ -222,6 +224,11 @@ def test_a_case_of_a_test_the_times_name_whole_is_as_long_as_the_whole():
     ids = ['t/test_b.py::test_b[one]', 't/test_b.py::test_b[two]', 't/test_units.py::test_on_the_bound[1]']
     assert _collected(ids, run={}) == ['t/test_units.py::test_on_the_bound[1]']
     assert sorted(_collected(ids, run={'t/test_b.py::test_b': 'named'})) == ids
+
+
+def test_a_long_test_marked_to_run_in_every_loop_runs_whatever_the_change_and_its_unmarked_neighbour_does_not():
+    ids = ['t/test_a.py::test_a1', 't/test_a.py::test_a2']
+    assert _collected(ids, run={}, every_loop={'t/test_a.py::test_a2'}) == ['t/test_a.py::test_a2']
 
 
 def test_a_run_with_no_plan_keeps_every_test():

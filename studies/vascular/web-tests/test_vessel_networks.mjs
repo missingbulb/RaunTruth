@@ -12,10 +12,10 @@ const H = (extra = {}) => Mo.parse({ format: 'vessel-model/2', source: 'h.tif', 
   nodes: [{ id: 1, x: 40, y: 50, z: 5, r: 2 }, { id: 2, x: 60, y: 50, z: 5, r: 2 }, { id: 3, x: 50, y: 50, z: 5, r: 2 },
     { id: 4, x: 40, y: 30, z: 5, r: 2 }, { id: 5, x: 40, y: 70, z: 5, r: 2 }, { id: 6, x: 60, y: 30, z: 5, r: 2 }, { id: 7, x: 60, y: 70, z: 5, r: 2 },
     { id: 8, x: 0, y: 10, z: 5, r: 1 }, { id: 9, x: 30, y: 10, z: 5, r: 1 }],
-  edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, state: 'accepted', proposed: 'candidate', via: [] },
+  edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, verdict: 'accepted', via: [] },
     { id: 3, a: 1, b: 4, state: 'vessel', via: [] }, { id: 4, a: 1, b: 5, state: 'vessel', via: [] },
     { id: 5, a: 2, b: 6, state: 'vessel', via: [] }, { id: 6, a: 2, b: 7, state: 'vessel', via: [] },
-    { id: 7, a: 4, b: 6, state: 'rejected', proposed: 'candidate', via: [] }, { id: 8, a: 8, b: 9, state: 'vessel', via: [] }], ...extra });
+    { id: 7, a: 4, b: 6, verdict: 'rejected', via: [] }, { id: 8, a: 8, b: 9, state: 'vessel', via: [] }], ...extra });
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} is not within ${tol} of ${b}`);
 
 const tests = {

@@ -1,4 +1,4 @@
-"""req/shelves/books/find, req/shelves/read/readers, req/shelves/matcher/export, req/shelves/summary, req/shell/summary/mask, req/shelves/truth/task, req/shelves/truth/keys and req/shelves/truth/corner-preview: the page in
+"""req/shelves/books/find, req/shelves/read/readers, req/shelves/matcher/export, req/shelves/summary, req/shell/summary/mask, req/shelves/truth/task, req/shelves/truth/keys, req/shelves/truth/corner-preview and req/shell/ground-truth/old-stores: the page in
 headless Chromium against a stand-in worker and a stand-in Tesseract (shelves_page_driver.mjs)."""
 import json
 import os

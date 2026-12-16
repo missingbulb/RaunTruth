@@ -91,5 +91,5 @@ def test_filters_only_remove():
         if f not in controls.EXACT_REFILTER:
             continue  # rf picks between alternative greens using the checks, so its filters do more than remove
         top = v['settings']['unfiltered']['tp']
-        # the soft pairing takes the closest pairs first, so a candidate removed can let a truth NoR pair a hair better
+        # the soft pairing takes the closest pairs first, so a spot removed can let a truth NoR pair a hair better
         assert all(r['tp'] <= top + 0.01 for r in [v, *v['settings'].values()]), f

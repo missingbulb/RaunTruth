@@ -14,14 +14,19 @@
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
-//     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it; .namesPreviews(folder, file) and
+//     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
+//     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .annotatedElsewhere(image, own) an
+//     image's own tags, description or areas as another device's study page saves them; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
+//     .holdsDataFolders(n, { images: m }) n data folders of m images each, every one's previews file and summary named
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
 //   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
+//   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
+//   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
@@ -45,7 +50,9 @@ import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
 import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
+import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName } from "../web/formats/image_names.js";
+import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,6 +68,13 @@ const UNTIL = {
   title: (page) => page.waitForFunction(() => document.querySelector("#title")?.textContent),
   none: async () => {},
 };
+
+// a model's file as the page writes it, of a document as the page holds one; one with no history of its own made by
+// `tagger` at `created`, which the file says as a session of theirs holding the model as a base
+export async function modelBytes({ tagger, created, ...doc }) {
+  const made = tagger || created ? [{ type: "base", at: created ?? "2026-11-01T00:00:00.000Z", ...(tagger ? { by: tagger } : {}), model: modelOf(doc) }] : [];
+  return Buffer.from(await modelText({ ...doc, history: doc.history ?? await writeHistory(made) }));
+}
 
 // Drive's folders, said as a test means them, on a Drive fake: a browser's world's, or one under Node with no browser
 // (fakes/google_drive_under_node.mjs)
@@ -91,6 +105,12 @@ export function foldersOn(drive) {
         for (const e of users.map((u) => u.email ?? u)) { drive.readers.get(record.id)?.delete(e); drive.writers.get(record.id)?.delete?.(e); }
         return f;
       },
+      // the files it holds now, its folders' left out, made by this user's page: Google's per-file permission lets no
+      // one else's page change them until they pick them (req/shell/data/drive-access)
+      filesMadeBy(user) {
+        for (const g of drive.files) if (g.parent === record.id && !g.folder) g.by = user.email ?? user;
+        return f;
+      },
       folder: (name, options = {}) => on.folder(name, { ...options, in: record }),
       // the study file a study's root holds as Study Setup left it (req/shell/ground-truth/setup), with these keys over
       // what it said before; id: Drive's, when the test names it
@@ -110,6 +130,14 @@ export function foldersOn(drive) {
         if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
         return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
       },
+      // the index file holding this study index ({built_by, built_at, folders, images, next}) and these tags as given, each
+      // over what it held where given, named in the study file (req/shell/data/index)
+      holdsIndex(index, tags) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = had ? JSON.parse(had.bytes.toString()) : { tags: { images: {}, folders: {} } };
+        const bytes = Buffer.from(JSON.stringify({ ...doc, format: "rauntruth-images/1", ...(index ?? {}), ...(tags ? { tags } : {}) }));
+        if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
+        return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
+      },
       // the index file holding these images too, beside those it holds, each by its id once (req/shell/data/index)
       alsoIndexes(images) {
         const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = had ? JSON.parse(had.bytes.toString()) : {};
@@ -121,17 +149,47 @@ export function foldersOn(drive) {
         if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
         return f;
       },
+      // an image's own record ({tags, description, damaged, interest}) as the study page on another device saves it
+      // (req/shell/data/annotations): its record in the index file's tags, and the same fields of its index entry, the tags its
+      // folders give it kept; image: its record or id
+      annotatedElsewhere(image, own) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
+        const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
+        const images = (doc.images ?? []).map((i) => (i.id !== id ? i : { ...i, ...own, tags: effective(now.tags ?? [], [(i.tags ?? []).filter((t) => !(was.tags ?? []).includes(t))]) }));
+        had.bytes = Buffer.from(JSON.stringify({ ...doc, images, tags: { images: { ...doc.tags?.images, [id]: now }, folders: doc.tags?.folders ?? {} } }));
+        had.modified = drive.tick();
+        return f;
+      },
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
       namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),
       namesSummary: (folder, file) => f.saysStudy({ summaries: { ...f.study()?.summaries, [folder.id ?? folder]: file.id ?? file } }),
+      // a study's root holding n data folders, Data 1 to Data n, each with m images and its previews file and model
+      // summary, all named in the study file and its index: a study of that size as Study Setup leaves it
+      holdsDataFolders(n, { images: m = 0 } = {}) {
+        const data = Array.from({ length: n }, (_, k) => f.folder(`Data ${k + 1}`)), pictures = [];
+        for (const d of data) {
+          for (let i = 1; i <= m; i++) {
+            const name = `${d.name} image ${i}.png`, g = d.holds({ name, bytes: Buffer.from(name) });
+            pictures.push({ id: g.id, name, folder: d.id, path: [d.name], size: g.bytes.length, sha: null, modified: null });
+          }
+          d.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("previews") }, { bySite: true });
+          d.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
+        }
+        const made = (d, name) => drive.files.find((g) => g.parent === d.id && g.name === name).id;
+        f.indexes(pictures, { folders: data.map((d) => ({ id: d.id, name: d.name })) }).saysStudy({ folders: data.map((d) => d.id),
+          previews: Object.fromEntries(data.map((d) => [d.id, made(d, "RaunTruth-previews.tiff")])),
+          summaries: Object.fromEntries(data.map((d) => [d.id, made(d, "RaunTruth-models.json")])) });
+        return f;
+      },
       // the study file's record in the fake, or null; and what it says now, as the page left it
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },
       // an image and, beside it, its common model, a model's document as the page holds one (web/models/model_file.js),
-      // in the file Save names for the image; the image's record
-      async holdsWithModel(image, doc) {
+      // in the file Save names for the image; editedBy: the name Drive gives as the model's last editor; the image's record
+      async holdsWithModel(image, doc, { editedBy } = {}) {
         const held = f.holds(image);
-        f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
+        const model = f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
+        if (editedBy) model.editor = editedBy;
         return held;
       },
       // an image or file (images.mjs) in it; id, createdTime: Drive's, when the test names them; alsoIn: other
@@ -163,6 +221,9 @@ export function foldersOn(drive) {
     of: (folder) => folderOf(folder.id ? folder : drive.get(folder)),
     // an image or file at Drive's top, in no folder, as a folder holds one
     file: (image, options) => folderOf({ id: null }).holds(image, options),
+    // Drive answering each listing in pages of at most `most` entries, the first of them empty, as it may; null: in one
+    // page, as far as the listing's own page size goes
+    answersInPages(most = 1) { drive.pages = most; return on; },
   };
   return on;
 }
@@ -185,6 +246,8 @@ export function world(browser, origin) {
     removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
+    // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
+    driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {

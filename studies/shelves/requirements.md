@@ -202,6 +202,16 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
+- `req/shelves/summary/sure` A row's hover help says how sure the reading is only while annotating, of a book not yet approved.
+  <details>
+
+  Set by the owner with the model hints (`docs/future-directions/model-hints/README.md`). The reader's confidence in a
+  book, 0 to 1, is not part of the model: a run gives it beside the model, as the book's hint (`probability`), and a
+  file holds none. A row's hover help says the book's view, and while annotating, for a book not yet approved, how sure
+  its reading is (`spine, 90% sure`); a viewer, or an approved book, sees the view alone. Tests:
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/shelves/web-tests/test_gt_actions.py`.
+  </details>
+
 - `req/shelves/truth/corner-preview` While a book's corner is dragged its outline and its card's picture follow; its text is read again on drop.
   <details>
 
@@ -333,13 +343,12 @@ read for a title matcher; matching the titles is not part of it.
     no `turn`: Flip lists the corners from the opposite one, a region is a share of the book as it reads, and the
     finder's and the reader's output say a book the same way. A file of before
     (`shelves-model/1`, and those before the schema), which says a `turn` beside corners listed from the photo's top
-    left, is still read, and
-    `dev/tools/model-migration/` makes the new file of one, its approvals as actions.
+    left, is refused since 2026-12-13, by the owner, every stored file being of now.
   - Each book has an id, a whole number kept in the model and in the file and never shown, never given to another
     book and never changed: one more than the largest the model has had, so the finder's books are 1, 2, … and
     a book the tagger adds comes after them; where one was added on the photo alone before the finder answered, the
-    finder's books are numbered after it. A file or a log of before names them `b3` and `u2`, read as the finder's
-    third and the second id after the finder's last. The tagger's work is the shell's GT actions
+    finder's books are numbered after it. A file or a log of before named them `b3` and `u2`; neither is read since
+    2026-12-13. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels
     it), Flip, a title committed (another book opened or the field left: one action, not one a key), Right, Not a
     book or Delete this book, a book added, None missed, and each answer of the reader landing on a book, which
@@ -348,7 +357,7 @@ read for a title matcher; matching the titles is not part of it.
     the title back together. A book may be added before Find books has run: the log then starts from the photo
     alone, with no book, and the books added are carried over when Find books runs. Save Draft keeps them and
     Load draft brings them back (`req/shell/ground-truth/save-draft`, `req/shell/ground-truth/draft-offer`); a draft
-    kept before Edit History is offered once (`req/shell/ground-truth/legacy`).
+    kept before Edit History is deleted (`req/shell/ground-truth/old-stores`).
     The file keeps `next`, the ids the finder's books and
     the added ones are given next, so an id given up is not given again after the file is read.
     Test: `studies/shelves/web-tests/test_gt_actions.mjs`.

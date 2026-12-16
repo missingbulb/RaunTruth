@@ -1,12 +1,11 @@
 """A model's file as the page writes it (req/shell/extractions/file): the shell's envelope around a study's model, and the
-history beside it, read here for the lab. A file of before the envelope holds the study's keys and the shell's side by
-side, and is read as it is."""
+history beside it, read here for the lab. A document that is no envelope, as a study's own lab/truth/ files are, is read
+as it is."""
 import base64
 import json
 import zlib
 
 FAMILY, MAJOR = 'rauntruth-model', '2'
-HISTORY_V1, HISTORY_V2 = 'rauntruth-gt-history/1', 'rauntruth-gt-history/2'
 
 
 def flat(doc):
@@ -32,44 +31,37 @@ def actions(doc):
     """The actions of a file's history, in order, as [{'type', ...fields}]: a run's `algorithm` is {'key', 'params'} and
     it has its `version`; what a run output and what a base stood for are left out. An action written by position has its
     values as `args`, the study's columns not being known here. None of an action's time or author is given: the lab reads
-    neither."""
+    neither. A history in any form but its plain lines gives none."""
     history = flat(doc).get('history')
-    if not isinstance(history, dict):
+    if not isinstance(history, dict) or not isinstance(history.get('lines'), list):
         return []
-    if isinstance(history.get('lines'), list):
-        out = []
-        for line in history['lines']:
-            if not isinstance(line, list) or len(line) < 2 or isinstance(line[0], str):
-                continue
-            kind = line[1]
-            if kind == 'run':
-                key, params, version = (line[2:5] + [None] * 3)[:3]
-                rest = line[6] if len(line) > 6 and isinstance(line[6], dict) else {}
-                a = dict(rest, type='run')
-                if key is not None:
-                    a['algorithm'] = dict(key=key, **({'params': params} if params is not None else {}))
-                if version is not None:
-                    a['version'] = version
-            elif kind == 'base':
-                a = dict(line[3] if len(line) > 3 and isinstance(line[3], dict) else {}, type='base')
-            else:
-                rest = line[2:]
-                a = dict(rest[0] if len(rest) == 1 and isinstance(rest[0], dict) else dict(args=rest) if rest else {}, type=kind)
-            out.append(a)
-        return out
-    if history.get('format') == HISTORY_V2 and isinstance(history.get('deflate'), str):
-        sessions = _inflated(history['deflate']).get('sessions') or []
-        found = [dict(a[2] if len(a) > 2 and isinstance(a[2], dict) else {}, type=a[1]) for s in sessions for a in s.get('actions') or []]
-    else:
-        found = [dict(a) for a in history.get('actions') or [] if isinstance(a, dict)]
-    return [{k: v for k, v in a.items() if k not in ('output', 'model')} for a in found]
+    out = []
+    for line in history['lines']:
+        if not isinstance(line, list) or len(line) < 2 or isinstance(line[0], str):
+            continue
+        kind = line[1]
+        if kind == 'run':
+            key, params, version = (line[2:5] + [None] * 3)[:3]
+            rest = line[6] if len(line) > 6 and isinstance(line[6], dict) else {}
+            a = dict(rest, type='run')
+            if key is not None:
+                a['algorithm'] = dict(key=key, **({'params': params} if params is not None else {}))
+            if version is not None:
+                a['version'] = version
+        elif kind == 'base':
+            a = dict(line[3] if len(line) > 3 and isinstance(line[3], dict) else {}, type='base')
+        else:
+            rest = line[2:]
+            a = dict(rest[0] if len(rest) == 1 and isinstance(rest[0], dict) else dict(args=rest) if rest else {}, type=kind)
+        out.append(a)
+    return out
 
 
 def work(doc):
     """What a file's history says a person did on its model with the shell's own actions, in order, each
     {'type': 'approve' | 'unapprove', 'id'} or {'type': 'checked' | 'unchecked', 'kind', 'box'}: what a study reads to say
     whether a file's tagging was finished, the model itself holding none of it. A base starts it anew, with the work its
-    model was handed with. A history written before the plain lines gives none."""
+    model was handed with. A history in any form but its plain lines gives none."""
     history = flat(doc).get('history')
     if not isinstance(history, dict) or not isinstance(history.get('lines'), list):
         return []

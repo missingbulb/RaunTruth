@@ -19,6 +19,10 @@
 //   google.savedSettings(email, { key: "value" });            the settings file the user's app folder holds, as
 //     another device left it; null: none
 //   google.revokeAll();                                        every token so far refused from now on
+//   google.pages = null | n;                                   the app folder's listing answered in pages, as the Drive
+//     fake's pages knob says
+import { paged } from "./google_drive.mjs";
+
 const GSI = "https://accounts.google.com/gsi/client";
 const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 const APP = "appDataFolder";
@@ -62,15 +66,23 @@ export function parts(body, contentType) {
 }
 
 // the script the page loads: initTokenClient's client asks this fake what Google's window answers, and keeps in the
-// page, as window.tokenClient, what it was made with and asked
+// page, as window.tokenClient, what it was made with and asked. Its window opens as Google's script opens it, within
+// the call, through window.open, named and sized as Google's and centred on the screen, and closes once it answered
 const SCRIPT = `(() => {
   const g = (window.google ||= {});
+  let n = 0;
+  const features = () => {
+    const w = Math.min(500, screen.width - 40), h = Math.min(550, screen.height - 40);
+    return ["toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,resizable=no,copyhistory=no",
+      "width=" + w, "height=" + h, "top=" + (screen.height / 2 - h / 2), "left=" + (screen.width / 2 - w / 2)].join();
+  };
   g.accounts = { oauth2: { initTokenClient(o) {
     window.tokenClient = { client: o.client_id, scope: o.scope, asked: [] };
     return { requestAccessToken(opts) {
       window.tokenClient.asked.push(opts || {});
+      const win = window.open("about:blank", "g_auth_token_window_" + ++n, features());
       window.__fakeSignIn({ client: o.client_id, scope: (opts && opts.scope) || o.scope, prompt: opts && opts.prompt, login_hint: opts && opts.login_hint })
-        .then((a) => a.error_type ? o.error_callback && o.error_callback({ type: a.error_type }) : o.callback(a));
+        .then((a) => { win?.close(); return a.error_type ? o.error_callback && o.error_callback({ type: a.error_type }) : o.callback(a); });
     } };
   } } };
 })();`;
@@ -79,7 +91,7 @@ function makeSignIn() {
   let n = 0, files = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
+    answer: "grant", pages: null, answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
@@ -121,7 +133,8 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (errors[google.answer]) return errors[google.answer];
     const token = google.nextToken || google.issue();
     const scope = (ask.scope || "").split(" ").filter((s) => !google.withhold.includes(s)).join(" ");
-    google.tokens.set(token, { email: google.account.email, scopes: scope, until: anHourOn() });
+    // a renewal names its account, and Google gives the token to that account, signed in in this browser
+    google.tokens.set(token, { email: ask.login_hint || google.account.email, scopes: scope, until: anHourOn() });
     return { access_token: token, expires_in: 3599, scope };
   });
   outside.route(GSI, (route) => { google.scriptLoads++; return route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }); });
@@ -147,7 +160,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (method === "POST" || method === "PATCH") await google.hold({ method });
     if (!id && method === "GET") {
       const name = (u.searchParams.get("q") || "").match(/name\s*=\s*'([^']+)'/)?.[1];
-      return json(route, 200, { files: google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })) });
+      return json(route, 200, paged(google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })), req.url(), google.pages));
     }
     if (method === "POST") {
       const { metadata, bytes } = multipart(req);

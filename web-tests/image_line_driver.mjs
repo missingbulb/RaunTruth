@@ -64,7 +64,7 @@ const RECENT = [
 let callsFrom = 0;
 // a device of its own remembering the folder's link and the images opened lately
 const device = w.visitorWithLink(slides).kept().keeps({ "nor-drive-recent": JSON.stringify(RECENT) }), ctx = await device.context();
-const calls = () => drive.calls.slice(callsFrom).map((c) => c.kind).filter((k) => k === "list" || k === "download");
+const calls = () => drive.calls.slice(callsFrom).filter((c) => !c.batched).map((c) => c.kind).filter((k) => k === "list" || k === "download");
 // the browser's own file picker hands over picked.png
 filePicker(ctx).picks("picked.png", PNG);
 const page = await device.opens();
@@ -198,7 +198,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
   check(await page.evaluate(() => $("#remote-dlg").open), "the Drive dialog lists the index's three");
   let d = await listed();
-  check(d.find((x) => x.name === "kept.png").age === "<1h" && d.find((x) => x.name === "far.png").age === "6d" && !d.find((x) => x.name === "never.png").age,
+  check(d.find((x) => x.name === "kept.png").age === "within the hour" && d.find((x) => x.name === "far.png").age === "6 days ago" && !d.find((x) => x.name === "never.png").age,
     "the Drive dialog says how long since each image was opened, nothing for one never opened", d);
   check(d.every((x) => !x.kept), "online, nothing kept yet carries the mark", d);
   // req/shell/drive/dialog: no date added to Drive on a row; a folder listed for the first time marks nothing new
@@ -226,14 +226,15 @@ try {
   check(d.find((x) => x.name === "kept.png").kept && !d.find((x) => x.name === "far.png").kept, "online, the image kept here carries the mark, the others nothing", d);
   const colour = await page.evaluate(() => getComputedStyle(document.querySelector("#remote-list .offline-mark")).color.match(/\d+/g).map(Number));
   check(colour[1] > colour[0] + 40 && colour[1] > colour[2] + 40, "the mark is green", colour);
-  // the nor-finder pack's row-indicators-edges: what every row shows at its edges, what only some do inward
+  // the nor-finder pack's row-indicators-edges, req/shell/drive/dialog: the size, which every image shows, at the row's right
+  // edge with the mark beside it; when it was opened on the line below, both right of the name
   const order = await page.$eval(KEPT, (b) => {
-    const at = (sel) => [...b.querySelectorAll("*")].indexOf(b.querySelector(sel)), r = (sel) => b.querySelector(sel).getBoundingClientRect();
-    return { meta: b.lastElementChild.classList.contains("meta"), inward: [".age", ".offline-mark"].every((sel) => r(sel).right <= r(".meta").left + 1 && r(sel).left >= r(".name").left),
-      before: at(".age") < at(".offline-mark"), shape: at(".offline-mark") < at(".shape") && (!r(".shape").width || r(".offline-mark").right <= r(".shape").left + 1),
+    const r = (sel) => b.querySelector(sel).getBoundingClientRect(), row = b.getBoundingClientRect();
+    return { edge: row.right - r(".meta").right < 16, beside: r(".offline-mark").right <= r(".meta").left + 1 && r(".offline-mark").bottom > r(".meta").top && r(".offline-mark").top < r(".meta").bottom,
+      below: r(".age").top >= r(".meta").bottom - 1, right: [".age", ".offline-mark"].every((sel) => r(sel).left >= r(".name").right - 1),
       tip: b.querySelector(".offline-mark").dataset.help };
   });
-  check(order.meta && order.inward && order.before && order.shape, "a row's size and date, which every image shows, sit at its edge; its age and mark inward, the mark before what the image holds", order);
+  check(order.edge && order.beside && order.below && order.right, "a row's size sits at its edge with the mark beside it, when it was opened on the line below", order);
   check(order.tip === "Available for offline", "the mark carries a tiny tooltip", order);
   check(await page.evaluate((id) => !!JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id], ROOT), "the study's index is kept on this device");
   await page.click("#remote-dlg button[value=close]");

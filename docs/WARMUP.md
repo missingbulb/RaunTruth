@@ -59,7 +59,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `web` — `module`, an ES module exporting `mount(shell)`; optionally `panels`, an HTML file of
   `<template data-slot="…">` elements the shell puts into its slots before mounting, and
   `<template data-template="…">` elements a part clones with `shell.template(name)`, and `style`, its
-  stylesheet, one `@layer studies` block. Studies import nothing from `web/`: the shell lends them `el`, `esc`,
+  stylesheet, one `@layer studies` block. Studies import nothing from `web/`: the shell lends them `el`, `esc`, `kept` (a list kept across redraws: `req/shell/kept-lists`),
   `svg`, `popup`, `template` and `timing` (a motion's pace from the tokens). The left bar is the shell's (`req/shell/left-bar/shells`): a study adds no box, and fills the
   shell's boxes through `processing` (Processing: the algorithm's choice, settings, button and the tools correcting
   its result), `tasks` (Ground Truth Tasks, shown while the study makes ground truth) and `summary` (Summary,
@@ -89,7 +89,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   ground truth as GT actions: `start`, `run`, `describe`, `where`, `document`, `load`) and optionally its `ring`
   colour. Its folders are made by Study Setup's Set up extractions, under the root; the layout and the reader's
   rule are `web/models/truth_folders.js`'s. Every study records what its tagger does through `shell.gt` (`act`, `ran`, `model`,
-  `on`, the page module's alone, and `legacy` for a store from before the log): the log, Undo and Redo, Save Draft and Load draft, the Edit
+  `on`, the page module's alone): the log, Undo and Redo, Save Draft and Load draft, the Edit
   History window, the file's `history` and the tagger's own submission offered back from Drive are the shell's
   (`req/shell/ground-truth/history` and its neighbours, `web/models/truth_actions.js`, `web/study/truth/truth_history.js`,
   `web/study/truth/edit_history.js`); the study draws the model it is handed.

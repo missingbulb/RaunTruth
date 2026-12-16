@@ -88,12 +88,13 @@ const tests = {
   'the books, spines and covers counted'() {
     assert.deepEqual(B.tally(model().books), { books: 3, spines: 2, covers: 1 });
   },
-  'a curated file’s books shown read-only: those a person approved, as its work says, else as each book says itself, else every one'() {
+  'a curated file’s books shown read-only: those a person approved, as its work says, else every one'() {
     const books = [{ id: 1, corners: rect(10, 20, 50, 130), fields: { title: 'A', author: 'B' } }, { id: 2, corners: rect(60, 20, 95, 130), text: 'C' }];
     const byWork = B.approvedOf(frozen({ books, work: { approved: [2] } }));
     assert.deepEqual(byWork.map((b) => [b.id, b.text, b.view]), [[2, 'C', 'spine']]);
     assert.deepEqual(B.approvedOf(frozen({ books })).map((b) => [b.id, b.text]), [[1, 'A / B'], [2, 'C']]);
-    assert.deepEqual(B.approvedOf(frozen({ books: [{ corners: rect(0, 0, 9, 9), verdict: 'right' }, { corners: rect(0, 0, 9, 9), checked: false }] })).map((b) => b.id), [1]);
+    // a verdict a book says of itself, as a file of before held it, is none
+    assert.deepEqual(B.approvedOf(frozen({ books: [{ corners: rect(0, 0, 9, 9), verdict: 'right' }, { corners: rect(0, 0, 9, 9), checked: false }] })).map((b) => b.id), [1, 2]);
   },
   'the books shown: the curated file’s while one is on view, else the model’s'() {
     const m = model(), file = frozen([m.books[0]]);

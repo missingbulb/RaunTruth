@@ -414,14 +414,6 @@
                     {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "never on show with Run algorithm (owner, 2026-11-30)"}
                   ],
                   "children": [
-                    {"name": "Drafts offered", "select": "#gt-offers", "req": "req/shell/ground-truth/draft-offer", "steady": "hidden while no draft of the image is on this device, no study offers an old store and the store holds no submission of the tagger's, which no path makes",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative", "about": "no old store is offered"}
-                      ],
-                      "children": [
-                        {"name": "Load earlier edits", "select": "#gt-load-legacy", "control": true, "req": "req/shell/ground-truth/legacy", "approval": "tentative", "unwalked": "its parent is hidden in every path, no study's old store being offered"}
-                      ]
-                    },
                     {"name": "Tasks' list", "select": "#gt-list", "req": "req/shell/ground-truth/tasks",
                       "children": [
                         {"name": "Tasks", "select": "#gt-tasks", "req": "req/shell/ground-truth/tasks",
@@ -868,6 +860,11 @@
         {"name": "Report a problem", "select": "#sb-report", "control": true, "req": "req/shell/report/bug",
           "rule": [
             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+          ]
+        },
+        {"name": "Why the flicker?", "select": "#why-flicker", "control": true, "req": "req/shell/account/flicker", "unwalked": "slides open only for three seconds after Google's window renewed the sign-in",
+          "rule": [
+            {"is": "hidden"}
           ]
         },
         {"name": "Version", "select": "#sb-version", "control": true, "req": "req/shell/version-history", "steady": "always shown"},

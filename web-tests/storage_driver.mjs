@@ -38,10 +38,11 @@ const PIC = "data:image/jpeg;base64," + "A".repeat(4000);
 const SEED = {
   "nor-theme": "dark",
   "nor-load-source": JSON.stringify("drive"),
-  "nor-filter-settings-v1": JSON.stringify({ values: { min_len: 3 }, off: [] }),
-  "nor-marks-v1:slide 1.tif|ridge": JSON.stringify({ "10,20": "in" }),
+  "nor-show-v1": JSON.stringify({ nums: false }),
   "nor-mask-v1:slide 1.tif": JSON.stringify([[[0, 0], [5, 0], [5, 5]]]),
-  "nor-edits-v1:other.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }),
+  "nor-mask-v1:other.tif": JSON.stringify([[[1, 1], [6, 1], [6, 6]]]),
+  // a draft as the page kept it before the drafts were in IndexedDB
+  "gt-draft|nor|old draft.tif|ab": JSON.stringify({ log: [], model: {} }),
   "acme-key": "x",
 };
 // Python as the CDN holds it: itself, a lock naming a stand-in file per package, the packages two studies or more
@@ -69,18 +70,12 @@ const sub = nor.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
 nor.indexes([...folderImages(w.drive.files, nor.id, "NoR"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
 // a device of its own with what a browser that has used the page keeps, opened at NoR Finder; seed: more browser keys
-// kept before the page opens; refusing: the thumbnails' cache takes nothing, as a full one, each refusal counted in
-// window.thumbsRefused
-async function start({ seed = {}, refusing = false } = {}) {
+// kept before the page opens
+async function start({ seed = {} } = {}) {
   const device = w.visitorWithLink(nor).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
-  if (refusing) await ctx.addInitScript(() => {
-    const open = CacheStorage.prototype.open;
-    window.thumbsRefused = 0;
-    CacheStorage.prototype.open = function (name) { return name === "nor-thumbs-v1" ? (window.thumbsRefused++, Promise.reject(new Error("no room"))) : open.call(this, name); };
-  });
   return { device, page: await device.opens("nor", { until: "title" }) };
 }
 const { device, page } = await start();
@@ -158,11 +153,13 @@ try {
   const pics = g["study:nor"].filter((e) => e.kind === "thumb");
   check(pics.length === 1 && /2 images/.test(pics[0].what), `the study's thumbnails, one record for all: ${JSON.stringify(pics)}`);
   check(names("study:nor", "selections").sort().join() === "other.tif,slide 1.tif", `the study on show's selections, by image: ${names("study:nor", "selections")}`);
+  const oldDrafts = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("gt-draft|")));
+  check(!oldDrafts.length, `a draft kept in the settings' storage is deleted as the page opens: ${oldDrafts}`);
   const slide = g["study:nor"].find((e) => e.kind === "selections" && e.name === "slide 1.tif");
-  check(slide && /keep/i.test(slide.what) && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);
+  check(slide && /mask/i.test(slide.what), `an image's row says what is kept for it: "${slide && slide.what}"`);
   check(names("shared").sort().join() === "Python itself,numpy", `what two studies or more use is shared: ${names("shared")}`);
   const all = Object.values(g).flat();
-  check(!all.some((e) => ["Theme", "Last Google Drive link", "Filter settings"].includes(e.name)), "no setting is listed: Settings keeps them");
+  check(!all.some((e) => ["Theme", "Last Google Drive link", "Show menu of the image view"].includes(e.name)), "no setting is listed: Settings keeps them");
   check(!all.some((e) => e.name === "acme-key"), "what nobody names is not listed");
   check(all.length === 9 && all.every((e) => /\d/.test(e.size)), `every entry, ${all.length} of 9, shows its size`);
   check(/\d/.test(await page.textContent("#storage-total")) && /settings/i.test(await page.textContent("#storage-total")), "the dialog says how much the site keeps in all, settings included: " + (await page.textContent("#storage-total")));
@@ -172,7 +169,7 @@ try {
   await page.click('#storage-list .group[data-group="study:nor"] .entry[data-kind=selections][data-name="slide 1.tif"] .del');
   await page.waitForFunction(() => !document.querySelector('#storage-list .entry[data-kind=selections][data-name="slide 1.tif"]'));
   const k = await page.evaluate(() => Object.keys(localStorage));
-  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("nor-edits-v1:other.tif|ridge"), `deleting an image removes its selections only: ${k}`);
+  check(!k.some((x) => x.includes("slide 1.tif|") || x.endsWith(":slide 1.tif")) && k.includes("nor-mask-v1:other.tif"), `deleting an image removes its selections only: ${k}`);
   check(await page.isVisible("#storage-reload"), "and offers to reload the page, which still holds them");
 
   // deleting the thumbnails empties their cache and touches no setting
@@ -187,7 +184,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:nor"] .entry'));
   const left = await page.evaluate(async ({ own, shared }) => ({ own: !!(await caches.match(own)), shared: (await Promise.all(shared.map((u) => caches.match(u)))).every(Boolean),
     image: !!(await caches.match(new URL("drive-image/ID1", location.href).href)) || !!(await caches.match(new URL("drive-image/ID9", location.href).href)),
-    selections: Object.keys(localStorage).filter((x) => x.startsWith("nor-edits-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
+    selections: Object.keys(localStorage).filter((x) => x.startsWith("nor-mask-v1:")).length, other: localStorage.getItem("acme-key") }), { own: OWN, shared: SHARED });
   check(!left.own && !left.image && !left.selections && left.shared && left.other === "x", `a study's Clear cache deletes its own packages, images and selections, and keeps the shared and what nobody names: ${JSON.stringify(left)}`);
   g = await groups();
   check(names("shared").length === 2, "and leaves the shared section alone", names("shared"));
@@ -196,11 +193,11 @@ try {
   // req/shell/account/settings: the settings kept on this device only are listed in Settings, each to clear
   await page.click("#user-menu summary"); await page.click("#open-settings");
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
-  check(local.some((e) => e.key === "nor-filter-settings-v1" && /Filter settings/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
+  check(local.some((e) => e.key === "nor-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
-  await page.uncheck('#settings-dlg input[name="device-only"][value="nor-filter-settings-v1"]');
+  await page.uncheck('#settings-dlg input[name="device-only"][value="nor-show-v1"]');
   await page.click("#settings-save");
-  check(await page.evaluate(() => localStorage.getItem("nor-filter-settings-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
+  check(await page.evaluate(() => localStorage.getItem("nor-show-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
   // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
@@ -341,40 +338,23 @@ try {
   const back = await inStudy("nor");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
 
-  // thumbnails kept in the settings' storage by an earlier page move to the cache when a page opens; while the cache
-  // takes none, they stay where they were
+  // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache
   const LEGACY = ["L1", "L2", "L3"];
   const legacy = {
     ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
-    "nor-drive-thumb:L4": JSON.stringify("not a picture"),
     "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
     "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
   };
-  const legacyKeys = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs").sort().map((k) => [k, localStorage.getItem(k)])));
-  // the page says each thumbnail the cache would not take, and that what it keeps cannot be counted meanwhile; its
-  // context closes before the case ends, so a count it was still making is said within it
-  let stayed;
-  await expecting(/no room/, async () => {
-    const refused = await start({ seed: legacy, refusing: true });
-    await until(refused.page, (n) => window.thumbsRefused >= n, LEGACY.length);
-    stayed = await legacyKeys(refused.page);
-    check(LEGACY.every((id) => ("nor-drive-thumb:" + id) in stayed) && "nor-drive-thumb-names" in stayed, `thumbnails the cache would not take stay in the settings' storage: ${Object.keys(stayed)}`);
-    await refused.device.close();
-  });
-  const taken = await start({ seed: stayed });
-  await orMissed(until(taken.page, async (ids) => {
+  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs"));
+  const dropped = await start({ seed: legacy });
+  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs")));
+  const cached = await dropped.page.evaluate(async (ids) => {
     const c = await caches.open("nor-thumbs-v1");
-    for (const id of ids) if (!(await c.match(new URL("drive-thumb/" + id, location.href).href))) return false;
-    return !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs");
-  }, LEGACY));
-  const moved = await taken.page.evaluate(async () => {
-    const c = await caches.open("nor-thumbs-v1"), of = (id) => c.match(new URL("drive-thumb/" + id, location.href).href);
-    return { name: decodeURIComponent((await of("L1"))?.headers.get("x-nor-name") || ""), type: (await of("L2"))?.headers.get("content-type"), junk: !!(await of("L4")) };
-  });
-  const legacyLeft = Object.keys(await legacyKeys(taken.page));
-  await taken.device.close();
-  check(!legacyLeft.length && moved.name === "legacy 1.tif" && /jpeg/.test(moved.type), `thumbnails kept in the settings' storage move to the cache, their keys gone: ${JSON.stringify(moved)}, left ${legacyLeft}`);
-  check(!moved.junk, "what was kept there and is no picture is dropped, never moved");
+    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
+  }, LEGACY);
+  const legacyLeft = await legacyKeys(dropped.page);
+  await dropped.device.close();
+  check(!legacyLeft.length && cached === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cached}`);
 } finally {
   await device.close(); await browser.close(); server.close();
 }

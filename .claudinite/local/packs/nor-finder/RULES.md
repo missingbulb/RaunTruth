@@ -60,6 +60,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   by a loose pattern of a word or two, never the whole message; any other one fails the run, and is a bug to fix now.
   (expected-warnings-per-case)
 
+- **Marking a part of the page `data-redraws`** (letting it past the page tests' no-rebuild guard) - first put that
+  one place to the owner as its own approval question, and add its line to `redraws-approved.txt` with their answer; a
+  pull request adding a line waits for the owner, never merged by you. (redraws-owner-approved)
+
 - **Testing a motion the page makes** (a transition, an animation, a view transition) - check that it is on where
   it should be, that it starts and that it ends in the right state, through `web-tests/page_motions.mjs`; never
   how it looks on the way. (testing-motion-ends)
@@ -75,6 +79,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 - **Starting work in the page that nothing awaits** (a debounce, a sync, a retry, a send on a click) - count it
   through `web/base/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
   (page-work-counted)
+
+- **A test driver acting on one of several requests the page sends together** (releasing a held call, asserting what is
+  outstanding) - wait until that request is in hand and pick it by kind or path, never by arrival order: the order
+  varies under load and between engines. (pick-request-by-kind)
 
 - **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start listening
   before the action: a listener attached after hears nothing, and the driver hangs to its bound.

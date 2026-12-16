@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "HEAD 33e9e971",
+ "recorded": "studies-hints 78d68651",
  "scenarios": {
   "drag": {
    "10x": {
@@ -27,10 +27,10 @@
       "model-view-layer/books": 2,
       "model-view-layer/current": 0,
       "page/dragged": 1,
-      "page/legacy": 0,
       "summary-box/count": 2,
       "summary-box/current": 0,
-      "summary-box/list": 2
+      "summary-box/list": 2,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -44,14 +44,14 @@
        "update": 2
       }
      },
-     "layouts": 19,
+     "layouts": 18,
      "listeners": -16,
      "loops": 0,
      "mutations": {
-      "layer": 2,
+      "layer": 4,
       "menu": 0,
       "summary": 24,
-      "tasks": 52
+      "tasks": 44
      },
      "nodes": -65,
      "recalcs": 25,
@@ -81,10 +81,10 @@
       "model-view-layer/books": 56,
       "model-view-layer/current": 0,
       "page/dragged": 1,
-      "page/legacy": 0,
       "summary-box/count": 0,
       "summary-box/current": 0,
-      "summary-box/list": 0
+      "summary-box/list": 0,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -98,17 +98,17 @@
        "update": 0
       }
      },
-     "layouts": 70,
+     "layouts": 27,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 69,
+      "layer": 82,
       "menu": 0,
       "summary": 0,
       "tasks": 0
      },
      "nodes": 2,
-     "recalcs": 70,
+     "recalcs": 27,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -137,10 +137,10 @@
       "model-view-layer/books": 2,
       "model-view-layer/current": 0,
       "page/dragged": 1,
-      "page/legacy": 0,
       "summary-box/count": 2,
       "summary-box/current": 0,
-      "summary-box/list": 2
+      "summary-box/list": 2,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -154,14 +154,14 @@
        "update": 2
       }
      },
-     "layouts": 19,
+     "layouts": 18,
      "listeners": -16,
      "loops": 0,
      "mutations": {
-      "layer": 2,
+      "layer": 4,
       "menu": 0,
       "summary": 24,
-      "tasks": 52
+      "tasks": 44
      },
      "nodes": -65,
      "recalcs": 25,
@@ -191,10 +191,10 @@
       "model-view-layer/books": 56,
       "model-view-layer/current": 0,
       "page/dragged": 1,
-      "page/legacy": 0,
       "summary-box/count": 0,
       "summary-box/current": 0,
-      "summary-box/list": 0
+      "summary-box/list": 0,
+      "summary-box/sure": 0
      },
      "items": {
       "model-view-layer/books": {
@@ -208,17 +208,17 @@
        "update": 0
       }
      },
-     "layouts": 70,
+     "layouts": 27,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 69,
+      "layer": 82,
       "menu": 0,
       "summary": 0,
       "tasks": 0
      },
      "nodes": 2,
-     "recalcs": 70,
+     "recalcs": 27,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -249,10 +249,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -303,10 +303,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -360,10 +360,10 @@
      "model-view-layer/books": 10,
      "model-view-layer/current": 10,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 10,
      "summary-box/current": 10,
-     "summary-box/list": 10
+     "summary-box/list": 10,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -384,7 +384,7 @@
      "layer": 40,
      "menu": 0,
      "summary": 160,
-     "tasks": 300
+     "tasks": 260
     },
     "nodes": 0,
     "recalcs": 165,
@@ -414,10 +414,10 @@
      "model-view-layer/books": 10,
      "model-view-layer/current": 10,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 10,
      "summary-box/current": 10,
-     "summary-box/list": 10
+     "summary-box/list": 10,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -438,7 +438,7 @@
      "layer": 40,
      "menu": 0,
      "summary": 160,
-     "tasks": 300
+     "tasks": 260
     },
     "nodes": 0,
     "recalcs": 165,
@@ -471,10 +471,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -525,10 +525,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -582,10 +582,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -636,10 +636,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -693,10 +693,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -747,10 +747,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 1,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -804,10 +804,10 @@
      "model-view-layer/books": 20,
      "model-view-layer/current": 20,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 20,
      "summary-box/current": 20,
-     "summary-box/list": 20
+     "summary-box/list": 20,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -828,7 +828,7 @@
      "layer": 80,
      "menu": 0,
      "summary": 320,
-     "tasks": 600
+     "tasks": 520
     },
     "nodes": 65,
     "recalcs": 340,
@@ -858,10 +858,10 @@
      "model-view-layer/books": 20,
      "model-view-layer/current": 20,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 20,
      "summary-box/current": 20,
-     "summary-box/list": 20
+     "summary-box/list": 20,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -882,7 +882,7 @@
      "layer": 80,
      "menu": 0,
      "summary": 320,
-     "tasks": 600
+     "tasks": 520
     },
     "nodes": 65,
     "recalcs": 340,
@@ -915,10 +915,10 @@
      "model-view-layer/books": 1,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 1,
      "summary-box/current": 0,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -939,7 +939,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 14,
-     "tasks": 14
+     "tasks": 10
     },
     "nodes": -65,
     "recalcs": 8,
@@ -969,10 +969,10 @@
      "model-view-layer/books": 1,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 1,
      "summary-box/current": 0,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -993,7 +993,7 @@
      "layer": 1,
      "menu": 0,
      "summary": 14,
-     "tasks": 14
+     "tasks": 10
     },
     "nodes": -65,
     "recalcs": 8,
@@ -1026,10 +1026,10 @@
      "model-view-layer/books": 1,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 1,
      "summary-box/current": 1,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1050,7 +1050,7 @@
      "layer": 4,
      "menu": 0,
      "summary": 16,
-     "tasks": 30
+     "tasks": 26
     },
     "nodes": 65,
     "recalcs": 17,
@@ -1080,10 +1080,10 @@
      "model-view-layer/books": 1,
      "model-view-layer/current": 1,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 1,
      "summary-box/current": 1,
-     "summary-box/list": 1
+     "summary-box/list": 1,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1104,7 +1104,7 @@
      "layer": 4,
      "menu": 0,
      "summary": 16,
-     "tasks": 30
+     "tasks": 26
     },
     "nodes": 65,
     "recalcs": 17,
@@ -1137,10 +1137,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {
@@ -1191,10 +1191,10 @@
      "model-view-layer/books": 0,
      "model-view-layer/current": 0,
      "page/dragged": 0,
-     "page/legacy": 0,
      "summary-box/count": 0,
      "summary-box/current": 0,
-     "summary-box/list": 0
+     "summary-box/list": 0,
+     "summary-box/sure": 0
     },
     "items": {
      "model-view-layer/books": {

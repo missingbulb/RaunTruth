@@ -12,12 +12,29 @@
 //   menusIn(root);                                                         each details.menu's .pop under root, under its summary
 "use strict";
 
+/** @typedef {{left: number, top: number, right: number, bottom: number}} Edges */
+/** @typedef {Edges & {width: number, height: number}} Rect */
+/** @typedef {{x: number, y: number}} Point */
+/** @typedef {Element | Edges | Point | null} AnchorAt */
+/** @typedef {AnchorAt | (() => AnchorAt)} Anchor */
+/** @typedef {"top" | "bottom" | "left" | "right" | "center" | "over"} Side */
+/** @typedef {"start" | "end" | "center"} Align */
+/** @typedef {{anchor?: Anchor, side?: Side, align?: Align, gap?: number, width?: boolean, row?: (() => Edges[]) | null}} PopupOptions */
+/** @typedef {{at: (to: Anchor) => Popup, place: () => void}} Popup */
+/** @typedef {{watch: MutationObserver, joined?: boolean, anchor: Anchor, side: Side, align: Align, gap: number, width: boolean, row: (() => Edges[]) | null}} Placed */
+
 export const MARGIN = 8;
+/** @type {Record<"top" | "bottom" | "left" | "right", "top" | "bottom" | "left" | "right">} */
 const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" };
 // each popup registered: {anchor, side, align, gap, width (at least its anchor's), row, watch}
+/** @type {Map<HTMLElement, Placed>} */
 const all = new Map();
 
 // the anchor as a rectangle in the window, null where it is none or not on the page
+/**
+ * @param {Anchor} a
+ * @returns {Rect | null}
+ */
 function rectOf(a) {
   if (typeof a === "function") a = a();
   if (!a) return null;
@@ -28,6 +45,15 @@ function rectOf(a) {
 
 // where a box of length size starts along one axis: before (lo) or after (hi) an anchor's edges, on the side preferred
 // unless only the other has room, its length capped to the room of the side taken
+/**
+ * @param {number} lo
+ * @param {number} hi
+ * @param {number} size
+ * @param {number} gap
+ * @param {number} view
+ * @param {boolean} after
+ * @returns {{at: number, after: boolean, cap: number | null}}
+ */
 function along(lo, hi, size, gap, view, after) {
   const roomBefore = lo - gap - MARGIN, roomAfter = view - MARGIN - (hi + gap);
   if (after ? size > roomAfter && roomBefore > roomAfter : size > roomBefore && roomAfter > roomBefore) after = !after;
@@ -37,17 +63,31 @@ function along(lo, hi, size, gap, view, after) {
 }
 // where a box of length size starts across: lined up with the anchor's start, end or middle, the other end where the
 // one asked runs past the window, then shifted inside it
+/**
+ * @param {number} lo
+ * @param {number} hi
+ * @param {number} size
+ * @param {number} view
+ * @param {Align} align
+ * @returns {number}
+ */
 function across(lo, hi, size, view, align) {
-  const start = lo, end = hi - size, fits = (x) => x >= MARGIN && x + size <= view - MARGIN;
+  const start = lo, end = hi - size, fits = /** @param {number} x */ (x) => x >= MARGIN && x + size <= view - MARGIN;
   const x = align === "center" ? (lo + hi - size) / 2 : align === "end" ? (fits(end) || !fits(start) ? end : start) : (fits(start) || !fits(end) ? start : end);
   return clamp(x, size, view);
 }
+/** @type {(x: number, size: number, view: number) => number} */
 const clamp = (x, size, view) => Math.max(MARGIN, Math.min(x, view - MARGIN - size));
 
 const PLACED = ["position", "inset", "left", "top", "margin", "width", "min-width", "max-width", "max-height", "overflow", "visibility", "--anchor-x", "--anchor-y"];
 // an element anchor, or a function of one, which can leave the page while the popup is open
+/** @param {Placed} s */
 const follows = (s) => s.anchor instanceof Element || typeof s.anchor === "function";
 
+/**
+ * @param {HTMLElement} pop
+ * @param {Placed} s
+ */
 function place(pop, s) {
   if (pop.isConnected) s.joined = true;
   // closed, it keeps nothing of where it was last open
@@ -75,7 +115,7 @@ function place(pop, s) {
     x = clamp((a.left + a.right - w) / 2, w, vw); y = clamp((a.top + a.bottom - h) / 2, h, vh);
   } else if (side === "over") {
     // over its anchor from its top corner, kept as near each edge as the anchor itself is, up to the margin
-    const m = (d) => Math.max(0, Math.min(MARGIN, d));
+    const m = /** @param {number} d */ (d) => Math.max(0, Math.min(MARGIN, d));
     x = Math.max(m(a.left), Math.min(s.align === "end" ? a.right - w : a.left, vw - m(vw - a.right) - w));
     y = Math.max(m(a.top), Math.min(a.top, vh - m(vh - a.bottom) - h));
   } else if (side === "top" || side === "bottom") {
@@ -101,16 +141,20 @@ function place(pop, s) {
 // an element anchor and what it sits in, watched for a change of size: a box above it folding or a list redrawn moves
 // it, and its going hides it, with no resize or scroll of the window's
 const moves = new ResizeObserver(() => everyOpen()), watched = new WeakSet();
+/** @param {Element} el */
 function watchAround(el) {
-  for (let e = el; e && !watched.has(e); e = e.parentElement) { watched.add(e); moves.observe(e); }
+  for (let e = /** @type {Element | null} */ (el); e && !watched.has(e); e = e.parentElement) { watched.add(e); moves.observe(e); }
 }
 
 // placed in a microtask, once whatever opened or changed the popup is done, before the page is painted
+/** @type {Set<HTMLElement>} */
 const due = new Set();
+/** @param {HTMLElement} pop */
 function soon(pop) {
-  if (!due.size) queueMicrotask(() => { const now = [...due]; due.clear(); for (const p of now) if (all.has(p)) place(p, all.get(p)); });
+  if (!due.size) queueMicrotask(() => { const now = [...due]; due.clear(); for (const p of now) if (all.has(p)) place(p, /** @type {Placed} */ (all.get(p))); });
   due.add(pop);
 }
+/** @param {Event} [e] */
 function everyOpen(e) {
   for (const [pop, s] of all) {
     // one the page has taken away, once it had it: an editor closed, a study gone
@@ -127,9 +171,15 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 // pop placed by its anchor from now on, opts as the head of this file says; registering it again changes them, and
 // popup(pop) alone, of one registered, is its handle as it was
+/**
+ * @param {HTMLElement} pop
+ * @param {PopupOptions} [opts]
+ * @returns {Popup}
+ */
 export function popup(pop, opts) {
   let s = all.get(pop);
-  const handle = { at(to) { s.anchor = to; place(pop, s); return handle; }, place: () => place(pop, s) };
+  /** @type {Popup} */
+  const handle = { at(to) { /** @type {Placed} */ (s).anchor = to; place(pop, /** @type {Placed} */ (s)); return handle; }, place: () => place(pop, /** @type {Placed} */ (s)) };
   if (s && !opts) return handle;
   if (!s) {
     const watch = new MutationObserver(() => soon(pop));
@@ -139,7 +189,7 @@ export function popup(pop, opts) {
     // a popover the browser opens itself (an interest invoker's) is open only once its beforetoggle's microtasks have
     // run: placed again before the frame that first shows it
     pop.addEventListener("beforetoggle", (e) => { soon(pop); if (e.newState === "open") requestAnimationFrame(() => soon(pop)); });
-    s = { watch };
+    s = /** @type {Placed} */ ({ watch });
     all.set(pop, s);
   }
   const { anchor = null, side = "bottom", align = "start", gap = 4, width = false, row = null } = opts ?? {};
@@ -150,15 +200,21 @@ export function popup(pop, opts) {
 }
 
 // each details.menu under root, its .pop under its summary: lined up with its start, or its end for a .pop.right
+/** @param {ParentNode} root */
 export function menusIn(root) {
-  for (const pop of root.querySelectorAll("details.menu > .pop")) {
+  for (const pop of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("details.menu > .pop"))) {
     if (all.has(pop)) continue;
-    popup(pop, { anchor: pop.parentElement.querySelector(":scope > summary"), align: pop.classList.contains("right") ? "end" : "start" });
+    popup(pop, { anchor: /** @type {HTMLElement} */ (pop.parentElement).querySelector(":scope > summary"), align: pop.classList.contains("right") ? "end" : "start" });
   }
 }
 
 // a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
 // waits on its transition, and the end of it closes the popup unless the user came back (keep())
+/**
+ * @param {HTMLElement} pop
+ * @param {() => boolean} [keep]
+ * @returns {{stay: () => void, leave: () => void}}
+ */
 export function closesOnLeave(pop, keep = () => false) {
   pop.classList.add("hover-pop");
   pop.addEventListener("transitionend", (e) => { // ends with animations off: its grace keeps a rule in the stylesheets' motion layer

@@ -51,24 +51,21 @@ const chips = (page) => page.evaluate(() => [...document.querySelectorAll("#imag
 const listed = (page, n = 5) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 const pick = (n) => `#images-rows .img-row:has(.name:text-is("${n}")) .pick`;
 
-// every answer the study file's own read waits for is held until all of them are asked: the two summaries and the index file, past the page's
-// first read of the index file, which the page's start needs answered
-const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
+// the two summaries are held until both are asked: neither waits on the other's answer
 const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
 const gate = [];
-let indexReads = 0;
 let allAsked;
 const whenAsked = new Promise((ok) => { allAsked = ok; });
 drive.hold = (call) => {
-  if (!(call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)))) return null;
+  if (!(call.kind === "download" && [sumA.id, sumB.id].includes(call.id))) return null;
   const kept = new Promise((ok) => gate.push({ call, ok }));
-  if ([sumA.id, sumB.id, indexId].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
+  if ([sumA.id, sumB.id].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
   return kept;
 };
 const opening = open(true, { setup: true, study: KINDS });
 await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits on one read never asks for the next, and the check below says so
 const held = gate.map((g) => g.call);
-await check([sumA.id, sumB.id, indexId].every((id) => held.some((c) => c.id === id)), "the two summaries and the index file are all asked before any is answered: none waited on another's answer", held.map((c) => [c.id === indexId ? "index" : "summary", c.began]));
+await check([sumA.id, sumB.id].every((id) => held.some((c) => c.id === id)), "the two summaries are both asked before either is answered: neither waited on the other's answer", held.map((c) => [c.id, c.began]));
 drive.hold = () => null;
 gate.splice(0).forEach((g) => g.ok());
 const page = await opening;
@@ -124,9 +121,9 @@ let f = await facts();
 await check(f.open.join() === "a2.png" && f.boxes === 1 && f.placed && f.folder === "Slides", "clicking a row opens it under itself, with the image's facts", f);
 await check(f.side?.sameTop && f.side.right, "at 1400 px the image's facts and the model's sit side by side", f.side);
 await check(f.link?.text === "Lock on the study page ↗" && f.link.target === "_blank" && new URL(f.link.href).pathname === link.pathname && f.buttons === 0, "and the model's lock is a link to the study page, with no Lock or Unlock button", f.link);
-const numberOf = (id) => JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.n;
-const n = numberOf(rec.a2.id);
-await check(Number.isInteger(n) && new URL(f.link.href).hash === `#${n}+model`, "the lock's link is the image's number with its model, and no id of the store", f.link.href);
+const shaOf = (id) => JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.sha;
+const n = shaOf(rec.a2.id)?.slice(0, 7);
+await check(/^[0-9a-f]{7}$/.test(n) && new URL(f.link.href).hash === `#${n}+model`, "the lock's link is the start of the image's SHA-256 with its model, and no id of the store", f.link.href);
 await page.context().grantPermissions(CLIPBOARD);
 const copies = await page.evaluate(() => [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ text: a.textContent, hash: new URL(a.href).hash })));
 await check(copies.length === 2 && copies[0].hash === `#${n}` && copies[1].hash === `#${n}+model` && copies.every((c) => c.text.endsWith(c.hash)),
@@ -260,7 +257,7 @@ await idle(page);
 seen = await marks();
 await check(!(await banners()).length && !seen.rows.length && !seen.rail.length, "once every name is unique the banners and the marks are gone", { seen, banners: await banners() });
 
-// 10: an image the index has not numbered yet has no address, so no Open ↗, lock link or copy links, until the index says its number (req/setup/image)
+// 10: an image the index does not hold yet has no address, so no Open ↗, lock link or copy links, until the index holds it (req/setup/image)
 const unwritten = [];
 B.holds(picture("new.png", 11));
 drive.hold = (call) => (call.kind === "write" ? new Promise((ok) => unwritten.push(ok)) : null);
@@ -268,7 +265,7 @@ const fresh = await open(true, { setup: true, study: KINDS });
 await listed(fresh, 11);
 const linked = () => fresh.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".name").textContent, !!r.querySelector("a.open")])));
 let has = await linked();
-await check(has["new.png"] === false && Object.entries(has).filter(([k]) => k !== "new.png").every(([, v]) => v), "an image the index has not numbered has no Open ↗ and the numbered ones keep theirs", has);
+await check(has["new.png"] === false && Object.entries(has).filter(([k]) => k !== "new.png").every(([, v]) => v), "an image the index does not hold has no Open ↗ and the ones it holds keep theirs", has);
 await unsettled(fresh).click('#images-rows .img-row:has(.name:text-is("new.png")) .name');
 const bare = await fresh.evaluate(() => ({ lock: document.querySelectorAll(".img-open a.lock-link").length, copy: document.querySelectorAll(".img-open a.copy-link").length, box: document.querySelectorAll(".img-open").length }));
 await check(bare.box === 1 && bare.lock === 0 && bare.copy === 0, "opened, its row offers no lock link and no copy links", bare);
@@ -282,8 +279,8 @@ const given = await fresh.evaluate(() => {
     copies: [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ hash: new URL(a.href).hash, same: a.textContent === new URL(a.href).pathname + new URL(a.href).hash })), opened: r.getAttribute("aria-expanded") };
 });
 const nNew = given.open.slice(1);
-await check(/^\d+$/.test(nNew) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew}` && given.copies.every((c) => c.same) && given.opened === "true",
-  "once the index is written the row has its number: Open ↗ and the copy link appear, no lock link nor link with its model as it has none, the copy link's text the address it copies", given);
+await check(nNew === shaOf(FILES.find((f) => f.name === "new.png").id)?.slice(0, 7) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew}` && given.copies.every((c) => c.same) && given.opened === "true",
+  "once the index is written the row has its address: Open ↗ and the copy link appear, no lock link nor link with its model as it has none, the copy link's text the address it copies", given);
 
 // a clipboard that refuses is told on the status line as an error: where the engine refuses a write with its permission
 // taken away (Firefox and WebKit let a click write whatever is granted)
@@ -306,7 +303,7 @@ await idle(fresh);
 const typed = await fresh.evaluate(() => ({ text: document.querySelector(".img-open .desc")?.value, focused: document.activeElement === document.querySelector(".img-open .desc") }));
 const stored = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).tags.images[FILES.find((f) => f.name === "new.png").id];
 await check(typed.text === "half a sentence" && typed.focused && stored.tags.includes("acme-kept") && !("description" in stored),
-  "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already numbered are not drawn again", { typed, stored });
+  "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already indexed are not drawn again", { typed, stored });
 
 // a link pressed while a description is still being typed opens, and leaving the field saves the description
 const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click("#images-rows .img-row[aria-expanded=true] a.open")]);
@@ -315,4 +312,27 @@ const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name ==
 await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) === "half a sentence",
   "pressing the row's Open ↗ with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
+
+// 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
+// here writes that tag, never the page's copy of the rest, and the index rebuilt by a change of the list's settings takes each
+// image's tags and description from the study file as it is then
+await idle(fresh);
+root.annotatedElsewhere(rec.b2, { tags: ["elsewhere"], description: "said in another tab" });
+await fresh.click('#images-rows .img-row:has(.name:text-is("a3.png")) .name');
+await fresh.fill(".img-open .tags-add", "acme-here");
+await fresh.click(".img-open .tags-add-go");
+await idle(fresh);
+const kept11 = (id) => { const s = study(); return { own: s.tags?.images?.[id] ?? {}, entry: s.index?.images?.find((i) => i.id === id) ?? {} }; };
+let b2 = kept11(rec.b2.id), a3 = kept11(rec.a3.id);
+await check((b2.own.tags || []).includes("elsewhere") && b2.own.description === "said in another tab" && (b2.entry.tags || []).includes("elsewhere") && b2.entry.description === "said in another tab",
+  "a tag saved here keeps the tag and description another device saved since the page loaded, in the tags and the index", b2);
+await check((a3.own.tags || []).includes("acme-here") && (a3.entry.tags || []).includes("acme-here"), "and the tag saved here is written too", a3);
+root.annotatedElsewhere(rec.b1, { description: "said later" });
+await fresh.fill("#study-hide-add", "scratch");
+await fresh.click("#study-hide-go");
+await idle(fresh);
+const b1 = kept11(rec.b1.id);
+b2 = kept11(rec.b2.id);
+await check(b1.own.description === "said later" && b1.entry.description === "said later" && (b2.entry.tags || []).includes("elsewhere") && (study().hide || []).includes("scratch"),
+  "the index rebuilt by a hide rule keeps the description another device saved since, and what it saved before", { b1, b2 });
 await done(0);

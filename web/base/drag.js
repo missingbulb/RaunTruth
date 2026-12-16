@@ -9,10 +9,15 @@
 // page's own: they hear each event before any other listener can.
 import { after } from "./pacing.js";
 
+/** @typedef {{move?: (e: PointerEvent) => void, drop?: (e: PointerEvent) => void, cancel?: () => void, view?: boolean}} DragHandlers */
+/** @typedef {DragHandlers & {el: Element, x: number, y: number, moved: boolean}} Drag */
+/** @type {Map<number, Drag>} */
 const live = new Map(); // pointerId → {el, move, drop, cancel, view, x, y, moved}
+/** @type {Set<number>} */
 const cancelled = new Set(); // pointers whose press was cancelled and is not yet let go
 let eatClick = false;
 
+/** @type {HTMLDivElement | null} */
 let label = null;
 function hint() {
   const on = [...live.values()].some((d) => d.moved && !d.view);
@@ -25,9 +30,11 @@ function hint() {
   if (label) label.hidden = !on;
 }
 
+/** @param {Event} e */
 const hush = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+/** @param {number} id */
 function end(id) {
-  const d = live.get(id);
+  const d = /** @type {Drag} */ (live.get(id));
   live.delete(id);
   hint();
   if (d.el.hasPointerCapture?.(id)) d.el.releasePointerCapture(id);
@@ -63,6 +70,11 @@ addEventListener("keydown", (e) => {
 
 export const dragging = () => live.size > 0;
 
+/**
+ * @param {Element} el
+ * @param {PointerEvent} down
+ * @param {DragHandlers} [handlers]
+ */
 export function drag(el, down, { move, drop, cancel, view } = {}) {
   if (live.has(down.pointerId)) end(down.pointerId);
   el.setPointerCapture(down.pointerId);

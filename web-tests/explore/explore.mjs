@@ -26,7 +26,7 @@ import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
 import { bookkeeping, change, ORACLES } from "./oracles.mjs";
 import { write } from "./report.mjs";
-import { studyDir } from "../repo_file.mjs";
+import { studyDir, studyDirs } from "../repo_file.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, "..", "..");
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(HERE, "effects.json"), "utf8"));
@@ -88,7 +88,10 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   fs.mkdirSync(path.join(out, "owner"), { recursive: true });
   const prepared = JSON.parse(execFileSync("python3", [path.join(HERE, "prepare.py"), worldPath, path.join(out, "world")]).toString());
   const oracle = shellOracle();
-  const elementsOf = JSON.parse(fs.readFileSync(path.join(HERE, "..", "shell-states.GENERATED.json"), "utf8")).elements;
+  // the shell's expectations and each study's own (req/checks/shell-states/per-study)
+  const elementsOf = Object.assign({}, ...[path.join(HERE, "..", "shell-states.GENERATED.json"),
+    ...studyDirs(REPO).map(({ dir }) => path.join(dir, "web-tests", "states.GENERATED.json"))]
+    .filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, "utf8")).elements));
   let heard = [];
   // the walk judges what the page says, each line by the step it came in, the boot's and a late one's included
   const stop = listen((m) => heard.push(m), { judges: true });

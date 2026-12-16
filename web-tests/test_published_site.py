@@ -49,7 +49,7 @@ def test_nothing_else_of_a_study_ships():
         m = build.study_layout.read(os.path.join(ROOT, 'studies', sid))
         top = [d.rstrip('/') for d in (m.get('python') or {}).get('paths', [])]
         python = rest.endswith('.py') and os.path.dirname(rest) in top
-        page = rest.startswith('web/') and not rest.endswith('.py')
+        page = rest.startswith('web/') and not rest.endswith(('.py', '.d.ts'))
         assert rest == 'study.json' or python or page, p
 
 
@@ -83,6 +83,11 @@ def test_the_shell_ships_its_page_and_not_its_tooling():
                  'web/icon.svg', 'web/poster.jpg'):
         assert page in got, page
     assert 'web/version_history.md' not in got
+
+
+def test_a_type_declaration_stays_home_beside_the_module_it_describes():
+    assert not build.shell_ships('web/study/records.d.ts') and build.shell_ships('web/study/records.js')
+    assert not build.study_ships('web/model/shapes.d.ts', set()) and build.study_ships('web/model/shapes.js', set())
 
 
 def test_the_repo_around_the_site_never_ships():

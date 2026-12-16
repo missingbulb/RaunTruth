@@ -1,5 +1,5 @@
 // The Bookshelf Reader's files as the page writes them, printed as JSON for test_gt_actions.py to hold to the study's model
-// schema and scorer: {output, runs: {name: {doc, again, work}}, old: [{file, doc, work}]}, `again` being the document of the file
+// schema and scorer: {output, runs: {name: {doc, again, work}}}, `again` being the document of the file
 // read back and `work` what the tagger did on the model, which no file holds.
 import * as S from '../web/model/gt_actions.js';
 
@@ -23,22 +23,8 @@ const runs = {
   blank: S.load(S.blank({ image: 'shelf.png', W: 400, H: 300, reader: 'lines' })),
 };
 
-// files the page wrote before the model schema
-const old = [
-  { image: 'shelf.png', W: 400, H: 300, reader: 'lines', books: [
-    { id: 'b2', source: 'found', verdict: 'right', corners: rect(10, 20, 50, 280), turn: 3, text: 'A', proposed: { corners: rect(10, 20, 50, 280), text: 'a' } },
-    { id: 'b1', source: 'found', verdict: null, corners: rect(60, 40, 95, 280), turn: 3, text: 'B / C', fields: { title: 'B', author: 'C' }, regions: { title: [60, 40, 95, 150] },
-      proposed: { corners: rect(60, 40, 95, 280), text: 'B' } },
-    { id: 'b3', source: 'found', verdict: 'wrong', corners: rect(120, 100, 300, 280), turn: 0, text: '' },
-    { id: 'u1', source: 'missed', verdict: 'right', corners: rect(330, 60, 380, 280), turn: 0, text: 'D' }], none_missed: true, next: { b: 4, u: 2 } },
-  { image: 'shelf.png', W: 400, H: 300, reader: 'lines', books: [
-    { source: 'found', verdict: 'right', corners: rect(10, 20, 50, 280), turn: 3, text: 'A' },
-    { source: 'missed', verdict: 'right', corners: rect(330, 60, 380, 280), turn: 0, text: 'B' }] },
-];
-
 const again = (d) => S.document(S.load(JSON.parse(JSON.stringify(d))));
 console.log(JSON.stringify({
   output,
   runs: Object.fromEntries(Object.entries(runs).map(([k, m]) => [k, { doc: S.document(m), again: again(S.document(m)), work: S.work(m) }])),
-  old: old.map((file) => ({ file, doc: S.document(S.load(file)), work: S.work(S.load(file)) })),
 }));

@@ -48,7 +48,7 @@ def read(path):
 
 
 def run(module, image, source=None, z_step=None, damaged=()):
-    """The vessel model the version in module draws from the stack's CD31, each confirmed vessel with its widths
+    """The vessel model the version in module draws from the stack's CD31, each vessel with its widths
     on its points (req/vascular/model/point-widths) and the model with its plausibility card and the seconds the version took (`score`).
     source: the stack's name as the page shows it (else the file's); z_step: the µm between slices (else the file's,
     or None while unknown); damaged: the damaged areas ([[x, y], ...] in the stack's pixels), which join the model's
@@ -72,6 +72,7 @@ def run(module, image, source=None, z_step=None, damaged=()):
 
 
 VERSIONS = {key: functools.partial(run, module) for key, module in [
+    ('v7', 'v7_vessel_slab'),
     ('v6', 'v6_close_small_gaps'),
     ('v5', 'v5_no_short_islands'),
     ('v4', 'v4_line_evidence'),
@@ -86,8 +87,8 @@ def size(image):
 
 
 SEEDED_BY = ['vessel_model.BACKGROUND_UM', 'vessel_model.SMOOTH_UM', 'vessel_model.SIGNAL_OVER_NOISE',
-             'vessel_model.SEED_SIGMA', 'vessel_model.GROW_SIGMA', 'vessel_model.CANDIDATE_SEED_SIGMA',
-             'vessel_model.CANDIDATE_GROW_SIGMA', 'vessel_model.MIN_OBJECT_UM2', 'v3_geodesic_bridges.RIDGE_UM']
+             'vessel_model.SEED_SIGMA', 'vessel_model.GROW_SIGMA', 'vessel_model.FAINT_SEED_SIGMA',
+             'vessel_model.FAINT_GROW_SIGMA', 'vessel_model.MIN_OBJECT_UM2', 'v3_geodesic_bridges.RIDGE_UM']
 
 
 def seeds(image):
@@ -134,6 +135,13 @@ def boxes(truth, image):
 
 
 def model(answer):
-    """A version's answer, the vessel model it drew, as the model the page saves of it (model.schema.json)."""
+    """A version's answer as its run's output, {model, hints}: the model the page saves of it (model.schema.json) and
+    each link's probability beside it."""
     import vessel_model
     return vessel_model.as_model(answer)
+
+
+def ids(model):
+    """The ids a run's hints name the model's elements by: its links', the lower point's id first."""
+    import vessel_model
+    return vessel_model.ids(model)

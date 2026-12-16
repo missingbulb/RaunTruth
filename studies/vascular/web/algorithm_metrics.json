@@ -1,94 +1,110 @@
 {
  "format": "rauntruth-metrics/1",
  "measured": "on 1 image with ground truth",
- "dataset_sha256": "a397354cb6b39e8c05f45808a900253409d5fc057b1b3a9b862a4d173e1e381c",
+ "dataset_sha256": "2d1eb7d6dba92dffc80aeeb75933147eaf307bf35aabebec3e097c5894da5f1f",
  "images": [
   {
-   "image_sha256": "cd0751375503d1bfe1e4d1f8330393cdd435ae87db850d4add092ad4a9fb48a8",
-   "name": "cd31_frontal_x20_r_1_slices1-12.tif",
-   "truth_sha256": "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c",
-   "truth": "gt/cd075137"
+   "image_sha256": "0017fb3cb8d9c5e817c75ff8df146b9dcddff99c18ae265b6ac393a533fc3d3e",
+   "name": "4.2.26.sld - cd31_frontal_x20 r 1.tif",
+   "truth_sha256": "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661",
+   "truth": "gt/0017fb3c"
   }
  ],
  "scoring": "- Each model is its vessels as tubes: the centerline with its radius, in µm, depth in slices; how the vessels are cut into edges does not count\n- Both are walked in 0.5 µm steps; counts are µm of centerline\n- A step of the ground truth is *found*, and a step of the answer *right*, by how near it lies to the other model's nearest centerline: in full within one pixel across and one slice in depth, then less, evenly, to none two of the truth's radii further across, or three slices further in depth\n- Widths are scored apart, on the truth's steps found at least half: the share of that length whose diameter is in the truth's caliber class (under 5, 5 to 10, over 10 µm), and the mean of |log(answer's radius / truth's)| over it\n- tp: the ground truth's µm, each by how much it is found; fn: the rest of its length\n- fp: the answer's µm, each by how much it is not right\n- A vessel traced twice counts once: tracings on one ground-truth vessel share what was found of it\n- A model's vessels are all its edges, anywhere in the stack; excluded areas and the image's damaged areas are left out, on both sides\n- Widths are on the points: a curve point, a tip or a node where two vessels meet carries one (a person's width where they set one, else its r); between two the radius runs straight, and from a junction to the nearest point it is that point's\n- Every vessel has a width: one that carries none takes that of the vessels it joins, else the model's mean\n- Against the lab's provisional labels: inside the judged tiles only, the vessels are the curves judged vessel and the lines drawn as missed, at a capillary's 2.5 µm radius and without depth",
  "versions": {
-  "v6": {
-   "precision": 0.8701,
-   "recall": 0.8169,
-   "tp": 8061.82,
-   "fp": 1203.85,
-   "fn": 1806.58,
+  "v7": {
+   "precision": 0.8023,
+   "recall": 0.8214,
+   "tp": 7668.56,
+   "fp": 1889.55,
+   "fn": 1667.02,
    "truths": {
-    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
-     "tp": 8061.82,
-     "fp": 1203.85,
-     "fn": 1806.58,
-     "precision": 0.8701,
-     "recall": 0.8169
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7668.56,
+     "fp": 1889.55,
+     "fn": 1667.02,
+     "precision": 0.8023,
+     "recall": 0.8214
+    }
+   }
+  },
+  "v6": {
+   "precision": 0.73,
+   "recall": 0.7826,
+   "tp": 7306.38,
+   "fp": 2703.03,
+   "fn": 2029.2,
+   "truths": {
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7306.38,
+     "fp": 2703.03,
+     "fn": 2029.2,
+     "precision": 0.73,
+     "recall": 0.7826
     }
    }
   },
   "v5": {
-   "precision": 0.8706,
-   "recall": 0.8167,
-   "tp": 8059.34,
-   "fp": 1197.77,
-   "fn": 1809.05,
+   "precision": 0.7308,
+   "recall": 0.7826,
+   "tp": 7306.04,
+   "fp": 2691.47,
+   "fn": 2029.55,
    "truths": {
-    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
-     "tp": 8059.34,
-     "fp": 1197.77,
-     "fn": 1809.05,
-     "precision": 0.8706,
-     "recall": 0.8167
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7306.04,
+     "fp": 2691.47,
+     "fn": 2029.55,
+     "precision": 0.7308,
+     "recall": 0.7826
     }
    }
   },
   "v4": {
-   "precision": 0.8591,
-   "recall": 0.8317,
-   "tp": 8207.18,
-   "fp": 1345.53,
-   "fn": 1661.22,
+   "precision": 0.6671,
+   "recall": 0.7942,
+   "tp": 7414.6,
+   "fp": 3699.36,
+   "fn": 1920.98,
    "truths": {
-    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
-     "tp": 8207.18,
-     "fp": 1345.53,
-     "fn": 1661.22,
-     "precision": 0.8591,
-     "recall": 0.8317
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7414.6,
+     "fp": 3699.36,
+     "fn": 1920.98,
+     "precision": 0.6671,
+     "recall": 0.7942
     }
    }
   },
   "v3": {
-   "precision": 0.8568,
-   "recall": 0.8317,
-   "tp": 8207.63,
-   "fp": 1372.24,
-   "fn": 1660.77,
+   "precision": 0.6641,
+   "recall": 0.7967,
+   "tp": 7437.94,
+   "fp": 3761.66,
+   "fn": 1897.65,
    "truths": {
-    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
-     "tp": 8207.63,
-     "fp": 1372.24,
-     "fn": 1660.77,
-     "precision": 0.8568,
-     "recall": 0.8317
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7437.94,
+     "fp": 3761.66,
+     "fn": 1897.65,
+     "precision": 0.6641,
+     "recall": 0.7967
     }
    }
   },
   "v2": {
-   "precision": 0.8638,
-   "recall": 0.8238,
-   "tp": 8129.96,
-   "fp": 1281.55,
-   "fn": 1738.44,
+   "precision": 0.6633,
+   "recall": 0.7916,
+   "tp": 7390.18,
+   "fp": 3751.22,
+   "fn": 1945.41,
    "truths": {
-    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
-     "tp": 8129.96,
-     "fp": 1281.55,
-     "fn": 1738.44,
-     "precision": 0.8638,
-     "recall": 0.8238
+    "79a280502a1e40a84881f14d21b278f783072d5a1b5425b027d76b6956ff6661": {
+     "tp": 7390.18,
+     "fp": 3751.22,
+     "fn": 1945.41,
+     "precision": 0.6633,
+     "recall": 0.7916
     }
    }
   }

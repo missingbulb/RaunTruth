@@ -23,7 +23,7 @@ const seen = (page, sel) => page.evaluate((sel) => !!document.querySelector(sel)
 const cells = (page) => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
 const chip = (page) => page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
 // an image's number in the study index file the page wrote
-const imageNumber = (id) => JSON.parse(drive.files.find((f) => f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.n;
+const imageAddress = (id) => "#" + JSON.parse(drive.files.find((f) => f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.sha?.slice(0, 7);
 // the listing of a folder's own files, kept back until released
 const holdListing = (id) => { const h = held(); drive.hold = (call) => (call.kind === "list" && call.parent === id ? h.hold() : null); return h; };
 
@@ -164,7 +164,7 @@ await page.click("#images-rows .img-row .name");
 await idle(page);
 const link = await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
 const to = link.href ? new URL(link.href) : null;
-await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === "#" + imageNumber(link.id) && link.target === "_blank" && /noopener/.test(link.rel),
+await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === imageAddress(link.id) && link.target === "_blank" && /noopener/.test(link.rel),
   "a row's Open ↗ shows, a link opening the study page in a new page at an address for the image", link);
 const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
 const read = drive.calls.slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));

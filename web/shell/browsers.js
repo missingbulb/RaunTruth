@@ -1,16 +1,26 @@
 // Which browser this is, and whether the page supports it (req/shell/browsers/supported): browsers.json names the
 // supported ones, each from a major version, on a desktop or laptop computer only.
 
+/** @typedef {{ name: string | null, version: number | null, mobile: boolean, os: string }} Browser */
+/** @typedef {{ name: string, from: number }} SupportedBrowser */
+
 // {name, version, mobile, os} from a user-agent string; version the major version, null when the string gives none.
 // Opera, Samsung Internet and the other Chromium browsers that name themselves are told apart from Chrome; one
 // that does not (Brave, Vivaldi) reads as the Chrome it is built on.
+/**
+ * @param {string} ua
+ * @param {number} [touchPoints]
+ * @returns {Browser}
+ */
 export function identify(ua, touchPoints = 0) {
+  /** @param {RegExp} re */
   const major = (re) => { const m = ua.match(re); return m ? Number(m[1]) : null; };
   // iPadOS asks for desktop pages as a Mac; only its touch screen gives it away
   const ipad = /Macintosh/.test(ua) && touchPoints > 1;
   const mobile = ipad || /Mobi|Android|iPhone|iPad|iPod/.test(ua);
   const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) || ipad ? "iOS"
     : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "an unknown system";
+  /** @param {string} name @param {RegExp} re */
   const of = (name, re) => ({ name, version: major(re), mobile, os });
   if (/Edg(e|A|iOS)?\//.test(ua)) return of("Edge", /Edg(?:e|A|iOS)?\/(\d+)/);
   if (/OPR\/|Opera/.test(ua)) return of("Opera", /(?:OPR|Opera)\/(\d+)/);
@@ -23,6 +33,11 @@ export function identify(ua, touchPoints = 0) {
 }
 
 // {ok, why}: why a browser is not supported, in the user's words; ok true when it is
+/**
+ * @param {Browser} b
+ * @param {SupportedBrowser[]} supported
+ * @returns {{ ok: boolean, why: string }}
+ */
 export function verdict(b, supported) {
   const list = supported.map((s) => `${s.name} ${s.from} or later`).join(", ");
   if (b.mobile) return { ok: false, why: `The page is made for a desktop or laptop computer, in ${list}.` };

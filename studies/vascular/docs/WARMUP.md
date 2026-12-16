@@ -3,7 +3,7 @@
 Detect and quantify cerebral blood vessels in CD31 confocal images: **categorize** (caliber),
 **count** (branch segments) and **measure** (centerline length), on the owner's z-stacks (3D, four Marianas 20×
 CD31 stacks on Google Drive, `data/README.md`). [`algorithm/`](../algorithm/vascular.py) is the study's whole code:
-it reads a stack and keeps every extraction version side by side (v6 the default), each drawing the vessel model
+it reads a stack and keeps every extraction version side by side (v7 the default), each drawing the vessel model
 (`vessel-model/2`) the owner corrects into ground truth, and it scores a model against ground truth. The shared
 lab (the repo's `lab/`) fetches, runs and scores; the study's research records are in [`../lab/`](../lab/README.md).
 The first pass's 2D figure-panel pipeline (`measure_vessels.py`, `annotate_overlays.py`) and the early 3D spikes
@@ -58,7 +58,7 @@ truth (`web/ground-truth-tasks/tasks.js`, the walk itself `web/model/walk.js`; `
 (`shell.gt`): `web/model/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
 each part draws from the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/vascular.js`, what
 the parts share of the model's drawing being `web/model/drawing.js` and of the model shown `web/model/seen.js`; the edits kept before the log under `mv-model:` are
-`web/services/old_edits.js`, offered once through `shell.gt.legacy`. Tests:
+deleted as it mounts. Tests:
 `web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tasks_page.py` (Develop: Execute
 and the tasks), `web-tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `web-tests/stand_in.mjs`, and
 `algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are

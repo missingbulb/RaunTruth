@@ -248,16 +248,6 @@ await check(asked.includes(png.name) && /algorithm/.test(asked) && (await record
   && (await marks(page)) === runOf, "Clear all history asks, naming the image, forgets the draft and goes back to the run: its row and the opening alone", { asked, rows });
 await page.context().close();
 
-// a later run that leaves an action's item behind greys the action
-const carried = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m2", to: [61, 38] },
-  { type: "run", at: yesterday(12, 2), algorithm: { key: "teststudy", params: { threshold: 200 } }, output: { threshold: 200, count: 150, spots: [[27, 27]] } }];
-page = await openKept({ drafts: [draft(carried)], start: false });
-await loaded(page);
-await shown(page);
-rows = real(await rowsOf(page));
-await check(rows.some((r) => /skipped/.test(r.cls) && /Moved mark m2 \(didn't carry over\)/.test(r.text)) && (await model(page)).marks.length === 1, "an action a later run could not carry over is greyed", rows);
-await page.context().close();
-
 // a draft whose history does not replay to its model: the stored model wins, the earlier rows are greyed
 const log = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m1", to: [30, 30] }];
 page = await openKept({ drafts: [draft(log, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })], start: false });

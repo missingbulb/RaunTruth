@@ -3,12 +3,16 @@
 // no Model menu. Each control keeps the id its key names, which the study's code listens on.
 "use strict";
 import { el } from "../../base/dom.js";
+/** @import { MenuControl } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
 
 // the viewers' own items: first the markings over the image, on or off, key 2's (req/shell/image/markings-key); then the
 // model alone, on 1, greyed out until there is a model to show; then the
 // walk's frame (req/shell/ground-truth/area-map), greyed out until the study turns it on while it is tagged; then a stack
 // in 3D or in 2D, key 3's, greyed out until a stack is open
+/** @type {MenuControl} */
 const MARKINGS = { kind: "toggle", key: "show-markings", label: "Markings", on: true, title: "What is drawn over the image; off, the image alone (2)" };
+/** @type {MenuControl[]} */
 const SHOW = [
   MARKINGS,
   { kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
@@ -20,6 +24,10 @@ const SHOW = [
 ];
 
 // one declared control, as the menu draws it
+/**
+ * @param {MenuControl} x
+ * @returns {HTMLElement}
+ */
 function control(x) {
   if (x.kind === "group") {
     const g = el("div", { className: x.layout === "column" ? "col" : "opt" }, ...x.items.map(control));
@@ -46,8 +54,8 @@ function control(x) {
   else if (x.kind === "colour") { input.type = "color"; if (x.value) input.value = x.value; }
   else if (x.kind === "range") {
     input.type = "range";
-    for (const k of ["min", "max", "step"]) if (x[k] != null) input[k] = x[k];
-    if (x.value != null) input.value = x.value;
+    for (const k of /** @type {const} */ (["min", "max", "step"])) if (x[k] != null) input[k] = String(x[k]);
+    if (x.value != null) input.value = String(x.value);
   }
   if (!x.label) return input;
   const label = el("label", {}, ...(x.kind === "toggle" ? [input, " " + x.label] : [x.label + " ", input]));
@@ -59,19 +67,22 @@ function control(x) {
 // The two menus filled for the study on show: model, its declared controls, every one drawn
 // once; annotating: whether the person annotates rather than views, for a control the study shows in one of the two alone,
 // which mode(annotating) follows as the mode changes
+/** @param {Query} $ */
 export function imageMenus($) {
   const api = {
+    /** @param {{ model?: readonly MenuControl[], annotating?: boolean }} opts */
     draw({ model = [], annotating = false }) {
       $("#show-pop").replaceChildren(...SHOW.map(control));
       $("#model-pop").replaceChildren(...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
       api.mode(annotating);
     },
+    /** @param {boolean} annotating */
     mode(annotating) {
-      const all = [...$("#model-pop").children];
+      const all = /** @type {HTMLElement[]} */ ([...$("#model-pop").children]);
       for (const c of all) if (c.dataset.shows) c.hidden = (c.dataset.shows === "annotating") !== !!annotating;
       $("#model").hidden = !all.some((c) => !c.hidden);
     },
-    clear() { $("#show-pop").replaceChildren(); $("#model-pop").replaceChildren(); $("#model").hidden = true; for (const m of [$("#show"), $("#model")]) m.open = false; },
+    clear() { $("#show-pop").replaceChildren(); $("#model-pop").replaceChildren(); $("#model").hidden = true; for (const m of /** @type {HTMLDetailsElement[]} */ ([$("#show"), $("#model")])) m.open = false; },
   };
   return api;
 }

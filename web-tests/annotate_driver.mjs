@@ -20,6 +20,7 @@ import { edgeColours } from "./left_bar_edges.mjs";
 import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
+import { modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -43,8 +44,8 @@ const seed = async (who, marks, bySite = false) => sub.holds({ name: await perso
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
 // the image's common model, beside the image, the one the study file marked GT and official before the owner's lock
-const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
-  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true })) }, { bySite: true });
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true }) }, { bySite: true });
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
@@ -77,8 +78,9 @@ const pyMessages = (ctx) => ctx.addInitScript(() => {
 });
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
-// how many times the store was asked for the image's model, by name, in the image's own folder: the one request an image's opening makes
-const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === DATA && !!c.names?.includes(modelName(path.basename(image)))).length;
+// how many times the store was asked for the image's model, by name, in the image's own folder: the one request an image's opening makes,
+// Open Image's batched search for its rows' models apart
+const askedStore = () => drive.calls.filter((c) => c.kind === "list" && !c.batched && c.parent === DATA && !!c.names?.includes(modelName(path.basename(image)))).length;
 const annotating = (page) => page.evaluate(() => document.documentElement.hasAttribute("data-annotating"));
 const model = (page) => page.evaluate(() => window.teststudy?.model() ?? null);
 // the analysis's mode in the page state (req/shell/analysis/modes), and what the toolbar's mode button reads, "" where it is not shown
@@ -144,11 +146,11 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
 // Open file (req/shell/analysis/from-file): an analysis file from this computer, of this image, is drawn in view mode like one of
 // the store's; one of another image is refused, nothing loaded
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = (s, checked = false) => JSON.stringify({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = async (s, checked = false) => modelBytes({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
     image: { name: path.basename(image), sha256: s }, labels: [{ threshold: 100, count: 5 }], marks: [{ id: "m1", x: 30, y: 30 }], checked });
-  fs.writeFileSync(path.join(dir, "other_analysis.json"), doc("0".repeat(64)));
-  fs.writeFileSync(path.join(dir, "mine_analysis.json"), doc(sha));
-  fs.writeFileSync(path.join(dir, "final_analysis.json"), doc(sha, true));
+  fs.writeFileSync(path.join(dir, "other_analysis.json"), await doc("0".repeat(64)));
+  fs.writeFileSync(path.join(dir, "mine_analysis.json"), await doc(sha));
+  fs.writeFileSync(path.join(dir, "final_analysis.json"), await doc(sha, true));
   await check(await shown(page, "#annotate-file") && (await page.getAttribute("#annotate-file", "aria-label")) === "Load from File", "beside Start New and Load Common Model, Load from File");
   await page.setInputFiles("#annotate-file-input", path.join(dir, "other_analysis.json"));
   await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
@@ -190,6 +192,29 @@ const afterAdd = await update();
 await check(asLoaded.text === "Update Common Model" && asLoaded.off && !afterAdd.off, "Update Common Model is off on a model as the store has it, and on once it is changed", { asLoaded, afterAdd });
 await page.click("#gt-undo");
 await check((await update()).off, "and off again once the change is undone, the model as the store has it", await update());
+// a file of this computer whose model differs from the store's, loaded after the store's: Update Common Model is on, by what
+// is loaded against what the store holds, never by what was done in the page before
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), file = path.join(dir, "edited_analysis.json");
+  fs.writeFileSync(file, await modelBytes({ created: "2026-11-03T10:00:00Z", image: { name: path.basename(image), sha256: sha },
+    labels: [{ threshold: 100, count: 9 }], marks: [{ id: "m1", x: 30, y: 30 }, { id: "m2", x: 40, y: 40 }, { id: "m3", x: 50, y: 20 }], checked: false }));
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating"));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.setInputFiles("#annotate-file-input", file);
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  await inPlace(page);
+  await check(!(await update()).off && (await model(page))?.marks.length === 3, "a file's model that differs from the store's, taken into edit mode after the store's: Update Common Model is on", { update: await update(), marks: (await model(page))?.marks });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating"));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.click("#annotate-load");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  page.once("dialog", (d) => d.accept());
+  await inPlace(page);
+}
 await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
   "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
   changed);
@@ -278,8 +303,8 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 // a mark made with no run: TestStudy's tool sits in its task, hidden while Run algorithm is offered, where a real
 // study marks on the image
 await page.evaluate(() => $("#fx-add").click());
-await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run") && !(await shown(page, "#tasks-box")),
-  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered, the tasks not", { model: await model(page), run: await shown(page, "#run") });
+await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
+  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image
@@ -302,6 +327,17 @@ const lead = await page.evaluate(() => ({ local: $("#annotate-local").classList.
 await check(lead.local && !lead.start && lead.shine === "annotate-local", "Resume work is the primary button and the one that shines, Start New plain", lead);
 await page.click("#annotate-local");
 await check(await page.evaluate(() => window.teststudy?.model()?.marks.length === 4) && await annotating(page) && !(await shown(page, "#run")), "continuing enters annotation mode with the draft loaded and no runner", { marks: (await model(page))?.marks.length });
+await check(!(await update()).off, "the draft's model differs from the store's: Update Common Model is on, though nothing was changed since it loaded", await update());
+await page.context().close();
+// a study whose first step is done only by its own run in the page: the draft's model, which carries its run, still has
+// something to update, by what was loaded against what the store holds
+page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDrafts(ctx, drafts); await ctx.addInitScript(() => localStorage.setItem("teststudy-step-by-run", "1")); } });
+await opened(page);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && document.querySelector("#annotate-local").checkVisibility());
+await page.click("#annotate-local");
+await page.waitForFunction(() => window.teststudy?.model()?.marks.length === 4);
+await check(!(await update()).off, "with the study's first step not done in this visit, the draft's model loaded: Update Common Model is on",
+  { update: await update(), steps: await page.evaluate(() => window.shellForTests.steps) });
 await opened(page, second);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
 await check(JSON.stringify(await choices(page)) === NO_MODEL, "the other image, with no draft and no model, offers neither", await choices(page));
@@ -338,19 +374,19 @@ await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosav
 line = await page.evaluate(() => ({ upload: !!$("#gt-submit").checkVisibility(), download: $("#analysis-dl").checkVisibility(), say: $("#left .gt-access").textContent.trim() }));
 await check(!line.upload && line.download && /ask the study owner/i.test(line.say), "signed in without the right to upload, there is no Upload, Download Analysis is there and the line says to ask the study owner", line);
 await page.context().close();
-// the token run out by the page's own record and an image from this device annotated: Drive cannot be asked without a click, so the
-// line waits for a renewed sign-in, offering Renew sign-in, and gives no verdict; its click renews the token and Drive's answer shows
+// the token run out by the page's own record: Drive cannot be asked without a click, so the page asks to sign back in
+// (req/shell/account/sign-in-again) and the line gives no verdict meanwhile; once signed back in, an image from this device
+// annotated, Drive's answer shows
 page = await open(true, { email: OTHER, until: Date.now() - 1000 });
+await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: 20000 });
+line = await page.evaluate(() => ({ access: $("#left .gt-access").dataset.access || null, say: $("#left .gt-access").textContent.trim() }));
+await check(!line.access && !/ask the study owner/i.test(line.say), "with the token run out, the page asks to sign back in and the line says no verdict", line);
+await page.click("#sign-in-again");
 await page.setInputFiles("#file", image);
 await loaded(page, path.basename(image));
 await scratch(page);
-await page.waitForFunction(() => $("#left .gt-access").dataset.access);
-line = await page.evaluate(() => ({ access: $("#left .gt-access").dataset.access, say: $("#left .gt-access").textContent.trim(), button: $("#left .gt-access button")?.textContent.trim() || null }));
-await check(line.access === "renew" && line.button === "Renew sign-in" && !/ask the study owner/i.test(line.say),
-  "with the token run out, the line waits for a renewed sign-in, offering Renew sign-in, and says no verdict", line);
-await page.click("#left .gt-access button");
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave", null, { timeout: 20000 })
-  .catch(async () => check(false, "Renew sign-in renews the token and Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
+  .catch(async () => check(false, "signed back in, Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
 await page.context().close();
 viewOnly.delete(DATA);
 

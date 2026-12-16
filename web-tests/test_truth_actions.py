@@ -1,6 +1,6 @@
 """req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/models/truth_actions.js,
 under Node by truth_actions_driver.mjs against TestStudy's pure GT actions): replay, undo, redo, the check of a stored
-model against its log, and the packing of a run's output. No page and no clock are involved."""
+model against its log, and the history as it is written. No page and no clock are involved."""
 import json
 import os
 
@@ -50,25 +50,24 @@ def test_undo_stops_at_the_first_run(out):
     assert s['opened'] == {'can': False, 'undo': None, 'types': ['open']}
 
 
-def test_a_second_run_replays_the_actions_after_the_first_by_id_and_skips_the_rest(out):
+def test_a_run_lands_only_as_the_images_first_action(out):
+    # req/shell/ground-truth/run-first
     s = out['second']
-    # the new run's one spot is m1: m1's move lands on it; it has no m2, so m2's move is skipped
-    assert s['marks'] == marks(('m1', 11, 11)) and s['next'] == 2
-    assert [i for i, _ in s['skipped']] == [3] and s['types'] == 4
-    # undoing the run goes back to the model on run 1, both moves in
-    assert s['undoneToRun1'] and s['undoneMarks'] == marks(('m1', 11, 11), ('m2', 52, 52))
+    assert s['runnable'] == {'opened': True, 'ran': False, 'edited': False}
+    assert s['refusedAfterEdit'] and s['refusedAfterRun']
 
 
-def test_two_runs_with_nothing_between_are_one(out):
-    t = out['twoRuns']
-    assert t['types'] == ['open', 'run'] and t['threshold'] == 9 and t['marks'] == 1 and t['undone'] == 0
+def test_a_later_run_in_a_stored_history_carries_nothing_onto_its_output(out):
+    # req/shell/ground-truth/run-first: the later run's model is its own output, the moves before it not replayed on it
+    s = out['second']
+    assert s['oldMarks'] == marks(('m1', 51, 50)) and s['oldSkipped'] == []
 
 
-def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place(out):
+def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place_and_none_lands_on_more(out):
     r = out['runOnBlank']
     assert r['bare'] == ['open', 'run']
-    assert r['marked'] == ['open', 'base', 'add-mark', 'run']
-    assert r['other'] == ['open', 'base', 'run']
+    assert r['marked'] == ['open', 'base', 'add-mark']
+    assert r['other'] == ['open', 'base']
 
 
 def test_no_action_before_a_run(out):
@@ -108,16 +107,6 @@ def test_the_check_says_verified_mismatch_or_none(out):
     assert c['noneFrom'] == {'tagger': 'a@b.c', 'created': '2026-11-17T10:00:00Z'}
     # the study's image block is its own: a base keeps it, the shell's keys go
     assert set(c['noneModel']) == {'labels', 'marks', 'checked', 'image'} and c['noneModel']['image']['um_per_px'] == 0.5
-
-
-def test_the_check_reads_a_file_as_its_study_loads_it(out):
-    # req/shell/study/model-schema: a file saved before the study's schema verifies when its study reads it as the model replayed
-    assert out['check']['older'] == 'verified'
-
-
-def test_a_runs_output_packs_and_unpacks(out):
-    p = out['pack']
-    assert p['equal'] and p['plainLeft'] and p['keys'] == ['deflate'] and p['smaller'] and p['others'] and p['notChanged']
 
 
 def test_the_hash_ignores_the_shells_keys_and_key_order(out):
@@ -185,11 +174,9 @@ def test_a_history_is_plain_lines_of_sessions_and_actions(out):
     assert v['base'] == [['2026-11-30T08:00:00Z'], [0, 'base', 'string', {'from': {'note': 'an old file'}}],
                          ['2026-11-30T10:00:09Z', 'a@x.org'], [0, 'check', {'on': False}]]
     assert v['baseSnapshots'] == 1 and v['baseBack']
-    # versions 1 and 2 are still read, from a file and from a draft, and written plain
-    assert v['v1'] and v['v1Draft'] == 4 and v['v1Rewritten'] == [None, 'run', 'check', 'delete-mark']
-    assert v['v2Types'] == ['open', 'run', 'check', 'delete-mark'] and v['v2By'] == ['a@x.org'] * 4
-    assert v['v2Rewritten'] == v['lines']
-    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified' and v['plainCheck'] == 'verified'
+    # a history in a form of before the plain lines, from a file or from a draft, is none
+    assert v['v1'] == 0 and v['v1Draft'] == 0 and v['v2'] == 0
+    assert v['v1Check'] == 'none' and v['v2Check'] == 'none' and v['plainCheck'] == 'verified'
     # a time that is not a whole ISO time is kept as it was; an algorithm that is not {key, params} whole
     assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['strange'] and v['none'] == 0
 
@@ -203,16 +190,12 @@ def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out
     assert v['notARun'] == ''
 
 
-def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out):
+def test_a_save_holds_what_the_store_has(out):
     # req/shell/extractions/save-safe: the store's lines are the first of ours
     s = out['safeSave']
     # the same session grown since, or the same history: held; another person's session after it, or an undo of what was
     # saved: not held; a history of no session is held by none
     assert s['grown'] and s['same'] and not s['other'] and s['onTheirs'] and not s['undone'] and not s['empty']
-    # what ours holds that theirs lacks is the one move made after the save, by its author; nothing where theirs holds it all
-    assert s['tail'] == [['move-mark', 'm1', 'a@x.org']] and s['none'] == 0
-    # replayed on theirs, both the other's mark and the move are in the model
-    assert ['m3', 70] in s['replayed'] and ['m1', 12] in s['replayed']
     assert s['last'] == {'by': 'b@y.org', 'at': '2026-11-29T10:00:05.000Z'}
     assert s['nobody']['by'] is None and s['blank'] == {'by': None, 'at': None}
 
@@ -237,8 +220,8 @@ def test_an_action_with_columns_is_written_by_position(out):
     assert t['before'] == [{'type': 'move-mark', 'mark': 'm1', 'to': [11, 11]}, {'type': 'approve', 'id': 'm1'},
                            {'type': 'checked', 'kind': 'missed', 'box': [0, 0, 4, 4]}]
     assert t['check'] == 'verified' and t['checkBefore'] == 'verified'
-    # a history stored as before the columns is still held by the one that grew from it, and what it lacks is told
-    assert t['differ'] and t['extends'] and t['extendsBefore'] and t['tail'] == [['delete-mark', 'm2']]
+    # a history stored as before the columns is still held by the one that grew from it
+    assert t['differ'] and t['extends'] and t['extendsBefore']
     assert t['last'] == '2026-12-08T09:00:11.000Z'
 
 

@@ -14,7 +14,7 @@ import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { aspect } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
-import { realWorldClock } from "./world.mjs";
+import { realWorldClock, modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -22,7 +22,7 @@ const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL] });
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const Y = "y@lab.example";
 const model = (name) => ({ created: "2026-11-01T10:00:00Z", tagger: Y, image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true });
-const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: Buffer.from(JSON.stringify(model("img1.png"))) }, { bySite: true });
+const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: await modelBytes(model("img1.png")) }, { bySite: true });
 // the folder's model summary, as Study Setup's Update previews left it: two of the three images have an entry
 const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).id;
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
@@ -237,6 +237,21 @@ await section("Models", async () => {
   await page.waitForFunction(() => document.querySelectorAll("#results-scroll table thead th").length);
   const head = await page.evaluate(() => [...document.querySelectorAll("#results-scroll table thead th")].map((c) => c.textContent.trim()));
   await check(head.at(-1) === "Squares counted", "Results' column head shows the new label", head);
+  await aspect(page, "models");
+  // the sub-tab drawn again while the areas' save is under way: it draws the areas asked for, and the ring colour saved after keeps them
+  {
+    const write = held();
+    drive.hold = (c) => (c.kind === "write" ? write.hold() : null);
+    await unsettled(page).selectOption("#set-areas", "2");
+    await write.asked;
+    await aspect(unsettled(page), "study"); await aspect(unsettled(page), "models");
+    await page.waitForFunction(() => !document.querySelector("[data-panel=models]").hidden);
+    const shown = await value(page, "#set-areas");
+    drive.hold = () => null; write.release(); await idle(page);
+    await check(shown === "2" && study().truth?.areas === 2, "drawn again while the areas are saved, the sub-tab shows the areas asked for", { shown, truth: study().truth });
+    await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
+    await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
+  }
   await page.context().close();
 });
 

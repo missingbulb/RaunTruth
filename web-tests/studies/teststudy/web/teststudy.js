@@ -27,7 +27,9 @@ export function mount(shell) {
     if (why === "open" || why === "load") w.set({ counted: null, selected: null, task: null });
     else if (m && !byId(m, w.get().ui.selected)) w.set({ selected: null });
   }, shell.signal);
-  w.watch("count-step", (s) => ({ done: s.model ? !shell.gt.blank() : null, image: s.page.image }), ({ done }) => {
+  // seeded by a test: the step is done only by a count of this visit, as a study whose first step is its own run in the page
+  const byRun = localStorage.getItem("teststudy-step-by-run") === "1";
+  w.watch("count-step", (s) => ({ done: s.model ? (byRun ? !!s.study.counted : !shell.gt.blank()) : null, image: s.page.image }), ({ done }) => {
     if (done !== null) shell.step("count", done);
   }, { same: w.shallow });
 
@@ -48,12 +50,6 @@ export function mount(shell) {
       shell.status("Counted.");
       shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: { threshold: THRESHOLD } },
         output: { threshold: THRESHOLD, count: meta.count, spots } });
-      // an old store of this study's own, for the tests of shell.gt.legacy
-      const key = `fx-legacy:${shell.state.fileName}`;
-      let old = null;
-      try { old = JSON.parse(localStorage.getItem(key)); } catch { /* no old store */ }
-      if (old?.actions) shell.gt.legacy({ actions: old.actions, from: "marks kept in this browser before Edit History", forget: () => localStorage.removeItem(key) });
-      else if (old?.model) shell.gt.legacy({ model: old.model, count: old.edits, from: "marks kept in this browser before Edit History", forget: () => localStorage.removeItem(key) });
     },
   };
 }

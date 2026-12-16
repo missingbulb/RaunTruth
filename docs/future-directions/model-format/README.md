@@ -6,12 +6,14 @@ Approved by the owner on 2026-12-08 and being built in phases; a part is a requi
 | Phase | What | State |
 |---|---|---|
 | 1 | The shell: the envelope, the plain history with its snapshots, the one writer; the lab reads it | Built (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`). Each study's model inside it is still its own of before |
-| 2a | The shell's actions by position and its standard `approve` and `checked`, the work handed with a stored model (`req/shell/ground-truth/history-file`, `req/shell/study/model-schema`); Shelves on them: `shelves/2`, numeric ids, its six stored files migrated (`dev/tools/model-migration/`), to be uploaded by the owner | Built |
+| 2a | The shell's actions by position and its standard `approve` and `checked`, the work handed with a stored model (`req/shell/ground-truth/history-file`, `req/shell/study/model-schema`); Shelves on them: `shelves/2`, numeric ids, its six stored files migrated, to be uploaded by the owner | Built |
 | 2b | Vascular: the model of part 2 on the same actions, `vascular/4` (`req/vascular/model/graph`); an action kept as its study records it (`req/shell/ground-truth/history-file`); its four stored files migrated, to be uploaded by the owner | Built; as built, below |
 | 3 | NoR: `nodes`, the line and its rectangle, `nor/2` (`req/nor/model/nodes`); its scorer compares a model with a model, the tasks done read from the history (`req/lab/gt-tasks-done`); Microglia as it was | Built; as built, below |
 
-The files stored in Drive are written anew outside the page (`dev/tools/model-migration/`), once the page that reads
-them is released, and the owner puts them in place; until then a stored file opens as a file of before.
+The files stored in Drive were written anew outside the page, once the page that reads them was released, and the
+owner put them in place. On 2026-12-13 every model file in every study's store was read as the envelope with a plain
+history, and the page and the lab stopped reading the files and histories of before, and the tool that wrote them
+anew was removed (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`).
 
 The stored file of part 2, 287 KB before, is 120 KB as phase 2b writes it: 38 KB of model, 40 KB of history (951
 lines), 22 KB of the run's snapshot, the rest the lines' own indentation; part 2 guessed about 90 KB without the
@@ -28,8 +30,7 @@ snapshot measured.
   at the end.
 - Every node a model lists is scored as a NoR; before, one nobody approved was left out of the expected set
   (`studies/nor/docs/scoring.md` lists the four ways the scoring moved). No NoR score was on record to re-measure.
-- No NoR file was in the store; the migration (`dev/tools/model-migration/nor.mjs`) is tested on files made in its
-  test.
+- No NoR file was in the store; the migration was tested on files made in its test.
 
 **Phase 2b as built** **[measured]**, where it parts from part 2 below:
 
@@ -204,8 +205,8 @@ As the owner set it on 2026-12-08, over two rounds. One envelope, the shell's:
 
 **The model holds only the model.** Not its source (the algorithm, its repairs, its score: those are the run's, in the
 history's `run` line and its snapshot), and not the ground-truth work: that a person approved an item, checked an
-area, or set a value is history. What a model may carry of the algorithm's doubt is one `confidence` per item, for the
-page to use.
+area, or set a value is history. A model carries nothing of the algorithm's doubt: its probability per item is a hint,
+in the run's snapshot beside the model (changed on 2026-12-15, `docs/future-directions/model-hints/README.md`).
 
 What goes from today's files: `created`, `tagger`, `accepted`, `base`, `checked` on every item, `checked_areas`,
 `none_missed`, `reviewed_regions`, `checked_junctions`, the history's `replay`, its `open` action, its `people` table
@@ -231,7 +232,8 @@ and reads nothing else (the owner, 2026-12-08), as `req/shell/study/scorer` alre
 truth the four scorers score today: an item the truth leaves unchecked counted neither way, and only what lies in the
 checked areas counted. A truth is the whole model; the done-tasks assessment says whether it is ready to be one.
 
-**Snapshots.** A run's output is a model of the study's schema plus `hints`, the items the algorithm rejected. A base
+**Snapshots.** A run's output is `{model, hints}`: a model of the study's schema, every item the algorithm emitted, and
+beside it each item's `probability` and `reason`, by its id (changed on 2026-12-15). A base
 is a model. Both are immutable, so the one opaque line each adds never appears in a later diff.
 
 **The writer.** One function in the shell writes every file, and one in the lab: the envelope's keys in the order
@@ -290,7 +292,7 @@ reads that as "one box held every field", and a book with `fields` as "only the 
 writing `fields: {title}` for every book would change what those books are scored on, so it waits for a re-measure.
 
 **Vascular** (`vascular/4`): a plain graph in pixels and slices. Every point is a node, `id, x, y, z, width`; a link
-is `a, b`, with the algorithm's `confidence` third where it is below 1. A vessel's curve runs through its chain of
+is `a, b` (a third value, the algorithm's confidence written before 2026-12-15, is read as nothing). A vessel's curve runs through its chain of
 nodes. Junctions, tips, branch segments, calibre and length are computed from the graph and `image`. `state`,
 `proposed`, `segment_ids`, `vessel`, the width's `how` and `on`, `r` beside `width`, `_about`, `status`, `algorithm`,
 `repairs`, `score` and `unchecked` go.
@@ -358,7 +360,8 @@ Each is checkable, by the schema or by `web-tests/test_study_models.py`.
 
 1. **The schema describes `model` and nothing else.** No envelope key appears in it.
 2. **The model holds what is there.** Nothing of where it came from, who approved it, what was checked, or how a value
-   was set. One `confidence` per item is allowed.
+   was set, and no confidence: the algorithm's probability per item is a hint in the run's snapshot (changed on
+   2026-12-15, `docs/future-directions/model-hints/README.md`).
 3. **Geometry is in image pixels, depth in slices.** Physical units are computed at read time from `image`.
 4. **A common item is a tuple, one per line, its columns named in the schema** (`prefixItems`). An item that is
    mostly text stays an object.
@@ -400,7 +403,8 @@ Made on 2026-12-08:
 3. Tuples for common items and common actions; not for Shelves' books. Actions are not collapsed.
 4. Ground-truth work is history, never the model: approvals, areas checked, who set a width and when.
 5. An action's time is whole seconds after the one before; a session's start is the only absolute time.
-6. NoR: `nodes`, numeric ids, a line and a parallel red rectangle. Vascular: nodes and links, `confidence` allowed.
+6. NoR: `nodes`, numeric ids, a line and a parallel red rectangle. Vascular: nodes and links, no `confidence` (changed
+   on 2026-12-15: the algorithm's probability is a hint, `docs/future-directions/model-hints/README.md`).
 7. The stored files are migrated once, by Claude: 4 of Vascular and 6 of Shelves on Drive, read on 2026-12-08, all
    in formats before the schema. NoR has none there.
 

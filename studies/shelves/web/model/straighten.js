@@ -2,7 +2,15 @@
 // finder's own (books.straighten), on the photo's pixels as the shell decoded them.
 
 // the homography taking four points onto four others, as a 3×3 matrix by rows
+/** @import { Picture } from "./rotate.js" */
+/** @import { Point } from "./gt_actions.js" */
+/**
+ * @param {readonly (readonly number[])[]} from
+ * @param {readonly (readonly number[])[]} to
+ * @returns {number[]}
+ */
 export function homography(from, to) {
+  /** @type {number[][]} */
   const A = [];
   from.forEach(([x, y], i) => {
     const [u, v] = to[i];
@@ -21,7 +29,13 @@ export function homography(from, to) {
 // green and blue for a colour one). The crop is RGBA, as wide as the box's top and bottom edges and as tall as its
 // sides, on average, the first corner at its top left; each crop pixel's centre is sampled bilinearly where it falls
 // in the photo, clamped at the photo's edge, and black where it falls off it.
+/**
+ * @param {{ readonly W: number, readonly H: number, readonly planes: Uint8Array }} image
+ * @param {readonly Point[]} corners
+ * @returns {Picture}
+ */
 export function straighten({ W, H, planes }, corners) {
+  /** @type {(a: number, b: number) => number} */
   const side = (a, b) => Math.hypot(corners[a][0] - corners[b][0], corners[a][1] - corners[b][1]);
   const w = Math.max(1, Math.round((side(0, 1) + side(3, 2)) / 2)), h = Math.max(1, Math.round((side(0, 3) + side(1, 2)) / 2));
   const n = W * H, C = Math.floor(planes.length / n), chans = [0, 1, 2].map((k) => planes.subarray(Math.min(k, C - 1) * n, (Math.min(k, C - 1) + 1) * n));

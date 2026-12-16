@@ -43,29 +43,26 @@ def test_the_index_is_written_into_the_study_file_only_when_it_differs_and_never
                             'by': 'dm@acme.example', 'at': '2026-11-07T10:00:00.000Z', 'images': 2,
                             'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                             'writes': [['create', 'RaunTruth-images.json'], ['create', 'rauntruth-study.json'],
-                                       ['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+                                       ['replace', 'RaunTruth-images.json']],
                             'hand': 'not ours', 'handWrites': 0, 'none': None}
 
 
 def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_study_file_keeps_grouping_and_hiding(out):
-    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+    assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json']],
                            'back': {'images': 0, 'folder': ['dim']}, 'indexImages': 1, 'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                            'refused': True, 'handWrites': 0,
                            'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': 'group', 'readHide': ['damaged-slide']}}
 
 
-def test_a_root_holding_only_the_study_file_gives_its_folders_index_tags_marks_and_stage_from_one_download(out):
-    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': 1, 'group': 'group', 'hide': ['x'], 'tags': ['group:sick'], 'marks': 'E1', 'calls': 1}
+def test_a_root_holding_only_the_study_file_gives_its_folders_marks_and_stage_from_one_download_and_not_an_index_held_in_it(out):
+    """req/shell/study/one-file"""
+    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': None, 'group': 'group', 'hide': ['x'], 'tags': [], 'marks': 'E1', 'calls': 1}
 
 
-def test_a_root_still_holding_the_three_files_of_before_is_read_and_written_back_as_one_file_trashing_the_old_two_only_where_the_page_made_them(out):
-    m = out['migration']
-    assert m['before'] == {'index': 1, 'tags': ['I1'], 'old': True}
-    assert m['writes'] == [['create', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json'],
-                           ['trash', 'rauntruth-index.json'], ['trash', 'rauntruth-tags.json']]
-    assert m['one'] == {'format': 'rauntruth-study/3', 'inline': [], 'index': 1, 'tags': ['I1'], 'stage': 'Develop', 'group': 'group'}
-    assert m['after'] == {'old': {'index': None, 'tags': None}, 'index': 1, 'tags': ['I1']}
-    assert m['hand'] == {'trashes': 0, 'files': ['Data', 'RaunTruth-images.json', 'rauntruth-index.json', 'rauntruth-study.json', 'rauntruth-tags.json']}
+def test_the_index_and_tags_files_of_before_the_study_file_are_not_read_and_a_save_leaves_them_alone(out):
+    """req/shell/study/one-file"""
+    assert out['unread'] == {'read': {'index': None, 'tags': []}, 'touched': 0,
+                             'files': ['Data', 'rauntruth-index.json', 'rauntruth-study.json', 'rauntruth-tags.json']}
 
 
 def test_a_study_keeps_two_files_the_settings_with_no_index_or_tags_naming_the_index_file(out):
@@ -79,13 +76,32 @@ def test_read_gives_the_same_shapes_from_two_file_reads(out):
     assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
 
 
-def test_a_settings_file_of_the_format_before_is_read_as_it_was_and_split_by_the_next_write(out):
+def test_a_lock_records_the_model_s_sha_and_every_save_keeps_it(out):
+    """req/shell/extractions/lock"""
+    s1 = {'locked': {'file': 'E1', 'by': 'owner@lab.example', 'sha256': 'H1'}}
+    s0 = {'locked': {'file': 'E0', 'by': 'owner@lab.example'}}
+    assert out['lockSha']['locked'] == {'S0': s0, 'S1': s1}
+    both = {'S0': s0, 'S1': s1, 'S2': {'locked': {'file': 'E2', 'by': 'owner@lab.example'}}}
+    assert out['lockSha']['kept'] == both and out['lockSha']['read'] == both
+
+
+def test_the_marks_and_stage_now_are_one_download_of_the_settings_file_the_visit_read(out):
+    """req/shell/extractions/lock"""
+    now = out['marksNow']
+    assert now['now'] == {'marks': {'S1': {'locked': {'file': 'E1', 'by': 'o@x', 'sha256': 'H1'}}}, 'stage': 'Review'}
+    assert [k for k, _ in now['asked']] == ['text']
+    assert now['unread'] == {'marks': {}, 'stage': 'Analyze', 'asked': ['all', 'text']}
+
+
+def test_only_the_lock_is_read_of_an_image_s_marks_and_a_save_keeps_no_other(out):
+    """req/shell/extractions/lock"""
+    locked = {'S1': {'locked': {'file': 'E1', 'by': 'owner@lab.example'}}}
+    assert out['oldMarks'] == {'read': locked, 'written': locked}
+
+
+def test_a_save_drops_the_keys_no_page_reads_and_keeps_one_it_does_not_know(out):
     """req/shell/study/one-file"""
-    assert out['formerFormat'] == {
-        'before': {'index': 1, 'tags': ['I1'], 'stage': 'Review'},
-        'writes': [['create', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
-        'settings': {'format': 'rauntruth-study/3', 'inline': [], 'stage': 'Review', 'group': 'g', 'named': True},
-        'images': {'count': 1, 'tags': ['I1']}}
+    assert out['deadKeys'] == ['set_by', 'later']
 
 
 def test_images_are_numbered_once_by_their_id_and_a_number_is_never_reused(out):
@@ -112,6 +128,8 @@ def test_a_fallback_is_returned_causes_no_write_and_is_folded_into_the_next_ordi
     assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None} and f['readWrites'] == 0
     assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1}
     assert f['again'] is True
+    # a stage the file holds is its own, whatever the fallback says
+    assert f['ownStage'] == 'Analyze'
 
 
 def test_every_read_after_the_settings_file_goes_out_at_once(out):

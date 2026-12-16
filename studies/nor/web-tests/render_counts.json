@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "claude/flakes-zoom-previews-1797074109 68645942",
+ "recorded": "nor-node-rename c6188ac1",
  "scenarios": {
   "add": {
    "10x": {
@@ -23,7 +23,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -37,7 +37,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -49,8 +49,8 @@
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 12,
-     "tasks": 143
+     "summary": 14,
+     "tasks": 134
     },
     "nodes": 218,
     "recalcs": 36,
@@ -77,7 +77,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -91,7 +91,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -103,8 +103,8 @@
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 12,
-     "tasks": 143
+     "summary": 14,
+     "tasks": 134
     },
     "nodes": 218,
     "recalcs": 36,
@@ -134,7 +134,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -148,23 +148,23 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 145
+     "summary": 11,
+     "tasks": 138
     },
     "nodes": 39,
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -188,7 +188,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -202,23 +202,23 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 145
+     "summary": 11,
+     "tasks": 138
     },
     "nodes": 39,
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -245,7 +245,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -259,7 +259,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -299,7 +299,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -313,7 +313,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -356,7 +356,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 10,
-     "model-view-layer/candidates": 10,
+     "model-view-layer/nodes": 10,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 9,
      "model-view-layer/show": 0,
@@ -370,7 +370,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 10
@@ -382,8 +382,8 @@
     "mutations": {
      "layer": 77,
      "menu": 0,
-     "summary": 120,
-     "tasks": 1837
+     "summary": 110,
+     "tasks": 1744
     },
     "nodes": 0,
     "recalcs": 80,
@@ -410,7 +410,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 10,
-     "model-view-layer/candidates": 10,
+     "model-view-layer/nodes": 10,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 9,
      "model-view-layer/show": 0,
@@ -424,7 +424,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 10
@@ -436,8 +436,8 @@
     "mutations": {
      "layer": 77,
      "menu": 0,
-     "summary": 120,
-     "tasks": 1837
+     "summary": 110,
+     "tasks": 1744
     },
     "nodes": 0,
     "recalcs": 80,
@@ -468,7 +468,7 @@
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
       "model-view-layer/added": 1,
-      "model-view-layer/candidates": 1,
+      "model-view-layer/nodes": 1,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
@@ -482,7 +482,7 @@
        "exit": 0,
        "update": 0
       },
-      "model-view-layer/candidates": {
+      "model-view-layer/nodes": {
        "enter": 0,
        "exit": 0,
        "update": 1
@@ -494,8 +494,8 @@
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 10,
-      "tasks": 27
+      "summary": 11,
+      "tasks": 19
      },
      "nodes": 164,
      "recalcs": 5,
@@ -522,7 +522,7 @@
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
       "model-view-layer/added": 0,
-      "model-view-layer/candidates": 0,
+      "model-view-layer/nodes": 0,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
@@ -536,7 +536,7 @@
        "exit": 0,
        "update": 0
       },
-      "model-view-layer/candidates": {
+      "model-view-layer/nodes": {
        "enter": 0,
        "exit": 0,
        "update": 0
@@ -549,7 +549,7 @@
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 600
+      "tasks": 120
      },
      "nodes": 2,
      "recalcs": 61,
@@ -578,7 +578,7 @@
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
       "model-view-layer/added": 1,
-      "model-view-layer/candidates": 1,
+      "model-view-layer/nodes": 1,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
@@ -592,7 +592,7 @@
        "exit": 0,
        "update": 0
       },
-      "model-view-layer/candidates": {
+      "model-view-layer/nodes": {
        "enter": 0,
        "exit": 0,
        "update": 1
@@ -604,8 +604,8 @@
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 10,
-      "tasks": 27
+      "summary": 11,
+      "tasks": 19
      },
      "nodes": 164,
      "recalcs": 5,
@@ -632,7 +632,7 @@
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
       "model-view-layer/added": 0,
-      "model-view-layer/candidates": 0,
+      "model-view-layer/nodes": 0,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
@@ -646,7 +646,7 @@
        "exit": 0,
        "update": 0
       },
-      "model-view-layer/candidates": {
+      "model-view-layer/nodes": {
        "enter": 0,
        "exit": 0,
        "update": 0
@@ -659,7 +659,7 @@
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 600
+      "tasks": 120
      },
      "nodes": 2,
      "recalcs": 61,
@@ -691,7 +691,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -705,7 +705,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -718,7 +718,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 0,
     "recalcs": 4,
@@ -745,7 +745,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -759,7 +759,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -772,7 +772,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 0,
     "recalcs": 4,
@@ -802,7 +802,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -816,7 +816,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -856,7 +856,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -870,7 +870,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -913,7 +913,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -927,7 +927,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -940,7 +940,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 35,
     "recalcs": 18,
@@ -967,7 +967,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -981,7 +981,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -994,7 +994,7 @@
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 118
+     "tasks": 116
     },
     "nodes": 35,
     "recalcs": 18,
@@ -1024,7 +1024,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 20,
-     "model-view-layer/candidates": 20,
+     "model-view-layer/nodes": 20,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 20,
      "model-view-layer/show": 0,
@@ -1038,23 +1038,23 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 20
      }
     },
-    "layouts": 122,
+    "layouts": 103,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 240,
-     "tasks": 2800
+     "summary": 220,
+     "tasks": 2581
     },
     "nodes": 630,
-    "recalcs": 163,
+    "recalcs": 144,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1078,7 +1078,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 20,
-     "model-view-layer/candidates": 20,
+     "model-view-layer/nodes": 20,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 20,
      "model-view-layer/show": 0,
@@ -1092,23 +1092,23 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 20
      }
     },
-    "layouts": 122,
+    "layouts": 103,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 240,
-     "tasks": 2800
+     "summary": 220,
+     "tasks": 2581
     },
     "nodes": 630,
-    "recalcs": 163,
+    "recalcs": 144,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1135,7 +1135,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -1149,7 +1149,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 1
@@ -1161,8 +1161,8 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 131
+     "summary": 11,
+     "tasks": 124
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1189,7 +1189,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 0,
      "model-view-layer/show": 0,
@@ -1203,7 +1203,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 1
@@ -1215,8 +1215,8 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 12,
-     "tasks": 131
+     "summary": 11,
+     "tasks": 124
     },
     "nodes": 0,
     "recalcs": 4,
@@ -1246,7 +1246,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -1260,7 +1260,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 1
@@ -1272,8 +1272,8 @@
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 141
+     "summary": 11,
+     "tasks": 131
     },
     "nodes": 35,
     "recalcs": 9,
@@ -1300,7 +1300,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 1,
-     "model-view-layer/candidates": 1,
+     "model-view-layer/nodes": 1,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -1314,7 +1314,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 1
@@ -1326,8 +1326,8 @@
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 12,
-     "tasks": 141
+     "summary": 11,
+     "tasks": 131
     },
     "nodes": 35,
     "recalcs": 9,
@@ -1357,7 +1357,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -1371,7 +1371,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0
@@ -1411,7 +1411,7 @@
      "ground-truth-tasks/selected": 0,
      "ground-truth-tasks/settle": 0,
      "model-view-layer/added": 0,
-     "model-view-layer/candidates": 0,
+     "model-view-layer/nodes": 0,
      "model-view-layer/overlay": 0,
      "model-view-layer/ring": 1,
      "model-view-layer/show": 0,
@@ -1425,7 +1425,7 @@
       "exit": 0,
       "update": 0
      },
-     "model-view-layer/candidates": {
+     "model-view-layer/nodes": {
       "enter": 0,
       "exit": 0,
       "update": 0

@@ -33,7 +33,7 @@ OLD_COL, NEW_COL, TRUTH_COL, MARK_COL = (0, 255, 255), (255, 190, 0), (255, 0, 2
 
 def load(path):
     with open(path, 'rb') as f:
-        return pickle.load(f) if path.endswith('.pickle') else scorer.read(json.load(f))
+        return vascular.model(pickle.load(f)) if path.endswith('.pickle') else scorer.read(json.load(f))
 
 
 def font(size):

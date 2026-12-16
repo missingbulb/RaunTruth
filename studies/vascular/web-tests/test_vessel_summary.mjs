@@ -4,14 +4,14 @@ import * as Mo from '../web/model/model.js';
 import { summarize, nearestVessel, branches } from '../web/summary-box/summary.js';
 
 // an H in one slice of a 100 × 100 µm field at 1 µm/px, 10 slices of 1 µm: two junctions joined by a 20 µm bridge,
-// each with two arms 20 µm long to tips; the bridge drawn as two edges, one a vessel and one an approved candidate
+// each with two arms 20 µm long to tips; the bridge drawn as two edges, one a vessel and one approved by a person
 const H = (extra = {}) => Mo.parse({ format: 'vessel-model/2', source: 'h.tif', slices: 10, size_px: [100, 100], um_per_px: 1,
   nodes: [{ id: 1, x: 40, y: 50, z: 5, r: 2 }, { id: 2, x: 60, y: 50, z: 5, r: 2 }, { id: 3, x: 50, y: 50, z: 5, r: 2 },
     { id: 4, x: 40, y: 30, z: 5, r: 2 }, { id: 5, x: 40, y: 70, z: 5, r: 2 }, { id: 6, x: 60, y: 30, z: 5, r: 2 }, { id: 7, x: 60, y: 70, z: 5, r: 2 }],
-  edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, state: 'accepted', proposed: 'candidate', via: [] },
+  edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, verdict: 'accepted', via: [] },
     { id: 3, a: 1, b: 4, state: 'vessel', via: [] }, { id: 4, a: 1, b: 5, state: 'vessel', via: [] },
     { id: 5, a: 2, b: 6, state: 'vessel', via: [] }, { id: 6, a: 2, b: 7, state: 'vessel', via: [] },
-    { id: 7, a: 4, b: 6, state: 'rejected', proposed: 'candidate', via: [] }], ...extra });
+    { id: 7, a: 4, b: 6, verdict: 'rejected', via: [] }], ...extra });
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} is not within ${tol} of ${b}`);
 
 const tests = {

@@ -11,11 +11,10 @@ import (
 )
 
 // What the page's Python can import is what its study.json installs: a module from the study's Python folders (the
-// layout's python.paths, web/storage/study_layout.json), the
-// standard library, Pyodide's own modules, and the packages and wheels it names. The check walks every module the
-// entry reaches, an import inside a function included, since the page runs whichever function an action calls. An
-// import ending `# native only: <reason>` is the boundary of what the page runs: it is neither followed nor
-// judged. A module named only at run time (importlib.import_module) is not followed.
+// layout's python.paths), the standard library, Pyodide's own modules, and the packages and wheels it names. The
+// check walks every module the entry reaches, an import inside a function included, since the page runs whichever
+// function an action calls. An import ending `# native only: <reason>` is the boundary of what the page runs: it is
+// neither followed nor judged. A module named only at run time (importlib.import_module) is not followed.
 
 func init() {
 	checksdk.Register(checksdk.Check{

@@ -3,22 +3,41 @@
 // its item on the image. It reads the log and the study's `describe` and `where` and changes nothing but the log's place,
 // through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
+import { replaceChanged } from "../../base/redrawn.js";
+/** @import { GtAction } from "../../models/truth_actions.js" */
+/** @import { Box } from "../study_contract.js" */
+/** @import { Query } from "../../shell/page.js" */
+/** @import { ActionLog, TruthModule } from "./truth_history.js" */
+/** @typedef {{ring(box: Box | null, opts?: {pan?: boolean}): void, inView(box: Box): boolean}} RingViewer */
+/** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean}} RowItem */
+/** @typedef {{kind: "rule", cls: string[], what: string, at?: undefined, i?: undefined} | {kind: "mark", cls: string[], what: string, at?: undefined, i?: undefined}} Rule */
+/** @typedef {{closest?(selector: string): HTMLElement | null}} Closest */
+/** @typedef {RowItem | Rule} Row */
 
 // whether the window shows, "on" once its button was pressed, for the visit alone: the tab's own storage, gone with the tab
 const SHOWN = "nor-gt-history";
 const visit = {
   get: () => { try { return sessionStorage.getItem(SHOWN); } catch { return null; } },
+  /** @param {string} v */
   set: (v) => { try { sessionStorage.setItem(SHOWN, v); } catch { /* no storage */ } },
 };
 
+/** @param {number} n */
 const pad = (n) => String(n).padStart(2, "0");
+/** @param {string} iso */
 const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/** @param {GtAction} a */
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
+/** @param {string} iso */
 const dayOf = (iso) => { const d = new Date(iso); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const DAY = 86400000;
 // the rows' heights are fixed, so a long list can be drawn by what is in view
 const ROW = 26, RULE = 22, MANY = 1000;
 
+/**
+ * @param {number} day
+ * @param {number} today
+ */
 function dayName(day, today) {
   if (day === today) return "Today";
   if (day === today - DAY) return "Yesterday";
@@ -27,47 +46,62 @@ function dayName(day, today) {
 
 // log(): the session's action log, or null; study(): the study's actions module, or null; viewer(): the viewer, for the
 // ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n) and clearAll(): the session's
+/**
+ * @param {object} deps
+ * @param {Query} deps.$
+ * @param {() => ActionLog | null} deps.log
+ * @param {() => TruthModule | null} deps.study
+ * @param {() => RingViewer | null} deps.viewer
+ * @param {() => boolean} deps.shown
+ * @param {(n: number) => void} deps.goto
+ * @param {() => void} deps.clearAll
+ */
 export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   const win = $("#edit-history"), list = $("#eh-list");
   let switchedOn = visit.get() === "on";
   const unfolded = new Set();
-  let built = [], windowed = false;
+  let built = /** @type {Row[]} */ ([]), windowed = false;
 
+  /** @type {(a: GtAction, count: number) => string} */
   const text = (a, count) => {
     const m = log(), s = study();
-    try { return s?.describe?.(a, count, m.model) || a.type; } catch { return a.type; }
+    try { return s?.describe?.(a, count, /** @type {ActionLog} */ (m).model) || a.type; } catch { return a.type; }
   };
 
   // the rows, newest first: [{kind: "row" | "rule" | "mark", cls, what, when, title, go, at, dot, fold}]; go is the number of
   // actions in force when the row is clicked, at the action whose item hover rings
   function rows() {
-    const lg = log();
-    const acts = lg.actions, undone = lg.undone, skipped = lg.skipped, floor = lg.floor, dead = lg.dead, cur = acts.length - 1;
+    const lg = /** @type {ActionLog} */ (log());
+    const acts = lg.actions, undone = lg.undone, floor = lg.floor, dead = lg.dead, cur = acts.length - 1;
     const seq = [...acts, ...undone];
+    /** @type {Row[]} */
     const out = [];
-    const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : "", skipped.has(i) ? "skipped" : ""].filter(Boolean);
+    /** @param {number} i */
+    const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : ""].filter(Boolean);
+    /** @type {(i: number, extra?: Partial<RowItem>) => RowItem} */
     const one = (i, extra = {}) => {
       const a = seq[i];
-      const row = { kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, by: a.by, go: i + 1 > floor ? i + 1 : null, dot: i === cur };
+      const row = /** @type {RowItem} */ ({ kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, by: a.by, go: i + 1 > floor ? i + 1 : null, dot: i === cur });
       if (a.type === "open") { row.what = "Image opened"; row.go = null; }
       else if (a.type === "run") {
         const d = text(a, 1);
         row.what = d && d !== "run" ? `Algorithm ran: ${d}` : "Algorithm ran";
       }
       else if (a.type === "base") {
-        const f = a.from || {};
+        const f = /** @type {{note?: string, tagger?: string, created?: string}} */ (a.from || {});
         row.what = f.note ? `Ground truth from ${f.note}, no history`
           : f.tagger || f.created ? `Ground truth by ${[f.tagger, f.created && f.created.replace("T", " ").slice(0, 16)].filter(Boolean).join(", ")}, no history` : "Ground truth as stored, no history";
         row.title = row.what;
       } else {
         row.what = text(a, 1);
-        if (skipped.has(i)) { row.title = `didn't carry over: ${skipped.get(i)}`; row.what += " (didn't carry over)"; }
       }
       if (i < dead) { row.go = null; if (a.type !== "open") row.title = "earlier history, not replayable in this version"; }
       return Object.assign(row, extra);
     };
     // the actions in force that fold: consecutive, of one type, taken whole by the current run's replay
-    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && isUser(seq[i]) && !skipped.has(i);
+    /** @param {number} i */
+    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && isUser(seq[i]);
+    /** @type {({i: number, group?: undefined} | {group: [number, number], i?: undefined})[]} */
     const items = []; // in time order
     for (let i = 0; i < seq.length; i++) {
       if (foldable(i)) {
@@ -77,11 +111,13 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
       }
       items.push({ i });
     }
+    /** @type {RowItem[]} */
     const flat = [];
     for (const it of items.reverse()) {
       if (it.i !== undefined) { flat.push(one(it.i)); continue; }
       const [a, b] = it.group, key = `${seq[a].type}@${seq[a].at}`, n = b - a + 1;
       const first = clock(seq[a].at), last = clock(seq[b].at);
+      /** @type {RowItem} */
       const head = { kind: "row", key, group: true, open: unfolded.has(key), i: b, a: seq[b], cls: ["group", ...(b === cur ? ["here"] : [])], dot: b === cur && !unfolded.has(key),
         what: text(seq[b], n), when: first === last ? first : `${first}–${last}`, at: seq[b].at, by: seq[b].by, go: b + 1 };
       if (head.open) { head.cls = ["group"]; flat.push(head); for (let k = b; k >= a; k--) flat.push(one(k, { cls: ["member", ...(k === cur ? ["here"] : [])], dot: k === cur })); }
@@ -89,10 +125,10 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     }
     // rules between days, and a grey line where an earlier history was set aside
     const today = dayOf(new Date().toISOString());
-    let day = null, first = true;
+    let day = /** @type {number | null} */ (null), first = true;
     for (const r of flat) {
       const d = r.at ? dayOf(r.at) : day;
-      if (r.at && (d !== day) && !r.cls.includes("member") && (d !== today || !first)) { out.push({ kind: "rule", cls: ["day"], what: dayName(d, today) }); }
+      if (r.at && (d !== day) && !r.cls.includes("member") && (d !== today || !first)) { out.push({ kind: "rule", cls: ["day"], what: dayName(/** @type {number} */ (d), today) }); }
       if (r.at && !r.cls.includes("member")) { day = d; first = false; }
       out.push(r);
       if (r.a?.type === "base" && r.i === dead && seq.slice(0, dead).some((x) => x.type !== "open"))
@@ -101,12 +137,13 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     return out;
   }
 
+  /** @param {Row} r */
   const li = (r) => {
     const el = document.createElement("li");
     el.className = r.cls.join(" ");
     if (r.kind === "rule" || r.kind === "mark") { el.textContent = r.what; return el; }
-    if (r.i !== undefined) el.dataset.i = r.i;
-    if (r.go != null) { el.dataset.go = r.go; el.tabIndex = 0; el.classList.add("go"); }
+    if (r.i !== undefined) el.dataset.i = String(r.i);
+    if (r.go != null) { el.dataset.go = String(r.go); el.tabIndex = 0; el.classList.add("go"); }
     if (r.title) el.dataset.help = r.title;
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
@@ -127,15 +164,15 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const heights = built.map((r) => (r.kind === "rule" ? RULE : ROW));
     const total = heights.reduce((a, b) => a + b, 0);
     windowed = built.length > MANY;
-    if (!windowed) { list.replaceChildren(...built.map(li)); return; }
+    if (!windowed) { replaceChanged(list, ...built.map(li)); return; }
     const top = list.scrollTop, bottom = top + (list.clientHeight || 400);
-    let y = 0; const keep = new Set();
+    let y = 0; /** @type {Set<number>} */ const keep = new Set();
     built.forEach((r, k) => { if (y + heights[k] >= top - 4 * ROW && y <= bottom + 4 * ROW) keep.add(k); if (r.cls.includes("here")) keep.add(k); y += heights[k]; });
-    const out = []; let gap = 0;
+    /** @type {HTMLLIElement[]} */ const out = []; let gap = 0;
     const spacer = () => { if (gap) { const s = document.createElement("li"); s.className = "spacer"; s.style.height = `${gap}px`; out.push(s); gap = 0; } };
     built.forEach((r, k) => { if (keep.has(k)) { spacer(); out.push(li(r)); } else gap += heights[k]; });
     spacer();
-    list.replaceChildren(...out);
+    replaceChanged(list, ...out);
     list.dataset.total = String(total);
   }
 
@@ -151,6 +188,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     draw();
   }
 
+  /** @param {boolean} on */
   const setSwitch = (on) => { switchedOn = on; visit.set(on ? "on" : "off"); paint(); };
   $("#history-btn").onclick = () => setSwitch(!switchedOn);
   // the ✕ goes with the window, so the keyboard goes to the button that shows it again
@@ -158,29 +196,31 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   $("#eh-clear").onclick = () => clearAll();
   list.addEventListener("scroll", () => { if (windowed) draw(); });
 
-  const rowOf = (e) => e.target.closest?.("#eh-list > li");
+  /** @type {(e: Event) => HTMLElement | null | undefined} */
+  const rowOf = (e) => /** @type {Closest} */ (e.target).closest?.("#eh-list > li");
+  /** @type {(el: HTMLElement) => Box | null} */
   const boxOf = (el) => {
-    const lg = log(), s = study(), a = [...lg.actions, ...lg.undone][+el?.dataset.i];
+    const lg = /** @type {ActionLog} */ (log()), s = study(), a = [...lg.actions, ...lg.undone][+/** @type {string} */ (el?.dataset.i)];
     if (!a || a.type === "open" || a.type === "run" || a.type === "base") return null;
-    try { return s?.where?.(a, lg.model) ?? null; } catch { return null; }
+    try { return s?.where?.(a, /** @type {object} */ (lg.model)) ?? null; } catch { return null; }
   };
   const OFF = "Off screen — click to go there";
   list.addEventListener("mouseover", (e) => {
-    const el = rowOf(e), box = el ? boxOf(el) : null, off = !!box && viewer()?.inView && !viewer().inView(box);
+    const el = rowOf(e), box = el ? boxOf(el) : null, off = !!box && viewer()?.inView && !/** @type {RingViewer} */ (viewer()).inView(box);
     if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help ?? ""; el.dataset.help = OFF; }
     else if (el && !off && el.dataset.help === OFF) { if (el.dataset.was) el.dataset.help = el.dataset.was; else delete el.dataset.help; delete el.dataset.was; }
     viewer()?.ring?.(off ? null : box);
   });
   list.addEventListener("mouseleave", () => viewer()?.ring?.(null));
   list.addEventListener("click", (e) => {
-    const chev = e.target.closest?.(".eh-fold");
+    const chev = /** @type {Closest} */ (e.target).closest?.(".eh-fold");
     if (chev) { const k = chev.dataset.key; if (unfolded.has(k)) unfolded.delete(k); else unfolded.add(k); built = rows(); draw(); return; }
     const el = rowOf(e);
     if (!el || el.dataset.go === undefined) return;
     goto(+el.dataset.go);
     viewer()?.ring?.(boxOf(el), { pan: true });
   });
-  list.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("#eh-list > li.go")) { e.preventDefault(); e.target.click(); } });
+  list.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && /** @type {HTMLElement} */ (e.target).matches?.("#eh-list > li.go")) { e.preventDefault(); /** @type {HTMLElement} */ (e.target).click(); } });
 
   return { paint };
 }

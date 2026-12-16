@@ -43,7 +43,7 @@ def test_gt_actions(script):
 
 
 def test_every_file_written_is_a_model_of_the_schema_and_nothing_else(written):
-    docs = {**{k: r['doc'] for k, r in written['runs'].items()}, **{f'old {i}': o['doc'] for i, o in enumerate(written['old'])}}
+    docs = {k: r['doc'] for k, r in written['runs'].items()}
     for name, doc in docs.items():
         jsonschema.validate(bare(doc), SCHEMA)
         assert set(bare(doc)) <= set(SCHEMA['properties']), name
@@ -57,27 +57,12 @@ def test_a_file_read_back_writes_the_same_file(written):
 
 
 def test_a_run_s_file_is_the_algorithm_s_model_of_its_answer(written):
-    doc, model = bare(written['runs']['run']['doc']), bare(shelves.model(copy.deepcopy(written['output'])))
+    run = shelves.model(copy.deepcopy(written['output']))
+    doc, model = bare(written['runs']['run']['doc']), bare(run['model'])
+    assert run['hints'] == {str(b['id']): {'probability': p} for b, p in zip(model['books'], (.9, .8, .7))}, run['hints']
     def by_id(m):
         return dict(m, books=sorted(m['books'], key=lambda b: b['id']))
     assert by_id(doc) == by_id(model)
-
-
-def test_a_file_of_before_the_schema_is_the_model_the_scorer_reads_it_as(written):
-    def said(books):
-        return [(b['corners'], b.get('turn'), b.get('regions'), scorer.fields_of(b, 'text')) for b in books]
-    seen = 0
-    for o in written['old']:
-        if all('id' in b for b in o['file']['books']):
-            read = scorer.read(bare(o['file']))['books']
-            assert said(o['doc']['books']) == said(read)
-            # the books the page holds approved are those the scorer takes as the truth
-            assert [b['corners'] for b in o['doc']['books'] if b['id'] in o['work']['approved']] == [b['corners'] for b in read if b['checked']]
-            seen += 1
-    assert seen == 1
-    right = [o for o in written['old'] if any('id' not in b for b in o['file']['books'])]
-    assert right and all(o['work']['approved'] == [b['id'] for b in o['doc']['books']] for o in right), 'a file from before the ids lists the books marked right alone'
-    assert all(o['work']['checked'] for o in right), 'and was submitted only once none was missed'
 
 
 def test_the_scorer_takes_every_book_of_a_model_as_the_truth(written):

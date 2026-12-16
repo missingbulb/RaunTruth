@@ -3,11 +3,29 @@
 // file's `history` holds them, `count` how many of them are the tagger's, `model` the study's document of the model.
 // Every method rejects when the browser's storage fails, for the caller to say.
 "use strict";
+/** @import { StoredHistory, CheckResult } from "../../models/truth_actions.js" */
+/** @import { ModelDoc } from "../../models/model_file.js" */
+/** @typedef {{study: string, sha256: string, name: string, saved: string, log?: StoredHistory, count?: number, model: ModelDoc, replay?: CheckResult["replay"], common?: string | null}} Draft */
 
 export const DRAFTS = "gt-drafts"; // the IndexedDB database of those records
+// what a page before 2026-11-17 kept of the drafts in the settings' storage, which nothing reads now (req/shell/ground-truth/old-stores)
+const OLD_DRAFT = "gt-draft|";
+
+export function dropOldDrafts() {
+  try {
+    for (const k of Object.keys(localStorage).filter((k) => k.startsWith(OLD_DRAFT))) localStorage.removeItem(k);
+  } catch { /* nothing kept */ }
+}
 
 export function truthDrafts() {
+  /**
+   * @template T
+   * @param {IDBTransactionMode} mode
+   * @param {(s: IDBObjectStore) => IDBRequest<T>} act
+   * @returns {Promise<T | undefined>}
+   */
   const through = (mode, act) => new Promise((ok, bad) => {
+    /** @type {IDBOpenDBRequest} */
     let q;
     try { q = indexedDB.open(DRAFTS, 1); } catch (e) { return bad(e); }
     q.onupgradeneeded = () => q.result.createObjectStore("drafts", { keyPath: ["study", "sha256"] });
@@ -22,9 +40,13 @@ export function truthDrafts() {
     };
   });
   return {
+    /** @type {(study: string, sha256: string) => Promise<Draft | null>} */
     get: (study, sha256) => through("readonly", (s) => s.get([study, sha256])).then((r) => r ?? null),
+    /** @type {(record: Draft) => Promise<IDBValidKey | undefined>} */
     put: (record) => through("readwrite", (s) => s.put(record)),
+    /** @type {(study: string, sha256: string) => Promise<undefined>} */
     delete: (study, sha256) => through("readwrite", (s) => s.delete([study, sha256])),
+    /** @type {() => Promise<Draft[]>} */
     all: () => through("readonly", (s) => s.getAll()).then((r) => r ?? []),
   };
 }

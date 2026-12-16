@@ -75,7 +75,10 @@ const REPO = path.join(import.meta.dirname, "..");
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 const MICROGLIA = JSON.parse(fs.readFileSync(answers, "utf8")).microglia;
 // the Microglia Finder's Python stood in for: its run finds the cells drawn in its image
-const { w, drive, root, ROOT, open, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+const { w, drive, root, ROOT, open: openPage, check, done, origin } = await standIn({ answers, studies, rootDir, runs: { microglia: finderRun(MICROGLIA.cells) } });
+// each view opened with the stage it gives in the study file too: a page of an earlier view may have saved its own there
+/** @type {typeof openPage} */
+const open = (signedIn, o) => { if (o?.study && "stage" in o.study) root.saysStudy({ stage: o.study.stage }); return openPage(signedIn, o); };
 // the images are in a data folder the study lists, which Drive lets the signed-in owner write
 moveToData({ w, drive, root, ROOT, writers: ["tester@example.com"] });
 // the model schema Study Setup's Models tab reads from the repo on GitHub
@@ -212,7 +215,7 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "microglia", "vi
 // what each study's model draws on the image, each mark a match, and how many at least: a model with none drawn would
 // leave its marks' rules unread with nothing to say so
 const MARKS = { nor: ["#overlay g[data-i]", 1], microglia: ["#overlay .mg-cells .cell", 4], shelves: ["#overlay .bs-book", 1], vascular: ["#vm-net-map .route", 1] };
-// and the card of the walk's step, where the study annotates candidate by candidate
+// and the card of the walk's step, where the study annotates item by item
 const CARD = { nor: "#task-card", microglia: "#mg-task-card" };
 const drawn = async (page, study, where) => {
   const [sel, least] = MARKS[study] ?? [];
@@ -220,7 +223,7 @@ const drawn = async (page, study, where) => {
   if (sel && n < least) throw new Error(`${where}: ${n} of ${sel} drawn, ${least} at least; the status says ${await page.textContent("#status")}`);
   if (CARD[study] && !(await visible(page, CARD[study]))) throw new Error(`${where}: no card of a step at ${CARD[study]}`);
 };
-// the verdicts of a study whose walk goes candidate by candidate: the card's buttons to approve and reject, Back, and
+// the verdicts of a study whose walk goes item by item: the card's buttons to approve and reject, Back, and
 // what must then be drawn, each a match, so a verdict's rules cannot go unread unnoticed
 const VERDICTS = {
   nor: { yes: "#task-card .verdict .up", no: "#task-card .verdict .down", back: "#task-back", drawn: ["#overlay.gt g.yes", "#overlay.gt g.no", "#task-card .card.approved"] },
@@ -228,11 +231,11 @@ const VERDICTS = {
   // the stack's model holds one junction to judge: its card is read with its verdicts offered, none pressed
   vascular: { drawn: ["#task-card .verdict button.yes", "#task-card .verdict button.no", "#task-card .verdict button.neutral"] },
 };
-// one candidate approved and the next rejected, then Back twice to the approved one's card; with no buttons named,
+// one item approved and the next rejected, then Back twice to the approved one's card; with no buttons named,
 // the card as it first shows
 const verdicts = async (page, study, where) => {
   const v = VERDICTS[study];
-  // the whole field one area, so the first area holds two candidates to decide
+  // the whole field one area, so the first area holds two items to decide
   if (await visible(page, "#gt-areas")) {
     await page.evaluate(() => { const s = document.querySelector("#gt-areas"); s.value = String(Math.min(...[...s.options].map((o) => +o.value))); s.dispatchEvent(new Event("change")); });
     await idle(page);

@@ -20,9 +20,9 @@ def image(tmp_path_factory):
 
 
 def touching_left(found):
-    """The candidates with a red or green pixel in the left half."""
+    """The spots with a red or green pixel in the left half."""
     out = []
-    for c in found.cands:
+    for c in found.spots:
         x0 = c['box'][1]
         if any((np.nonzero(m)[1] + x0 < 80).any() for m in [c['red'], *c['greens']]):
             out.append(c)
@@ -30,26 +30,26 @@ def touching_left(found):
 
 
 @pytest.mark.parametrize('finder', list(nor_finder.VERSIONS))
-def test_no_candidate_is_made_of_damaged_pixels(image, finder):
+def test_no_spot_is_made_of_damaged_pixels(image, finder):
     run = nor_finder.VERSIONS[finder]
-    assert touching_left(run(image)), 'the image has candidates in its left half to leave out'
+    assert touching_left(run(image)), 'the image has spots in its left half to leave out'
     found = run(image, damaged=LEFT)
-    assert found.cands and not touching_left(found)
+    assert found.spots and not touching_left(found)
 
 
 def test_a_damaged_area_is_never_called_in_nucleus(image):
-    # rf's blue mask fails candidates "in nucleus"; a damaged area leaves its pixels out and fails nothing
+    # rf's blue mask fails spots "in nucleus"; a damaged area leaves its pixels out and fails nothing
     found = nor_finder.VERSIONS['rf'](image, damaged=LEFT)
     whole = nor_finder.VERSIONS['rf'](image)
-    nucleus = lambda f: sum(c['fail'] == 'in nucleus' for c in f.cands)
+    nucleus = lambda f: sum(c['fail'] == 'in nucleus' for c in f.spots)
     assert nucleus(found) <= nucleus(whole)
 
 
 def test_the_scorer_counts_no_nor_in_a_damaged_area():
     # the truth's NoRs in the left half go unfound, and the answer adds a pass there the truth does not have
     left = [p for p in PLACES if p[0] < 200]
-    cands = [c for c in right() if c['cx'] >= 200] + [cand(100.0, 20.0, i=99)]
-    whole = score(cands, three())
+    spots = [c for c in right() if c['cx'] >= 200] + [cand(100.0, 20.0, i=99)]
+    whole = score(spots, three())
     assert whole['fn'] >= len(left) - 1e-6 and whole['fp'] > 0
-    cut = score(cands, three(), damaged=[[[0, 0], [200, 0], [200, 400], [0, 400]]])
+    cut = score(spots, three(), damaged=[[[0, 0], [200, 0], [200, 400], [0, 400]]])
     assert (cut['tp'], cut['fp'], cut['fn']) == pytest.approx((len(PLACES) - len(left), 0, 0))
