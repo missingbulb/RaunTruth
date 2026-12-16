@@ -6,6 +6,7 @@
 // files it creates.
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
+import { AT_ONCE, limiter } from "../storage/in_flight.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
 import { openImage, inOrder } from "../formats/image_open.js";
@@ -46,8 +47,9 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {StoreItem & { ets?: string }} FolderFile
  */
 /**
- * A folder of the study: its parent, its files, its subfolders' ids, the access the store gives this site, why it was not listed
- * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "unknown" | null }} FolderNode
+ * A folder of the study: its parent, its files, its subfolders' ids, the access the store gives this site ("offline" or "failed" where it
+ * was not read, unread then the error, if any), why it was not listed
+ * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "offline" | "failed" | null, unread?: string }} FolderNode
  */
 /**
  * What the study file says of how its images are grouped and hidden, and its z-step
@@ -76,29 +78,20 @@ import { redraw } from "../base/redrawn.js";
  */
 
 const MAX_FOLDERS = 200;
-// the most folder listings in flight at once
-const WALK = 6;
-// at most `most` of the runs given under way at once, each next one starting as one ends
-/** @param {number} most @returns {<T>(run: () => Promise<T>) => Promise<T>} */
-function limiter(most) {
-  let running = 0;
-  /** @type {(() => void)[]} */
-  const waiting = [];
-  const next = () => { if (running < most) waiting.shift()?.(); };
-  return (run) => new Promise((ok, fail) => {
-    waiting.push(() => { running++; run().then(ok, fail).finally(() => { running--; next(); }); });
-    next();
-  });
-}
 // the tag Hide gives the images selected, and the hide rule that goes with it
 const HIDDEN = "hidden";
-// what each access means beside a folder
-const ACCESS = {
-  write: ["Writable", "This site may add files here for you."],
-  view: ["View only", "The store lets you only view this folder: ask its owner for edit access."],
-  unpermitted: ["No permission", "You did not let this site add files for you: sign out, then sign in again and tick that box."],
-  unknown: ["Checking…", "Your sign-in is being renewed."],
-};
+// what each access means beside a folder, by the store's label; why: the error that kept a "failed" one from being read
+/** @type {(access: FolderNode["access"], label: string, why?: string) => [string, string]} */
+function accessSays(access, label, why = "") {
+  /** @type {Record<string, [string, string]>} */
+  const says = {
+    write: ["Writable", "This site may add files here for you."],
+    view: ["View only", "The store lets you only view this folder: ask its owner for edit access."],
+    unpermitted: ["No permission", "You did not let this site add files for you: sign out, then sign in again and tick that box."],
+    offline: ["Offline", `You are offline, so ${label} was not asked whether this site may add files here.`],
+  };
+  return says[access ?? ""] ?? ["Not known", `${label} did not say whether this site may add files here${why ? ": " + why.replace(/\.$/, "") : ""}.`];
+}
 
 // a preview as an ImageJ TIFF a study's Python opens: a flat image's channels, a stack's slices
 /**
@@ -199,15 +192,11 @@ export function dataMode(ctx) {
       marks = s?.marks || {};
       indexed = shasOf(s?.index);
       summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(/** @type {SummaryFile | null | undefined} */ (doc))]));
-      // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
-      const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
-      early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
-        .map(([folder, id]) => [folder, { id, sha: /** @type {StudySettings} */ (s).previewShas[id], read: ctx.folderPreviews({ id: folder }, { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] }) }]));
-      // the folders listed at most WALK at once: the listed folders and every folder an image of the index is in asked for at
-      // once, a subfolder the index does not name as soon as its parent's listing names it, then read in the walk's own order
-      // (req/setup/folder-walk)
+      // the folders listed and their previews read at most AT_ONCE at once: the listed folders and every folder an image of the
+      // index is in asked for at once, a subfolder the index does not name as soon as its parent's listing names it, then read
+      // in the walk's own order (req/setup/folder-walk)
       /** @type {Map<string, Promise<{ all: FolderFile[], error?: string }>>} */
-      const listing = new Map(), limit = limiter(WALK);
+      const listing = new Map(), limit = limiter(AT_ONCE);
       /** @param {string} id @param {boolean} [walked] */
       const ask = (id, walked = false) => {
         if (!listing.has(id) && (walked || listing.size < MAX_FOLDERS)) listing.set(id, limit(() => remote.all(id, { pictures: true }))
@@ -217,6 +206,14 @@ export function dataMode(ctx) {
       const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
       for (const id of roots) ask(id);
       for (const i of held.values()) if (i.folder) ask(i.folder);
+      // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings, after
+      // the folders the index names
+      const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
+      early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && /** @type {StudySettings} */ (s).previewShas?.[id])
+        .map(([folder, id]) => {
+          const f = { id, name: PREVIEWS, sha: /** @type {StudySettings} */ (s).previewShas[id] };
+          return [folder, { id, sha: f.sha, read: limit(() => ctx.folderPreviews({ id: folder }, f)) }];
+        }));
       /** @type {QueuedFolder[]} */
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
@@ -241,7 +238,7 @@ export function dataMode(ctx) {
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
       try { (await remote.names(unnamed)).forEach((r, k) => { if (r) folderNames.set(unnamed[k], r); }); } catch (e) { console.warn("the folders' names were not read:", e); }
       for (const id of roots) if (nodes.has(id) && folderNames.has(id)) /** @type {FolderNode} */ (nodes.get(id)).name = /** @type {string} */ (folderNames.get(id));
-      await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
+      await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n, false, limit).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
       if (of !== epoch) return;
       slot.done();
       draw();
@@ -283,9 +280,10 @@ export function dataMode(ctx) {
   async function checkAccess() {
     const all = [...nodes.values()];
     /** @type {Access[]} */
-    let got;
-    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; }
-    all.forEach((n, k) => { n.access = got[k] || "unknown"; });
+    let got, why = "";
+    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; why = /** @type {Error} */ (e).message || String(e); }
+    const unread = offline() ? "offline" : "failed";
+    all.forEach((n, k) => { n.access = got[k] || unread; n.unread = got[k] ? undefined : why; });
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
@@ -490,11 +488,12 @@ export function dataMode(ctx) {
   // fresh: read past the minute's copy; one the settings file names and the folder no longer holds is none
   /** @param {FolderNode} n */
   const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
-  /** @param {FolderNode} n @returns {Promise<Previews | null>} */
-  const previewsOf = async (n, fresh = false) => {
+  // run: what the read is sent through, the open's cap on what is in flight where it is part of the open
+  /** @param {FolderNode} n @param {boolean} [fresh] @param {(read: () => Promise<Previews | null>) => Promise<Previews | null>} [run] @returns {Promise<Previews | null>} */
+  const previewsOf = async (n, fresh = false, run = (read) => read()) => {
     const f = await previewsFile(n, fresh), asked = fresh ? null : early.get(n.id);
     if (!f) return null;
-    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : ctx.folderPreviews(n, f);
+    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
   // the study's channel order, loaded once per study
   let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
@@ -563,10 +562,10 @@ export function dataMode(ctx) {
     const all = ordered(), writable = (/** @type {FolderNode} */ n) => n.access === "write";
     const built = all.map(/** @returns {{ n: FolderNode, rows: ImageRow[], st: ImageState[], todo: number, shared: SharedName[], section: FolderSection }} */ (n) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
-      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = ACCESS[n.access || "unknown"];
-      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
+      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = accessSays(n.access, remote.label, n.unread);
+      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access ?? "failed", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
         updatable: !!todo && writable(n) && !pressing.has(n.id),
-        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? ACCESS[n.access || "unknown"][1] : `Make the missing or out-of-date previews and read the models saved since`,
+        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? a[1] : `Make the missing or out-of-date previews and read the models saved since`,
         tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };
     });
     const inScope = built.filter((b) => !folderChosen || b.n.id === folderChosen);
@@ -630,6 +629,7 @@ export function dataMode(ctx) {
   function update(id, btn) {
     const n = nodes.get(id);
     if (!n || !editable() || pressing.has(id)) return;
+    // the list keeps the button its redraw finds, and the hold lets it go enabled: drawn once more, it is as the folder now allows
     return ctx.working(btn, async () => {
       pressing.add(id);
       /** @param {string} t @param {boolean} [err] */
@@ -677,7 +677,7 @@ export function dataMode(ctx) {
         if (/** @type {StoreError} */ (e).throttled) ctx.throttle();
         tell(/** @type {StoreError} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
-    });
+    })?.then(draw);
   }
   // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
   // the file there is not the page's
@@ -748,6 +748,16 @@ export function dataMode(ctx) {
       for (const [id, name] of known || []) folderNames.set(id, name);
       epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map(); folderChosen = null; opened = null;
       if (on()) return load();
+    },
+    // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
+    // (req/setup/open-reads)
+    /** @param {Promise<boolean>} allowed */
+    async ahead(allowed) {
+      const s = await place.settings({ summaries: true }).catch(() => null), top = place.root();
+      if (!s || !top || offline() || !(await allowed.catch(() => false))) return;
+      const limit = limiter(AT_ONCE);
+      const first = [...new Set([...(s.folders || [s.data || top]), ...(s.index?.images || []).map((i) => i.folder).filter((f) => !!f)])].slice(0, MAX_FOLDERS);
+      await Promise.all(first.map((id) => limit(() => remote.all(id, { pictures: true })).catch(() => null)));
     },
     // the selection's own writes (req/setup/batch)
     hideImages, requestModels,

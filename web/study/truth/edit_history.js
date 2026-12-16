@@ -3,7 +3,7 @@
 // its item on the image. It reads the log and the study's `describe` and `where` and changes nothing but the log's place,
 // through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
-import { replaceChanged } from "../../base/redrawn.js";
+import { put, replaceChanged } from "../../base/redrawn.js";
 /** @import { GtAction } from "../../models/truth_actions.js" */
 /** @import { Box } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -178,11 +178,10 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
 
   function paint() {
     const lg = log(), on = shown();
-    win.hidden = !on || !switchedOn;
-    $("#history-btn").hidden = !on;
-    $("#history-btn").setAttribute("aria-pressed", String(switchedOn));
-    if (!on || !lg) { built = []; list.replaceChildren(); $("#eh-count").textContent = ""; viewer()?.ring?.(null); return; }
-    $("#eh-count").textContent = `· ${lg.count}`;
+    put(win, { hidden: !on || !switchedOn });
+    put($("#history-btn"), { hidden: !on, attrs: { "aria-pressed": String(switchedOn) } });
+    if (!on || !lg) { built = []; list.replaceChildren(); put($("#eh-count"), { textContent: "" }); viewer()?.ring?.(null); return; }
+    put($("#eh-count"), { textContent: `· ${lg.count}` });
     if (win.hidden) return;
     built = rows();
     draw();

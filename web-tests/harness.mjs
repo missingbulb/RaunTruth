@@ -451,14 +451,16 @@ const NO_REBUILD = (stacks) => {
   }).observe(document.documentElement, { subtree: true, childList: true });
   if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
 };
+// each call its own entry, numbered: two calls to one address at once (two batches) are two on their way until each ends
 const ON_THE_WIRE = () => {
   const ask = window.fetch, wire = (window.callsOnTheWire = new Set());
+  let n = 0;
   window.fetch = function (what, init) {
     const asked = ask.call(this, what, init);
     try {
       const to = new URL(String(what?.url ?? what), location.href);
       if (to.origin !== location.origin && /^https?:$/.test(to.protocol) && to.host !== "cdn.jsdelivr.net") {
-        const call = `${(init?.method ?? what?.method ?? "GET").toUpperCase()} ${to.href}`, end = () => wire.delete(call);
+        const call = `${(init?.method ?? what?.method ?? "GET").toUpperCase()} ${to.href} #${++n}`, end = () => wire.delete(call);
         wire.add(call);
         asked.then(end, end);
       }

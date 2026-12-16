@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "claude/festive-gauss-7u36k0 1a4f5a7e",
+ "recorded": "claude/serene-lamport-pkxskx-pressed-leak 16c4a34e",
  "scenarios": {
   "area": {
    "10x": {
@@ -684,7 +684,7 @@
      }
     },
     "layouts": 62,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
@@ -692,7 +692,7 @@
      "summary": 200,
      "tasks": 360
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 160,
     "webgl": {
      "draws": 0,
@@ -736,7 +736,7 @@
      }
     },
     "layouts": 62,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
@@ -744,7 +744,7 @@
      "summary": 200,
      "tasks": 360
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 160,
     "webgl": {
      "draws": 0,
@@ -791,7 +791,7 @@
      }
     },
     "layouts": 3,
-    "listeners": -2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -799,7 +799,7 @@
      "summary": 10,
      "tasks": 9
     },
-    "nodes": -17,
+    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -843,7 +843,7 @@
      }
     },
     "layouts": 3,
-    "listeners": -2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -851,7 +851,7 @@
      "summary": 10,
      "tasks": 9
     },
-    "nodes": -17,
+    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -898,7 +898,7 @@
      }
     },
     "layouts": 5,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -906,7 +906,7 @@
      "summary": 10,
      "tasks": 19
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -950,7 +950,7 @@
      }
     },
     "layouts": 5,
-    "listeners": 2,
+    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -958,7 +958,7 @@
      "summary": 10,
      "tasks": 19
     },
-    "nodes": 17,
+    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,

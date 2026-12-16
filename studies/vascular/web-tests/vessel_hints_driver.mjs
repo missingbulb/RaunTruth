@@ -53,8 +53,15 @@ async function opened() {
   await page.evaluate(() => { $("#notice").hidden = true; });
   return page;
 }
-// the model's canvas as drawn once the page is idle
-const drawn = async (page) => { await idle(page); await viewDrawn(page); return page.evaluate(() => $("#mcv").toDataURL()); };
+// the model's canvas as drawn once the page is idle, by its pixels: Firefox writes a chunk of its own, different on each
+// device, into a canvas's PNG, so two devices' files differ where their pixels do not
+const drawn = async (page) => {
+  await idle(page); await viewDrawn(page);
+  return page.evaluate(async () => {
+    const c = $("#mcv"), px = testCopy(c).getImageData(0, 0, c.width, c.height).data;
+    return [c.width, c.height, ...new Uint8Array(await crypto.subtle.digest("SHA-256", px))].join();
+  });
+};
 // a page in Edit Mode on the run Execute answers, the walk open on its first area, the whole stack in view
 async function editing() {
   const page = await opened();

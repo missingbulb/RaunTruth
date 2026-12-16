@@ -430,8 +430,10 @@ nobody has decided: what the page does there is not a requirement yet.
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
   ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
   on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
-  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Test:
-  `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
+  the line says nothing until the user signs back in (`req/shell/account/sign-in-again`); where Drive did not answer, it says so. Set by
+  the owner on 2026-12-15: where the access to the image's folder could not be read, the line says what is wrong, never a
+  sign-in: offline, that the work stays on this device and an upload waits for a click online; after an error, the error.
+  With no image open it says nothing. Test: `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
 - `req/shell/annotate/survives` Annotation mode and unsaved work survive the token running out and going offline; a save waits for the next click, and a count says how many images wait.
@@ -761,7 +763,9 @@ nobody has decided: what the page does there is not a requirement yet.
   offline says so and asks Drive nothing (`req/setup/page`). Going offline
   inside Data Management keeps what is open: the column and the folder's box say they need the internet and do
   nothing until the network is back, and what reaches Drive (Approve, Update previews, Needs
-  GT) is held with them; the Image box, the shell's own, stays usable. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
+  GT) is held with them; the Image box, the shell's own, stays usable. Set by the owner on 2026-12-15: a folder whose access
+  could not be read says what is wrong, never a sign-in: Offline when the network went as it was asked, Not known with the
+  error otherwise. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
 - `req/shell/data/preview-images` An image chosen in Data Management opened from its preview; since 2026-12-08 choosing opens nothing.
@@ -3600,7 +3604,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
   </details>
 
-- `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
+- `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage is asked for at once, at most six in flight together and the index file first: the settings file names each file by id, and no read waits on what another read holds.
   <details>
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. The lab reads the same two files (`req/lab/study-file`). The owner's rule of 2026-12-09: no
@@ -3612,9 +3616,34 @@ nobody has decided: what the page does there is not a requirement yet.
   folder by hand, say) is found by the listing of its folder the page makes anyway, used, and named in the settings
   file by the next ordinary write of it (`req/shell/study/settings`), never looked for by a read of its own. What a
   person's own choice sets off later, opening an image or loading its model, is one request each, addressed from what
-  is already loaded. The lab follows the same rule (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
+  is already loaded. The lab follows the same rule (`req/lab/study-file`). The owner's choice of 2026-12-15: the files the
+  settings file names are asked for in one go but no more than six of them in flight at once, each next one sent as one
+  answers, in the same order as before: the index file, then the previews files, then the model summaries; so a study of
+  many data folders no longer sends two requests per folder together. Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_settings_page.py`, which assert on the fake Drive that the requests after the settings file
-  were all in flight together.
+  were all in flight together; `web-tests/test_opening_read.py`, which holds a study of 20 data folders to at most six in
+  flight, every named file still asked for once and the index file first.
+  </details>
+
+- `req/shell/study/remembered-reads` A later visit, signed in, to the study page or Study Setup, reads the study's settings file and index file, and on the study page with `+model` in the address the image's model, by the ids this device kept for the account, at once in its first round; nothing read so is drawn unless the normal reads name the same file.
+  <details>
+
+  Set by the owner on 2026-12-15, from the storage review's speculative open. A signed-in visit keeps, with the sign-in
+  (the account's `learned`, gone when they sign out), the ids of the study's settings file and index file under its root,
+  and the id of the common model loaded for each of the last 20 images. On the next visit to the study the page asks for
+  those files by id in the same round as the root's listing and the members batch; with `+model` in the address it asks
+  for the model kept for the image whose SHA-256 the address starts. The reads that follow are the same as on a first
+  visit: each asks for the file the root's listing, the settings file or the model's lookup names, and the storage layer
+  answers one already asked for from that read, so a file read by a kept id is used only where it is the one named. A
+  kept id that no longer names the study's file (a file replaced, moved, or another account's) costs its read, at most
+  three, and the normal reads go on; the ids then kept are the ones they read. A read by a kept id that misses, a file
+  deleted, refused or anything else, is an outcome the page expects: Drive's logo in the status bar does not say a
+  failure for it, and the page reports nothing of it. Ids are kept for one account and a root,
+  and used only by that account for that root. Signed out nothing is kept or read so. Study Setup, extended by the owner
+  the same day, reads the settings and index files so beside the members batch, its root's listing still after that
+  batch; usable after its fourth round of Drive's answers instead of its fifth (`web-tests/page_load_counts.json`). Test:
+  `web-tests/test_study_remembered_reads_page.py`, which holds every answer of the Drive fake and releases them one round
+  at a time.
   </details>
 
 - `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
@@ -4185,7 +4214,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/setup/folder-walk` Images & Models lists the study's folders in parallel, at most six listings at once, starting with every folder the study index names, and asks every folder's access in one request.
+- `req/setup/folder-walk` Images & Models lists the study's folders in parallel and reads their previews files, at most six of those listings and downloads at once, starting with every folder the study index names, and asks every folder's access in one request.
   <details>
 
   Set by the owner on 2026-12-15. The listed folders and every folder an image of the index is in are asked for together as the
@@ -4194,8 +4223,11 @@ nobody has decided: what the page does there is not a requirement yet.
   index (`req/shell/data/index`) stay as they were: a walk is cut when folders are still waiting to be listed at the cap. A
   cellSens image's folder (`req/shell/image/cellsens`) is not listed where the index holds the image with its .ets and the
   .vsi is unchanged since. Each folder's access (Writable, View only) is asked for every folder in one batch request. A study
-  of up to six folders the index names takes one round of listings, whatever its depth. Test:
-  `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs`.
+  of up to six folders the index names takes one round of listings, whatever its depth. The previews files share the six
+  (the owner's choice of 2026-12-15 for the study's opening fan-out): those the settings file names with their SHA-256 are
+  asked for once the listings of the folders the index names are, ahead of the subfolders found on the way; those found by
+  a listing after the walk. Test: `web-tests/test_data_mode_page.py` with `web-tests/data_walk_driver.mjs` and
+  `web-tests/setup_previews_cap_driver.mjs`, which counts what is in flight as the page sends it.
   </details>
 
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
@@ -4353,12 +4385,24 @@ nobody has decided: what the page does there is not a requirement yet.
   with its fresh read and merge before the write (`req/shell/drive/storage`), happens only when they differ. A save writes the
   index file only when the index or the tags changed, and the settings file only when its own document did; the answer a save
   built is what the page reads next, with no listing of the root after it. A returning manager's open of a study whose index
-  is up to date asks Drive nothing twice and writes nothing. Test: `web-tests/test_setup_page.py` with
-  `web-tests/setup_open_driver.mjs`.
+  is up to date asks Drive nothing twice and writes nothing. On a device where the signed-in account opened the study
+  before and its file ids are kept (`req/shell/study/remembered-reads`), the open asks these reads ahead, the open's own
+  reads then taking their answers: the root's listing beside the check whether the account may open the study, and once
+  it may, the account's roles in the root. Where the device also keeps the account as the study's manager, the root's
+  sharing goes in the first round too, and the data folders' first listings and the rest of the sharing check in the
+  second, ahead of the roles' answer; for any other account, none of those is asked before the roles say it manages
+  the study. Test: `web-tests/test_setup_page.py` with `web-tests/setup_open_driver.mjs`;
+  `web-tests/test_page_loads_page.py` for the rounds; `web-tests/test_study_remembered_reads_page.py` for the accounts.
   </details>
 
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
+
+  Set by the owner on 2026-12-15: opened with no study in its address (`app/setup` alone), Study Setup opens the study
+  switcher's list and nothing more. No study comes in, the Image Viewer's included, nothing is said of the account, and Drive is
+  asked nothing of a study's folder; a study chosen there comes in at its own address. Changed by the owner on 2026-12-15: the title button then reads "Select Study", and the list
+  holds only studies with a settings file to manage, as it holds only those the account may see: a study with no root (the
+  Image Viewer among them) is left out, while the study's own page still lists it; signed out it holds none and says "Sign in to see your studies"; a search that finds nothing says "No study matches."
 
   Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
   note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
@@ -4697,7 +4741,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
 
   Set by the owner on 2026-11-03. The nightly full run (the workflow's own schedule) runs the full
   set again on Playwright's Firefox and on its WebKit, standing for Safari; a push to main does not, and
-  neither gates a release. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
+  neither gates a release. Each engine's set is split across runners by the groups the Chromium set is (`shard.py`), so
+  no engine's night waits on one runner. An engine whose browser `web/browsers.json` does not list (`req/shell/browsers/supported`) reports
   its failures as a warning on the run and the night stays green; once its browser is listed, a failure
   fails the night as any other test does. A test that needs what only Playwright's Chromium offers is marked
   `chromium_only` and left out of those runs: the page's memory, read through Chromium's DevTools, and working
@@ -4706,6 +4751,23 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   too: the Chromium runs time it with nothing else on the CPU, where in these runs every test shares it. Each page test's driver launches the engine `PW_ENGINE` names, so the
   same run can be made by hand: `python3 dev/tools/build/other_engines.py firefox`. Test:
   `web-tests/test_other_engines.py`.
+  </details>
+
+- `req/checks/page-loads` Each load of the study app and of Study Setup is held to its reads of Drive and of the user's app folder in rounds, to the round after which it is usable, and to how often each of its parts is drawn; none may change unseen.
+  <details>
+
+  Asked for by the owner on 2026-12-15: page loads that are shortest, predictable and parallel, with the fewest
+  updates of the page. In Chromium, on the tests' fakes, a returning signed-in user who manages the study opens: the
+  study app with no study, with a study, with an image addressed, with an image and its model addressed, and with a
+  study whose settings file, changed on another device, is answered after every read of Drive's; Study Setup with no
+  study and with a study, after a visit that left the study's files as Study Setup keeps them. Every answer from Drive
+  and from the user's app folder is held; once the page is at rest, nothing of the site's on its way and every other
+  call held, what it holds is one round, let go together. Recorded per case: each round's requests (a batch's parts
+  under it), the round after which the page is usable, and per part of the page the batches of changes to it before
+  then (from the end of the markup's parsing), the rests at which it showed something new, and the batches after it
+  until idle. Each equals what `web-tests/page_load_counts.json` holds, fewer as more; it changes only by a run asked
+  to record it (`PAGE_LOADS=update`), which plays each case three times, refuses one that differs between them, and
+  fails so the change is read. Test: `web-tests/test_page_loads_page.py`.
   </details>
 
 - `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
@@ -4864,7 +4926,7 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   round at a time, and counted: requests by kind, the rounds (the longest chain), the most in flight at once,
   requests asked twice, and reads of what the same scenario wrote. Each count equals the one recorded in
   `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
-  its `why`, lets it grow linearly. A recorded count changes only by a run asked to record it
+  its `why`, lets it grow linearly, or up to a ceiling it holds at the two larger sizes (`capped`). A recorded count changes only by a run asked to record it
   (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
   Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
   `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.

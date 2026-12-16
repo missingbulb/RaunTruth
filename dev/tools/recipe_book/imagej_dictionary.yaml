@@ -1240,9 +1240,12 @@
   gotchas:
     - Recorded by people clicking through Image>Adjust>Threshold; the real operation is the setAutoThreshold/setThreshold line next
       to it. Alone in a macro it only opens the dialog - an interactive step.
+    - 'ThresholdAdjuster extends PlugInDialog: the constructor builds a window (a second call only brings the open one to front), and it
+      writes setAutoThreshold / setThreshold / resetThreshold to the recorder from its own buttons and menus, so those lines carry the real
+      operation (read from the Java, not run).'
   java_ref: ij/plugin/frame/ThresholdAdjuster.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Find Maxima...
   kind: run
   plugin: core

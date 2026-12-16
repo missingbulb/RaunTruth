@@ -77,10 +77,13 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     const show = (/** @type {string | null} */ src) => {
       const here = rowsEl.querySelector(`.img-row[data-id="${CSS.escape(row.id)}"] .pic`);
       if (!here) return;
-      if (src) { if (!here.querySelector("img")) here.prepend(Object.assign(new Image(), { alt: "", src })); return; }
-      here.classList.add("none"); const line = /** @type {HTMLElement} */ (here.closest(".img-row")); if (line.dataset.preview === "ok") line.dataset.preview = "none";
+      const img = here.querySelector("img");
+      if (src) { if (!img) here.prepend(Object.assign(new Image(), { alt: "", src })); else if (img.getAttribute("src") !== src) img.src = src; return; }
+      img?.remove(); here.classList.add("none"); const line = /** @type {HTMLElement} */ (here.closest(".img-row")); if (line.dataset.preview === "ok") line.dataset.preview = "none";
     };
-    if (pictures.get(row.pictureKey)) box.append(Object.assign(new Image(), { alt: "", src: pictures.get(row.pictureKey) }));
+    // while its picture is read again, the one on show stays
+    const showing = pictures.has(row.pictureKey) ? null : rowsEl.querySelector(`.img-row[data-id="${CSS.escape(row.id)}"] .pic img`)?.getAttribute("src");
+    if (pictures.get(row.pictureKey) || showing) box.append(Object.assign(new Image(), { alt: "", src: pictures.get(row.pictureKey) || showing }));
     else if (!pictures.has(row.pictureKey) && row.picture) row.picture().then((src) => { pictures.set(row.pictureKey, src || null); show(src); }, () => { pictures.set(row.pictureKey, null); show(null); });
     const drawing = row.entry?.drawing;
     if (drawing?.size) {

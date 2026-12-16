@@ -13,10 +13,11 @@ import { frames } from "./page_frames.mjs";
 import { click } from "./page_click.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
+import { held } from "./held.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
-const { ROOT, FILES, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
+const { ROOT, FILES, drive, writes, thumbs, open, dataManagement, check, done, origin } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
 // the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not make
 const shot = (name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
@@ -181,6 +182,39 @@ await expecting(NETWORK_GONE, async () => {
   await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
 }, { maybe: true });
 
+// the folders' access not read: the network gone just before it is asked, or Drive not answering it: each folder says which,
+// and nothing of a sign-in
+const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-rows header .access");
+  return a && { key: a.dataset.access, text: a.textContent, help: a.dataset.help }; }).then((h) => h.jsonValue());
+{
+  // the batch that asks the folders' access, the one after the study folder's name is asked, failing
+  const since = drive.calls.length;
+  drive.fails = (call) => call.kind === "batch" && drive.calls.slice(since).some((c) => c.batched && c.fields === "name" && c.answered);
+  const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
+  let said;
+  await expecting(/access not read|ERR_FAILED/, async () => { said = await accessSaid(other); await idle(other); await other.context().close(); });
+  drive.fails = () => false;
+  await check(said.key === "failed" && said.text === "Not known" && NETWORK_GONE.test(said.help) && /[^.]\.$/.test(said.help) && !/sign/i.test(said.help),
+    "with Drive not answering, each folder says its access is not known with the error, one full stop ending it, and nothing of a sign-in", said);
+}
+{
+  // the study folder's name asked, just before the folders' access, and the network gone as it is answered
+  const listing = held();
+  drive.hold = (call) => (call.batched && call.fields === "name" ? listing.hold() : null);
+  const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
+  let said;
+  // a request the cut catches under way fails as ERR_FAILED, not as disconnected
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
+    await listing.asked;
+    await other.context().setOffline(true, { cutting: true });
+    drive.hold = () => null;
+    listing.release();
+    said = await accessSaid(other);
+    await other.context().close();
+  }, { maybe: true });
+  await check(said.key === "offline" && said.text === "Offline" && /offline/.test(said.help) && !/sign/i.test(said.help),
+    "offline as the folders' access is asked, each folder says so, and nothing of a sign-in", said);
+}
 // a previews file whose pictures cannot be read, its index intact: each image shows no preview, and one chosen
 // is chosen, with nothing left uncaught; nor is it when what the site keeps cannot be counted as it is stored
 await expecting(/could not be (read|counted)|is corrupted/, async () => {

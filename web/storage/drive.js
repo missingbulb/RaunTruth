@@ -123,24 +123,26 @@ export const remote = (() => {
   let watch = () => () => {};
   // run(end) told as one call reading `what`, from its first request to Drive until its last byte is in: a request alone is over
   // once its answer begins, long before a large file's bytes are; a stop is no failure
+  // missing: a call whose failure is an outcome the page expects, never told as one
   /**
    * @template T
    * @param {string} what
    * @param {(end: CallEnd) => Promise<T>} run
+   * @param {{ missing?: boolean }} [options]
    * @returns {Promise<T>}
    */
-  const loading = async (what, run) => {
+  const loading = async (what, run, { missing = false } = {}) => {
     const end = watch(false, what);
-    try { const v = await run(end); end(); return v; } catch (e) { end(/** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
+    try { const v = await run(end); end(); return v; } catch (e) { end(missing || /** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
   };
-  /** @param {string | URL} url @param {RequestInit} [init] */
-  const sent = async (url, init = {}) => {
+  /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
+  const sent = async (url, init = {}, missing = false) => {
     const end = watch(!!init.method && init.method !== "GET");
-    try { const r = await fetch(url, init); end(); return r; } catch (e) { end(e); throw e; }
+    try { const r = await fetch(url, init); end(); return r; } catch (e) { end(missing ? undefined : e); throw e; }
   };
   const signedIn = () => !!signIn?.signedIn();
-  /** @param {string} url @param {RequestInit} [init] */
-  const get = async (url, init = {}) => {
+  /** @param {string} url @param {RequestInit} [init] @param {boolean} [missing] */
+  const get = async (url, init = {}, missing = false) => {
     const u = new URL(url), token = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null, mine = !!token;
     // with no token, signed in, the page is offline; one signed out meanwhile is read for as anyone
     if (mine) init = { ...init, headers: { ...init.headers, authorization: "Bearer " + token } };
@@ -148,7 +150,7 @@ export const remote = (() => {
     else u.searchParams.set("key", key);
     u.searchParams.set("supportsAllDrives", "true");
     if (u.searchParams.has("q")) u.searchParams.set("includeItemsFromAllDrives", "true");
-    const r = await sent(u, init);
+    const r = await sent(u, init, missing);
     if (mine && r.status === 401) /** @type {StoreSignIn} */ (signIn).refused();
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
@@ -249,6 +251,15 @@ export const remote = (() => {
       return { name, bytes: got === buf.byteLength ? buf : buf.slice(0, got) };
     });
   }
+
+  // a document by an id the page only guesses still names it (req/shell/study/remembered-reads): a miss of any kind is an
+  // outcome it expects, never told as a failure
+  /** @param {string} id @param {string} name @returns {Promise<StoreFile>} */
+  const guessed = (id, name) => loading(name, async () => {
+    const r = await get(`${API}/${encodeURIComponent(id)}?alt=media`, {}, true);
+    if (!r.ok) throw refused(r, "file");
+    return { name, bytes: await r.arrayBuffer() };
+  }, { missing: true });
 
   // the first n bytes of a file, as an ArrayBuffer
   /** @param {string} id @param {number} n @param {AbortSignal} [signal] @returns {Promise<ArrayBuffer>} */
@@ -601,7 +612,7 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
-    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, namedQuery, namedEntries, batched, batch, name, parent, names, permissions, publicly, canWrite, writer, study,
+    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, file, guessed, indexed, head, checksum, list, all, named, namedQuery, namedEntries, batched, batch, name, parent, names, permissions, publicly, canWrite, writer, study,
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one
     /** @type {(id: string, more?: { name?: string, folder?: string | null }) => StoreSource} */

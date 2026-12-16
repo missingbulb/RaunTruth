@@ -51,7 +51,7 @@ export function mount(shell, shared) {
   /** @param {{cells: readonly Cell[] | null}} counts */
   const draw = ({ cells: all }) => {
     const box = /** @type {HTMLElement} */ ($("#mg-summary"));
-    if (!all) { box.replaceChildren(); box.classList.add("dim"); shell.summary.set(null); return; }
+    if (!all) { box.replaceChildren(); shell.put(box, { classes: { dim: true } }); shell.summary.set(null); return; }
     const masked = shell.mask.polygons().length > 0, cells = all.filter((c) => c.verdict !== "no" && shell.mask.inside(c.x, c.y)), approved = cells.filter((c) => c.verdict === "yes").length;
     const outlined = cells.filter((c) => c.mask);
     /** @type {SummaryRow[]} */
@@ -78,7 +78,7 @@ export function mount(shell, shared) {
       rows.push({ measurement: "Measured as found", unit: "cells", value: measured.length });
       for (const [k, label, unit] of SHAPES) rows.push({ measurement: label, unit, value: median(measured.map((s) => s[k]).filter((v) => v != null)) });
     }
-    box.classList.remove("dim");
+    shell.put(box, { classes: { dim: false } });
     const n = document.createElement("span"), cd = document.createElement("span");
     n.className = "mg-sum-count"; n.textContent = `${cells.length}`;
     cd.className = "mg-sum-cd68"; cd.textContent = t ? `CD68 in cells ${pct(t.inside)}` : "";

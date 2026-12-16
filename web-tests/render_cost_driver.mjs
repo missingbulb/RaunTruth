@@ -6,7 +6,11 @@
 // (`last` names the rest). `after` puts the page back as `before` found it, so every scenario starts from the same page.
 // In record mode each scenario is played 15 times, and the median of its script, layout and style time, the heap
 // after a collection and the time of a fixed loop in the same page are printed instead: a trend, never a gate.
+// With RENDER_BASELINE (the study's baseline file) and RENDER_TRACES (a folder), each scenario is counted under a
+// Chromium timeline trace, kept in the folder only where one of its windows counts more layouts, recalcs or nodes than
+// the baseline holds, and named in the printed line's traces.
 //   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES count|record [ARGS...]
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, pw } from "./harness.mjs";
@@ -27,6 +31,22 @@ const { page, close } = await study.open(browser, times, args);
 await counting(page, study.regions);
 const cdp = await cdpOf(page);
 
+const base = process.env.RENDER_BASELINE && process.env.RENDER_TRACES && !record
+  ? JSON.parse(fs.readFileSync(process.env.RENDER_BASELINE, "utf8")) : null;
+const TRACED = ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack",
+  "disabled-by-default-devtools.timeline.invalidationTracking", "toplevel", "blink.user_timing", "v8.execute"];
+const GATED = ["layouts", "recalcs", "nodes"].filter((k) => !(base?.unsteady ?? []).includes(k));
+const traces = [];
+
+// each window of a scenario's counts that holds more of a gated kind than the baseline, as "phase kind: count > recorded"
+function exceeding(name, got) {
+  const had = base.scenarios[name]?.[`${times}x`];
+  if (!had) return [];
+  const windows = "layouts" in got ? { "": [got, had] } : Object.fromEntries(Object.keys(got).map((w) => [w, [got[w], had[w] ?? {}]]));
+  return Object.entries(windows).flatMap(([w, [g, h]]) => GATED
+    .filter((k) => typeof h[k] === "number" && g[k] > h[k]).map((k) => `${w ? w + " " : ""}${k}: ${g[k]} > ${h[k]}`));
+}
+
 const settled = async () => { await idle(page); await page.mouse.move(...REST); await idle(page); };
 
 const shape = (c, m0, m1) => ({
@@ -38,6 +58,7 @@ const shape = (c, m0, m1) => ({
 async function counted(s) {
   const ctx = s.before ? await s.before(page) : undefined;
   await settled();
+  if (base) await browser.startTracing(page, { categories: TRACED });
   await resetCounts(page);
   let m0 = await metrics(cdp);
   const take = async () => {
@@ -49,9 +70,19 @@ async function counted(s) {
   const parts = {};
   await s.act(page, ctx, async (name) => { parts[name] = await take(); });
   const last = await take();
+  const got = Object.keys(parts).length ? { ...parts, [s.last ?? "rest"]: last } : last;
+  if (base) {
+    const trace = await browser.stopTracing(), over = exceeding(s.name, got);
+    if (over.length) {
+      const file = path.join(process.env.RENDER_TRACES, `${study.id}-${s.name}-${times}x.json`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, trace);
+      traces.push({ scenario: s.name, times, over, file, bytes: trace.length });
+    }
+  }
   if (s.after) await s.after(page, ctx);
   await settled();
-  return Object.keys(parts).length ? { ...parts, [s.last ?? "rest"]: last } : last;
+  return got;
 }
 
 const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
@@ -91,6 +122,7 @@ for (const s of study.scenarios) {
     out.scenarios[s.name] = { ms: +t.ms.toFixed(2), ratio: +(t.ms / out.loopMs).toFixed(3), heapKB: t.heapKB };
   } else out.scenarios[s.name] = await counted(s);
 }
+if (base) out.traces = traces;
 console.log("render-cost: " + JSON.stringify(out));
 await close?.();
 await browser.close();

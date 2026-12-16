@@ -8,10 +8,13 @@ import { createHash } from "node:crypto";
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { readHistory, lastBy } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
+import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
@@ -234,5 +237,32 @@ await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded|Another image|not uploaded/.test($("#gt-msg").textContent));
 await check(/^Uploaded/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
 await page.context().close();
+
+// the access to the image's folder not read, which the visit asks once: offline, the line says the work stays on this device
+// and an upload waits for a click online; with Drive failing to answer, it shows the error; neither speaks of a sign-in
+for (const offline of [true, false]) {
+  drive.drive.fails = (call) => /canAddChildren/.test(call.fields) && !call.batched;
+  page = await open(true);
+  await openPng(page);
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED"), async () => {
+    if (offline) {
+      // the network goes as the access is asked
+      const asked = held();
+      drive.drive.hold = (call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null);
+      await unsettled(page).click("#annotate-scratch");
+      await asked.asked;
+      await page.context().setOffline(true, { cutting: true });
+      drive.drive.hold = () => null;
+      asked.release();
+    } else await fromScratch(page, "#run", { run: false });
+    said = await line(page);
+    await page.context().close();
+  }, { maybe: true });
+  drive.drive.fails = () => false;
+  if (offline) await check(said.access === "offline" && /offline/.test(said.text) && /on this device/.test(said.text) && !/sign/i.test(said.text),
+    "offline, the line says the work stays on this device, and nothing of a sign-in", said);
+  else await check(said.access === "failed" && NETWORK_GONE.test(said.text) && /[^.]\.$/.test(said.text) && !/sign/i.test(said.text),
+    "with Drive failing to answer, the line shows the error, one full stop ending it, and nothing of a sign-in", said);
+}
 
 await done(0);
