@@ -63,7 +63,11 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const root = place.root();
     if (!root || !editable()) return;
     store.classList.add("busy");
-    try { await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root, folders: next }).orThrow()); }
+    try {
+      await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root, folders: next }).settle("sources.folders", {
+        ok: () => {}, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
+      }));
+    }
     catch (e) { store.classList.remove("busy"); return say(/** @type {Error} */ (e).message || String(e), true); }
     say(said);
     await read();
@@ -74,8 +78,10 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const ref = remote.parse(link.value || "");
     if (ref?.kind !== "folder") return say("Paste the link of a folder.", true);
     if (/** @type {StoreRows} */ (last).listed.includes(ref.id)) return say("That folder is in the study already.");
-    let shared = null;
-    try { shared = await remote.publicly(ref.id).orThrow(); } catch { shared = null; }
+    /** @returns {boolean | null} */
+    const unsaid = () => null;
+    // holds: id, verdict, sign-in
+    const shared = await remote.publicly(ref.id).settle("sources.publicly", { ok: ({ value }) => value, missing: () => unsaid(), denied: () => unsaid(), unknown: () => unsaid() });
     link.value = "";
     await change([.../** @type {StoreRows} */ (last).listed, ref.id], shared === false ? `Added. It is not shared as "Anyone with the link", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
   }
@@ -121,11 +127,17 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   /** @param {string | null} data @param {string[]} listed */
   async function unlistedOf(data, listed) {
     if (!data || listed.includes(data)) return [];
-    try {
-      const held = await remote.all(data).orThrow(), pairs = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
-      for (const f of held) if (f.folder) names.set(f.id, f.name);
-      return held.filter((f) => f.folder && !listed.includes(f.id) && !pairs.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
-    } catch (e) { console.warn("the Data folder's folders were not listed:", e); return []; }
+    /** @param {unknown} e */
+    const unlisted = (e) => { console.warn("the Data folder's folders were not listed:", e); return []; };
+    // holds: listing, id, sign-in
+    return remote.all(data).settle("sources.unlisted", {
+      ok: ({ value: held }) => {
+        const pairs = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
+        for (const f of held) if (f.folder) names.set(f.id, f.name);
+        return held.filter((f) => f.folder && !listed.includes(f.id) && !pairs.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
+      },
+      missing: ({ error }) => unlisted(error), denied: ({ error }) => unlisted(error), unknown: ({ error }) => unlisted(error),
+    });
   }
 
   // the names not yet known, asked for together; one the store does not give stays unknown
@@ -133,8 +145,13 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   async function learn(ids) {
     const ask = /** @type {string[]} */ ([...new Set(ids)].filter((id) => id && !names.has(id)));
     if (!ask.length) return;
-    try { (await remote.names(ask).orThrow()).forEach((n, k) => { if (n != null) names.set(ask[k], n); }); }
-    catch (e) { console.warn("the folders' names were not read:", e); }
+    /** @param {unknown} e */
+    const unread = (e) => console.warn("the folders' names were not read:", e);
+    // holds: id, sign-in
+    await remote.names(ask).settle("sources.names", {
+      ok: ({ value }) => value.forEach((n, k) => { if (n != null) names.set(ask[k], n); }),
+      missing: ({ error }) => unread(error), denied: ({ error }) => unread(error), unknown: ({ error }) => unread(error),
+    });
   }
 
   /** @param {boolean} fresh */

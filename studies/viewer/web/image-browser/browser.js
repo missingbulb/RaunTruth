@@ -3,7 +3,7 @@
 // one listed. It draws its rows and opens an image through the shell's imageBrowser.
 export const panels = "browser.html", style = "browser.css";
 /** @import { PartShell, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { StoreError } from "../../../../web/storage/drive.js" */
+/** @import { ListedFile } from "../../../../web/storage/drive.js" */
 /** @typedef {{id: string, name: string}} Crumb */
 /** @param {PartShell} shell @returns {PartHooks["image-browser"]} */
 export function mount(shell) {
@@ -27,15 +27,16 @@ export function mount(shell) {
     if (ib.offline()) return ib.kept();
     const at = /** @type {Crumb} */ (trail.at(-1)), now = ++asked;
     ib.clear(); ib.msg("Reading the folder…");
-    try {
-      const all = await remote.list(at.id, ib.accept()).orThrow();
-      if (now !== asked) return;
-      const path = trail.slice(1).map((t) => t.name);
-      await ib.list(at, all.map((f) => ({ ...f, path })));
-    } catch (err) {
-      if (now !== asked) return;
-      if (/** @type {StoreError} */ (err).throttled) ib.throttle(); else ib.msg(/** @type {StoreError} */ (err).message || String(err), true);
-    }
+    /** @param {string} message @returns {ListedFile[] | null} */
+    const failed = (message) => { if (now === asked) ib.msg(message, true); return null; };
+    // holds: listing, id, sign-in
+    const all = /** @type {ListedFile[] | null} */ (await remote.list(at.id, ib.accept()).settle("viewer.listing", {
+      ok: ({ value }) => value, missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
+      unknown: ({ why, message }) => { if (why === "throttled" && now === asked) ib.throttle(); return why === "throttled" ? null : failed(message); },
+    }));
+    if (!all || now !== asked) return;
+    const path = trail.slice(1).map((t) => t.name);
+    await ib.list(at, all.map((f) => ({ ...f, path })));
   }
   // the link in the box: an image's opens it, a folder's lists it; kept as the last pasted where it is new
   function go() {
@@ -53,13 +54,16 @@ export function mount(shell) {
     if (trail.length > 1) { trail.pop(); return show(); }
     const top = trail[0];
     if (!top || ib.offline()) return;
-    try {
-      const parent = await remote.parent(top.id).orThrow();
-      if (!parent) return ib.msg(`${remote.label} does not say which folder holds this folder.`, true);
-      trail = [{ id: parent, name: "Folder" }]; show();
-    } catch (err) {
-      if (/** @type {StoreError} */ (err).throttled) ib.throttle(); else ib.msg(/** @type {StoreError} */ (err).message || String(err), true);
-    }
+    /** @param {string} message @returns {null} */
+    const failed = (message) => { ib.msg(message, true); return null; };
+    // holds: id, sign-in
+    const parent = await remote.parent(top.id).settle("viewer.up", {
+      ok: ({ value }) => value || failed(`${remote.label} does not say which folder holds this folder.`),
+      missing: ({ message }) => failed(message), denied: ({ message }) => failed(message),
+      unknown: ({ why, message }) => { if (why === "throttled") { ib.throttle(); return null; } return failed(message); },
+    });
+    if (!parent) return;
+    trail = [{ id: parent, name: "Folder" }]; show();
   }
   /** @type {HTMLElement} */ ($("#viewer-go")).onclick = go;
   /** @type {HTMLElement} */ ($("#viewer-up")).onclick = up;

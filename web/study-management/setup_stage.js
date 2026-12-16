@@ -58,7 +58,9 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
   async function write(to) {
     busy = true; draw(); say("");
     try {
-      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to } }).orThrow());
+      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to } }).settle("setup.stage", {
+        ok: ({ value }) => value, missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; },
+      }));
       busy = false;
       changed(STAGES.includes(s.stage) ? s.stage : to);
       say(`The study is in ${NAME[to]}.`);
