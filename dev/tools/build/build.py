@@ -68,9 +68,10 @@ OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_shari
                 'study-management/sharing-named.svg', 'study-management/sharing-editor.svg')
 # what only Study Setup's Literature loads (req/setup/literature)
 OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
-# what only Study Setup's tabs load: a module and a stylesheet each panel has, under study-management/panels
-PANELS = ('study', 'view_defaults', 'models', 'algorithm', 'sources', 'permissions', 'images')
+# what only Study Setup's sections load: a module and a stylesheet most panels have, under study-management/panels, and its rail
+PANELS = ('study', 'view_defaults', 'tagging', 'algorithm', 'sources', 'permissions', 'images')
 OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ext in ('js', 'css'))
+OFFLINE_NOT += ('study-management/panels/article.js', 'study-management/section_rail.js')
 # what Study Settings' sub-tabs share (req/setup/settings)
 OFFLINE_NOT += ('study-management/settings_rows.js',)
 

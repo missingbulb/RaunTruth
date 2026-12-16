@@ -1,7 +1,7 @@
-// Drives req/setup/settings, req/setup/settings/view-defaults, req/setup/settings/models and req/setup/z-step in headless Chromium on
+// Drives req/setup/settings, req/setup/settings/view-defaults, req/setup/settings/tagging and req/setup/z-step in headless Chromium on
 // TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT (three images, moved into a data folder the study file
-// lists, two with a model, one of them locked): Study Settings' Study, Image View Defaults and Models sub-tabs each set what the settings
-// file holds, in one write that keeps every other key. Exits 1 on a failed check, 2 when it cannot run.
+// lists, two with a model, one of them locked): the settings page's About, Article, Image view defaults and Tagging settings sections
+// each set what the settings file holds, in one write that keeps every other key. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_settings_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
 import path from "node:path";
@@ -12,12 +12,14 @@ import { moveToData } from "./folder_index.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
-import { aspect } from "./setup_page.mjs";
+import { aspect, stageAct } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock, modelBytes } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// the settings page shows Folders & sources beside About, which reads the model format from GitHub
+w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL] });
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const Y = "y@lab.example";
@@ -51,12 +53,13 @@ const settingsOpen = async (options = {}) => {
   return page;
 };
 
-// ---------- Study: name, description, article ----------
-await section("Study", async () => {
+// ---------- About and Article: name, description, the article's link ----------
+await section("About and Article", async () => {
   page = await settingsOpen();
-  await aspect(page, "study");
-  await check(await page.evaluate(() => ["name", "description", "article"].map((k) => document.querySelector(`label[for="set-${k}"]`)?.textContent.trim()).join()) === "Name,Description,Article",
-    "the Study sub-tab has three fields labelled Name, Description and Article");
+  await aspect(page, "about");
+  const placed = await page.evaluate(() => ["name", "description", "article"].map((k) => [document.querySelector(`label[for="set-${k}"]`)?.textContent.trim(), document.querySelector(`#set-${k}`)?.closest(".set-card")?.id]));
+  await check(JSON.stringify(placed) === JSON.stringify([["Name", "about"], ["Description", "about"], ["Article", "article"]]),
+    "About has two fields labelled Name and Description, and the Article section, last on the page, the article's", placed);
   await check(JSON.stringify([await value(page, "#set-name"), await value(page, "#set-description"), await value(page, "#set-article")]) === JSON.stringify(["Widgets", "About widgets", "https://example.org/widgets"]),
     "they hold the settings file's values");
   before = study(); n = writes();
@@ -71,8 +74,8 @@ await section("Study", async () => {
   await check(writes() === n && await value(page, "#set-name") === "Gadgets" && await text(page, "#set-msg") === "A study needs a name." && await page.getAttribute("#set-name", "aria-invalid") === "true",
     "an empty name writes nothing, keeps the old value and says why", { msg: await text(page, "#set-msg"), value: await value(page, "#set-name") });
   await page.fill("#set-article", "ftp://example.org/x"); await page.press("#set-article", "Enter"); await idle(page);
-  await check(writes() === n && study().article === "https://example.org/widgets" && await text(page, "#set-msg") === "An article is a link, starting https://." && await page.getAttribute("#set-article", "aria-invalid") === "true",
-    "an article that is not a link is refused the same way", { msg: await text(page, "#set-msg") });
+  await check(writes() === n && study().article === "https://example.org/widgets" && await text(page, "#article-msg") === "An article is a link, starting https://." && await page.getAttribute("#set-article", "aria-invalid") === "true",
+    "an article that is not a link is refused the same way, in its own section", { msg: await text(page, "#article-msg") });
   await page.fill("#set-description", "Better words"); await page.locator("#set-description").blur(); await idle(page);
   await check(writes() === n + 1 && study().description === "Better words" && study().article === "https://example.org/widgets", "leaving a field writes it too, and the refused value stays out", study());
   // two fields changed one straight after the other, the second while the first's write is on its way
@@ -87,7 +90,7 @@ await section("Study", async () => {
 
   studyFile({ stage: "Review" });
   page = await settingsOpen();
-  await aspect(page, "study");
+  await aspect(page, "about");
   await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
     "in Review the fields show their values and cannot be changed");
   await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
@@ -202,60 +205,58 @@ await section("z-distance", async () => {
   await page.context().close();
 });
 
-// ---------- Models ----------
-await section("Models", async () => {
-  // a measure the study's code gives no title of its own, as every one is once the titles live in the settings file alone
-  w.studies.edit("teststudy", (m) => ({ ...m, results: { ...m.results, measures: [...m.results.measures, { key: "bright", path: "labels.0.threshold" }] } }));
+// ---------- Tagging settings ----------
+await section("Tagging settings", async () => {
   page = await settingsOpen();
+  await aspect(page, "tagging");
+  await page.waitForFunction(() => document.querySelector("#set-areas").selectedIndex >= 0 || !document.querySelector("#set-areas").disabled);
   await idle(page);
-  const chosenAt = drive.calls.length;
-  await aspect(page, "models");
-  const rowsOf = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-panel=models] .set-row")].map((r) => [r.querySelector(".set-label").textContent.trim(), r.querySelector(".set-value, select, input")?.value ?? r.querySelector(".set-value").textContent.trim()])));
-  await page.waitForFunction(() => /of/.test(document.querySelector("[data-panel=models] .set-value")?.textContent ?? ""));
-  const counts = await rowsOf();
-  await check(counts["Images with a model"] === "2 of 3" && counts["Locked"] === "1", "the Models sub-tab counts the images with a model and the locked ones: 2 of 3, 1", counts);
-  await idle(page);
-  const asked = drive.calls.slice(chosenAt).filter((c) => (c.kind === "list" && c.parent === DATA) || (c.kind === "download" && c.id === m1.id));
-  await check(!asked.length, "from the folders' model summaries: choosing Models lists no folder and reads no model", asked.map((c) => [c.kind, c.parent ?? c.id]));
-  await check(await text(page, 'label[for="set-measure-bright"]') === "Label of bright" && await value(page, "#set-measure-bright") === "",
-    "a measure with no title has its row too, named by its key", await text(page, 'label[for="set-measure-bright"]'));
-  // another study chosen with Models on show: its counts are read, and the first study's again once it is back
-  for (const id of ["nor", "teststudy"]) {
-    await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page);
-    await check(/ of /.test(await text(page, "[data-panel=models] .set-value")), `Models still on show as the study ${id} comes in, its images are counted`, await text(page, "[data-panel=models] .set-value"));
-  }
+  const rows = await page.evaluate(() => [...document.querySelectorAll("[data-panel=tagging] .set-row")].map((r) => [r.querySelector("label").textContent.trim(), r.querySelector(".help")?.dataset.help]));
+  await check(JSON.stringify(rows) === JSON.stringify([["Areas per image", "How many areas an image is cut into, tagged one area at a time. A tagger may choose another count in the Areas menu."],
+    ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."]]), "Tagging settings holds the areas per image and the ring colour, each with its (?)", rows);
+  const gone = await page.evaluate(() => ({ said: [...document.querySelectorAll("#setup-page *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /^(Images with a model|Locked)$|^Label of /.test(n.textContent.trim()))).length,
+    measures: document.querySelectorAll("[id^=set-measure-], .set-measures").length }));
+  await check(!gone.said && !gone.measures, "no Images with a model, no Locked, no Label of a measure on the settings page", gone);
+  // the preview: n × n areas, one framed, the ring in its colour, following a change before the write is in
+  const preview = () => page.evaluate(() => { const p = document.querySelector("[data-panel=tagging] .tagging-preview"); return { cells: p.querySelectorAll(".cells rect").length, framed: !!p.querySelector(".framed[width]"), ring: getComputedStyle(p.querySelector(".ring")).stroke }; });
+  const rgb = (hex) => `rgb(${[1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(", ")})`;
+  // nothing set in the study's file or its code: the controls and the preview show what a tagger gets, the whole field and the
+  // page's own ring colour, and nothing is written
+  const unset = await page.evaluate(() => ({ areas: $("#set-areas").value, ring: $("#set-ring").value, mark: getComputedStyle(document.documentElement).getPropertyValue("--mark").trim().toLowerCase() }));
+  await check(unset.areas === "1" && /^#[0-9a-f]{6}$/.test(unset.mark) && unset.ring === unset.mark && !study().truth, "with nothing set, Areas per image shows the whole field and Ring colour the page's own ring colour, unwritten", unset);
+  await check((await preview()).cells === 1 && (await preview()).ring === rgb(unset.mark), "and the preview draws the whole field with a ring in that colour", await preview());
+  const w8 = held();
+  drive.hold = (call) => (call.kind === "write" ? w8.hold() : null);
   before = study(); n = writes();
-  await page.selectOption("#set-areas", "6"); await idle(page);
+  await unsettled(page).selectOption("#set-areas", "6");
+  await w8.asked;
+  await check((await preview()).cells === 36 && (await preview()).framed, "areas per image set to 6 × 6, the preview draws 36 areas, one framed, before the write is in", await preview());
+  drive.hold = () => null; w8.release();
+  await idle(page);
   await check(writes() === n + 1 && study().truth?.areas === 6 && JSON.stringify(without(study(), "truth")) === JSON.stringify(without(before, "truth")), "changing areas per image makes one write", study().truth);
-  await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#12ab34"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
+  await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#12ab34"; c.dispatchEvent(new Event("input", { bubbles: true })); });
+  await check((await preview()).ring === rgb("#12ab34"), "the ring colour chosen, the preview's ring takes it at once", await preview());
+  await page.evaluate(() => document.querySelector("#set-ring").dispatchEvent(new Event("change", { bubbles: true }))); await idle(page);
   await check(writes() === n + 2 && study().truth?.ring === "#12ab34" && study().truth?.areas === 6, "changing the ring colour makes one write, the areas kept", study().truth);
   await page.evaluate(() => { for (const [id, v] of [["set-areas", "4"], ["set-ring", "#445566"]]) { const i = document.querySelector(`#${id}`); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); } });
   await idle(page);
   await check(writes() === n + 4 && study().truth?.areas === 4 && study().truth?.ring === "#445566", "the areas and the ring colour changed one straight after the other are both kept", study().truth);
-  // Models chosen again, so drawn a second time over the rows it drew: the label typed next is saved all the same
-  await aspect(page, "study"); await aspect(page, "models"); await idle(page);
-  n = writes() - 2;
-  await page.fill("#set-measure-pixels", "Squares counted"); await page.press("#set-measure-pixels", "Enter"); await idle(page);
-  await check(writes() === n + 3 && study().measures?.pixels === "Squares counted", "changing a measure's label makes one write, keyed by the measure's key", study().measures);
-  await page.fill("#set-measure-pixels", ""); await page.press("#set-measure-pixels", "Enter"); await idle(page);
-  await check(writes() === n + 3 && await value(page, "#set-measure-pixels") === "Squares counted" && await page.getAttribute("#set-measure-pixels", "aria-invalid") === "true", "a label left empty is refused");
-  await aspect(page, "results");
-  await page.click("#results-show");
-  await page.waitForFunction(() => document.querySelectorAll("#results-scroll table thead th").length);
-  const head = await page.evaluate(() => [...document.querySelectorAll("#results-scroll table thead th")].map((c) => c.textContent.trim()));
-  await check(head.at(-1) === "Squares counted", "Results' column head shows the new label", head);
-  await aspect(page, "models");
-  // the sub-tab drawn again while the areas' save is under way: it draws the areas asked for, and the ring colour saved after keeps them
+  await check((await preview()).cells === 16 && (await preview()).ring === rgb("#445566"), "and the preview follows both", await preview());
+  // the section drawn again while the areas' save is under way, by a promotion saved first: it draws the areas asked for, and the
+  // ring colour saved after keeps them
   {
-    const write = held();
-    drive.hold = (c) => (c.kind === "write" ? write.hold() : null);
+    const promoted = held(), saved = held();
+    let k = 0;
+    drive.hold = (c) => (c.kind !== "write" ? null : k++ === 0 ? promoted.hold() : saved.hold());
+    await stageAct(page, "#stage-up"); await unsettled(page).click("#stage-change-go");
+    await promoted.asked;
     await unsettled(page).selectOption("#set-areas", "2");
-    await write.asked;
-    await aspect(unsettled(page), "study"); await aspect(unsettled(page), "models");
-    await page.waitForFunction(() => !document.querySelector("[data-panel=models]").hidden);
+    promoted.release();
+    await saved.asked;
+    await page.waitForFunction(() => !$("#stage-up").disabled);
     const shown = await value(page, "#set-areas");
-    drive.hold = () => null; write.release(); await idle(page);
-    await check(shown === "2" && study().truth?.areas === 2, "drawn again while the areas are saved, the sub-tab shows the areas asked for", { shown, truth: study().truth });
+    drive.hold = () => null; saved.release(); await idle(page);
+    await check(shown === "2" && study().truth?.areas === 2, "drawn again by a stage change while the areas are saved, the section shows the areas asked for", { shown, truth: study().truth });
     await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
     await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
   }

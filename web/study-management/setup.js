@@ -1,10 +1,9 @@
-// Study Setup (req/setup/page, req/setup/aspects, req/setup/data): the page /setup?study=<id>, for those the store lets write the study's
-// root, online only. Its header (the switcher, the avatar's menu, the theme) and status bar (the status line, the calls in flight, the
-// online icon, Report a problem, the version) are the site's own, built here from what the pages share; under them the stages across
-// the top and a rail of four tabs, Study Settings (with six sub-tabs nested under it), Images & Models, Literature and Results, each
-// showing one panel (panels/). Images & Models holds Data Management (data_mode.js) with the study's folders, their access, previews,
-// tags and descriptions, hide rules and the grouping tag, and what is done to the images selected; Permissions holds the sharing, the
-// stage and the results their own boxes, and the study's papers the Literature tab.
+// Study Setup (req/setup/page, req/setup/aspects, req/setup/settings-page, req/setup/data): the page /setup?study=<id>, for those the store
+// lets write the study's root, online only. Its header (the switcher, the avatar's menu, the theme) and status bar (the status line, the
+// calls in flight, the online icon, Report a problem, the version) are the site's own, built here from what the pages share; under them
+// the stages across the top and a rail beside two views: Images & Models, Data Management (data_mode.js) with the study's folders,
+// their images, tags and what is done to the images selected, and the settings page, one scroll of sections grouped by stage, each
+// section drawn by its part (panels/, the sharing, the papers, the results).
 "use strict";
 import { work } from "../base/pending.js";
 import { after } from "../base/pacing.js";
@@ -15,7 +14,7 @@ import { store as remote } from "../storage/storage.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
-import { stageAllows as allows, STAGES } from "../shell/stages.js";
+import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
@@ -37,7 +36,6 @@ import { helps } from "../base/help.js";
 import { esc, sizeText } from "../base/text.js";
 import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
-import { setupBatch } from "./setup_batch.js";
 import { setupStage } from "./setup_stage.js";
 import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
@@ -45,7 +43,9 @@ import { setupLiterature } from "./setup_literature.js";
 import { label as githubLabel, logo as githubLogo, REPO } from "../storage/github.js";
 import { panel as studyPanel } from "./panels/study.js";
 import { panel as viewDefaultsPanel } from "./panels/view_defaults.js";
-import { panel as modelsPanel } from "./panels/models.js";
+import { panel as taggingPanel } from "./panels/tagging.js";
+import { panel as articlePanel } from "./panels/article.js";
+import { sectionRail } from "./section_rail.js";
 import { panel as algorithmPanel } from "./panels/algorithm.js";
 import { panel as sourcesPanel } from "./panels/sources.js";
 import { panel as permissionsPanel } from "./panels/permissions.js";
@@ -56,7 +56,6 @@ import { imageAddress } from "../shell/image_address.js";
 /** @import { StudyJson, Json } from "../study/study_contract.js" */
 /** @import { SetupStudy, Lent, Part, Panel } from "./setup_parts.js" */
 /** @import { DataContext } from "./data_mode.js" */
-/** @import { Picked } from "./setup_batch.js" */
 /**
  * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
  * @typedef {{ work: typeof work, calls: typeof calls }} SetupForTests
@@ -163,7 +162,7 @@ $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out
 // ---------- the study, and what the store lets this user do in it ----------
 /** @type {SetupStudy | null} */
 let manifest = null;
-const place = studyPlace(remote, () => manifest);
+const place = studyPlace(remote, () => manifest, { hiddenTags: true });
 // what the store lets the signed-in user write in the study (req/shell/data/roles), read as the study comes in; while the sign-in's
 // token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed; null while unknown
 /** @type {StoreRoles | null} */
@@ -359,6 +358,9 @@ function working(btn, action) {
  * @param {() => Promise<unknown>} action
  */
 async function holding(btn, action) {
+  // the keyboard on the button waits on its section's heading, never sent to a control elsewhere on the page
+  const head = document.activeElement === btn ? /** @type {HTMLElement | null} */ (btn.closest(".set-card")?.querySelector(":scope > h3") ?? null) : null;
+  head?.focus({ preventScroll: true });
   btn.classList.add("working"); btn.disabled = true;
   // whatever the page redraws meanwhile, the button stays held until the action is done
   const hold = new MutationObserver(() => { if (!btn.disabled) btn.disabled = true; });
@@ -368,6 +370,7 @@ async function holding(btn, action) {
     await action();
   } catch (e) { console.warn(e); } finally {
     hold.disconnect(); btn.classList.remove("working"); btn.disabled = false;
+    if (head && document.activeElement === head) btn.focus({ preventScroll: true });
   }
 }
 /** @param {BufferSource} bytes */
@@ -386,21 +389,18 @@ const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, 
   // (req/setup/image); null for an image the index does not hold
   imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };
 
-// the selection's actions (req/setup/batch), told what Data Management has chosen
+// the stage box, and what Study Setup does when Data Management has written the index or a folder of the rail was chosen
 const sd = remote.writer(signIn), reader = place.reader;
 /** @type {ReturnType<typeof setupStage> | null} */
 let stage = null;
-const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), request: (images) => dm.requestModels(images) }, allows: stageAllows });
 const setup = {
-  // the images listed now: those of the folders and the chip chosen
-  listed: (/** @type {{ images: Picked[] }} */ info) => batch.chose("folder", info),
-  // a folder chosen in the rail shows the Images & Models panel
-  folderChosen: () => showPanel("images"),
+  // a folder chosen in the rail shows the Images & Models view
+  viewChosen: () => rail.images(),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
-  leave() { batch.leave(); },
+  leave() {},
 };
-const dm = dataMode({ ...lent, setup, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
+const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
@@ -425,40 +425,90 @@ const saveFile = (name, text, type) => {
   calls.downloaded(name);
 };
 attach(setupResults({ $, reader, place, saveFile, calls }));
-attach({ stageChanged() { batch.stageChanged(); sharing.recheck(); } });
+attach({ stageChanged() { sharing.recheck(); } });
 
-// the study's papers (req/setup/literature), listed when their aspect is chosen
+// the study's papers (req/setup/literature), listed when their section is first seen
 const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.id ?? null,
   summariesAt: new URL("../literature.json", import.meta.url), linkOf: (id) => remote.sharing.link("file", id) });
 
-// the tabs (req/setup/aspects): one panel on show at a time, Images & Models as the page opens. Study Settings' sub-tabs are nested in
-// the rail under it, and choosing Study Settings chooses its first
-const SUBS = ["study", "view_defaults", "models", "algorithm", "permissions", "sources"];
-/** @returns {Part & { show(on: boolean): void }} */
-const shown = (/** @type {string} */ name) => { const el = $(`#setup-aspect > [data-panel="${name}"]`); return { show(on) { el.hidden = !on; } }; };
-const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), models: modelsPanel(lent), algorithm: algorithmPanel(lent),
-  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), images: imagesPanel(lent), literature: shown("literature"), results: shown("results") };
+// the settings page's sections, by their data-panel, each drawn by its part
+const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), tagging: taggingPanel(lent), algorithm: algorithmPanel(lent),
+  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent) };
 for (const p of Object.values(panels)) attach(p);
-const showPanel = (/** @type {string} */ word) => {
-  const tab = SUBS.includes(word) ? "settings" : word;
-  $("#setup-aspect").dataset.aspect = tab;
-  for (const [name, p] of Object.entries(panels)) p.show(name === word);
-  for (const b of $("#setup-rail").querySelectorAll("button")) {
-    b.setAttribute("aria-pressed", String(b.dataset.folder !== undefined ? word === "images" && b.dataset.folder === dm.folder
-      : b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab && !(tab === "images" && dm.folder)));
+
+// the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze
+/** @type {Record<string, string>} */
+const GROUPS = { setup: NAME.Setup, develop: NAME.Develop, analyze: NAME.Analyze, review: `${NAME.Review} & ${NAME.Public}` };
+for (const g of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#setup-page .set-group"))) {
+  /** @type {HTMLElement} */ (g.querySelector(".set-group-name")).textContent = GROUPS[/** @type {string} */ (g.dataset.stage)];
+}
+// the two views beside the rail, one shown at a time, each back where it was left, as is the page hidden and shown again
+const views = { images: $("#images-view"), page: $("#setup-page") };
+/** @type {Map<Element, number>} */
+const scrolled = new Map();
+const scrollers = (/** @type {HTMLElement} */ v) => [v, ...v.querySelectorAll("#images-rows")];
+const keepScroll = (/** @type {HTMLElement} */ v) => { for (const e of scrollers(v)) scrolled.set(e, e.scrollTop); };
+const backScroll = (/** @type {HTMLElement} */ v) => { for (const e of scrollers(v)) e.scrollTop = scrolled.get(e) ?? 0; };
+/** @param {"images" | "page"} view */
+function showView(view) {
+  for (const [name, v] of Object.entries(views)) {
+    if (name === view || v.hidden) continue;
+    keepScroll(v);
+    v.hidden = true;
   }
-  if (word === "literature") literature.show();
-};
-$("#setup-rail").onclick = (e) => {
-  const b = /** @type {Element} */ (e.target).closest("button");
-  if (!b || b.dataset.folder !== undefined) return;
-  const word = b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect);
-  // the Images & Models tab lists every folder's images
-  if (word === "images") dm.choose(null);
-  showPanel(/** @type {string} */ (word));
-};
+  const on = views[view];
+  if (!on.hidden) return;
+  on.hidden = false;
+  backScroll(on);
+  if (view === "page") rail.spy();
+}
+
+// What a section reads (the folders and sources, the papers, the algorithm, the tagging settings), read once per study in a visit, when
+// the section first comes into view or is asked for: the one place that decides when a section reads.
+/** @param {HTMLElement} scroller @param {(name: string) => void} read */
+function sectionReads(scroller, read) {
+  /** @type {Set<string>} */
+  let done = new Set();
+  const once = (/** @type {string | undefined} */ name) => { if (name && !done.has(name)) { done.add(name); read(name); } };
+  // the sections the page shows now, any part of them
+  function look() {
+    if (scroller.hidden || scroller.closest("[hidden]")) return;
+    const box = scroller.getBoundingClientRect();
+    for (const c of /** @type {NodeListOf<HTMLElement>} */ (scroller.querySelectorAll(".set-card"))) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom > box.top && r.top < box.bottom) once(c.dataset.panel);
+    }
+  }
+  return {
+    look,
+    // a section asked for by the rail or an address
+    asked: once,
+    // a study in: every section reads again, once
+    rearm() { done = new Set(); look(); },
+  };
+}
+const reads = sectionReads(views.page, (name) => {
+  if (name === "literature") work.during(literature.show(), "the study's papers");
+  else panels[/** @type {keyof typeof panels} */ (name)]?.show(true);
+});
+
+// the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
+// every folder's images
+const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+// an address naming a section opens the page there; one it does not know, Images & Models
+let addressed = false;
+const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });
+addEventListener("hashchange", goToAddress);
+attach({ mount() { reads.rearm(); } });
 // the page's own layout shows to those the store lets write the root
-attach({ open(on) { $("#setup").hidden = !on; } });
+attach({ open(on) {
+  const was = $("#setup").hidden;
+  if (!on && !was) for (const v of Object.values(views)) if (!v.hidden) keepScroll(v);
+  $("#setup").hidden = !on;
+  if (on && was) for (const v of Object.values(views)) if (!v.hidden) backScroll(v);
+  if (on && !addressed) { addressed = true; goToAddress(); }
+} });
 
 // ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too ----------
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });

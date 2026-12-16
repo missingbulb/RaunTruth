@@ -1,4 +1,4 @@
-"""shell/study/one-file, req/shell/data/roles, req/shell/data/folders, req/shell/data/index, req/shell/data/tags, req/shell/data/hidden, req/shell/ground-truth/folders, req/shell/ground-truth/setup: a study's root and its settings
+"""shell/study/one-file, req/shell/data/roles, req/shell/data/folders, req/shell/data/index, req/shell/data/tags, req/shell/data/hidden, req/shell/ground-truth/folders, req/shell/ground-truth/setup, req/shell/data/hidden-tags, req/setup/tags-panel: a study's root and its settings
 file (web/storage/study_root.js, under Node by study_root_driver.mjs against an in-memory store). The store stands in for
 Google's, so these cases cannot catch Drive refusing a write; the page test against the stand-in Drive does."""
 import json
@@ -47,16 +47,17 @@ def test_the_index_is_written_into_the_study_file_only_when_it_differs_and_never
                             'hand': 'not ours', 'handWrites': 0, 'none': None}
 
 
-def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_study_file_keeps_grouping_and_hiding(out):
+def test_the_tags_and_the_index_go_into_the_study_file_in_one_write_and_the_study_file_keeps_hiding_and_an_unread_group(out):
+    """req/shell/data/hidden, req/shell/load/study-images: a group key stays in the file and is not read"""
     assert out['tags'] == {'none': {'images': 0, 'folders': 0}, 'both': 'written', 'oneWrite': [['replace', 'RaunTruth-images.json']],
                            'back': {'images': 0, 'folder': ['dim']}, 'indexImages': 1, 'files': ['RaunTruth-images.json', 'rauntruth-study.json'],
                            'refused': True, 'handWrites': 0,
-                           'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': 'group', 'readHide': ['damaged-slide']}}
+                           'study': {'group': 'group', 'hide': ['damaged-slide'], 'folders': 1, 'readGroup': False, 'readHide': ['damaged-slide']}}
 
 
 def test_a_root_holding_only_the_study_file_gives_its_folders_marks_and_stage_from_one_download_and_not_an_index_held_in_it(out):
     """req/shell/study/one-file"""
-    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': None, 'group': 'group', 'hide': ['x'], 'tags': [], 'marks': 'E1', 'calls': 1}
+    assert out['oneFile'] == {'stage': 'Review', 'folders': 1, 'index': None, 'group': False, 'hide': ['x'], 'tags': [], 'marks': 'E1', 'calls': 1}
 
 
 def test_the_index_and_tags_files_of_before_the_study_file_are_not_read_and_a_save_leaves_them_alone(out):
@@ -73,7 +74,7 @@ def test_a_study_keeps_two_files_the_settings_with_no_index_or_tags_naming_the_i
 
 def test_read_gives_the_same_shapes_from_two_file_reads(out):
     """req/shell/study/one-file: the settings file and the index file, nothing else downloaded"""
-    assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': None, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
+    assert out['splitRead'] == {'index': 1, 'folders': 1, 'tags': ['group:sick'], 'marks': {}, 'group': False, 'hide': [], 'spacing': None, 'stage': None, 'texts': 2}
 
 
 def test_a_lock_records_the_model_s_sha_and_every_save_keeps_it(out):
@@ -187,3 +188,29 @@ def test_saves_asked_together_go_out_as_one_more_write(out):
     """req/shell/drive/storage: saves asked for while one is under way go out together: five asked at once are one write, or two
     where the first began alone."""
     assert out['together']['writes'] in (1, 2)
+
+
+def test_a_place_without_hidden_tags_never_answers_one_and_its_saves_keep_them(out):
+    """req/shell/data/hidden-tags"""
+    h = out['hiddenTags']
+    p = h['page']
+    assert {k: p[k] for k in ('settings', 'index', 'told', 'fresh', 'again')} == {'settings': [], 'index': [], 'told': [], 'fresh': [], 'again': []}
+    assert p['tags']['images'] == {'I1': {'tags': ['group:sick'], 'description': 'First'}} and list(p['tags']['folders'].values()) == [{'tags': ['dim']}]
+    # litter:3 is a hidden tag; litter, a string no image holds, is no hidden tag and stays a rule
+    assert (p['group'], p['hide'], p['ixGroup'], p['ixHide']) == (False, ['dim', 'litter'], False, ['dim', 'litter'])
+    assert p['entries'] == [['dim', 'group:sick'], ['dim']]
+    s = h['setup']
+    assert s['images']['I1']['hidden_tags'] == ['cohort:b', 'secret-word'] and s['images']['I2'] == {'hidden_tags': ['second-pass']}
+    assert [f.get('hidden_tags') for f in s['folders'].values()] == [['litter:3']]
+    assert (s['group'], s['read'], s['hide'], s['ixGroup']) == ('cohort', False, ['second-pass', 'dim', 'litter'], False)
+    saved = h['saved']
+    assert saved['images']['I1'] == {'tags': ['group:well'], 'hidden_tags': ['cohort:b', 'secret-word'], 'description': 'First'}
+    assert saved['images']['I2'] == {'hidden_tags': ['second-pass']}
+    assert [f.get('hidden_tags') for f in saved['folders'].values()] == [['litter:3']]
+
+
+def test_a_rename_writes_tags_rules_and_index_in_one_save(out):
+    """req/setup/tags-panel, req/shell/study/one-file"""
+    assert out['renameSave'] == {'same': 'same', 'renamed': 'written',
+                                 'writes': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
+                                 'group': 'group', 'hide': ['faint', 'group:sick'], 'asBefore': True, 'hidden': False}
