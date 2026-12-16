@@ -40,7 +40,7 @@
       "trashed": "missing",
       "renamed": { "silent": "S6", "decision": "approved", "now": "changed", "says": "a save whose name lookup misses while it holds the id asks the id once and meets changed (Q3, approved 2026-12-16)" },
       "edited": { "read": "ok", "write": "changed", "screen": { "silent": "S4", "decision": "unsupported", "says": "the screen keeps the copy it read until reloaded; saves meet changed" } },
-      "unshared": "denied",
+      "unshared": { "read": "denied", "write": "denied", "made": { "silent": "S11", "decision": "unsupported", "says": "Drive keeps an owner's rights: one whose write to a study's folder is taken away still saves to the files and folders their page made there" } },
       "token-expired": "absorbed",
       "signed-out": "denied",
       "offline": "unknown",
@@ -131,13 +131,13 @@
     "readTags": { "door": "read", "holds": ["listing", "id"] },
     "readMarksNow": { "door": "read", "holds": ["listing", "id"] },
     "startStudy": { "door": "write", "holds": ["copy"] },
-    "setStudy": { "door": "write", "holds": ["copy"] },
-    "setFolders": { "door": "write", "holds": ["copy"] },
-    "writeMarks": { "door": "write", "holds": ["copy"] },
-    "writeStudyData": { "door": "write", "holds": ["copy"] },
-    "writeTags": { "door": "write", "holds": ["copy"] },
-    "writeImage": { "door": "write", "holds": ["copy"] },
-    "writeRequested": { "door": "write", "holds": ["copy"] },
-    "writeIndex": { "door": "write", "holds": ["copy"] }
+    "setStudy": { "door": "write", "holds": ["copy"], "made": true },
+    "setFolders": { "door": "write", "holds": ["copy"], "made": true },
+    "writeMarks": { "door": "write", "holds": ["copy"], "made": true },
+    "writeStudyData": { "door": "write", "holds": ["copy"], "made": true },
+    "writeTags": { "door": "write", "holds": ["copy"], "made": true },
+    "writeImage": { "door": "write", "holds": ["copy"], "made": true },
+    "writeRequested": { "door": "write", "holds": ["copy"], "made": true },
+    "writeIndex": { "door": "write", "holds": ["copy"], "made": true }
   }
 }
