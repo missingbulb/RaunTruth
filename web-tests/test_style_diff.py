@@ -83,9 +83,9 @@ def test_the_mask_hides_the_noise_of_two_runs_and_nothing_else(tmp_path, capsys)
     a, b, now = noisy('a', 'red', '1'), noisy('b', 'blue', '1'), noisy('now', 'green', '0.5')
     mask = tmp_path / 'mask.json'
     assert style_diff.main([str(a), str(b), '--write-mask', str(mask)]) == 0
-    assert 'mask nor: 1 of 1 elements (100.00%)' in capsys.readouterr().out
+    assert 'mask acme: 1 of 1 elements (100.00%)' in capsys.readouterr().out
     assert style_diff.main([str(a), str(now), '--mask', str(mask)]) == 1
-    assert capsys.readouterr().out.splitlines() == ['nor /html[0]/body[0]/div#a opacity: 1 -> 0.5', 'stylesheet links are not compared', '1 differences']
+    assert capsys.readouterr().out.splitlines() == ['acme /html[0]/body[0]/div#a opacity: 1 -> 0.5', 'stylesheet links are not compared', '1 differences']
 
 
 def test_pictures_are_compared_pixel_for_pixel(tmp_path):
@@ -116,10 +116,10 @@ def test_the_stylesheets_a_page_links_are_left_to_the_guards_of_its_link_lines(t
 def test_a_mask_naming_views_by_a_pattern_hides_that_noise_in_every_view_it_matches_and_no_other(tmp_path, capsys):
     bar = '/html[0]/body[0]/footer#statusbar/span#sb-res'
     width = lambda name, view, w: recording(tmp_path / name, view, {bar: {'': [f'width:{w}px', 'color:red']}})
-    for view in ('nor~hover', 'nor-view~edit-history~hover', 'nor~focus'):
+    for view in ('acme~hover', 'acme-view~edit-history~hover', 'acme~focus'):
         width('a', view, 40), width('b', view, 52)
-    width('b', 'nor~active', 41), width('a', 'nor~active', 40)
+    width('b', 'acme~active', 41), width('a', 'acme~active', 40)
     mask = tmp_path / 'mask.json'
     mask.write_text(json.dumps({'*~hover': {bar: ['width']}, '*~active': {bar: ['width']}}))
     assert style_diff.main([str(tmp_path / 'a'), str(tmp_path / 'b'), '--mask', str(mask)]) == 1
-    assert capsys.readouterr().out.splitlines() == [f'nor~focus {bar} width: 40px -> 52px', 'stylesheet links are not compared', '1 differences']
+    assert capsys.readouterr().out.splitlines() == [f'acme~focus {bar} width: 40px -> 52px', 'stylesheet links are not compared', '1 differences']

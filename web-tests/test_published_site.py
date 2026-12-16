@@ -11,7 +11,6 @@ import os
 import pytest
 import re
 import sys
-import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
@@ -70,7 +69,7 @@ def test_every_file_a_study_page_fetches_is_published():
 def test_research_files_stay_home():
     """A study's research (its docs, lab, algorithm tests, data notes and requirements) is never published."""
     got = published()
-    research = [p for p in subprocess.run(['git', 'ls-files', 'studies'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    research = [p for p in glob.glob('studies/*/**', root_dir=ROOT, recursive=True) if os.path.isfile(os.path.join(ROOT, p))
                 if re.match(r'studies/[^/]+/(docs|lab|algorithm-tests|data)/|studies/[^/]+/requirements\.md$', p)]
     assert len(research) >= 20, f'found {len(research)} research files: the sweep is not looking at the studies'
     assert not [p for p in research if p in got]
