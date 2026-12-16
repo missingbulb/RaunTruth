@@ -33,7 +33,8 @@ A.holds({ name: "RaunTruth-images.json", bytes: Buffer.from("{}") });
 root.indexes([...recs.map((r, k) => ({ id: r.id, name: r.name, folder: r.parent, path: ["Slides"], size: pics[k].bytes.length, sha: sha(pics[k]), modified: r.modified })),
   { id: otherRec.id, name: otherRec.name, folder: otherRec.parent, path: ["Fields"], size: other.bytes.length, sha: sha(other), modified: otherRec.modified }],
   { folders: [{ id: A.id, name: "Slides" }, { id: B.id, name: "Fields" }] });
-root.saysStudy({ folders: [A.id, B.id], hide: ["damaged"] }).namesSummary(A, summary);
+root.holdsIndex(null, { images: { [recs[0].id]: { tags: ["damaged"] } }, folders: {} });
+root.saysStudy({ folders: [A.id, B.id] }).namesSummary(A, summary);
 
 const KINDS = { files: { from: ["drive"], accept: ".png,.json,.tiff", empty: "Load an image." } };
 const listed = (page, n = names.length + 1) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
@@ -158,7 +159,7 @@ const heads = await page.evaluate(() => [...document.querySelectorAll("#images-r
 }));
 await check(heads.every((h) => !h.length), "at 390 px no part of a folder's heading overlaps another", heads);
 
-// the index not written (an image added since, and the store refusing the write): the error said, the tags pane drawn from the settings file, the list standing still
+// the index not written (an image added since, and the store refusing the write): the error said, the tags pane drawn from the tags kept, the list standing still
 B.holds(image.png("b2.png", { width: 80, height: 60, seed: 41 }));
 drive.outage = "writes";
 let quiet;
@@ -173,14 +174,14 @@ const band = await quiet.evaluate(() => { const line = document.querySelector("#
     line: Math.round(line.getBoundingClientRect().height + parseFloat(m.marginTop) + parseFloat(m.marginBottom)) }; });
 // the error's line, shown only once the write fails, is the one thing that moves the list, by its own height
 const moved = band.tops.length === 1 || (band.tops.length === 2 && Math.abs(band.tops[1] - band.tops[0] - band.line) <= 1);
-await check(moved && band.rule && /not written/.test(band.index || ""), "with the index not written its error shows, the tags pane lists the hide rule from the settings file, and the list moves only by the error's line", band);
-// a study hiding no tag: the list still stands still
+await check(moved && band.rule && /not written/.test(band.index || ""), "with the index not written its error shows, the tags pane lists the tag the study keeps, and the list moves only by the error's line", band);
+// a study with no tag: the list still stands still
 drive.outage = null;
-root.saysStudy({ folders: [A.id, B.id], hide: [] });
+root.holdsIndex(null, { images: {}, folders: {} });
 const plain = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
 await listed(plain, names.length + 2);
 await idle(plain);
 await frames(plain);
 const strip = await plain.evaluate(() => ({ tops: [...new Set(window.listTops)], rules: document.querySelectorAll("#tags-list .tag-row[data-tag]").length }));
-await check(strip.tops.length === 1 && !strip.rules, "with no tag and no hide rule the tags pane lists none, and the list stands still", strip);
+await check(strip.tops.length === 1 && !strip.rules, "with no tag the tags pane lists none, and the list stands still", strip);
 await done(0);

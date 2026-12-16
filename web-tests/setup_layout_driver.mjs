@@ -118,7 +118,7 @@ const old = await page.evaluate(() => {
 });
 await check(!old.said.length && !old.ids.length, "no element says Ground Truth, People, Set up Analysis Files or Analysis Files, and #setup-dlg is gone", old);
 for (const sel of ["#view", "#left", "#image-box", ".toolbar"]) await check(!(await seen(page, sel)), `nothing of the viewer or the left bar is on show: ${sel}`);
-await check((await seen(page, "#images-rows")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#batch-bar")) && !(await seen(page, "#results-box")), "Images & Models shows the images and nothing of the settings");
+await check((await seen(page, "#images-rows")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#results-box")), "Images & Models shows the images and nothing of the settings");
 // Images & Models fills the window's height, down to the status bar
 const tall = await page.evaluate(() => [Math.round(document.querySelector("#images-view").getBoundingClientRect().bottom), Math.round(document.querySelector("#statusbar").getBoundingClientRect().top)]);
 await check(tall[1] - tall[0] >= 0 && tall[1] - tall[0] <= 24, "Images & Models reaches down to the status bar", tall);
@@ -227,10 +227,10 @@ await check((await views(page)).images, "a folder chosen in the rail shows Image
   await idle(page);
   await check(await page.textContent("#status") === "Saved the tag acme-tag to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
   await page.click("#images-rows .img-row .label .name");
-  const onRow = await page.evaluate(() => [...document.querySelectorAll("#detail-pane .tags-list .tag-chip.inherited")].map((t) => t.dataset.tag).join());
+  const onRow = await page.evaluate(() => [...document.querySelectorAll("#detail-pane .tag-field .tag-chip.inherited")].map((t) => t.dataset.tag).join());
   await check(/acme-tag/.test(onRow), "and the folder's images show it at once, with no reading of the folder again", onRow);
   await shot(page, "6-tag-saved");
-  await page.click("#batch-clear");
+  await page.focus("#images-rows .img-row"); await page.keyboard.press("Escape");
   // a write the store refuses is said not to be saved
   drive.outage = "writes";
   await folderMenu(page, top, "Tag every image in this folder…");
@@ -259,27 +259,22 @@ const said = await page.evaluate(() => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
 await shot(page, "4-image");
 
-// the selection's bar is one row at the window's width and two at most on a phone; there the rail's entries stand apart, none over another
-// wide: the bar's words drawn in DejaVu Sans, the widest of the fonts the tests' machines draw system-ui in, its font put back after
-const oneRow = (page, { wide = false } = {}) => page.evaluate((wide) => {
-  const bar = $("#batch-bar"), font = (f) => { for (const x of [bar, ...bar.querySelectorAll("button, #batch-for")]) x.style.fontFamily = f; };
-  if (wide) font("DejaVu Sans");
-  const tops = [...bar.querySelectorAll("button, #batch-for")].filter((b) => b.checkVisibility()).map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
-  const rows = $("#images-rows").getBoundingClientRect(), b = bar.getBoundingClientRect();
-  const got = { shown: !bar.hidden, rows: 1 + tops.sort((a, b) => a - b).filter((t, k) => k && t - tops[k - 1] > 8).length, out: [...bar.querySelectorAll("button")].filter((x) => x.checkVisibility() && x.getBoundingClientRect().right > innerWidth).length, inside: b.left >= rows.left - 1 && b.right <= rows.right + 1, overList: Math.round(b.height), width: document.documentElement.scrollWidth <= innerWidth };
-  if (wide) font("");
-  return got;
-}, wide);
+// the detail pane's actions on the selection stand inside the pane at the window's width and on a phone; there the rail's entries stand
+// apart, none over another
+const paneActs = (page) => page.evaluate(() => {
+  const pane = $("#detail-pane").getBoundingClientRect(), all = [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((x) => x.checkVisibility());
+  return { n: all.length, out: all.filter((x) => { const r = x.getBoundingClientRect(); return r.left < pane.left - 1 || r.right > Math.min(pane.right, innerWidth) + 1; }).length, width: document.documentElement.scrollWidth <= innerWidth };
+});
 // in the dark theme the description's field is drawn as the tag field beside it is
 const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
 await page.click("#theme");
 if ((await theme()) !== "dark") await page.click("#theme");
-const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tags-add")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
+const fields = await page.evaluate(() => [document.querySelector("#detail-pane textarea.desc"), document.querySelector("#detail-pane .tag-field")].map((f) => { const c = getComputedStyle(f); return [c.backgroundColor, c.color, c.borderTopColor]; }));
 await check((await theme()) === "dark" && JSON.stringify(fields[0]) === JSON.stringify(fields[1]), "in the dark theme the description's field takes the tag field's colours", fields);
 await page.click("#theme");
-for (const wide of [false, true]) { const b = await oneRow(page, { wide }); await check(b.shown && b.inside && b.width && b.rows === 1 && !b.out, `at 1400 px the selection's bar is one row inside the list${wide ? ", in the widest font too" : ""}`, b); }
+{ const b = await paneActs(page); await check(b.n === 2 && !b.out && b.width, "at 1400 px the detail pane's two actions stand inside it", b); }
 await page.setViewportSize({ width: 390, height: 844 });
-{ const b = await oneRow(page); await check(b.shown && b.inside && b.width && b.rows <= 2 && !b.out, "at 390 px the selection's bar takes two rows at most, every control inside the window", b); }
+{ const b = await paneActs(page); await check(b.n === 2 && !b.out && b.width, "at 390 px the detail pane's two actions stand inside it and the window", b); }
 const apart = await page.evaluate(() => {
   const items = [...document.querySelectorAll("#setup-rail a[data-section], #setup-rail #rail-folders button, #setup-rail .rail-stage")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
   const clash = [];

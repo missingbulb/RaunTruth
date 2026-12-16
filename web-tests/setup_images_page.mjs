@@ -1,5 +1,5 @@
 // Study Setup's Images & Models as its drivers reach it (req/setup/images-models, req/setup/batch, req/setup/tags-panel): a card by its
-// image's name, its checkbox, the detail pane of an image selected, a folder's heading and menu, a tag's menu in the tags pane, and the
+// image's name, its checkbox, the detail pane of an image selected, a folder's heading and menu, a tag's icons in the tags pane, and the
 // Study index's sentence wherever the page says it.
 import { idle } from "./page_until.mjs";
 
@@ -22,43 +22,36 @@ export async function openDetail(page, name, inFolder) {
   await page.waitForFunction((n) => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent === n, name);
 }
 // the tags the detail pane shows for the image in it: each tag, with " (from folder X)" for a folder's, and "hidden " before a hidden tag
-export const shownTags = (page) => page.evaluate(() => [...document.querySelectorAll("#detail-pane .tags-list .tag-chip")].map((c) =>
+export const shownTags = (page) => page.evaluate(() => [...document.querySelectorAll("#detail-pane .tag-field .tag-chip")].map((c) =>
   (c.classList.contains("off-page") ? "hidden " : "") + c.dataset.tag + (c.classList.contains("inherited") ? ` (${c.querySelector(".from").textContent.trim()})` : "")));
-// a tag typed into the detail pane's field and added, of the kind asked where the Hidden tag box lets it be chosen: a tag the study holds
-// keeps its kind
-export async function addInDetail(page, text, { hidden = false } = {}) {
+// a tag typed into the detail pane's tag field and Enter pressed: it is added as the kind the study holds it as, a new one a tag
+export async function addInDetail(page, text) {
   await page.fill("#detail-pane .tags-add", text);
-  if (await page.isEnabled("#detail-pane .tags-add-hidden")) { if (hidden) await page.check("#detail-pane .tags-add-hidden"); else await page.uncheck("#detail-pane .tags-add-hidden"); }
-  await page.click("#detail-pane .tags-add-go");
+  await page.press("#detail-pane .tags-add", "Enter");
 }
 // an item of a folder's ⋯ menu pressed
 export async function folderMenu(page, id, item) {
   await page.click(`${head(id)} .folder-menu > summary`);
   await page.click(`${head(id)} .folder-menu .pop >> text="${item}"`);
 }
-// the tag dialog answered: text typed (and Hidden tag ticked, where the box lets it be chosen) or a choice of its list picked, then its button
-// pressed
-export async function answerTagDialog(page, { text, hidden = false, choose } = {}) {
+// the tag dialog answered: text typed, then its button pressed
+export async function answerTagDialog(page, { text } = {}) {
   await page.waitForFunction(() => document.querySelector("#tag-dlg").open);
   if (text !== undefined) await page.fill("#tag-dlg-text", text);
-  if (await page.isVisible("#tag-dlg-hidden-row") && await page.isEnabled("#tag-dlg-hidden")) { if (hidden) await page.check("#tag-dlg-hidden"); else await page.uncheck("#tag-dlg-hidden"); }
-  if (choose) await page.check(`#tag-dlg-pick input[value="${choose}"]`);
   await page.click("#tag-dlg-go");
 }
 // every image in a folder given a tag from its heading's menu
-export async function tagFolder(page, id, tag, { hidden = false } = {}) {
+export async function tagFolder(page, id, tag) {
   await folderMenu(page, id, "Tag every image in this folder…");
-  await answerTagDialog(page, { text: tag, hidden });
+  await answerTagDialog(page, { text: tag });
   await idle(page);
 }
 // a row of the tags pane, by its kind ("tags" or "hidden_tags") and tag
 export const tagRow = (tag, kind = "tags") => `#tags-pane .tag-row[data-kind="${kind}"][data-tag="${tag}"]`;
-// an item of a tag's ⋯ menu pressed
-export async function tagMenu(page, tag, item, kind = "tags") {
-  await page.click(`${tagRow(tag, kind)} .tag-menu > summary`);
-  await page.click(`${tagRow(tag, kind)} .tag-menu .pop >> text="${item}"`);
+// one of a tag's icons pressed: "rename" its pencil, "take-off" its bin, "kind" its eye
+export async function tagTool(page, tag, tool, kind = "tags") {
+  await page.hover(tagRow(tag, kind));
+  await page.click(`${tagRow(tag, kind)} .tag-${tool}`);
 }
-// the items of a tag's ⋯ menu, its open state put back
-export const tagMenuItems = (page, tag, kind = "tags") => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .tag-menu .pop .item`)].map((b) => b.textContent.trim()), tagRow(tag, kind));
-// a tag made a hide rule from its menu, or no longer one
-export async function hideRule(page, tag) { await tagMenu(page, tag, "Hide these images from members"); await idle(page); }
+// a tag made a hidden tag with its eye, or a hidden tag one members see
+export async function flipKind(page, tag, kind = "tags") { await tagTool(page, tag, "kind", kind); await idle(page); }

@@ -37,6 +37,9 @@ export const effective = (own, inherited = []) => [...new Set([...own, ...inheri
 
 // whether hide's rules hide an image carrying tags: a rule names one tag
 export const isHidden = (/** @type {string[]} */ tags, /** @type {string[]} */ hide = []) => hide.some((r) => tags.includes(r));
+// whether Open Image leaves an image out (req/shell/data/hidden): one its owner hid, or one a hide rule of before names a tag of
+/** @type {(image: { hidden?: boolean, tags?: string[] }, hide?: string[]) => boolean} */
+export const hiddenImage = (image, hide = []) => !!image.hidden || isHidden(image.tags || [], hide);
 
 // the images in the order Open Image lists them, by name
 /** @template {TaggedImage} I @param {I[]} images @returns {I[]} */
@@ -122,6 +125,16 @@ export function renameTag(tags, from, to) {
     return (into ?? (list.includes(from) ? kind : null)) === kind ? addTag(rest, to) : rest;
   });
 }
+
+// The study's tags with a string made the kind given on every image and folder holding it (req/setup/tags-panel)
+/**
+ * @param {Partial<TagRecords>} tags
+ * @param {string} tag
+ * @param {TagKind} kind
+ * @returns {TagRecords}
+ */
+export const setKind = (tags, tag, kind) => everyRecord(tags, KINDS, (list, other, k) =>
+  (!list.includes(tag) && !other.includes(tag) ? list : k === kind ? addTag(list, tag) : list.filter((t) => t !== tag)));
 
 // The study's tags with a tag taken off every image and folder, whichever kind holds it
 /**

@@ -37,11 +37,12 @@ import { imageCards } from "../shell/image_cards.js";
 /**
  * An image: its folder; its preview ok, out of date or none; its picture read on demand, keyed by what it is a picture of; its model's
  * summary entry and the count it shows; the study page's addresses of it, null while the index has not numbered it; its page in the
- * store; its own tags and hidden tags, those its folders give, and all it carries of each kind
+ * store; its own tags and hidden tags, those its folders give, and all it carries of each kind; whether it is hidden from members, and
+ * whether a model of it was asked for
  * @typedef {{ id: string, name: string, sha: string | null, folder: string, folderName: string, repeated: boolean, size: number | null, preview: "ok" | "stale" | "none",
  *   pictureKey: string, picture: () => Promise<string | null>, model: RowModel | null, entry: SummaryEntry | null, count: number | null | undefined,
  *   address: string | null, modelAddress: string | null, storeLink: string, tags: string[], inherited: GivenTag[], hidden: string[], hiddenInherited: GivenTag[],
- *   visible: string[], hiddenAll: string[], description: string, msg: Said | null, locked: boolean }} ImageRow
+ *   visible: string[], hiddenAll: string[], description: string, locked: boolean, hiddenFromMembers: boolean, requested: boolean }} ImageRow
  */
 /**
  * A folder's heading: its path, the names its images share, its access, its previews out of date, its tags and hidden tags
@@ -258,6 +259,7 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
       for (const g of groups) for (const r of g.rows) {
         const card = /** @type {HTMLElement} */ (cards.card(r.id));
         card.classList.add("img-row"); card.dataset.folder = r.folder;
+        if (r.hiddenFromMembers) card.dataset.hidden = "true"; else delete card.dataset.hidden;
         card.dataset.preview = r.preview === "ok" && pictures.get(r.pictureKey) === null ? "none" : r.preview;
         const model = r.model ? (r.model.lock === "locked" ? "locked" : "model") : null;
         if (marked.get(r.id) !== model) {

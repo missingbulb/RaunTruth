@@ -11,7 +11,7 @@ import { image } from "./images.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { held as answerHeld } from "./held.mjs";
 import { CLIPBOARD } from "./engine.mjs";
-import { card, pickOf, head, listed, openDetail, addInDetail, hideRule } from "./setup_images_page.mjs";
+import { card, pickOf, head, listed, openDetail, addInDetail, tagRow, flipKind } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -73,6 +73,8 @@ await check([sumA.id, sumB.id].every((id) => held.some((c) => c.id === id)), "th
 drive.hold = () => null;
 gate.splice(0).forEach((g) => g.ok());
 const page = await opening;
+// Esc in the list lets the selection go
+const clearSelection = async () => { await page.focus("#images-rows .img-row"); await page.keyboard.press("Escape"); };
 await listedN(page);
 await idle(page);
 
@@ -169,7 +171,7 @@ await idle(page);
 many = await both();
 await check(many.all.join() === "stained" && !many.some.length, "+ gives it to the rest: then it is on all", many);
 await check(JSON.stringify(await headings()) === '["Tags on all 2"]', "with nothing on some, no On some heading stands over nothing", await headings());
-await page.click("#batch-clear");
+await clearSelection();
 
 // 4: chips by model state
 const shown = async () => (await listed(page)).map((r) => r.name);
@@ -202,54 +204,58 @@ await check(!heads[A.id].update && !heads[B.id].update, "with every summary up t
 const menu = await page.evaluate((id) => [...document.querySelectorAll(`#images-rows .folder-head[data-id="${id}"] .folder-menu .pop .item`)].map((i) => i.textContent.trim() + (i.disabled ? " (off)" : "")), A.id);
 await check(menu.join("|") === "Tag every image in this folder…|Update previews (off)|Show in Drive", "a folder's ⋯ menu: Tag every image in this folder…, Update previews, off with nothing to do, and Show in Drive", menu);
 
-// As members see it: the hide rules applied, flat by name, no checkbox and no hidden tag; nothing selected there; By folder again
+// As members see it: the hidden images gone, flat by name, no checkbox and no hidden tag; nothing selected there; By folder again
 await openDetail(page, "a1.png");
-await addInDetail(page, "secret-word", { hidden: true });
+await addInDetail(page, "secret-word");
 await idle(page);
-await check(!(await page.isChecked("#detail-pane .tags-add-hidden")) && !(await page.inputValue("#detail-pane .tags-add")), "once a hidden tag is added, the field and its Hidden tag box are cleared");
+await check(!(await page.inputValue("#detail-pane .tags-add")), "once a tag is added, the field is cleared");
+await flipKind(page, "secret-word");
 await openDetail(page, "a3.png");
 await addInDetail(page, "group:sick");
 await idle(page);
-await hideRule(page, "stained");
-await page.click(pickOf("b1.png"));
+// the images tagged stained selected by their tag, and hidden from members
+await page.click(`${tagRow("stained")} .tag-pick`);
+await page.check("#detail-pane .image-hidden");
+await idle(page);
+await page.click(pickOf("a2.png"));
 await page.click('#images-as button[data-as="members"]');
 const asMembers = () => page.evaluate(() => ({ names: [...document.querySelectorAll("#images-rows .img-row")].filter((c) => !c.hidden).map((c) => c.querySelector(".label .name").textContent),
   heads: [...document.querySelectorAll("#images-rows .group")].filter((h) => !h.hidden).map((h) => h.textContent.replace(/\s+/g, " ").trim()), picks: document.querySelectorAll("#images-rows .pick, #images-rows .pick-folder").length,
   text: document.querySelector("#images-rows").textContent, selected: document.querySelectorAll('#images-rows [aria-selected="true"]').length,
-  bar: !document.querySelector("#batch-bar").hidden, pane: document.querySelector("#detail-pane .detail-none")?.textContent ?? null }));
+  pane: document.querySelector("#detail-pane .detail-none")?.textContent ?? null }));
 let members = await asMembers();
-await check(JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "a rule-hidden image is absent as members see it, the rest flat by name", members.names);
+await check(JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "a hidden image is absent as members see it, the rest flat by name", members.names);
 await check(!members.heads.length && members.picks === 0 && !/secret-word/.test(members.text), "no head over them, no checkbox and no hidden tag", members);
-await check(members.selected === 0 && !members.bar && members.pane === "No image selected", "switching to it lets the selection go: no card selected, no bar, the detail pane's empty line", members);
+await check(members.selected === 0 && members.pane === "No image selected", "switching to it lets the selection go: no card selected, the detail pane's empty line", members);
 await page.click(`${card("a2.png")} .label .name`);
 await page.focus(`${card("a1.png")}`);
 await page.keyboard.press("ArrowDown");
 await page.keyboard.press("Shift+ArrowDown");
 members = await asMembers();
-await check(members.selected === 0 && !members.bar && members.pane === "No image selected", "a click or an arrow selects nothing as members see it", members);
+await check(members.selected === 0 && members.pane === "No image selected", "a click or an arrow selects nothing as members see it", members);
 await page.click('#images-as button[data-as="folder"]');
-await check(await page.evaluate(() => document.querySelectorAll("#images-rows .pick").length === 5 && !document.querySelectorAll("#images-rows .pick:checked").length) && await page.evaluate(() => document.querySelector("#batch-bar").hidden),
+await check(await page.evaluate(() => document.querySelectorAll("#images-rows .pick").length === 5 && !document.querySelectorAll("#images-rows .pick:checked").length),
   "By folder again shows the checkboxes, nothing selected");
 
-// 7: the selection's actions write as before
+// 7: the detail pane's actions on the selection
 await page.click(pickOf("a3.png")); await page.click(pickOf("b2.png"));
-await check(!(await page.evaluate(() => document.querySelector("#batch-request").disabled)), "Request a model is on for images with no locked model");
+await check(!(await page.evaluate(() => document.querySelector("#detail-pane .request-model").disabled)), "Request a model is on for images with no locked model");
 const before = writes.length;
-await page.click("#batch-request");
+await page.click("#detail-pane .request-model");
 await idle(page);
 const asked = writes.slice(before);
 const entries = Object.fromEntries((study().index?.images || []).map((i) => [i.name, i]));
 await check(asked.filter(([k, n]) => k === "replace" && n === "RaunTruth-images.json").length === 1 && entries["a3.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a1.png"]?.requested,
   "Request a model writes requested: true on each selected image's index entry, in one write", { asked, entries });
 await check(!writes.some(([, n]) => /\.needs_gt$/.test(n)), "and creates no marker file", writes);
-await check(await page.evaluate(() => document.querySelector("#batch-bar").hidden), "the selection is let go once it is written");
+await clearSelection();
 // the index rebuilt by another change keeps what an entry carries beside what it computes
 await page.click(pickOf("a2.png"));
-await page.click("#batch-hide");
+await page.check("#detail-pane .image-hidden");
 await idle(page);
 const hid = study(), hidEntries = Object.fromEntries((hid.index?.images || []).map((i) => [i.name, i]));
 await check(hidEntries["a3.png"]?.requested === true && hidEntries["b2.png"]?.requested === true, "an entry's request survives the index being rebuilt by another change", hidEntries);
-await check((hid.hide || []).includes("hidden") && (hid.tags?.images?.[rec.a2.id]?.tags || []).includes("hidden") && /^Hid 1 image from the study\./.test(await page.textContent("#status")), "Hide tags the selected image hidden and makes hidden a tag that hides", { hide: hid.hide, tags: hid.tags });
+await check(!(hid.hide || []).length && hid.tags?.images?.[rec.a2.id]?.hidden === true && /^Hid 1 image from members\./.test(await page.textContent("#status")), "Hidden from members marks the selected image hidden, with no rule", { hide: hid.hide, tags: hid.tags });
 // 9: names a folder holds twice (req/setup/images-models/repeated-names): two images named r_4 and three named u_7, one of another kind, in Slides, none in Fields
 const twinned = [A.holds(picture("r_4.png", 6)), A.holds(picture("r_4.png", 7)), ...[8, 9].map((seed) => A.holds(picture("u_7.png", seed))), A.holds(picture("u_7.tiff", 10))];
 const SAYS = "Another image in this folder has this name. Rename one in Drive so each can have its own model.";
@@ -349,7 +355,7 @@ await check(!!tab && described.description === "half a sentence" && await fresh.
 await tab.close();
 
 // 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
-// here writes that tag, never the page's copy of the rest, and the index rebuilt by a hide rule takes each
+// here writes that tag, never the page's copy of the rest, and the index rebuilt by a tag made hidden takes each
 // image's tags and description from the study file as it is then
 await idle(fresh);
 root.annotatedElsewhere(rec.b2, { tags: ["elsewhere"], description: "said in another tab" });
@@ -362,9 +368,9 @@ await check((b2.own.tags || []).includes("elsewhere") && b2.own.description === 
   "a tag saved here keeps the tag and description another device saved since the page loaded, in the tags and the index", b2);
 await check((a3.own.tags || []).includes("acme-here") && (a3.entry.tags || []).includes("acme-here"), "and the tag saved here is written too", a3);
 root.annotatedElsewhere(rec.b1, { description: "said later" });
-await hideRule(fresh, "acme-here");
+await flipKind(fresh, "acme-here");
 const b1 = kept11(rec.b1.id);
 b2 = kept11(rec.b2.id);
-await check(b1.own.description === "said later" && b1.entry.description === "said later" && (b2.entry.tags || []).includes("elsewhere") && (study().hide || []).includes("acme-here"),
-  "the index rebuilt by a hide rule keeps the description another device saved since, and what it saved before", { b1, b2 });
+await check(b1.own.description === "said later" && b1.entry.description === "said later" && (b2.entry.tags || []).includes("elsewhere") && (study().tags?.images?.[rec.a3.id]?.hidden_tags || []).includes("acme-here"),
+  "the index rebuilt by a tag made hidden keeps the description another device saved since, and what it saved before", { b1, b2 });
 await done(0);

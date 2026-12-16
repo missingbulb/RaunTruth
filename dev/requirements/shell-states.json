@@ -742,47 +742,23 @@
                                 },
                                 {"name": "An image's card", "select": "#images-rows .img-row", "made": "by Study Setup, one for each image the folders hold", "req": "req/setup/images-models"}
                               ]
-                            },
-                            {"name": "The selection's actions", "select": "#batch-bar", "req": "req/setup/batch",
-                              "rule": [
-                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "about": "shows once an image is selected"},
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ],
-                              "children": [
-                                {"name": "Clear the selection", "select": "#batch-clear", "control": true, "req": "req/setup/batch"},
-                                {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"},
-                                {"name": "Tag the selected", "select": "#batch-tag", "control": true, "req": "req/setup/batch",
-                                  "rule": [
-                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
-                                  ]
-                                },
-                                {"name": "Take a tag off the selected", "select": "#batch-untag", "control": true, "req": "req/setup/batch",
-                                  "rule": [
-                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"},
-                                    {"is": "disabled", "req": "req/setup/batch", "about": "off while no selected image holds a tag of its own, and no path tags one"}
-                                  ]
-                                },
-                                {"name": "Request a model for the selected", "select": "#batch-request", "control": true, "req": "req/setup/batch",
-                                  "rule": [
-                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
-                                  ]
-                                },
-                                {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch",
-                                  "rule": [
-                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
-                                  ]
-                                }
-                              ]
-                            },
-                            {"name": "The run's message", "select": "#batch-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/setup/batch",
-                              "rule": [
-                                {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
-                              ]
                             }
                           ]
                         },
                         {"name": "Detail pane", "select": "#detail-pane", "req": "req/setup/image",
                           "children": [
+                            {"name": "Hidden from members", "select": "#detail-pane .image-hidden", "control": true, "made": "by Study Setup, for the images selected", "req": "req/setup/batch",
+                              "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"},
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
+                            {"name": "Request a model", "select": "#detail-pane .request-model", "control": true, "made": "by Study Setup, for the images selected", "req": "req/setup/batch",
+                              "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"},
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
                             {"name": "Lock on the study page", "select": "#detail-pane a.lock-link", "made": "by Study Setup, for the image chosen", "req": "req/setup/image",
                               "rule": [
                                 {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}

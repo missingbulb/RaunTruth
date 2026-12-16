@@ -1,6 +1,6 @@
 // Drives req/setup/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs: two folders, four images and
 // two, one locked. The owner on Study Setup's Images & Models selects cards as a file list does - a click alone, Ctrl to toggle, Shift for a
-// range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the bar at the list's foot: Hide and Request a model.
+// range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the detail pane: Hidden from members and Request a model.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
@@ -27,33 +27,35 @@ const study = () => {
   const held = FILES.find((f) => f.id === settings.index_file);
   return held ? { ...settings, tags: JSON.parse(held.bytes.toString()).tags, index: JSON.parse(held.bytes.toString()) } : settings;
 };
-// what the selection shows: the cards selected and their checkboxes, the bar's words, Select all, the folders' checkboxes
+// what the selection shows: the cards selected and their checkboxes, the detail pane's heading, Select all, the folders' checkboxes
 const shown = (p) => p.evaluate(() => {
   const name = (c) => c.querySelector(".label .name").textContent;
   const cards = [...document.querySelectorAll("#images-rows .img-row")];
   const box = (b) => (b.indeterminate ? "some" : b.checked ? "all" : "none");
   return { selected: cards.filter((c) => c.getAttribute("aria-selected") === "true").map(name), ticked: cards.filter((c) => c.querySelector(".pick")?.checked).map(name),
-    says: document.querySelector("#batch-for").textContent, bar: document.querySelector("#batch-bar").hidden, all: box(document.querySelector("#batch-all")),
+    pane: document.querySelector("#detail-pane .detail-name, #detail-pane .detail-none")?.textContent ?? null, bar: !!document.querySelector("#batch-bar"), all: box(document.querySelector("#batch-all")),
     folders: Object.fromEntries([...document.querySelectorAll("#images-rows .folder-head")].map((h) => [h.dataset.id, box(h.querySelector(".pick-folder"))])) };
 });
 const is = async (p, names, what) => {
-  const s = await shown(p), want = [...names].sort().join(), says = names.length ? `${names.length} selected` : "";
-  await check([...s.selected].sort().join() === want && [...s.ticked].sort().join() === want && s.says === says && s.bar === !names.length, what, s);
+  const s = await shown(p), want = [...names].sort().join(), pane = !names.length ? "No image selected" : names.length === 1 ? names[0] : `${names.length} images`;
+  await check([...s.selected].sort().join() === want && [...s.ticked].sort().join() === want && s.pane === pane && !s.bar, what, s);
   return s;
 };
 const click = (p, name, modifiers = []) => p.click(`${card(name)} .label .name`, { modifiers });
-const actions = (p) => p.evaluate(() => [...document.querySelectorAll("#batch-bar button:not(#batch-clear)")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+// Esc in the list lets the selection go
+const clear = async (p) => { await p.focus(`#images-rows .img-row[aria-selected="true"], #images-rows .img-row`); await p.keyboard.press("Escape"); };
+const actions = (p) => p.evaluate(() => [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
 
 const page = await open(true, { setup: true });
 await page.setViewportSize({ width: 1400, height: 900 });
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 6);
 await idle(page);
-await is(page, [], "nothing selected at first: every card has a checkbox, the bar hidden");
+await is(page, [], "nothing selected at first: every card has a checkbox, and there is no bar at the list's foot");
 
 // a plain click selects that card alone
 await click(page, "a2.png");
-await is(page, ["a2.png"], "a click selects the card: aria-selected, its checkbox ticked, the bar says 1 selected");
-await check(JSON.stringify(await actions(page)) === JSON.stringify(["Add a tag…", "Take a tag off…", "Request a model", "Hide"]), "the bar offers Add a tag…, Take a tag off…, Request a model and Hide", await actions(page));
+await is(page, ["a2.png"], "a click selects the card: aria-selected, its checkbox ticked, the detail pane shows it");
+await check(JSON.stringify(await actions(page)) === JSON.stringify(["Hidden from members", "Request a model"]), "the detail pane offers Hidden from members and Request a model", await actions(page));
 await click(page, "a3.png");
 await is(page, ["a3.png"], "a click on another card selects it alone");
 
@@ -89,7 +91,7 @@ await is(page, ["a1.png", "a2.png", "a3.png", "a4.png"], "a checked folder's che
 await check((await shown(page)).folders[B.id] === "none", "and is unchecked", (await shown(page)).folders);
 
 // a Shift-click on a checkbox after a folder's checkbox keeps what the folder's checkbox selected
-await page.click("#batch-clear");
+await clear(page);
 await page.click(`${head(B.id)} .pick-folder`);
 await page.click(pickOf("a3.png"), { modifiers: ["Shift"] });
 await is(page, ["a3.png", "b1.png", "b2.png"], "a Shift-click on a checkbox after a folder's checkbox adds that card, the folder's images kept");
@@ -97,8 +99,8 @@ await page.click(pickOf("a1.png"), { modifiers: ["Shift"] });
 await is(page, ["a1.png", "a2.png", "a3.png", "b1.png", "b2.png"], "and a Shift-click on another runs the range from it, the folder's images kept");
 
 // Select all follows the chip: the images listed
-await page.click("#batch-clear");
-await is(page, [], "the bar's × clears the selection, and the bar goes");
+await clear(page);
+await is(page, [], "Esc lets the selection go");
 await page.click('#images-chips [data-chip="locked"]');
 await page.click("#batch-all");
 await is(page, ["a2.png"], "with the Locked chip on, Select all selects the one image listed");
@@ -121,48 +123,48 @@ await is(page, [], "the Locked chip on, none of the selected images is listed an
 await page.click('#images-chips [data-chip="all"]');
 await page.click("#batch-all");
 await page.click('#images-chips [data-chip="locked"]');
-await page.click("#batch-tag");
-await page.waitForFunction(() => document.querySelector("#tag-dlg").open);
-const asked = await page.textContent("#tag-dlg-title");
-await page.keyboard.press("Escape");
-await check(asked === "Add a tag to 1 image" && (await shown(page)).says === "1 selected", "Add a tag… asks for as many images as the bar counts", { asked, says: (await shown(page)).says });
+await is(page, ["a2.png"], "every image selected, the Locked chip on: the detail pane shows the one image listed");
 await page.click('#images-chips [data-chip="all"]');
-await page.click("#batch-clear");
+await clear(page);
 
 // the selection survives a rail folder's click, and the bar shows inside the window with the list at its end
 await click(page, "a1.png"); await click(page, "b2.png", ["Control"]);
 await page.click(`#rail-folders [data-folder="${B.id}"]`);
 await idle(page);
 await is(page, ["a1.png", "b2.png"], "a folder of the rail chosen scrolls to it and keeps the selection");
-await page.evaluate(() => { const r = document.querySelector("#images-rows"); r.scrollTop = r.scrollHeight; });
-const bar = await page.evaluate(() => { const b = document.querySelector("#batch-bar").getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight, w: b.width }; });
-await check(bar.w > 0 && bar.top >= 0 && bar.bottom <= bar.h, "the bar shows inside the window with the list scrolled to its end", bar);
-
 // Request a model: a locked image in the selection holds it back; without it, each entry flagged in one write
-await check(await page.evaluate(() => !document.querySelector("#batch-request").disabled), "Request a model offered with no locked image selected");
+const request = '#detail-pane .request-model';
+await check(await page.evaluate((sel) => !document.querySelector(sel).disabled, request), "Request a model offered with no locked image selected");
 await click(page, "a2.png", ["Control"]);
-await check(await page.evaluate(() => document.querySelector("#batch-request").disabled), "a locked image selected holds Request a model back");
+await check(await page.evaluate((sel) => document.querySelector(sel).disabled, request), "a locked image selected holds Request a model back");
 await click(page, "a2.png", ["Control"]);
-await page.click("#batch-request");
+await page.click(request);
 await idle(page);
 const entries = Object.fromEntries((study().index.images || []).map((e) => [e.name, e]));
 await check(entries["a1.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a3.png"]?.requested, "Request a model flags each selected image's index entry", entries);
-await is(page, [], "the selection let go once the write is done");
+await is(page, ["a1.png", "b2.png"], "the selection kept once the write is done");
 
-// Hide: each selected image tagged hidden, and hidden made a tag that hides
+// Hidden from members: a property of each selected image, no tag and no hide rule
+const hiddenBox = "#detail-pane .image-hidden";
+const boxState = (p) => p.evaluate((sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, hiddenBox);
+await check(await boxState(page) === "none", "with no selected image hidden the box is clear");
 await click(page, "a3.png");
-await page.click("#batch-hide");
+await page.check(hiddenBox);
 await idle(page);
-const kept = study();
-await check((kept.hide || []).includes("hidden") && (kept.tags?.images?.[rec["a3.png"].id]?.tags || []).includes("hidden") && Object.keys(kept.tags?.images || {}).length === 1,
-  "Hide tags the selected image hidden, and hidden becomes a tag that hides", { hide: kept.hide, tags: kept.tags });
-await check(/^Hid 1 image from the study\./.test(await page.textContent("#status")), "Hide says it hid the image", await page.textContent("#status"));
-await is(page, [], "nothing selected after the write, the list drawn again");
-
-// Take a tag off… is there to press only while a selected image holds a tag of its own
-const untag = (p) => p.evaluate(() => document.querySelector("#batch-untag").disabled);
-await click(page, "a1.png");
-await check(await untag(page), "Take a tag off… is off with no selected image holding a tag of its own");
-await click(page, "a3.png", ["Control"]);
-await check(!(await untag(page)), "and on once a selected image holds one", await shown(page));
+let kept = study();
+await check(kept.tags?.images?.[rec["a3.png"].id]?.hidden === true && !(kept.hide || []).length && !(kept.tags?.images?.[rec["a3.png"].id]?.tags || []).length,
+  "Hidden from members marks the image hidden in its record, with no tag and no hide rule", { hide: kept.hide, tags: kept.tags });
+await check(kept.index.images.find((e) => e.name === "a3.png")?.hidden === true && !kept.index.images.find((e) => e.name === "a1.png")?.hidden, "and its index entry hidden, the others not", kept.index.images);
+await check(/^Hid 1 image from members\./.test(await page.textContent("#status")), "it says it hid the image", await page.textContent("#status"));
+await check(await page.evaluate((n) => document.querySelector(`#images-rows .img-row[data-id="${n}"]`).dataset.hidden === "true", rec["a3.png"].id), "and its card shows it hidden");
+await click(page, "a1.png", ["Control"]);
+await check(await boxState(page) === "some", "one hidden and one not selected: the box shows a part");
+await page.check(hiddenBox);
+await idle(page);
+kept = study();
+await check(kept.tags.images[rec["a1.png"].id]?.hidden === true && kept.tags.images[rec["a3.png"].id]?.hidden === true, "checked, it hides them both", kept.tags);
+await page.uncheck(hiddenBox);
+await idle(page);
+kept = study();
+await check(!kept.tags.images[rec["a1.png"].id] && !kept.tags.images[rec["a3.png"].id] && !kept.index.images.some((e) => e.hidden), "cleared, neither is hidden, and their records go with nothing left in them", kept.tags);
 await done(0);
