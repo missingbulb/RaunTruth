@@ -105,7 +105,7 @@ async function openAt(page, name, corner) {
 
 // a visitor who chose to go on anonymously, whom the avatar's tip waits for, with animations off: a dialog that holds a
 // popup open at its own size, not growing to it
-const visitor = () => w.device().welcomed("anonymous").keeps({ "nor-motion": "false" }).with({ viewport: VIEW });
+const visitor = () => w.device().welcomed("anonymous").keeps({ "rauntruth-motion": "false" }).with({ viewport: VIEW });
 // the study's own popups, in panels the page mounts once the study is read
 const covered = new Set();
 async function sweep(page, where) {

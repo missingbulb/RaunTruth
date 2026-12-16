@@ -15,11 +15,11 @@ const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
 try {
   w.site.withGoogle();
   const ada = w.user("ada@acme.example").named("Ada");
-  w.studyFolder("nor").readableBy(ada);
+  w.studyFolder("teststudy").readableBy(ada);
   // Drive slower than the user: every answer waits until the switcher is open
   const slow = held();
   drive.hold = () => slow.hold();
-  const page = await w.device().signedInAs(ada).opens("nor", { until: "none" });
+  const page = await w.device().signedInAs(ada).opens("teststudy", { until: "none" });
   await slow.asked;
   await page.waitForFunction(() => document.querySelector(".net-call.on")?.dataset.server === "store");
   // from here on, each row of the switcher and each icon in it as the page drew it, and every row taken away; each frame,

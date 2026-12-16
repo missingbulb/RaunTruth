@@ -15,17 +15,19 @@ const { w, root, drive, ROOT, settings, studyFile, open, check, done } = await s
 const X = "x@example.com", Y = "y@example.com";
 
 // A: members {x}; B: members {y}; C: shared by link, its study file at Public; D: TestStudy, shared by link, Review
-const ROOTS = { nor: w.folder("Root A").readableBy(X).id, b: w.folder("Root B").readableBy(Y).id, c: w.folder("Root C").public().saysStudy({ stage: "Public" }).id };
+// A: a study of the repo's own besides TestStudy, whose page is there to open
+const A = w.drive.studies.find((id) => id !== "teststudy");
+const ROOTS = { [A]: w.folder("Root A").readableBy(X).id, b: w.folder("Root B").readableBy(Y).id, c: w.folder("Root C").public().saysStudy({ stage: "Public" }).id };
 studyFile({ stage: "Review" });
 
 const link = (id) => `https://drive.google.com/drive/folders/${id}`;
-const LIST = [{ id: "nor", title: "Study A", stage: "Develop", root: ROOTS.nor }, { id: "b", title: "Study B", stage: "Develop", root: ROOTS.b },
+const LIST = [{ id: A, title: "Study A", stage: "Develop", root: ROOTS[A] }, { id: "b", title: "Study B", stage: "Develop", root: ROOTS.b },
   { id: "c", title: "Study C", stage: "Public", root: ROOTS.c }, { id: "teststudy", title: "Study D", stage: "Develop", root: ROOT }];
 const moduleFetches = [];
 const prepare = (ctx) => {
-  ctx.on("request", (r) => { if (/\/studies\/nor\/web\//.test(r.url())) moduleFetches.push(r.url()); });
+  ctx.on("request", (r) => { if (r.url().includes(`/studies/${A}/web/`)) moduleFetches.push(r.url()); });
   const s = studiesOf(ctx);
-  for (const [id, title, stage] of [["nor", "Study A", "Develop"], ["b", "Study B", "Develop"], ["c", "Study C", "Public"]]) {
+  for (const [id, title, stage] of [[A, "Study A", "Develop"], ["b", "Study B", "Develop"], ["c", "Study C", "Public"]]) {
     s.edit(id, () => ({ id, title, stage, root: link(ROOTS[id]), files: { from: ["drive"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
   }
   s.editList(() => LIST);
@@ -47,7 +49,7 @@ const roots = new Set(Object.values(ROOTS));
 // signed in as x: A, C and D; one batch request, and no call of its own about any study's root
 let n = was();
 let page = await open(true, { email: X, prepare });
-await listed(page, ["c", "nor", "teststudy"]);
+await listed(page, [A, "c", "teststudy"].sort());
 let calls = since(n);
 await check(memberBatches(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && roots.has(c.id)),
   "signed in as x, the switcher lists A, C and D, asked of Drive in one batch request and no call per study", calls.map((c) => [c.kind, c.id, c.batched]));
@@ -58,8 +60,8 @@ page = await open(true, { email: Y, prepare });
 await check(JSON.stringify(await listed(page, ["b", "c", "teststudy"])) === '["b","c","teststudy"]', "signed in as y, the switcher lists B, C and D");
 
 // the studies Drive let y open, kept with the sign-in
-const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).learned);
-await check(Array.isArray(learned?.members) && learned.members.includes("b") && !learned.members.includes("nor"), "the page keeps the studies Drive let y open with y's sign-in", learned);
+const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in")).learned);
+await check(Array.isArray(learned?.members) && learned.members.includes("b") && !learned.members.includes(A), "the page keeps the studies Drive let y open with y's sign-in", learned);
 await page.context().close();
 
 // a device that kept that, its token run out: the list Drive last gave, and a line saying so
@@ -83,7 +85,7 @@ await page.context().close();
 
 // sign out then in as another account: the first account's list is gone
 page = await open(true, { email: X, prepare });
-await listed(page, ["c", "nor", "teststudy"]);
+await listed(page, [A, "c", "teststudy"].sort());
 await page.click("#user-menu summary");
 await page.click("#sign-out");
 await listed(page, ["c"]);
@@ -94,7 +96,7 @@ await page.context().close();
 {
   // the root is asked for beside the check that refuses it (req/shell/study/early-reads), and Drive knows it not to y's account
   let ctxPage = null;
-  await expecting(/status of 404.*googleapis/, async () => { ctxPage = await open(true, { email: Y, id: "nor", prepare }); });
+  await expecting(/status of 404.*googleapis/, async () => { ctxPage = await open(true, { email: Y, id: A, prepare }); });
   const seen = await ctxPage.evaluate(() => ({ text: document.querySelector("#notice-text").textContent, shown: !document.querySelector("#notice").hidden,
     out: !!document.querySelector("#notice-sign-out") && !document.querySelector("#notice-sign-out").hidden, title: document.querySelector("#title").textContent.trim() }));
   await check(seen.shown && seen.text.includes(Y) && seen.out && seen.title === "Image Viewer", "opened by y, study A says it is not open to y's account, offers Sign out and opens the Image Viewer", seen);
@@ -103,7 +105,7 @@ await page.context().close();
 {
   // asking whether the site's key reads the root: Drive knows it not
   let out = null;
-  await expecting(/status of 404.*googleapis/, async () => { out = await open(false, { id: "nor", prepare }); });
+  await expecting(/status of 404.*googleapis/, async () => { out = await open(false, { id: A, prepare }); });
   const seen = await out.evaluate(() => ({ text: document.querySelector("#notice-text").textContent, shown: !document.querySelector("#notice").hidden,
     out: !!document.querySelector("#notice-sign-out") && !document.querySelector("#notice-sign-out").hidden }));
   await check(seen.shown && /not open right now/.test(seen.text) && !seen.out, "opened signed out, study A says it is not open right now", seen);

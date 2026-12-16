@@ -42,7 +42,7 @@ let stub = true;
 const slow = {};
 // the switcher's titles, as the build lists the studies
 // what the switcher offers a visitor signed in, whose Google can read every study's root (shell/study/members): the build's list
-const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title);
+const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title).sort((a, b) => a.localeCompare(b));
 
 // answers every request the way web/worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
@@ -103,7 +103,7 @@ try {
   }));
   const testStudyMenu = await menu();
   console.log(JSON.stringify(testStudyMenu));
-  if (testStudyMenu.items.join() !== titles.join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + testStudyMenu.items);
+  if (testStudyMenu.items.join() !== titles.map((t) => (t === "TestStudy" ? t + "*" : t)).join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + testStudyMenu.items);
   if (testStudyMenu.right) problems.push("the page still has a right bar");
   // req/shell/header: each row ends in its study's stage, a small bordered label in its colour no wider than its
   // word; a study with no stage shows none; the icons lined up; room to the row's right edge, and no tick on the one on show
