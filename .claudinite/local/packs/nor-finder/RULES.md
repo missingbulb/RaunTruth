@@ -7,8 +7,7 @@ lands *here* should be a directive an agent can act on, not a description of how
 a rule a deterministic check can enforce belongs in this pack's `declared-checks.json` instead,
 and a procedure with a nameable trigger in its own `skills/<name>/SKILL.md`.
 
-What is specific to one study lives here too, its skill scoped to the study's folder and its rule
-naming the study. A lesson that would hold in another repo does not belong here — propose it to
+What is specific to one study lives in that study's folder, never in this pack. A lesson that would hold in another repo does not belong here — propose it to
 the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
@@ -34,13 +33,13 @@ the Claudinite canon instead, where every repo gets it.
   about it to the shell; never write study code that builds or draws what the shell could own once.
   (study-contributes-data)
 
-## The Vascular study
+## A study's samples
 
-- **Needing a fact about the vascular samples or the acquisition that the files do not carry** (the
-  z-step, a stain, an objective, which region a stack shows) — ask the owner for it in the thread,
+- **Needing a fact about a study's samples or acquisition that the files do not carry** (the
+  z-step, a stain, an objective, which region an image shows) — ask the owner for it in the thread,
   as one direct question, before treating it as unknown; a listed "open question" is not asking.
-  Record the answer, with who gave it, where the value is read from (the z-step in the study file,
-  set in Study Setup; the rest in `studies/vascular/study.json`). (ask-before-unknown)
+  Record the answer, with who gave it, where the value is read from (the study file, set in Study
+  Setup, or the study's own `study.json`). (ask-before-unknown)
 
 ## Production and its tests
 
