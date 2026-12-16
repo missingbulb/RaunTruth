@@ -210,6 +210,15 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
 
 
 
+def test_a_file_removed_elsewhere_is_a_persons_never_one_the_site_made(tmp_path):
+    # each removal takes the first file the event may take, so the removals together take every one of them
+    # long: a world booted and a step settled per file, as every walk of this file's is, are the case itself
+    run =replayed(tmp_path, 'owner-setup', [{'kind': 'event', 'event': 'driveRemoved', 'n': 0}] * 25)
+    removed = [s['action']['said'] for s in run['steps'] if 'said' in s['action']]
+    assert len(removed) >= 5, removed
+    assert not [n for n in removed if re.match(r'rauntruth-', n, re.I)], removed
+
+
 def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
     # a person Drive refuses the study's folder, refused as the page boots: Chromium logs each 404 before any step,
     # which the walk allows, and a walk that found nothing exits 0
