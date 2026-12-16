@@ -36,7 +36,7 @@
   "families": [
     {"family": "theme", "match": {"key": "^#theme$"}, "must": ["html.theme"], "may": ["storage.*", "settings", "open"], "writes": 0},
     {"family": "a box's fold", "match": {"key": "-box > div:nth-of-type\\(1\\) > h2$"}, "may": ["storage.*", "settings", "open"], "writes": 0},
-    {"family": "sign in", "match": {"key": "^#(sign-in|welcome-sign-in|guide-go)$"}, "may": ["signin", "storage.*", "settings", "dialog", "html.*", "class.*", "url", "open"], "writes": 0},
+    {"family": "sign in", "match": {"key": "^#(sign-in|welcome-sign-in|guide-go)$"}, "may": ["signin", "popup", "storage.*", "settings", "dialog", "html.*", "class.*", "url", "open"], "writes": 0},
     {"family": "sign out", "match": {"key": "^#sign(-in-again)?-out$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "url", "open"], "writes": 0},
     {"family": "continue anonymously", "match": {"key": "^#welcome-anonymous$"}, "may": ["storage.*", "dialog", "html.*"], "writes": 0},
     {"family": "save draft", "match": {"key": "^#gt-save-draft$"}, "may": ["storage.*", "html.*", "dialog"], "writes": [0, 4]},

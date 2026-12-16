@@ -483,7 +483,7 @@ def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_
     assert not shell_findings(run, "Image Viewer's link row"), run['findings']
 
 
-def test_what_enter_download_image_signing_back_in_on_reconnecting_and_the_overlays_log_out_change_is_declared():
+def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     script = """
     import { ORACLES } from './oracles.mjs';
     import { family } from './actions.mjs';
@@ -497,10 +497,11 @@ def test_what_enter_download_image_signing_back_in_on_reconnecting_and_the_overl
       odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
       odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
       odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
+      odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin', 'storage.rauntruth-actions']),
     ]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    enter, download, reconnect, elsewhere, log_out = json.loads(r.stdout)
-    assert enter == [] and download == [] and reconnect == [] and log_out == [], (enter, download, reconnect, log_out)
+    enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
+    assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
     assert elsewhere == ['unexplained a control download'], elsewhere
