@@ -170,7 +170,8 @@ export const remote = (() => {
   let watch = () => () => {};
   // run(end) told as one call reading `what`, from its first request to Drive until its last byte is in: a request alone is over
   // once its answer begins, long before a large file's bytes are; a stop is no failure
-  // missing: a call whose failure is an outcome the page expects, never told as one
+  // missing: a call whose failure is an outcome the page expects, never told as one; one Drive refused was answered, and the
+  // page says what the refusal means
   /**
    * @template T
    * @param {string} what
@@ -180,7 +181,11 @@ export const remote = (() => {
    */
   const loading = async (what, run, { missing = false } = {}) => {
     const end = watch(false, what);
-    try { const v = await run(end); end(); return v; } catch (e) { end(missing || /** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
+    try { const v = await run(end); end(); return v; } catch (e) {
+      const told = classify(e);
+      end(missing || told.kind === "missing" || told.kind === "denied" || (told.kind === "unknown" && told.why === "stopped") ? undefined : e);
+      throw e;
+    }
   };
   // the network going while a request waits for its answer fails it as a lost network would: no browser promises to
   // end a request whose connection went silent, and one sent offline may wait as long

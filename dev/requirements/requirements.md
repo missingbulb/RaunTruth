@@ -3255,7 +3255,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is in flight: the server's small logo, turning, and "Loading from Google Drive: <what>" ("Saving to …" for a write; the bare
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
-  the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
+  the next call to that server or six seconds on; one Drive refused (the file gone, or not this account's) was answered, says no
+  failure there, and the page says what the refusal means where it was asked (`req/shell/drive/outcomes`). The helper also gives a call a place on the page (`req/setup/loading`). It adds no
   call and changes none's time: it only watches. Set by the owner on 2026-12-10: Drive's logo turns only for a request that
   goes out to Drive; a read the storage layer answers from memory or this device shows no call (`req/shell/drive/storage`). The account's settings kept in Drive, the list of studies, the version history and
   the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the

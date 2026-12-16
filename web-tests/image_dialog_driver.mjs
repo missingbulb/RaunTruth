@@ -129,15 +129,16 @@ await close();
 const listed = async () => { await opened(); await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item[data-id]").length === 4, null, { timeout: STEP })); };
 const pick = (name) => page.click(`#remote-list .item[data-id] >> text="${name}"`);
 const said = () => page.evaluate(() => ({ msg: document.querySelector("#remote-msg").textContent, open: document.querySelector("#remote-dlg").open,
-  rows: [...document.querySelectorAll("#remote-list .item")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".name").textContent) }));
+  rows: [...document.querySelectorAll("#remote-list .item")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".name").textContent),
+  failed: [...document.querySelectorAll(".net-call.failed")].map((c) => c.textContent) }));
 await listed();
 await expecting(/404/, () => covering(page, "images.open", "id", "deleted", async () => {
   w.removeFile(d);
   await pick("d.tif"); await page.click("#remote-open"); await idle(page);
 }));
 const goneSaid = await said();
-await check(/d\.tif is no longer in Google Drive/.test(goneSaid.msg) && goneSaid.open && JSON.stringify(goneSaid.rows) === '["a.tif","b.tif","c.tif"]',
-  "an image deleted from Drive since it was listed is said to be gone, and its row leaves the list", goneSaid);
+await check(/d\.tif is no longer in Google Drive/.test(goneSaid.msg) && goneSaid.open && JSON.stringify(goneSaid.rows) === '["a.tif","b.tif","c.tif"]' && !goneSaid.failed.length,
+  "an image deleted from Drive since it was listed is said to be gone, and its row leaves the list; Drive answered, so the status bar says no failure", goneSaid);
 await close();
 // the models' search under way as the network goes: the rows are listed with no model marks
 const search = held();
