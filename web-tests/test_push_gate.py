@@ -31,3 +31,9 @@ def test_a_command_that_pushes_nothing_runs_no_check(tmp_path):
     for command in ('git status', 'git commit -m "push the button"', 'gh api repos/acme/acme/pulls'):
         assert gate(command, 1, tmp_path)[::2] == (0, False), command
     assert gate('git push', 1, tmp_path, tool='Read')[::2] == (0, False)
+
+
+def test_the_check_the_hook_runs_by_default_is_the_repos_engine():
+    sys.path.insert(0, os.path.dirname(GATE))
+    import push_gate
+    assert os.access(push_gate.CHECK[0], os.X_OK), push_gate.CHECK
