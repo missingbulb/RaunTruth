@@ -195,8 +195,9 @@
  },
  "the study's opening read": {
   "grows": {
+   "depth": "linear",
    "kinds.download": "linear",
-   "peak": "linear",
+   "peak": "capped",
    "requests": "linear"
   },
   "sizes": {
@@ -212,29 +213,29 @@
     "requests": 5
    },
    "10": {
-    "depth": 3,
+    "depth": 6,
     "duplicates": 0,
     "kinds": {
      "download": 22,
      "list": 1
     },
-    "peak": 21,
+    "peak": 6,
     "reads_after_own_write": 0,
     "requests": 23
    },
    "100": {
-    "depth": 3,
+    "depth": 36,
     "duplicates": 0,
     "kinds": {
      "download": 202,
      "list": 1
     },
-    "peak": 201,
+    "peak": 6,
     "reads_after_own_write": 0,
     "requests": 203
    }
   },
-  "why": "Each data folder's previews file and model summary are downloaded, all at once once the settings file is read (req/shell/study/reads): two per folder, in one round. Nothing caps how many are in flight together; whether Drive throttles 200 at once is not something the fake can say."
+  "why": "Each data folder's previews file and model summary are downloaded once the settings file is read (req/shell/study/reads): two per folder, all asked for at once, at most six in flight, so the rounds grow with the folders past that many."
  },
  "write permission of folders": {
   "grows": {},

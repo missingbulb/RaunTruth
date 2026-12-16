@@ -24,7 +24,7 @@ export function mount(shell) {
   const draw = (metrics) => {
     const box = /** @type {HTMLElement} */ ($("#bbb-summary"));
     const m = /** @type {Measured | null} */ (metrics);
-    if (!m?.primary) { box.replaceChildren(); box.classList.add("dim"); shell.summary.set(null); return; }
+    if (!m?.primary) { box.replaceChildren(); shell.put(box, { classes: { dim: true } }); shell.summary.set(null); return; }
     const p = m.primary, s = m.secondary ?? {}, qc = m.qc ?? [], comp = m.compartments ?? {};
     const inside = comp.vascular ?? {}, outside = comp.extravascular ?? {};
     // the flags a missing value of a compartment owes to: its own, else the stack's z-step for a volume
@@ -59,7 +59,7 @@ export function mount(shell) {
     const flags = document.createElement("ul");
     flags.className = "bbb-sum-qc";
     for (const q of qc) { const li = document.createElement("li"); li.textContent = q; flags.append(li); }
-    box.classList.remove("dim");
+    shell.put(box, { classes: { dim: false } });
     box.replaceChildren(primary, secondary, flags);
     /** @type {SummaryRow[]} */
     const rows = [

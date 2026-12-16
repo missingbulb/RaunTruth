@@ -204,14 +204,20 @@ const unarrow = (page) => page.evaluate(() => document.querySelector("#state-arr
 // Away to another study and back, from a path's last state (req/shell/study/switch-in-place): each study then is
 // the page a fresh load of its address shows, a browser started from the storage it kept. Back online first: offline,
 // the switch waits for the network. opened: how the path's page was opened
-// the study on show swapped: its panels, or on Study Setup, which mounts none, its title
-const MARK = () => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.titleBefore = document.title; };
-const SWAPPED = () => window.panelsBefore ? document.querySelector("[data-study-panel]") !== window.panelsBefore : document.title !== window.titleBefore;
+// the study on show swapped: its panels, or on Study Setup, which mounts none, its title or the study its switcher marks current
+// (the stand-in studies share a title)
+const MARK = () => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.titleBefore = document.title;
+  window.currentBefore = document.querySelector("#study-list a[aria-current]")?.dataset.id ?? null; };
+const SWAPPED = () => window.panelsBefore ? document.querySelector("[data-study-panel]") !== window.panelsBefore
+  : document.title !== window.titleBefore || (document.querySelector("#study-list a[aria-current]")?.dataset.id ?? null) !== window.currentBefore;
 const awayAndBack = async (page, p, opened) => {
   const where = `${p.study} · ${p.root} → ${p.actions.join(", ")}`;
   if (await page.evaluate(() => document.documentElement.classList.contains("offline"))) await ACTIONS.online(page);
   await settled(page);
-  const home = page.url(), other = p.study === "viewer" ? "nor" : "viewer";
+  // the other study, of those the page's switcher lists: Study Setup lists only the studies one may manage, the viewer not among them
+  const home = page.url(), listed = await page.evaluate(() => [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id));
+  const other = ["viewer", "nor", ...listed].find((id) => id !== p.study && listed.includes(id));
+  if (!other) throw new Error(`${where}: the switcher lists no other study to switch to: ${listed.join()}`);
   await page.evaluate(MARK);
   await page.click("#study-menu summary");
   await page.click(`#study-list a[data-id="${other}"]`);

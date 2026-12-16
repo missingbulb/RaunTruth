@@ -63,6 +63,15 @@ def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, t
     run('data_walk_driver.mjs', answers[0], answers[1], str(root), timeout=240)
 
 
+# about 5 s: an open of the page on 20 folders, its listings and previews answered a round at a time once the page has gone quiet
+def test_the_walk_and_the_previews_keep_six_in_flight(answers, tmp_path):
+    """req/setup/folder-walk: a returning manager's open of 20 folders keeps at most six of its listings and previews downloads in
+    flight, and still downloads every previews file once, named in the settings file or found by a listing."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_previews_cap_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+
+
 def test_a_walk_cut_short_writes_no_index(answers, tmp_path):
     """Past the folders' cap, the index is not written, even once a cellSens pair's folders leave the list."""
     root = tmp_path / 'drive'

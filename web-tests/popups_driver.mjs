@@ -124,7 +124,8 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "viewer"]) {
 {
   const device = visitor();
   const page = await device.opensSetup("teststudy", { until: "title" });
-  await page.waitForFunction(() => document.querySelector("#study-list a"));
+  // a visitor manages no study, so Setup's list holds none: its popup is swept once the page has drawn it
+  await idle(page);
   await sweep(page, "Study Setup");
   await device.close();
 }

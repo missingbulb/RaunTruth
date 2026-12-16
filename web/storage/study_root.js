@@ -10,6 +10,7 @@
 // the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
 "use strict";
 import { locksOf } from "../formats/marks.js";
+import { AT_ONCE, limiter } from "./in_flight.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /** @import { NamedEntry, StoreFile, StoreManifest, StoreStudy } from "./drive.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
@@ -24,7 +25,7 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /**
  * What reads a study's root
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null> }} RootReads
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, text(id: string): Promise<string>, bytes(id: string): Promise<ArrayBuffer>, publicly?(id: string): Promise<boolean | null>, guess?(id: string): Promise<void> }} RootReads
  */
 /**
  * fresh: the same reads past what the storage layer keeps
@@ -133,7 +134,7 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /**
  * The store's reads a root is read through (the storage layer)
- * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
+ * @typedef {{ all(id: string): Promise<ListedItem[]>, named(folder: string, names: readonly string[]): Promise<NamedEntry[]>, file(id: string, name: string): Promise<StoreFile>, guess?(id: string, name: string): Promise<StoreFile>, publicly(id: string): Promise<boolean | null> }} ReadingStore
  */
 /**
  * The store a study's place is in (the storage layer)
@@ -264,12 +265,14 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
-  // every file the settings file names is asked for at once, none waiting on another's contents
+  // every file the settings file names is asked for at once, none waiting on another's contents, at most AT_ONCE in flight:
+  // the index file first, then the previews files, then the summaries
+  const limit = limiter(AT_ONCE);
   /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
   const [held, previewData, summaryData] = await Promise.all([
-    indexFile ? parsed(reader, indexFile) : null,
-    previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await attempt(() => reader.bytes(id))])).then(Object.fromEntries) : null,
-    summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await parsed(reader, id)])).then(Object.fromEntries) : null,
+    indexFile ? limit(() => parsed(reader, indexFile)) : null,
+    previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await limit(() => attempt(() => reader.bytes(id)))])).then(Object.fromEntries) : null,
+    summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await limit(() => parsed(reader, id))])).then(Object.fromEntries) : null,
   ]);
   const index = indexOf(held), tags = held?.tags ? tagsOf(held.tags) : null;
   // the settings file names a folder by id, wherever it now lives; the names count only where it names none
@@ -650,7 +653,8 @@ export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStud
 // (req/shell/drive/storage): fresh, the same reads past what the storage layer keeps, for a write that merges into what is there now
 /** @param {ReadingStore} r @returns {RootReads} */
 const readsOf = (r) => ({ all: (id) => r.all(id), named: (folder, names) => r.named(folder, names), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS)).bytes),
-  bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id) });
+  bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id),
+  guess: async (id) => { await (r.guess ?? r.file)(id, SETTINGS); } });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
 

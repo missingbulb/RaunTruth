@@ -8,7 +8,7 @@ import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, open, check, done, origin, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, drive, open, check, done, origin, EMAIL, ROOT } = await standIn({ answers, studies, rootDir });
 const T = "t@example.com";
 
 // the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
@@ -144,4 +144,42 @@ await expecting(NETWORK_GONE, async () => {
 }, { maybe: true });
 const stays = await page.evaluate(() => [document.documentElement.dataset.mode, $("#data-col").hidden, $("#open-setup").hidden]);
 await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and back, Study Setup still shows the folders and its way out", stays);
+// opened with no study in its address: the study switcher's list opens, and nothing more; the title button says to select a study,
+// no study comes in, nothing is said of the account and Drive is asked nothing of a study's folder. The list holds only studies with
+// a settings file to manage: none without a root, the Image Viewer among them, which the study's own page still lists; a study chosen
+// there comes in
+{
+  const was = drive.calls.length;
+  page = await open(true, { at: `${origin}/web/setup` });
+  await idle(page);
+  const bare = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent,
+    note: $("#setup-note").hidden ? null : $("#setup-note").textContent, folders: $("#data-col").hidden, address: location.pathname + location.search }));
+  const asked = drive.calls.slice(was).filter((c) => (c.kind === "details" && /capabilities/.test(c.fields || "")) || (c.kind === "list" && c.parent === ROOT));
+  await check(bare.menu && bare.rows.length > 0 && bare.title === "Select Study" && bare.note === null && bare.folders && bare.address === "/web/setup",
+    "opened with no study in its address, Study Setup opens the study switcher's list, the title saying Select Study, with no study in and nothing said of the account", bare);
+  await check(!bare.rows.includes("viewer"), "the list leaves out a study with no settings file to manage: the Image Viewer, which has no root", bare.rows);
+  await check(!asked.length, "and asks Drive nothing of a study's folder", asked.map((c) => [c.kind, c.id ?? c.parent]));
+  const pick = bare.rows[0];
+  await page.click(`#study-list a[data-id="${pick}"]`);
+  await idle(page);
+  const chosen = await page.evaluate(() => ({ address: location.search, menu: $("#study-menu").open, title: $("#title").textContent }));
+  await check(chosen.address === `?study=${pick}` && !chosen.menu && chosen.title && chosen.title !== "Select Study", "a study chosen there comes in, at its own address", chosen);
+  await page.context().close();
+  // the study's own page still lists the Image Viewer
+  page = await open(true);
+  await check(await page.evaluate(() => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
+  await page.context().close();
+  // signed out, no study is one to manage: the list holds none, and says to sign in; a search finding nothing says that instead
+  page = await open(false, { at: `${origin}/web/setup` });
+  await idle(page);
+  const out = await page.evaluate(() => ({ menu: $("#study-menu").open, rows: [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id), title: $("#title").textContent }));
+  await check(out.menu && !out.rows.length && out.title === "Select Study", "signed out, Study Setup's list holds no study", out);
+  const none = () => page.evaluate(() => ($("#study-none").hidden ? null : $("#study-none").textContent));
+  const empty = await none();
+  await check(empty === "Sign in to see your studies", "and says to sign in to see your studies", empty);
+  await page.fill("#study-search", "zzz");
+  const searched = await none();
+  await check(searched === "No study matches.", "a search that matches nothing says so", searched);
+  await page.context().close();
+}
 await done(0);

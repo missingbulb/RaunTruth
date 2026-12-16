@@ -18,9 +18,9 @@ export function mount(shell) {
 
   w.watch("count", (s) => ({ books: books(s), found: s.study.found, truth: truth() }), ({ books: shown, found, truth: t }) => {
     const n = tally(shown);
-    /** @type {HTMLElement} */ ($("#bs-count")).textContent = found ? `${n.books} book${n.books === 1 ? "" : "s"}: ${n.spines} spines, ${n.covers} covers.` : "";
+    shell.put(/** @type {HTMLElement} */ ($("#bs-count")), { textContent: found ? `${n.books} book${n.books === 1 ? "" : "s"}: ${n.spines} spines, ${n.covers} covers.` : "" });
     // the matcher's file is the finder's, not the ground truth's
-    /** @type {HTMLButtonElement} */ ($("#bs-export")).disabled = t || !shown.length;
+    shell.put(/** @type {HTMLButtonElement} */ ($("#bs-export")), { disabled: t || !shown.length });
     // the summary as the shell's Download Summary saves it (req/shell/summary/download): the counts, then each book's text
     shell.summary.set(found ? { over: "the whole photo", rows: [
       { measurement: "Books", unit: "count", value: n.books },
