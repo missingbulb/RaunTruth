@@ -55,7 +55,8 @@ async function counting(subject) {
   } else {
     if (subject.context().browser()?.browserType().name() !== "chromium") return null;
     const cdp = await subject.context().newCDPSession(subject);
-    post = (method, params) => cdp.send(method, params); end = () => cdp.detach();
+    // the session stays attached: Chromium drops a context's offline as a session detaches, and the page would go online
+    post = (method, params) => cdp.send(method, params); end = () => cdp.send("Profiler.disable");
   }
   await post("Profiler.enable");
   await post("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
