@@ -23,7 +23,13 @@ export const released = (stage) => RELEASED.includes(/** @type {Stage} */ (stage
 export async function members(remote, studies) {
   const asked = /** @type {RootedStudy[]} */ (studies.filter((s) => s.root));
   if (!asked.length) return [];
-  return readable(asked, await remote.batch(memberCalls(asked)).orThrow());
+  // holds: listing, id, sign-in
+  return remote.batch(memberCalls(asked)).settle("members.readable", {
+    ok: (o) => readable(asked, o.value),
+    missing: /** @returns {never} */ (o) => { throw o.error; },
+    denied: /** @returns {never} */ (o) => { throw o.error; },
+    unknown: /** @returns {never} */ (o) => { throw o.error; },
+  });
 }
 // the calls that ask the store whether each study's root can be read, for a batch request, and the ids of those it answered 200
 /** @param {RootedStudy[]} asked */
