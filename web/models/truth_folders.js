@@ -10,11 +10,13 @@ import { modelName, repeated } from "../formats/image_names.js";
 /** @import { ModelDoc } from "./model_file.js" */
 /** @import { Columns } from "./truth_actions.js" */
 /** @import { ImageMarks, Marks } from "./lock.js" */
+/** @import { Pending } from "../storage/outcomes.js" */
+/** @import { ReadOutcome } from "../storage/drive.js" */
 
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} FolderEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<FolderEntry[]>, text(id: string): Promise<string>, fresh?: ModelReader}} ModelReader */
 /** @typedef {{id: string, sha256Checksum?: string | null}} Written */
-/** @typedef {{create(parent: string, name: string, blob: Blob): Promise<Written>, replace(id: string, blob: Blob, options: {keepForever?: boolean}): Promise<Written>}} ModelWriter */
+/** @typedef {{create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<Written>>, replace(id: string, blob: Blob, options: {keepForever?: boolean}): Pending<ReadOutcome<Written>>}} ModelWriter */
 /** @typedef {{name: string, [key: string]: unknown}} NamedImage */
 /** @typedef {{id: string, name: string, modified: string | null | undefined, sha: string | null, by: null, run: null, model: true}} ModelEntry */
 /** @typedef {{refused: "repeated"}} Refused */
@@ -122,7 +124,7 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
     if (k + 1 >= TRIES) return { moved: { doc: now ? parseModel(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
     there = now;
   }
-  const r = there ? await writer.replace(there.id, file, { keepForever: true }) : await writer.create(folder, modelFile(image), file);
+  const r = there ? await writer.replace(there.id, file, { keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
   return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null };
 }
 
@@ -145,6 +147,6 @@ export async function putModel({ reader, writer, folder, image, names, doc, over
   const there = (await lookup(reader.fresh ?? reader, folder, image)).model?.id ?? null;
   if (there && !over) return { id: there, kept: true };
   const file = await json(doc);
-  const r = there ? await writer.replace(there, file, { keepForever: true }) : await writer.create(folder, modelFile(image), file);
+  const r = there ? await writer.replace(there, file, { keepForever: true }).orThrow() : await writer.create(folder, modelFile(image), file).orThrow();
   return { id: r?.id ?? r, kept: false };
 }

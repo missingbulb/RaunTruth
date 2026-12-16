@@ -149,8 +149,8 @@ export function sharingPanel(ctx) {
     const folders = (s.folders || []).filter((id) => id !== top), reads = fresh ? remote.fresh : remote;
     // each item's sharing asked beside the folders' names, which only label them
     const ids = [top, ...folders, ...(s.file ? [s.file] : []), ...(s.indexFile ? [s.indexFile] : [])];
-    const [names, perms] = await Promise.all([reads.names(folders).catch(() => folders.map(() => null)),
-      Promise.all(ids.map((id) => reads.permissions(id).catch((e) => e)))]);
+    const [names, perms] = await Promise.all([reads.names(folders).orThrow().catch(() => folders.map(() => null)),
+      Promise.all(ids.map((id) => reads.permissions(id).orThrow().catch((e) => e)))]);
     const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
@@ -249,13 +249,13 @@ export function sharingPanel(ctx) {
     confirming = null;
     try {
       await work.during(calls.saving("store", "Changed the sharing, as the correction said.", async () => {
-        await (c.how === "share" ? sd.share(c.id) : sd.unshare(c.id, /** @type {string} */ (c.permission)));
+        await (c.how === "share" ? sd.share(c.id).orThrow() : sd.unshare(c.id, /** @type {string} */ (c.permission)).orThrow());
         // the item that was read through this one's link gets its own, where it has none; refused, the first change stands and the
         // check that follows shows its correction
         if (!c.then) return;
         try {
-          const perms = await remote.fresh.permissions(c.then.id);
-          if (!perms.some((p) => p.type === "anyone")) await sd.share(c.then.id);
+          const perms = await remote.fresh.permissions(c.then.id).orThrow();
+          if (!perms.some((p) => p.type === "anyone")) await sd.share(c.then.id).orThrow();
         } catch (e) { console.warn(`${c.then.label} was not shared by link:`, e); }
       }), "an item's sharing changed");
     } catch (e) {
@@ -293,7 +293,7 @@ export function sharingPanel(ctx) {
     async ahead(allowed) {
       const top = place.root();
       if (!top || offline()) return;
-      await Promise.all([remote.permissions(top).catch(() => null), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
+      await Promise.all([remote.permissions(top).orThrow().catch(() => null), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
     },
     // the stage changed, by a promotion or a move back: the sharing is checked again
     recheck: () => (shownOn ? check() : Promise.resolve()),

@@ -106,7 +106,7 @@ const fileIn = (remote, answer) => (answer?.status === 200 ? remote.namedEntries
 // listing calls, in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
 // file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
-/** @typedef {Awaited<ReturnType<typeof store.batched>>[number]} BatchAnswer */
+/** @typedef {Awaited<ReturnType<ReturnType<typeof store.batched>["orThrow"]>>[number]} BatchAnswer */
 /** @typedef {{ remote: Pick<typeof store, "namedEntries" | "file">, studies: RootedStudy[], answers: (BatchAnswer | null | undefined)[], copy: Directory, signedIn: boolean }} DirectoryReading */
 /**
  * @param {DirectoryReading} reading
@@ -121,7 +121,7 @@ export async function refreshed({ remote, studies, answers, copy, signedIn }) {
     try {
       if (id === undefined) throw Object.assign(new Error(`its root could not be listed (${answers[k]?.status ?? "no answer"})`), { noAccess: /** @type {(number | undefined)[]} */ ([403, 404]).includes(answers[k]?.status) });
       if (id === null) values = {};
-      else values = valuesOf(JSON.parse(new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes)));
+      else values = valuesOf(JSON.parse(new TextDecoder().decode((await remote.file(id, SETTINGS).orThrow()).bytes)));
     } catch (e) {
       if (!/** @type {Error & { noAccess?: boolean }} */ (e).noAccess) console.warn(`study ${s.id}: its settings file was not read for the study list:`, e);
       out[s.id] = { ...out[s.id], signedIn };

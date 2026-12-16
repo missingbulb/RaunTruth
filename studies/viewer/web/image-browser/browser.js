@@ -28,7 +28,7 @@ export function mount(shell) {
     const at = /** @type {Crumb} */ (trail.at(-1)), now = ++asked;
     ib.clear(); ib.msg("Reading the folder…");
     try {
-      const all = await remote.list(at.id, ib.accept());
+      const all = await remote.list(at.id, ib.accept()).orThrow();
       if (now !== asked) return;
       const path = trail.slice(1).map((t) => t.name);
       await ib.list(at, all.map((f) => ({ ...f, path })));
@@ -54,7 +54,7 @@ export function mount(shell) {
     const top = trail[0];
     if (!top || ib.offline()) return;
     try {
-      const parent = await remote.parent(top.id);
+      const parent = await remote.parent(top.id).orThrow();
       if (!parent) return ib.msg(`${remote.label} does not say which folder holds this folder.`, true);
       trail = [{ id: parent, name: "Folder" }]; show();
     } catch (err) {

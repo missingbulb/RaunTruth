@@ -237,14 +237,10 @@ let storeRoles = { manager: false, tagger: false };
 async function readRoles() {
   const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
-  try {
-    const got = await place.roles();
-    signIn.learn(name, got);
-    return got;
-  } catch (e) {
-    console.warn("roles not read:", e);
-    return { ...last(), failed: true };
-  }
+  return place.roles().settle("study.roles", {
+    ok: ({ value }) => { signIn.learn(name, value); return value; },
+    unknown: ({ error }) => { console.warn("roles not read:", error); return { ...last(), failed: true }; },
+  });
 }
 // whether the roles held are the store's answer to this sign-in, not a guess kept from before
 const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
@@ -1580,7 +1576,7 @@ async function mountNow(id, read, address = false) {
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
-  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
+  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).orThrow().catch(() => {}), "the study's root read");
   // beside it, the study's files and the address's model by the ids this device keeps for the account, which the reads below
   // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
   if (readsRoot() && signIn.signedIn()) {
@@ -1989,7 +1985,7 @@ const batchRunner = {
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
   async run(/** @type {StoreSource} */ source, /** @type {string | null} */ algorithm, /** @type {AbortSignal} */ signal) {
     const step = /** @type {StudyPhase} */ (/** @type {StudyManifest} */ (manifest).phases.find((p) => p.action)), button = /** @type {HTMLButtonElement} */ ($("#run"));
-    const { name, bytes } = /** @type {StoreFile} */ (await remote.image(source.id, source.name, { trusted: true }));
+    const { name, bytes } = /** @type {StoreFile} */ (await remote.image(source.id, source.name, { trusted: true }).orThrow());
     algorithms.api.choose(algorithm);
     batching = true;
     try { await openBytes(name, bytes, source); } finally { batching = false; }
@@ -2020,7 +2016,7 @@ async function loadOriginalNow(source) {
   try {
     // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
     const f = /** @type {StoreFile & { kept: boolean }} */ (await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }));
+      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }).orThrow());
     if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
     picture(source.id, f.name, f.bytes);
     openBytes(f.name, f.bytes, opened);
@@ -2114,7 +2110,7 @@ async function addressEarly(stage) {
   if (!want || !manifest || st.img || throttled() || offlineCopy.offline()) return;
   const entry = (await place.index().catch(() => null))?.images?.find((i) => imageAddress.names(want, i));
   if (!entry || !manifest) return;
-  const opening = remote.begin(entry.id, entry.name, entry.path || []);
+  const opening = remote.begin(entry.id, entry.name, entry.path || []).orThrow();
   const looking = entry.sha && signIn.signedIn() && allows(stage, "annotate") ? lookEarly({ name: entry.name, sha256: entry.sha, source: remote.source(entry.id) }) : null;
   await Promise.all([opening, looking].map((p) => p?.catch(() => {})));
 }

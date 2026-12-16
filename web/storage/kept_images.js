@@ -97,7 +97,7 @@ async function readFolderPreviews(folder, f, { spacing = null, look, study = "",
     const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);
     if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing, look);
     if (throttled()) return null;
-    const got = await remote.file(f.id, f.name);
+    const got = await remote.file(f.id, f.name).orThrow();
     await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "" } }));
     stored();
     return readPreviews(got.bytes, spacing, look);

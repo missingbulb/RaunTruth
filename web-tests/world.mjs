@@ -211,6 +211,8 @@ export function foldersOn(drive) {
     studyFolder: (study) => folderOf(drive.rootOf(study)),
     // a file someone removes from Drive, renames, or moves to another folder (a folder handle or an id), elsewhere than on the page
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
+    // a file someone puts in Drive's bin elsewhere than on the page: still there by its id, left out of every listing
+    trashFile(file) { file.trashed = true; file.modified = drive.tick(); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
     moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
@@ -245,7 +247,7 @@ export function world(browser, origin) {
     })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    removeFile: folders.removeFile, trashFile: folders.trashFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
     // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)

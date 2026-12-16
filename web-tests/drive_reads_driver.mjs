@@ -35,7 +35,7 @@ function session(left) {
   return () => drive.calls.slice(from).map((c) => ({ key: c.key, bearer: c.token }));
 }
 // what a read came to: its value, or the Error it failed with
-const outcome = (read) => read.then((value) => ({ value }), (error) => ({ error }));
+const outcome = (read) => read.orThrow().then((value) => ({ value }), (error) => ({ error }));
 const names = (got) => got.value?.map((f) => f.name);
 
 {

@@ -94,6 +94,13 @@ Deleted per-caller handling: 10 throttle sites, 7 signed-in pre-gates, `batch_ru
 in `study_root.js` and `kept_images.js`, local result shapes in `data_mode.js`, `setup_sharing.js`,
 `study_directory.js` and the truth tagger, and `account.js`'s second client.
 
+Where the build departs from this plan:
+
+- The signed-in pre-gates in `readRoles` (the study shell and Setup) stay: they skip a read that would only wait for a
+  sign-in nobody asked for, which the store's wait cannot tell from one the person is about to give.
+- `account.js` keeps its own settings client, since the settings sync runs before any store exists; it waits for
+  sign-in and resends once after a 401 the same way the store does (Q1, Q2).
+
 ## 3. Guards
 
 | Guard | Fails when |
@@ -129,6 +136,10 @@ Silent cells:
 | S5 | A binned file still answers by id | Q4 |
 | S6 | A renamed settings or model file gets a duplicate | Q3 |
 | S7 | The screen shows a study whose settings file is gone | Accept: the next read answers `missing`. **Accepted** |
+| S8 | A binned file downloaded by an id whose name the page holds still gives its bytes (no details read sees the bin) | Accept: a details read or the Setup rebuild meets it `missing`. **Accepted** |
+| S9 | A save into a binned file or folder goes through, into the bin | The save reads `trashed` from Drive's answer to it, no extra request, and meets `missing`. **Approved** |
+| S10 | A binned folder lists empty, its items binned with it | Accept until restored. **Accepted** |
+| S11 | One whose write to a study's folder is taken away still saves to the files and folders their page made there: Drive keeps an owner's rights | Accept: Drive's rule; the manager can still move or delete them. **Accepted** |
 
 ## 5. Table 1, first fill
 

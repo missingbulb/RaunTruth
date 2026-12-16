@@ -29,7 +29,7 @@ const cellSens = () => {
 };
 shared.holds({ name: "scan.vsi", bytes }); shared.folder("_scan_");
 // what a read came to: its value, or the Error it failed with
-const outcome = (read) => read.then((value) => ({ value }), (error) => ({ error }));
+const outcome = (read) => read.orThrow().then((value) => ({ value }), (error) => ({ error }));
 // the listings it asked of Drive, alone or in a batch request
 const listings = (from) => drive.calls.slice(from).filter((c) => c.kind === "list").length;
 

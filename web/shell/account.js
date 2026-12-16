@@ -189,18 +189,27 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (JSON.stringify(here()) !== was) applied();
   };
 
-  // a call to Google with the user's token; a refused token is forgotten, to be renewed on the next click
+  // a call to Google with the user's token: one run out, or refused, waits for the user to sign back in, and a refused call goes
+  // once more (req/shell/drive/outcomes)
   /**
    * @param {string} url
    * @param {GoogleInit} [init]
    * @returns {Promise<Response>}
    */
   async function google(url, init = {}) {
-    const end = watched(!!init.method && init.method !== "GET");
-    let r;
-    try { r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + /** @type {SignedIn} */ (me).token } }); } catch (e) { end(e); throw e; }
-    end();
-    if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); throw new Error("Google refused the token"); }
+    const token = async () => {
+      const t = live() ? /** @type {SignedIn} */ (me).token : me?.user ? await wait(false, "your settings, kept in Drive") : null;
+      if (!t) throw new Error("Signed out of Google");
+      return t;
+    };
+    /** @param {string} t */
+    const send = async (t) => {
+      const end = watched(!!init.method && init.method !== "GET");
+      try { const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } }); end(); return r; } catch (e) { end(e); throw e; }
+    };
+    let r = await send(await token());
+    if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); r = await send(await token()); }
+    if (r.status === 401) { if (me) { me.token = null; keep(); } throw new Error("Google refused the token"); }
     if (!r.ok) throw Object.assign(new Error(`Google answered ${r.status}`), { status: r.status });
     return r;
   }

@@ -182,16 +182,10 @@ async function readRoles() {
   const slot = !live && signIn.signedIn()
     ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
   if (slot) $("#setup-note").hidden = false;
-  try {
-    const got = await place.roles();
-    signIn.learn(name, got);
-    slot?.done();
-    return got;
-  } catch (e) {
-    console.warn("roles not read:", e);
-    slot?.failed(e);
-    return { ...last(), failed: true };
-  }
+  return place.roles().settle("setup.roles", {
+    ok: ({ value }) => { signIn.learn(name, value); slot?.done(); return value; },
+    unknown: ({ error }) => { console.warn("roles not read:", error); slot?.failed(error); return { ...last(), failed: true }; },
+  });
 }
 const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
 const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
@@ -294,7 +288,7 @@ addEventListener(CONNECTION, (e) => {
 async function readAhead(id, allowed) {
   const manager = /** @type {StoreRoles | null} */ (signIn.learned("roles:" + id))?.manager === true;
   await Promise.all([place.settings({ summaries: true }).catch(() => null),
-    allowed.then((yes) => (yes ? place.roles().catch(() => null) : null)),
+    allowed.then((yes) => (yes ? place.roles().settle("setup.roles-ahead", { ok: () => null, unknown: () => null }) : null)),
     ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
 }
 /** @type {(id: string, read?: Response) => Promise<void>} */

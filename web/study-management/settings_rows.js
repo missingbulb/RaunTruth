@@ -47,7 +47,7 @@ export function settingsWriter({ remote, account, place, calls }) {
     const root = place.root();
     if (!root) return Promise.resolve(null);
     const write = async () => {
-      try { return await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes })); } catch (e) { console.warn("the study's settings were not saved:", e); return null; }
+      try { return await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes }).orThrow()); } catch (e) { console.warn("the study's settings were not saved:", e); return null; }
     };
     return /** @type {Promise<StudySettings | null>} */ (last = last.then(write));
   });

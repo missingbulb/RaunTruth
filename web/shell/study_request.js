@@ -11,7 +11,7 @@ import { settle } from "../base/pacing.js";
 /** @import { Account } from "./account.js" */
 /** @import { store } from "../storage/storage.js" */
 
-/** @typedef {Awaited<ReturnType<typeof store.all>>[number]} RootItem */
+/** @typedef {Awaited<ReturnType<ReturnType<typeof store.all>["orThrow"]>>[number]} RootItem */
 /** @typedef {{ files: number, deeper: boolean }} Counted */
 /** @typedef {{ id: string, data: string | null, literature: string | null, files: RootItem[], open: boolean | null, counts: Record<"data" | "literature", Counted | "" | null> }} FoundRoot */
 
@@ -33,7 +33,7 @@ const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document
  * @returns {Promise<Counted>}
  */
 async function counting(remote, id) {
-  const top = await remote.all(id), below = await Promise.all(top.filter((f) => f.folder).map((f) => remote.all(f.id)));
+  const top = await remote.all(id).orThrow(), below = await Promise.all(top.filter((f) => f.folder).map((f) => remote.all(f.id).orThrow()));
   return { files: top.filter((f) => !f.folder).length + below.flat().filter((f) => !f.folder).length, deeper: below.flat().some((f) => f.folder) };
 }
 /** @type {Record<"data" | "literature", [string, string]>} */
@@ -139,8 +139,8 @@ export function studyRequest({ $, remote, signIn }) {
     // the person checks what they changed in the store just now, so nothing is taken from what the visit read before
     const now = remote.fresh ?? remote;
     try {
-      const items = await work.during(now.all(link.id), "a new study's root listed"), held = holds(items);
-      const [open, data, literature] = await Promise.all([work.during(now.publicly(link.id), "whether a new study's root opens by its link"),
+      const items = await work.during(now.all(link.id).orThrow(), "a new study's root listed"), held = holds(items);
+      const [open, data, literature] = await Promise.all([work.during(now.publicly(link.id).orThrow(), "whether a new study's root opens by its link"),
         held.data && work.during(count(held.data), "a new study's Data counted"), held.literature && work.during(count(held.literature), "a new study's Literature counted")]);
       if (mine !== asked) return;
       found = { id: link.id, ...held, files: items.filter((f) => !f.folder), open, counts: { data, literature } };
@@ -154,7 +154,7 @@ export function studyRequest({ $, remote, signIn }) {
   // sharing in the store
   const share = work.counting("a new study's root shared by its link", async () => {
     /** @type {HTMLButtonElement} */ ($("#request-share")).disabled = true;
-    try { await writer.share(/** @type {FoundRoot} */ (found).id); /** @type {FoundRoot} */ (found).open = true; rootFailed = null; } catch (e) {
+    try { await writer.share(/** @type {FoundRoot} */ (found).id).orThrow(); /** @type {FoundRoot} */ (found).open = true; rootFailed = null; } catch (e) {
       rootFailed = [`${/** @type {Error} */ (e).message}. `, Object.assign(document.createElement("a"), { href: folderLink(/** @type {FoundRoot} */ (found).id), target: "_blank", rel: "noopener", textContent: remote.sharing.open })];
     } finally { /** @type {HTMLButtonElement} */ ($("#request-share")).disabled = false; }
     draw();
@@ -165,7 +165,7 @@ export function studyRequest({ $, remote, signIn }) {
     const doc = summary(), by = signIn.email();
     /** @type {HTMLButtonElement} */ ($("#request-send")).disabled = true;
     let wrote;
-    try { wrote = await startStudy({ reader, writer, root: /** @type {FoundRoot} */ (found).id, data: /** @type {FoundRoot} */ (found).data, by }); } catch (e) { msg(/** @type {Error} */ (e).message); draw(); return; }
+    try { wrote = await startStudy({ reader, writer, root: /** @type {FoundRoot} */ (found).id, data: /** @type {FoundRoot} */ (found).data, by }).orThrow(); } catch (e) { msg(/** @type {Error} */ (e).message); draw(); return; }
     const body = [`Study name: ${name()}`, `Root folder: ${folderLink(/** @type {FoundRoot} */ (found).id)}`, `Data folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).data))}`, `Literature folder: ${folderLink(/** @type {string} */ (/** @type {FoundRoot} */ (found).literature))}`,
       `Study file: ${wrote ? "written into the root" : "already in the root, left as it was"}`, `Study summary: ${/** @type {RootItem} */ (doc).name}, ${fileLink(/** @type {RootItem} */ (doc).id)}`, `Requested by: ${by}`].join("\n");
     const mail = document.createElement("a");

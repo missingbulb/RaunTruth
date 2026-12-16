@@ -83,7 +83,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (!asked.length || !mayRead()) return Promise.resolve();
     const signedIn = signIn.signedIn(), n = joined?.calls.length ?? 0;
     const doing = work.during((async () => {
-      const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]);
+      const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]).orThrow();
       joined?.took(answers.slice(0, n));
       keep(await refreshed({ remote, studies: asked, answers: answers.slice(n), copy: usable(kept(), signedIn), signedIn }));
       drawStudies();
@@ -128,7 +128,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
       if (!memberIds) return null;
       return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${remote.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
     }
-    try { return (await remote.publicly(root)) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
+    try { return (await remote.publicly(root).orThrow()) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
   }
   function drawStudies() {
     // the study on show is listed by its name and stage as the page reads them from its own settings file, the others by the copy this

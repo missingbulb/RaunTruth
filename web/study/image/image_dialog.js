@@ -198,7 +198,7 @@ export function imageDialog(shell) {
         }, onChunk: (buf, got, total) => {
           /** @type {PeekPush} */ (push)(buf, got);
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
-        } });
+        } }).orThrow();
         if (f.folder) { msg(""); return browser()?.browserOpened?.(f); }
         if (f.kept) {
           /** @type {HTMLDialogElement} */ ($("#remote-dlg")).close(); msg("");
@@ -336,7 +336,7 @@ export function imageDialog(shell) {
       const asks = [...byDir].flatMap(([dir, fs]) => Array.from({ length: Math.ceil(fs.length / NAMES) }, (_, k) => ({ dir, fs: fs.slice(k * NAMES, (k + 1) * NAMES) })));
       if (!asks.length) return null;
       try {
-        const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)), out = new Map();
+        const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)).orThrow(), out = new Map();
         asks.forEach((a, k) => {
           const answer = answers[k];
           if (answer?.status !== 200) return;

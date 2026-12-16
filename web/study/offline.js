@@ -203,7 +203,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       const at = /** @type {{ id: string, path: string[] }} */ (queue.shift());
       if (seen.has(at.id)) continue;
       seen.add(at.id);
-      for (const f of await remote.list(at.id, s.manifest.files.accept)) {
+      for (const f of await remote.list(at.id, s.manifest.files.accept).orThrow()) {
         if (f.folder) queue.push({ id: f.id, path: [...at.path, f.name] });
         else if (!keptByPage(f.name)) found.push({ ...f, path: at.path, study: s.id, kept: await kept(f.id) });
       }
@@ -376,7 +376,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
         doing = `${i + 1} of ${chosen.length}`; begin(row); say(true);
         const got = await remote.file(f.id, f.name, null, (buf, n, total) => {
           done = before + n; rowState(row, "downloading", n, total || f.size); say();
-        });
+        }).orThrow();
         await keep(f.id, got.name, got.bytes, { path: f.path, study: f.study });
         done = before + got.bytes.byteLength; images++; rowState(row, "done"); say(true);
       }

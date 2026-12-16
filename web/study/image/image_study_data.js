@@ -130,7 +130,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, line, said }) => {
     show();
     try {
-      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }));
+      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).orThrow());
       place.forgetIndex();
     } catch (e) {
       if (of === id) undo();

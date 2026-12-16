@@ -1121,7 +1121,8 @@ nobody has decided: what the page does there is not a requirement yet.
   each of them, which the type check holds it to (`req/checks/types`). What no caller decides alone is the layer's:
   a run-out sign-in waits for the user to sign back in (`req/shell/account/sign-in-again`) and the request is then sent
   once more, a request the network drops ends at once, throttling is kept and counted once for every caller, and every
-  page of a listing is read. A file in Drive's bin is `missing`, whether asked for by its id or listed. A study's
+  page of a listing is read. A file in Drive's bin is `missing` where its details are read or it is listed, and to a save into it or into a binned
+  folder, which reads the bin from Drive's answer to the save. A study's
   settings or model file the page holds the id of, whose name the page's lookup no longer finds (renamed in Drive), is
   asked for by that id once and met as `changed`, never written again beside it. Test:
   `web-tests/test_store_contract.py`, `web-tests/test_store_matrix.py`.

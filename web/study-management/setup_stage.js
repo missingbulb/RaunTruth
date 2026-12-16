@@ -58,7 +58,7 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
   async function write(to) {
     busy = true; draw(); say("");
     try {
-      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to } }));
+      const s = await calls.saving("store", `Moved the study to ${NAME[to]}.`, () => setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: { stage: to } }).orThrow());
       busy = false;
       changed(STAGES.includes(s.stage) ? s.stage : to);
       say(`The study is in ${NAME[to]}.`);

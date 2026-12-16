@@ -7,6 +7,7 @@ import { studyDir } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tf = await import(path.join(repo, "web", "models", "truth_folders.js"));
+const { answering } = await import("./answers.mjs");
 
 // an in-memory Drive: the public reader's calls (all, named, text) and the signed-in writer's (create, folder, replace)
 function memoryDrive() {
@@ -21,14 +22,14 @@ function memoryDrive() {
     text: async (id) => files.find((f) => f.id === id).body,
   };
   const writes = [];
-  const writer = {
+  const writer = answering({
     folder: async (parent, name) => { writes.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { writes.push(["create", name]); return { id: add({ parent, name, body: await blob.text() }).id }; },
     replace: async (id, blob, opts) => {
       const f = files.find((g) => g.id === id);
       writes.push(["replace", f.name, !!opts?.keepForever]); f.body = await blob.text(); f.modified = new Date(clock += 1000).toISOString(); return { id };
     },
-  };
+  });
   return { files, reader, writer, writes, add, lists, asks };
 }
 
@@ -72,7 +73,7 @@ out.marksOf = [tf.marksOf({ abc: { locked: { file: "B" } } }, "abc"), tf.marksOf
   const raced = memoryDrive(); let asked = 0;
   const named = raced.reader.named;
   raced.reader.named = async (p, names) => {
-    if (++asked === 2) await raced.writer.create(p, tf.modelFile(IMG), new Blob([await mf.modelText({ history: await ta.writeHistory(theirs.actions) })]));
+    if (++asked === 2) await raced.writer.create(p, tf.modelFile(IMG), new Blob([await mf.modelText({ history: await ta.writeHistory(theirs.actions) })])).orThrow();
     return named(p, names);
   };
   const race = await tf.saveModel({ reader: raced.reader, writer: raced.writer, folder: "D", image: IMG, names: here, doc: await docOf(), known: null });

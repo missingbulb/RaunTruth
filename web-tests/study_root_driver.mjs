@@ -5,7 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const sr = await import(path.join(repo, "web", "storage", "study_root.js"));
+const root = await import(path.join(repo, "web", "storage", "study_root.js"));
+// the cases here judge what a read or a save does: each answers its value, or throws what refused it; the two saves that
+// answered "not ours" before outcomes still do, so their cases read as they did
+const WRITTEN = new Set(["writeIndex", "writeStudyData"]);
+/** @param {string} name @returns {(a: any) => any} */
+const valueOf = (name) => (a) => { const o = a.peek(); return WRITTEN.has(name) && o.kind === "denied" && o.why === "not-ours" ? "not ours" : a.orThrow(); };
+const sr = Object.fromEntries(Object.entries(root).map(([k, v]) => [k, typeof v === "function" ? (/** @type {any[]} */ ...a) => { const r = v(...a); return typeof r?.answer === "function" ? r.answer().then(valueOf(k)) : r; } : v]));
+const { answering } = await import("./answers.mjs");
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
 function memory({ publicly = false } = {}) {
@@ -17,14 +24,14 @@ function memory({ publicly = false } = {}) {
     text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
   };
   if (publicly) reader.publicly = async (id) => { calls.push(["publicly", id]); return !!files.find((f) => f.id === id)?.shared; };
-  const writer = {
+  const writer = answering({
     folder: async (parent, name) => { calls.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { calls.push(["create", name]); return { id: add({ parent, name, body: await blob.text(), ours: true }).id }; },
     replace: async (id, blob) => { calls.push(["replace", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).body = await blob.text(); return { id }; },
     share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).shared = true; },
     trash: async (id) => { calls.push(["trash", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).trashed = true; },
     ours: async (id) => !!files.find((f) => f.id === id)?.ours,
-  };
+  });
   return { files, calls, add, reader, writer };
 }
 const AT = new Date("2026-11-07T10:00:00Z");
@@ -316,13 +323,13 @@ await attempt("roles", async () => {
     m.add({ parent: ROOT, name: "Analysis", folder: true });
     m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id] }) });
     const asked = [];
-    const remote = { study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
+    const remote = answering({ study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
       file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }),
-      canWrite: async (ids) => { asked.push(...ids); return ids.map((id) => writable({ root: ROOT, one: a.id, two: b.id }).includes(id)); } };
+      canWrite: async (ids) => { asked.push(...ids); return ids.map((id) => writable({ root: ROOT, one: a.id, two: b.id }).includes(id)); } }, ["all", "named", "file", "canWrite", "publicly"]);
     return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, root: ROOT, ids: { one: a.id, two: b.id } };
   };
   const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
-  const roles = [await both.place.roles(), await oneOnly.place.roles(), await signedOut.place.roles()];
+  const roles = [await both.place.roles().orThrow(), await oneOnly.place.roles().orThrow(), await signedOut.place.roles().orThrow()];
   out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
 });
 
@@ -370,7 +377,7 @@ await attempt("rolesAsked", async () => {
     listed.forEach((f, k) => (writable.includes(k) ? f.writableBy(who.user) : f.viewableOnly()));
     const place = sr.studyPlace(remote, () => ({ root: `https://drive.google.com/drive/folders/${root.id}` }));
     await place.settings();
-    const from = drive.calls.length, roles = await place.roles(), calls = drive.calls.slice(from);
+    const from = drive.calls.length, roles = await place.roles().orThrow(), calls = drive.calls.slice(from);
     return { roles, requests: calls.filter((c) => !c.batched).map((c) => c.kind), parts: calls.filter((c) => c.batched).length };
   };
   try { out.rolesAsked = { all: await asked([0, 1, 2]), some: await asked([0, 2]) }; } finally { remote.use(null); }
@@ -382,8 +389,8 @@ await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
   const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" }, preview_shas: { P1: "aa" } }) });
-  const remote = { study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
-    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async (ids) => ids.map(() => true) };
+  const remote = answering({ study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
+    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async (ids) => ids.map(() => true) }, ["all", "named", "file", "canWrite", "publicly"]);
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
   await place.settings();
   const mark = m.calls.length;
@@ -448,8 +455,8 @@ await attempt("hiddenTags", async () => {
       folders: { [data.id]: { tags: ["dim"], hidden_tags: ["litter:3"] } } } };
   const file = m.add({ parent: ROOT, name: IMAGES, body: JSON.stringify(doc), ours: true });
   m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, folders: [data.id], index_file: file.id, group: "cohort", hide: ["second-pass", "dim", "litter"] }) });
-  const remote = { study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed(images) { this.told = images; },
-    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), publicly: async () => true, canWrite: async (ids) => ids.map(() => true) };
+  const remote = answering({ study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed(images) { this.told = images; },
+    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), publicly: async () => true, canWrite: async (ids) => ids.map(() => true) }, ["all", "named", "file", "canWrite", "publicly"]);
   const words = ["hidden_tags", "cohort", "secret-word", "second-pass", "litter:3"];
   const holds = (v) => words.filter((x) => JSON.stringify(v).includes(x));
   const page = sr.studyPlace(remote, () => ({ root: "x" }));
