@@ -1,4 +1,4 @@
-- id: nor-literature-caspr-profile-half-max
+- id: ranvier-node-papers-caspr-profile-half-max
   name: 'Node length from a Caspr line profile: gap between the half-maxima of the two paranodes'
   problem_class: periodic-structure
   also:
@@ -47,7 +47,7 @@
   hooks:
     - verify
     - stats
-- id: nor-literature-pan-neurofascin-threshold-count
+- id: ranvier-node-papers-pan-neurofascin-threshold-count
   name: 'Node counting on teased fibres: smooth, hand threshold, volume filter'
   problem_class: myelin-axon-morphometry
   also:
@@ -92,7 +92,7 @@
     precision and recall, since a count ratio hides matched misses and false hits
   hooks:
     - candidates
-- id: nor-literature-manual-paranode-measures
+- id: ranvier-node-papers-manual-paranode-measures
   name: Manual nodo-paranodal measures with linear ROIs on Caspr
   problem_class: myelin-axon-morphometry
   also:
@@ -124,7 +124,7 @@
     an automated measure must reproduce
   hooks:
     - stats
-- id: nor-literature-manual-node-gap-categories
+- id: ranvier-node-papers-manual-node-gap-categories
   name: 'Manual node scoring in dense white matter: gap length, void nodes, heminodes'
   problem_class: myelin-axon-morphometry
   also:
@@ -157,7 +157,7 @@
     more than the mean length does
   hooks:
     - stats
-- id: nor-literature-unet-node-segmentation
+- id: ranvier-node-papers-unet-node-segmentation
   name: Node segmentation by a small U-Net trained on 10-25 annotated objects
   problem_class: myelin-axon-morphometry
   modality:

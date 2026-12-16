@@ -19,7 +19,8 @@ Three files in `dev/tools/improvement/` carry it, and their test keeps their sha
 - `frontier.yaml` - the live list of things tried and to try: tools, tricks, uses of an existing
   trick, rows to verify, data to get, and process changes. An open item says its next step; a closed
   one (`tried`, `dropped`) says how it ended. Dropping an item drops it from the list, never from the
-  pool.
+  pool. An item only one study can use goes in that study's `lab/frontier.yaml`, in the same shape;
+  the shared list names no study.
 - `runs.yaml` - one entry per round, never edited after: the census, the round's process change,
   and what the round gained.
 - `census.py` - what the log counts. Changing what a count means is the owner's call; when it
@@ -52,8 +53,8 @@ Three files in `dev/tools/improvement/` carry it, and their test keeps their sha
 
 4. **Try** the two to four open items most likely to teach something, on a study's real data:
    held-out folds for anything trained, a side-by-side picture of the original and the result, and
-   the numbers after it with their caveat beside them. Record what each did as a `readings` item on
-   its pool entry, and close or re-point its `frontier.yaml` item. A result on one study is a reading
+   the numbers after it with their caveat beside them. Record what each did in the study's
+   `lab/trick_readings.yaml`, and close or re-point its `frontier.yaml` item. A result on one study is a reading
    about that study, never a reason to drop a tool. A `heavy` item stays for a by-hand session: say
    so in its `next`.
 

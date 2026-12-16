@@ -1,0 +1,11 @@
+# This study's part of the live list of things tried and to try (dev/tools/improvement/frontier.yaml holds
+# what is no one study's), in its shape.
+- id: cellpose-microglia-proposals
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Microglia has no ground truth; zero-shot soma proposals could speed the owner's marking.
+  pool:
+  - bmz-cellpose-cyto3
+  - cellpose-sam
+  next: Run cyto3 on one section and show the proposals to the owner as a marking aid.

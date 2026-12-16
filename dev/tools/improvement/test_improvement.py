@@ -8,10 +8,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import census as C
 
 ROOT = os.path.join(HERE, '..', '..', '..')
-FRONTIER = yaml.safe_load(open(os.path.join(HERE, 'frontier.yaml')))
+FRONTIER = C.frontier()
 RUNS = yaml.safe_load(open(os.path.join(HERE, 'runs.yaml')))
 POOL_IDS = {e['id'] for e in yaml.safe_load(open(os.path.join(ROOT, 'dev', 'tools', 'trick_pool', 'pool.yaml')))}
-STUDIES = set(os.listdir(os.path.join(ROOT, 'studies')))
 KINDS = {'tool', 'trick', 'use', 'verify', 'process', 'data'}
 STATES = {'to-try', 'trying', 'tried', 'dropped'}
 
@@ -24,8 +23,13 @@ def test_every_item_is_complete_and_unique():
         assert i['kind'] in KINDS and i['state'] in STATES, i['id']
         assert i['state'] in ('tried', 'dropped') or i.get('next'), (i['id'], 'an open item says its next step')
         assert i['state'] not in ('tried', 'dropped') or i.get('outcome'), (i['id'], 'a closed item says how it ended')
-        assert set(i.get('studies', [])) <= STUDIES, i['id']
+        assert 'studies' not in i, (i['id'], "a study's item lives in its own lab/frontier.yaml")
         assert set(i.get('pool', [])) <= POOL_IDS, i['id']
+
+
+def test_the_live_list_is_the_shared_one_and_each_study_s():
+    shared = yaml.safe_load(open(os.path.join(HERE, 'frontier.yaml')))
+    assert len(shared) < len(FRONTIER), 'no study keeps a part of the live list'
 
 
 def test_the_census_counts_what_it_says():

@@ -80,12 +80,21 @@ def test_stat_shift_is_unknown_without_ground_truth_measurements():
     assert s['w1_mutant'] < s['w1_base']
 
 
-STUDIES = set(os.listdir(os.path.join(HERE, '..', '..', '..', 'studies')))
+STUDIES_DIR = os.path.join(HERE, '..', '..', '..', 'studies')
 
 
-def test_readings_name_a_study_a_date_and_what_was_seen():
-    for e in POOL:
-        for r in e.get('readings', []):
-            assert set(r) == {'study', 'date', 'seen'}, (e['id'], r)
-            assert r['study'] in STUDIES, (e['id'], r['study'])
-            assert str(r['date'])[:2] == '20' and len(str(r['date'])) == 10, (e['id'], r['date'])
+def test_the_pool_keeps_no_study_s_readings():
+    # what a trick did on a study is that study's: its lab/trick_readings.yaml
+    assert not [e['id'] for e in POOL if 'readings' in e]
+
+
+def test_a_study_s_readings_name_a_trick_of_the_pool_a_date_and_what_was_seen():
+    ids, read = {e['id'] for e in POOL}, 0
+    for study in sorted(os.listdir(STUDIES_DIR)):
+        f = os.path.join(STUDIES_DIR, study, 'lab', 'trick_readings.yaml')
+        for r in (yaml.safe_load(open(f)) if os.path.exists(f) else None) or []:
+            read += 1
+            assert set(r) == {'trick', 'date', 'seen'}, (study, r)
+            assert r['trick'] in ids, (study, r['trick'])
+            assert str(r['date'])[:2] == '20' and len(str(r['date'])) == 10, (study, r['date'])
+    assert read >= 4

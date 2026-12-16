@@ -2,7 +2,7 @@
 own pseudocode with the ops they have that it lacks, every recipe using an op, and a census.
 
   python3 dev/tools/recipe_book/match.py --class vessel-network [--modality 3d] [--top 20]
-  python3 dev/tools/recipe_book/match.py --pseudocode studies/vascular/lab/pseudocode.yaml [--class C] [--top 20]
+  python3 dev/tools/recipe_book/match.py --pseudocode studies/<id>/lab/pseudocode.yaml [--class C] [--top 20]
   python3 dev/tools/recipe_book/match.py --op frangi-vesselness
   python3 dev/tools/recipe_book/match.py --census
 """

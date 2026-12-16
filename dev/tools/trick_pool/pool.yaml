@@ -1278,8 +1278,8 @@
   docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.closing
   cost: light
   verified: true
-  try_when: 'Vessel segment counts are inflated by short breaks. Caution for NoR: the node gap is exactly
-    such a break, so never apply it to the green channel there.
+  try_when: 'Vessel segment counts are inflated by short breaks. Caution where a gap is itself the object
+    measured: it is exactly such a break, so never close it in the channel that shows the gap.
 
     '
 - id: inpaint-saturated
@@ -1794,8 +1794,8 @@
   docs: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.structure_tensor
   cost: light
   verified: true
-  try_when: 'Spot candidates on fibres need rejecting, or a NoR detector needs to know the local axon
-    direction to look for paranodes on either side.
+  try_when: 'Spot candidates on fibres need rejecting, or a detector needs to know the local fibre
+    direction to look for flanking marks on either side.
 
     '
   runnable: structure-tensor-coherence
@@ -2485,7 +2485,7 @@
   docs: https://doi.org/10.1109/TPAMI.2004.39
   cost: light
   verified: false
-  try_when: 'The NoR detector needs the local axon axis to look for green on both sides of a red dot.
+  try_when: 'A detector needs the local fibre axis to look for one channel on both sides of a dot in another.
 
     '
 - id: steerable-pyramid
@@ -3026,7 +3026,7 @@
   canonical_uses:
   - particle picking in cryo-EM
   - repeated-pattern detection
-  - NoR exemplar search
+  - exemplar search for a small repeated object
   hook: map
   scale: template size ~ object size; rescale for size variation
   package: scikit-image
@@ -3697,10 +3697,6 @@
   try_when: 'Hand-designed score maps plateau; let GT choose the combination of filter responses.
 
     '
-  readings:
-  - study: vascular
-    date: '2026-12-09'
-    seen: 'Leave-one-stack-out over 4 stacks, Fable''s labels (111 vessel / 74 not / 9 missed), 16 features at 0.25-2x vessel scale, 100 trees: the probability map is clean, but as v6''s candidate masks F1 fell 0.769 to 0.681 (vessels found 101 to 86, missed found 1 to 3) because the mask breaks at junctions, tips and thin stretches and v6''s pruning drops the pieces; as the ridge map, no change. ~7.5 s to train and ~2 s to predict per 1200 px stack; the model is 40-55 MB.'
 - id: haar-like-features
   name: Haar-like rectangle features
   family: detection
@@ -7708,10 +7704,6 @@
   verified: false
   try_when: A learned map has beaten the study's default on held-out ground truth in the lab and the page should
     give the same answer; adding the package to a study is a network-call approval.
-  readings:
-  - study: vascular
-    date: '2026-12-09'
-    seen: 'A 100-tree forest trained on 4 stacks pickles to 40-55 MB, too big for a page download as is; fewer, shallower trees or a boosted model would be the route.'
 - id: ufish-spot-enhancer
   name: U-FISH spot enhancement map
   family: enhancement
@@ -7731,10 +7723,6 @@
   verified: true
   try_when: The target is a small punctate spot and the classical spot score confuses it with noise or texture;
     read the map against labelled real/not spots before scoring.
-  readings:
-  - study: nor
-    date: '2026-12-09'
-    seen: 'Reference slide, Claude''s labels (72 real / 93 not): red map AUC 0.35 at native scale (a ~6 px node splits into sub-peaks, a faint speck gets a full peak), 0.76 at 0.5x, against 0.87 for smoothed red; green map 0.67 against 0.55 raw green, untested as a paranode cue. ~1.1 s per 1200 px channel on CPU.'
 - id: kimimaro-teasar-skeleton
   name: TEASAR skeletons of labelled 3-D volumes (kimimaro + cc3d)
   family: grouping
@@ -7793,10 +7781,6 @@
   verified: true
   try_when: A geodesic bridge joins segments through a dark gap whose total cost is low only because it is
     short.
-  readings:
-  - study: vascular
-    date: '2026-12-09'
-    seen: 'Cap as a quantile q of the stack''s cost map on v3''s bridges, Fable''s labels: joins fall only from q 0.25 down, and F1 (0.762-0.763) and item counts are unchanged at every q; v3''s dimmest-stretch check already rejects what it blocks, and these labels hold almost no gaps. In skimage 0.26 the cap bounds a pixel''s cost, not a step''s mean.'
 - id: zero-shot-noise2noise
   name: Single-image denoising (ZS-N2N / Noise2Detail)
   family: enhancement
@@ -8072,4 +8056,4 @@
   docs: https://bioimage.io/#/artifacts/affable-shark
   cost: heavy
   verified: false
-  try_when: The threshold DAPI mask merges or misses nuclei (NoR mask, microglia soma seeds).
+  try_when: The threshold DAPI mask merges or misses nuclei (a nuclei mask, cell soma seeds).

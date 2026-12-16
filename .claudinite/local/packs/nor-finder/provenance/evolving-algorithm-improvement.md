@@ -28,3 +28,9 @@
   cost is readable through the commit trailer.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · reworded · what is one study's - readings, its to-try items - lives in that study's lab/ (#1604)
+- **Source:** the owner: "dev/tools that help algorithms should not reference specific studies".
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604
