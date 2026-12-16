@@ -22,7 +22,8 @@
 //     anyone with the link is read by all; the writers read too. drive.writers, unlike readers, is the nearest set
 //     alone, not a union
 //   drive.refuseSharing = false;                       true: a change of an item's sharing (adding or deleting a permission) is
-//     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item
+//     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item; an item in
+//     drive.viewOnly is refused so always
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
 //   drive.fails = (call) => false;                     true: that call alone not answering, a failed request, as the
@@ -244,7 +245,8 @@ export function driveAnswers(drive, google) {
       if (u.searchParams.get("keepRevisionForever") === "true") drive.keptForever.push(f.name);
       return json(200, written(f));
     }
-    if (drive.refuseSharing && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
+    // Drive refuses a change of sharing to one its sharing lets only view, as to a sign-in whose scope does not reach the item
+    if ((drive.refuseSharing || drive.viewOnly.has(call.id)) && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
       return json(403, { error: { code: 403, message: "The user does not have sufficient permissions for this file.", errors: [{ reason: "insufficientFilePermissions" }] } });
     }
     if (method === "POST" && u.pathname.endsWith("/permissions")) {
