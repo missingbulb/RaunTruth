@@ -87,7 +87,7 @@ try {
   await page.click("#user-menu summary");
   await page.click("#manage-storage");
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
-  const asked = (gate) => Promise.race([gate.asked, new Promise((_, no) => setTimeout(() => no(new Error("the request held was never asked: " + JSON.stringify(drive.calls.slice(-6).map((c) => [c.kind, c.id, c.parent])))), STEP))]);
+  const asked = (gate) => Promise.race([gate.asked, new Promise((_, no) => setTimeout(() => no(new Error("the request held was never asked: " + JSON.stringify(drive.calls.slice(-6).map((c) => [c.kind, c.id, c.parent])))), STEP))]); // bounds a hang: a held request never asked fails the case with what was asked instead
   // the popup opened again, held as its first request of the kind and folder or file asked comes
   const reopened = async (gate, ask) => {
     if (await page.evaluate(() => document.querySelector("#offline-dlg").open)) await page.click("#offline-close");

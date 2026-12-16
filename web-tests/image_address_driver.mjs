@@ -325,7 +325,7 @@ await idle(page);
 await expecting(/not found|404|Failed to load/i, async () => {
   await covering(page, "study.addressImage", "id", "deleted", async () => {
     const gone = page.waitForResponse((r) => r.status() === 404 && r.url().includes(other.id));
-    await page.evaluate((h) => { history.replaceState(null, "", h); location.reload(); }, H2);
+    await page.evaluate((h) => { history.replaceState(null, "", h); location.reload(); }, H2); // visits again on purpose (a reload is the subject): the early begin runs only as the study loads
     await gone;
     await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the address's image begun"));
   });
