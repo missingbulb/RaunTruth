@@ -45,7 +45,6 @@
 "studies/vascular/web-tests/test_model_js.py::test_model_js[test_vessel_drawing.mjs]": 0.5,
 "studies/vascular/web-tests/test_model_js.py::test_model_js[test_vessel_model_edits.mjs]": 0.3,
 "studies/vascular/web-tests/test_model_js.py::test_model_js[test_vessel_summary.mjs]": 0.3,
-"studies/vascular/web-tests/test_model_js.py::test_the_summarys_numbers_take_no_longer_than_their_bounds": 0.4,
 "studies/vascular/web-tests/test_model_page.py::test_model_page": 14.6,
 "studies/vascular/web-tests/test_overlay_look_page.py::test_overlay_look": 1.7,
 "studies/vascular/web-tests/test_stack_page.py::test_a_tiff_that_names_no_axes_is_a_stack_of_its_pages": 0.4,

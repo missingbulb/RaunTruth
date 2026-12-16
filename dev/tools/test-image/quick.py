@@ -36,7 +36,7 @@ FOCUS = 40.0
 # a changed file read by this many long tests at most is one whose tests the change is about
 FEW = 5
 # the longest the short tests may take, shared among the workers that measured them, before check fails: with the
-# tests marked alone and pytest's start, the quick loop stays under a minute
+# pytest's start, the quick loop stays under a minute
 BUDGET = 45.0
 # the cores of the runner long_test_durations.json is measured on, GitHub's standard Linux runner
 RUNNER_CORES = 4
@@ -271,8 +271,8 @@ def run_tests(named, every, more):
         json.dump({'run': run, 'left': left}, f)
     env = {**os.environ, 'QUICK_PLAN': f.name, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
     try:
-        return shard.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
-                         env, cwd=reads.ROOT)
+        return subprocess.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
+                              env=env, cwd=reads.ROOT).returncode
     finally:
         os.unlink(f.name)
 
@@ -303,9 +303,9 @@ def check():
     # warnings, not failures: an old map, or one without a long test, widens what a change reaches and breaks nothing
     lost = unmapped(found, took, set(reads.git('diff', '--name-only', '-z', found['recorded']['commit']).split('\0')) | set(change()))
     if lost:
-        print(f'::warning title=The reads map does not name {len(lost)} long tests::every change reaches them until python3 dev/tools/test-image/reads.py measure OWNER/REPO takes them in: ' + ', '.join(lost))
+        print(f'::warning title=The reads map does not name {len(lost)} long tests::every change reaches them until the weekly test-balance task takes them in: ' + ', '.join(lost))
     if age(found) > OLD:
-        print(f'::warning title=The reads map is {age(found)} days old::python3 dev/tools/test-image/reads.py measure OWNER/REPO refreshes it')
+        print(f'::warning title=The reads map is {age(found)} days old::the weekly test-balance task refreshes it; wake it to refresh it now')
     return 1 if over_budget(took) else 0
 
 

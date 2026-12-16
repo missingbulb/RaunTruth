@@ -27,7 +27,7 @@ RECORD_PLAYS = 5
 # what may come out lower than recorded, never higher
 CEILINGS = ('draws', 'later')
 
-pytestmark = [pytest.mark.full, pytest.mark.chromium_only, pytest.mark.reached]
+pytestmark = [pytest.mark.full, pytest.mark.chromium_only]
 
 
 def played(case):

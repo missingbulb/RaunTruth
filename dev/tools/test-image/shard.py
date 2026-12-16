@@ -1,22 +1,16 @@
 """The tests one runner of several runs (req/checks/ci-sets): GROUP names one of the groups in groups.json, each a part
 of the test set by what it covers, and keeps the tests whose files it names, a file going to the first group naming
-it. Loaded with pytest -p shard; with no GROUP, every test runs. A test marked alone runs only where ALONE is set, which
-`run` sets for a second pass on one worker where TIMED is set; a test marked reached runs, where REACHED is set, only if
-the change reaches it (quick.py). Run from the repo root:
+it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the repo root:
 
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
   python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
-  python3 dev/tools/test-image/shard.py run ARGS  pytest ARGS, then the tests marked alone on their own (-n 0)
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
-  python3 dev/tools/test-image/shard.py measure OWNER/REPO
-                                                  long_test_durations.json from main's last nightly Tests run (through gh)
   python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
 """
 import fnmatch
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -94,12 +88,6 @@ def uneven(totals):
     return [name for name, s in totals.items() if s > mean * (1 + OVER)]
 
 
-def took_from_log(log):
-    """What each test took, from a job log of a run with --durations=0, each line led by its timestamp."""
-    import durations
-    return durations.took(re.sub(r'^\S+Z ', '', line) for line in log.splitlines())
-
-
 def gh(*args):
     # a newer gh refuses a job log's colour codes unless told to pass them; an older one knows no such flag
     helped = subprocess.run(['gh', 'api', '--help'], capture_output=True, text=True)
@@ -108,32 +96,6 @@ def gh(*args):
     if done.returncode:
         sys.exit(f'gh api {" ".join(args)}: {done.stderr.strip()}')
     return done.stdout
-
-
-def full_run_log(repo):
-    """main's last nightly Tests run whose every group passed, and its groups' logs, every line's timestamp taken off"""
-    names = {g['name'] for g in groups()}
-    runs = json.loads(gh(f'repos/{repo}/actions/workflows/tests.yml/runs?branch=main&event=schedule&status=completed&per_page=10'))['workflow_runs']
-    for run in runs:
-        jobs = [j for j in json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs'] if j['name'] in names]
-        if {j['name'] for j in jobs} == names and all(j['conclusion'] == 'success' for j in jobs):
-            break
-    else:
-        sys.exit(f'none of main\'s last {len(runs)} nightly Tests runs passed in every group')
-    log = '\n'.join(gh(f'repos/{repo}/actions/jobs/{j["id"]}/logs') for j in jobs)
-    # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
-    if log.count(' slowest durations ') < len(names):
-        sys.exit(f'{run["html_url"]}: a group printed the slowest tests alone, not every test\'s time')
-    return run, [re.sub(r'^\S+Z ', '', line) for line in log.splitlines()]
-
-
-def measure(repo):
-    """long_test_durations.json from main's last nightly Tests run, whose groups print every test's time."""
-    import durations
-    run, lines = full_run_log(repo)
-    took = durations.took(lines)
-    write_took(took)
-    print(f'{len(took)} tests timed, from {run["html_url"]}')
 
 
 def names():
@@ -153,67 +115,7 @@ def workers():
     return PER_CORE * (os.cpu_count() or 1)
 
 
-def apart(items, alone):
-    """The tests of one part of a run: those timed against a bound (marked alone) when alone, the rest otherwise."""
-    return [i for i in items if bool(i.get_closest_marker('alone')) == alone]
-
-
-def verdict(parallel, alone):
-    """A run's exit code from its two parts', where 5 is pytest's for a part that held no test."""
-    found = [c for c in (parallel, alone) if c != 5]
-    return max(found) if found else 5
-
-
-def reach_plan():
-    """What the change reaches, for reaching: whether every test, the reached tests of the map, the changed test
-    files and the tests the map names."""
-    import quick
-    import reads
-    found = reads.load()
-    reached = quick.reached_here(found)
-    return {'all': reached['all'], 'tests': sorted(reached['tests']), 'test_files': sorted(reached['test_files']), 'mapped': sorted(found['tests'])}
-
-
-def reaching(items, plan):
-    """items but the tests marked reached that the change does not reach; one the map does not name, it cannot tell."""
-    tests, files, mapped = set(plan['tests']), set(plan['test_files']), set(plan['mapped'])
-
-    def reached(item):
-        name = item.nodeid if item.nodeid in mapped else item.nodeid.split('[')[0]
-        return plan['all'] or name not in mapped or name in tests or item.nodeid.split('::')[0] in files
-    return [i for i in items if not i.get_closest_marker('reached') or reached(i)]
-
-
-def run(args, env, cwd=None):
-    """pytest with args, then, where TIMED is set, its tests timed against a bound alone, on one worker, so nothing
-    else shares the CPU; where REACHED is set, each part told what the change reaches."""
-    if env.get('REACHED'):
-        path = os.path.join(cwd or '.', '.pytest_cache', 'reached.json')
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(reach_plan(), f)
-        env = {**env, 'REACHED_PLAN': os.path.abspath(path)}
-    first = subprocess.run(args, env=env, cwd=cwd).returncode
-    if not env.get('TIMED'):
-        return first
-    alone = list(args)
-    if '-n' in alone:
-        alone[alone.index('-n') + 1] = '0'
-    second = subprocess.run(alone, env={**env, 'ALONE': '1'}, cwd=cwd).returncode
-    return verdict(first, second)
-
-
 def pytest_collection_modifyitems(config, items):
-    keep = apart(items, alone=bool(os.environ.get('ALONE')))
-    if len(keep) < len(items):
-        config.hook.pytest_deselected(items=[item for item in items if item not in keep])
-        items[:] = keep
-    if os.environ.get('REACHED_PLAN'):
-        with open(os.environ['REACHED_PLAN'], encoding='utf-8') as f:
-            keep = reaching(items, json.load(f))
-        if len(keep) < len(items):
-            config.hook.pytest_deselected(items=[item for item in items if item not in keep])
-            items[:] = keep
     if os.environ.get('GROUP'):
         keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
         config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
@@ -237,9 +139,5 @@ if __name__ == '__main__':
         if over:
             print('more than 20% over the average: ' + ', '.join(over))
             sys.exit(1)
-    elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
-        measure(sys.argv[2])
-    elif sys.argv[1:2] == ['run']:
-        sys.exit(run([sys.executable, '-m', 'pytest', *sys.argv[2:]], dict(os.environ)))
     else:
         sys.exit(__doc__)

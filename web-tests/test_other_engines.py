@@ -45,8 +45,6 @@ MARKED = """import pytest
 pytestmark = pytest.mark.full
 @pytest.mark.chromium_only
 def test_measured_by_chromium_alone(): pass
-@pytest.mark.alone
-def test_timed_against_a_bound(): pass
 def test_any_other(): pass
 """
 
@@ -66,12 +64,6 @@ def test_the_run_leaves_out_only_what_chromium_alone_can_measure(tmp_path):
     collected = collected_by_the_run(tmp_path)
     assert not any('test_measured_by_chromium_alone' in line for line in collected), collected
     assert any('test_any_other' in line for line in collected), collected
-
-
-def test_the_run_leaves_out_the_tests_timed_against_a_bound(tmp_path):
-    """A test marked alone is timed against a bound, which the Chromium runs measure with nothing else on the CPU; in
-    the other engines' run every test shares it, so the bound would measure the load."""
-    assert not any('test_timed_against_a_bound' in line for line in collected_by_the_run(tmp_path))
 
 
 def test_a_runner_given_a_group_runs_that_group_alone():

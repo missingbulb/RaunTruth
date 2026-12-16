@@ -10,3 +10,11 @@
 - **Mechanism:** a scheduled task whose code-work reads the Other engines workflow's last finished run and hands off
   to an agent only where it failed; the workflow follows a green scheduled Tests run through `workflow_run`, so it
   needs no cron of its own. No issue is filed for a failure: the task reads the run itself.
+
+## 2026-12-16 · reworded · the workflow it reads is named Non-Chromium Browser Tests
+- **Source:** the owner, in a session: "\"Other engines\" action should be called \"Non-Chromium
+  Browser Tests\"".
+- **Reason:** the workflow's name says which browsers it runs; the task's text names it as it is now
+  called.
+- **Actor:** @missingbulb (owner).
+- **Model:** Claude.

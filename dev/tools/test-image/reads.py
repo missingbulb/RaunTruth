@@ -4,8 +4,7 @@ lists, by sitecustomize (reads_child/, put on PYTHONPATH here) for a Python it s
 Node run_driver starts. fold() turns a recording into the map, test_reads.GENERATED.json. Run from the repo root:
 
   python3 dev/tools/test-image/reads.py record             the map from a run of every test here, recording
-  python3 dev/tools/test-image/reads.py fold DIR [RUN]     the map from the recording a run left in DIR
-  python3 dev/tools/test-image/reads.py measure OWNER/REPO the map from main's last recorded nightly Tests run (through gh)
+  python3 dev/tools/test-image/reads.py fold DIR [RUN]     the map from the recording a run left in DIR, cut to the long tests
   python3 dev/tools/test-image/reads.py prune              the map without the files and tests the tree no longer holds
 
 What a recording cannot see: a module a test imports that an earlier test of its worker already imported opens nothing,
@@ -13,21 +12,17 @@ so each test also takes its file's static imports, by module name, wherever in t
 Python started with an environment of the test's own making records nothing.
 """
 import ast
-import io
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 MAP = os.path.join(HERE, 'test_reads.GENERATED.json')
 CHILD = os.path.join(HERE, 'reads_child')
-# the artifact the nightly Tests run uploads the map as
-ARTIFACT = 'test-reads'
 # a listing of every file there is, by git: a test that asks for one reads the whole repo
 EVERYWHERE = '**'
 NOT_THE_REPOS = ('.git', 'node_modules', '.pytest_cache')
@@ -312,7 +307,7 @@ def only(found, tests):
 
 
 # heads the map, for whoever a check sends there over a file a change deleted or moved
-MADE = ('made by reads.py record or measure; a change that deletes or moves a file runs '
+MADE = ('made by reads.py fold, from a run of every test; a change that deletes or moves a file runs '
         'python3 dev/tools/test-image/reads.py prune')
 
 
@@ -422,31 +417,9 @@ def record():
     import shard
     with tempfile.TemporaryDirectory() as out:
         env = {**os.environ, 'TEST_READS': out, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
-        if shard.run([sys.executable, '-m', 'pytest', '-p', 'shard', '-p', 'reads', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal'], env, cwd=ROOT):
+        if subprocess.run([sys.executable, '-m', 'pytest', '-p', 'shard', '-p', 'reads', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal'], env=env, cwd=ROOT).returncode:
             sys.exit('the run failed: a map of it would hold the reads of tests that stopped early')
         fold_here(out)
-    long_only()
-
-
-def measure(repo):
-    """The map the newest recorded nightly Tests run on main uploaded."""
-    import shard
-    found = json.loads(shard.gh(f'repos/{repo}/actions/artifacts?name={ARTIFACT}&per_page=20'))['artifacts']
-    mains = [a for a in found if not a['expired'] and a['workflow_run']['head_branch'] == 'main']
-    if not mains:
-        # nothing to take in, and nothing wrong: the map stays as it is until a run records one
-        print(f'no run on main has uploaded {ARTIFACT} yet; the map is left as it is')
-        return
-    got = subprocess.run(['gh', 'api', f'repos/{repo}/actions/artifacts/{mains[0]["id"]}/zip'], capture_output=True)
-    if got.returncode:
-        sys.exit(f'gh api artifacts/{mains[0]["id"]}/zip: {got.stderr.decode().strip()}')
-    import by_study
-    name = os.path.basename(MAP)
-    with zipfile.ZipFile(io.BytesIO(got.stdout)) as z:
-        held = {by_study.owner(m): z.read(m) for m in z.namelist() if os.path.basename(m) == name}
-    by_study.write(MAP, held, lambda part, path: open(path, 'wb').write(part))
-    recorded = load()['recorded']
-    print(f'the map recorded at {recorded["commit"][:8]} on {recorded["at"]}, from {recorded["run"]}')
     long_only()
 
 
@@ -455,8 +428,7 @@ if __name__ == '__main__':
         record()
     elif sys.argv[1:2] == ['fold'] and len(sys.argv) in (3, 4):
         fold_here(sys.argv[2], *sys.argv[3:])
-    elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
-        measure(sys.argv[2])
+        long_only()
     elif sys.argv[1:] == ['prune']:
         prune()
     else:
