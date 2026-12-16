@@ -107,12 +107,13 @@ export async function covering(subject, site, held, change, body) {
   const drive = subject.underNode ? subject.drive : (await import("./fakes/google_drive.mjs")).googleDrive(subject.context());
   const google = subject.underNode ? subject.google : (await import("./fakes/google_sign_in.mjs")).signIn(subject.context());
   const began = performance.now(), from = drive.calls.length, counted = await counting(subject);
-  let value, ran = null;
-  try { value = await body(); } finally { ran = await counted?.(); }
+  let value, ran = null, answered = false;
+  // what Drive answered read before the count ends: Chromium's ending its DevTools session lifts the page's offline
+  try { value = await body(); answered = await answeredAs(kind, change, drive.calls.slice(from), subject, google); } finally { ran = await counted?.(); }
   const took = (performance.now() - began) / 1000, calls = drive.calls.slice(from);
   cells[`${site}/${held}/${change}`] = +took.toFixed(3);
   if (!ran) { console.log(`store cell ${cell}: run with no proof, as this engine counts no calls`); return value; }
-  check(await answeredAs(kind, change, calls, subject, google), `store cell ${cell}: Drive answered as ${kind} comes from`, calls.map((c) => `${c.method} ${c.kind} ${c.status ?? "no answer"}`));
+  check(answered, `store cell ${cell}: Drive answered as ${kind} comes from`, calls.map((c) => `${c.method} ${c.kind} ${c.status ?? "no answer"}`));
   const handler = s.handlers[kind] && ran(s.file, s.handlers[kind]);
   check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls } : "the handler is not written at the site");
   check(took <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s`, { took });
