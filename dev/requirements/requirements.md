@@ -5094,7 +5094,7 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
   (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
   pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
-  `web-tests/test_other_engines.py`. What follows is the requirement before it, kept for the record.
+  `web-tests/test_other_engines.py` (the run's verdict; the workflows themselves are reviewed, not tested). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-03. The nightly full run (the workflow's own schedule) runs the full
   set again on Playwright's Firefox and on its WebKit, standing for Safari; a push to main does not, and
