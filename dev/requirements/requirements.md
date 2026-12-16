@@ -5013,7 +5013,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   pull request's; `release`, the gate of a push to main (`req/checks/ci-sets/release-gate`); `nightly`, its own
   schedule's and by hand. Every depth runs the Claudinite checks and the five groups; `pr` adds the quick loop's
   guards; `release` and `nightly` print every test's time; `nightly` adds the tests timed against a bound, records what
-  each test read, runs the set on Firefox and WebKit (`req/checks/other-engines`) and prunes the images. Two kinds of
+  each test read and prunes the images; every depth runs on Chromium alone, Firefox and WebKit running in a workflow of
+  their own after a green night (`req/checks/other-engines`). Two kinds of
   test run on fewer pull requests (set by the owner on 2026-12-12): a test marked `reached` (each study's render-cost
   test, `req/checks/render-cost`) runs on a pull request only where the change reaches it, by the map of what each test
   read (`req/checks/quick-loop/reads`), and at release and nightly depth in full; a test timed against a bound (marked
@@ -5083,8 +5084,17 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
-- `req/checks/other-engines` Every night the full set also runs on Firefox and WebKit; their failures fail the night only once the page supports their browser.
+- `req/checks/other-engines` Every night, once the nightly Tests run passed, a workflow of its own runs the full set on Firefox and WebKit; a daily task sets an agent fixing it when its last run failed.
   <details>
+
+  Changed by the owner on 2026-12-16: the Firefox and WebKit runs left the Tests workflow, which runs on Chromium alone
+  at every depth, so a failure on another engine no longer turns the nightly Tests run red or holds up anyone's work on
+  Chrome. The Other engines workflow (`.github/workflows/other-engines.yml`) runs when a scheduled Tests run on main
+  passed, on the tree that run tested, and by hand; a nightly Tests run that failed starts none. Its failures open no
+  issue: the daily `other-engines-fix` task (`nor-finder`) reads the workflow's last finished run
+  (`python3 dev/tools/build/other_engines.py last OWNER/NAME`) and, where it failed, an agent fixes what failed in a
+  pull request that waits for the owner; where it passed, or no run has finished, the task does nothing. Test:
+  `web-tests/test_other_engines.py`. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-03. The nightly full run (the workflow's own schedule) runs the full
   set again on Playwright's Firefox and on its WebKit, standing for Safari; a push to main does not, and
