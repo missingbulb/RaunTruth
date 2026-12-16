@@ -38,9 +38,10 @@ def parse(lines):
     lines = list(lines)
     ledger = {}
     for line in lines:
-        if line.startswith('WAITS '):
-            _, test, record = line.rstrip('\n').split(' ', 2)
-            ledger[test] = json.loads(record)
+        # a test's id may hold spaces, its parameters' own words; its record is the JSON that ends the line
+        m = re.match(r'^WAITS (.+?) (\{".*\})$', line.rstrip('\n'))
+        if m:
+            ledger[m.group(1)] = json.loads(m.group(2))
     return took(lines), ledger
 
 

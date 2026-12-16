@@ -75,22 +75,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-  # the quick loop kept quick, and its map of what the tests read whole (req/checks/quick-loop/guards)
-  quick:
-    name: Quick loop
-    needs: groups
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - run: python3 dev/tools/test-image/quick.py check
   # every test, on Chromium (req/checks/ci-sets), in the test image, with no way off the machine: a group
   # of them by what they cover on each runner, side by side
   shard:

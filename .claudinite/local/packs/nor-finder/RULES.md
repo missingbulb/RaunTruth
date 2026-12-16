@@ -231,6 +231,13 @@ the Claudinite canon instead, where every repo gets it.
   present a case there as approved, and bring each tentative or undecided case, and each change to
   what a state shows, to the owner as a question. (shell-states-unreviewed)
 
+## The Tests workflow
+
+- **Adding a job or step to the Tests workflow that neither builds nor runs tests** (a report, a
+  measurement, a recording, a clean-up) - put it to the owner as its own approval question first;
+  Tests holds the build and the tests alone, and other work goes in a task or a workflow of its
+  own. (tests-workflow-tests-only)
+
 ## Pushing
 
 - **Pushing commits to a pull request's branch** - push once the batch of commits in hand is done,

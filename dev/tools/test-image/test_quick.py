@@ -169,11 +169,6 @@ def test_a_failed_long_test_the_change_does_not_reach_is_a_miss_and_no_other_is(
     assert quick.missed(failed, TOOK, MAP, reach('tools/hooks.py')) == []
 
 
-def test_a_long_test_the_map_does_not_name_is_told_unless_its_file_changed_since_the_recording():
-    took = {**TOOK, 't/test_old.py::test_lost': 8.0, 't/test_new.py::test_added': 8.0, 't/test_old.py::test_quick_one': 1.0}
-    assert quick.unmapped(MAP, took, changed={'t/test_new.py'}) == ['t/test_old.py::test_lost']
-
-
 def test_the_maps_age_is_counted_from_the_day_its_commit_was_made():
     assert quick.age(MAP, today=datetime.date(2026, 12, 15)) == 14
 
@@ -182,12 +177,15 @@ def test_the_short_tests_time_is_what_the_times_file_gives_those_of_at_most_thre
     assert quick.short_seconds({'a': 3.0, 'b': 0.5, 'c': 3.1}) == 3.5
 
 
-def test_the_short_tests_are_over_budget_once_their_seconds_shared_among_a_runners_workers_pass_it():
-    # the times file is measured on a four-core runner, on two workers a core: eight share the seconds
-    assert quick.wall({f't{n}': 2.0 for n in range(8)}) == 2.0
-    at = {f't{n}': 3.0 for n in range(int(quick.BUDGET * 8 / 3))}
-    assert not quick.over_budget(at)
-    assert quick.over_budget(at | {'more': 0.3})
+def test_a_green_quick_loop_over_its_minute_says_it_should_be_optimized_and_no_other_run_does():
+    over = quick.LIMIT + 0.1
+    assert 'optimiz' in quick.slow_note(0, over, plain=True)
+    assert str(round(over)) in quick.slow_note(0, over, plain=True)
+    # exactly on the minute is within it
+    assert quick.slow_note(0, quick.LIMIT, plain=True) is None
+    # a red run, and a run made longer on purpose (affected, --with), say nothing of the time
+    assert quick.slow_note(1, over, plain=True) is None
+    assert quick.slow_note(0, over, plain=False) is None
 
 
 def _collected(ids, run, every_loop=()):

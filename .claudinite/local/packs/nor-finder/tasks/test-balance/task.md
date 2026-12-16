@@ -31,18 +31,11 @@ Each pull request runs its tests on five runners side by side, each running one 
    `waits.py report` on that run that it no longer waits over the line. A wait you find no way to take out gets an
    issue of its own, searched first by the test's name, saying what it waits on and why that has no event.
 
-5. **Check.** `shard.py check` exits 0, the group tests pass, and the quick loop's own check is run:
+5. **Check.** `shard.py check` exits 0 and the group tests pass:
 
    ```
    python3 -m pytest dev/tools/test-image/test_shard.py -q
    ```
-
-   ```
-   python3 dev/tools/test-image/quick.py check
-   ```
-
-   Where the last exits 1, change nothing for it: its output goes in the pull request's body, under a heading of
-   its own, for the owner.
 
 6. **Deliver.** Commit `groups.json`, each study's own under `studies/*/test-records/` where it changed, and the tests you changed on the target branch, over the week's times and map,
    and open the pull request there. Its body lists each group: its name, its seconds before and after, and the files
