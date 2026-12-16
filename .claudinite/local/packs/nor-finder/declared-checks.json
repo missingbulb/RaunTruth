@@ -103,6 +103,21 @@
     ]
   },
   {
+    "id": "listener-after-action",
+    "on_fail": "block",
+    "since": "2026-12-13",
+    "failureMessage": "a listener awaited where it starts begins after the action that causes it: the answer has already come and the driver hangs to its bound",
+    "fix": "start listening before the action and await it with it: `const [x] = await Promise.all([page.waitForEvent(...), page.click(...)])`, or `const p = page.waitForEvent(...)` before the action and `await p` after",
+    "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/.*\\.m?js$/",
+    "matchLines": [
+      {
+        "match": "/^\\s*(?:(?:const|let|var)\\s+[^=]+=\\s*)?await\\s+[\\w$.]+\\.(?:waitForEvent|waitForRequest|waitForResponse|waitForNavigation)\\(/",
+        "what": "awaits a listener where it starts it, so it hears only what comes after: {match}",
+        "unlessLineMatches": "/\\/\\/\\s*(waits on purpose( \\([^)]*\\))?|bounds a hang):/"
+      }
+    ]
+  },
+  {
     "id": "hand-rolled-poll",
     "on_fail": "block",
     "failureMessage": "a deadline a test keeps for itself is a poll written again: each copy has its own bound and its own wake, and none says what it gave up on",
