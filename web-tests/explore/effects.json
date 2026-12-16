@@ -7,6 +7,7 @@
   },
   "shellStates": {"openedBy": [
     {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},
+    {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
     {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
@@ -79,6 +80,7 @@
     {"family": "navigation", "match": {"event": "^(reload|back|switchStudy|returnToApp)$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "settings", "signin"], "writes": 0},
     {"family": "Google elsewhere", "match": {"event": "^(expireToken|signedOutElsewhere|googleAnswers|pickerAnswers)$"}, "may": ["storage.*", "html.*", "class.*", "dialog", "signin"], "writes": 0},
     {"family": "Drive elsewhere", "match": {"event": "^(driveAdded|driveRemoved|driveRenamed|accessRemoved)$"}, "may": ["storage.*", "html.*", "dialog"], "writes": 0},
+    {"family": "download image", "match": {"key": "^#image-dl$"}, "may": ["download", "dialog", "open", "storage.*"], "writes": 0},
     {"family": "a control", "match": {}, "may": ["dialog", "open", "storage.*"], "writes": 0}
   ]
 }
