@@ -666,93 +666,126 @@
           "children": [
             {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects",
               "children": [
+                {"name": "Images & Models' count", "select": "#rail-count", "req": "req/setup/images-models"},
                 {"name": "Rail's folders", "select": "#rail-folders", "made": "by Study Setup, under Images & Models, one button for each folder listed", "req": "req/setup/images-models"}
               ]
             },
-            {"name": "Aspect on show", "select": "#setup-aspect", "req": "req/setup/aspects",
+            {"name": "Images and Models", "select": "#images-view", "req": "req/setup/images-models",
               "children": [
                 {"name": "Images and Models column", "select": "#data-col", "req": "req/setup/images-models",
                   "rule": [
                     {"when": {"online": [false]}, "is": "held"}
                   ],
                   "children": [
-                    {"name": "Folders' message", "select": "#data-msg", "req": "req/shell/data/mode"},
-                    {"name": "Study index's line", "select": "#data-index", "req": "req/shell/data/index"},
-                    {"name": "Study images", "select": "#study-set", "req": "req/shell/data/hidden",
+                    {"name": "The images' title bar", "select": "#images-top", "req": "req/setup/images-models",
+                      "children": [
+                        {"name": "How many images", "select": "#images-count", "req": "req/setup/images-models"},
+                        {"name": "By folder or as members see it", "select": "#images-as", "req": "req/setup/images-models"}
+                      ]
+                    },
+                    {"name": "Folders' message", "select": "#data-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/mode",
                       "rule": [
-                        {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
-                      ],
-                      "children": [
-                        {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
-                        {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
-                          "rule": [
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Hidden tags", "select": "#study-hide-list", "req": "req/shell/data/hidden"},
-                        {"name": "Tag to hide", "select": "#study-hide-add", "control": true, "req": "req/shell/data/hidden",
-                          "rule": [
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Hide", "select": "#study-hide-go", "control": true, "req": "req/shell/data/hidden",
-                          "rule": [
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "How many are hidden", "select": "#study-hide-count", "req": "req/shell/data/hidden"},
-                        {"name": "Study images' message", "select": "#study-msg", "req": "req/shell/data/hidden"}
+                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
                       ]
                     },
-                    {"name": "The images' head", "select": "#images-head", "req": "req/setup/images-models",
-                      "children": [
-                        {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"},
-                        {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
-                          "children": [
-                            {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"}
-                          ]
-                        }
-                      ]
-                    },
-                    {"name": "The selection's actions", "select": "#batch-bar", "unwalked": "shows only with an image selected, which no path does", "req": "req/setup/batch",
+                    {"name": "Study index's line", "select": "#data-index", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/index",
                       "rule": [
-                        {"is": "hidden", "approval": "tentative", "about": "shows once an image is selected, which no path does"}
-                      ],
-                      "children": [
-                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
-                        {"name": "Request a model for the selected", "select": "#batch-request", "control": true, "req": "req/setup/batch"}
+                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
                       ]
                     },
-                    {"name": "The run's message", "select": "#batch-msg", "req": "req/setup/batch"},
-                    {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
+                    {"name": "The panes", "select": "#images-panes", "req": "req/setup/images-models",
                       "children": [
-                        {"name": "A folder's images", "select": "#images-rows .folder-rows", "made": "by Study Setup, one for each folder the study lists, once they are read", "req": "req/setup/images-models",
+                        {"name": "Tags pane", "select": "#tags-pane", "req": "req/setup/tags-panel",
                           "children": [
-                            {"name": "Update previews", "select": "#images-rows .folder-rows .update-previews", "made": "by Study Setup, in each folder's head", "control": true, "req": "req/shell/data/update-previews",
+                            {"name": "The tags", "select": "#tags-list", "req": "req/setup/tags-panel"},
+                            {"name": "Hidden tags' title", "select": "#hidden-tags-title", "req": "req/shell/data/hidden-tags"},
+                            {"name": "The hidden tags", "select": "#hidden-tags-list", "req": "req/shell/data/hidden-tags"},
+                            {"name": "Tags' message", "select": "#tags-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/setup/tags-panel",
                               "rule": [
-                                {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                              ]
+                            }
+                          ]
+                        },
+                        {"name": "The list", "select": "#list-pane", "req": "req/setup/images-models",
+                          "children": [
+                            {"name": "The images' head", "select": "#images-head", "req": "req/setup/images-models",
+                              "children": [
+                                {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
+                                  "children": [
+                                    {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
+                                      "rule": [
+                                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"}
                               ]
                             },
-                            {"name": "Folder's tag to add", "select": "#images-rows .folder-rows .tags-add", "made": "by Study Setup, in each folder's head", "control": true, "req": "req/shell/data/tags",
+                            {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
+                              "children": [
+                                {"name": "A folder's heading", "select": "#images-rows .folder-head", "made": "by Study Setup, one for each folder the study lists, once they are read", "req": "req/setup/images-models",
+                                  "children": [
+                                    {"name": "Update previews", "select": "#images-rows .folder-head .update-previews", "made": "by Study Setup, in each folder's heading", "control": true, "req": "req/shell/data/update-previews",
+                                      "rule": [
+                                        {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                      ]
+                                    },
+                                    {"name": "Folder's message", "select": "#images-rows .folder-head .folder-msg", "made": "by Study Setup, in each folder's heading", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/folder",
+                                      "rule": [
+                                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"name": "An image's card", "select": "#images-rows .img-row", "made": "by Study Setup, one for each image the folders hold", "req": "req/setup/images-models"}
+                              ]
+                            },
+                            {"name": "The selection's actions", "select": "#batch-bar", "req": "req/setup/batch",
                               "rule": [
-                                {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "about": "shows once an image is selected"},
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Folder's message", "select": "#images-rows .folder-rows .folder-msg", "made": "by Study Setup, in each folder's head", "req": "req/shell/data/folder"},
-                            {"name": "An image's row", "select": "#images-rows .folder-rows .img-row", "made": "by Study Setup, one for each image the folder holds", "req": "req/setup/images-models"},
-                            {"name": "An image's facts", "select": "#images-rows .img-open", "made": "by Study Setup, under the row chosen", "req": "req/setup/image",
-                              "rule": [
-                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}
                               ],
                               "children": [
-                                {"name": "Link to the study page", "select": "#images-rows .img-open a.lock-link", "made": "by Study Setup, under the row chosen", "req": "req/setup/image"}
+                                {"name": "Clear the selection", "select": "#batch-clear", "control": true, "req": "req/setup/batch"},
+                                {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"},
+                                {"name": "Tag the selected", "select": "#batch-tag", "control": true, "req": "req/setup/batch",
+                                  "rule": [
+                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                  ]
+                                },
+                                {"name": "Take a tag off the selected", "select": "#batch-untag", "control": true, "req": "req/setup/batch",
+                                  "rule": [
+                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"},
+                                    {"is": "disabled", "req": "req/setup/batch", "about": "off while no selected image holds a tag of its own, and no path tags one"}
+                                  ]
+                                },
+                                {"name": "Request a model for the selected", "select": "#batch-request", "control": true, "req": "req/setup/batch",
+                                  "rule": [
+                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                  ]
+                                },
+                                {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch",
+                                  "rule": [
+                                    {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                  ]
+                                }
+                              ]
+                            },
+                            {"name": "The run's message", "select": "#batch-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/setup/batch",
+                              "rule": [
+                                {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                              ]
+                            }
+                          ]
+                        },
+                        {"name": "Detail pane", "select": "#detail-pane", "req": "req/setup/image",
+                          "children": [
+                            {"name": "Lock on the study page", "select": "#detail-pane a.lock-link", "made": "by Study Setup, for the image chosen", "req": "req/setup/image",
+                              "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}
                               ]
                             }
                           ]
@@ -760,51 +793,51 @@
                       ]
                     }
                   ]
-                },
-                {"name": "Sharing", "select": "#sharing-box", "unwalked": "its aspect of Study Setup is one no path chooses", "req": "req/setup/sharing-check",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                }
+              ]
+            },
+            {"name": "Settings page", "select": "#setup-page", "unwalked": "shows once a settings section is chosen in the rail, which no path does", "req": "req/setup/settings-page",
+              "rule": [
+                {"is": "hidden", "about": "Study Setup opens on Images & Models; the settings page shows once its rail entry is chosen, which no path does"}
+              ],
+              "children": [
+                {"name": "Setup group's name", "select": "#group-setup", "req": "req/setup/settings-page"},
+                {"name": "About", "select": "#about", "req": "req/setup/settings",
                   "children": [
-                    {"name": "Sharing's title", "select": "#sharing-title", "req": "req/setup/sharing-check"},
-                    {"name": "Check again", "select": "#sharing-recheck", "control": true, "req": "req/setup/sharing-check",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
-                    {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
-                    {"name": "Who holds the shares", "select": "#people-list", "req": "req/setup/permissions"}
+                    {"name": "About's title", "select": "#about-title", "req": "req/setup/settings"}
                   ]
                 },
-                {"name": "Results", "select": "#results-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/results",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                {"name": "People & sharing", "select": "#people", "req": "req/setup/permissions",
                   "children": [
-                    {"name": "Show results", "select": "#results-show", "control": true, "req": "req/setup/results",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                    {"name": "People & sharing's title", "select": "#people-title", "req": "req/setup/permissions"},
+                    {"name": "Sharing", "select": "#sharing-box", "req": "req/setup/sharing-check",
+                      "children": [
+                        {"name": "Sharing's title", "select": "#sharing-title", "req": "req/setup/sharing-check"},
+                        {"name": "Check again", "select": "#sharing-recheck", "control": true, "req": "req/setup/sharing-check",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                          ]
+                        },
+                        {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
+                        {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
+                        {"name": "Who holds the shares", "select": "#people-list", "req": "req/setup/permissions"}
                       ]
-                    },
-                    {"name": "Download the results", "select": "#results-csv", "control": true, "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "The results' table", "select": "#results-scroll", "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"}
+                    }
                   ]
                 },
-                {"name": "Literature", "select": "#literature-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/literature",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                {"name": "Folders & sources", "select": "#sources", "req": "req/setup/sources",
                   "children": [
+                    {"name": "Folders & sources's title", "select": "#sources-title", "req": "req/setup/sources"}
+                  ]
+                },
+                {"name": "Image view defaults", "select": "#setup-page #image-view", "req": "req/setup/settings/view-defaults",
+                  "children": [
+                    {"name": "Image view defaults's title", "select": "#image-view-title", "req": "req/setup/settings/view-defaults"}
+                  ]
+                },
+                {"name": "Literature", "select": "#literature", "req": "req/setup/literature",
+                  "children": [
+                    {"name": "Literature's title", "select": "#literature-title", "req": "req/setup/literature"},
                     {"name": "The study's papers", "select": "#literature-papers", "req": "req/setup/literature"},
                     {"name": "Summaries with no paper", "select": "#literature-orphans", "req": "req/setup/literature", "steady": "shows only once the folder is listed, which no path does",
                       "rule": [
@@ -815,6 +848,49 @@
                       ]
                     },
                     {"name": "Literature's message", "select": "#literature-msg", "req": "req/setup/literature"}
+                  ]
+                },
+                {"name": "Develop group's name", "select": "#group-develop", "req": "req/setup/settings-page"},
+                {"name": "Tagging settings", "select": "#tagging", "req": "req/setup/settings/tagging",
+                  "children": [
+                    {"name": "Tagging settings's title", "select": "#tagging-title", "req": "req/setup/settings/tagging"}
+                  ]
+                },
+                {"name": "Analyze group's name", "select": "#group-analyze", "req": "req/setup/settings-page"},
+                {"name": "Results", "select": "#results", "req": "req/setup/results",
+                  "children": [
+                    {"name": "Results's title", "select": "#results-title", "req": "req/setup/results"},
+                    {"name": "Results' box", "select": "#results-box", "req": "req/setup/results",
+                      "children": [
+                        {"name": "Show results", "select": "#results-show", "control": true, "req": "req/setup/results",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                          ]
+                        },
+                        {"name": "Download the results", "select": "#results-csv", "control": true, "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        },
+                        {"name": "The results' table", "select": "#results-scroll", "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        },
+                        {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"}
+                      ]
+                    }
+                  ]
+                },
+                {"name": "Algorithm", "select": "#algorithm", "req": "req/setup/algorithm",
+                  "children": [
+                    {"name": "Algorithm's title", "select": "#algorithm-title", "req": "req/setup/algorithm"}
+                  ]
+                },
+                {"name": "Review group's name", "select": "#group-review", "req": "req/setup/settings-page"},
+                {"name": "Article", "select": "#article", "req": "req/shell/study/article",
+                  "children": [
+                    {"name": "Article's title", "select": "#article-title", "req": "req/shell/study/article"}
                   ]
                 }
               ]

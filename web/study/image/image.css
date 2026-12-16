@@ -136,61 +136,14 @@
 #remote-chips:empty, #remote-dlg.own-browser #remote-chips { display: none; }
 #remote-chips .chip { cursor: pointer; font: inherit; font-size: var(--fs-6); padding: 1px 7px; color: inherit; background: none; }
 #remote-chips .chip[aria-pressed="true"] { color: var(--panel); background: var(--accent); border-color: var(--accent); }
-#remote-list { display: flex; flex-direction: column; height: 300px; overflow-y: auto; margin-top: 6px;
-  border: 1px solid var(--line); border-radius: var(--r-ctl); }
-/* req/shell/drive/dialog: a row as a card, its text not selectable: the Wanted strip's place at its left edge, the thumbnail,
-   the tags over the name and description, and at its right edge the kept mark and size over when it was opened and the model */
-#remote-list .item { display: grid; grid-template-columns: 14px 48px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; flex: none;
-  text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 10px 7px 0; user-select: none; -webkit-user-select: none; }
-#remote-list .item .strip { align-self: stretch; margin: -7px 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg);
-  font-size: var(--fs-2); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--on-accent); }
-#remote-list .item.wanted { background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 10px var(--accent); z-index: var(--z-over); }
-#remote-list .item.wanted .strip { background: var(--accent); }
-#remote-list .item .label { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-#remote-list .item .tags { display: flex; flex-wrap: wrap; gap: 4px; }
-#remote-list .item .tags .tag-chip { font-size: var(--fs-8); font-weight: 500; padding: 1px 8px; border: 0; color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
-#remote-list .item .tags .hidden-mark { color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
-#remote-list .item .name { font-size: var(--fs-6); color: var(--dim); min-width: 0; overflow-wrap: anywhere; }
-#remote-list .item .label > .name:first-child { font-size: inherit; color: var(--text); }
-#remote-list .item .desc { color: var(--dim); font-size: var(--fs-6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#remote-list .item .side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 64px; }
-#remote-list .item .line { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-#remote-list .item .age.long { padding: 0; background: none; display: inline-flex; align-items: center; gap: 4px; }
-#remote-list .item .age.long::before { content: ""; width: 11px; height: 11px; background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 4.5V8l2.5 1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-#remote-list .item .model { display: inline-flex; color: var(--accent); }
-#remote-list .item .model:empty { display: none; }
-#remote-list .item .model[data-state="locked"] { color: var(--lock); }
-#remote-list .item .model svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#remote-list .item .model svg .fill { fill: currentColor; stroke: none; }
-/* Open Image: each group's head, its name and how many images it holds, held at the top while its
-   rows scroll; a click folds its rows away or back */
-#remote-list .group .chev { flex: none; align-self: center; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-#remote-list .group .chev { transition: transform var(--t-fast); }
-#remote-list .group[aria-expanded="true"] .chev { transform: rotate(90deg); }
-#remote-list .group:hover { background: var(--bg); }
-#remote-list .group { display: flex; gap: 6px; align-items: baseline; flex: none; width: 100%; text-align: left; color: inherit; border: 0; border-radius: 0; cursor: pointer; position: sticky; top: 0; z-index: var(--z-over); padding: 6px 10px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-6); font-weight: 600; }
-#remote-list .group .group-name { min-width: 0; overflow-wrap: anywhere; }
-#remote-list .group .group-count { color: var(--dim); font-weight: 400; font-size: var(--fs-4); }
-#remote-list .item .kept { display: contents; }
-#remote-list .item .kept .offline-mark { margin-left: 0; }
-#remote-list .item .meta { font-size: var(--fs-8); font-variant-numeric: tabular-nums; }
-#remote-list .item .meta .unit { font-size: var(--fs-2); color: var(--dim); margin-left: 2px; }
+/* the dialog's list of image cards (req/shell/image-cards), its box */
+#remote-list { height: 300px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: var(--r-ctl); }
 #remote-throttle { height: 300px; margin-top: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px;
   text-align: center; font-size: var(--fs-12); font-weight: 600; border: 2px solid var(--no); border-radius: var(--r-ctl); }
 #remote-throttle p { margin: 0; max-width: 32ch; }
 #remote-clock { font-size: var(--fs-15); line-height: 1; color: var(--no); font-variant-numeric: tabular-nums; }
 #remote-dlg.throttled #remote-list, #remote-dlg.throttled #remote-chips { display: none; }
 #remote-msg { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#remote-list .item + .item:not(.wanted, .wanted + .item) { border-top: 1px solid var(--line); }
-#remote-list .item:hover { background: var(--bg); }
-#remote-list .item:disabled { opacity: .45; }
-#remote-list .item:disabled:hover { background: none; }
-#remote-list .item[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-#remote-list .item.wanted[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--accent), 0 0 10px var(--accent); }
-#remote-list .item .pic { width: 48px; height: 48px; border-radius: 3px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
-#remote-list .item .pic img, #remote-list .item .pic canvas { width: 100%; height: 100%; object-fit: cover; }
-#remote-list .item.folder .pic::before { content: "📁"; font-size: var(--fs-14); }
 #remote-msg.err { color: var(--err); }
 #remote-msg { margin: 0; }
 /* the 3D view (viewer3d.js): the stage in place of the 2D one, its tools on a panel over it */

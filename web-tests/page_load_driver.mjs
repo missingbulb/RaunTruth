@@ -27,7 +27,7 @@ const STEADY = 2;
 const APP = { title: "#title", studyMenu: "#study-menu", userMenu: "#user-menu", imageBox: "#image-box", analysisBox: "#analysis-box",
   summaryBox: "#summary-box", toolbar: ".toolbar", imageView: "#image-view", status: "#status" };
 const SETUP = { title: "#title", studyMenu: "#study-menu", userMenu: "#user-menu", stage: "#stage-box", rail: "#setup-rail",
-  folders: "#rail-folders", note: "#setup-note", tags: "#study-set", chips: "#images-chips", rows: "#images-rows", status: "#status" };
+  folders: "#rail-folders", note: "#setup-note", tags: "#tags-pane", chips: "#images-chips", rows: "#images-rows", status: "#status" };
 const ready = () => /^Ready/.test(document.querySelector("#status")?.textContent || "");
 const CASES = {
   "app, no study": { address: () => "/web/", regions: APP, usable: ready },

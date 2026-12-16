@@ -13,7 +13,9 @@ import { aspect } from "./setup_page.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image, shots] = process.argv.slice(2);
-const { open, check, done } = await standIn({ answers, studies, rootDir });
+const { w, open, check, done } = await standIn({ answers, studies, rootDir });
+// the study's schema on GitHub, as every study has one, which Folders & sources reads once it scrolls into view beside People & sharing
+w.github.serves("teststudy", { schema: { title: "Fake model format" } });
 const SHARP = shots ? { scale: 2 } : {};
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
@@ -104,7 +106,6 @@ await check(await page.evaluate(() => document.querySelectorAll("#images-rows .i
 await page.check("#batch-all");
 await held(page, "Study Setup, a folder");
 await aspect(page, "permissions");
-await page.waitForFunction(() => document.querySelector('#setup-rail button[data-sub="permissions"]').getAttribute("aria-pressed") === "true");
 await held(page, "Study Setup, Permissions");
 
 // the sweep covered the views it names: their controls, and the dialogs among them

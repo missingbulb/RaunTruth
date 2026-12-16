@@ -135,10 +135,23 @@ export const remote = (() => {
     const end = watch(false, what);
     try { const v = await run(end); end(); return v; } catch (e) { end(missing || /** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
   };
+  // the network going while a request waits for its answer fails it as a lost network would: no browser promises to
+  // end a request whose connection went silent, and one sent offline may wait as long
   /** @param {string | URL} url @param {RequestInit} [init] @param {boolean} [missing] */
   const sent = async (url, init = {}, missing = false) => {
-    const end = watch(!!init.method && init.method !== "GET");
-    try { const r = await fetch(url, init); end(); return r; } catch (e) { end(missing ? undefined : e); throw e; }
+    const end = watch(!!init.method && init.method !== "GET"), cut = new AbortController(), gone = new TypeError(OFFLINE);
+    const lost = () => cut.abort(gone), signal = init.signal ? AbortSignal.any([init.signal, cut.signal]) : cut.signal;
+    addEventListener("offline", lost);
+    try {
+      if (!navigator.onLine) lost();
+      const r = await fetch(url, { ...init, signal });
+      end();
+      return r;
+    } catch (e) {
+      const why = cut.signal.aborted ? gone : e;
+      end(missing ? undefined : why);
+      throw why;
+    } finally { removeEventListener("offline", lost); }
   };
   const signedIn = () => !!signIn?.signedIn();
   /** @param {string} url @param {RequestInit} [init] @param {boolean} [missing] */

@@ -66,7 +66,7 @@ for (const { id, m } of real) {
   studyFile({ index: undefined, index_file: undefined });
   const setup = await open(true, { id });
   await dataManagement(setup);
-  await setup.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: STEP * 4 });
+  await setup.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), null, { timeout: STEP * 4 });
   await idle(setup);
   await setup.context().close();
   for (const ext of cases) {

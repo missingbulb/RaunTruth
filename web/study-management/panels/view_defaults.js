@@ -31,9 +31,9 @@ const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colou
  */
 export function panel(lent) {
   const { $, stageAllows, account } = lent;
-  const el = $('#setup-aspect > [data-panel="view_defaults"]');
+  const el = $('[data-panel="view_defaults"]');
   const write = settingsWriter(lent);
-  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
+  /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
   const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#view-msg")));
   let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
@@ -109,6 +109,6 @@ export function panel(lent) {
     mount(m) { manifest = m; draw(); },
     open() {},
     stageChanged() { if (manifest) draw(); },
-    show(on) { el.hidden = !on; },
+    show() {},
   };
 }

@@ -65,7 +65,7 @@ await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ c
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
 const setup = await open(true, STUDY);
 await dataManagement(setup);
-await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(document.querySelector("#data-index").textContent));
+await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
 const ets = FILES.find((f) => f.name === "frame_t_0.ets");
 const im = written?.images?.[0];
 check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.id && im.size === vsi.bytes.length + ets.bytes.length,
@@ -74,11 +74,11 @@ const folders = await setup.$$eval("#setup-rail [data-folder] .name", (e) => e.m
 check(!folders.some((n) => n === "_scan_" || n === "stack1"), "and its rail shows no folder of the pair's", folders);
 await setup.click("#setup-rail [data-folder]");
 await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 1);
-check(!(await setup.isDisabled(".folder-rows .update-previews")), "Update previews offers the pair a preview, which Drive does not draw",
-  await setup.getAttribute(".folder-rows .update-previews", "data-help"));
-await setup.click(".folder-rows .update-previews");
-await setup.waitForFunction(() => /preview.* made|could not|Error/.test(document.querySelector(".folder-rows .folder-msg").textContent));
-const made = await setup.textContent(".folder-rows .folder-msg");
+check(!(await setup.isDisabled(".folder-head .update-previews")), "Update previews offers the pair a preview, which Drive does not draw",
+  await setup.getAttribute(".folder-head .update-previews", "data-help"));
+await setup.click(".folder-head .update-previews");
+await setup.waitForFunction(() => /preview.* made|could not|Error/.test(document.querySelector(".folder-head .folder-msg").textContent));
+const made = await setup.textContent(".folder-head .folder-msg");
 check(/^1 preview made/.test(made), "and makes it", made);
 await setup.waitForFunction(() => document.querySelector("#images-rows .img-row[data-preview=ok] .pic img"));
 check(true, "the row shows the pair's preview, which the folder's previews file now holds");

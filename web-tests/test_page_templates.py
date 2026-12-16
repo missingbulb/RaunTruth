@@ -1,10 +1,10 @@
-"""Study Settings' panels draw their fixed frame from markup: setup.html holds a <template data-panel-template="NAME">
+"""The settings page's sections draw their fixed frame from markup: setup.html holds a <template data-panel-template="NAME">
 for each panel that builds one, with something in it. Read as text, no browser."""
 import os
 from html.parser import HTMLParser
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web')
-FRAMED = ('study', 'view_defaults', 'models', 'algorithm', 'sources')
+FRAMED = ('study', 'article', 'view_defaults', 'tagging', 'algorithm', 'sources')
 
 
 class Templates(HTMLParser):

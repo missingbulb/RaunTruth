@@ -20,8 +20,8 @@ const elsewhere = w.folder("Elsewhere", { in: "someone" }).public();
 const literature = root.folder("Literature");
 studyFile({ data: data.id, folders: [alpha.id, beta.id] });
 const saved = () => root.study().folders;
-const sections = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] section[data-section]')].map((s) => [s.dataset.section, {
-  head: s.querySelector("h2")?.textContent.trim(),
+const sections = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] .set-part[data-section]')].map((s) => [s.dataset.section, {
+  head: s.querySelector("h4")?.textContent.trim(),
   links: [...s.querySelectorAll("a")].map((a) => ({ text: a.textContent.trim(), href: a.href, target: a.target })),
   rows: Object.fromEntries([...s.querySelectorAll("li[data-row]")].map((li) => [li.dataset.row + (li.dataset.id ? ":" + li.dataset.id : ""), li.textContent.replace(/\s+/g, " ").trim()])),
   rowLinks: s.querySelectorAll("li a").length }])));

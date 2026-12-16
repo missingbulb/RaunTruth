@@ -3,9 +3,9 @@
 // click that reads Drive renews it once, silently, and the read goes on with the new token; a click in the token's
 // last ten minutes renews it while the read goes on at once; a click with a fresh token asks nothing; a read with no
 // click behind it opens nothing and waits for the user to sign back in (req/shell/account/sign-in-again), as does one
-// whose click Google's window answered with no token. And req/shell/drive/renewal-corner: Google's window renewing a
-// sign-in opens in the screen's bottom-right corner at the size Google's script asks (Chromium alone reports where a
-// page asked a window to open); req/shell/account/flicker: after it, "Why the flicker?" slides open in the status bar
+// whose click Google's window answered with no token, Google's window opening where Google's script places it
+// (Chromium alone reports where a page asked a window to open). And req/shell/account/flicker: after a renewal, "Why
+// the flicker?" slides open in the status bar
 // and shut three seconds later, opens its dialog when clicked, and stops coming back once its box is ticked.
 // The control clicked is one the test adds, reading Drive the way any of the page's controls does: the renewal
 // belongs to the read, not to a list of controls.
@@ -76,7 +76,7 @@ async function windows(page) {
 }
 // a window's place and size, as asked, and the screen the page is on
 const placed = (win) => Object.fromEntries(win.windowFeatures.map((f) => f.split("=")).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Number(v)]));
-const onScreen = (page) => page.evaluate(() => ({ left: screen.availLeft ?? 0, top: screen.availTop ?? 0, width: screen.availWidth, height: screen.availHeight }));
+const onScreen = (page) => page.evaluate(() => ({ width: screen.width, height: screen.height }));
 const flickerOpen = (page) => page.evaluate(() => $("#why-flicker").classList.contains("open") && !$("#why-flicker").inert && !$("#why-flicker").hidden);
 
 // what the test's control read once clicked, and what Google's window was asked meanwhile
@@ -98,10 +98,8 @@ async function click(page) {
   check(reads().length === 1 && reads()[0] === NEW, "and the read carries the renewed token", reads());
   if (opens) {
     const at = placed(opens[0] || { windowFeatures: [] }), s = await onScreen(page);
-    check(opens.length === 1 && /^g_auth_token_window/.test(opens[0].windowName) && at.width === 500 && at.height === 550,
-      "Google's window renewing the sign-in opens at the size Google's script asks", opens);
-    check(at.left + at.width >= s.left + s.width - 40 && at.top + at.height >= s.top + s.height - 120 && at.left >= s.left && at.top >= s.top,
-      "in the bottom-right corner of the screen, whole on it", { at, s });
+    check(opens.length === 1 && /^g_auth_token_window/.test(opens[0].windowName) && at.left === s.width / 2 - at.width / 2 && at.top === s.height / 2 - at.height / 2,
+      "Google's window renewing the sign-in opens where Google's script places it, centred", { opens, s });
   }
   check(await flickerOpen(page), "after Google's window renewed the sign-in, \"Why the flicker?\" is open in the status bar");
   check(!(await ran(page, slid, [{ name: "max-width" }])).missing, "having slid open");

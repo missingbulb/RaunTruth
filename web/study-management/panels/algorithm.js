@@ -48,10 +48,10 @@ const dimLine = (/** @type {string} */ text) => cell("small", text, "dim");
  * @returns {Panel}
  */
 export function panel({ $, calls, status }) {
-  const el = $('#setup-aspect > [data-panel="algorithm"]');
+  const el = $('[data-panel="algorithm"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0;
 
-  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="algorithm"]')).content.cloneNode(true));
+  /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="algorithm"]')).content.cloneNode(true));
   const scores = /** @type {HTMLTableElement} */ (el.querySelector("table.scores")), timeline = /** @type {HTMLTableElement} */ (el.querySelector("table.timeline"));
   const pre = { algorithm: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="algorithm"]')), scorer: /** @type {HTMLPreElement} */ (el.querySelector('pre[data-part="scorer"]')) };
   const note = dimLine(COUNTS_NOTE);
@@ -121,7 +121,6 @@ export function panel({ $, calls, status }) {
     open() {},
     stageChanged() {},
     show(on) {
-      el.hidden = !on;
       if (on && manifest && !started) { started = true; read(); }
     },
   };

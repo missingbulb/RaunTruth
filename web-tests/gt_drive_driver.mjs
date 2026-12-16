@@ -173,7 +173,7 @@ await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-fo
 await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
 await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: STEP });
-await check(!!(await page.$(cell + " .lock[data-state=locked] .lock-icon")), "an image whose model is locked shows the lock");
+await check(!!(await page.$(cell + " .model[data-state=locked]")), "an image whose model is locked shows the lock");
 // the Drive dialog is the study page's
 await page.context().close();
 page = await open(true);

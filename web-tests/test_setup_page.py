@@ -49,8 +49,8 @@ def three(tmp_path):
 
 
 def test_the_selected_images_are_hidden(answers, three):
-    """setup/batch: a folder's images selected, Hide their only action, writing for the selection; no Request GT, which kept a marker in an
-    Analysis folder there is no longer."""
+    """setup/batch: cards selected as a file list selects them (a click alone, Ctrl, Shift across a folder's heading, checkboxes, a
+    folder's checkbox, Select all by the chip), kept across a chip and a rail folder, and Hide and Request a model writing for them."""
     run('setup_batch_driver.mjs', answers[0], answers[1], str(three))
 
 

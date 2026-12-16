@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11216.257">
+<meta name="version" id="site-version" title="version 0.11216.260">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -17,11 +17,12 @@
 <link rel="stylesheet" href="base/tokens.css">
 <link rel="stylesheet" href="base/base.css">
 <link rel="stylesheet" href="shell/shell.css">
+<link rel="stylesheet" href="shell/image_cards.css">
 <link rel="stylesheet" href="formats/channels.css">
 <link rel="stylesheet" href="study-management/setup.css">
 <link rel="stylesheet" href="study-management/panels/study.css">
 <link rel="stylesheet" href="study-management/panels/view_defaults.css">
-<link rel="stylesheet" href="study-management/panels/models.css">
+<link rel="stylesheet" href="study-management/panels/tagging.css">
 <link rel="stylesheet" href="study-management/panels/algorithm.css">
 <link rel="stylesheet" href="study-management/panels/sources.css">
 <link rel="stylesheet" href="study-management/panels/permissions.css">
@@ -84,87 +85,78 @@
     <p id="stage-msg" class="hint" role="status"></p>
   </section>
   <div id="setup-body">
-    <nav id="setup-rail" aria-label="The study's tabs">
-      <button type="button" data-aspect="settings" aria-pressed="false">Study Settings</button>
-      <div role="group" aria-label="Study Settings">
-        <button type="button" data-sub="study" aria-pressed="false">Study</button>
-        <button type="button" data-sub="view_defaults" aria-pressed="false">Image View Defaults</button>
-        <button type="button" data-sub="models" aria-pressed="false">Models</button>
-        <button type="button" data-sub="algorithm" aria-pressed="false">Algorithm</button>
-        <button type="button" data-sub="permissions" aria-pressed="false">Permissions</button>
-        <button type="button" data-sub="sources" aria-pressed="false">Sources</button>
-      </div>
-      <button type="button" data-aspect="images" aria-pressed="true">Images &amp; Models</button>
+    <!-- the rail (req/setup/aspects, req/setup/settings-page): Images & Models and its folders, then the settings page's groups and sections, drawn from the page's own sections -->
+    <nav id="setup-rail" aria-label="Study Setup">
+      <a href="#images" data-section="images" aria-current="location">Images &amp; Models<span id="rail-count"></span></a>
       <div id="rail-folders" role="group" aria-label="Images &amp; Models" hidden></div>
-      <button type="button" data-aspect="literature" aria-pressed="false">Literature</button>
-      <button type="button" data-aspect="results" aria-pressed="false">Results</button>
     </nav>
-    <div id="setup-aspect" data-aspect="images">
-      <div data-panel="study" hidden><template data-panel-template="study"><section class="set-section"><div class="set-row"><label class="set-label" for="set-name">Name</label><input id="set-name" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's name"></div><div class="set-row"><label class="set-label" for="set-description">Description</label><input id="set-description" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's description"></div><div class="set-row"><label class="set-label" for="set-article">Article</label><input id="set-article" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's article"></div><p class="set-msg err" id="set-msg" role="alert" hidden></p></section></template></div>
-      <div data-panel="view_defaults" hidden><template data-panel-template="view_defaults"><section class="set-section"><div class="view-channels"></div><div class="view-fields"></div><div class="set-row"><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's z-step"></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></section></template></div>
-      <div data-panel="models" hidden><template data-panel-template="models"><section class="set-section"><div class="set-row"><span class="set-label">Images with a model</span><span class="set-value"></span></div><div class="set-row"><span class="set-label">Locked</span><span class="set-value"></span></div><div class="set-row"><label class="set-label" for="set-areas">Areas per image</label><select id="set-areas" data-needs-network data-log-as="the areas per image"></select></div><div class="set-row"><label class="set-label" for="set-ring">Ring colour</label><input id="set-ring" type="color" data-needs-network data-log-as="the ring colour"></div><div class="set-measures"></div><p class="set-msg err" id="models-msg" role="alert" hidden></p></section></template></div>
-      <div data-panel="algorithm" hidden><template data-panel-template="algorithm"><section class="box" data-section="scores"><h2>Scores</h2><div class="table-scroll"><table class="scores"></table></div></section><section class="box" data-section="pseudocode"><h2>Pseudocode</h2><div class="pseudo-part"><h3>The algorithm</h3><pre class="pseudo" data-part="algorithm"></pre></div><div class="pseudo-part"><h3>The scorer</h3><pre class="pseudo" data-part="scorer"></pre></div></section><section class="box" data-section="history"><h2>Development history</h2><div class="table-scroll"><table class="timeline"></table></div></section></template></div>
-      <div data-panel="sources" hidden><template data-panel-template="sources"><section class="box" data-section="store"></section><section class="box" data-section="github"></section></template></div>
-      <div data-panel="images">
+    <div id="images-view" data-panel="images">
       <div id="data-col" aria-label="The study's images" data-needs-network hidden>
-      <p id="data-msg" class="hint" role="status"></p>
-      <p id="data-index" class="hint" role="status"></p>
-      <section id="study-set" aria-labelledby="study-set-title" data-waiting>
-      <h3 id="study-set-title">Study images</h3>
-      <label class="study-row"><span>Group Load by</span><select id="study-group" data-needs-network data-log-as="the tag Load groups by"></select></label>
-      <div class="study-row"><span>Hide images tagged</span><div id="study-hide-list" data-log-as="a tag that hides images"></div></div>
-      <div class="tags-add-row"><input id="study-hide-add" type="text" spellcheck="false" autocomplete="off" placeholder="A tag or a value" aria-label="A tag whose images to hide" data-log-as="a tag typed to hide" data-needs-network><button id="study-hide-go" type="button" data-needs-network>Hide</button></div>
-      <p id="study-hide-count" class="hint"></p>
-      <p id="study-msg" class="hint" role="status"></p>
+        <header id="images-top"><h2>Images &amp; Models</h2><span id="images-count" tabindex="0"></span>
+          <div id="images-as" role="group"><button type="button" data-as="folder" aria-pressed="true">By folder</button><button type="button" data-as="members" aria-pressed="false" data-help="The list as Open Image shows it to the study's members: hide rules applied, grouped by the grouping tag.">As members see it</button></div></header>
+        <p id="data-msg" class="hint" role="status"></p>
+        <p id="data-index" class="hint err" role="alert" hidden></p>
+        <div id="images-panes">
+          <aside id="tags-pane"><h3>Tags</h3><div id="tags-list"></div><h3 id="hidden-tags-title">Hidden tags<span class="help" tabindex="0" data-help="Kept off the study page: taggers never see these. For batch analysis.">?</span></h3><div id="hidden-tags-list"></div><p id="tags-msg" class="hint" role="status"></p></aside>
+          <div id="list-pane">
+            <div id="images-head"><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" disabled aria-label="Select all the images listed" data-log-as="Select all"></label>
+              <div id="images-chips" role="group" aria-label="Show the images by their model">
+                <button type="button" data-chip="all" aria-pressed="true">All <span class="n">0</span></button>
+                <button type="button" data-chip="locked" aria-pressed="false">Locked <span class="n">0</span></button>
+                <button type="button" data-chip="unlocked" aria-pressed="false">Unlocked <span class="n">0</span></button>
+                <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
+              </div></div>
+            <div id="images-rows" class="image-cards" role="grid" aria-multiselectable="true" data-log-as="an image in the list"></div>
+            <!-- what can be done to the images selected (req/setup/batch) -->
+            <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network hidden><button id="batch-clear" type="button" aria-label="Clear the selection">×</button><span id="batch-for"></span><button id="batch-tag" type="button" data-needs-network>Add a tag…</button><button id="batch-untag" type="button" data-needs-network>Take a tag off…</button><button id="batch-request" type="button" data-needs-network>Request a model</button><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button></div>
+            <p id="batch-msg" class="hint" role="status"></p>
+          </div>
+          <aside id="detail-pane" aria-label="The images selected"></aside>
+        </div>
+      </div>
+    </div>
+    <!-- the study's settings, one scrolling page of sections grouped by the stage each belongs to (req/setup/settings-page); a group's
+         name is the stages' own, written by the page -->
+    <div id="setup-page" hidden>
+      <section class="set-group" data-stage="setup" aria-labelledby="group-setup"><h2 id="group-setup" class="set-group-name"></h2>
+        <section class="set-card" id="about" data-panel="study" aria-labelledby="about-title"><h3 id="about-title" tabindex="-1">About</h3><div class="set-body"><template data-panel-template="study"><div class="set-section"><div class="set-row"><label class="set-label" for="set-name">Name</label><input id="set-name" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's name"></div><div class="set-row"><label class="set-label" for="set-description">Description</label><input id="set-description" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's description"></div><p class="set-msg err" id="set-msg" role="alert" hidden></p></div></template></div></section>
+        <section class="set-card" id="people" data-panel="permissions" aria-labelledby="people-title"><h3 id="people-title" tabindex="-1">People &amp; sharing</h3><div class="set-body">
+          <div id="sharing-box" data-state="checking" data-checks="0">
+          <div class="sharing-head"><h4 id="sharing-title">Sharing</h4><button id="sharing-recheck" type="button" data-needs-network disabled autocomplete="off">Check again</button></div>
+          <p id="sharing-state" class="hint" role="status"></p>
+          <ul id="sharing-corrections" data-log-as="a correction of the study's sharing"></ul>
+          <ul id="people-list"></ul>
+          </div></div></section>
+        <section class="set-card" id="sources" data-panel="sources" aria-labelledby="sources-title"><h3 id="sources-title" tabindex="-1">Folders &amp; sources</h3><div class="set-body"><template data-panel-template="sources"><div class="set-part" data-section="store"></div><div class="set-part" data-section="github"></div></template></div></section>
+        <section class="set-card" id="image-view" data-panel="view_defaults" aria-labelledby="image-view-title"><h3 id="image-view-title" tabindex="-1">Image view defaults</h3><div class="set-body"><template data-panel-template="view_defaults"><div class="set-section"><div class="view-channels"></div><div class="view-fields"></div><div class="set-row"><label class="set-label" for="view-zstep">Z-distance (µm)</label><input id="view-zstep" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's z-step"></div><p class="set-msg err" id="view-msg" role="alert" hidden></p></div></template></div></section>
+        <!-- the study's papers in the store against the repo's summaries (req/setup/literature) -->
+        <section class="set-card" id="literature" data-panel="literature" aria-labelledby="literature-title" data-needs-network><h3 id="literature-title" tabindex="-1">Literature</h3><div class="set-body">
+          <ul id="literature-papers" data-log-as="a paper in the Literature folder"></ul>
+          <div id="literature-orphans" hidden>
+          <h4>Summaries with no paper here</h4>
+          <ul id="literature-summaries"></ul>
+          </div>
+          <p id="literature-msg" class="hint" role="status"></p>
+          </div></section>
       </section>
-      <div id="images-head">
-      <div id="images-chips" role="group" aria-label="Show the images by their model">
-        <button type="button" data-chip="all" aria-pressed="true">All <span class="n">0</span></button>
-        <button type="button" data-chip="locked" aria-pressed="false">Locked <span class="n">0</span></button>
-        <button type="button" data-chip="unlocked" aria-pressed="false">Unlocked <span class="n">0</span></button>
-        <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
-      </div>
-      <label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" disabled aria-label="Select all the images listed" data-log-as="Select all"><span id="batch-for"></span></label>
-      </div>
-      <!-- what can be done to the images selected (req/setup/batch) -->
-      <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-request" type="button" data-needs-network>Request a model</button></div>
-      <p id="batch-msg" class="hint" role="status"></p>
-      <div id="images-rows" data-log-as="an image in the list"></div>
-      </div>
-      </div>
-      <div data-panel="permissions" hidden>
-      <section id="sharing-box" aria-labelledby="sharing-title" data-state="checking" data-checks="0">
-      <div class="sharing-head"><h2 id="sharing-title">Sharing</h2><button id="sharing-recheck" type="button" data-needs-network disabled autocomplete="off">Check again</button></div>
-      <p id="sharing-state" class="hint" role="status"></p>
-      <ul id="sharing-corrections" data-log-as="a correction of the study's sharing"></ul>
-      <ul id="people-list"></ul>
+      <section class="set-group" data-stage="develop" aria-labelledby="group-develop"><h2 id="group-develop" class="set-group-name"></h2>
+        <section class="set-card" id="tagging" data-panel="tagging" aria-labelledby="tagging-title"><h3 id="tagging-title" tabindex="-1">Tagging settings</h3><div class="set-body"><template data-panel-template="tagging"><div class="tagging"><div class="set-section"><div class="set-row"><span class="set-label"><label for="set-areas">Areas per image</label><span class="help" tabindex="0" data-help="How many areas an image is cut into, tagged one area at a time. A tagger may choose another count in the Areas menu.">?</span></span><select id="set-areas" data-needs-network data-log-as="the areas per image"></select></div><div class="set-row"><span class="set-label"><label for="set-ring">Ring colour</label><span class="help" tabindex="0" data-help="The ring drawn around the item being judged. Choose a colour the images do not carry.">?</span></span><input id="set-ring" type="color" data-needs-network data-log-as="the ring colour"></div><p class="set-msg err" id="tagging-msg" role="alert" hidden></p></div><svg class="tagging-preview" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><g class="cells"></g><rect class="framed"></rect><circle class="ring" cx="60" cy="60" r="9"></circle></svg></div></template></div></section>
       </section>
-      </div>
-      <div data-panel="literature" hidden>
-      <!-- the study's papers in the store against the repo's summaries (req/setup/literature) -->
-      <section class="box" id="literature-box" data-needs-network>
-      <div class="sec-head"><h2>Literature</h2></div>
-      <p class="hint">The files of the study's Literature folder, and which the repo holds a summary of.</p>
-      <ul id="literature-papers" data-log-as="a paper in the Literature folder"></ul>
-      <div id="literature-orphans" hidden>
-      <h3>Summaries with no paper here</h3>
-      <ul id="literature-summaries"></ul>
-      </div>
-      <p id="literature-msg" class="hint" role="status"></p>
+      <section class="set-group" data-stage="analyze" aria-labelledby="group-analyze"><h2 id="group-analyze" class="set-group-name"></h2>
+        <!-- the study's results over the images' locked models (req/setup/results) -->
+        <section class="set-card" id="results" data-panel="results" aria-labelledby="results-title"><h3 id="results-title" tabindex="-1">Results</h3><div class="set-body">
+          <div id="results-box" data-needs-network hidden>
+          <div class="folder-actions"><button id="results-show" type="button" class="primary" data-needs-network data-help="Reads each image's locked model, only when you press it.">Show results</button><button id="results-csv" type="button" hidden>Download CSV</button></div>
+          <div id="results-scroll" hidden>
+          <table><thead></thead><tbody data-log-as="an image's result"></tbody><tfoot></tfoot></table>
+          </div>
+          <p id="results-msg" class="hint" role="status"></p>
+          </div></div></section>
+        <section class="set-card" id="algorithm" data-panel="algorithm" aria-labelledby="algorithm-title"><h3 id="algorithm-title" tabindex="-1">Algorithm</h3><div class="set-body"><template data-panel-template="algorithm"><div class="set-part" data-section="scores"><h4>Scores</h4><div class="table-scroll"><table class="scores"></table></div></div><div class="set-part" data-section="pseudocode"><h4>Pseudocode</h4><div class="pseudo-part"><h5>The algorithm</h5><pre class="pseudo" data-part="algorithm"></pre></div><div class="pseudo-part"><h5>The scorer</h5><pre class="pseudo" data-part="scorer"></pre></div></div><div class="set-part" data-section="history"><h4>Development history</h4><div class="table-scroll"><table class="timeline"></table></div></div></template></div></section>
       </section>
-      </div>
-      <div data-panel="results" hidden>
-      <!-- the study's results over the images' locked models (req/setup/results) -->
-      <section class="box" id="results-box" data-needs-network hidden>
-      <div class="sec-head"><h2>Results</h2></div>
-      <p class="hint">Reads each image's locked model, only when you press Show results.</p>
-      <div class="folder-actions"><button id="results-show" type="button" class="primary" data-needs-network>Show results</button><button id="results-csv" type="button" hidden>Download CSV</button></div>
-      <div id="results-scroll" hidden>
-      <table><thead></thead><tbody data-log-as="an image's result"></tbody><tfoot></tfoot></table>
-      </div>
-      <p id="results-msg" class="hint" role="status"></p>
+      <section class="set-group" data-stage="review" aria-labelledby="group-review"><h2 id="group-review" class="set-group-name"></h2>
+        <section class="set-card" id="article" data-panel="article" aria-labelledby="article-title"><h3 id="article-title" tabindex="-1">Article</h3><div class="set-body"><template data-panel-template="article"><div class="set-section"><div class="set-row"><label class="set-label" for="set-article">Article</label><input id="set-article" type="text" autocomplete="off" spellcheck="false" data-needs-network data-log-as="the study's article"></div><p class="set-msg err" id="article-msg" role="alert" hidden></p></div></template></div></section>
       </section>
-      </div>
     </div>
   </div>
 </div>
@@ -194,6 +186,12 @@
   <p>Promoting to <span id="stage-freeze-name"></span> freezes the study: locking closes, and so does the study's data. What people save afterwards is kept but not counted. The study moves back a stage if the owner changes their mind.</p>
   <div class="dlg-row end"><span class="grow"></span><button id="stage-freeze" type="button" class="primary" data-needs-network>Freeze</button><button id="stage-freeze-cancel" type="button">Cancel</button></div>
 </dialog>
+<!-- a tag given to or taken off images, a folder's tag, a tag renamed or taken off them all (req/setup/batch, req/setup/tags-panel) -->
+<dialog id="tag-dlg" aria-labelledby="tag-dlg-title"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
+  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" data-log-as="a tag typed"><div id="tag-dlg-pick"></div>
+  <label id="tag-dlg-hidden-row"><input type="checkbox" id="tag-dlg-hidden"> Hidden tag</label>
+  <p id="tag-dlg-msg" class="hint err" role="alert" hidden></p>
+  <div class="dlg-row end"><span class="grow"></span><button id="tag-dlg-go" type="button" class="primary" data-needs-network></button><button value="close">Cancel</button></div></form></dialog>
 <dialog id="request-dlg" aria-labelledby="request-title">
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>

@@ -9,6 +9,7 @@ import { idle, until } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
 import { NAME } from "../web/shell/stages.js";
 import { stageAct } from "./setup_page.mjs";
+import { indexLine } from "./setup_images_page.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 
 const [answers, rootDir, image] = process.argv.slice(2);
@@ -77,10 +78,10 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   studyFile({ title: null });
   const quiet = drive.writes.length;
   const again = await open(true, { setup: true });
-  await again.waitForFunction(() => /up to date|written now/.test(document.querySelector("#data-index").textContent));
+  await again.waitForFunction(() => /up to date|written now/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")));
   await idle(again);
   await check(drive.writes.length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
-    "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [drive.writes.slice(quiet), await read(again, "#data-index")]);
+    "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [drive.writes.slice(quiet), await indexLine(again)]);
   await again.context().close();
   studyFile({ stage: "Develop" });
 }

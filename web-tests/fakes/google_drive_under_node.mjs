@@ -9,6 +9,10 @@ export function driveUnderNode({ apiKey = "" } = {}) {
   const world = {}, drive = driveIn(world), signIn = signInIn(world), respond = driveAnswers(drive, signIn);
   // the deploy's variables, as its config.js gives them to the page
   globalThis.window = { ...globalThis.window, NOR_CONFIG: { google: { apiKey } } };
+  // the browser's network, which the page follows, there throughout
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+  globalThis.addEventListener ??= () => {};
+  globalThis.removeEventListener ??= () => {};
   const fetched = globalThis.fetch;
   globalThis.fetch = async (u, init = {}) => {
     const href = String(u?.url ?? u);

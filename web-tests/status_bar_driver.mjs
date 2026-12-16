@@ -30,10 +30,13 @@ const MB = 2 ** 20;
 const BIG = 6 * MB; // a download fast enough to flash the network
 
 // TestStudy's answers, each saying how much memory Python holds and how long it has worked as the real worker
-// does; memory: what Python holds in use after a collection. A count keeps Python working for WORK ms, told once it
-// is done, so the CPU rises in one step, and grows Python's memory by 10 MB.
-const WORK = 1500;
-const STAND_IN = `
+// does; memory: what Python holds in use after a collection. A count keeps Python working for `working` ms, told once
+// it is done, so the CPU rises in one step, and grows Python's memory by 10 MB. Where the CPU's flash is checked it works
+// FLASHED ms, longer than the page's reading looks back and a second more, so the reading before the rise holds none of
+// what the page did to start the count: on a slow machine that is long tasks enough to make the rise not a sharp one.
+const WORK = 1500, FLASHED = 4000;
+let working = WORK;
+const standIn = (ms) => `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 let ms = 0, heap = ${60 * MB};
@@ -44,12 +47,12 @@ if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first], ...mem() 
 onmessage = ({ data: m }) => {
   if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id], ...mem() });
   else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images, ...mem() }, [images.buffer]); }
-  else if (m.type === "call") { work(${WORK}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
+  else if (m.type === "call") { work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
 };`;
 let stage = null; // TestStudy's stage as served; null: as committed
 const bytes = (n) => ({ type: "application/octet-stream", headers: { "cache-control": "no-store" }, body: Buffer.alloc(n) });
 const { origin, server } = await serveSite({
-  "/web/worker.js": EARLY + STAND_IN,
+  "/web/worker.js": () => EARLY + standIn(working),
   "/some/": (q, u) => bytes(Number(u.slice(6)) * 1024),
   "/big": () => bytes(BIG),
   "/web/vendor/wheels.json": "[]",
@@ -143,6 +146,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 
 // ---- a Develop study: Load image, its Count, Save; the resources block always open, as it was before it could fold ----
 {
+  working = FLASHED;
   const { ctx, page } = await open("teststudy", "open");
   await stageIs(page, "Develop");
   // hovering the stage lists the stages, its own highlighted and the ones before it crossed out
@@ -222,8 +226,19 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 
   await loadImage(page);
   await shines(page, ["#annotate-scratch"]);
+  // the page's own long task just before the count, as a slow machine gives loading the image, does not hide Python's rise:
+  // once the CPU shows it (where the browser reports long tasks) and its own flash is over, the count's flash is a new one
+  await page.evaluate(() => new Promise((ok) => {
+    const task = new MessageChannel();
+    task.port1.onmessage = () => { const t = performance.now(); while (performance.now() - t < 1000); ok(); };
+    task.port2.postMessage(null);
+  }));
+  await page.waitForFunction(() => !PerformanceObserver.supportedEntryTypes?.includes("longtask") || parseInt(document.querySelector("#sb-cpu").textContent) >= 30);
+  await hasten(page, "#sb-cpu", "spike");
+  await page.waitForFunction(() => !document.querySelector("#sb-cpu").classList.contains("spike"));
+  await page.evaluate(() => { window.seen["sb-cpu"].spiked = false; });
   await count(page);
-  // Python worked about WORK ms of the last two seconds
+  // Python worked through the last two seconds
   await orMissed(page.waitForFunction(() => parseInt(document.querySelector("#sb-cpu").textContent) >= 30, null, { timeout: STEP }));
   await mustHold(parseInt(await page.textContent("#sb-cpu")) >= 30, "the CPU shows Python at work", await page.textContent("#sb-cpu"));
   await orMissed(page.waitForFunction(() => window.seen["sb-cpu"].spiked, null, { timeout: STEP }));
@@ -391,6 +406,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   // its settings saved first: a save still on its way would land after the next device's user is reset
   await idle(page);
   await ctx.close();
+  working = WORK;
 }
 
 // ---- the resources block: folded into one icon at first, opened by hovering it, by what needs watching, or always ----

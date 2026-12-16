@@ -301,8 +301,8 @@ Depends on WP4. The largest package; may be split into 5a (the page and what mov
     `build.py` needs no change (any `web/*.html` ships under `app/`), but `study_pages` must refuse a study named
     `setup`.
 - `setup/data` Everything Data Management does today, unchanged in behaviour, in Study Setup: folders, Drive
-  access, ground-truth setup (now: the extractions folder), previews, tags and descriptions, hide rules, the
-  grouping tag, areas of interest, damaged areas, Needs GT.
+  access, ground-truth setup (now: the extractions folder), previews, tags and descriptions, hide rules,
+  areas of interest, damaged areas, Needs GT.
   - **Test:** `test_data_mode_page.py` and `test_study_index_page.py` re-pointed at `app/setup`; same assertions.
 - `setup/marks` The owner marks an extraction GT or official; the study file records the extraction's file id,
   and the mark follows that file's latest content; one GT mark and one official mark per image; "mark all of this

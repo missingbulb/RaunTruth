@@ -21,7 +21,18 @@ def test_update_previews_keeps_the_folders_model_summary_and_a_newer_model_shows
     run('setup_images_summary_driver.mjs', answers[0], answers[1], str(root))
 
 
-def test_study_setup_presses_one_rail_item_scrolls_an_opened_row_into_view_keeps_the_list_still_offers_no_lock_without_a_model_and_fits_a_phone(answers, tmp_path):
+def test_study_setup_keeps_the_list_still_and_its_headings_on_top_moves_no_card_on_select_offers_no_lock_without_a_model_and_fits_a_phone(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
     run('setup_defects_driver.mjs', answers[0], answers[1], str(root))
+
+
+def test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide(answers, tmp_path):
+    """req/setup/tags-panel, req/shell/data/hidden-tags, req/setup/batch: the tags listed flat and the hidden tags apart with their counts,
+    both kinds added to a selection in one write each, a held tag keeping the kind the study holds it as, a failed save kept in its dialog,
+    a hide rule from a tag's menu kept beside another manager's, a rename and a take-off-all reaching every record and its rule, a folder
+    and a folder of folders tagged from their menus, a filter let go when its tag goes, a failed Hide keeping the selection, and a card's
+    first tag taken off with its other chips kept (setup_tags_driver.mjs)."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_tags_driver.mjs', answers[0], answers[1], str(root))

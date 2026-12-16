@@ -7,6 +7,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
 import { check } from "./checks.mjs";
+import { indexLine } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { root, drive, open, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -19,7 +20,7 @@ const KINDS = { files: { from: ["drive"], accept: ".png,.tif,.tiff", empty: "Loa
 const opened = async (rows = 5) => {
   const page = await open(true, { setup: true, study: KINDS });
   await page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, rows);
-  await page.waitForFunction(() => /^Study index: /.test(document.querySelector("#data-index").textContent));
+  await page.waitForFunction(() => /^Study index: /.test(document.querySelector("#data-index").textContent || document.querySelector("#images-count")?.dataset.help || ""));
   await idle(page);
   return page;
 };
@@ -34,7 +35,7 @@ const page = await opened();
 const asked = drive.calls.slice(from), requests = asked.filter((c) => !c.batched);
 const what = (c) => [c.kind, c.id ?? c.parent, c.fields.replace(/\s/g, "")];
 const kinds = Object.fromEntries(["list", "download", "details", "batch", "write"].map((k) => [k, requests.filter((c) => c.kind === k).length]));
-const said = await page.textContent("#data-index");
+const said = await indexLine(page);
 
 check(/up to date/.test(said) && !requests.some((c) => c.kind === "write"), "a returning manager's open finds the index up to date and writes nothing", { said, writes: requests.filter((c) => c.kind === "write").map(what) });
 const rootListings = requests.filter((c) => c.kind === "list" && c.parent === root.id && c.names === null && !/thumbnailLink/.test(c.url));

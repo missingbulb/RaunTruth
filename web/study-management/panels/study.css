@@ -1,5 +1,5 @@
 @layer setup {
-/* Study Setup's Study panel (data-panel=study), and the rows every sub-tab of Study Settings shares */
+/* Study Setup's About and Article sections (data-panel=study, article), and the rows every settings section shares */
 .set-section { display: grid; gap: 10px; align-content: start; max-width: 640px; }
 .set-row { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: center; }
 .set-row > input[type=text], .set-row > select { min-width: 0; }

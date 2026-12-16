@@ -14,9 +14,9 @@ const { google, writes, open, dataManagement, check, done } = await standIn({ an
 const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 const BEFORE = "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.readonly";
 
-// the tree's folders and what each reads, once every one has been read
+// the folders' headings and the access badge each shows, once every one has been read: none where the folder is writable
 const access = (page, all) => orMissed(page.waitForFunction((all) => {
-  const a = [...document.querySelectorAll("#images-rows .folder-rows")].map((f) => f.querySelector(":scope > header .access")?.textContent);
+  const a = [...document.querySelectorAll("#images-rows .folder-head")].map((h) => h.querySelector(".access")?.textContent ?? null);
   return a.length && a.every((x) => x === all) && a;
 }, all, { timeout: STEP })).then((h) => h && h.jsonValue());
 
@@ -26,8 +26,8 @@ page.on("request", (r) => { if (new URL(r.url()).host === "apis.google.com") pic
 await dataManagement(page);
 const asked = google.asked.map((o) => o.scope).find((s) => s?.split(" ").includes(DRIVE_FILE)) ?? null;
 await check(!!asked, "a token from before is renewed on the click opening Data Management, Google asked for the per-file permission too", google.asked);
-const writable = await access(page, "Writable");
-await check(!!writable, "then every folder the user may add to is writable, none of them picked", writable);
+const writable = await access(page, null);
+await check(!!writable, "then every folder the user may add to is writable, no badge saying otherwise, none of them picked", writable);
 await check(await page.evaluate(() => !document.querySelector("#data-approve, .gt-approve")), "nothing offers to approve the site or its folders");
 await check(!pickers.length, "Google's picker is never loaded", pickers);
 await page.context().close();
@@ -39,9 +39,9 @@ page = await open(true, { scopes: BEFORE });
 await dataManagement(page);
 const viewOnly = await access(page, "No permission");
 await check(!!viewOnly, "a sign-in without the per-file permission reads every folder as No permission", viewOnly);
-const why = await page.getAttribute("#images-rows .folder-rows .access", "data-help");
+const why = await page.getAttribute("#images-rows .folder-head .access", "data-help");
 await check(/sign out/i.test(why || "") && /tick/i.test(why || "") && !/owner/.test(why || ""), "saying to sign in again ticking the box, not to ask the folder's owner", why);
-await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent), null, { timeout: STEP })) && !writes.length,
+await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent) && $("#data-index").checkVisibility(), null, { timeout: STEP })) && !writes.length,
   "and writes nothing, saying the study index was not written", writes);
 const after = google.asked.length;
 await page.click("#user-menu summary"); await page.click("#who-avatar");

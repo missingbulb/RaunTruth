@@ -1,5 +1,5 @@
 """req/shell/batch: Batch run… on the study's own page, in headless Chromium against a stand-in Google (batch_run_driver.mjs): offered
-only to someone who may save a model in a stage that opens it, its dialog listing the study index's images grouped by tag with the
+only to someone who may save a model in a stage that opens it, its dialog listing the study index's images flat by name with the
 hidden ones to the owner alone, Run saving a model where an image has none and leaving one that has, Stop ending after the image
 under way, and Close and Escape waiting while it runs."""
 import numpy as np

@@ -2,8 +2,8 @@
 // req/shell/extractions/summary, req/shell/data/preview-images): the engine of Study Setup's Images & Models (setup.js,
 // req/setup/aspects), for a signed-in user the store lets write the study's root. It lists the study's folders (req/shell/data/folders)
 // with every file in them, reads each folder's previews and model summary, writes the study index from them (req/shell/data/index),
-// and keeps the tags, the hide rules, the grouping and what is done to the images selected; images_list.js draws it. It writes only
-// files it creates.
+// and keeps the tags and hidden tags (req/shell/data/hidden-tags), the hide rules and what is done to the images selected
+// (req/setup/batch, req/setup/tags-panel); images_list.js, tags_panel.js and detail_pane.js draw it. It writes only files it creates.
 "use strict";
 import { PREVIEWS } from "../storage/previews.js";
 import { AT_ONCE, limiter } from "../storage/in_flight.js";
@@ -19,14 +19,18 @@ import { etsPath, isVsi, isVsiAlone, storedPart } from "../formats/vsi.js";
 import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../storage/study_root.js";
-import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../formats/tags.js";
+import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
+import { parseTag, addTag, effective, isHidden, byName, passes, tagCounts, renameTag, removeTag, renameRule, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { imagesList, lockState } from "./images_list.js";
+import { tagsPanel } from "./tags_panel.js";
+import { detailPane } from "./detail_pane.js";
+import { tagDialog } from "./tag_dialog.js";
+import { setupBatch } from "./setup_batch.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing } from "./model_summary.js";
-import { redraw } from "../base/redrawn.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 /** @import { Picked } from "./setup_batch.js" */
-/** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
+/** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel, ListedAs } from "./images_list.js" */
+/** @import { TagKind } from "../formats/tags.js" */
 /** @import { SummaryEntry, SummaryFile, StudyDraw } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
@@ -35,12 +39,12 @@ import { redraw } from "../base/redrawn.js";
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**
- * What Study Setup does with what Data Management lists and chooses
- * @typedef {{ listed(info: { images: Picked[] }): void, folderChosen(id: string): void, indexed(): void, leave(): void }} SetupHooks
+ * What Study Setup does with what Data Management does: the index or marks written, the study left, a folder of the rail chosen
+ * @typedef {{ indexed(): void, leave(): void, viewChosen(): void }} SetupHooks
  */
 /**
  * What the page lends Data Management
- * @typedef {Lent & { setup?: SetupHooks, modeChanged(open: boolean): void, relabel(): void }} DataContext
+ * @typedef {Lent & { setup?: SetupHooks, menus(root: ParentNode): void, modeChanged(open: boolean): void, relabel(): void }} DataContext
  */
 /**
  * A file of a folder's listing; a cellSens image's carries its .ets and the pair's size
@@ -52,8 +56,8 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {{ id: string, name: string, parent: string | null, error: string | null, files: FolderFile[], folders: string[], access: Access | "offline" | "failed" | null, unread?: string }} FolderNode
  */
 /**
- * What the study file says of how its images are grouped and hidden, and its z-step
- * @typedef {{ group: string | null, hide: string[], spacing: Spacing | null }} Look
+ * What the study file says of the images it hides, and its z-step
+ * @typedef {{ hide: string[], spacing: Spacing | null }} Look
  */
 /**
  * Where something said goes: an image's facts, a folder by its target or its id, or the folders' rows at large
@@ -145,8 +149,9 @@ export function dataMode(ctx) {
   let indexed = new Map();
   /** @type {(ix: { images?: IndexImage[] } | null | undefined) => Map<string, string>} */
   const shasOf = (ix) => new Map(/** @type {(IndexImage & { sha: string })[]} */ ((ix?.images ?? []).filter((i) => i.sha)).map((i) => [i.id, i.sha]));
-  // the tags file (req/shell/data/tags) and the study file's grouping and hiding (req/shell/data/hidden), as last read
-  let /** @type {StudyTags & { unread?: boolean }} */ tagsDoc = { images: {}, folders: {} }, /** @type {Look} */ look = { group: null, hide: [], spacing: null };
+  // the tags and hidden tags (req/shell/data/tags, req/shell/data/hidden-tags) and the study file's hiding (req/shell/data/hidden), as
+  // last read
+  let /** @type {StudyTags & { unread?: boolean }} */ tagsDoc = { images: {}, folders: {} }, /** @type {Look} */ look = { hide: [], spacing: null };
   // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
   let /** @type {Map<string, Previews | null>} */ previews = new Map(), /** @type {Map<string, Record<string, SummaryEntry | undefined>>} */ summaries = new Map(),
     /** @type {Map<string, Said | null>} */ says = new Map(), /** @type {Set<string>} */ pressing = new Set();
@@ -156,8 +161,9 @@ export function dataMode(ctx) {
   // the previews files asked for as the study came in, by folder: {id, sha, read}
   /** @type {Map<string, { id: string, sha: string, read: Promise<Previews | null> }>} */
   let early = new Map();
-  // what the list shows: the folder chosen in the rail (null for all), the chip, the image opened, and the image's own words
-  let /** @type {string | null} */ folderChosen = null, /** @type {Chip} */ chip = "all", /** @type {string | null} */ opened = null, /** @type {(Said & { id: string }) | null} */ imageSays = null;
+  // what the list shows: the chip, the tags filtering it ("tags|x", "hidden_tags|x", "none|" for no tag), by folder or as the
+  // members see it, and what was said of the image selected
+  let /** @type {Chip} */ chip = "all", /** @type {Set<string>} */ tagFilter = new Set(), /** @type {ListedAs} */ as = "folder", /** @type {(Said & { id: string }) | null} */ imageSays = null;
   // the study's drawing of a model, once its module is loaded: undefined before, null for a study giving none
   /** @type {StudyDraw | null | undefined} */
   let drawing;
@@ -170,7 +176,7 @@ export function dataMode(ctx) {
   /** @param {HTMLElement} el @param {string} text @param {boolean} [err] */
   const msg = (el, text, err) => { el.textContent = text; el.classList.toggle("err", !!err); };
   // what a study's folders change on the page, as it loaded: put back when another study comes in
-  const asStarted = asLoaded(["#data-msg", "#data-index", "#study-set", "#images-rows", "#sharing-box"].map((s) => $(s)), holdOwns);
+  const asStarted = asLoaded(["#data-msg", "#data-index", "#images-rows", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
   // every folder under the study's own, listed with every file in it; once per study
@@ -185,8 +191,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];
-      look = { group: s?.group || null, hide: s?.hide || [], spacing: s?.spacing || null };
-      drawStudySet(s?.index);
+      look = { hide: s?.hide || [], spacing: s?.spacing || null };
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
       marks = s?.marks || {};
@@ -287,13 +292,14 @@ export function dataMode(ctx) {
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
-  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path, and what the
-  // tags give each: those of the study file as a write finds it, never the page's copy, which another device's save may have outdated
-  /** @param {StudyTags} tags @returns {BuiltIndex & { group: string | null, hide: string[] }} */
-  function indexOf(tags) {
+  // every image of the listed folders, in their order, each folder's images then its subfolders', with its path
+  // of the tags and the look given: a write's, those of the study file as it finds it, which another device's save may have
+  // changed since this page read it; the study's as this page last read them where none is
+  /** @param {StudyTags} [tags] @param {{ hide: string[] }} [l] @returns {BuiltIndex & { hide: string[] }} */
+  function indexOf(tags = tagsDoc, l = look) {
     /** @type {IndexImage[]} */
     const images = [];
-    // inherited: the tags of the folders holding the image, nearest first
+    // inherited: the tags of the folders holding the image, nearest first; an entry never carries a hidden tag
     /** @param {string} id @param {string[]} path @param {string[][]} inherited */
     const walk = (id, path, inherited) => {
       const n = nodes.get(id);
@@ -308,7 +314,7 @@ export function dataMode(ctx) {
       for (const c of n.folders) walk(c, here, held);
     };
     for (const id of roots) walk(id, [], []);
-    return { folders: roots.map((id) => ({ id, name: nodes.get(id)?.name || "Folder" })), images, group: look.group, hide: look.hide };
+    return { folders: roots.map((id) => ({ id, name: nodes.get(id)?.name || "Folder" })), images, hide: l.hide };
   }
   // why the index cannot be written now, or null; never from a listing cut short or one a folder failed in
   /** @param {boolean} [cut] */
@@ -318,14 +324,21 @@ export function dataMode(ctx) {
     if (/** @type {(FolderNode["access"] | undefined)[]} */ (["view", "unpermitted"]).includes(nodes.get(/** @type {string} */ (place.root()))?.access)) return "Study index: not written, as this site may not add files to the study's root for you.";
     return null;
   };
+  // what the index came to: while all is well, the hover help of the image count; a failure, a line of its own
+  /** @param {string} text @param {boolean} [err] */
+  function indexLine(text, err) {
+    const line = $("#data-index"), count = $("#images-count");
+    msg(line, err ? text : "", !!err); line.hidden = !err || !text;
+    if (!err && text) count.dataset.help = text;
+  }
   // what writing the index came to, as the Study index line says it
   /** @param {Written} done @param {BuiltIndex} ix */
   function indexSaid(done, ix) {
-    drawStudySet(ix); ctx.setup?.indexed();
+    ctx.setup?.indexed();
     if (done === "written" && ix.images.some((i) => !indexed.has(i.id))) work.during(learnShas(epoch), "the images' addresses");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
-    msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
-      : `Study index: ${n}, ${done === "same" ? "up to date" : "written now"}.`, done === "not ours");
+    if (done === "not ours") indexLine(`Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`, true);
+    else indexLine(`Study index: ${n}, ${done === "same" ? "up to date" : "written now"}.`);
   }
   // the images a written index holds, which the rows then take their addresses from
   /** @param {number} of */
@@ -338,144 +351,165 @@ export function dataMode(ctx) {
   // the index written when it differs from the one the open read, which is then read afresh to merge into (req/setup/open-reads)
   /** @param {number} of @param {boolean} [cut] */
   async function index(of, cut) {
-    const top = place.root(), say = (/** @type {string} */ t, /** @type {boolean} */ err) => msg($("#data-index"), t, err);
+    const top = place.root(), say = indexLine;
     if (!top || of !== epoch || !editable()) return;
     const why = indexBlocked(cut);
     if (why) return say(why, true);
-    let ix = null;
+    let /** @type {BuiltIndex | null} */ ix = null;
     try {
-      const done = await writeStudyData({ reader, writer, root: top, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email(), checked: true });
-      if (of === epoch) indexSaid(done, ix ?? indexOf(tagsDoc));
+      const done = await writeStudyData({ reader, writer, root: top, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: true });
+      if (of === epoch) indexSaid(done, ix ?? indexOf());
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
 
-  // ---------- tags, descriptions, grouping and hiding (req/shell/data/tags, req/shell/data/hidden) ----------
-  /** @type {(id: string) => string[]} */
-  const folderTags = (id) => tagsDoc.folders[id]?.tags || [];
-  // [{tags, from}] the tags the folders holding the chosen folder or image give it, nearest first
-  /** @param {string} folderId @param {boolean} self */
-  const inheritedOf = (folderId, self) => {
+  // ---------- tags, hidden tags, descriptions and hiding (req/shell/data/tags, req/shell/data/hidden-tags, req/shell/data/hidden) ----------
+  /** @type {(id: string, kind?: TagKind) => string[]} */
+  const folderTags = (id, kind = "tags") => tagsDoc.folders[id]?.[kind] || [];
+  // [{tags, from}] the tags of a kind the folders holding the chosen folder or image give it, nearest first
+  /** @param {string} folderId @param {boolean} self @param {TagKind} kind */
+  const inheritedOf = (folderId, self, kind) => {
     /** @type {{ tags: string[], from: string }[]} */
     const out = [];
     for (let n = nodes.get(folderId), first = true; n; n = nodes.get(/** @type {string} */ (n.parent)), first = false) {
-      if (!(self && first)) out.push({ tags: folderTags(n.id), from: n.name });
+      if (!(self && first)) out.push({ tags: folderTags(n.id, kind), from: n.name });
       if (roots.includes(n.id)) break;
     }
     return out;
   };
-  // the tags the folders give, as [{tag, from}], those the image or folder holds itself left out
-  /** @param {string} folderId @param {boolean} self @param {string[]} own */
-  const givenTo = (folderId, self, own) => {
+  // the tags of a kind the folders give, as [{tag, from}], those the image or folder holds itself left out
+  /** @param {string} folderId @param {boolean} self @param {string[]} own @param {TagKind} [kind] */
+  const givenTo = (folderId, self, own, kind = "tags") => {
     const seen = new Set(own), /** @type {GivenTag[]} */ out = [];
-    for (const l of inheritedOf(folderId, self)) for (const t of l.tags) if (!seen.has(t)) { seen.add(t); out.push({ tag: t, from: l.from }); }
+    for (const l of inheritedOf(folderId, self, kind)) for (const t of l.tags) if (!seen.has(t)) { seen.add(t); out.push({ tag: t, from: l.from }); }
     return out;
   };
-  // what is said beside a folder or an image's facts: where the person is looking
+  // what is said beside a folder or an image's facts, or of the selection: where the person is looking
   /** @param {SaidAt} target @param {string} text */
   const say = (target, text, err = false) => {
-    if (target?.kind === "image") { imageSays = { id: target.id, text, err }; const p = $("#images-rows .img-open .tags-msg"); if (p) msg(p, text, err); return; }
+    if (target?.kind === "image") { imageSays = { id: target.id, text, err }; const p = $("#detail-pane .tags-msg"); if (p) msg(p, text, err); return; }
+    if (!target) return msg($("#batch-msg"), text, err);
     const id = /** @type {string} */ (target?.id ?? target);
     says.set(id, text ? { text, err } : null);
-    const p = $(`#images-rows section[data-id="${CSS.escape(id)}"] .folder-msg`);
-    if (p) msg(p, text, err);
+    list.said(id, text ? { text, err } : null);
   };
-  // the tags and the index written after an edit; what the edit said, or why it was not saved
-  // edit(tags): the tags as the edit leaves them, of those given, applied to the study file's as the write finds them, so that what
-  // another device saved since the page read them stays (req/shell/study/one-file)
-  // line: the status line's sentence once the change is in the study file; drawn: false leaves the rows as they are while it is written,
-  // for a field the row already shows as typed, whose leaving may be the press on a control of the row
-  const saveTags = work.counting("tags saved", async (/** @type {(tags: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target, /** @type {{ drawn?: boolean }} */ { drawn = true } = {}) => {
-    const top = place.root(), was = tagsDoc;
-    if (!top || offline() || !editable()) return;
-    tagsDoc = edit(tagsDoc); if (drawn) draw();
-    // the tags and the index are one write of the study file
+  /** @typedef {{ hide: string[] }} Rules */
+  // the tags, and the hide rules where relook is given, as edit and relook make them of what the save finds, with the index built from
+  // them: one save of the index file (req/shell/study/one-file). Null once saved (or with nothing to save), else why it was not saved,
+  // said at target too unless quiet: the caller says it where the person typed.
+  // line: the status line's sentence once it is saved; drawn: false leaves the list as it is while it is written, for a field the
+  // pane already shows as typed, whose leaving may be the press on another control
+  const saveTags = work.counting("tags saved", async (/** @type {(now: StudyTags) => StudyTags} */ edit, /** @type {string} */ line, /** @type {string} */ said, /** @type {SaidAt} */ target,
+    /** @type {{ drawn?: boolean, relook?: (now: Rules) => Partial<Rules>, quiet?: boolean }} */ { drawn = true, relook, quiet = false } = {}) => {
+    const top = place.root(), was = tagsDoc, wasLook = look;
+    if (!top || offline() || !editable()) return null;
+    tagsDoc = edit(tagsDoc);
+    if (relook) look = { ...look, ...relook(look) };
+    if (drawn) draw();
     const of = epoch, why = indexBlocked(false);
-    let done, /** @type {BuiltIndex | null} */ ix = null;
+    let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done;
     try {
       done = await calls.saving("store", line, async () => {
-        const r = why ? void (await writeTags({ reader, writer, root: top, doc: edit })) : await writeStudyData({ reader, writer, root: top, tags: edit, index: (/** @type {StudyTags} */ t) => (ix = indexOf(t)), by: account.email() });
+        const r = await writeStudyData({ reader, writer, root: top, tags: edit, look: relook, index: why ? undefined : (t, l) => (ix = indexOf(t, l)), by: account.email() });
         if (r === "not ours") throw new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`);
         return r;
       });
-    } catch (e) { tagsDoc = was; draw(); return say(target, /** @type {Error} */ (e).message || String(e), true); }
+    } catch (e) {
+      tagsDoc = was; look = wasLook; draw();
+      const failed = `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`;
+      if (!quiet) say(target, failed, true);
+      return failed;
+    }
     say(target, said || "");
-    if (of !== epoch) return;
-    if (why) msg($("#data-index"), why, true); else indexSaid(/** @type {Written} */ (done), ix ?? indexOf(tagsDoc));
+    if (of !== epoch) return null;
+    if (relook) draw();
+    if (why) indexLine(why, true); else indexSaid(done, ix ?? indexOf());
+    return null;
   });
+  // a record with change made to it, a list left empty and a description left blank gone, the record with them where it holds nothing
+  /** @param {Record<string, unknown>} was @param {Record<string, unknown>} change */
+  const recordOf = (was, change) => {
+    const next = { ...was, ...change };
+    for (const k of ["tags", HIDDEN_TAGS, "damaged", "interest"]) if (!(/** @type {unknown[] | undefined} */ (next[k]))?.length) delete next[k];
+    if (!next.description) delete next.description;
+    return Object.keys(next).length ? next : null;
+  };
   /** @type {(doc: StudyTags, id: string, change: ImageRecord) => StudyTags} */
   const withImage = (doc, id, change) => {
-    const was = doc.images[id] || {}, next = { ...was, ...change };
-    for (const k of /** @type {("tags" | "damaged" | "interest")[]} */ (["tags", "damaged", "interest"])) if (!next[k]?.length) delete next[k];
-    if (!next.description) delete next.description;
-    const images = { ...doc.images };
-    if (Object.keys(next).length) images[id] = next; else delete images[id];
+    const next = recordOf(doc.images[id] || {}, change), images = { ...doc.images };
+    if (next) images[id] = next; else delete images[id];
     return { ...doc, images };
   };
-  /** @type {(doc: StudyTags, id: string, tags: string[]) => StudyTags} */
-  const withFolder = (doc, id, tags) => {
-    const folders = { ...doc.folders };
-    if (tags.length) folders[id] = { tags }; else delete folders[id];
+  /** @type {(doc: StudyTags, id: string, change: { tags?: string[], hidden_tags?: string[] }) => StudyTags} */
+  const withFolder = (doc, id, change) => {
+    const next = recordOf(doc.folders[id] || {}, change), folders = { ...doc.folders };
+    if (next) folders[id] = /** @type {StudyTags["folders"][string]} */ (next); else delete folders[id];
     return { ...doc, folders };
   };
-  /** @param {TagTarget} target @param {string} text @param {HTMLInputElement} [input] */
-  function tag(target, text, input) {
-    const got = parseTag(text);
-    if (got.error) return say(target, got.error, true);
-    if (input) input.value = "";
-    const line = `Saved the tag ${got.tag} to the study.`;
-    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: addTag(d.images[target.id]?.tags || [], /** @type {string} */ (got.tag)) }), line, "", target);
-    else saveTags((d) => withFolder(d, target.id, addTag(d.folders[target.id]?.tags || [], /** @type {string} */ (got.tag))), line, "", target);
+  /** @param {boolean | undefined} hidden @returns {TagKind} */
+  const kindOf = (hidden) => (hidden ? HIDDEN_TAGS : "tags");
+  // the kind a string is added as: the kind the study holds it as, in the tags the save finds, and only a new one the kind asked
+  // (req/shell/data/hidden-tags)
+  /** @param {StudyTags} d @param {string} t @param {TagKind} asked @returns {TagKind} */
+  const kindTo = (d, t, asked) => studyKind(d, t) ?? asked;
+  // the kind the study holds the text typed as, null for a new tag or text no tag: what the Hidden tag box shows and cannot change
+  /** @param {string} text @returns {TagKind | null} */
+  const known = (text) => { const got = parseTag(text); return got.tag ? studyKind(tagsDoc, got.tag) : null; };
+  // a record's list of a kind with t added, unless the record holds t as the other kind, as a record of before may
+  /** @param {import("../formats/tags.js").TaggedRecord | undefined} r @param {string} t @param {TagKind} kind */
+  const added = (r, t, kind) => (heldAs(r, t) && heldAs(r, t) !== kind ? r?.[kind] || [] : addTag(r?.[kind] || [], t));
+  // a tag of a kind added to an image or a folder: why it was refused or not saved, or null, an image's said beside its facts too, a
+  // folder's left to the dialog it was typed in
+  /** @param {TagTarget} target @param {string} text @param {{ hidden?: boolean }} [o] @returns {Promise<string | null>} */
+  async function tag(target, text, { hidden } = {}) {
+    const why = await (async () => {
+      const got = parseTag(text), asked = kindOf(hidden);
+      if (got.error) return got.error;
+      const t = /** @type {string} */ (got.tag), line = `Saved the tag ${t} to the study.`;
+      return target.kind === "image"
+        ? saveTags((d) => { const kind = kindTo(d, t, asked); return withImage(d, target.id, { [kind]: added(d.images[target.id], t, kind) }); }, line, "", target, { quiet: true })
+        : saveTags((d) => { const kind = kindTo(d, t, asked); return withFolder(d, target.id, { [kind]: added(d.folders[target.id], t, kind) }); }, line, "", target, { quiet: true });
+    })();
+    if (why && target.kind === "image") say(target, why, true);
+    return why;
   }
-  /** @param {TagTarget} target @param {string} t */
-  function untag(target, t) {
-    const line = "Removed the tag from the study.";
-    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { tags: (d.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
-    else saveTags((d) => withFolder(d, target.id, (d.folders[target.id]?.tags || []).filter((x) => x !== t)), line, "", target);
+  /** @param {TagTarget} target @param {string} t @param {{ hidden?: boolean }} [o] */
+  function untag(target, t, { hidden } = {}) {
+    const line = "Removed the tag from the study.", kind = kindOf(hidden);
+    if (target.kind === "image") saveTags((d) => withImage(d, target.id, { [kind]: (d.images[target.id]?.[kind] || []).filter((x) => x !== t) }), line, "", target);
+    else saveTags((d) => withFolder(d, target.id, { [kind]: (d.folders[target.id]?.[kind] || []).filter((x) => x !== t) }), line, "", target);
   }
+  const images = (/** @type {number} */ n) => (n === 1 ? "1 image" : `${n} images`);
+  // a tag given to each of the images, of the kind asked where the study holds it nowhere, or one of a kind taken off their own records:
+  // one save (req/setup/batch); why it was not saved, or null
+  /** @param {string[]} ids @param {string} t @param {TagKind} asked @returns {Promise<string | null>} */
+  const tagMany = (ids, t, asked) => saveTags((d) => { const kind = kindTo(d, t, asked); return ids.reduce((doc, id) => withImage(doc, id, { [kind]: added(doc.images[id], t, kind) }), d); },
+    `Saved the tag ${t} to ${images(ids.length)}.`, "", null, { quiet: true });
+  /** @param {string[]} ids @param {string} t @param {TagKind} kind */
+  const untagMany = (ids, t, kind) => saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { [kind]: (doc.images[id]?.[kind] || []).filter((x) => x !== t) }), d),
+    `Took the tag ${t} off ${images(ids.length)}.`, "", null, { quiet: true });
+  // a tag renamed on every image and folder, whichever kind holds it, and in the hide rule naming it: one save (req/setup/tags-panel); a
+  // filter on it follows it, and goes back with it where the save fails
+  /** @param {string} from @param {string} to */
+  const rename = async (from, to) => {
+    const was = tagFilter;
+    tagFilter = new Set([...tagFilter].map((k) => (k.endsWith(`|${from}`) && !k.startsWith("none|") ? k.slice(0, -from.length) + to : k)));
+    const why = await saveTags((d) => renameTag(d, from, to), `Renamed ${from} to ${to}.`, "", null, { relook: (l) => renameRule(l, from, to), quiet: true });
+    if (why) { tagFilter = was; draw(); }
+    return why;
+  };
+  // a tag taken off every image and folder, whichever kind holds it, and the hide rule naming it with it
+  /** @param {string} t */
+  const takeOffAll = (t) => saveTags((d) => removeTag(d, t), `Took ${t} off every image.`, "", null, { relook: (l) => ({ hide: l.hide.filter((r) => r !== t) }), quiet: true });
   /** @param {string} id @param {string} text */
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
     saveTags((d) => withImage(d, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
   }
-  // Study images: how Load groups the study's images, and which tags hide one
-  /** @param {{ images?: IndexImage[] } | null | undefined} ix */
-  function drawStudySet(ix) {
-    $("#study-set").hidden = !place.root(); $("#study-set").removeAttribute("data-waiting");
-    const names = multiNames(ix?.images || []), sel = /** @type {HTMLSelectElement} */ ($("#study-group"));
-    // no grouping tag lists the images flat (req/shell/load/study-images)
-    const want = ["", ...new Set([...names, ...(look.group && look.group !== FOLDER ? [look.group] : [])])];
-    redraw(sel, ...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "No grouping" })));
-    sel.value = look.group && look.group !== FOLDER ? look.group : "";
-    redraw($("#study-hide-list"), ...look.hide.map((t) => {
-      const b = Object.assign(document.createElement("span"), { className: "tag-chip" }); b.textContent = t; b.dataset.tag = t;
-      const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Stop hiding images tagged ${t}`;
-      x.dataset.needsNetwork = ""; x.onclick = () => setLook({ hide: look.hide.filter((h) => h !== t) }); b.append(x);
-      return b;
-    }));
-    const hidden = (ix?.images || []).filter((i) => isHidden(i.tags || [], look.hide)).length;
-    $("#study-hide-count").textContent = look.hide.length ? `${hidden === 1 ? "1 image" : hidden + " images"} hidden from viewers and taggers.` : "";
-  }
-  const setLook = work.counting("the study set saved", async (/** @type {{ group?: string | null, hide?: string[] }} */ change) => {
-    const top = place.root();
-    if (!top || offline() || !editable()) return;
-    try {
-      const said = "group" in change ? "Saved the grouping to the study." : "Saved the hide rule to the study.";
-      const s = await calls.saving("store", said, () => setStudy({ reader, writer, root: top, changes: change }));
-      look = { group: s.group, hide: s.hide, spacing: s.spacing };
-    }
-    catch (e) { return msg($("#study-msg"), /** @type {Error} */ (e).message || String(e), true); }
-    msg($("#study-msg"), "");
-    await index(epoch);
-  });
-  $("#study-group").onchange = () => setLook({ group: /** @type {HTMLSelectElement} */ ($("#study-group")).value || null });
-  const hideAdd = () => {
-    const got = parseTag(/** @type {HTMLInputElement} */ ($("#study-hide-add")).value);
-    if (got.error) return msg($("#study-msg"), got.error, true);
-    /** @type {HTMLInputElement} */ ($("#study-hide-add")).value = "";
-    if (!look.hide.includes(/** @type {string} */ (got.tag))) setLook({ hide: [...look.hide, /** @type {string} */ (got.tag)] });
-  };
-  $("#study-hide-go").onclick = hideAdd;
-  $("#study-hide-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); hideAdd(); } };
+  // a tag made one of the hide rules, or one no more, from its menu (req/setup/tags-panel), in the rules the save finds, with the index:
+  // one save
+  /** @param {string} t @param {boolean} on */
+  const setHide = (t, on) => saveTags((d) => d, "Saved the hide rule to the study.", "", null,
+    { relook: (l) => ({ hide: on ? [...new Set([...l.hide, t])] : l.hide.filter((h) => h !== t) }) });
 
   // ---------- a folder's images, previews and models ----------
   // a folder's images, the kinds the study opens
@@ -535,18 +569,22 @@ export function dataMode(ctx) {
   }
 
   // ---------- the list ----------
-  // the folders in the order they list: each, then its subfolders
+  // the folders in the order they list, each then its subfolders, with the path of names from the study's folder down to it
   function ordered() {
-    const /** @type {FolderNode[]} */ out = [], walk = (/** @type {string} */ id) => { const n = nodes.get(id); if (!n) return; out.push(n); n.folders.forEach(walk); };
-    roots.forEach(walk);
+    const /** @type {{ n: FolderNode, path: string[] }[]} */ out = [];
+    const walk = (/** @type {string} */ id, /** @type {string[]} */ above) => { const n = nodes.get(id); if (!n) return; const path = [...above, n.name]; out.push({ n, path }); n.folders.forEach((c) => walk(c, path)); };
+    roots.forEach((id) => walk(id, []));
     return out;
   }
   /** @type {(n: FolderNode, s: ImageState, pv: Previews | null, shared: SharedName[]) => ImageRow} */
   const rowOf = (n, s, pv, shared) => {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[/** @type {string} */ (first?.key)];
-    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
+    const tags = own.tags || [], hidden = own.hidden_tags || [], inherited = givenTo(n.id, false, tags), hiddenInherited = givenTo(n.id, false, hidden, HIDDEN_TAGS);
+    return { id: f.id, name: f.name, sha: f.sha, folder: n.id, folderName: n.name, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? `p:${JSON.stringify(manifest?.channels ?? null)}` : "d"}`,
       picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ sha: indexed.get(f.id) }), modelAddress: ctx.imageAddress({ sha: indexed.get(f.id) }, { model: true }),
-      tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
+      storeLink: remote.sharing.link("file", f.id), tags, inherited, hidden, hiddenInherited,
+      visible: effective(tags, inheritedOf(n.id, false, "tags").map((l) => l.tags)), hiddenAll: effective(hidden, inheritedOf(n.id, false, HIDDEN_TAGS).map((l) => l.tags)),
+      description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
   const kinds = (/** @type {ImageRow} */ row) => lockState(row);
   // the names a folder's images share (req/setup/images-models/repeated-names): one per name held twice or more
@@ -557,64 +595,139 @@ export function dataMode(ctx) {
     for (const name of repeated(imagesOf(n).map((f) => f.name))) groups.set(modelName(name), [...(groups.get(modelName(name)) || []), name]);
     return [...groups.values()].map((files) => ({ name: stemOf(files[0]), count: files.length, files }));
   }
+  // whether a row passes the tags chosen in the tags pane, as Open Image's chips pass (req/shell/load/study-images), a string whichever
+  // kind a record of before holds it as; "No tags" an image carrying none
+  /** @param {ImageRow} r */
+  const tagPass = (r) => {
+    /** @type {Record<string, string[]>} */
+    const by = { tags: [], [HIDDEN_TAGS]: [], none: [] };
+    for (const k of tagFilter) { const at = k.indexOf("|"); by[k.slice(0, at)]?.push(k.slice(at + 1)); }
+    const held = [...r.visible, ...r.hiddenAll];
+    return (!by.none.length || !r.visible.length) && passes(held, by.tags) && passes(held, by[HIDDEN_TAGS]);
+  };
+  // every image of the study, by id, as last drawn
+  /** @type {Map<string, ImageRow>} */
+  let rowsById = new Map();
   function draw() {
     if (!on() || !manifest) return;
-    const all = ordered(), writable = (/** @type {FolderNode} */ n) => n.access === "write";
-    const built = all.map(/** @returns {{ n: FolderNode, rows: ImageRow[], st: ImageState[], todo: number, shared: SharedName[], section: FolderSection }} */ (n) => {
+    const writable = (/** @type {FolderNode} */ n) => n.access === "write", filtering = chip !== "all" || tagFilter.size > 0;
+    const built = ordered().map(/** @returns {{ n: FolderNode, rows: ImageRow[], section: FolderSection }} */ ({ n, path }) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
-      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = accessSays(n.access, remote.label, n.unread);
-      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access ?? "failed", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
-        updatable: !!todo && writable(n) && !pressing.has(n.id),
+      const stale = st.filter(unpreviewed).length, todo = stale + models.read.length + models.orphans.length, a = accessSays(n.access, remote.label, n.unread);
+      return { n, rows, section: { id: n.id, name: n.name, path: path.join(" / "), shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote),
+        access: { key: n.access ?? "failed", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows,
+        stale: todo && writable(n) ? stale || todo : 0, updating: pressing.has(n.id),
         updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? a[1] : `Make the missing or out-of-date previews and read the models saved since`,
-        tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };
+        tags: folderTags(n.id), hidden: folderTags(n.id, HIDDEN_TAGS), inherited: givenTo(n.id, true, folderTags(n.id)), hiddenInherited: givenTo(n.id, true, folderTags(n.id, HIDDEN_TAGS), HIDDEN_TAGS),
+        msg: says.get(n.id) || null, headed: !filtering || n.folders.length > 0 } };
     });
-    const inScope = built.filter((b) => !folderChosen || b.n.id === folderChosen);
+    const all = built.flatMap((b) => b.rows);
+    rowsById = new Map(all.map((r) => [r.id, r]));
     /** @type {Record<Chip, number>} */
     const counts = { all: 0, locked: 0, unlocked: 0, none: 0 };
-    for (const b of inScope) for (const r of b.rows) { counts.all++; counts[kinds(r)]++; }
-    /** @type {Picked[]} */
-    const listed = [];
-    const sections = inScope.map((b) => {
-      b.section.rows = b.rows.filter((r) => chip === "all" || kinds(r) === chip);
-      for (const r of b.section.rows) listed.push({ id: r.id, name: r.name, sha: r.sha, folder: b.n.id, locked: r.locked });
-      return b.section;
-    });
-    if (opened && !listed.some((r) => r.id === opened)) opened = null;
-    list.draw({ sections, opened, chip, counts });
-    list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length, repeated: !!b.shared.length, repeatHelp: tf.REPEATED(remote) })), folderChosen);
-    ctx.setup?.listed({ images: listed });
+    for (const r of all) { counts.all++; counts[kinds(r)]++; }
+    // each string listed once, under the kind the study holds it as (req/shell/data/hidden-tags)
+    const either = tagCounts(all.map((r) => ({ tags: [...r.visible, ...r.hiddenAll] }))), untagged = all.filter((r) => !r.visible.length).length;
+    const visible = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) !== HIDDEN_TAGS)), hidden = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) === HIDDEN_TAGS));
+    // a filter on a tag no image carries and no rule names any more is let go, one on a tag now of the other kind follows it
+    /** @param {string} t */
+    const rowKind = (t) => (hidden.has(t) ? HIDDEN_TAGS : visible.has(t) || look.hide.includes(t) ? "tags" : null);
+    tagFilter = new Set([...tagFilter].flatMap((k) => {
+      const t = k.slice(k.indexOf("|") + 1), kind = k.startsWith("none|") ? (untagged ? "none" : null) : rowKind(t);
+      return kind ? [`${kind}|${t}`] : [];
+    }));
+    const pass = (/** @type {ImageRow} */ r) => (chip === "all" || kinds(r) === chip) && tagPass(r);
+    // as a member sees it: what the hide rules hide gone, flat by name, the tags as the index gives them
+    const members = byName(all.filter((r) => !isHidden(r.visible, look.hide)));
+    const groups = as === "members"
+      ? (members.length ? [{ key: "as:members", label: "", flat: true, rows: members, folder: null }] : [])
+      : built.map((b) => ({ key: b.n.id, label: b.section.path, flat: false, rows: b.rows, folder: b.section }));
+    list.draw({ groups, as, pass, chip, counts });
+    $("#images-count").textContent = images(all.length); $("#rail-count").textContent = String(all.length);
+    listedIds = list.order();
+    batch.keep([...rowsById.keys()]);
+    paint();
+    list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length, repeated: !!b.section.shared.length, repeatHelp: tf.REPEATED(remote) })));
+    tags.draw({ tags: visible, hidden, either, untagged, hide: look.hide, filter: tagFilter, editable: editable() });
   }
-  const list = imagesList({ $, esc, sizeText, status: ctx.status, on: {
-    open(id) { opened = opened === id ? null : id; imageSays = null; draw(); },
-    tag, untag, describe, update: (id, btn) => update(id, btn),
-    folder(id) { choose(id); ctx.setup?.folderChosen(id); },
+  // the ids listed now, in order, which the selection ranges over
+  /** @type {string[]} */
+  let listedIds = [];
+  // the selection drawn: on the cards, the folders' checkboxes, the bar and the detail pane; as the members see it, nothing is selected
+  function paint() {
+    const picking = as === "folder";
+    list.select((id) => batch.has(id), picking);
+    batch.draw(picking ? listedIds.map((id) => /** @type {ImageRow} */ (rowsById.get(id))) : []);
+    detail.draw(picking ? batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r) : [], { editable: editable() });
+  }
+  const list = imagesList({ $, esc, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+    choose(id, e) { if (as === "folder") batch.click(id, e); },
+    check(id, e) { batch.check(id, e); },
+    folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
+    untag, update: (id, btn) => update(id, btn),
+    folderTag(id) { dialog.open({ mode: "folder", name: nodes.get(id)?.name || "", go: ({ tag: t, hidden }) => tag({ kind: "folder", id }, t, { hidden }) }); },
+    rail(id) { scrollTo(id); ctx.setup?.viewChosen(); },
     chip(name) { chip = name; draw(); },
   } });
   list.wire();
-  // a folder chosen in the rail, or none: lists its images alone, and reads nothing
+  const tags = tagsPanel({ $, menus: ctx.menus, on: {
+    filter(keys, only) {
+      const all = keys.every((k) => tagFilter.has(k));
+      if (only) tagFilter = new Set(keys);
+      else for (const k of keys) if (all) tagFilter.delete(k); else tagFilter.add(k);
+      draw();
+    },
+    hide: setHide,
+    rename(kind, t) { dialog.open({ mode: "rename", tag: t, hidden: kind === HIDDEN_TAGS, go: ({ tag: to }) => rename(t, to) }); },
+    takeOff(kind, t, n) { dialog.open({ mode: "takeoff", tag: t, n, hidden: kind === HIDDEN_TAGS, go: () => takeOffAll(t) }); },
+  } });
+  const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), known, on: {
+    tag: (id, text, o) => tag({ kind: "image", id }, text, o), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
+    tagMany: async (ids, text, kind) => { const got = parseTag(text); return got.error ?? tagMany(ids, /** @type {string} */ (got.tag), kind); },
+    untagMany,
+  } });
+  const dialog = tagDialog({ $, known });
+  const batch = setupBatch({ $, allows: (a) => ctx.stageAllows(a), order: () => (as === "folder" ? listedIds : []), changed: paint, focus: (id) => list.focus(id),
+    writes: { hide: (rows) => hideImages(rows), request: (rows) => requestModels(rows) },
+    ask: (mode, picked) => {
+      const rows = /** @type {ImageRow[]} */ (picked), ids = rows.map((r) => r.id);
+      if (mode === "add") return dialog.open({ mode, n: ids.length, go: ({ tag: t, hidden }) => tagMany(ids, t, kindOf(hidden)) });
+      // what can be taken off: the tags and hidden tags the selected images hold themselves
+      const own = [...new Map(rows.flatMap((r) => [...r.tags.map((t) => ["tags", t]), ...r.hidden.map((t) => [HIDDEN_TAGS, t])]).map(([k, t]) => [`${k}|${t}`, { tag: t, hidden: k === HIDDEN_TAGS }])).values()];
+      return dialog.open({ mode, n: ids.length, choices: own, go: ({ tag: t, hidden }) => untagMany(ids, t, kindOf(hidden)) });
+    } });
+  // the list scrolled to a folder's heading, or to its top
   /** @param {string | null} id */
-  function choose(id) { folderChosen = id && nodes.has(id) ? id : null; opened = null; draw(); }
+  function scrollTo(id) {
+    const head = id ? list.headOf(id) : null, rows = $("#images-rows");
+    if (head?.hidden) return;
+    if (!head) { rows.scrollTo({ top: 0, behavior: ctx.still() ? "instant" : "smooth" }); return; }
+    rows.scrollTo({ top: rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top, behavior: ctx.still() ? "instant" : "smooth" });
+  }
+  // By folder, or as the members see it (req/setup/images-models)
+  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ ($("#images-as").querySelectorAll("button[data-as]"))) b.onclick = () => {
+    as = /** @type {ListedAs} */ (b.dataset.as);
+    if (as === "members") batch.none();
+    for (const x of /** @type {NodeListOf<HTMLElement>} */ ($("#images-as").querySelectorAll("button[data-as]"))) x.setAttribute("aria-pressed", String(x === b));
+    $("#data-col").dataset.as = as;
+    draw();
+  };
 
   // ---------- the folder's actions ----------
-  // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules first
-  /** @param {Picked[]} images */
-  async function hideImages(images) {
-    const top = place.root();
-    if (!top || offline() || !editable() || !images.length) return;
-    if (!look.hide.includes(HIDDEN)) {
-      const s = await setStudy({ reader, writer, root: top, changes: { hide: [...look.hide, HIDDEN] } });
-      look = { group: s.group, hide: s.hide, spacing: s.spacing };
-    }
-    /** @param {StudyTags} d */
-    const hide = (d) => images.reduce((next, i) => withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) }), d);
-    await saveTags(hide, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
+  // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules in the same save;
+  // why it was not saved, or null
+  /** @param {Picked[]} rows @returns {Promise<string | null>} */
+  async function hideImages(rows) {
+    if (!place.root() || offline() || !editable() || !rows.length) return null;
+    return saveTags((d) => rows.reduce((doc, i) => withImage(doc, i.id, { tags: addTag(doc.images[i.id]?.tags || [], HIDDEN) }), d), `Hid ${images(rows.length)} from the study.`, "", null,
+      { relook: (l) => (l.hide.includes(HIDDEN) ? {} : { hide: [...l.hide, HIDDEN] }), quiet: true });
   }
   // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again
-  /** @param {Picked[]} images */
-  async function requestModels(images) {
-    const top = place.root(), ask = images.filter((i) => !i.locked);
+  /** @param {Picked[]} rows */
+  async function requestModels(rows) {
+    const top = place.root(), ask = rows.filter((i) => !i.locked);
     if (!top || offline() || !editable() || !ask.length) return;
-    const line = `Asked for a model of ${ask.length} image${ask.length === 1 ? "" : "s"}.`;
+    const line = `Asked for a model of ${images(ask.length)}.`;
     await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
   }
   // a folder's listing read again, what the page knows of each file the listing does not give kept
@@ -714,7 +827,7 @@ export function dataMode(ctx) {
   /** @param {boolean} open */
   function enter(open) {
     if (open === on()) return;
-    if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; folderChosen = null; opened = null; list.clear(); }
+    if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; batch.none(); list.clear(); }
     ctx.modeChanged(open);
     if (open) { draw(); load(); }
   }
@@ -730,25 +843,27 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined; order = null;
-      previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; drawing = undefined; order = null;
+      previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all"; tagFilter = new Set();
+      rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();
       ctx.setup?.leave();
       if (on()) enter(false);
       asStarted();
       list.clear(); list.forget();
-      if ($("#setup-aspect").dataset.aspect === "images") $('#setup-rail [data-aspect="images"]')?.setAttribute("aria-pressed", "true");
-      roots = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#study-set").hidden = false; $("#study-set").setAttribute("data-waiting", "");
+      roots = []; tagsDoc = { images: {}, folders: {} }; look = { hide: [], spacing: null }; marks = {};
+      msg($("#data-msg"), ""); indexLine(""); $("#images-count").textContent = ""; $("#rail-count").textContent = ""; delete $("#images-count").dataset.help;
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     /** @param {ReadonlyMap<string, string> | null} [known] */
     foldersChanged(known) {
       if (!manifest) return;
       for (const [id, name] of known || []) folderNames.set(id, name);
-      epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map(); folderChosen = null; opened = null;
+      epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map();
       if (on()) return load();
     },
+    // the list scrolled to a folder's heading, or to its top for none
+    scrollTo,
     // the listings the walk starts with, asked before it once allowed settles true, the walk then taking them as it goes
     // (req/setup/open-reads)
     /** @param {Promise<boolean>} allowed */
@@ -759,11 +874,6 @@ export function dataMode(ctx) {
       const first = [...new Set([...(s.folders || [s.data || top]), ...(s.index?.images || []).map((i) => i.folder).filter((f) => !!f)])].slice(0, MAX_FOLDERS);
       await Promise.all(first.map((id) => limit(() => remote.all(id, { pictures: true })).catch(() => null)));
     },
-    // the selection's own writes (req/setup/batch)
-    hideImages, requestModels,
-    // a folder chosen in the rail, or none
-    choose,
-    get folder() { return folderChosen; },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); draw(); },
     // whoever is signed in may have changed: the study's roles again, if so

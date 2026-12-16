@@ -359,8 +359,9 @@ export const keptContext = async (pw, options, world = {}) => {
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
-// failed load, and the words each engine's fetch() rejects with, which the page's own warnings repeat.
-export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed/;
+// failed load, the words each engine's fetch() rejects with, and the page's own for a Drive request it gave up as the
+// network went, which the page's own warnings repeat.
+export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed|Offline: no internet/;
 
 // the contexts open now
 const live = new Set();

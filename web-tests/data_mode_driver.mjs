@@ -40,12 +40,14 @@ await check(await page.evaluate(() => !document.querySelector("#preprocessing-bo
 await check((await width()) > 200 && !(await page.evaluate(() => $("#view")?.checkVisibility({ visibilityProperty: true }))), "Study Setup shows the study's folders in a column of its own layout, and no viewer", await width());
 await shot("1-folders");
 await check(!(await page.isVisible("#data-approve")), "with the per-file permission given, the page asks for nothing");
-const access = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-rows")].map((f) => [f.querySelector(":scope > header .folder-name").textContent, f.querySelector(":scope > header .access").textContent]));
-await check(JSON.stringify(access) === JSON.stringify([["Study folder one", "Writable"], ["sub", "Writable"]]), "each folder is shown with its access, as Drive's sharing gives it: a subfolder never picked is writable too", access);
+const access = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-head")].map((h) => [h.querySelector(".group-name").textContent.split(" / ").at(-1), h.querySelector(".access")?.textContent ?? null]));
+await check(JSON.stringify(access) === JSON.stringify([["Study folder one", null], ["sub", null]]), "each folder is shown with its access, as Drive's sharing gives it: a subfolder never picked is writable too, so neither carries a badge", access);
 
-const FIRST = "#images-rows .folder-rows:first-of-type";
-const summary = () => page.evaluate(() => { const rows = [...document.querySelector("#images-rows .folder-rows").querySelectorAll(".img-row")], n = (v) => rows.filter((r) => r.dataset.preview === v).length;
-  return { images: rows.length, previews: n("ok"), stale: n("stale"), locked: rows.filter((r) => r.querySelector(".lock[data-state=locked]")).length }; });
+// the first folder's heading, and its cards: those that carry its id
+const FIRST = `#images-rows .folder-head[data-id="${ROOT}"]`;
+const firstCards = (sel = "") => `#images-rows .img-row[data-folder="${ROOT}"]${sel}`;
+const summary = () => page.evaluate((all) => { const rows = [...document.querySelectorAll(all)], n = (v) => rows.filter((r) => r.dataset.preview === v).length;
+  return { images: rows.length, previews: n("ok"), stale: n("stale"), locked: rows.filter((r) => r.querySelector(".model[data-state=locked]")).length }; }, firstCards());
 const folderMsg = () => page.textContent(`${FIRST} .folder-msg`);
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 2, stale: 1, locked: 0 }), "the folder's rows, its photo among its images and pictured by Drive, and no count of Analysis Files or of requests", await summary());
 
@@ -68,7 +70,7 @@ FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
 await visitGone();
 await check((await summary()).previews === 1, "the file deleted in Drive, the folder's previews are the photo's alone", await summary());
 // what the page counts as its work the moment the button shows it is at work: the button's action itself
-await page.evaluate(() => { const b = document.querySelector("#images-rows .folder-rows .update-previews"); new MutationObserver((_, o) => {
+await page.evaluate(() => { const b = document.querySelector("#images-rows .folder-head .update-previews"); new MutationObserver((_, o) => {
   if (!b.classList.contains("working")) return;
   window.workingWhile = [...shellForTests.work.doing]; o.disconnect();
 }).observe(b, { attributes: true, attributeFilter: ["class"] }); });
@@ -80,10 +82,10 @@ const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").by
 await check(named === FILES.find((f) => f.name === OURS).id, "and the settings file names it in the same act, for a page that lists no folder", { named, writes });
 const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).preview_shas?.[id];
 await check(shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)), "with the file's SHA-256 beside its id, for a page that lists no folder to know its kept copy by", shaNamed(named));
-await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=ok]").length === 4);
+await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards("[data-preview=ok]"));
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, locked: 0 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
-await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .pic img").length === 4);
-const photoPic = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].find((c) => c.querySelector(".name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
+await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards(" .pic img"));
+const photoPic = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].find((c) => c.querySelector(".label .name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
 await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => !/\.tiff?$/i.test(n)),
   "the photo shows Drive's own small picture, and no TIFF asks Drive for one", { photoPic, thumbs });
 await shot("3-list");
@@ -91,7 +93,7 @@ await shot("2-grid");
 // one image changes; the page replaces its own file, making that one preview alone
 FILES.find((f) => f.name === "e plain.tif").bytes = Buffer.concat([FILES.find((f) => f.name === "e plain.tif").bytes, Buffer.from([0])]);
 await visitAgain();
-await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=stale]").length === 1);
+await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 1, firstCards("[data-preview=stale]"));
 await check((await summary()).stale === 1, "the changed image's preview is out of date", await summary());
 await page.click(`${FIRST} .update-previews`);
 await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(writes.slice(-2)) === JSON.stringify([["replace", OURS], ["replace", "rauntruth-study.json"]]) && shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)),
@@ -105,7 +107,7 @@ const again = FILES.find((f) => f.name === OURS);
 await check(/3 previews made/.test(await folderMsg()) && !!again && JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT] === again.id,
   "Update previews then makes the file anew, and the settings file names the new one", { said: await folderMsg(), writes });
 await check(shaNamed(again.id) === shaOf(again), "with the new file's SHA-256", shaNamed(again.id));
-await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=ok]").length === 4);
+await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards("[data-preview=ok]"));
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 
 // a device that keeps nothing: the previews file the settings file names is asked for beside the folder's listing, never after its answer
@@ -127,23 +129,23 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
   drive.hold = () => null;
   gate.splice(0).forEach((ok) => ok());
   const fresh = await opening;
-  await fresh.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=ok]").length === 4);
+  await fresh.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards("[data-preview=ok]"));
   await idle(fresh);
   await check(asked().length === had + 1, "and it is read once", asked().length - had);
   await fresh.context().close();
 }
 
-const cell = (name) => `#images-rows .img-row:has(.name:text-is("${name}"))`;
+const cell = (name) => `#images-rows .img-row:has(.name:text-is("${name}")) .label .name`;
 await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg"))
   && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button and no marker is written", writes);
 
 await page.click(cell("a flat.tif"));
-await check(await page.evaluate(() => !shellForTests.page?.get("image") && document.querySelector('#images-rows .img-row[aria-expanded=true] .name').textContent === "a flat.tif"), "an image chosen in the list opens its row, and opens nothing of the study (req/setup/image)");
+await check(await page.evaluate(() => !shellForTests.page?.get("image") && document.querySelector("#detail-pane .detail.one .detail-name")?.textContent === "a flat.tif"), "an image chosen in the list shows in the detail pane, and opens nothing of the study (req/setup/image)");
 
 // offline (req/shell/offline/default): no bar asking for folders, and nothing written to Drive
-await check(await page.evaluate(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row").length === 4), "the folder's four images listed");
+await check(await page.evaluate((sel) => document.querySelectorAll(sel).length === 4, firstCards()), "the folder's four images listed");
 // its previews drawn first: Playwright's WebKit, set offline, fails every read of a Blob's bytes, the previews' among them
-await page.waitForFunction(() => [...document.querySelectorAll("#images-rows .folder-rows:first-of-type .pic")].every((p) => p.querySelector("img") || p.classList.contains("none")));
+await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].every((p) => p.querySelector("img") || p.classList.contains("none")), firstCards(" .pic"));
 const before = writes.length;
 // offline, what the page still asks of Drive fails as the network would, when it asks anything then; and where
 // offline refuses the page a Blob's bytes, so does each preview the page draws again as the network goes
@@ -152,8 +154,8 @@ await expecting(gone, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   // the list as the page shows it offline, whatever it drew again as the network went
-  await page.evaluate(() => { document.querySelector("#images-rows .folder-rows .tags-add").value = "offline-tag"; });
-  await click(page, "#images-rows .folder-rows .tags-add-go", { force: true });
+  await page.evaluate(() => { document.querySelector("#detail-pane .tags-add").value = "offline-tag"; });
+  await click(page, "#detail-pane .tags-add-go", { force: true });
   await turned();
   await check(writes.length === before, "offline, adding a tag does nothing", writes.slice(before));
   await page.context().setOffline(false);
@@ -184,7 +186,7 @@ await expecting(NETWORK_GONE, async () => {
 
 // the folders' access not read: the network gone just before it is asked, or Drive not answering it: each folder says which,
 // and nothing of a sign-in
-const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-rows header .access");
+const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySelector("#images-rows .folder-head .access");
   return a && { key: a.dataset.access, text: a.textContent, help: a.dataset.help }; }).then((h) => h.jsonValue());
 {
   // the batch that asks the folders' access, the one after the study folder's name is asked, failing
@@ -215,6 +217,25 @@ const accessSaid = (p) => p.waitForFunction(() => { const a = document.querySele
   await check(said.key === "offline" && said.text === "Offline" && /offline/.test(said.help) && !/sign/i.test(said.help),
     "offline as the folders' access is asked, each folder says so, and nothing of a sign-in", said);
 }
+{
+  // the folders' access asked, the call after the study folder's name, and the network gone while Drive's answer never
+  // comes, as on a connection that died
+  const access = held(), since = drive.calls.length;
+  const named = () => drive.calls.slice(since).some((c) => c.batched && c.fields === "name" && c.answered);
+  drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) && named() ? access.hold() : null);
+  const other = await open(true, { at: `${origin}/web/setup?study=teststudy`, keepSettings: true });
+  let said;
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|previews were not read|access not read"), async () => {
+    await access.asked;
+    await other.context().setOffline(true, { cutting: true });
+    said = await accessSaid(other);
+    drive.hold = () => null;
+    access.release();
+    await other.context().close();
+  }, { maybe: true });
+  await check(said.key === "offline" && said.text === "Offline",
+    "the network gone while the folders' access is under way, each folder says it is offline, the wait ended", said);
+}
 // a previews file whose pictures cannot be read, its index intact: each image shows no preview, and one chosen
 // is chosen, with nothing left uncaught; nor is it when what the site keeps cannot be counted as it is stored
 await expecting(/could not be (read|counted)|is corrupted/, async () => {
@@ -238,10 +259,10 @@ await expecting(/could not be (read|counted)|is corrupted/, async () => {
   const kept = FILES.find((f) => f.name === OURS);
   kept.bytes = damage(Buffer.from(kept.bytes));
   await dataManagement(page);
-  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=none]").length === 3);
+  await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 3, firstCards("[data-preview=none]"));
   await check(true, "a previews file that cannot be read: each TIFF shows no preview, the photo still Drive's");
   await page.click(cell("a flat.tif"));
-  await check(await page.evaluate(() => document.querySelector("#images-rows .img-row[aria-expanded=true] .name")?.textContent === "a flat.tif" && !!document.querySelector("#images-rows .img-open a.copy-link")), "and an image chosen is chosen, its row opened with its links");
+  await check(await page.evaluate(() => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent === "a flat.tif" && !!document.querySelector("#detail-pane a.copy-link")), "and an image chosen is chosen, the detail pane showing it with its links");
   // the test's last case, which lasts until it closes: the page says each preview it cannot read, and what it cannot
   // count, until then
   await done(0);

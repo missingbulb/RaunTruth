@@ -303,7 +303,6 @@ for (const tab of SETUP) {
     const page = await open(true, { setup: true, seed, study: { stage: "Develop", files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg" } } });
     await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
     await aspect(page, tab);
-    await page.waitForFunction((t) => !!document.querySelector(`#setup-rail button[data-sub="${t}"][aria-pressed=true], #setup-rail button[data-aspect="${t}"][aria-pressed=true]`), tab);
     await everyWay(page, `setup-${tab}`);
     if (tab === "images") await everyOpen(page, `setup-${tab}`);
     return page;
@@ -325,6 +324,9 @@ VIEWS.push(["setup-folder", async () => {
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
   await page.click("#setup-rail [data-folder]");
   await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 0);
+  // an image selected: the detail pane and the selection's bar drawn
+  await page.click("#images-rows .img-row .label .name");
+  await idle(page);
   await everyWay(page, "setup-folder");
   return page;
 }]);

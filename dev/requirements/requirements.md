@@ -36,13 +36,13 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-15. Each time Google's window renews the sign-in of the user already signed in and
-  gives a token (`req/shell/drive/renewal-corner`), a "Why the flicker?" button slides open in the status bar between
+  gives a token (`req/shell/drive/renewal`), a "Why the flicker?" button slides open in the status bar between
   the report icon and the version, as the disk, memory, network and CPU unfold (`req/shell/status-bar/resources`),
   and slides shut three seconds later, or as soon as it is clicked; while it is open the icons to its left move over
   to make room (the owner's call, over `req/shell/status-bar`'s anchoring). Clicking it opens "Why the flicker?": that
   the site has no server, so the user's Drive is reached only from their own browser; that without one Google gives
   only a key lasting an hour; and that a new key comes only from Google's own window opened in a click, so it flashes
-  open in a corner and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
+  open and closes by itself. Its "Don't show this again" box, ticked when the dialog closes, keeps the
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
   </details>
@@ -103,7 +103,7 @@ nobody has decided: what the page does there is not a requirement yet.
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
   (`req/shell/study/stage`; approved by the owner on 2026-11-22). Set by the owner on 2026-11-22: two tabs signed in at
   once, each changing settings, are not a requirement, and no test covers them; a change made in one may be lost to the
-  other's sync. Test: `web-tests/test_account_page.py`,
+  other's sync. Test: `web-tests/test_account_page.py`, `web-tests/test_settings_sync_page.py`,
   `web-tests/test_site_config.py`.
   </details>
 
@@ -451,6 +451,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/batch` Batch run…, in the avatar's menu, runs the study's default algorithm over the images picked in its dialog and saves each result as the image's model where it has none.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. The dialog lists the study's images as Open Image
+  does, one flat list sorted by name, with no grouping (`req/shell/load/study-images`), under one checkbox that picks or
+  unpicks them all, labelled "All images" (approved by the owner on 2026-12-15). What follows is the requirement before it, kept for the record.
+
   Set by the owner on 2026-12-07, moving the batch run off Study Setup (`req/setup/batch`) onto the study's own page. The
   avatar's menu holds **Batch run…** for whoever may save a model (signed in, and a tagger of the study,
   `req/shell/annotate/no-save`), while the study's stage opens it (Setup, Develop and Analyze, `req/shell/study/stage`) and the
@@ -555,6 +559,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. There are no multi-value tags
+  (`req/shell/data/tags`): an image's own tag taken off takes off only that tag.
 
   Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
   the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
@@ -684,8 +691,16 @@ nobody has decided: what the page does there is not a requirement yet.
   the study file stays as it was. The Image Viewer, with no root, has the folder whose link was pasted.
   </details>
 
-- `req/shell/data/hidden` A study owner hides images by their tags; hidden images are left out of Load study images.
+- `req/shell/data/hidden` A study owner hides images by their tags, from the tag's own menu in Study Setup; hidden images are left out of Open Image.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. A hide rule names one tag exactly and hides the
+  images carrying that tag; no rule stands for a family of tags. Taking a tag off every image (`req/setup/tags-panel`)
+  takes the rule naming it away in the same save. What follows is the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15. A hide rule is set and cleared from a tag's menu, Hide these images from members
+  (`req/setup/tags-panel`), in place of the Hide images tagged field; a rule names a tag, never a hidden tag
+  (`req/shell/data/hidden-tags`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Hide images tagged is set on Study
   Setup's Images & Models, as a setting of the image list (`req/setup/images-models`).
@@ -711,8 +726,57 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_images_page.py`, `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
+- `req/shell/data/hidden-tags` A study keeps hidden tags beside its tags, set in Study Setup alone; the study page never reads, shows or uses one.
+  <details>
+
+  Changed by the owner on 2026-12-15, a third time. Hidden is a property of the tag, study-wide: a string is a hidden tag
+  on every image and folder holding it, or a tag on every one, and is listed once (`req/setup/tags-panel`). Adding a
+  string the study holds, to an image, a selection or a folder, adds it as the kind the study holds it as, the Hidden tag
+  box showing that kind and not changing it; the box decides only for a string the study holds nowhere, which then is
+  that kind study-wide. Renaming a tag onto a string the study holds makes it that string, of that string's kind.
+  Nothing is refused for its kind any more. The file keeps the two lists as before; a string some record of before holds
+  as both counts as hidden. The study page still never sees a hidden tag. What follows is the requirement before it,
+  kept for the record.
+
+  Changed by the owner on 2026-12-15, after the build was verified. Tags and hidden tags are one set of tag strings,
+  each written as a tag is (`req/shell/data/tags`), with no name and value. An image or a folder holds a string as a tag
+  or as a hidden tag, never both: adding one it holds as the other kind is refused, saying so. Renaming a tag, or taking
+  it off every image, acts on the string whichever kind holds it; renaming onto a string an image or folder already
+  holds merges the two, in the kind it already held. A folder's hidden tags join an image's own. There is no grouping
+  (`req/shell/load/study-images`), so nothing groups by a hidden tag, and a hide rule still names tags only. What
+  follows is the requirement before it, kept for the record.
+
+  Set by the owner on 2026-12-15. A study's images and folders carry two kinds of tag: the tags of
+  `req/shell/data/tags`, and **hidden tags**, kept for the study-wide batch analysis to come and kept from those who
+  tag, so that no tagger's work on an image is led by them. A hidden tag is written as a tag is (a word, or
+  `name:value`, one value of a name per image). **Storage** (owner: "kept off the screen"): the index file's `tags`
+  section holds them in a key of their own beside `tags`, `hidden_tags`, on an image's record and on a folder's:
+  `{"images": {"<id>": {"tags": ["group:sick"], "hidden_tags": ["cohort:b"]}}, "folders": {"<id>": {"tags": ["day:1"],
+  "hidden_tags": ["litter:3"]}}}`. The key is there only while it holds something; a file without it holds none, so
+  every file written before reads as it did. The study index's entries (`req/shell/data/index`) never carry a hidden
+  tag: an entry's `tags` are the image's tags alone. No file is added and no request. **The study page**: what reads
+  the study's root for it drops `hidden_tags` from every record before anything else on the page holds it, in one
+  place, so Open Image's cards, chips and groups (`req/shell/load/study-images`), the hide rules
+  (`req/shell/data/hidden`), the Image box (`req/shell/data/annotations`), Batch run's list (`req/shell/batch`) and
+  the stage's counts show and use none, for the owner as for anyone. The hidden tags do reach the browser in the
+  file: the owner's accepted trade-off. A save the study page makes (an image's own tags, its areas, a lock, a
+  request) keeps every hidden tag the file holds. **Study Setup** sets both kinds and shows them apart
+  (`req/setup/tags-panel`). A hide rule and the grouping tag name tags only, never a hidden tag. The two kinds are
+  two sets: the same word may be a tag and a hidden tag, and nothing turns one into the other. **Folders** (decided
+  in planning, 2026-12-15): a folder carries hidden tags as it carries tags, each applying to every image in it and
+  under it, a nearer folder's value of a name over a farther one's and the image's own over both. **Tentative**: the
+  key's name, `hidden_tags`. Test: `web-tests/test_tags.py`, `web-tests/test_study_root.py`,
+  `web-tests/test_hidden_tags_page.py`, `web-tests/test_setup_images_page.py`.
+  </details>
+
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
+
+  Changed by the owner on 2026-12-15. The index's entries carry no hidden tag: an entry's `tags` are the image's tags
+  alone, the hidden tags staying in the file's `tags` section (`req/shell/data/hidden-tags`). Study Setup no longer
+  says the index's state in a line while all is well: the sentence ("Study index: 17 images, up to date.") is hover
+  help on Images & Models' image count, and a failure (an index not written, or not made by this page) stays a line
+  (`req/setup/images-models`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The index leaves the settings file,
   which stays small, for a second file at the top of the study's root, the index file (**Tentative**: named
@@ -811,6 +875,25 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/tags` A study owner tags images and folders and describes each image; a folder's tags apply to every image in it.
   <details>
+
+  Changed by the owner on 2026-12-15, a third time. Whether a tag is hidden is the study's, not an image's or a folder's:
+  a string is a tag everywhere or a hidden tag everywhere, a folder's as an image's (`req/shell/data/hidden-tags`). What
+  follows is the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15, after the build was verified. A tag is a simple string: words of lower-case
+  letters and digits joined by hyphens or colons, a colon an ordinary character with no name and value in it, so
+  `group:sick` of before stays a tag as it was. There are no multi-value tags: an image holds any tags, adding one never
+  replaces another, and a folder's tags join an image's own. No tag is ever made from a folder's name or path, and
+  `folder` is a tag like any other. The tags a folder's owner sets still apply to every image in it and under it, named
+  "from folder Day 1" in words. An image or a folder never holds one string both as a tag and as a hidden tag
+  (`req/shell/data/hidden-tags`). What follows is the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15. In Study Setup a folder is tagged from its heading's menu, Tag every image in
+  this folder…, in place of the field in its heading (`req/setup/images-models`); tags are also added to and taken off
+  a selection (`req/setup/batch`), and renamed and taken off every image study-wide (`req/setup/tags-panel`), each one
+  save of the index file. Beside the tags, an image or a folder may carry hidden tags (`req/shell/data/hidden-tags`).
+  The words "from folder Day 1" of 2026-11-26 stand in Images & Models' detail pane and on its cards alike: the
+  owner kept that rule on 2026-12-15, declining a dashed chip named only in its hover help. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-17. A tag is a single hyphenated word (`damaged-slide`) or a value of a multi-value tag, written
   `name:value` (`group:wild-type`, `group:sick`); an image holds at most one value of each multi-value tag. A Study
@@ -957,6 +1040,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. The list is flat, sorted by name, with no group head
+  (`req/shell/load/study-images`).
+
+  Changed by the owner on 2026-12-15. The cards and their group heads are drawn by the module Study Setup's Images &
+  Models draws its own with (`req/shell/image-cards`); what follows holds unchanged.
+
   Set by the owner on 2026-12-15: each row shows only what differs between a study's images, and reads as a card.
   Left, the thumbnail; beside it the image's tags, large and in the text's colour, wrapping onto as many lines as they
   take, and under them its name, small and dim (an image with no tags shows its name in the tags' place). Right, two
@@ -1080,17 +1169,6 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
-- `req/shell/drive/renewal-corner` Google's window renewing a sign-in opens in the bottom-right corner of the screen, at the size Google asks; a first sign-in opens it where Google puts it.
-  <details>
-
-  Set by the owner on 2026-12-15. Renewing a sign-in for the user already signed in opens Google's window, which
-  closes by itself (`req/shell/drive/renewal`, `req/shell/account/sign-in-again`); centred, it flashes over the work. So
-  the page opens it in the bottom-right corner of the screen the page is on, whole on that screen, keeping the width
-  and height Google's script asks for: Google's address bar stays readable, and a window Google keeps open for the user
-  to answer stays usable. A first sign-in, whose screens the user reads, opens it where Google's script places it.
-  Google's script choosing the window's place is not something Google documents: if it changes, the window opens where
-  Google puts it. Test: `web-tests/test_drive_renewal_page.py`.
-  </details>
 
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
@@ -1793,6 +1871,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.
   <details>
 
+  Changed by the owner on 2026-12-15. The counts leave the settings (`req/setup/settings/tagging`): they are the
+  chips of Images & Models alone (`req/setup/images-models`). What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The box is gone with the Analysis
   folder. How many images have a model and how many a locked one is said on Study Setup's Models sub-tab
   (`req/setup/settings/models`) and by the bars and chips of Images & Models (`req/setup/images-models`).
@@ -2406,6 +2487,19 @@ nobody has decided: what the page does there is not a requirement yet.
   turning Side by side on does not change the zoom. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
+- `req/shell/image-cards` Open Image and Study Setup's Images & Models draw an image as the same card, from one piece of code.
+  <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. Open Image draws its cards as one flat list with no
+  head; the heads Study Setup draws are its folders' (`req/setup/images-models`).
+
+  Set by the owner on 2026-12-15. The card of `req/shell/drive/dialog` (thumbnail, tags over name and description,
+  size, the model's icon, Wanted) and its group heads are drawn by one module both pages use; what differs between
+  them (a checkbox before the thumbnail, what stands at the right edge, one image chosen or many, how they are
+  grouped) is told to it, and it asks nowhere which page it is on. No hidden tag (`req/shell/data/hidden-tags`) is
+  drawn on a card of Open Image. Test: `web-tests/test_image_dialog_page.py`, `web-tests/test_setup_images_page.py`.
+  </details>
+
 - `req/shell/image-viewer` The Image Viewer: the page with no study's tools, the one it opens on.
   <details>
 
@@ -2589,8 +2683,19 @@ nobody has decided: what the page does there is not a requirement yet.
   privacy policy says they are kept. Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_page.py`.
   </details>
 
-- `req/shell/load/study-images` Open Image lists the study's images grouped by a multi-value tag the study owner chooses, never by folder, each group folded under its head, the study's tags as filter chips above.
+- `req/shell/load/study-images` Open Image lists the study's images as one flat list sorted by name, never grouped, the study's tags as filter chips above.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. Open Image lists every image the index holds, less
+  the hidden ones, as one flat list sorted by name, with no group head and nothing folded: there is no grouping tag. The
+  settings file's `group` key is no longer read or written, and a settings file holding one keeps it as it is. A chip
+  stands for each tag the listed images carry, every tag alike; with chips on, an image shows only when it carries every
+  tag a chip on names. What follows is the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15. The grouping tag is set and cleared from a multi-value tag's menu in Study
+  Setup, Group Open Image by this tag (`req/setup/tags-panel`), in place of the Group Load by select; the cards and
+  group heads are drawn as `req/shell/image-cards` says; no hidden tag (`req/shell/data/hidden-tags`) is a chip, a
+  group or on a card. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-17. In a study with a study index (`req/shell/data/index`), the Open Image dialog
   (`req/shell/drive/dialog`) lists every image the index holds, less the hidden ones (`req/shell/data/hidden`), in
@@ -3334,6 +3439,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/article` A study naming an article shows a link to it in the header.
   <details>
 
+  Changed by the owner on 2026-12-15. The owner names the article in Study Setup's Article section, last on the
+  settings page, in the Submitted & Published group (`req/setup/settings`, `req/setup/settings-page`). What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The article is a key of the study's
   settings file (`req/shell/study/settings`), no longer of `study.json`; the owner names it on Study Setup's Study
   sub-tab (`req/setup/settings`).
@@ -3539,6 +3647,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
 
+  Changed by the owner on 2026-12-15, after the build was verified. The settings file holds no grouping tag: a `group`
+  key of before is neither read nor written, and stays as it is (`req/shell/load/study-images`).
+
+  Changed by the owner on 2026-12-15. The index file's `tags` section holds, on an image's record and on a folder's,
+  the hidden tags beside the tags, under `hidden_tags` (`req/shell/data/hidden-tags`); no file is added. What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study keeps two files at the top
   of its root. The settings file, `rauntruth-study.json`, stays small: the listed folders, the grouping tag and hide
   rules, the µm between slices, the stage, the locks (`marks`, which only the owner writes), the settings the owner
@@ -3720,6 +3834,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/settings` What a study's owner changes lives in the study's settings file on Drive, set on Study Setup; `study.json` holds only what is tied to the code.
   <details>
+
+  Changed by the owner on 2026-12-15. The label of each result measure is dropped: Results titles a measure by its
+  own title from `study.json` (`req/setup/results`), Study Setup sets no label, and a `measures` key a settings file
+  still holds is kept as it is and read by nothing, so no fallback label is written into it. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: both pages read the settings file's name, description, article, channels, areas and ring colour, with `study.json`'s value standing in and written by the next ordinary write; the result measures' labels are read where the results are shown; Study Setup writes them. Not built yet: the keys leaving `study.json`. The settings file
   (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
@@ -4053,8 +4171,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`.
   </details>
 
-- `req/setup/algorithm` Study Settings' Algorithm sub-tab shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
+- `req/setup/algorithm` Study Setup's Algorithm section shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
   <details>
+
+  Changed by the owner on 2026-12-15. Algorithm is a section of the settings page, in the Finalize & Analyze group
+  after Results (`req/setup/settings-page`): an aspect of the finished study, not of its running. What it reads and
+  shows is unchanged; the trigger is no longer a sub-tab chosen. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
+  the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
+  for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
   a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by a model,
@@ -4096,8 +4221,17 @@ nobody has decided: what the page does there is not a requirement yet.
   whose list of algorithms names a version its development history lacks. Test: `web-tests/test_study_contract.py`.
   </details>
 
-- `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail of four tabs at the left (Study Settings, Images & Models, Literature, Results) with their sub-tabs nested under them, the chosen one filling the rest in one column, and no image viewer or left bar.
+- `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail at the left, and beside it either Images & Models, a view of its own filling the window's height, or the one scrolling page of settings.
   <details>
+
+  Changed by the owner on 2026-12-15. No tabs and no sub-tabs. **Images & Models** is the rail's first entry, the
+  study's image folders listed under it; choosing it or a folder swaps the main column for the image browser
+  (`req/setup/images-models`), filling the window's height with its own scrolling. Below it the rail is the table of
+  contents of the one scrolling page of settings (`req/setup/settings-page`), and choosing one of its sections swaps
+  the main column to that page. Each of the two keeps its scroll while the other shows. Literature and Results are
+  sections of the settings page, no longer tabs. **Tentative**: the page opens on Images & Models, every folder's
+  images listed. The page still has no image viewer and no left bar. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_layout_driver.mjs`. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the rail, its sub-tabs, a panel
   each, and one column on a narrow window. The image folders stand in the rail under Images & Models, and Images & Models is one
@@ -4139,8 +4273,34 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/batch` On Study Setup the owner selects images of Images & Models and acts on the selection: hides them, or requests their model.
+- `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click or checkbox, and acts on the selection from a bar at the list's foot: adds or takes off a tag, requests a model, hides.
   <details>
+
+  Changed by the owner on 2026-12-15, a third time. Add a tag… adds a tag the study holds as the kind it holds it as,
+  its Hidden tag box showing that kind and not changing it, and refuses nothing for its kind
+  (`req/shell/data/hidden-tags`). Approved by the owner on 2026-12-15: a filter that takes a selected image out of the
+  list takes it out of the selection, so the bar counts, the detail pane shows and the bar acts on the same images; and
+  Take a tag off… is off while no selected image holds a tag of its own. Fixed on 2026-12-15 after verification: with
+  no card to range from, Shift-click adds that card and ranges from it next, and a range keeps what a folder's checkbox
+  or Select all selected; a Hide that fails keeps the selection and says why in the line under the bar. What follows is
+  the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15, after the build was verified. Add a tag… is refused, saying so, where a selected
+  image holds the tag as the other kind (`req/shell/data/hidden-tags`). A tag dialog stays open until its save is done;
+  a save that fails says so in the dialog, in an error line, and keeps what was typed.
+
+  Changed by the owner on 2026-12-15. The selection is of Images & Models' cards (`req/setup/images-models`). A plain
+  click selects that card alone; Ctrl/Cmd-click and the card's checkbox add it to the selection or take it out;
+  Shift-click, on a card or its checkbox, selects from the last one clicked through this one, across folders, over
+  what is listed. A folder's checkbox selects its listed images (ticked for all, a dash for some), and the list's
+  select-all what the filter lists. On the keyboard, ↑/↓ move, Shift+↑/↓ extend, Space toggles, Ctrl/Cmd+A selects
+  all listed and Esc none. The selection survives scrolling and the rail. **The bar**, docked at the
+  list's foot and there only while something is selected: a button clearing the selection, "N selected", Add a
+  tag…, Take a tag off…, Request a model (off, saying why, with an image whose model is locked selected, as before)
+  and Hide. Add a tag… writes the tag, or a hidden tag (`req/shell/data/hidden-tags`), on each selected image, and
+  Take a tag off… takes one off each, in one save of the index file (`req/shell/study/one-file`). There is a Tag…
+  again: the owner's call of 2026-12-15 reverses that of 2026-12-09. Approved by the owner on 2026-12-15:
+  the bar's and the dialogs' words. Test: `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The selection is of rows of Images &
   Models (`req/setup/images-models`): each row has its checkbox, and the bar of a selection keeps **Hide** and the
@@ -4196,8 +4356,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_batch_driver.mjs`.
   </details>
 
-- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules, the grouping tag, requests for a model; the areas are marked on the study page.
+- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules as actions on a tag, requests for a model; the areas are marked on the study page.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. There is no grouping tag
+  (`req/shell/load/study-images`): the hide rules alone are actions on a tag. What follows is the requirement before it,
+  kept for the record.
+
+  Changed by the owner on 2026-12-15. The hide rules and the grouping tag are no longer controls of the list, Group
+  Load by and Hide images tagged, but actions on a tag, in the tags panel of Images & Models
+  (`req/setup/tags-panel`). The folders and the files accepted are on Folders & sources, Drive access on People &
+  sharing, and the z-distance on Image view defaults, sections of the settings page (`req/setup/settings-page`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Images & Models holds a folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests, with no Set up Analysis Files and no Analysis Files box; the folders and the files accepted are on Sources, and the z-distance on Image View Defaults. What Data Management held is spread
   over the new tabs: the folders to add and to take out, and the files accepted, on Sources (`req/setup/sources`); a
@@ -4232,6 +4401,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
   <details>
+
+  Changed by the owner on 2026-12-15. The fact is shown in the Folders & sources section of the settings page
+  (`req/setup/sources`); the one request, once per study in a visit, is unchanged, and nothing is read on opening
+  Study Setup. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
+  the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
+  for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
@@ -4270,8 +4446,44 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`, `web-tests/test_setup_images_page.py`, `web-tests/test_image_address_page.py`.
   </details>
 
-- `req/setup/images-models` Images & Models lists the study's images one row each with its model: thumbnail with the model drawn over it, lock state, last edited, the study's count, Open ↗; a row opens in place, chips filter by model state, and the rail lists the folders with their progress.
+- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
   <details>
+
+  Changed by the owner on 2026-12-15, after the build was verified. As members see it lists the images as Open Image
+  does, flat and sorted by name, with no grouping. Fixed on 2026-12-15 after verification: switching to As members see
+  it clears the selection, nothing is selected there, and the detail pane shows its empty line. A folder's heading
+  shows while nothing filters the list, or while it holds folders, even with no image of its own, so Tag every image in
+  this folder… is there for a folder of folders. A save of a tag that fails says so in an error line, keeping what was
+  typed. The detail pane clears its Hidden tag box once a tag is added, and shows its Tags on all and On some headings
+  only over tags. The selection's bar keeps to one row at 1400 px in the widest font the tests' machines draw. What
+  follows is the requirement before it, kept for the record.
+
+  Changed by the owner on 2026-12-15. Images & Models is a view of its own (`req/setup/aspects`) in three panes:
+  the study's tags (`req/setup/tags-panel`), at the left; its images, in the middle; and what is selected, at the right.
+  **Cards**: the images are Open Image's cards (`req/shell/image-cards`), plus a checkbox, the model's last edit and
+  the study's count beside the model's icon, and two modest grey icons at the right edge, Open (the study page at the
+  image's address, `req/setup/image`) and Show in Drive (the store's own page for the file, a link, no request). The
+  model drawn over the thumbnail, the repeated-name ⚠ and its banner stay
+  (`req/setup/images-models/repeated-names`). The chips All · Locked · Unlocked · No model, with their counts, stay over
+  the list: they are where the counts of images with a model and with a locked one live. **Folder headings** stay at
+  the list's top as it scrolls; each has a checkbox (all, some or none of its listed images, `req/setup/batch`), its
+  tags, and a `⋯` menu: Tag every image in this folder… (the folder's tag, `req/shell/data/tags`, in place of the
+  field in the heading), Update previews and Show in Drive. "View only" or "No permission" shows only where the
+  folder is not writable, and "Writable" never; Update previews shows as a button in the heading only while the
+  folder's previews or model summary are out of date. **The detail pane** replaces the row opened in place: with one
+  image selected, its larger picture, folder, size, the model's facts, its tags (its own with ×, a folder's dashed
+  and named "from folder X" in words), its hidden tags, Add a tag, its description, Open, Show in Drive, the two
+  links to copy and Lock on the study page ↗; with several, the tags on all of them (× takes one off all) and those
+  on some (+ gives it to the rest), and Add a tag to them all; with none, one dim line. **As members see it**, a
+  switch beside By folder, the default, draws the list as Open Image draws it for a member: hide rules applied,
+  grouped by the grouping tag, no hidden tag, no checkbox. **The rail's folders** scroll the list to the folder.
+  **Removed**: the Study images heading, Group Load by and Hide images tagged as controls (`req/setup/tags-panel`),
+  and the Study index line while all is well, its sentence now the hover help on the image count; an index not
+  written, or not made by this page, stays a visible line. **Tentative**: the rail's folders no longer filter the
+  list, so a selection survives choosing one; the phone layout folds the tags pane above the list and the detail
+  pane under it. Approved by the owner on 2026-12-15: the new words and hover help. Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs` and
+  `web-tests/setup_defects_driver.mjs`. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Set on the combined mock-up, 2026-12-09.
   **Rows**: one row per image and its model, holding the image's thumbnail with the model drawn over it, the model's
@@ -4315,8 +4527,17 @@ nobody has decided: what the page does there is not a requirement yet.
   as soon as a listing of the folder finds the names unique. Test: `web-tests/test_setup_images_page.py`.
   </details>
 
-- `req/setup/literature` Study Setup lists the papers in the study's Literature folder against the repo's summaries of them.
+- `req/setup/literature` Study Setup lists the papers in the study's Literature folder against the repo's summaries of them, and says a line only where something is amiss.
   <details>
+
+  Changed by the owner on 2026-12-15. Literature is a section of the settings page, in the Initialize group
+  (`req/setup/settings-page`): a plain card of rows, with no box inside it. The hint and the "N papers, N with a
+  summary." line are gone; a line shows only where something is amiss: no Literature folder, an empty folder, the
+  site listing no summary for the study, or a failed read. What it reads is unchanged; the rail's Literature aspect
+  is gone. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
+  the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
+  for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-25: the folder named Literature in the study's root holds the papers the repo's summaries came from, and a
   simple list of its files, with which have a summary and which summaries have no paper, is enough. The rail's Literature aspect, when it is
@@ -4336,6 +4557,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/loading` What Study Setup reads from the store is shown where it will land: the place is emptied of the choice before, shows that it is loading, and a late answer for an earlier choice paints nothing.
   <details>
+
+  Changed by the owner on 2026-12-15. On the one settings page (`req/setup/settings-page`) a section not yet read
+  shows this control in its place; choosing a folder in the rail scrolls Images & Models to it and empties nothing. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-24. Choosing a folder empties the grid and the folder's sums at once and shows a progress bar there,
   "Loading <folder>'s images from Google Drive…", until its images are drawn; the same holds for the folders tree while the study's
@@ -4425,8 +4649,10 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
   </details>
 
-- `req/setup/people` Retired: the People tab is the Permissions sub-tab of Study Settings (`req/setup/permissions`).
+- `req/setup/people` Retired: the People tab is the People & sharing section of Study Setup's settings page (`req/setup/permissions`).
   <details>
+
+  Changed by the owner on 2026-12-15. Permissions is the People & sharing section (`req/setup/permissions`).
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Replaced by the Permissions sub-tab
   (`req/setup/permissions`).
@@ -4439,8 +4665,11 @@ nobody has decided: what the page does there is not a requirement yet.
   extractions folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
-- `req/setup/permissions` Study Settings' Permissions sub-tab shows the sharing corrections as one-line cards, above a table of people against Sees, Hands in models and Manages.
+- `req/setup/permissions` Study Setup's People & sharing section shows the sharing corrections as one-line cards, above a table of people against Sees, Hands in models and Manages.
   <details>
+
+  Changed by the owner on 2026-12-15. The sub-tab is the People & sharing section of the settings page, in the
+  Initialize group (`req/setup/settings-page`); what it shows and reads is unchanged. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). It replaces the People tab
   (`req/setup/people`). The three levels are Drive's sharing alone (`req/shell/data/roles`): **Sees**, reading the
@@ -4501,6 +4730,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/results` Study Setup's Results box lists one row per image with a locked model, with totals and a CSV, reading nothing until Show results is pressed.
   <details>
 
+  Changed by the owner on 2026-12-15. Results is a section of the settings page, in the Finalize & Analyze group,
+  Algorithm after it (`req/setup/settings-page`). A measure's column is titled by the measure's own title from
+  `study.json`; the settings file's `measures` labels are not read (`req/shell/study/settings`). The hint line is
+  hover help on Show results. Approved by the owner on 2026-12-15: that hover help's words. What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Results' layout is still open. It is
   as it was, only placed under the new rail (`req/setup/aspects`) as the fourth tab. Each locked model is read from
   its file beside its image, by the id the lock names. The label of each measure is the settings file's
@@ -4528,8 +4762,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_results_driver.mjs`.
   </details>
 
-- `req/setup/settings` Study Settings is one column of stacked sections per sub-tab; its Study sub-tab sets the study's name, description and article, kept in the settings file.
+- `req/setup/settings` Study Setup's About section sets the study's name and description, and its Article section, last on the page, the article's link; all three kept in the settings file.
   <details>
+
+  Changed by the owner on 2026-12-15. The Study sub-tab is two sections of the settings page
+  (`req/setup/settings-page`): **About**, first in the Initialize group, with the name and the description, and
+  **Article**, alone in the Submitted & Published group, last on the page, with the article's link. The fields, their
+  refusals and their writes are unchanged. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built for the Study, Image View Defaults, Models and Permissions
   sub-tabs; Algorithm and Sources are still to build. Each sub-tab (`req/setup/aspects`) is
@@ -4547,8 +4786,12 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**: the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/models` Study Settings' Models sub-tab shows how many images have a model and how many a locked one, and sets the areas per image, the ring colour and each measure's label.
+- `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.
   <details>
+
+  Changed by the owner on 2026-12-15. The Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its two
+  counts are Images & Models' chips (`req/setup/images-models`), and the measure's label is dropped
+  (`req/setup/results`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Rows as drawn on the mock-up, less the
   models folder, which the storage of the same day took away (`req/shell/extractions/layout`): **images with a model,
@@ -4565,8 +4808,30 @@ nobody has decided: what the page does there is not a requirement yet.
   the number; no row names where models live, which Sources says. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/view-defaults` Study Settings' Image View Defaults sub-tab holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
+- `req/setup/settings/tagging` Tagging settings holds the areas per image and the ring colour, each with hover help, and a preview showing both.
   <details>
+
+  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+
+  Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
+  Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
+  actions that bring an image to fully tagged and ready to lock. **Areas per image**, how many areas the ground
+  truth's walk cuts an image into (`req/shell/ground-truth/areas`), taking the counts the shell's Areas menu offers,
+  and **Ring colour**, the ring around the item being judged, are the settings file's (`req/shell/study/settings`),
+  written as About's are (`req/setup/settings`); the study page takes them the next time the study comes in. Each
+  label has a `(?)` saying what it sets. A **preview** beside them draws the grid of that many areas, one framed, and
+  a ring in that colour, and follows either setting as it changes; it is drawn by the page and reads nothing. The
+  counts Images with a model and Locked are gone from the settings: they are the chips of Images & Models
+  (`req/setup/images-models`). **Label of <measure>** is gone: Results titles a measure by its own title
+  (`req/setup/results`); a `measures` key a settings file still holds is kept as it is and read by nothing.
+  **Tentative**: the preview is a plain drawing, not one of the study's images. Approved by the owner on 2026-12-15: the section's name and the two hover helps' words. Test: `web-tests/test_setup_settings_page.py`.
+  </details>
+
+- `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
+  <details>
+
+  Changed by the owner on 2026-12-15. The sub-tab is the Image view defaults section of the settings page, in the
+  Initialize group (`req/setup/settings-page`); what it holds is unchanged. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: depth colouring, which the control draws only where a viewer adds it to its
   rows. It replaces Channels. The control is the
@@ -4581,6 +4846,41 @@ nobody has decided: what the page does there is not a requirement yet.
   edited in fields under the control, the control itself having none; a study that hides its channel rows
   (`view.hide`) shows the z-distance alone. Test: `web-tests/test_setup_settings_page.py`,
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/setup/settings-page` Study Setup's settings are one scrolling page of sections grouped by the stage they belong to, each group in its stage's colour; the rail lists them, follows the scroll, and each section has an address.
+  <details>
+
+  **Tentative** (after the verification of 2026-12-15): The rail leaves a chosen section's mark once the page moves from where it came to rest, a dragged scrollbar included.
+  Fixed on 2026-12-15 after verification: at the page's very top the rail marks its first section, About, however many
+  sections' tops sit above the reading line. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
+
+  Set by the owner on 2026-12-15, in place of the sub-tabs (`req/setup/aspects`), as Google Calendar's settings are
+  laid out. Groups, in the stages' order, and their sections: **Initialize**: About (Name, Description), People &
+  sharing (`req/setup/permissions`, `req/setup/sharing-check`), Folders & sources (`req/setup/sources`), Image view
+  defaults (`req/setup/settings/view-defaults`), Literature (`req/setup/literature`). **Tag & Optimize**: Tagging
+  settings (`req/setup/settings/tagging`). **Finalize & Analyze**: Results (`req/setup/results`), Algorithm
+  (`req/setup/algorithm`). **Submitted & Published**: Article (`req/setup/settings`). The owner chose no group of its
+  own for the study's name and description, which are Initialize's About. A group carries its stage's colour (the
+  stages' own, `req/setup/promote`) as a dot beside its name, in the rail and on the page, and a line down the left of
+  its sections; the group is named in words, so colour is never the only sign. A section is a card on the page's
+  background, nothing boxed inside it. **The rail**, under Images & Models and its folders (`req/setup/aspects`),
+  lists the groups and their sections; clicking one scrolls its section to the top of the page (at once where the
+  page's motion is off), moves the keyboard to its heading and puts its address in the address bar without a new
+  history entry. As the page scrolls, the rail marks the section the reader is in, one at a time: the last whose top
+  has passed a line 30% down the page, and the last section at the page's end. **Addresses**: `#about`, `#people`,
+  `#sources`, `#image-view`, `#literature`, `#tagging`, `#results`, `#algorithm`, `#article`, and `#images` for Images
+  & Models; the page opened at one shows it; an address it does not know opens Images & Models. **What a section
+  reads**: People & sharing reads as the page opens, as before; Results only on Show results; About, Image view
+  defaults, Tagging settings and Article from the settings file the open already read. Approved by the owner on
+  2026-12-15 (it moves when a read is made, not what is read, nor how often): each of Folders & sources, Literature
+  and Algorithm reads once per study in a visit, when its section first comes into view or is the one asked
+  for, by its rail entry or its address; a place not yet read keeps its room and shows the page's waiting control
+  (`req/setup/loading`). The page opens on Images & Models, so opening Study Setup makes none of those reads.
+  From Submitted on, the fields that change the study's data are disabled where they stand (`req/setup/promote`). On
+  a window narrower than 700px the rail is one row across the top. Approved by the owner on 2026-12-15: the
+  sections' names, Submitted & Published as a group's name, and every other new word on the page. Test:
+  `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
 - `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction, with what to change, where and pictures; Fix changes one item's sharing only when the owner presses it and confirms.
@@ -4616,8 +4916,14 @@ nobody has decided: what the page does there is not a requirement yet.
   (the rules per stage).
   </details>
 
-- `req/setup/sources` Study Settings' Sources sub-tab lists where the study's things live: its Drive folders and files, its GitHub repo, its algorithm and its UI controls, with one Open ↗ per section.
+- `req/setup/sources` Study Setup's Folders & sources section lists where the study's things live: its Drive folders and files, its GitHub repo, its algorithm and its UI controls, with one Open ↗ per section.
   <details>
+
+  Changed by the owner on 2026-12-15. The sub-tab is the Folders & sources section of the settings page, in the
+  Initialize group (`req/setup/settings-page`); what it lists is unchanged. Approved by the owner on 2026-12-15 (it moves when the read is made, not what is read, nor how often):
+  the section reads once per study in a visit, when it first comes into view on the settings page or is the one asked
+  for, by its rail entry or its address; until then its place keeps its room and shows the page's waiting control
+  (`req/setup/loading`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Images & Models lists the folders again after one is added or taken out here. Approved by the owner as drawn on
   2026-12-09, with one change: Open ↗ appears once per section, not on every row. **Google Drive**: the root, the data
@@ -4635,8 +4941,49 @@ nobody has decided: what the page does there is not a requirement yet.
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test: `web-tests/test_setup_sources_page.py`.
   </details>
 
+- `req/setup/tags-panel` Images & Models lists every tag and hidden tag flat with its count; a tag filters the list, and its menu hides its images from members, renames it or takes it off every image.
+  <details>
+
+  Changed by the owner on 2026-12-15, a third time. Each string is listed once, under Tags or under Hidden tags as the
+  study holds it (`req/shell/data/hidden-tags`), counting every image holding it, its own or a folder's. Renaming a tag
+  onto a string the study holds gives it that string's kind. Fixed on 2026-12-15 after verification: a filter on a tag
+  that no image carries and no rule names any more, taken off the selection or every image, is let go, and one on a
+  tag renamed follows it, so the list never stays empty with nothing pressed to clear it. Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_tags_driver.mjs`. What follows is the requirement before
+  it, kept for the record.
+
+  Changed by the owner on 2026-12-15, after the build was verified. The panel lists the tags flat, one row per tag, with
+  no heading over values: a colon is part of a tag's text. The menu has no Group Open Image by this tag, and no row
+  carries a grouping mark. Rename… and Take off all N images… act on the tag's text whichever kind holds it, N counting
+  every image holding it either way; renaming onto a tag already held merges the two, and taking a tag off every image
+  takes away the hide rule naming it, in the same save. Hide these images from members adds or takes away its rule in
+  what the save finds, keeping a rule another manager wrote since. What follows is the requirement before it, kept for
+  the record.
+
+  Set by the owner on 2026-12-15, in place of Group Load by and Hide images tagged. The panel at the list's left
+  (`req/setup/images-models`) lists **Tags**, then **Hidden tags** (`req/shell/data/hidden-tags`) under a heading of
+  their own, each with the number of images carrying it, its own or a folder's; a multi-value tag is a heading with
+  its values under it; a tag a hide rule names is listed even at 0. A click filters the list to its images, a second
+  click clears; several combine as Open Image's chips do (`req/shell/load/study-images`). A tag's `⋯` menu: **Show
+  only these images**; **Hide these images from members**, a tick, which adds or removes the tag among the hide
+  rules (`req/shell/data/hidden`); on a multi-value tag's heading, **Group Open Image by this tag**, a tick, which
+  sets or clears the grouping tag (`req/shell/load/study-images`); **Rename…**; **Take off all N images…**, which
+  asks first, naming the count. A hidden tag's menu holds Show only these images, Rename… and Take off all N images…
+  alone: the study page never sees a hidden tag, so it neither hides nor groups by one, and nothing turns a hidden tag
+  into a tag or back. A tag with a hide rule, and the grouping tag, carry a mark in the panel. **Rename** and **Take
+  off all** are one save of the index file, the one adding a tag makes (`req/shell/study/one-file`): every image's and
+  folder's record changed, and the index entries with them. Renaming a tag a hide rule or the grouping names renames
+  it there too, in the same save. A name refused as a tag (`req/shell/data/tags`) is refused here, saying why.
+  **Tentative**: renaming to a name already in use merges the two; taking a tag off every image leaves a hide rule
+  naming it. Approved by the owner on 2026-12-15: the panel's headings, the menu's items and the marks' hover
+  help. Test: `web-tests/test_setup_images_page.py` with `web-tests/setup_tags_driver.mjs`.
+  </details>
+
 - `req/setup/z-step` Study Setup's Image View Defaults sets the µm between a stack's slices, kept in the settings file with who set it, for a stack whose file does not record it.
   <details>
+
+  Changed by the owner on 2026-12-15. The field sits in the Image view defaults section of the settings page
+  (`req/setup/settings/view-defaults`); what it keeps and refuses is unchanged. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370).
   The field sits on Study Settings' Image View Defaults sub-tab, under the channel control, as the z-distance (`req/setup/settings/view-defaults`); what
@@ -4928,7 +5275,7 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   `web-tests/storage_read_counts.json`, and is the same at every size unless the scenario's `grows`, set by hand with
   its `why`, lets it grow linearly, or up to a ceiling it holds at the two larger sizes (`capped`). A recorded count changes only by a run asked to record it
   (`STORAGE_READ_COUNTS=update`), which fails so the change is read; it keeps `grows` and `why`. In the browser,
-  Study Setup's stage, grouping and tag saves are each followed by no read of what they wrote, but for the reads
+  Study Setup's stage, hide rule and tag saves are each followed by no read of what they wrote, but for the reads
   `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.
   Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
   </details>

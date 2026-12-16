@@ -33,11 +33,13 @@ async function settled(page, timeout, framing) {
   const end = Date.now() + timeout;
   for (;;) {
     await page.waitForFunction(() => window.shellForTests?.work.pending === 0, null, { timeout: Math.max(1, end - Date.now()) });
-    const begun = await page.evaluate(() => shellForTests.work.started);
+    const begun = await page.evaluate(() => window.shellForTests?.work.started);
+    // a new document whose shell has not started yet: its work is waited for as any other
+    if (begun === undefined) continue;
     const f = performance.now();
     await frames(page);
     framing(performance.now() - f);
-    const at = await page.evaluate((n) => ({ rest: shellForTests.work.pending === 0 && shellForTests.work.started === n, wire: [...(window.callsOnTheWire || [])] }), begun);
+    const at = await page.evaluate((n) => ({ rest: window.shellForTests?.work.pending === 0 && shellForTests.work.started === n, wire: [...(window.callsOnTheWire || [])] }), begun);
     // a call still on its way with nothing counted is work web/base/pending.js does not know of, which the next step would race
     if (at.rest && at.wire.length) throw new Error(`the page says it is idle with a call on its way that it does not count as work: ${at.wire.join(", ")}`);
     if (at.rest) return;

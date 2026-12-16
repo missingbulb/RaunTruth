@@ -103,6 +103,24 @@ const CASES = {
       await idle(page);
     });
   },
+  // the page went to a new document between the wait seeing the old one at rest and the next read, the new one's shell
+  // not yet there, as a click that navigates leaves it on WebKit (missingbulb/RaunTruth#1467): idle waits for the new
+  // document's work, never failing on the shell's absence
+  newdocument: async () => {
+    await page.evaluate(() => {
+      const work = { started: 1, doing: [] };
+      Object.defineProperty(work, "pending", { get() {
+        queueMicrotask(() => {
+          delete window.shellForTests;
+          setTimeout(() => { window.shellForTests = { work: { pending: 0, started: 7, doing: [] } }; }, 300); // waits on purpose (no event): the new document's shell comes after the wait has looked
+        });
+        return 0;
+      } });
+      window.shellForTests = { work };
+    });
+    await idle(page);
+    console.log("settled on started " + await page.evaluate(() => shellForTests.work.started));
+  },
   // a run that never ends, stopped by its test
   hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: NEVER }); },
   uncaught: () => page.evaluate(() => { setTimeout(() => { throw new Error("thrown by the page"); }); return new Promise((ok) => setTimeout(ok, 50)); }), // waits on purpose (no event): the page's own throw, a task after

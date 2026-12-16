@@ -1,4 +1,5 @@
-// Study Setup's Images & Models panel (req/setup/aspects): the element its tab shows, told what the page tells every part of it.
+// Study Setup's Images & Models (req/setup/aspects): the view of its own the rail's first entry shows, told what the page tells every
+// part of it; Data Management draws what is in it.
 "use strict";
 /** @import { Lent, Panel } from "../setup_parts.js" */
 
@@ -8,6 +9,6 @@
  * @returns {Panel}
  */
 export function panel({ $ }) {
-  const el = $('#setup-aspect > [data-panel="images"]');
-  return { el, mount() {}, open() {}, stageChanged() {}, show(on) { el.hidden = !on; } };
+  const el = $("#images-view");
+  return { el, mount() {}, open() {}, stageChanged() {}, show() {} };
 }

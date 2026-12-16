@@ -1,6 +1,7 @@
-"""setup/settings, setup/settings/view-defaults, setup/settings/models, setup/z-step: Study Settings' Study, Image View Defaults and Models
-sub-tabs on TestStudy in headless Chromium against a stand-in Google (setup_settings_driver.mjs): each field written to the settings file in
-one write that keeps every other key, the channel control the study page's own, the z-distance, and the counts and labels of the models."""
+"""setup/settings, setup/settings/view-defaults, setup/settings/tagging, setup/z-step: the settings page's About, Article, Image view
+defaults and Tagging settings sections on TestStudy in headless Chromium against a stand-in Google (setup_settings_driver.mjs): each field
+written to the settings file in one write that keeps every other key, the channel control the study page's own, the z-distance, and the
+tagging settings' hover help and preview."""
 import numpy as np
 import pytest
 from PIL import Image
@@ -24,5 +25,5 @@ def three(tmp_path):
     return root
 
 
-def test_the_settings_sub_tabs_write_the_settings_file(answers, three):
+def test_the_settings_sections_write_the_settings_file(answers, three):
     run('setup_settings_driver.mjs', answers[0], answers[1], str(three))

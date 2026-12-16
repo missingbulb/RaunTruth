@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
-import { pw, launch, expecting, check } from "./harness.mjs";
+import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
 import { world } from "./world.mjs";
@@ -166,23 +166,25 @@ try {
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
 
-  // offline
+  // offline: the page sends Drive nothing, and says what it could not read
   const loads = google.scriptLoads;
-  const c = await device({ offline: true });
-  check(await popup(c.page), "offline, the popup still comes");
-  const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
-  check(off.held, "Sign in with Google is held");
-  check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
-  await shot(c.page, "welcome_offline");
-  await c.page.hover("#welcome-sign-in");
-  await c.page.click("#welcome-sign-in", { force: true });
-  check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
-  await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
-  check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
-    "back online, Sign in with Google is offered again");
-  await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
-  await c.page.click("#welcome-anonymous");
-  check(!(await popup(c.page)), "and offline, Continue anonymously works");
+  await expecting(NETWORK_GONE, async () => {
+    const c = await device({ offline: true });
+    check(await popup(c.page), "offline, the popup still comes");
+    const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
+    check(off.held, "Sign in with Google is held");
+    check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
+    await shot(c.page, "welcome_offline");
+    await c.page.hover("#welcome-sign-in");
+    await c.page.click("#welcome-sign-in", { force: true });
+    check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
+    await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
+    check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
+      "back online, Sign in with Google is offered again");
+    await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await c.page.click("#welcome-anonymous");
+    check(!(await popup(c.page)), "and offline, Continue anonymously works");
+  });
 
   // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
   const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["nor-theme"] }).welcomed("google", { remembered: false }) });

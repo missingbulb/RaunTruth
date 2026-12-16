@@ -28,7 +28,7 @@ const DASH = "—";
  * @returns {Panel}
  */
 export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {
-  const el = $('#setup-aspect > [data-panel="sources"]');
+  const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
   /** @type {Map<string, string>} */
@@ -37,12 +37,12 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
   const editable = () => managing && !!manifest && stageAllows("setup-data");
 
-  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="sources"]')).content.cloneNode(true));
+  /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="sources"]')).content.cloneNode(true));
   const store = /** @type {HTMLElement} */ (el.querySelector('[data-section="store"]')), github = /** @type {HTMLElement} */ (el.querySelector('[data-section="github"]'));
 
   const open = (/** @type {string} */ href) => el_("a", { href, target: "_blank", rel: "noopener noreferrer", textContent: "Open ↗", className: "open" });
   /** @param {string} text @param {string | null} [href] */
-  const head = (text, href) => el_("div", { className: "sec-head" }, el_("h2", { textContent: text }), ...(href ? [open(href)] : []));
+  const head = (text, href) => el_("div", { className: "sec-head" }, el_("h4", { textContent: text }), ...(href ? [open(href)] : []));
   /** @param {string} key @param {string} label @param {string} name @param {string} [id] */
   const item = (key, label, name, id) => {
     const li = el_("li", {}, el_("span", { className: "label", textContent: label }), el_("span", { className: "name", textContent: name }));
@@ -92,7 +92,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     const can = editable();
     for (const li of rows) {
       if (li.dataset.row !== "data" || !can || li.dataset.id === d.data) continue;
-      const b = el_("button", { type: "button", className: "unlist" });
+      const b = el_("button", { type: "button", className: "unlist icon" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       b.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
       b.onclick = () => change(d.listed.filter((id) => id !== li.dataset.id));
@@ -175,7 +175,6 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     open(on) { managing = !!on; if (last) { drawStore(last); offer(); } },
     stageChanged() { if (last) { drawStore(last); offer(); } },
     show(on) {
-      el.hidden = !on;
       if (on && manifest && !started) { started = true; read(); }
     },
   };

@@ -1,5 +1,6 @@
-// Study Setup's Study panel (req/setup/settings): the study's name, description and article, kept in the settings file. A value is written
-// when its field is left or Enter is pressed, and refused, saying why, when it is no name or no link.
+// Study Setup's About section (req/setup/settings): the study's name and description, kept in the settings file; fieldsPanel draws the
+// Article section's field too. A value is written when its field is left or Enter is pressed, and refused, saying why, when it is no name
+// or no link.
 "use strict";
 import { refusal, settingsWriter } from "../settings_rows.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
@@ -11,22 +12,32 @@ import { refusal, settingsWriter } from "../settings_rows.js";
 
 const NO_NAME = "A study needs a name.", NO_LINK = "An article is a link, starting https://.";
 /** @type {StudyField[]} */
-const FIELDS = [
+export const ABOUT = [
   { key: "title", id: "set-name", said: "name", check: (v) => (v ? null : NO_NAME) },
   { key: "description", id: "set-description", said: "description", check: () => null },
-  { key: "article", id: "set-article", said: "article", check: (v) => (!v || /^https:\/\/\S+$/i.test(v) ? null : NO_LINK) },
 ];
+/** @type {StudyField[]} */
+export const ARTICLE = [{ key: "article", id: "set-article", said: "article", check: (v) => (!v || /^https:\/\/\S+$/i.test(v) ? null : NO_LINK) }];
 
 /**
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel(lent) {
+export const panel = (lent) => fieldsPanel(lent, "study", ABOUT);
+
+// the section whose data-panel is `name`, drawn from its template, its fields those given
+/**
+ * @param {Lent} lent
+ * @param {string} name
+ * @param {StudyField[]} FIELDS
+ * @returns {Panel}
+ */
+export function fieldsPanel(lent, name, FIELDS) {
   const { $, stageAllows } = lent;
-  const el = $('#setup-aspect > [data-panel="study"]');
+  const el = $(`[data-panel="${name}"]`);
   const write = settingsWriter(lent);
-  el.replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="study"]')).content.cloneNode(true));
-  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#set-msg")));
+  /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($(`template[data-panel-template="${name}"]`)).content.cloneNode(true));
+  const say = refusal(/** @type {HTMLElement} */ (el.querySelector(".set-msg")));
   const inputs = /** @type {Record<StudyField["key"], HTMLInputElement>} */ (Object.fromEntries(FIELDS.map((f) => [f.key, el.querySelector(`#${f.id}`)])));
   /** @type {SetupStudy | null} */
   let manifest = null;
@@ -69,6 +80,6 @@ export function panel(lent) {
     mount(m) { manifest = m; draw(); },
     open() {},
     stageChanged() { if (manifest) draw(); },
-    show(on) { el.hidden = !on; },
+    show() {},
   };
 }
