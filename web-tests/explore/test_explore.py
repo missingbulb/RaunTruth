@@ -144,6 +144,41 @@ def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
+def test_a_walk_left_off_the_app_while_offline_comes_back_online_before_it_returns(tmp_path):
+    # a reload with the network gone leaves the browser's error page: a person there goes online again, then back to
+    # the app, as the walk drawing from what it offers does; returning while still offline fails at every step
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    script = """
+    import { walk } from './explore.mjs';
+    import { choose, seeded } from './actions.mjs';
+    import fs from 'node:fs';
+    const [worldPath, out] = process.argv.slice(1);
+    const world = { name: 'visitor', ...JSON.parse(fs.readFileSync(worldPath, 'utf8')) };
+    const plan = [{ kind: 'event', event: 'offline' }, { kind: 'event', event: 'reload' }];
+    const rnd = seeded(1), away = [];
+    const driver = {
+      opened: async () => {}, around: (go) => go(), done: async () => {},
+      next: async ({ i, before, offered }) => {
+        if (i < plan.length) return plan[i];
+        if (before.app || i > 4) return null;
+        away.push(offered.map((o) => o.action.event || o.action.key || o.action.press));
+        return choose(offered, rnd);
+      },
+    };
+    const run = await walk({ world, worldPath, seed: 1, budget: 6, focus: [], plants: [], out, driver });
+    console.log(JSON.stringify({ away, steps: run.steps.map((s) => ({ event: s.action.event, error: s.error })) }));
+    """
+    r = run_driver(None, os.path.join(HERE, 'worlds', 'visitor.json'), str(tmp_path), node_args=['--input-type=module', '-e', script],
+                   cwd=HERE, timeout=WALK_SECONDS, check=False)
+    if r.returncode == 2:
+        pytest.skip(r.stderr.strip())
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = json.loads(r.stdout.strip().split('\n')[-1])
+    assert said['steps'][1]['error'], 'the reload offline did not fail, so the walk never left the app and the case proves nothing'
+    assert said['away'] == [['online'], ['returnToApp']], said
+    assert [s['event'] for s in said['steps'][2:]] == ['online', 'returnToApp'] and not said['steps'][3]['error'], said
+
+
 def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
     script = """
     import { bookkeeping } from './oracles.mjs';
