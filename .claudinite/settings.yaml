@@ -46,6 +46,8 @@ tasks:
     "engine/update": "merge-safe-changes"
   frequency:
     "engine/update": "weekly"
+    # released only when the Release workflow wakes it, after main's Tests passed (req/checks/ci-sets/release-gate)
+    "cloudflare-site/site-release": "manual"
 growth:
   sessionHistory: "localEncrypted"
 checks:
