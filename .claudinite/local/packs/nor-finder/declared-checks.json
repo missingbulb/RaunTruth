@@ -106,7 +106,7 @@
     "id": "listener-after-action",
     "on_fail": "block",
     "since": "2026-12-13",
-    "failureMessage": "a wait for an event, request, response or navigation that is awaited where it is started begins listening after the action that causes it: the answer has already come and the driver hangs to its bound",
+    "failureMessage": "a listener awaited where it starts begins after the action that causes it: the answer has already come and the driver hangs to its bound",
     "fix": "start listening before the action and await it with it: `const [x] = await Promise.all([page.waitForEvent(...), page.click(...)])`, or `const p = page.waitForEvent(...)` before the action and `await p` after",
     "scanFiles": "/^(web-tests|studies\\/[^/]+\\/(web|algorithm)-tests)\\/.*\\.m?js$/",
     "matchLines": [
