@@ -48,8 +48,13 @@ def test_each_told_change_goes_under_the_release_that_carried_its_pull_request()
     got = vh.resolve(vh.parse(DOC), LOG, '0.11008.24')
     assert got == [{'version': '0.11008.23', 'changes': ['The bubble no longer hides the version.']},
                    {'version': '0.11008.22', 'changes': ['The popup grows with its text.']},
-                   {'version': '0.11007.21', 'changes': ['Memory in the status bar, wrapped over two lines.', 'A ruler on the image.']},
+                   {'version': '0.11007.21', 'changes': ['Memory in the status bar, wrapped over two lines.']},
                    {'version': '1.10928.1', 'changes': ['The first page.']}]
+
+
+def test_a_change_released_by_a_kept_release_is_told_by_the_file_alone():
+    # #390 shipped in 0.11007.21, a release the file keeps: the file holds what that release told
+    assert 'A ruler on the image.' not in str(vh.resolve(vh.parse(DOC), LOG, '0.11008.24'))
 
 
 def test_an_unreleased_change_goes_under_the_version_being_built():

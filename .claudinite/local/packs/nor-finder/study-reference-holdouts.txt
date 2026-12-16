@@ -3,7 +3,6 @@
 # Adding one needs the owner's word.
 .claudinite/local/packs/nor-finder/RULES.md
 .claudinite/local/packs/nor-finder/checks/test_basenames_test.go
-.claudinite/local/packs/nor-finder/checks/version_history_told_test.go
 .claudinite/local/packs/nor-finder/declared-checks.json
 .claudinite/local/packs/nor-finder/provenance/_pack.md
 .claudinite/local/packs/nor-finder/provenance/algorithm-ideation.md
@@ -35,7 +34,6 @@
 .claudinite/local/packs/nor-finder/skills/solving-a-transformed-view/SKILL.md
 .claudinite/local/packs/nor-finder/skills/speeding-up-an-algorithm/SKILL.md
 .claudinite/local/packs/nor-finder/skills/tuning-parameters/SKILL.md
-.claudinite/local/packs/nor-finder/skills/writing-version-history/SKILL.md
 .claudinite/local/packs/nor-finder/tests/test_page_through_device.py
 .claudinite/settings.yaml
 README.md
@@ -114,4 +112,3 @@ web-tests/world.mjs
 web-tests/world_driver.mjs
 web/index.html
 web/setup.html
-web/version_history.md

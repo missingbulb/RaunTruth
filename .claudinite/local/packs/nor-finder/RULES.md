@@ -193,10 +193,10 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## The page's version history
 
-- **Changing what a user of the NoR Finder page sees** — tell it in a `Version-history:` line of
-  one of the pull request's commit messages, at most 20 words a user reads, or
-  `Version-history: none`; never in a file the pull requests share. The `writing-version-history`
-  skill says how. (page-version-history)
+- **Changing what a user of the page sees** — tell it in a `Version-history:` line of one of the
+  pull request's commit messages, at most 20 words a user reads and naming no study, or
+  `Version-history: none`, which a change inside one study always says; never in a file the pull
+  requests share. The `writing-version-history` skill says how. (page-version-history)
 
 ## Ground truth
 

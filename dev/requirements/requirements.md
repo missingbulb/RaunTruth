@@ -3935,12 +3935,13 @@ nobody has decided: what the page does there is not a requirement yet.
   Clicking the version in the status bar (it has no tooltip) opens a Version history popup: each
   release, newest first, with its date and what changed for the user. Each pull request that
   changes what users see tells it in a `Version-history:` line of one of its commit messages, at
-  most 20 words, or says `Version-history: none`; a pull request changing `web/` or a study's
-  `web/` without one is blocked by the `version-history-told` work check, on the pending change as on
-  the pull request, and no pull request edits a shared file for it. The
+  most 20 words, or says `Version-history: none`; a pull request changing `web/` without one, or
+  whose line names a study, is blocked by the `version-history-told` work check, on the pending change as on
+  the pull request, and no pull request edits a shared file for it. The history is the shell's: it
+  names no study, and a change inside one study is not told (owner, 2026-12-16). The
   site build files each line under the release that first carried its pull request, read from
-  main's history, beside the releases told before in
-  [`web/version_history.md`](../../web/version_history.md). The browser remembers the version last seen; when the page has been
+  main's history, after the releases told before in
+  [`web/version_history.md`](../../web/version_history.md), which alone tells every release up to its newest. The browser remembers the version last seen; when the page has been
   updated since and the history names a change in between, a bubble points at the version saying
   "Click here to see what was updated since v…", until the user opens the history or closes the
   bubble with its ×. The history then marks the releases that are new. Its "Don't show the popup after updates"

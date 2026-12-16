@@ -15,3 +15,12 @@
   blocked a branch whose newest line was fine.
 - **Mechanism:** the coded check, ordering the messages by the commits they name.
 - **Actor:** @missingbulb (owner), on PR #1516.
+
+## 2026-12-16 · scope-changed · only the shell's web/ owes a line, and a line naming a study is refused (#1604)
+- **Reason:** the owner decided a change inside one study is not told, and no study is named in the
+  history.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the same coded work check; it reads study names through the studies-stay-home
+  matcher, so the two never disagree on what names a study.
+- **Landed:** #1604
