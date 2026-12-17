@@ -107,11 +107,14 @@ export async function covering(subject, site, held, change, body) {
   if (!KINDS.includes(kind) || !s.kinds.includes(kind)) throw new Error(`store cell ${cell}: Table 1 gives it ${kind}, no outcome "${site}" handles past ok`);
   const drive = subject.underNode ? subject.drive : (await import("./fakes/google_drive.mjs")).googleDrive(subject.context());
   const google = subject.underNode ? subject.google : (await import("./fakes/google_sign_in.mjs")).signIn(subject.context());
-  const began = performance.now(), from = drive.calls.length, counted = await counting(subject);
+  // the case's calls: those it makes, and those under way as it begins, a call held for it among them
+  const under = drive.calls.filter((c) => c.answered === undefined), from = drive.calls.length;
+  const theCase = () => [...under, ...drive.calls.slice(from)];
+  const began = performance.now(), counted = await counting(subject);
   let value, ran = null, answered = false;
   // what Drive answered read before the count ends: Chromium's ending its DevTools session lifts the page's offline
-  try { value = await body(); answered = await answeredAs(kind, change, drive.calls.slice(from), subject, google); } finally { ran = await counted?.(); }
-  const took = (performance.now() - began) / 1000, calls = drive.calls.slice(from);
+  try { value = await body(); answered = await answeredAs(kind, change, theCase(), subject, google); } finally { ran = await counted?.(); }
+  const took = (performance.now() - began) / 1000, calls = theCase();
   cells[`${site}/${held}/${change}`] = +took.toFixed(3);
   if (!ran) { console.log(`store cell ${cell}: run with no proof, as this engine counts no calls`); return value; }
   check(answered, `store cell ${cell}: Drive answered as ${kind} comes from`, calls.map((c) => `${c.method} ${c.kind} ${c.status ?? "no answer"}`));

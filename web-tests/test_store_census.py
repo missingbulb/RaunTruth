@@ -231,7 +231,12 @@ const answered = (status, kind = "details") => drive.calls.push({ method: "GET",
 if (process.argv[2] === "cut")
   // the site's own call cut, and a download the page had under way answered after it
   await covering(node, "page.title", "id", "offline", async () => { answered(null); answered(200, "download"); await title("cut"); });
-else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
+else if (process.argv[2] === "held") {
+  // the call held at Drive before the case, which answers it
+  const call = { method: "GET", kind: "details", fields: "name" };
+  drive.calls.push(call);
+  await covering(node, "page.title", "id", "deleted", async () => { Object.assign(call, { status: 404, answered: 1 }); await title("gone"); });
+} else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
 '''
 
 
@@ -252,6 +257,11 @@ def test_a_claim_whose_handler_ran_after_drives_answer_holds_and_says_its_time(g
 def test_an_offline_claim_holds_whatever_call_was_answered_last(good, tmp_path):
     code, out = claimed(good, tmp_path, 'cut')
     assert code == 0 and 'the unknown handler of "page.title" ran' in out and 'FAILED' not in out, out
+
+
+def test_a_claim_holds_on_a_call_made_before_it_and_answered_in_it(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'held')
+    assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
 
 
 def test_a_claim_whose_handler_did_not_run_fails(good, tmp_path):
