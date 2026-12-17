@@ -1,10 +1,11 @@
 // What the study keeps of the image open from its store, in the Image box under the image picked (req/shell/data/annotations):
 // its tags (req/shell/data/tags), kept in the study's index file, and its damaged areas (req/shell/data/damaged) and area of
 // interest (req/shell/data/area-of-interest), kept in the image's areas file beside it (req/shell/data/areas-file), each kind it
-// has counted and shown or hidden on the image by whoever views it. The study's owner, while the stage lets the study's data
-// change, also adds and removes the image's own tags and marks and clears its areas, these on the image itself, never on its
-// preview; every removal is asked first.
-// shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), editable()
+// has counted and shown or hidden on the image by whoever views it. While the stage lets the study's data change, the study's
+// owner also adds and removes the image's own tags, and whoever the study lets mark its areas marks and clears them, these on
+// the image itself, never on its preview; every removal is asked first.
+// shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), tagger() (the
+// store lets them save to every data folder), areasBy() (who the study's setting says marks the areas), editable()
 // (the stage lets the study's data change), offline() (the page cannot reach the store), keep(id, areas) (the outlines of the
 // image's areas as last read or written, kept on this device), mask (the summary's mask, which draws the areas), calls, work,
 // status, log, ask(text) (whether the user agrees).
@@ -38,6 +39,8 @@ import { put, redraw } from "../../base/redrawn.js";
  *   place: Pick<ReturnType<typeof studyPlace>, "reader" | "root" | "settings" | "forgetIndex">,
  *   account: Account,
  *   owner: () => boolean,
+ *   tagger: () => boolean,
+ *   areasBy: () => "owner" | "taggers",
  *   editable: () => boolean,
  *   offline: () => boolean,
  *   keep: (id: string, areas: ImageAreas) => void,
@@ -85,7 +88,7 @@ const CLEAR = { damaged: "Remove the damaged areas", interest: "Remove the area 
 const REPEATED = (short) => `Another image in this folder has this name. Rename one in ${short} so each can have its own areas.`;
 
 /** @param {StudyDataShell} shell */
-export function imageStudyData({ $, st, page, remote, place, account, owner, editable, offline, keep, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
+export function imageStudyData({ $, st, page, remote, place, account, owner, tagger, areasBy, editable, offline, keep, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
   // the image the study's data is of, by its store id, and where it is; its areas as last read or written; its own tags as the
   // study file holds them, null until read (and for one who may not change them)
   let /** @type {string | null} */ of = null, /** @type {ImagePlace | null} */ at = null, /** @type {ImageAreas} */ areas = none(), /** @type {string[] | null} */ own = null;
@@ -99,7 +102,9 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   const sd = remote.writer(account);
   const stored = () => !!st.source?.id && remote.owns(st.source) && !!page.get("image") && st.source.id === of;
   const open = () => stored() && /** @type {{ kind: string }} */ (st.source).kind !== "preview";
+  // who may change the image's tags: the study's owner; and its areas: also its taggers, where the study's setting says they mark them
   const may = () => stored() && owner() && editable();
+  const mayMark = () => stored() && editable() && (owner() || (areasBy() === "taggers" && tagger()));
   // the image shares its name with another in its folder, so that it has no areas file
   const shared = () => !!at && repeated(at.names).includes(at.name);
   // what Mark says once the image itself is open, as the page has it
@@ -130,7 +135,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   // the image's areas: for one who may change them, a row per kind with its eye, Add Area and bin; for anyone else, a row per kind
   // the image has, with its eye alone, and nothing for an image with none
   function drawAreas() {
-    const ours = may(), orig = open();
+    const ours = mayMark(), orig = open();
     let rows = 0;
     for (const k of KINDS) {
       const n = stored() ? areas[k].length : 0, row = /** @type {HTMLElement} */ ($(`#areas-${k}-show`).closest(".areas-row"));
@@ -144,7 +149,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       const clear = $(`#areas-${k}-clear`);
       put(clear, { hidden: !ours || !n, attrs: { "data-help": CLEAR[k], "aria-label": CLEAR[k] } });
     }
-    put($("#areas"), { hidden: !rows && !(ours && own != null) });
+    put($("#areas"), { hidden: !rows && !(may() && own != null) });
     put($("#areas-hint"), { hidden: !ours || orig });
   }
   function draw() { drawTags(); drawAreas(); }
@@ -214,7 +219,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   /** @param {AreaKind} k */
   function markArea(k) {
     const id = /** @type {string} */ (of);
-    if (!open() || !may() || shared()) return;
+    if (!open() || !mayMark() || shared()) return;
     mask.lassoFor((pts) => {
       if (of !== id) return;
       log.add(MARKED[k]);
@@ -223,7 +228,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   }
   /** @param {AreaKind} k */
   function clearAreas(k) {
-    if (!may() || !areas[k].length || !ask(ASK[k])) return;
+    if (!mayMark() || !areas[k].length || !ask(ASK[k])) return;
     log.add(REMOVED[k]);
     writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, without(k), REMOVED[k]);
   }

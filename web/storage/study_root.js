@@ -95,13 +95,15 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  */
 /**
  * The values the page selects where the settings file holds none
- * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys } & OtherKeys} Fallback
+ * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys, areas_by?: AreasBy | null } & OtherKeys} Fallback
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
+// who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
+/** @typedef {"owner" | "taggers"} AreasBy */
 /**
  * The root's listing and its settings file's document
  * @typedef {{ items: ListedItem[], file: ListedItem | null, doc: SettingsDoc | null }} Head
@@ -295,7 +297,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
-    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
+    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { value, previews, summaries });
   return withFallback(value, fallbacks.get(root));
@@ -309,8 +311,13 @@ function withFallback(value, fallback) {
   const out = { ...value, truth: { ...value.truth } };
   for (const k of ["title", "description", "article", "channels", "measures"]) if (out[k] == null && fallback[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth[k] == null && fallback.truth?.[k] != null) out.truth[k] = fallback.truth[k];
+  if (out.areasBy == null) out.areasBy = areasByOf(fallback.areas_by);
   return out;
 }
+
+// who marks an image's areas as the study file says it, or null for anything else
+/** @param {unknown} v @returns {AreasBy | null} */
+const areasByOf = (v) => (v === "owner" || v === "taggers" ? v : null);
 
 // the µm between a stack's slices the study file states (req/setup/z-step), {um, by}, or null where it states none
 /** @param {Spacing | null | undefined} s @returns {Spacing | null} */
@@ -323,6 +330,7 @@ function settled(doc, root) {
   /** @type {SettingsDoc} */
   const out = { ...doc }, fallback = fallbacks.get(root), names = learned.get(root);
   for (const k of ["title", "description", "article", "channels", "measures", "stage"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
+  if (areasByOf(out.areas_by) == null && areasByOf(fallback?.areas_by) != null) out.areas_by = fallback?.areas_by;
   for (const k of ["areas", "ring"]) if (out.truth?.[k] == null && fallback?.truth?.[k] != null) out.truth = { ...out.truth, [k]: fallback.truth[k] };
   for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { .../** @type {Record<string, string> | undefined} */ (out[key]), ...ids };
   return out;
