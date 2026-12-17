@@ -7,7 +7,7 @@ import pytest
 
 from drivers import run_driver
 
-pytestmark = pytest.mark.chromium_only
+pytestmark = [pytest.mark.chromium_only, pytest.mark.full]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

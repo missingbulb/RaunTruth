@@ -1,6 +1,6 @@
 ---
 name: measuring-test-time
-description: Where the tests' time goes, from a whole local run down to the call sites inside the page tests. Use before a test-speed pass, to measure one, or when asked for a timing breakdown of the tests.
+description: Where the tests' time goes, by group and by call site in the page tests. Use before or during a test-speed pass, or for a timing breakdown of the tests.
 metadata:
   body: workflow
   usage:
@@ -10,7 +10,7 @@ metadata:
 # Measuring the tests' time
 
 Start from the last row of `dev/tools/perf/test_timings.json` and what its `what` says was tried: it is where the
-previous pass stopped. CI's step timings are [ci-performance-evaluation](../../../../shared/packs/basics/skills/ci-performance-evaluation/SKILL.md)'s;
+previous pass stopped. CI's step timings are [ci-performance-evaluation](../../../../../shared/packs/basics/skills/ci-performance-evaluation/SKILL.md)'s;
 balancing the CI shards is the `test-times-refreshed` rule's. This skill is the run's own breakdown.
 
 ## 1. One whole run, every test's time

@@ -6,5 +6,7 @@
 - **Model:** claude-opus-5-5
 - **Mechanism:** a workflow skill, loaded by its description when a test-speed pass starts; its
   tools (`waits.py groups|blocks|record`, the ledger's `WAIT_LEDGER_WHERE`) and its trend file carry
-  the mechanics.
+  the mechanics. the skill's description.
 - **Retire when:** the test-balance task measures and reports these breakdowns on its own.
+- **Reason:** skill-description-length advised it ran past 30 words.
+- **Landed:** #1646
