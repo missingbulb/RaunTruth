@@ -354,9 +354,58 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
     await failed("a folder in Data deleted once Data is listed fails the root's row");
   });
 
+  // the network gone under a request of the check's the test holds back, the page done with what it met; then the network back and
+  // the request let go
+  const GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|ERR_FAILED/;
+  const cutUnder = async (request, cell) => {
+    await expecting(GONE, cell, { maybe: true });
+    await net.backOnline(page); request.release();
+  };
+  const cutting = async () => { await net.goesOffline(page, { cutting: true }); await idle(page); };
+  // the root checked anew, every request of the check's held but the listings of the folders through, until the one call names is
+  // asked: whatever the check sends meets the network the test then takes away
+  async function checkedHoldingAll(root, call, through) {
+    const one = held(), rest = held();
+    drive.hold = (c) => (call(c) ? one.hold() : c.kind === "list" && through.some((f) => f.id === c.parent) ? null : rest.hold());
+    await page.fill("#request-root", "");
+    await unsettled(page).fill("#request-root", link(root));
+    await unsettled(page).press("#request-root", "Enter");
+    await one.asked;
+    return { release() { drive.hold = () => null; one.release(); rest.release(); } };
+  }
+  const away = rootOf("Away root", { sub: true }), dataHeld = await checkedHoldingAll(away.r, listOf(away.d), [away.r]);
+  await cutUnder(dataHeld, () => covering(page, "request.count", "listing", "offline", async () => {
+    await cutting();
+    await failed("offline as Data is counted, the root's row fails, saying why");
+  }));
+  const awayBelow = rootOf("Away below", { sub: true }), dayHeld = await checkedHoldingAll(awayBelow.r, listOf(awayBelow.day), [awayBelow.r, awayBelow.d]);
+  await cutUnder(dayHeld, () => covering(page, "request.count-below", "listing", "offline", async () => {
+    await cutting();
+    await failed("offline as a folder in Data is counted, the root's row fails, saying why");
+  }));
+  const unasked = rootOf("Unasked root"), openHeld = await checkedHoldingAll(unasked.r, (c) => c.kind === "details" && c.id === unasked.r.id && !!c.key, [unasked.r]);
+  await cutUnder(openHeld, () => covering(page, "request.open", "verdict", "offline", async () => {
+    await cutting();
+    await failed("offline as the root is asked whether it opens by its link, the root's row fails, saying why");
+    await check((await says(page, "root")) !== "Not open to anyone with the link", "and does not call the root closed to its link", await says(page, "root"));
+  }));
+
   // Fix, the root's sharing changed by its link, meeting a root deleted
   const shut = rootOf("Shut root", { closedToLink: true });
   const fixed = async (what) => check(!!(await page.$('#request-lines [data-line="root"] .verdict a')) && (await rows(page)).root === "fail", what, await says(page, "root"));
+  // and meeting the network gone under it
+  const shutAway = rootOf("Shut away", { closedToLink: true });
+  await page.fill("#request-root", "");
+  await expecting(/404/, () => page.fill("#request-root", link(shutAway.r)));
+  const sharing = held();
+  drive.hold = (c) => (c.kind === "write" ? sharing.hold() : null);
+  await cutUnder(sharing, () => covering(page, "request.share", "id", "offline", async () => {
+    await unsettled(page).click("#request-share");
+    await sharing.asked;
+    drive.hold = () => null;
+    await cutting();
+    await fixed("Fix offline says why on the root's row, beside the root's sharing in Drive");
+  }));
   await page.fill("#request-root", "");
   await expecting(/404/, () => page.fill("#request-root", link(shut.r)));
   await covering(page, "request.share", "id", "deleted", async () => {
@@ -365,7 +414,8 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
     await fixed("Fix on a root deleted elsewhere says Drive's refusal on its row, beside the root's sharing in Drive");
   });
   // Send, its study file written into a root changed behind the form
-  const sent = async (what) => check((await page.textContent("#request-msg")) !== "" && await page.$eval("#request-dlg", (d) => d.open), what, await page.textContent("#request-msg"));
+  // read once the page is done with the Send just made, as the message a Send before it left still stands
+  const sent = async (what) => { await idle(page); await check((await page.textContent("#request-msg")) !== "" && await page.$eval("#request-dlg", (d) => d.open), what, await page.textContent("#request-msg")); };
   const lost = rootOf("Lost root");
   await ready(lost);
   await covering(page, "request.start", "copy", "deleted", async () => {
@@ -380,6 +430,17 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
     await expecting(/403/, () => page.click("#request-send"));
     await sent("Send into a root now shared for viewing only says Drive's refusal and sends nothing");
   });
+  const unsent = rootOf("Unsent root");
+  await ready(unsent);
+  const starting = held();
+  drive.hold = () => starting.hold();
+  await cutUnder(starting, () => covering(page, "request.start", "copy", "offline", async () => {
+    await unsettled(page).click("#request-send");
+    await starting.asked;
+    drive.hold = () => null;
+    await cutting();
+    await sent("Send offline says why and sends nothing");
+  }));
   // a root whose study file the page has seen, renamed elsewhere before Send: no second study file is made
   const named = rootOf("Named root");
   named.r.saysStudy({ stage: "Setup" });
