@@ -110,7 +110,7 @@ await addInDetail(page, "stained");
 await idle(page);
 await check(tagsOf().images[id("a3.png")].hidden_tags?.includes("stained") && !tagsOf().images[id("a3.png")].tags?.includes("stained"), "a held hidden tag typed is added as a hidden tag", tagsOf().images[id("a3.png")]);
 await check(same(await shownTags(page), ["group:wild-type", "hidden stained"]), "the field shows the tag and, marked off the page, the hidden tag, inside it", await shownTags(page));
-await check(!(await page.$("#detail-pane .tags-add-hidden, #detail-pane input[type=checkbox]:not(.image-hidden)")), "the pane has no Hidden tag box");
+await check(!(await page.$("#detail-pane .tags-add-hidden, #detail-pane input[type=checkbox]:not(.image-hidden, .request-model)")), "the pane has no Hidden tag box");
 
 // (6) a save that fails says so in the pane's line, as an error, and keeps what was typed; once the store is back, Enter saves
 w.driveDown();

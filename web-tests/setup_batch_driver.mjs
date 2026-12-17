@@ -1,6 +1,6 @@
 // Drives req/setup/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs: two folders, four images and
 // two, one locked. The owner on Study Setup's Images & Models selects cards as a file list does - a click alone, Ctrl to toggle, Shift for a
-// range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the detail pane: Hidden from members and Request a model.
+// range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the detail pane: Hidden from members and Request a model, each a flag on the images.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
@@ -143,6 +143,19 @@ await idle(page);
 const entries = Object.fromEntries((study().index.images || []).map((e) => [e.name, e]));
 await check(entries["a1.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a3.png"]?.requested, "Request a model flags each selected image's index entry", entries);
 await is(page, ["a1.png", "b2.png"], "the selection kept once the write is done");
+// a flag on each image, ticked where every image selected is requested, part-ticked where some are, and taken back by unticking it
+const flagOf = (p) => p.evaluate((sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, request);
+await check(await flagOf(page) === "all", "Request a model is ticked where every image selected is requested", await flagOf(page));
+await click(page, "a3.png", ["Control"]);
+await check(await flagOf(page) === "some", "and part-ticked where only some are", await flagOf(page));
+await click(page, "a3.png", ["Control"]);
+await page.click(request);
+await idle(page);
+const unasked = Object.fromEntries((study().index.images || []).map((e) => [e.name, e]));
+await check(!("requested" in unasked["a1.png"]) && !("requested" in unasked["b2.png"]) && await flagOf(page) === "none", "unticking it takes the request back off each selected image's index entry", unasked);
+await page.click(request);
+await idle(page);
+await check(await flagOf(page) === "all", "and ticking it again asks once more", await flagOf(page));
 
 // Hidden from members: a property of each selected image, no tag and no hide rule
 const hiddenBox = "#detail-pane .image-hidden";

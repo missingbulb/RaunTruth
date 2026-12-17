@@ -122,9 +122,9 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .give-rest { border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
 #detail-pane .tag-field { margin: 0; }
 #detail-pane .tags-add:placeholder-shown + .tags-add-go { visibility: hidden; }
-/* what is done to the images selected: Hidden from members and Request a model */
+/* what is set on the images selected: Hidden from members and Request a model, each a flag */
 #detail-pane .detail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-#detail-pane .detail-acts .hidden-row { display: inline-flex; align-items: center; gap: 6px; }
+#detail-pane .detail-acts .act-row { display: inline-flex; align-items: center; gap: 6px; }
 #detail-pane .desc-row { display: flex; flex-direction: column; gap: 2px; }
 #detail-pane textarea.desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 4px var(--field-pad); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 #detail-pane .tags-msg { margin: 0; }
