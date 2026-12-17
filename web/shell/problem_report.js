@@ -4,6 +4,7 @@
 // (req/shell/browsers/supported), where the page is, and the actions kept are said alike on both.
 "use strict";
 import { identify, verdict } from "./browsers.js";
+import { after } from "../base/pacing.js";
 /** @import { SupportedBrowser } from "./browsers.js" */
 /** @import { PageLog } from "../base/action_log.js" */
 /** @import { Query } from "./page.js" */
@@ -117,7 +118,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     log.add("report.download");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" })); a.download = name();
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    a.click(); after(1000, () => URL.revokeObjectURL(a.href));
   };
   $("#report-dismiss").onclick = () => { log.add("report.dismiss"); log.markReported(); };
   $("#report-cancel").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); };

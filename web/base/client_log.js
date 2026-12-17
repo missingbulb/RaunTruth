@@ -10,6 +10,7 @@
 // Records map onto the OpenTelemetry log data model (the session's head its resource, c its event name, q its sequence)
 // for an uploader to read with readSince; none is built.
 import { describeError } from "./error_capture.js";
+import { after } from "./pacing.js";
 
 export const LOG_PAGES = /** @type {const} */ (["study", "setup"]);
 /** @typedef {typeof LOG_PAGES[number]} LogPage */
@@ -78,7 +79,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   const head = { session: Math.random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
   /** @type {LogRecord[]} */
   let recs = [];
-  let index = 0, q = 0, chunkStart = 0, dirty = false, /** @type {ReturnType<typeof setTimeout> | null} */ timer = null;
+  let index = 0, q = 0, chunkStart = 0, dirty = false, /** @type {(() => void) | null} */ timer = null;
   // the earlier sessions' last records, newest session last, read once at the start
   /** @type {{ head: SessionHead, recs: LogRecord[] }[]} */
   let past = [];
@@ -131,7 +132,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   let waits = /** @type {(v?: unknown) => void} */ (() => {});
   const later = () => {
     dirty = true;
-    if (!timer) track(new Promise((ok) => { waits = ok; timer = setTimeout(ok, FLUSH_MS); }).then(() => flush()));
+    if (!timer) track(new Promise((ok) => { waits = ok; timer = after(FLUSH_MS, () => ok(undefined)); }).then(() => flush()));
   };
   const countCode = (/** @type {string} */ key) => { counted[key] = (counted[key] || 0) + 1; };
   const keyOf = (/** @type {Scope} */ s, /** @type {string} */ c) => (s === "st" ? `st:${study}:${c}` : c);
@@ -189,7 +190,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
 
   // what waits is written: this session's chunk, the errors met, the counts; a chunk grown past its size starts the next
   async function flush() {
-    if (timer) { clearTimeout(timer); timer = null; waits(); }
+    if (timer) { timer(); timer = null; waits(); }
     if (!dirty) return;
     dirty = false;
     const d = await db;

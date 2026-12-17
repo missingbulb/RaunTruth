@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { watchReads, readsDone } from "./page_reads.mjs";
+import { idle } from "./page_until.mjs";
 import { pw, launch, expecting, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -199,8 +200,8 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(await listed.count() === 1, "Settings lists the log among what is kept on this device only");
   await listed.locator("input").uncheck();
   await page.click("#settings-save");
-  let left = await kept(page);
-  for (let i = 0; i < 50 && (left.errors.length || left.recs.length > 2); i++) { await page.waitForTimeout(100); left = await kept(page); }
+  await idle(page);
+  const left = await kept(page);
   await mustHold(left.errors.length === 0 && left.recs.length <= 2, "unticked and saved, the log is cleared", left);
   await ctx.close();
 }
