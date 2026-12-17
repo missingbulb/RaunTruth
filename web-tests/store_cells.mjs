@@ -44,8 +44,7 @@ const siteNamed = async (site) => {
   return found[0];
 };
 
-// the coverage session of each page, its count started once: started and stopped around each case, V8 now and then lost
-// the count of a function the case called
+// the coverage session of each page
 const pageSessions = new WeakMap();
 // the engine's count of each function's calls from start() to its ran(file, [from, to]): Chromium's, by its DevTools
 // protocol, or Node's own, by its inspector; null where the engine has none to ask
@@ -54,27 +53,20 @@ async function counting(subject) {
   if (subject.underNode) {
     const { Session } = await import("node:inspector/promises"), session = new Session();
     session.connect();
-    post = (method, params) => session.post(method, params);
-    end = async () => { await post("Profiler.stopPreciseCoverage"); session.disconnect(); };
-    await post("Profiler.enable");
-    await post("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
+    post = (method, params) => session.post(method, params); end = async () => session.disconnect();
   } else {
     if (subject.context().browser()?.browserType().name() !== "chromium") return null;
     // one session a page, kept while it is open: Chromium undoes the page's network emulation, offline included, when a
     // session detaches
-    if (!pageSessions.has(subject)) {
-      const cdp = await subject.context().newCDPSession(subject);
-      await cdp.send("Profiler.enable");
-      await cdp.send("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
-      pageSessions.set(subject, cdp);
-    }
+    if (!pageSessions.has(subject)) pageSessions.set(subject, await subject.context().newCDPSession(subject));
     const cdp = pageSessions.get(subject);
     post = (method, params) => cdp.send(method, params);
-    // what was counted before the case, taken and so set back to nothing
-    await post("Profiler.takePreciseCoverage");
   }
+  await post("Profiler.enable");
+  await post("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
   return async () => {
     const { result } = await post("Profiler.takePreciseCoverage");
+    await post("Profiler.stopPreciseCoverage");
     await end();
     // the calls of the function whose text is the file's from..to, in the script served from that file
     return (file, [from, to]) => {
