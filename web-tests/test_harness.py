@@ -81,6 +81,11 @@ def test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_cal
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_idle_on_a_page_at_rest_asks_the_page_once():
+    r = run('idlecalls')
+    assert r.returncode == 0 and 'idle called the page 1' in r.stdout, r.stdout + r.stderr
+
+
 def test_idle_across_a_new_document_whose_shell_is_not_yet_there_waits_for_it():
     """missingbulb/RaunTruth#1467"""
     r = run('newdocument')

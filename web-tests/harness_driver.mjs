@@ -1,5 +1,5 @@
 // Drives one case of the harness itself (req/checks/clean-console) on a page of its own, which writes what CASE
-// names: a warning nobody declared, one declared, one of values that are not strings, a load refused or failed, what
+// names: the calls idle makes into a page at rest, a warning nobody declared, one declared, one of values that are not strings, a load refused or failed, what
 // led up to a failure, a declaration nothing answers, an uncaught error, a request
 // leaving the machine, a library from jsDelivr, Python's files from it, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
 // deploy's variables, a study's edits, a test's own route answering what a fake does, a body posted to a test's own answer, and a wait in the page that
@@ -140,6 +140,14 @@ const CASES = {
     });
     await idle(page);
     console.log("settled on started " + await page.evaluate(() => shellForTests.work.started));
+  },
+  // a page at rest: how many calls into it idle makes
+  idlecalls: async () => {
+    await page.evaluate(() => { window.shellForTests = { work: { pending: 0, started: 1, doing: [] } }; });
+    let n = 0;
+    for (const m of ["evaluate", "waitForFunction"]) { const f = page[m].bind(page); page[m] = (...a) => { n++; return f(...a); }; }
+    await idle(page);
+    console.log("idle called the page " + n);
   },
   // a run that never ends, stopped by its test
   hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: NEVER }); },
