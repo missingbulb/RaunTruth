@@ -3062,6 +3062,11 @@ nobody has decided: what the page does there is not a requirement yet.
   that sentence. Dismiss errors is about the errors met so far, so it sits beside Cancel and closes the dialog.
   Test: `web-tests/test_problem_report_page.py`.
 
+  Set by the owner on 2026-12-17, after the explorer: a link that did its work says so, "Downloaded!" or "Copied!",
+  until the dialog opens again; where the clipboard is refused, the message says so with "download it" a link; the
+  message's line is kept while empty, so the dialog does not move when it speaks.
+  Test: `web-tests/test_problem_report_page.py`.
+
   Set by the owner on 2026-12-08 (#1320): Study Setup has the icon and the menu item too, and a report says first which
   page it came from, Study page or Study Setup; Study Setup's then gives the site's version and its study with its stage.
   Test: `web-tests/test_problem_report_page.py`.

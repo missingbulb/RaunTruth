@@ -175,13 +175,31 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   const file = fs.readFileSync(await (await saved).path(), "utf8");
   await mustHold(/^\{"session":/.test(file) && file.includes("thrown-for-the-test") && file.includes("\"usage\"") && !file.includes(SECRET),
     `"download it" saves the whole log, sessions, errors and counts, one JSON a line (${file.split("\n").length} lines), naming no image`);
-  // the log copied where the browser refuses the clipboard: the dialog says so, "download it" a link in its words
-  await expecting(/could not be copied/, async () => { await page.click("#report-copy"); await page.waitForFunction(() => $("#report-msg").textContent); });
+  await mustHold(await page.textContent("#report-download") === "Downloaded!", "and the link then says it is downloaded", await page.textContent("#report-download"));
+  // the log copied where the browser refuses the clipboard: the dialog says so, "download it" a link in its words, the dialog not moving
+  const box = () => page.evaluate(() => { const r = $("#report-dlg").getBoundingClientRect(); return [r.top, r.height]; });
+  const still = await box();
+  await expecting(/could not be copied/, async () => {
+    await page.click("#report-copy"); await page.waitForFunction(() => $("#report-msg").textContent);
+    // asked again, the same words stay as they are
+    await page.click("#report-copy"); await idle(page);
+  });
   const instead = page.locator("#report-msg button.link", { hasText: "download it" });
-  await mustHold(await instead.count() === 1, "the clipboard refused, the dialog says the log could not be copied, with download it as a link", await page.textContent("#report-msg"));
+  await mustHold(await instead.count() === 1 && await page.textContent("#report-copy") === "copy it",
+    "the clipboard refused, the dialog says the log could not be copied, with download it as a link", await page.textContent("#report-msg"));
+  await mustHold(JSON.stringify(await box()) === JSON.stringify(still), "the message's line was kept for it: the dialog does not move", { before: still, after: await box() });
   const savedInstead = page.waitForEvent("download");
   await instead.click();
   await mustHold(/^\{"session":/.test(fs.readFileSync(await (await savedInstead).path(), "utf8")), "and that link saves the whole log");
+  await page.click("#report-cancel");
+  // opened again, the links read as they did; the clipboard allowed, the log is copied and the link says so
+  await page.click("#sb-report");
+  await mustHold(await page.textContent("#report-download") === "download it" && await page.textContent("#report-copy") === "copy it" && !(await page.textContent("#report-msg")),
+    "opened again, the report's links read download it and copy it, and no message is left");
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.click("#report-copy");
+  await page.waitForFunction(() => $("#report-copy").textContent === "Copied!");
+  await mustHold(/^\{"session":/.test(await page.evaluate(() => navigator.clipboard.readText())), "the clipboard allowed, the whole log is copied and the link says Copied!");
   await page.click("#report-cancel");
 
   // an error dismissed, never reported: the mark goes

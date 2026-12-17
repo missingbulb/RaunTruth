@@ -16,10 +16,11 @@ export const ACTIONS_QUOTED = 15;
 export const BEFORE_QUOTED = 15;
 // the most a new issue's address may take: GitHub refuses a longer one as too long, at a size it does not publish
 export const URL_BUDGET = 6500;
-// the icon's words after an error, and what copying the log says
+// the icon's words after an error, and what the log's links say
 const ERROR_LABEL = "Report a problem: an error happened";
 const ERROR_HELP = "The page met an error. Click to report it: the report includes what happened before it.";
-const COPIED = "The log is copied: paste it into the issue.";
+// the log's links as they read, and once they did their work
+const LINKS = { download: ["download it", "Downloaded!"], copy: ["copy it", "Copied!"] };
 // the clipboard refused: "download it" a link in the words, as in the dialog's own
 const NOT_COPIED = ["The log could not be copied: ", "download it", " instead."];
 
@@ -107,17 +108,20 @@ export function problemReport({ $, calls, log, repo, page, state }) {
       actions: log.lines(ACTIONS_QUOTED),
       errors: newest ? [log.errorText(newest, { before: BEFORE_QUOTED }), ...earlier.slice(0, 5).map((e) => `Earlier: ${e.type}: ${e.msg.split("\n")[0]} (${e.src}, ${e.n} time(s))`)] : [] });
     mark();
+    $("#report-download").textContent = LINKS.download[0]; $("#report-copy").textContent = LINKS.copy[0]; $("#report-msg").textContent = "";
     dialog.showModal();
   }
   // the whole log, as text a person can paste, and as a file to drag into the issue
   const name = () => `rauntruth-log-${page.replace(/\W+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jsonl`;
+  const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
+  link.onclick = () => $("#report-download").click();
+  const notCopied = document.createElement("span");
+  notCopied.append(NOT_COPIED[0], link, NOT_COPIED[2]);
   $("#report-copy").onclick = async () => {
     log.add("report.copy");
-    try { await navigator.clipboard.writeText(await log.dump()); $("#report-msg").textContent = COPIED; } catch (e) {
+    try { await navigator.clipboard.writeText(await log.dump()); $("#report-copy").textContent = LINKS.copy[1]; } catch (e) {
       console.warn("the log could not be copied:", e);
-      const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
-      link.onclick = () => $("#report-download").click();
-      $("#report-msg").replaceChildren(NOT_COPIED[0], link, NOT_COPIED[2]);
+      if (!$("#report-msg").contains(notCopied)) $("#report-msg").replaceChildren(notCopied);
     }
   };
   $("#report-download").onclick = async () => {
@@ -125,6 +129,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" })); a.download = name();
     a.click(); after(1000, () => URL.revokeObjectURL(a.href));
+    $("#report-download").textContent = LINKS.download[1];
   };
   $("#report-dismiss").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); log.add("report.dismiss"); log.markReported(); };
   $("#report-cancel").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); };

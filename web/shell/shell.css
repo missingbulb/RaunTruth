@@ -230,6 +230,8 @@ html.offline #user-menu .item[data-needs-network] { opacity: 1; text-decoration:
 #sb-report .err-dot { display: none; fill: var(--err); stroke: var(--panel); stroke-width: 1.2; }
 #sb-report.has-error .err-dot { display: inline; }
 #report-dlg p button.link { font: inherit; vertical-align: baseline; }
+/* the message's line kept while empty, so the dialog does not move when it speaks */
+#report-msg { min-height: 1lh; }
 /* no network: a red mark on the network's icon and the resources' icon, the one red in the status bar */
 #sb-online .off, html.offline #sb-online .on { display: none; }
 html.offline #sb-online .off { display: block; }
