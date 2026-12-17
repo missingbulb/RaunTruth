@@ -25,6 +25,9 @@ w.github.serves("teststudy", { schema: { title: "Fake model format", description
 const data = root.folder("Data");
 const tiff = (name) => image.tiff(name, { width: 8, height: 8, planes: 1, value: (p, x, y) => x * 30 + y });
 const [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2", "S3", "S4"].map((name) => data.folder(name));
+// added first, apart from the cases: the open's listing is cut, so this add is the folders' first whole listing, and the
+// summaries the page then makes once go with it
+const first = data.folder("G0");
 const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map((name) => data.folder(name));
 const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
 const [t3Previews, t6Previews] = [t3, t6].map((f) => f.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("not a TIFF") }, { bySite: true }));
@@ -90,6 +93,8 @@ const indexRecord = () => drive.get(root.study().index_file);
 // a call picked by then, once one picked by first has come
 const afterOne = (first, then) => { let seen = false; return (c) => { if (seen) return then(c); seen = first(c); return false; }; };
 
+await page.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${first.id}"] button:has-text("Add to study")`);
+await idle(page);
 await expecting(/404/, () => covering(page, "data.listing", "listing", "deleted", async () => {
   w.removeFile(offered[0].record);
   await addNext();
