@@ -130,6 +130,15 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: var(--fs-8); line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
+/* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
+.tag-field:focus-within { border-color: var(--accent); }
+.tag-field .tag-chip { font-size: var(--fs-7); padding: 2px 3px 2px 9px; background: var(--panel); }
+.tag-field .tag-chip { margin: 3px 0; }
+.tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
+.tag-field .tag-chip .untag { font-size: var(--fs-10); padding: 0 4px; }
+.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
 /* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
    dim while hidden, as a password field's show toggle is: an area's, a channel's */
 input.eye-check { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 4px;

@@ -44,6 +44,7 @@
 //   a file the page or a test bins stays, file.trashed set, as Drive keeps it: by its id it still answers, its details, and
 //     a write's answer, say trashed where asked, and a search asking trashed = false leaves it out; what a binned folder
 //     holds, at any depth, is binned with it
+//   drive.ownThumbs = true   each PNG's thumbnail its own picture
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
@@ -384,7 +385,10 @@ export async function fakeGoogleDrive(ctx, world, outside) {
     return answer ? route.fulfill(answer) : route.abort("failed");
   });
   outside.route(THUMB + "*", (route) => {
-    drive.thumbs.push(drive.get(route.request().url().slice(THUMB.length))?.name);
+    const f = drive.get(route.request().url().slice(THUMB.length));
+    drive.thumbs.push(f?.name);
+    // drive.ownThumbs: Drive's thumbnail of a PNG is the picture itself, its shape kept, in place of one picture for every file
+    if (drive.ownThumbs && f && /\.png$/i.test(f.name)) return route.fulfill({ status: 200, headers: CORS, contentType: "image/png", body: f.bytes });
     return route.fulfill({ status: 200, headers: CORS, contentType: "image/jpeg", path: path.join(REPO, "web", "poster.jpg") });
   });
 }

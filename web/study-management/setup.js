@@ -454,7 +454,7 @@ function showView(view) {
   if (!on.hidden) return;
   on.hidden = false;
   backScroll(on);
-  if (view === "page") rail.spy();
+  if (view === "page") rail.spy(); else dm.shown();
 }
 
 // What a section reads (the folders and sources, the papers, the algorithm, the tagging settings), read once per study in a visit, when

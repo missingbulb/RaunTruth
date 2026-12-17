@@ -24,7 +24,7 @@ import { boot } from "./world.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
-import { bookkeeping, change, ORACLES } from "./oracles.mjs";
+import { bookkeeping, change, ORACLES, shownByRenewal } from "./oracles.mjs";
 import { write } from "./report.mjs";
 import { studyDir, studyDirs } from "../repo_file.mjs";
 
@@ -64,10 +64,13 @@ function shellOracle() {
   return { ask: (q) => new Promise((ok) => { waiting.push(ok); py.stdin.write(JSON.stringify(q) + "\n"); }), close: () => py.kill() };
 }
 
-// the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not
-async function settle(page) {
+// the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not.
+// A page not of the site at origin (the browser's own, telling the network is gone) has no work of the site's to wait on
+async function settle(page, origin) {
   try {
     await page.waitForLoadState("load", { timeout: STEP });
+    const at = await page.evaluate(() => location.href);
+    if (!at.startsWith(origin + "/")) return "not a page of the site: " + at;
     await idle(page, { timeout: STEP });
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")
       && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"), null, { timeout: STEP });
@@ -107,6 +110,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("dialog", (d) => { seen.dialogs.push(`${d.type()}: ${d.message()}`); (action?.confirm ? d.accept() : d.dismiss()).catch((e) => seen.dialogs.push("unanswered: " + e.message)); });
   page.on("filechooser", (fc) => fc.setFiles(prepared.files[action?.file || "png"]).catch((e) => seen.dialogs.push("chooser: " + e.message)));
   page.on("download", (d) => seen.downloads.push(d.suggestedFilename()));
+  // whether each study's file came in the last time the page read it: offline the site answers nothing, as the walk's device
+  // keeps no copy of the site (no service worker), so a study the page mounts again then (Start New, Unload) is not back in
+  const studyRead = new Map(), STUDY_FILE = /\/studies\/([\w-]+)\/study\.json$/;
+  const readOf = (q) => new URL(q.url()).pathname.match(STUDY_FILE)?.[1];
+  page.on("requestfinished", (q) => { const id = readOf(q); if (id) studyRead.set(id, true); });
+  page.on("requestfailed", (q) => { const id = readOf(q); if (id) studyRead.set(id, false); });
   // a tab is the step's that opened it, told as the browser opens it, before its page has come in
   ctx.on("page", async (p) => {
     if (p === page) return;
@@ -123,9 +132,13 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // how many tokens Google had issued when an event ended them: until it issues the page another, the page's calls
   // with the old one are refused, as Chromium's console says of each, and the page may say so too
   let tokensWhenEnded = null;
+  // when the last step that renewed the sign-in of a person signed in settled: Google's window gave the page a token
+  let renewedAt = null;
   // once the world has taken this person's access to the study's folder (the accessRemoved event), Drive answers every read of it
   // or of what it holds 404 and Chromium's console says so of each; the page says the folder cannot be seen
   let accessGone = false;
+  // Chromium's line for a read of a file the world removed (the driveRemoved event), which a listing taken before still offers
+  const removedRead = () => w.removed.size ? new RegExp(`status of 404 .*www\\.googleapis\\.com/drive/v3/files/(?:${[...w.removed].join("|")})\\b`) : null;
   // once the walk has been on Study Setup, whose listing of the study's folders runs on after the step that started it
   let onSetup = false;
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
@@ -148,7 +161,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     }
     return dead;
   };
-  await settle(page);
+  await settle(page, w.origin);
   await driver?.opened({ page, w, files: prepared.files, out });
   let before = await look(page);
   const allowed = [...EFFECTS.allow.map((a) => a.pattern), ...(world.allow || [])].map((p) => new RegExp(p));
@@ -162,8 +175,6 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     } else if (driver) {
       action = await driver.next({ i, before, offered });
       if (!action) break;
-    } else if (!before.app) {
-      action = { kind: "event", event: "returnToApp" };
     } else {
       action = choose(offered, rnd);
     }
@@ -173,24 +184,25 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     tried.set(sig(action), (tried.get(sig(action)) || 0) + 1);
     seen = outside();
     for (const m of heard) m.late = true;
-    const marks = { calls: drive.calls.length, writes: drive.writes.length, gcalls: google.calls.length, asked: google.asked.length };
+    const marks = { calls: drive.calls.length, writes: drive.writes.length, gcalls: google.calls.length, asked: google.asked.length, tokens: google.tokens.size };
     const offline = !before.vars.online;
     let error = null, said;
     // what a person offline or in this world sees the page say is not a finding of its own
     const allow = new RegExp([...allowed.map((r) => r.source), NETWORK_GONE.source, "^(warning|error): .*(offline|ERR_INTERNET_DISCONNECTED)",
-      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : [])].map((p) => `(?:${p})`).join("|"));
+      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : []), ...(removedRead() ? [removedRead().source] : [])].map((p) => `(?:${p})`).join("|"));
     // what the person picks, in the browser's own picker or its file chooser, is the action's file
     filePicker(ctx).picks(prepared.files[action.file || "png"]);
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
-        return settle(page);
+        return settle(page, w.origin);
       };
       return driver ? driver.around(go) : go();
     }, { maybe: true });
     if (["string", "number"].includes(typeof said)) action.said = said;
     if (action.event === "accessRemoved") accessGone = true;
     if (["expireToken", "signedOutElsewhere"].includes(action.event)) tokensWhenEnded = google.tokens.size;
+    if (before.vars.signedIn && google.tokens.size > marks.tokens) renewedAt = Date.now();
     let after;
     try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
@@ -206,14 +218,15 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
     for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
-      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
+      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)
-    const comesIn = (id) => after.title.endsWith(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, id), "study.json"), "utf8")).title);
+    const comesIn = (id) => studyRead.get(id) !== false && after.title.endsWith(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, id), "study.json"), "utf8")).title);
     if (settled === true && after.app && after.study !== null && elementsOf[after.study || "viewer"] && comesIn(after.study || "viewer")) {
       const study = after.study || "viewer";
       const expect = await oracle.ask({ study, vars: after.vars });
+      const sinceRenewal = renewedAt === null ? null : Date.now() - renewedAt;
       const now = await read(page, expect);
       // what the vars cannot say, left to the person's eye (effects.json's shellStates.unread)
       const unread = EFFECTS.shellStates.unread.filter((u) => Object.entries(u.html).every(([k, v]) => after.html[k] === v)).map((u) => u.under);
@@ -228,7 +241,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       // an element shown while the pointer or the keyboard is on another, which the step left it on (effects.json's shellStates.hovered)
       const held = new Set();
       for (const h of EFFECTS.shellStates.hovered) if (await page.evaluate((w) => !!document.querySelector(`${w}:hover, ${w}:focus`), h.while)) held.add(h.select);
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on") && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on")
+        && !(now[e.name].seen === "on" && shownByRenewal(EFFECTS, e.select, sinceRenewal)) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };

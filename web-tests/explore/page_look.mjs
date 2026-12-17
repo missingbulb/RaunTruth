@@ -36,7 +36,10 @@ export const look = (page) => page.evaluate(() => {
     if (inView) {
       const x = Math.min(Math.max(r.left + r.width / 2, 0), W - 1), y = Math.min(Math.max(r.top + r.height / 2, 0), H - 1);
       const hit = document.elementFromPoint(x, y);
-      reachable = !!hit && (hit === el || el.contains(hit) || hit.closest("label")?.control === el);
+      // a picture's own marks drawn over it (a 2D image's #overlay over #base), no control of their own, take a
+      // person's press on the picture to the handlers the two share
+      const over = el.tagName === "CANVAS" && !!hit && !!el.parentElement?.contains(hit) && !hit.closest(SEL);
+      reachable = !!hit && (hit === el || el.contains(hit) || hit.closest("label")?.control === el || over);
     }
     const a = el.tagName === "A" ? el : null;
     controls.push({
@@ -64,8 +67,8 @@ export const look = (page) => page.evaluate(() => {
   vars.online = !html.classList.contains("offline");
   const view = document.querySelector("#view");
   if (view?.dataset.view) vars.view = view.dataset.view;
-  if (view) vars.stack = view.hasAttribute("data-v3");
   const image = window.shellForTests?.page?.get("image");
+  if (view) { vars.stack = (image?.Z || 1) > 1; vars.shows3d = view.hasAttribute("data-v3"); }
   const kind = image ? { local: "local", preview: "preview", drive: "original" }[image.source?.kind] : "none";
   if (kind) vars.image = kind;
   const notice = document.querySelector("#notice");

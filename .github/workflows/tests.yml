@@ -67,6 +67,59 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: .claudinite/bin/cn check work-and-world
+  # the local pack's own Go checks' tests, built against the check SDK of the engine settings.yaml pins
+  pack-checks:
+    name: Pack check tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      # the tests build their own fixtures, so only the checks, the SDK the engine pin names and this workflow can change
+      # their result; a pull request touching none of them skips the engine and Go set-up, most of the job's time
+      - name: did the checks, the engine pin or this workflow change
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- \
+              .claudinite/local/packs/nor-finder/checks .claudinite/settings.yaml .github/workflows/tests.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "none changed: the pack's Go check tests are skipped"
+          fi
+      - if: steps.changed.outputs.run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/claudinite
+            ~/.npm/_cacache
+          key: cn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.claudinite/settings.yaml') }}
+          restore-keys: cn-${{ runner.os }}-${{ runner.arch }}-
+      - name: install the engine settings.yaml pins
+        if: steps.changed.outputs.run
+        run: npx --yes --prefer-offline @claudinite/setup@1.0.1
+      - name: write the check SDK and the pack's test module
+        if: steps.changed.outputs.run
+        env:
+          SDK: ${{ runner.temp }}/checksdk
+        working-directory: .claudinite/local/packs/nor-finder/checks
+        run: |
+          "$GITHUB_WORKSPACE/.claudinite/bin/cn" check sdk --out "$SDK"
+          { echo 'module nor-finder/checks'; grep '^go ' "$SDK/go.mod"; cat "$SDK/go.mod.stanza"; } > go.mod
+      - if: steps.changed.outputs.run
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ runner.temp }}/checksdk/go.mod
+          # the module has no dependencies to cache
+          cache: false
+      - name: go vet and go test
+        if: steps.changed.outputs.run
+        working-directory: .claudinite/local/packs/nor-finder/checks
+        run: go vet ./... && go test ./...
   image:
     name: Load tests image
     uses: ./.github/workflows/test-image.yml

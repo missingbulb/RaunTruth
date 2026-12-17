@@ -23,24 +23,25 @@
 .tag-row { display: flex; align-items: center; min-width: 0; border-radius: var(--r-chip); }
 .tag-row:hover, .tag-row:focus-within { background: var(--bg); }
 .tag-row .tag-pick, #tags-pane .tag-none { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border: 0; background: none; color: var(--text); text-align: left; font-size: inherit; }
-.tag-row .tag-pick[aria-pressed=true], #tags-pane .tag-none[aria-pressed=true] { color: var(--accent); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
 .tag-row .tag-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-row .tag-name.off-page::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1px dashed var(--dim); border-radius: 2px; vertical-align: 0; }
 .tag-row .n, #tags-pane .tag-none .n { flex: none; color: var(--dim); font-variant-numeric: tabular-nums; }
-.tag-row .tag-mark { flex: none; display: inline-flex; color: var(--dim); }
-.tag-row .hide-mark { color: var(--err); }
+/* a tag's pencil, bin and eye, icons free of a button's frame, shown on the row under the pointer or the keyboard; the eye of a hidden tag
+   always, as it marks the tag */
+.tag-row .tag-tool { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
+.tag-row .tag-tool:hover, .tag-row .tag-tool:focus-visible { color: var(--text); background: var(--panel); }
+.tag-row .tag-take-off:hover { color: var(--err); }
+.tag-row:not(:hover, :focus-within) .tag-tool:not(.tag-kind[aria-pressed=true]) { visibility: hidden; }
 #tags-pane .tag-untagged .tag-name { font-style: italic; color: var(--dim); }
-/* a ⋯ menu: the tags', the folders' */
-.tag-menu > summary, .folder-menu > summary { padding: 0 6px; height: 24px; line-height: 22px; border-color: transparent; background: none; color: var(--dim); font-weight: 700; }
-.tag-menu > summary::after, .folder-menu > summary::after { content: none; }
-.tag-menu > summary:hover, .tag-menu[open] > summary, .folder-menu > summary:hover, .folder-menu[open] > summary { color: var(--text); border-color: var(--line); background: var(--panel); }
-.tag-menu .pop, .folder-menu .pop { min-width: 220px; gap: 2px; padding: 6px; }
-.tag-menu .pop .item, .folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
-.tag-menu .pop .item:hover, .folder-menu .pop .item:hover { background: var(--bg); }
-.tag-menu .pop .item[aria-checked=true]::after { content: " ✓"; color: var(--accent); }
-.tag-menu .pop .item.danger { color: var(--err); }
+/* a folder's ⋯ menu */
+.folder-menu > summary { padding: 0 6px; height: 24px; line-height: 22px; border-color: transparent; background: none; color: var(--dim); font-weight: 700; }
+.folder-menu > summary::after { content: none; }
+.folder-menu > summary:hover, .folder-menu[open] > summary { color: var(--text); border-color: var(--line); background: var(--panel); }
+.folder-menu .pop { min-width: 220px; gap: 2px; padding: 6px; }
+.folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
+.folder-menu .pop .item:hover { background: var(--bg); }
 
-/* the list's pane: the chips and Select all above, the cards scrolling, the selection's bar docked at its foot */
+/* the list's pane: the chips and Select all above, the cards scrolling */
 #list-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 #images-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 #images-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
@@ -49,7 +50,7 @@
 #images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
 #batch-select { display: inline-flex; align-items: center; }
 #images-rows { min-width: 0; min-height: 0; }
-#data-col[data-as=members] #batch-select, #data-col[data-as=members] #batch-bar { display: none; }
+#data-col[data-as=members] #batch-select { display: none; }
 
 /* a folder's heading, held at the list's top while its cards scroll: its checkbox, its path and count, its tags, and at its right edge
    what is amiss, the way to it in the store and its menu; its banners and what it said under them */
@@ -67,12 +68,14 @@
 .folder-head .folder-msg { margin: 0; overflow-wrap: anywhere; }
 /* a heading whose menu is open stands over the heading stuck right below it, as a folder holding only folders has */
 #images-rows .folder-head:has(.folder-menu[open]) { z-index: var(--z-float); }
-/* what went wrong, said under the bar, in the tag dialog and in the detail pane */
-:is(#batch-msg, #tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
+/* what went wrong, said in the tag dialog and in the detail pane */
+:is(#tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
 .folder-head .folder-msg:empty { display: none; }
 
 /* a card's own parts: its checkbox, the model's last edit and count in the side column, and the two grey icon links at its right edge */
 #images-rows .img-row .lead { padding-left: 4px; }
+/* an image hidden from members: its picture and name dimmed */
+#images-rows .img-row[data-hidden=true] :is(.pic, .label) { opacity: .45; }
 #images-rows .img-row .pic { position: relative; width: 56px; height: 56px; background: var(--black); }
 #images-rows .img-row.slotted { grid-template-columns: 6px auto 56px minmax(0, 1fr) auto auto; }
 #images-rows .img-row .pic img { position: absolute; inset: 0; object-fit: contain; }
@@ -85,6 +88,8 @@
 #images-rows .img-row .edited { color: var(--dim); font-size: var(--fs-5); }
 #images-rows .img-row .count { font-variant-numeric: tabular-nums; font-size: var(--fs-6); }
 #images-rows .img-row .count::before { content: "·"; color: var(--dim); margin-right: 6px; }
+#images-rows .img-row :is(.model-final, .model-progress) { font-variant-numeric: tabular-nums; font-size: var(--fs-6); white-space: nowrap; }
+#images-rows .img-row :is(.model-final, .model-progress)::before { content: "·"; color: var(--dim); margin: 0 6px; }
 #images-rows .img-row .trail { gap: 2px; }
 .icon-link { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-chip); color: var(--dim); }
 .icon-link:hover, .icon-link:focus-visible { color: var(--text); background: var(--bg); }
@@ -95,25 +100,15 @@ a:hover > .store-icon { opacity: 1; }
 .image-cards .item .tags .tag-chip.off-page { color: var(--dim); background: none; box-shadow: inset 0 0 0 1px var(--dim); }
 .image-cards .item .tags .tag-chip .from { margin-left: 2px; }
 
-/* the selection's bar, docked at the list's foot while something is selected */
-/* its buttons narrower than the page's, so it keeps to one row in a wide font beside the two side panes */
-#batch-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0 8px 10px; padding: 8px 10px; border-radius: var(--r-panel); background: var(--chip-darker); color: var(--white); box-shadow: 0 6px 18px var(--shadow-soft); z-index: var(--z-float); }
-#batch-bar > * { flex: none; }
-#batch-bar #batch-for { font-weight: 600; margin-right: 4px; white-space: nowrap; }
-#batch-bar button { padding-inline: 8px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--white) 30%, transparent); }
-#batch-bar button:disabled { opacity: .45; }
-#batch-bar #batch-clear { border: 0; font-size: var(--fs-10); padding: 0 6px; }
-#batch-msg { margin: 0 12px; overflow-wrap: anywhere; }
-#batch-msg:empty { display: none; }
-
 /* the detail pane: what is selected */
 #detail-pane { min-height: 0; min-width: 0; overflow-y: auto; padding: 14px 16px; border-left: 1px solid var(--line); font-size: var(--fs-8); }
 #detail-pane .detail { display: flex; flex-direction: column; gap: 8px; }
 #detail-pane .detail-none { margin: 4px 0; }
 #detail-pane .detail-name { margin: 0; font-size: var(--fs-9); overflow-wrap: anywhere; }
 #detail-pane h4 { margin: 6px 0 0; font-size: var(--fs-4); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
-#detail-pane .detail-pic { aspect-ratio: 4 / 3; border-radius: var(--r-chip); background: var(--black); overflow: hidden; display: grid; place-items: center; }
-#detail-pane .detail-pic img { width: 100%; height: 100%; object-fit: contain; }
+#detail-pane .detail-pic { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-chip); background: var(--black); overflow: hidden; }
+/* out of the box's flow, so that a picture taller than the box cannot stretch it and be cut */
+#detail-pane .detail-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #detail-pane .detail-pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 #detail-pane .detail-pics { display: flex; }
 #detail-pane .detail-pics .detail-pic { flex: 0 0 46%; box-shadow: 0 0 0 2px var(--panel); }
@@ -125,9 +120,11 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .tags-list:empty { display: none; }
 #detail-pane .tag-chip .of { color: var(--dim); font-size: var(--fs-4); }
 #detail-pane .give-rest { border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
-#detail-pane .tags-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-#detail-pane .tags-add { flex: 1; min-width: 120px; }
-#detail-pane .tags-add-kind { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); }
+#detail-pane .tag-field { margin: 0; }
+#detail-pane .tags-add:placeholder-shown + .tags-add-go { visibility: hidden; }
+/* what is done to the images selected: Hidden from members and Request a model */
+#detail-pane .detail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+#detail-pane .detail-acts .hidden-row { display: inline-flex; align-items: center; gap: 6px; }
 #detail-pane .desc-row { display: flex; flex-direction: column; gap: 2px; }
 #detail-pane textarea.desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 4px var(--field-pad); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 #detail-pane .tags-msg { margin: 0; }
@@ -136,14 +133,11 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .detail-links .open-page, #detail-pane .detail-links .in-store { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
 #detail-pane .copy-link { width: fit-content; overflow-wrap: anywhere; }
 
-/* the tag dialog's list of tags to take off */
-#tag-dlg-pick { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
-#tag-dlg-pick .tag-choice { display: flex; align-items: center; gap: 6px; }
+/* the tag dialog's field */
 #tag-dlg-text { width: 100%; box-sizing: border-box; }
-#tag-dlg-hidden-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 
 /* from Review on, what changes the data is gone (req/shell/study/stage) */
-:root[data-frozen] :is(.folder-head .update-previews, .folder-head .untag, .folder-head .folder-tag, .folder-head .folder-update, #detail-pane .tags-add-row, #detail-pane .untag, #detail-pane .give-rest, #detail-pane .desc-row, .tag-menu .item.danger) { display: none !important; }
+:root[data-frozen] :is(.folder-head .update-previews, .folder-head .untag, .folder-head .folder-tag, .folder-head .folder-update, #detail-pane .tags-add, #detail-pane .tags-add-go, #detail-pane .untag, #detail-pane .give-rest, #detail-pane .desc-row, #detail-pane .detail-acts) { display: none !important; }
 
 /* the rail's folders: indented under Images & Models, each with its progress */
 #setup-rail #rail-folders button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 4px; }
@@ -172,8 +166,5 @@ a:hover > .store-icon { opacity: 1; }
   #images-rows .folder-head .folder-tags { flex-basis: 100%; order: 1; }
   #images-rows .folder-head .folder-notes { order: 2; }
   /* a phone: the bar's controls made compact, so it takes two rows at most over the cards */
-  #batch-bar { margin: 0 4px 6px; padding: 6px 8px; gap: 4px; }
-  #batch-bar button { height: 28px; padding: 0 8px; font-size: var(--fs-7); }
-  #batch-bar #batch-for { margin-right: 2px; font-size: var(--fs-7); }
 }
 }

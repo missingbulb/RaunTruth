@@ -37,6 +37,10 @@ Silent cases, each with the owner's decision:
 | `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/data_cells_driver.mjs |
 | `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | denied |  | cannot arise |
+| `data.catch-up-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | missing | copy x deleted, copy x trashed | kept away: a save makes the study's settings file anew where it is gone |
+| `data.catch-up-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | denied | copy x signed-out | **none** |
+| `data.catch-up-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | changed | copy x renamed, copy x edited | **none** |
+| `data.catch-up-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | unknown | copy x offline | **none** |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | unknown | id x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | missing |  | cannot arise |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | denied |  | cannot arise |

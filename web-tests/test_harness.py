@@ -171,6 +171,13 @@ def test_jsdelivr_answers_from_the_installed_libraries():
     assert r.returncode == 0 and 'served 1.19.8' in r.stdout, r.stdout + r.stderr
 
 
+def test_pythons_heavy_files_come_empty_unless_the_case_keeps_python():
+    r = run('python')
+    assert r.returncode == 0, r.stdout + r.stderr
+    seen = json.loads(r.stdout.split('python ', 1)[1])
+    assert seen == {'plain': [False, False, False, True], 'keeping': [True, True, True, True]}, seen
+
+
 def test_a_setup_reading_storage_runs_on_the_site_alone():
     r = run('setup')
     assert r.returncode == 0 and 'seeded yes' in r.stdout, r.stdout + r.stderr
@@ -206,3 +213,17 @@ console.log(JSON.stringify({{ got, ms: Date.now() - t0 }}));'''
     r = run_driver(None, node_args=['--input-type=module', '-e', code])
     said = json.loads(r.stdout.strip().splitlines()[-1])
     assert said['got'] and said['ms'] < 1000, said
+
+
+def test_a_call_to_the_browser_that_never_answers_trips_its_bound_saying_where_the_page_stood():
+    r = run('boundtrips')
+    said = r.stdout + r.stderr
+    assert 'the popup() evaluate gave no answer in 300 ms' in r.stdout, said
+    assert 'readyState: complete' in r.stdout and 'the text the page shows' in r.stdout and 'a save on its way' in r.stdout, said
+    assert "the device's newPage gave no answer in 300 ms" in r.stdout, said
+
+
+def test_a_bound_on_a_page_that_answers_nothing_says_so_and_ends():
+    r = run('boundstuck')
+    said = r.stdout + r.stderr
+    assert 'an evaluate on a stuck page gave no answer in 300 ms' in r.stdout and 'the page answered nothing' in r.stdout, said

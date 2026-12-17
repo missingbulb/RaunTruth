@@ -19,6 +19,7 @@ import { cdnFile } from "../fakes/cdn.mjs";
 import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
+import { ENGINE } from "../engine.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
@@ -103,29 +104,43 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     prepare: plants.length || motions ? async (ctx) => { if (motions) { await record(ctx); await ctx.addInitScript(SCRIPTED); } if (plants.length) await ctx.addInitScript(PLANT, [plants, s.ROOT]); } : undefined,
   });
   const ctx = page.context();
+  // offline, Firefox answers a reload of a page it kept from its cache, which a person's Chrome and Safari do not: a route over
+  // the navigations keeps nothing for it to answer from, so that a reload offline leaves the app there too
+  if (ENGINE === "firefox") await ctx.route((u) => true, (r) => (r.request().isNavigationRequest() ? r.continue() : r.fallback()));
   for (const u of offlineFiles()) cdnFile(ctx, u, /\.m?js$/.test(u) ? "export {};" : "", /\.m?js$/.test(u) ? "text/javascript" : "application/octet-stream");
   const png = fs.readFileSync(prepared.files.png);
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
-  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
   // the files the page keeps a copy of: the study's settings file and its models
-  const kept = () => drive.files.filter((f) => !f.folder && (f.parent === s.ROOT || under(f.id)) && (/^rauntruth-/.test(f.name) || /_model\.json$/.test(f.name)));
+  const kept = () => drive.files.filter((f) => !f.folder && (f.parent === s.ROOT || under(f.id)) && (/^rauntruth-/i.test(f.name) || /_model\.json$/.test(f.name)));
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
-  // each event: when it can happen, and what it does, given a number drawn for it
+  // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
+  const removed = new Set();
+  // whether the world has taken the network away: off the app, on the browser's own error page, the page cannot say
+  let cut = false;
+  // each event: when it can happen, given the vars the page shows and the whole look, and what it does, given a number
+  // drawn for it; away: one a person does off the app, where nothing else is offered
   const events = {
-    offline: { when: (v) => v.online !== false, run: () => ctx.setOffline(true) },
-    online: { when: (v) => v.online === false, run: () => ctx.setOffline(false) },
+    offline: { when: (v) => v.online !== false && !cut, run: () => { cut = true; return ctx.setOffline(true); } },
+    online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
-    reload: { when: (v) => v.online !== false, run: () => page.reload() }, // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
+    reload: { when: (v) => v.online !== false, run: async () => {
+      try { await page.reload(); } catch (e) { // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
+        // a reload the browser refused leaves the app's old page standing in Playwright's WebKit, where a person's browser shows its error page
+        if (await page.evaluate(() => !!window.shellForTests).catch(() => false)) await page.goto("about:blank").catch(() => {});
+        throw e;
+      }
+    } },
     // back to the page before, never past the first one the walk opened, the browser's blank one
     back: { when: (v) => v.online !== false, run: async () => {
       await page.goBack();
       if (!page.url().startsWith(s.origin)) { await page.goForward(); return "no page before"; }
     } },
-    // the app opened again, where a step left it for a page that is not the app: the walk's own, never drawn at random
-    returnToApp: { when: () => false, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
+    // the app opened again, where a step left it for a page that is not the app, once the network is there to open it
+    returnToApp: { away: true, when: (v, now) => !now.app && !cut, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
     // Google ends the token before the page's own record of it says
     expireToken: { when: () => google.tokens.size > 0, run: () => { for (const t of google.tokens.values()) t.until = Date.now() - 1; } },
     signedOutElsewhere: { when: () => google.tokens.size > 0, run: () => google.revokeAll() },
@@ -141,6 +156,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     driveRemoved: { when: () => theirs().length > 0, run: (n) => {
       const f = theirs()[n % theirs().length];
       w.removeFile(f);
+      removed.add(f.id);
       return f.name;
     } },
     driveRenamed: { when: () => theirs().length > 0, run: (n) => {
@@ -171,5 +187,5 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }

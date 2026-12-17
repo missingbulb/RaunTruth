@@ -51,7 +51,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * An image in the study index; n its number, which no other image of the study is ever given
- * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean } & OtherKeys} IndexImage
+ * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean, hidden?: boolean } & OtherKeys} IndexImage
  */
 /**
  * @typedef {{ id: string, name: string }} IndexFolder
@@ -68,7 +68,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /**
  * An image's own record in the tags, each key there only while it holds something; hidden_tags its hidden tags
  * (req/shell/data/hidden-tags)
- * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, damaged?: Area[], interest?: Area[] }} ImageRecord
+ * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, damaged?: Area[], interest?: Area[], hidden?: boolean }} ImageRecord
  */
 /**
  * @typedef {{ tags?: string[], hidden_tags?: string[] }} FolderRecord
@@ -565,7 +565,7 @@ async function tagsNow(reader, root) {
 }
 
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
-const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "n"]);
+const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "hidden", "n"]);
 
 // The tags written into the index file from tags ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11216.263">
+<meta name="version" id="site-version" title="version 0.11217.265">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -108,9 +108,6 @@
                 <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
               </div></div>
             <div id="images-rows" class="image-cards" role="grid" aria-multiselectable="true" data-log-as="an image in the list"></div>
-            <!-- what can be done to the images selected (req/setup/batch) -->
-            <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network hidden><button id="batch-clear" type="button" aria-label="Clear the selection">×</button><span id="batch-for"></span><button id="batch-tag" type="button" data-needs-network>Add a tag…</button><button id="batch-untag" type="button" data-needs-network>Take a tag off…</button><button id="batch-request" type="button" data-needs-network>Request a model</button><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button></div>
-            <p id="batch-msg" class="hint" role="status"></p>
           </div>
           <aside id="detail-pane" aria-label="The images selected"></aside>
         </div>
@@ -187,10 +184,9 @@
   <p>Promoting to <span id="stage-freeze-name"></span> freezes the study: locking closes, and so does the study's data. What people save afterwards is kept but not counted. The study moves back a stage if the owner changes their mind.</p>
   <div class="dlg-row end"><span class="grow"></span><button id="stage-freeze" type="button" class="primary" data-needs-network>Freeze</button><button id="stage-freeze-cancel" type="button">Cancel</button></div>
 </dialog>
-<!-- a tag given to or taken off images, a folder's tag, a tag renamed or taken off them all (req/setup/batch, req/setup/tags-panel) -->
+<!-- a folder's tag, a tag renamed or taken off every image (req/setup/tags-panel) -->
 <dialog id="tag-dlg" aria-labelledby="tag-dlg-title"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
-  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" data-log-as="a tag typed"><div id="tag-dlg-pick"></div>
-  <label id="tag-dlg-hidden-row"><input type="checkbox" id="tag-dlg-hidden"> Hidden tag</label>
+  <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" data-log-as="a tag typed">
   <p id="tag-dlg-msg" class="hint err" role="alert" hidden></p>
   <div class="dlg-row end"><span class="grow"></span><button id="tag-dlg-go" type="button" class="primary" data-needs-network></button><button value="close">Cancel</button></div></form></dialog>
 <dialog id="request-dlg" aria-labelledby="request-title">

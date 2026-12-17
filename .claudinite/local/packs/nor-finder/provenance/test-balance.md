@@ -74,3 +74,12 @@
   says so itself.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** task.md's check step runs the group tests alone.
+
+## 2026-12-16 · policy-changed · auto-merge covers each study's test records
+- **Reason:** #1604 moved each study's test times and read map into its own `test-records` folder,
+  so the policy covering `dev/tools/test-image` alone held every weekly pull request (#1635) for
+  review.
+- **Actor:** @missingbulb (owner), in the 2026-12-16 issue triage.
+- **Mechanism:** task.json's `automerge` names each study's `test-records` folder beside
+  `dev/tools/test-image`; a new study's folder is outside it until added.
+- **Model:** claude-opus-5-5

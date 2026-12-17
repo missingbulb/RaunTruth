@@ -206,8 +206,7 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
         icon.replaceChildren(); delete icon.dataset.state; delete icon.dataset.help; icon.removeAttribute("role"); icon.removeAttribute("aria-label");
         return;
       }
-      icon.innerHTML = model === "locked" ? LOCKED_CUBE : CUBE;
-      icon.dataset.state = model;
+      if (icon.dataset.state !== model) { icon.innerHTML = model === "locked" ? LOCKED_CUBE : CUBE; icon.dataset.state = model; }
       if (help) icon.dataset.help = help; else delete icon.dataset.help;
       icon.setAttribute("role", "img"); icon.setAttribute("aria-label", model === "locked" ? "Locked model" : "Model");
     },

@@ -15,7 +15,7 @@ import { holdOwns, CONNECTION } from "../../base/connection.js";
 import { isVsi } from "../../formats/vsi.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_images.js";
 import { isPreviews } from "../../storage/previews.js";
-import { isHidden, byName, chipTags, passes } from "../../formats/tags.js";
+import { hiddenImage, byName, chipTags, passes } from "../../formats/tags.js";
 import { keptByPage } from "../../formats/accepts.js";
 import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
@@ -308,7 +308,7 @@ export function imageDialog(shell) {
       if (asked !== listing) return;
       thumbs.reset();
       const hide = ix.hide || [];
-      const all = ix.images.map((im) => ({ ...im, hidden: isHidden(im.tags || [], hide) })).filter((im) => !im.hidden);
+      const all = ix.images.filter((im) => !hiddenImage(im, hide));
       // a folder's previews read once one of its images is in view
       const /** @type {Map<string, Promise<Previews | null>>} */ covers = new Map(), /** @type {Map<string, (value?: unknown) => void>} */ starts = new Map(), /** @type {Map<Element, string>} */ dirOf = new Map();
       /** @param {string} dir */

@@ -86,7 +86,7 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 // a profile of its own, as a browser's private window can install nothing, with the site's own worker and the
 // opening popup not yet answered
-const device = w.device().kept().withWorker().welcomed(null), ctx = await device.context();
+const device = w.device().kept().keepsPython().withWorker().welcomed(null), ctx = await device.context();
 // the page's clock, which runs as the real one does, so the test can move it past a wait on the page's own timers
 await ctx.clock.install();
 // the page asks whether the site answers every 30 s while the browser says it is online, every 5 s while offline
@@ -125,7 +125,7 @@ try {
   // a first visit, no copy of the site kept yet, the network dropping as the study's own Python modules are fetched:
   // the status says what the network's going stops, never Python's traceback
   {
-    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().withWorker().welcomed(null);
+    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().keepsPython().withWorker().welcomed(null);
     // the page's requests failing as the network drops
     await expecting(NETWORK_GONE, async () => {
       pyDown = true;

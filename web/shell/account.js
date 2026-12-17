@@ -293,7 +293,6 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     $("#who-name").textContent = user ? user.name : "You";
     $("#who-where").textContent = user ? user.email : "On this device, not signed in";
     $("#sign-in").hidden = !!user || !clientId;
-    $("#sign-in").textContent = "Sign in with Google…";
     $("#sign-out").hidden = !user;
     const summary = /** @type {HTMLElement} */ (menu.querySelector("summary")), was = /** @type {Element} */ (summary.querySelector(".avatar"));
     const pic = user && user.picture;
@@ -423,6 +422,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (!me?.user || offline()) return null;
     return wait(true);
   }
+  // its words written once, beside the offline mark a held control may already carry
+  $("#sign-in").append("Sign in with Google…");
   $("#sign-in").onclick = () => { signIn().catch(() => {}); };
   menu.addEventListener("toggle", () => { if (menu.open && clientId && !me) ready(); });
   $("#sign-out").onclick = signOut;

@@ -294,6 +294,8 @@ export interface GtActionsModule<Model, Action extends GtAction, Doc extends obj
   work?(model: Model): Json;
   // req/shell/ground-truth/final
   final?(model: Model): boolean;
+  // how much of the study's tasks a model has done, 0 to 1 (req/setup/images-models/model-column)
+  progress?(model: Model): number;
   describe?(action: Action, count?: number, model?: Model | null): string;
   where?(action: Action, model: Model): Box | null;
   readonly COLUMNS?: { readonly [type: string]: readonly string[] };

@@ -104,9 +104,10 @@ owner's decisions on the stacks and the vessel model, are
   about. An edit copies the lists that hold the points and the segments and the items it changes, so it costs what the
   edit touches rather than the size of the model, and the model given stays as it was, for the action log to keep. A
   segment is also replaced when a point its curve bends towards moves (one past a point inside its edge), so a drawing
-  kept per segment is drawn again exactly when it changes. Every edit gives what it gave before it shared: the same
-  model, written out to the same bytes. A file whose point ids are not whole numbers is read and edited as before (owner,
-  2026-12-11). Test: `studies/vascular/web-tests/test_model_shares.mjs`, `studies/vascular/web-tests/test_model_equivalence.mjs`,
+  kept per segment is drawn again exactly when it changes. Every edit gave what it gave before it shared, the same
+  model written out to the same bytes, proven once over 2000 seeded runs against the edits as they were (#1433); the
+  proof was retired by the owner on 2026-12-16, once it held only that past behaviour still. A file whose point ids are
+  not whole numbers is read and edited as before (owner, 2026-12-11). Test: `studies/vascular/web-tests/test_model_shares.mjs`,
   `studies/vascular/web-tests/test_vessel_model_edits.mjs`, `studies/vascular/web-tests/test_gt_actions.mjs`.
   </details>
 

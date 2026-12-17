@@ -7,7 +7,7 @@
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
-import { card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog, tagRow, hideRule } from "./setup_images_page.mjs";
+import { card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog } from "./setup_images_page.mjs";
 import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
@@ -153,17 +153,17 @@ await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
 await idle(page);
 const hiding0 = drive.calls.length;
-await hideRule(page, "damaged-slide");
-const hideReread = await rereads(hiding0, "hide rule save");
-await check(!hideReread.length, "the hiding rule's save reads nothing of what it wrote", hideReread);
-await check(!("group" in studyFile()) && JSON.stringify(studyFile().hide) === JSON.stringify(["damaged-slide"]) && studyFile().folders.length === 2,
-  "the tags pane's menu writes the hiding rule into the study file, the folders kept, and no grouping", studyFile());
-await check(JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries it", indexes.at(-1).hide);
-const hiding = await page.evaluate((sel) => ({ mark: !!document.querySelector(sel + " .hide-mark"), n: document.querySelector(sel + " .n").textContent }), tagRow("damaged-slide"));
-await check(hiding.mark && hiding.n === "1", "the tags pane marks the tag that hides, with the one image it hides", hiding);
-// Study Setup still shows the hidden image, its tags saying why it is hidden (req/shell/data/hidden)
+await page.check("#detail-pane .image-hidden");
+await idle(page);
+const hideReread = await rereads(hiding0, "hidden image save");
+await check(!hideReread.length, "hiding an image reads nothing of what it wrote", hideReread);
+await check(!("group" in studyFile()) && !(studyFile().hide || []).length && studyFile().folders.length === 2,
+  "hiding an image writes no rule into the study file, the folders kept, and no grouping", studyFile());
+await check(imageOf(indexes.at(-1), "delta.png")?.hidden === true && !imageOf(indexes.at(-1), "acme.png")?.hidden, "the index marks the image hidden, and only it", indexes.at(-1).images);
+// Study Setup still shows the hidden image, marked hidden, with its tags (req/shell/data/hidden)
 const stillListed = await page.evaluate(() => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent);
-await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]), "Study Setup still shows the hidden image, with the tag that hides it", [stillListed, await shownTags()]);
+await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]) && await page.isChecked("#detail-pane .image-hidden"),
+  "Study Setup still shows the hidden image, ticked hidden, with its tag", [stillListed, await shownTags()]);
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
   : [e.querySelector(".name").textContent, e.querySelector(".desc")?.textContent, [...e.querySelectorAll(".tags .tag-chip")].map((c) => c.textContent).join(" ")].filter(Boolean).join(" | "))));
 await shoot("#tags-pane", "study-images.png");
