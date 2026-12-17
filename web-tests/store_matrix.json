@@ -73,7 +73,7 @@
       "trashed": "n/a",
       "renamed": "n/a",
       "edited": "n/a",
-      "unshared": "denied",
+      "unshared": { "read": "absorbed", "write": "denied" },
       "token-expired": "absorbed",
       "signed-out": "absorbed",
       "offline": "unknown",
