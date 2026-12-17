@@ -22,7 +22,7 @@ export const MAX_ERRORS = 50;
 // the records an error keeps of what came before it
 export const BEFORE = 30;
 const CHUNK = 16 * 1024;
-const FLUSH_MS = 400;
+const FLUSH_MS = 0;
 // new errors kept in full a minute, beyond which they are only counted
 const STORM = 10;
 const WEEKS = 8;
