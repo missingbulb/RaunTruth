@@ -117,6 +117,8 @@ export interface StudyJson {
   readonly view?: StudyView;
   readonly actions?: readonly ActionSpec[];
   readonly modelMenu?: readonly MenuControl[];
+  // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
+  readonly logCodes?: { readonly [code: string]: string };
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
@@ -537,6 +539,8 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   readonly drag: typeof drag;
   readonly still: typeof still;
   status(text: string, err?: boolean): void;
+  // req/shell/report/action-log: the page's log, for a code the study's study.json declares in logCodes
+  readonly log: { log(code: string, value?: string | number): void; count(code: string): void };
   busy(on: boolean, text?: string): void;
   statusBar(): void;
   // req/shell/steps

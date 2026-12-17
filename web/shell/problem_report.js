@@ -5,54 +5,76 @@
 "use strict";
 import { identify, verdict } from "./browsers.js";
 /** @import { SupportedBrowser } from "./browsers.js" */
-/** @import { Action, actionLog } from "../base/action_log.js" */
+/** @import { PageLog } from "../base/action_log.js" */
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
 /** @typedef {[label: string, text: string][]} StateLines */
 export const BUG_FORM = "bug-report.yml";
-// how many of the user's last actions, and of the page's last errors, a report quotes
-export const ACTIONS_QUOTED = 5;
-export const ERRORS_QUOTED = 3;
+// how many of the log's last lines a report quotes, and how many of the records before its newest error, where they fit
+export const ACTIONS_QUOTED = 15;
+export const BEFORE_QUOTED = 15;
+// the most a new issue's address may take: GitHub refuses a longer one as too long, at a size it does not publish
+export const URL_BUDGET = 6500;
+// the icon's words after an error, and what Copy full log says
+const ERROR_LABEL = "Report a problem: an error happened";
+const ERROR_HELP = "The page met an error. Click to report it: the report includes what happened before it.";
+const COPIED = "The log is copied: paste it into the issue.";
+const NOT_COPIED = "The log could not be copied: use Download log instead.";
 
-/** @param {string} iso */
-const clock = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+// the new issue's address, cut to the budget: the oldest lines go first, then the newest error's records before it, then
+// its stack from the bottom. browser: {text, supported}; state: [[label, text]]; actions: lines, oldest first; errors: the
+// newest error's whole text, then a line for each earlier one
 /**
- * @param {Pick<Action, "at" | "text">[]} entries
- * @param {string} none
- */
-const listed = (entries, none) => (entries.length ? entries.map((e, i) => `${i + 1}. ${clock(e.at)} ${e.text}`).join("\n") : none);
-
-// the new issue's address. browser: {text, supported}; state: [[label, text]]; actions and errors: the log's
-// entries, oldest first
-/**
- * @param {{ repo: string, browser: { text: string, supported: boolean }, state: StateLines, actions: Pick<Action, "at" | "text">[], errors: Pick<Action, "at" | "text">[] }} report
+ * @param {{ repo: string, browser: { text: string, supported: boolean }, state: StateLines, actions: string[], errors: string[] }} report
  * @returns {string}
  */
 export function problemUrl({ repo, browser, state, actions, errors }) {
-  const q = new URLSearchParams({
+  const cut = "(Cut to fit: the whole log is on your device, from Copy full log or Download log in the report.)";
+  let lines = actions.map((l, i) => `${i + 1}. ${l}`), errs = [...errors], trimmed = false;
+  const make = () => `https://github.com/${repo}/issues/new?${new URLSearchParams({
     template: BUG_FORM,
     title: browser.supported ? "Problem: " : "Unsupported browser: ",
     browser: browser.text,
     state: state.map(([k, v]) => `- ${k}: ${v}`).join("\n"),
-    actions: listed(actions, "None kept on this device."),
-    errors: listed(errors, "None."),
-  });
-  return `https://github.com/${repo}/issues/new?${q}`;
+    actions: (trimmed ? cut + "\n" : "") + (lines.length ? lines.join("\n") : "None kept on this device."),
+    errors: errs.length ? errs.join("\n\n") : "None.",
+  })}`;
+  let url = make();
+  while (url.length > URL_BUDGET) {
+    trimmed = true;
+    if (lines.length) lines.shift();
+    else if (errs.length > 1) errs.pop();
+    else if (errs.length && errs[0].includes("\n")) errs[0] = errs[0].split("\n").slice(0, -1).join("\n");
+    else if (errs.length) errs[0] = errs[0].slice(0, Math.max(0, errs[0].length - 200));
+    else break;
+    url = make();
+  }
+  return url;
 }
 
 // The status bar's icon and the avatar's menu open the report. Its verdict on the browser is null until browsers.json is read: unknown,
-// and the icon stays the plain one. page: which page it is; state(): the page's own lines, [[label, text]], never naming an image; log:
-// the action log.
-/** @param {{ $: Query, calls: NetworkCalls, log: ReturnType<typeof actionLog>, repo: string, page: string, state: () => StateLines }} deps */
+// and the icon stays the plain one. An error the page met since the last report marks the icon, until it is reported or
+// dismissed. page: which page it is; state(): the page's own lines, [[label, text]], never naming an image; log: the page's log.
+/** @param {{ $: Query, calls: NetworkCalls, log: PageLog, repo: string, page: string, state: () => StateLines }} deps */
 export function problemReport({ $, calls, log, repo, page, state }) {
   const thisBrowser = identify(navigator.userAgent, navigator.maxTouchPoints);
   let /** @type {ReturnType<typeof verdict> | null} */ browserVerdict = null, /** @type {string | null} */ fullVersion = null;
+  const icon = $("#sb-report"), plainHelp = /** @type {string} */ (icon.dataset.help), plainLabel = /** @type {string} */ (icon.getAttribute("aria-label"));
+  // the icon's words: the browser's warning first, else the error met, else the plain ones
+  function mark() {
+    const bad = log.unreported(), unsupported = browserVerdict && !browserVerdict.ok;
+    icon.classList.toggle("has-error", bad);
+    icon.setAttribute("aria-label", unsupported ? "Unsupported browser" : bad ? ERROR_LABEL : plainLabel);
+    icon.dataset.help = unsupported ? `${/** @type {{ why: string }} */ (browserVerdict).why} Click to report a problem.` : bad ? ERROR_HELP : plainHelp;
+    $("#report-dismiss").hidden = !bad;
+  }
+  log.onChange(mark);
+  log.ready.then(mark);
   calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()).then((/** @type {{ supported: SupportedBrowser[] }} */ { supported }) => {
     browserVerdict = verdict(thisBrowser, supported);
     if (browserVerdict.ok) return;
-    const b = $("#sb-report");
-    b.classList.add("unsupported"); b.setAttribute("aria-label", "Unsupported browser");
-    b.dataset.help = `${browserVerdict.why} Click to report a problem.`;
+    icon.classList.add("unsupported");
+    mark();
   }).catch((e) => console.warn("the list of supported browsers could not be read:", e));
   // Chromium browsers give their full version only when asked, and the report is opened within the click, so asked now
   /** @type {Record<string, string>} */
@@ -70,18 +92,36 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
     ["Memory", navigator.deviceMemory ? `about ${navigator.deviceMemory} GB` : "not said by this browser"],
   ];
+  const dialog = /** @type {HTMLDialogElement} */ ($("#report-dlg"));
   // the report says first where it goes: a public issue on GitHub, which needs an account there. It is made as it is asked for, so the
-  // actions it quotes end with the asking
+  // lines it quotes end with the asking; the newest error in full, the earlier ones a line each
   /** @type {string | null} */
   let reporting = null;
   function report() {
     /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false;
+    log.add("report.open");
+    const [newest, ...earlier] = log.errors().reverse();
     reporting = problemUrl({ repo, browser: { text: browserText(), supported: browserVerdict?.ok !== false }, state: pageNow(),
-      actions: log.last(ACTIONS_QUOTED, "action"), errors: log.last(ERRORS_QUOTED, "error") });
-    /** @type {HTMLDialogElement} */ ($("#report-dlg")).showModal();
+      actions: log.lines(ACTIONS_QUOTED),
+      errors: newest ? [log.errorText(newest, { before: BEFORE_QUOTED }), ...earlier.slice(0, 5).map((e) => `Earlier: ${e.type}: ${e.msg.split("\n")[0]} (${e.src}, ${e.n} time(s))`)] : [] });
+    mark();
+    dialog.showModal();
   }
-  $("#report-cancel").onclick = () => /** @type {HTMLDialogElement} */ ($("#report-dlg")).close();
-  $("#report-go").onclick = () => { /** @type {HTMLDialogElement} */ ($("#report-dlg")).close(); window.open(/** @type {string} */ (reporting), "_blank", "noopener"); };
-  $("#sb-report").onclick = report;
+  // the whole log, as text a person can paste, and as a file to drag into the issue
+  const name = () => `rauntruth-log-${page.replace(/\W+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jsonl`;
+  $("#report-copy").onclick = async () => {
+    log.add("report.copy");
+    try { await navigator.clipboard.writeText(await log.dump()); $("#report-msg").textContent = COPIED; } catch (e) { console.warn("the log could not be copied:", e); $("#report-msg").textContent = NOT_COPIED; }
+  };
+  $("#report-download").onclick = async () => {
+    log.add("report.download");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" })); a.download = name();
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("#report-dismiss").onclick = () => { log.add("report.dismiss"); log.markReported(); };
+  $("#report-cancel").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); };
+  $("#report-go").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); log.add("report.sent"); log.markReported(); window.open(/** @type {string} */ (reporting), "_blank", "noopener"); };
+  icon.onclick = report;
   $("#report-problem").onclick = report;
 }

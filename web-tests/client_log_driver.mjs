@@ -1,0 +1,142 @@
+// Checks req/shell/report/action-log's costs and promises on the log itself (web/base/client_log.js), in headless Chromium on
+// a blank page of the site's, over the browser's own IndexedDB, its clock set by the test: a run of the same edit is one
+// record; a storm of ten thousand events and hundreds of errors leaves the page's log within its budget and its errors
+// within their number; the same error met again is counted, its first kept whole with its stack and what came before;
+// a record past its days is gone at the next start; a second visit reads the first's last records under a line of their
+// own, and the two pages' logs never meet; a code no one declared is not written; and a report's address stays within its
+// budget however long the stack. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/client_log_driver.mjs
+import { pw, launch, check } from "./harness.mjs";
+import { serveSite } from "./site_server.mjs";
+import { world } from "./world.mjs";
+
+const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
+const browser = await launch(pw), w = world(browser, origin);
+const page = await w.device().visits("/web/blank.html", { until: "none" });
+let failed = false;
+const holds = (ok, what, got) => { failed ||= !ok; check(ok, what, got); };
+
+try {
+  const got = await page.evaluate(async () => {
+    const { clientLog, BUDGET, MAX_ERRORS, KEEP_DAYS, dbName } = await import(`${location.origin}/web/base/client_log.js`);
+    const { problemUrl, URL_BUDGET } = await import(`${location.origin}/web/shell/problem_report.js`);
+    let clock = Date.UTC(2026, 11, 1);
+    const now = () => clock;
+    const codes = { click: "Clicked {v}", "gt.act": "Edited the annotation: {v}", "gt.undo": "Undid an edit", "study.open": "Opened the study {v}" };
+    // what a page's database holds: every record of every store, and its size as the log counts it
+    const stored = (page) => new Promise((ok) => {
+      const r = indexedDB.open(dbName(page));
+      r.onsuccess = () => {
+        const db = r.result, out = { bytes: 0 };
+        const tx = db.transaction(["chunks", "errors", "meta"]);
+        let left = 3;
+        for (const s of ["chunks", "errors", "meta"]) tx.objectStore(s).getAll().onsuccess = (e) => {
+          out[s] = e.target.result; out.bytes += e.target.result.reduce((a, x) => a + JSON.stringify(x).length, 0);
+          if (!--left) { db.close(); ok(out); }
+        };
+      };
+    });
+    const out = {};
+
+    // ---- a run of the same edit, one record; the counts hold every one ----
+    let log = clientLog({ page: "study", codes, now });
+    await log.ready;
+    log.add("study.open", "teststudy");
+    for (let i = 0; i < 100; i++) { clock += 300; log.add("gt.act", "move-vertex"); }
+    log.add("gt.undo");
+    await log.flush();
+    const s1 = await stored("study");
+    out.run = { recs: s1.chunks.flatMap((c) => c.recs), counts: s1.meta[0]?.life ?? s1.meta.find((m) => m.life)?.life, bytes: s1.bytes };
+
+    // ---- a code no one declared ----
+    const warned = console.warn; console.warn = () => {};
+    log.add("typed.text", "SECRET-typed");
+    console.warn = warned;
+    out.rejected = log.lines(5).some((l) => l.includes("SECRET")) || JSON.stringify(log.usage()).includes("typed");
+
+    // ---- a study's own codes: those its study.json declares, in its scope; any other refused ----
+    log.study("acme", { "mark.add": "Added a mark of {v}" });
+    const own = log.forStudy();
+    own.log("mark.add", "kind-a");
+    console.warn = () => {};
+    own.log("mark.secret", "SECRET-study");
+    console.warn = warned;
+    out.study = { line: log.lines(1)[0], counts: log.usage().life, secret: log.lines(5).some((l) => l.includes("SECRET")) };
+
+    // ---- the same error again, and what it keeps ----
+    const boom = () => { try { null.x(); } catch (e) { return e; } };
+    for (let i = 0; i < 500; i++) { clock += 10; log.error(boom(), { src: "page" }); }
+    await log.flush();
+    const s2 = await stored("study");
+    out.repeat = s2.errors.map((e) => ({ n: e.n, stack: e.stack.split("\n").length, before: e.before.length, msg: e.msg }));
+    out.repeatText = log.errorText(log.errors()[0]);
+    out.unreported = log.unreported();
+    await log.markReported();
+    out.reported = log.unreported();
+
+    // ---- a storm: ten thousand events, hundreds of distinct errors, the clock moving ----
+    for (let i = 0; i < 10000; i++) {
+      clock += 50;
+      if (i % 3 === 0) log.add("click", `“control ${i}”`);
+      else if (i % 3 === 1) log.add("gt.act", `kind-${i % 7}`);
+      else log.add("gt.undo");
+      if (i % 40 === 0) { clock += 7000; log.error(new Error(`failure number ${i} in step ${i % 13}`), { src: `place${i % 250}` }); }
+      if (i % 500 === 0) await log.flush();
+    }
+    await log.flush();
+    const s3 = await stored("study");
+    out.storm = { bytes: s3.bytes, errors: s3.errors.length, chunks: s3.chunks.length, logBytes: log.bytes() };
+
+    // ---- a second visit: the first's last lines, headed, after its own; then past its days, gone ----
+    clock += 60_000;
+    const second = clientLog({ page: "study", codes, now });
+    await second.ready;
+    second.add("study.open", "other");
+    out.visit = second.lines(8);
+    const setup = clientLog({ page: "setup", codes, now });
+    await setup.ready;
+    setup.add("click", "“in setup”");
+    await setup.flush(); await second.flush();
+    out.apart = { setup: (await stored("setup")).chunks.flatMap((c) => c.recs).map((r) => r.v), studyHasSetup: JSON.stringify((await stored("study")).chunks).includes("in setup") };
+    clock += (KEEP_DAYS + 1) * 24 * 3600 * 1000;
+    const third = clientLog({ page: "study", codes, now });
+    await third.ready;
+    const s4 = await stored("study");
+    out.expired = { chunks: s4.chunks.length, errors: s4.errors.length, lines: third.lines(5) };
+
+    // ---- a report's address: the budget, however long the stack and the lines ----
+    const stack = Array.from({ length: 200 }, (_, i) => `    at fn${i} (https://example.test/web/study/very/long/path/module_${i}.js:${i}:${i})`).join("\n");
+    const url = problemUrl({ repo: "o/r", browser: { text: "Chrome 153 on Linux (" + "x".repeat(300) + ")", supported: true }, state: [["Page", "Study page"], ["Study", "a".repeat(400)]],
+      actions: Array.from({ length: 15 }, (_, i) => `12:00:0${i % 10} Clicked “a control with a fairly long name number ${i}” in Some Dialog`),
+      errors: ["TypeError: x\nWhere: page\n" + stack, "Earlier: Error: y", "Earlier: Error: z"] });
+    const q = new URL(url).searchParams;
+    out.url = { length: url.length, budget: URL_BUDGET, cut: /Cut to fit/.test(q.get("actions")), error: (q.get("errors") || "").slice(0, 40), lines: (q.get("actions") || "").split("\n").length };
+    out.short = problemUrl({ repo: "o/r", browser: { text: "Chrome", supported: true }, state: [], actions: ["a", "b"], errors: [] }).includes("Cut+to+fit");
+    return { out, BUDGET, MAX_ERRORS };
+  });
+  const { out, BUDGET, MAX_ERRORS } = got;
+  const edits = out.run.recs.filter((r) => r.c === "gt.act");
+  holds(edits.length === 1 && edits[0].n === 100 && edits[0].v === "move-vertex" && out.run.recs.length === 3,
+    "a hundred of the same edit are one record counting them, beside the study's opening and the undo", out.run.recs);
+  holds(out.run.counts?.["gt.act"] === 100 && out.run.counts?.["gt.undo"] === 1, "the counts hold each one", out.run.counts);
+  holds(out.run.bytes < 2000, `that log takes ${out.run.bytes} bytes`);
+  holds(!out.rejected, "a code no one declared is neither written nor counted under its own name");
+  holds(/\[study\] Added a mark of kind-a$/.test(out.study.line) && out.study.counts["st:acme:mark.add"] === 1 && !out.study.secret && out.study.counts["log.rejected"] === 2,
+    "a study's declared code is written in its scope and counted under it; one it did not declare is refused", out.study);
+  holds(out.repeat.length === 1 && out.repeat[0].n === 500 && out.repeat[0].stack >= 2 && out.repeat[0].before >= 3 && /null/.test(out.repeat[0].msg),
+    "the same error met 500 times is kept once, whole, with its stack and the records before it, counting each", out.repeat);
+  holds(/Before it:[\s\S]*Undid an edit/.test(out.repeatText) && /TypeError/.test(out.repeatText), "its text says what it was and what came before it", out.repeatText);
+  holds(out.unreported && !out.reported, "an error marks the log until it is reported");
+  holds(out.storm.bytes <= BUDGET && out.storm.logBytes <= BUDGET && out.storm.errors <= MAX_ERRORS,
+    `a storm of ten thousand events and 250 errors leaves ${out.storm.bytes} bytes (budget ${BUDGET}) and ${out.storm.errors} errors (most ${MAX_ERRORS})`, out.storm);
+  holds(/^\d.*Opened the study other$/.test(out.visit.at(-1)) && out.visit.some((l) => /^— an earlier visit/.test(l)) && out.visit.length <= 8,
+    "a second visit's lines end with its own, the first's last before them under a line of their own", out.visit);
+  holds(out.apart.setup.length === 1 && !out.apart.studyHasSetup, "Study Setup's log is its own, apart from the Study page's", out.apart);
+  holds(out.expired.chunks === 0 && out.expired.errors === 0 && out.expired.lines.length === 0, "past its days, the log is gone at the next start", out.expired);
+  holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);
+  holds(!out.short, "an address within its budget is not cut");
+} catch (e) {
+  console.error(e); failed = true;
+}
+await browser.close(); server.close();
+process.exit(failed ? 1 : 0);

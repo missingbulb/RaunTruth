@@ -1,10 +1,10 @@
 // Checks req/shell/browsers/supported, req/shell/report/bug and req/shell/report/action-log: which browsers the page tells
 // apart and supports, from a table of user-agent strings; then drives the page (web/) in a headless browser, with a worker
 // that never answers: no icon in a supported browser; in an unsupported one a warning icon in the status bar saying
-// why, which says where the report goes and then opens a new GitHub issue on the bug-report form filled in with the browser, the page's state and the
-// last five actions; Report a problem in the avatar's menu opening the same; the actions kept on this device,
-// listed in Settings and cleared there; an error the page meets kept apart from the actions; and no image's name
-// reaching the log or the report. Exits 1 on a failed check, 2 when it cannot run.
+// why, which says where the report goes and then opens a new GitHub issue on the bug-report form filled in with the browser, the page's state,
+// the log's last lines and the newest error whole; Report a problem in the avatar's menu opening the same; an error the page
+// meets marking the icon until it is reported or dismissed; the whole log to copy or download; the log kept on this device
+// for a second visit, listed in Settings and cleared there; and no image's name reaching the log, the report or the download. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/problem_report_driver.mjs
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
@@ -74,9 +74,22 @@ async function open(ua, seed = {}, { stubbed = true } = {}) {
   const page = await device.opens("teststudy", { until: "none" });
   await page.waitForFunction(() => $("#sb-version").textContent && $("#recent .recent"));
   await readsDone(page);
-  return { ctx, page };
+  return { ctx, page, device };
 }
-const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-actions")) || []);
+// what the Study page's log keeps on the device: its records and its errors, as written
+const kept = (page) => page.evaluate(() => new Promise((ok) => {
+  const r = indexedDB.open("rauntruth-log-study");
+  r.onsuccess = () => {
+    const db = r.result, out = {};
+    if (![..."chunks errors".split(" ")].every((s) => db.objectStoreNames.contains(s))) { db.close(); return ok({ recs: [], errors: [] }); }
+    const tx = db.transaction(["chunks", "errors"]);
+    tx.objectStore("chunks").getAll().onsuccess = (e) => { out.recs = e.target.result.flatMap((c) => c.recs); };
+    tx.objectStore("errors").getAll().onsuccess = (e) => { out.errors = e.target.result; };
+    tx.oncomplete = () => { db.close(); ok(out); };
+  };
+}));
+// whether the icon carries the error's mark
+const marked = (page) => page.evaluate(() => $("#sb-report").classList.contains("has-error") && [...document.querySelectorAll("#sb-report .err-dot")].some((d) => d.checkVisibility()));
 // the report's line read and gone on from: Continue
 const goOn = async (page) => { await mustHold(await page.evaluate(() => $("#report-dlg").open), "the report's line shows"); await page.click("#report-go"); };
 const issue = async (page) => { const u = new URL(await page.evaluate(() => window.opened)); return Object.fromEntries(u.searchParams); };
@@ -92,9 +105,10 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(icon.shown && icon.right && !icon.warns && icon.label === "Report a problem" && /GitHub issue/.test(icon.title),
     `in a supported browser the status bar's right side shows the plain report icon: "${icon.title}"`);
   await page.click("#sb-report");
-  const says = await page.evaluate(() => ({ words: $("#report-dlg").textContent, opened: window.opened ?? null, actions: [...$("#report-dlg").querySelectorAll("button")].map((b) => b.textContent).join() }));
-  await mustHold(/public/.test(says.words) && /GitHub account/.test(says.words) && says.opened === null && says.actions === "Cancel,Continue",
-    "pressed, it first says the report is a public GitHub issue needing a GitHub account, with Cancel and Continue, nothing opened yet", says);
+  const says = await page.evaluate(() => ({ words: $("#report-dlg").textContent, opened: window.opened ?? null, actions: [...$("#report-dlg").querySelectorAll("button")].filter((b) => !b.hidden).map((b) => b.textContent).join() }));
+  await mustHold(/public/.test(says.words) && /GitHub account/.test(says.words) && says.opened === null && says.actions === "Copy full log,Download log,Cancel,Continue",
+    "pressed, it first says the report is a public GitHub issue needing a GitHub account, with the log to copy or download, Cancel and Continue, nothing opened yet", says);
+  await mustHold(!(await marked(page)), "with no error met, the icon carries no mark");
   await page.click("#report-cancel");
   await mustHold(await page.evaluate(() => !$("#report-dlg").open && (window.opened ?? null) === null), "Cancel closes it and opens nothing");
   await page.click("#sb-report");
@@ -106,12 +120,12 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
 
 // ---- an unsupported browser: the icon, and the report it opens ----
 {
-  let { ctx, page } = await open(UA.opera);
+  let { ctx, page, device } = await open(UA.opera);
   const icon = await reportIcon(page);
   await mustHold(icon.shown && icon.right && icon.warns && icon.label === "Unsupported browser" && /Opera is not one the page supports/.test(icon.title) && /report a problem/i.test(icon.title),
     `in Opera the same icon is a warning sign, saying why: "${icon.title}"`);
 
-  // six actions, the last five quoted, oldest first; the recent image is logged by what it is, never its name
+  // the actions quoted oldest first, each by what it is: the recent image never by its name
   await page.click("#image-pick");
   await page.click("#recent .recent");
   // the image is not on this device and Drive cannot be reached: the Drive dialog opens on its folder
@@ -124,8 +138,10 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // an error the page meets, uncaught, for the report to list
   await expecting(/thrown-for-the-test/, async () => {
     await page.evaluate(() => { const c = new MessageChannel(); c.port1.onmessage = () => { throw new Error("thrown-for-the-test"); }; c.port2.postMessage(0); });
-    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("rauntruth-actions")) || []).some((e) => /thrown-for-the-test/.test(e.text)));
+    await page.waitForFunction(() => $("#sb-report").classList.contains("has-error"));
   });
+  await mustHold(await marked(page), "an error the page met marks the report icon");
+  await mustHold((await kept(page)).errors.some((e) => /thrown-for-the-test/.test(e.msg) && /\bat\b/.test(e.stack)), "and is kept at once, with its stack");
   await page.click("#sb-report");
   await goOn(page);
   const q = await issue(page);
@@ -133,32 +149,59 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(/^Opera 120 on Windows, not supported \(Mozilla/.test(q.browser), `it names the browser: ${q.browser}`);
   await mustHold(/^- Page: Study page\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
-  const lines = q.actions.split("\n");
-  await mustHold(lines.length === 5 && /^1\. .*Clicked “a recent image”$/.test(lines[0]) && /Clicked “Settings…”/.test(lines[2]) && /Clicked “Unsupported browser”$/.test(lines[4]),
-    `and the last five actions, oldest first:\n${q.actions}`);
-  await mustHold(/thrown-for-the-test/.test(q.errors) && !/thrown-for-the-test/.test(q.actions), `the error the page met is listed apart: ${q.errors}`);
+  const lines = q.actions.split("\n"), at = (re) => lines.findIndex((l) => re.test(l));
+  await mustHold(/^1\. \d/.test(lines[0]) && at(/Opened the study teststudy$/) >= 0 && at(/Opened the study/) < at(/Clicked “a recent image”$/) && at(/Clicked “a recent image”$/) < at(/Clicked “Settings…”/)
+    && at(/An error \(page\): thrown-for-the-test/) < at(/Clicked “Unsupported browser”$/) && /Opened Report a problem$/.test(lines.at(-1)),
+    `and the log's last lines, oldest first, the error among them where it came:\n${q.actions}`);
+  await mustHold(/^Error: thrown-for-the-test\nWhere: page; 1 time/.test(q.errors) && /Before it:[\s\S]*Clicked “Settings…”/.test(q.errors) && /\n\s*at /.test(q.errors),
+    `the error the page met is given whole, with what came before it and its stack:\n${q.errors}`);
+  await mustHold(!(await marked(page)), "reported, the icon's mark goes");
   const log = await kept(page);
-  await mustHold(log.length >= 7 && log.some((e) => /Opened the study “TestStudy”/.test(e.text)), `the page keeps the log on this device (${log.length} entries)`);
+  await mustHold(log.recs.length >= 5, `the page keeps the log on this device (${log.recs.length} records)`);
   await mustHold(!JSON.stringify(log).includes(SECRET) && !JSON.stringify(q).includes(SECRET), "no image's name is in the log or the report");
 
-  // a page opened with that log kept, from the avatar's menu
-  await ctx.close();
-  ({ ctx, page } = await open(UA.opera, { "rauntruth-actions": JSON.stringify(log) }));
+  // the whole log, as a file: what the dialog's Download log saves, with no image's name in it
+  await page.click("#sb-report");
+  const saved = page.waitForEvent("download");
+  await page.click("#report-download");
+  const file = fs.readFileSync(await (await saved).path(), "utf8");
+  await mustHold(/^\{"session":/.test(file) && file.includes("thrown-for-the-test") && file.includes("\"usage\"") && !file.includes(SECRET),
+    `Download log saves the whole log, sessions, errors and counts, one JSON a line (${file.split("\n").length} lines), naming no image`);
+  await page.click("#report-cancel");
+
+  // an error dismissed, never reported: the mark goes
+  await expecting(/thrown-for-the-test-dismissed/, async () => {
+    await page.evaluate(() => { const c = new MessageChannel(); c.port1.onmessage = () => { throw new Error("thrown-for-the-test-dismissed"); }; c.port2.postMessage(0); });
+    await page.waitForFunction(() => $("#sb-report").classList.contains("has-error"));
+  });
+  await page.click("#sb-report");
+  await mustHold(await page.evaluate(() => !$("#report-dismiss").hidden), "with an error unreported, the report offers Dismiss errors");
+  await page.click("#report-dismiss");
+  await mustHold(!(await marked(page)) && await page.evaluate(() => $("#report-dismiss").hidden), "Dismiss errors takes the mark away, and itself");
+  await page.click("#report-cancel");
+
+  // second-visit-in-test: the log kept on the device is the case, so the same device opens the page again
+  await page.close();
+  page = await device.opens("teststudy", { until: "none" });
+  await page.waitForFunction(() => $("#sb-version").textContent && $("#recent .recent"));
+  await readsDone(page);
   await page.click("#user-menu summary");
   await page.click("#report-problem");
   await goOn(page);
   const again = await issue(page);
-  await mustHold(again.title === "Unsupported browser: " && /Clicked “Report a problem…”$/.test(again.actions.split("\n").at(-1)) && /Clicked “Unsupported browser”/.test(again.actions),
-    "a page opened with the log kept still has the actions, and Report a problem in the avatar's menu opens the same report");
+  await mustHold(again.title === "Unsupported browser: " && /Clicked “Report a problem…”/.test(again.actions) && /— an earlier visit/.test(again.actions) && /Clicked “Unsupported browser”/.test(again.actions),
+    `a page opened again still has the earlier visit's lines, headed as such, and Report a problem in the avatar's menu opens the same report:\n${again.actions}`);
 
   // listed in Settings, kept on this device only, and cleared there
   await page.click("#user-menu summary");
   await page.click("#open-settings");
-  const listed = page.locator("#settings-dlg label.tick", { hasText: "Your last actions here" });
-  await mustHold(await listed.count() === 1, "Settings lists the actions among what is kept on this device only");
+  const listed = page.locator("#settings-dlg label.tick", { hasText: "Your actions, errors and usage counts here" });
+  await mustHold(await listed.count() === 1, "Settings lists the log among what is kept on this device only");
   await listed.locator("input").uncheck();
   await page.click("#settings-save");
-  await mustHold((await kept(page)).length <= 1, "unticked and saved, the log is cleared");
+  let left = await kept(page);
+  for (let i = 0; i < 50 && (left.errors.length || left.recs.length > 2); i++) { await page.waitForTimeout(100); left = await kept(page); }
+  await mustHold(left.errors.length === 0 && left.recs.length <= 2, "unticked and saved, the log is cleared", left);
   await ctx.close();
 }
 

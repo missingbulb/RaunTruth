@@ -1,0 +1,33 @@
+"""req/shell/report/action-log: every code the page's code writes to the log is one the shell's table declares, and the
+table only ever grows."""
+import json
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..'))
+# the codes shipped so far: a code once on users' devices keeps its name, for the counts kept under it
+SHIPPED = os.path.join(HERE, 'log_codes_shipped.json')
+
+
+def shell_codes():
+    text = open(os.path.join(ROOT, 'web', 'base', 'log_codes.js')).read()
+    return set(re.findall(r'^\s*"([\w.]+)":', text, re.M))
+
+
+def test_every_code_written_is_declared_and_none_is_taken_back():
+    codes = shell_codes()
+    assert len(codes) >= 30, f'the table read {len(codes)} codes: its form changed under this sweep'
+    written = {}
+    for d, _, files in os.walk(os.path.join(ROOT, 'web')):
+        for f in files:
+            if f.endswith('.js'):
+                path = os.path.join(d, f)
+                for c in re.findall(r'\blog\.(?:add|count)\("([\w.]+)"', open(path).read()):
+                    written.setdefault(c, path)
+    assert len(written) >= 10, f'only {len(written)} codes found written: the sweep lost its way'
+    undeclared = {c: os.path.relpath(p, ROOT) for c, p in written.items() if c not in codes}
+    assert not undeclared, f'written to the log but not in log_codes.js: {undeclared}'
+    shipped = set(json.load(open(SHIPPED)))
+    assert not shipped - codes, f'codes taken out of log_codes.js once shipped: {sorted(shipped - codes)}'
+    assert not codes - shipped, f'new codes: append them to {os.path.relpath(SHIPPED, ROOT)}: {sorted(codes - shipped)}'

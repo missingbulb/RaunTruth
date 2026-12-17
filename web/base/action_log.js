@@ -1,14 +1,18 @@
-// The user's last actions on this device (req/shell/report/action-log): what they clicked, ticked, chose or
-// opened, and the errors the page met, newest last, for a problem report to quote. Kept in the browser, so a
-// report filed after a reload still has what led to it; the page sends it nowhere.
-export const ACTIONS = "rauntruth-actions"; // [{at, kind, text}]: at an ISO time, kind "action" or "error"
-/** @typedef {"action" | "error"} ActionKind */
-/** @typedef {{at: string, kind: ActionKind, text: string}} Action */
-const KEEP = 200;
-const LONGEST = 160;
+// The page's log of what the user does and what goes wrong (req/shell/report/action-log), as a page keeps it: its clientLog,
+// fed by the page's controls, the errors nothing caught, and what its code warns of. A control's name is logged as the user
+// reads it; one inside an element marked data-log-as shows the user's own content (an image's name, a folder's) and is
+// logged by that mark instead, so no file name reaches the log.
+import { clientLog } from "./client_log.js";
+import { installErrorCapture, redact } from "./error_capture.js";
+import { SHELL_CODES } from "./log_codes.js";
+import { work } from "./pending.js";
+/** @import { LogPage } from "./client_log.js" */
+// the log as Settings lists it among what is kept on this device only, to clear
+export const LOG_ENTRY = "rauntruth-log";
+export const LOG_LABEL = "Your actions, errors and usage counts here, for a problem report";
+// the log the page kept before, one key in the browser, retired
+const RETIRED = "rauntruth-actions";
 
-// A control's name as the user reads it. One inside an element marked data-log-as shows the user's own content
-// (an image's name, a folder's), and is logged by that mark instead, so no file name reaches the log.
 /** @param {HTMLElement & Partial<Pick<HTMLInputElement, "labels">>} el */
 function nameOf(el) {
   const own = /** @type {HTMLElement | null} */ (el.closest("[data-log-as]"));
@@ -21,21 +25,21 @@ function nameOf(el) {
 function placeOf(el) {
   const box = el.closest("dialog, [popover]");
   if (!box) return "";
+  if (box.closest("[data-log-as]")) return ` in ${/** @type {HTMLElement} */ (box.closest("[data-log-as]")).dataset.logAs}`;
   const title = box.getAttribute("aria-label") || document.getElementById(/** @type {string} */ (box.getAttribute("aria-labelledby")))?.textContent || box.querySelector("h2")?.textContent;
   return title ? ` in ${title.trim()}` : "";
 }
 
-/** @param {Storage} [store] */
-export function actionLog(store = localStorage) {
-  /** @returns {Action[]} */
-  const read = () => { try { return JSON.parse(/** @type {string} */ (store.getItem(ACTIONS))) || []; } catch { return []; } };
-  /**
-   * @param {string} text
-   * @param {ActionKind} [kind]
-   */
-  function add(text, kind = "action") {
-    const list = [...read(), { at: new Date().toISOString(), kind, text: String(text).slice(0, LONGEST) }].slice(-KEEP);
-    try { store.setItem(ACTIONS, JSON.stringify(list)); } catch { /* no storage: nothing kept */ }
+/** @param {{ page: LogPage, version?: string }} o */
+export function actionLog({ page, version = "" }) {
+  try { localStorage.removeItem(RETIRED); } catch { /* no storage */ }
+  const browser = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Safari)\/(\d+)/) || []).slice(1).join(" ");
+  const log = clientLog({ page, codes: SHELL_CODES, version, browser, track: (p) => work.during(p, "the log's write") });
+  installErrorCapture((thrown, src) => log.error(thrown, { src }));
+  // what the page's code warns of, by its first words, which name no file: the detail after them stays in the console
+  for (const level of /** @type {const} */ (["warn", "error"])) {
+    const was = console[level].bind(console);
+    console[level] = (...a) => { was(...a); if (typeof a[0] === "string") log.add(level === "warn" ? "console.warn" : "console.error", redact(a[0].split(/[:\n]/)[0]).slice(0, 60)); };
   }
   // what the user does with the page's controls, by name, never what they type
   /** @param {Document | HTMLElement} [root] */
@@ -43,24 +47,22 @@ export function actionLog(store = localStorage) {
     root.addEventListener("click", (e) => {
       const el = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest?.("button, a, summary, [role=tab], [role=menuitem], canvas"));
       if (!el) return;
-      if (el.tagName === "CANVAS") return add("Clicked the image");
-      add(`Clicked “${nameOf(el)}”${placeOf(el)}`);
+      if (el.tagName === "CANVAS") return log.count("click.image");
+      log.add("click", `“${nameOf(el)}”${placeOf(el)}`);
     }, true);
-    root.addEventListener("contextmenu", (e) => { if (/** @type {Element} */ (e.target).tagName === "CANVAS") add("Right-clicked the image"); }, true);
+    root.addEventListener("contextmenu", (e) => { if (/** @type {Element} */ (e.target).tagName === "CANVAS") log.count("contextmenu.image"); }, true);
     root.addEventListener("change", (e) => {
       const el = /** @type {HTMLInputElement | HTMLSelectElement} */ (e.target);
       if (!el.matches?.("input, select")) return;
       const what = `“${nameOf(el)}”${placeOf(el)}`;
-      if (el.type === "checkbox" || el.type === "radio") add(`${/** @type {HTMLInputElement} */ (el).checked ? "Ticked" : "Unticked"} ${what}`);
-      else if (el.tagName === "SELECT") add(`Chose “${/** @type {HTMLSelectElement} */ (el).selectedOptions[0]?.textContent.trim() ?? ""}” in ${what}`);
-      else if (el.type === "range" || el.type === "number" || el.type === "color") add(`Set ${what} to ${el.value}`);
-      else if (el.type === "file") add(`Chose a file to open${placeOf(el)}`);
-      else add(`Changed ${what}`);
+      const on = /** @type {HTMLInputElement} */ (el).checked;
+      if (el.type === "checkbox" || el.type === "radio") log.add(on ? "tick" : "untick", what);
+      else if (el.tagName === "SELECT") log.add("choose", el.closest("[data-log-as]") ? `an option in ${what}` : `“${/** @type {HTMLSelectElement} */ (el).selectedOptions[0]?.textContent.trim() ?? ""}” in ${what}`);
+      else if (el.type === "range" || el.type === "number" || el.type === "color") log.add("set", `${what} to ${el.value}`);
+      else if (el.type === "file") log.add("file", placeOf(el));
+      else log.add("change", what);
     }, true);
-    addEventListener("error", (e) => add(`${e.message || "A script failed"}${e.filename ? ` (${e.filename.split("/").pop()}:${e.lineno})` : ""}`, "error"));
-    addEventListener("unhandledrejection", (e) => add(`${e.reason?.message || e.reason || "A promise failed"}`, "error"));
   }
-  return { add, watch,
-    /** @type {(n: number, kind?: ActionKind) => Action[]} */
-    last: (n, kind) => read().filter((e) => !kind || e.kind === kind).slice(-n), clear: () => { try { store.removeItem(ACTIONS); } catch { /* nothing kept */ } } };
+  return Object.assign(log, { watch });
 }
+/** @typedef {ReturnType<typeof actionLog>} PageLog */

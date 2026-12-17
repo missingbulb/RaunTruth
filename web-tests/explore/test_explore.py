@@ -510,11 +510,11 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
       change: { categories }, always: effects.always }).map((f) => f.sig);
     console.log(JSON.stringify([
       odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
-      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.rauntruth-actions']),
+      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download']),
       odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
       odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
       odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
-      odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin', 'storage.rauntruth-actions']),
+      odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin']),
     ]));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
