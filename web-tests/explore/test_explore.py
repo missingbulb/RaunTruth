@@ -540,3 +540,24 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
     assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
     assert elsewhere == ['unexplained a control download'], elsewhere
+
+
+
+def test_a_diff_past_a_megabyte_still_names_the_ids_it_touched(tmp_path):
+    # a restructure that rewrites most of the page makes a diff of many megabytes, which the walk's focus reads whole
+    repo = tmp_path / 'repo'
+    (repo / 'web').mkdir(parents=True)
+    (repo / 'studies' / 'one' / 'web').mkdir(parents=True)
+    git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True, capture_output=True)
+    git('init', '-q')
+    (repo / 'web' / 'page.html').write_text('<p>before</p>\n')
+    git('add', '-A')
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'base')
+    (repo / 'web' / 'page.html').write_text('<p id="kept">after</p>\n' + ''.join(f'<i>{"x" * 60} {k}</i>\n' for k in range(40000)))
+    script = """
+    import { focusFromDiff } from './explore.mjs';
+    console.log(JSON.stringify(focusFromDiff('HEAD', process.argv[1])));
+    """
+    r = run_driver(None, str(repo), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads(r.stdout.strip().split('\n')[-1]) == ['#kept']

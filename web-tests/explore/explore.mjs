@@ -45,8 +45,8 @@ const say = (...m) => { if (!args.quiet) console.log(...m); };
 const worldFile = (w) => (fs.existsSync(w) ? path.resolve(w) : path.join(HERE, "worlds", `${w}.json`));
 
 // the ids the page's own lines changed since base: what a feature touched, to weight up
-function focusFromDiff(base) {
-  const diff = execFileSync("git", ["-C", REPO, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(REPO, "studies")).map((s) => `studies/${s}/web`)]).toString();
+export function focusFromDiff(base, repo = REPO) {
+  const diff = execFileSync("git", ["-C", repo, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(repo, "studies")).map((s) => `studies/${s}/web`)], { maxBuffer: 1 << 30 }).toString();
   const ids = new Set();
   for (const line of diff.split("\n")) {
     if (!/^[+-](?![+-])/.test(line)) continue;
