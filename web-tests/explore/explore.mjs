@@ -253,8 +253,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
     const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: ownWrites(seen.writes), popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
-      // while its token is refused, the page renews it in the person's next click, whatever the click was for
-      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
+      // while its token is refused, the page renews it in the person's next click, Google's window included, whatever the click was for
+      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "popup", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
     if (fam.writes !== 0) for (const [, name] of seen.writes) written.add(name);
     const found = [];
     for (const [name, check] of Object.entries(ORACLES)) for (const f of check(s)) found.push({ ...f, oracle: name });

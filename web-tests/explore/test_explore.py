@@ -542,26 +542,6 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     assert elsewhere == ['unexplained a control download'], elsewhere
 
 
-
-def test_a_diff_past_a_megabyte_still_names_the_ids_it_touched(tmp_path):
-    # a restructure that rewrites most of the page makes a diff of many megabytes, which the walk's focus reads whole
-    repo = tmp_path / 'repo'
-    (repo / 'web').mkdir(parents=True)
-    (repo / 'studies' / 'one' / 'web').mkdir(parents=True)
-    git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True, capture_output=True)
-    git('init', '-q')
-    (repo / 'web' / 'page.html').write_text('<p>before</p>\n')
-    git('add', '-A')
-    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'base')
-    (repo / 'web' / 'page.html').write_text('<p id="kept">after</p>\n' + ''.join(f'<i>{"x" * 60} {k}</i>\n' for k in range(40000)))
-    script = """
-    import { focusFromDiff } from './explore.mjs';
-    console.log(JSON.stringify(focusFromDiff('HEAD', process.argv[1])));
-    """
-    r = run_driver(None, str(repo), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert json.loads(r.stdout.strip().split('\n')[-1]) == ['#kept']
-
 @pytest.mark.chromium_only
 def test_an_owner_screenshot_puts_the_walks_own_scale_back(tmp_path):
     # the shot takes two device pixels to a CSS pixel whatever the walk's scale, and every step after it runs at the
@@ -584,3 +564,39 @@ def test_an_owner_screenshot_puts_the_walks_own_scale_back(tmp_path):
     from PIL import Image
     assert said['shot'] and Image.open(tmp_path / 'owner.png').size[0] == 600, said
     assert (said['before'], said['after'], said['width']) == (2, 2, 300), said
+
+
+def test_a_diff_past_a_megabyte_still_names_the_ids_it_touched(tmp_path):
+    # a restructure that rewrites most of the page makes a diff of many megabytes, which the walk's focus reads whole
+    repo = tmp_path / 'repo'
+    (repo / 'web').mkdir(parents=True)
+    (repo / 'studies' / 'one' / 'web').mkdir(parents=True)
+    git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True, capture_output=True)
+    git('init', '-q')
+    (repo / 'web' / 'page.html').write_text('<p>before</p>\n')
+    git('add', '-A')
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'base')
+    (repo / 'web' / 'page.html').write_text('<p id="kept">after</p>\n' + ''.join(f'<i>{"x" * 60} {k}</i>\n' for k in range(40000)))
+    script = """
+    import { focusFromDiff } from './explore.mjs';
+    console.log(JSON.stringify(focusFromDiff('HEAD', process.argv[1])));
+    """
+    r = run_driver(None, str(repo), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads(r.stdout.strip().split('\n')[-1]) == ['#kept']
+
+
+def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
+    # a stage change met an expired token and Google's no; the sign-in that then gets a token finishes the change, its
+    # write and the stage it shows included, which the click's own family is held to as the work it resumes
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'event', 'event': 'expireToken', 'n': 0},
+        {'kind': 'event', 'event': 'googleAnswers', 'n': 1},
+        {'kind': 'click', 'key': '#stage-menu > summary', 'text': "Change the study's stage"},
+        {'kind': 'click', 'key': '#stage-up', 'text': 'Promote'},
+        {'kind': 'click', 'key': '#stage-change-go', 'text': 'Promote'},
+        {'kind': 'event', 'event': 'googleAnswers', 'n': 0},
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'}])
+    assert [s['error'] for s in run['steps']] == [None] * 7, [(s['action'].get('key'), s['error']) for s in run['steps']]
+    assert 'html.stage' in run['steps'][6]['change']['categories'], run['steps'][6]['change']
+    assert not [f for f in run['findings'] if '#sign-in-again' in f['what']], run['findings']
