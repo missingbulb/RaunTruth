@@ -316,4 +316,21 @@ for (const offline of [true, false]) {
   }, { maybe: true });
   await page.context().close();
 }
+// and the root deleted elsewhere under it: the root's read meets it gone, the reads that take it over meet that themselves
+{
+  const listing = held(), record = FILES.find((f) => f.id === ROOT);
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(/404|not found|not read|not kept/i, async () => {
+    await covering(page, "study.earlyRoot", "listing", "deleted", async () => {
+      await listing.asked;
+      drive.w.removeFile(record);
+      drive.drive.hold = () => null; listing.release();
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    drive.w.restoreFile(record);
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
 await done(0);

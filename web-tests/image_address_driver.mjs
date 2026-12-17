@@ -17,6 +17,7 @@ import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { modelBytes } from "./world.mjs";
 import { covering } from "./store_cells.mjs";
+import { held } from "./held.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -334,5 +335,23 @@ await expecting(/not found|404|Failed to load/i, async () => {
 });
 const opens = await page.evaluate(() => shellForTests.page.get("image") ?? null);
 await check(opens === null, "an address naming an image deleted from the store opens nothing", opens);
+await page.context().close();
+
+// ---- the same address begun early, meeting the network gone under its download: the open from the address meets that itself,
+// and nothing is left working
+const begun = () => page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the address's image begun"));
+const downloading = held();
+drive.hold = (c) => (c.kind === "download" && c.id === first.id ? downloading.hold() : null);
+page = await open(true, { email: OTHER, at: `${origin}${STUDY}${H1}` });
+await expecting(new RegExp(NETWORK_GONE.source + "|ERR_INTERNET_DISCONNECTED|ERR_FAILED"), async () => {
+  await covering(page, "study.addressImage", "id", "offline", async () => {
+    await downloading.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await begun();
+  });
+  await page.context().setOffline(false);
+  drive.hold = () => null; downloading.release();
+  await idle(page);
+}, { maybe: true });
 await page.context().close();
 await done(0);
