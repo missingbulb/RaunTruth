@@ -20,7 +20,8 @@ export const URL_BUDGET = 6500;
 const ERROR_LABEL = "Report a problem: an error happened";
 const ERROR_HELP = "The page met an error. Click to report it: the report includes what happened before it.";
 const COPIED = "The log is copied: paste it into the issue.";
-const NOT_COPIED = "The log could not be copied: download it instead.";
+// the clipboard refused: "download it" a link in the words, as in the dialog's own
+const NOT_COPIED = ["The log could not be copied: ", "download it", " instead."];
 
 // the new issue's address, cut to the budget: the oldest lines go first, then the newest error's records before it, then
 // its stack from the bottom. browser: {text, supported}; state: [[label, text]]; actions: lines, oldest first; errors: the
@@ -112,7 +113,12 @@ export function problemReport({ $, calls, log, repo, page, state }) {
   const name = () => `rauntruth-log-${page.replace(/\W+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jsonl`;
   $("#report-copy").onclick = async () => {
     log.add("report.copy");
-    try { await navigator.clipboard.writeText(await log.dump()); $("#report-msg").textContent = COPIED; } catch (e) { console.warn("the log could not be copied:", e); $("#report-msg").textContent = NOT_COPIED; }
+    try { await navigator.clipboard.writeText(await log.dump()); $("#report-msg").textContent = COPIED; } catch (e) {
+      console.warn("the log could not be copied:", e);
+      const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
+      link.onclick = () => $("#report-download").click();
+      $("#report-msg").replaceChildren(NOT_COPIED[0], link, NOT_COPIED[2]);
+    }
   };
   $("#report-download").onclick = async () => {
     log.add("report.download");

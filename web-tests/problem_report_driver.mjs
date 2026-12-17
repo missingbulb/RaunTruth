@@ -175,6 +175,13 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   const file = fs.readFileSync(await (await saved).path(), "utf8");
   await mustHold(/^\{"session":/.test(file) && file.includes("thrown-for-the-test") && file.includes("\"usage\"") && !file.includes(SECRET),
     `"download it" saves the whole log, sessions, errors and counts, one JSON a line (${file.split("\n").length} lines), naming no image`);
+  // the log copied where the browser refuses the clipboard: the dialog says so, "download it" a link in its words
+  await expecting(/could not be copied/, async () => { await page.click("#report-copy"); await page.waitForFunction(() => $("#report-msg").textContent); });
+  const instead = page.locator("#report-msg button.link", { hasText: "download it" });
+  await mustHold(await instead.count() === 1, "the clipboard refused, the dialog says the log could not be copied, with download it as a link", await page.textContent("#report-msg"));
+  const savedInstead = page.waitForEvent("download");
+  await instead.click();
+  await mustHold(/^\{"session":/.test(fs.readFileSync(await (await savedInstead).path(), "utf8")), "and that link saves the whole log");
   await page.click("#report-cancel");
 
   // an error dismissed, never reported: the mark goes
