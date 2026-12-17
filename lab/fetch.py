@@ -6,8 +6,9 @@ which git never holds; the repository keeps no list of the images: the study fil
 The study file (rauntruth-study.json, format rauntruth-study/3) is the lab's one interface to a study's Drive store
 (lab/study-file): its id is the environment variable RAUNTRUTH_STUDY_<STUDY>'s where that is set, else the one the study's root
 holds by that name (the root its study.json names, listed by link), and never kept in the repo or printed. It names the marks and the stage, and the index file (`index_file`) that names the images (id, SHA-256) and
-holds the damaged areas. The lab lists no folder: it
-downloads the files the study file names by id. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
+the folders they are in. Beyond the root, the lab lists by link only the data folders holding an image it scores, once
+each, to find each such image's areas file (`<stem>_areas.json`, its damaged areas) and download it; every other file
+it downloads by the id the study file names. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
 """
@@ -31,6 +32,21 @@ FROZEN_STAGES = ('review', 'public')
 NOT_MODEL = ('history', 'tagger', 'created', 'base')
 NOT_MODEL_ANYWHERE = ('tagger', 'email')
 NOT_MODEL_IN_IMAGE = ('drive_id',)
+
+
+# the end of an image's areas file's name, beside it in its folder (web/formats/image_names.js)
+AREAS_SUFFIX = '_areas.json'
+
+
+def areas_name(image_name):
+    """The name of an image's areas file: the image's name without its extension, then `_areas.json`."""
+    return re.sub(r'\.[^.]*$', '', image_name) + AREAS_SUFFIX
+
+
+def usable_outline(o):
+    """Whether an area's outline is one the page reads: at least three [x, y] number pairs."""
+    point = lambda p: isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in p)
+    return isinstance(o, list) and len(o) >= 3 and all(point(p) for p in o)
 
 
 class ChecksumMismatch(Exception):
@@ -190,14 +206,41 @@ class StudyFile:
         """{image SHA-256: Drive id} of the images the study file's index names whose hash it holds."""
         return {i['sha']: i['id'] for i in self.index_images() if i.get('sha')}
 
-    def damaged(self):
-        """{image SHA-256: damaged areas, [[[x, y], ...], ...] in its pixels}: the index file's tags, by Drive id."""
-        held = self.index.get('tags')
-        tags = held if isinstance(held, dict) else {}
-        by_id = tags.get('images') if isinstance(tags.get('images'), dict) else {}
-        shas = {v: k for k, v in self.image_ids().items()}
-        return {shas[fid]: own['damaged'] for fid, own in by_id.items()
-                if fid in shas and isinstance(own, dict) and own.get('damaged')}
+    def damaged(self, only=None):
+        """{image SHA-256: damaged areas, [[[x, y], ...], ...] in its pixels}: each image's areas file, found by listing by link
+        the data folder the index puts it in, each folder once; with only (a set of SHA-256), just those images' folders and
+        files. An image whose name another of its folder's shares once the extension is dropped has none. A folder that cannot
+        be listed stops the lab: scoring without its areas would be wrong."""
+        wanted = [i for i in self.index_images() if i.get('sha') and isinstance(i.get('folder'), str)
+                  and (only is None or i['sha'] in only)]
+        stems = {}
+        for i in self.index_images():
+            key = (i.get('folder'), areas_name(i['name']))
+            stems[key] = stems.get(key, 0) + 1
+        listed, out = {}, {}
+        for i in wanted:
+            folder, name = i['folder'], areas_name(i['name'])
+            if stems[(folder, name)] > 1:
+                continue
+            if folder not in listed:
+                try:
+                    listed[folder] = self.transport.listing(folder)
+                except CannotList as e:
+                    raise SystemExit(f"a data folder of the study could not be listed to find its images' areas files: {e}")
+            found = sorted((e for e in listed[folder] if e['name'] == name and not e['folder']), key=lambda e: e['id'])
+            if not found:
+                continue
+            path = os.path.join(self.raw, 'areas', i['sha'] + '.json')
+            self.transport.download(found[-1]['id'], path)
+            try:
+                doc = json.load(open(path))
+            except ValueError:
+                doc = None
+            areas = doc.get('damaged') if isinstance(doc, dict) else None
+            outlines = [a['outline'] for a in areas or [] if isinstance(a, dict) and usable_outline(a.get('outline'))]
+            if outlines:
+                out[i['sha']] = outlines
+        return out
 
     def marks(self, kind):
         """{image SHA-256: file id} of the marks of that kind: 'locked', the model its owner locked (req/shell/extractions/lock)."""
