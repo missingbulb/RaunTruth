@@ -192,5 +192,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  // the device a page of open()'s was opened on, for the world's changes made on it (world.mjs)
+  const deviceOf = (page) => devices.get(page);
+
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, visitedAgain, deviceOf, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }
