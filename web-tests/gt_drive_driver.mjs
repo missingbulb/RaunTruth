@@ -143,6 +143,10 @@ await check(!!group && group.what === `Common Model · ${sharedEdits} edit${shar
   && mine.length === 1 && mine[0].orange && /^Local edit/.test(mine[0].help) && rowsNow.every((r) => !r.what || r.left)
   && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && r.shared && r.blue) && rowsNow.some((r) => r.what === "Image opened" && r.shared && r.blue),
   "Edit History folds the Common Model's edits into one blue-timed row, the run and the image's opening under it blue too, the edit since orange and called a local edit, each row's time on its left", rowsNow);
+// the count after "Common Model" is greyed a little (owner, 2026-12-17)
+await check(await page.evaluate(() => { const what = document.querySelector("#eh-list > li.shared .what"), n = what?.querySelector(".count");
+  return !!n && /edits?$/.test(n.textContent) && !what.firstChild.textContent.includes("edit") && getComputedStyle(n).color !== getComputedStyle(what).color; }),
+  "the Common Model's row greys its count of edits, not its name");
 // the times are one column, the fold's chevron in the column of the dot (owner, 2026-12-17)
 const timed = rowsNow.filter((r) => r.x !== undefined);
 await check(timed.length >= 4 && timed.every((r) => r.x === timed[0].x && r.lead === timed[0].lead) && rowsNow.some((r) => r.chev),

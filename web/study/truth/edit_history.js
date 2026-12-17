@@ -10,7 +10,7 @@ import { put, replaceChanged } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { ActionLog, TruthModule } from "./truth_history.js" */
 /** @typedef {{ring(box: Box | null, opts?: {pan?: boolean}): void, inView(box: Box): boolean}} RingViewer */
-/** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean, tone?: "shared" | "local", back?: boolean}} RowItem */
+/** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean, tone?: "shared" | "local", back?: boolean, count?: string}} RowItem */
 /** @typedef {{kind: "rule", cls: string[], what: string, at?: undefined, i?: undefined} | {kind: "mark", cls: string[], what: string, at?: undefined, i?: undefined}} Rule */
 /** @typedef {{closest?(selector: string): HTMLElement | null}} Closest */
 /** @typedef {RowItem | Rule} Row */
@@ -130,7 +130,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
       if (it.common) {
         const key = `common@${seq[a].at}`, open = unfolded.has(key), at = cur >= a && cur <= b;
         flat.push({ kind: "row", key, group: true, open, i: b, a: seq[b], cls: ["group", "shared", ...(at && !open ? ["here"] : []), ...(b > cur ? ["undone"] : [])],
-          dot: at && !open, what: `Common Model · ${n} edit${n === 1 ? "" : "s"}`, when: clock(seq[b].at), at: seq[b].at, go: b + 1, tone: "shared", back: true });
+          dot: at && !open, what: "Common Model", count: ` · ${n} edit${n === 1 ? "" : "s"}`, when: clock(seq[b].at), at: seq[b].at, go: b + 1, tone: "shared", back: true });
         if (open) for (let k = b; k >= a; k--) flat.push(one(k, { cls: ["member", ...(k === cur ? ["here"] : []), ...(k > cur ? ["undone"] : [])], dot: k === cur }));
         continue;
       }
@@ -166,6 +166,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
     if (r.title) el.dataset.help = r.title;
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
+    if (r.count) { const count = document.createElement("span"); count.className = "count"; count.textContent = r.count; what.append(count); }
     const when = document.createElement("span"); when.className = "when"; when.textContent = r.when;
     const by = r.by ? `by ${r.by}` : "";
     if (r.tone) when.classList.add(r.tone);

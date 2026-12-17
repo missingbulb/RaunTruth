@@ -16,6 +16,7 @@
 #eh-list .when { flex: none; color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
 #eh-list .when.shared { color: var(--accent); }
 #eh-list .when.local { color: var(--orange); }
+#eh-list .what .count { color: var(--dim); font-weight: 400; }
 #eh-list .back { flex: none; color: var(--accent); font-size: var(--fs-4); }
 #eh-list li.here .back { visibility: hidden; }
 #eh-list li.undone .what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line); }

@@ -1889,7 +1889,7 @@ nobody has decided: what the page does there is not a requirement yet.
   one this device last loaded or updated, kept with the draft; nothing more is fetched to mark the rows. Corrected by
   the owner the same day: what lies under the Common Model is in it too, so the run and the image's opening under it are
   blue; the times are one column, a fold's chevron in the column of the current row's dot, and only the edits unfolded
-  from the Common Model's row indented, a little. Tests:
+  from the Common Model's row indented, a little; the count after "Common Model" greyed a little. Tests:
   `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
