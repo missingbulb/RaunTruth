@@ -7,6 +7,7 @@ import os
 import subprocess
 from importlib import metadata
 import sys
+import tempfile
 
 import pytest
 
@@ -60,7 +61,37 @@ class _FailuresAsTheyCome:
         terminal.flush()
 
 
+# Where a run's temporary files go, the browsers' profiles, caches and shared memory among them: a memory filesystem,
+# where the machine has one with room (req/checks/test-browser); the test image's is sized for it (run.sh).
+MEMORY = '/dev/shm'
+MEMORY_ROOM = 2 << 30
+_temp = []
+
+
+def _temp_in_memory():
+    if _temp:
+        return _temp[0]
+    try:
+        room = os.statvfs(MEMORY).f_bavail * os.statvfs(MEMORY).f_frsize
+    except OSError:
+        room = 0
+    if room >= MEMORY_ROOM:
+        folder = os.path.join(MEMORY, f'rauntruth-tests-{os.getuid()}')
+        os.makedirs(folder, exist_ok=True)
+        os.environ['TMPDIR'] = folder
+        tempfile.tempdir = None
+        _temp.append(f'in memory, {folder}')
+    else:
+        _temp.append(f'on disk, {tempfile.gettempdir()}: {MEMORY} has under {MEMORY_ROOM >> 30} GiB free')
+    return _temp[0]
+
+
+def pytest_report_header(config):
+    return f'temporary files: {_temp_in_memory()}'
+
+
 def pytest_configure(config):
+    _temp_in_memory()
     # every conftest importing this hook calls it; one teller per run, and none in an xdist worker, whose output no one sees
     if not hasattr(config, 'workerinput') and not config.pluginmanager.has_plugin('failures-as-they-come'):
         config.pluginmanager.register(_FailuresAsTheyCome(config), 'failures-as-they-come')

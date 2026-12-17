@@ -11,4 +11,5 @@ image=$1; shift
 missing=$(git rev-list --objects --missing=print HEAD | sed -n 's/^?//p')
 [ -z "$missing" ] || echo "$missing" | git -c fetch.negotiationAlgorithm=noop fetch -q origin --no-tags --no-write-fetch-head --recurse-submodules=no --filter=blob:none --stdin
 docker network inspect rauntruth-tests > /dev/null 2>&1 || docker network create --internal rauntruth-tests > /dev/null
-exec docker run --rm --network rauntruth-tests -e CI=true -e GROUP -e DURATIONS -e TEST_READS -v "$PWD:/repo" -w /repo "$image" sh dev/tools/test-image/inside.sh "$@"
+# a memory filesystem with room for the run's temporary files (req/checks/test-browser): Docker's own /dev/shm is 64 MiB
+exec docker run --rm --shm-size=4g --network rauntruth-tests -e CI=true -e GROUP -e DURATIONS -e TEST_READS -v "$PWD:/repo" -w /repo "$image" sh dev/tools/test-image/inside.sh "$@"

@@ -14,10 +14,11 @@ export const BLOBS_READ_OFFLINE = ENGINE !== "webkit";
 // Playwright's WebKit on Linux takes whether the machine is online from GLib, which says offline wherever no route
 // leads off the machine, as on the test image's network: it is told to take the network as there, as a person's
 // Safari finds it, and a test's own setOffline still turns it off.
+// Chromium draws in its browser process, as no case can tell apart from a GPU process of its own (req/checks/test-browser).
 export const LAUNCH = ENGINE === "firefox"
   ? { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.out-of-process": false, "extensions.systemAddon.update.enabled": false, "extensions.systemAddon.update.url": "", "dom.events.testing.asyncClipboard": true }, env: { ...process.env, MOZ_WEBGL_FORCE_EGL: "1" } }
   : ENGINE === "webkit" ? { env: { ...process.env, GIO_USE_NETWORK_MONITOR: "base" } }
-  : {};
+  : { args: ["--in-process-gpu"] };
 
 // A context for a test of the 3D view: with no GPU the browser draws each of its frames in software, pixel by
 // pixel, and at half the pixels to a CSS pixel a frame is a quarter of that work, the page laid out as it was.
