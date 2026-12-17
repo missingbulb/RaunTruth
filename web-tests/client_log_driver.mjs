@@ -103,6 +103,11 @@ try {
     await third.ready;
     const s4 = await stored("study");
     out.expired = { chunks: s4.chunks.length, errors: s4.errors.length, lines: third.lines(5) };
+    // a visit whose first line is written before its start has read the visits before it: its own line is not one of theirs
+    const quick = clientLog({ page: "study", codes, now });
+    quick.add("study.open", "quick");
+    await quick.flush(); await quick.ready;
+    out.quick = quick.lines(8);
 
     // ---- a report's address: the budget, however long the stack and the lines ----
     const stack = Array.from({ length: 200 }, (_, i) => `    at fn${i} (https://example.test/web/study/very/long/path/module_${i}.js:${i}:${i})`).join("\n");
@@ -135,6 +140,7 @@ try {
   holds(out.expired.chunks === 0 && out.expired.errors === 0 && out.expired.lines.length === 0, "past its days, the log is gone at the next start", out.expired);
   holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);
   holds(!out.short, "an address within its budget is not cut");
+  holds(out.quick.length === 1 && /Opened the study quick$/.test(out.quick[0]), "a visit's own lines, written before its start ends, are never an earlier visit's", out.quick);
 } catch (e) {
   console.error(e); failed = true;
 }

@@ -120,7 +120,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
       for (const x of kept) if (x.chunk) sizes.set(`${x.chunk.s}/${x.chunk.i}`, x.size); else if (x.error) { sizes.set(`e/${x.error.fp}`, x.size); errors.set(x.error.fp, x.error); }
       /** @type {Map<string, { head: SessionHead, recs: LogRecord[] }>} */
       const sessions = new Map();
-      for (const x of kept) if (x.chunk) { const s = sessions.get(x.chunk.s) || { head: x.chunk.head, recs: [] }; s.recs.push(...x.chunk.recs); sessions.set(x.chunk.s, s); }
+      for (const x of kept) if (x.chunk && x.chunk.s !== head.session) { const s = sessions.get(x.chunk.s) || { head: x.chunk.head, recs: [] }; s.recs.push(...x.chunk.recs); sessions.set(x.chunk.s, s); }
       past = [...sessions.values()].sort((a, b) => a.head.at - b.head.at);
       for (const s of past) { s.recs.sort((a, b) => a.q - b.q); s.recs = s.recs.slice(-BEFORE); }
     };
