@@ -174,14 +174,27 @@ def census(root=ROOT, sites=None):
                 else 'its operation is none of store_matrix.json\'s: say it in a "// op:" line above the statement' + ('' if holds else ', and what it holds in a "// holds:" line')))
             holds = [h for h in holds or [] if h in held]
         door = (op or {}).get('door')
-        cells = []
+        cells, cannot = [], []
         for kind in [k for k in s['kinds'] if k != 'ok']:
             by = [(h, c) for h in holds for c in changes if op and met(matrix, h, c, op) == kind]
+            # an outcome no change of Table 1 gives for what the site holds is no cell: its handler is there for the type alone
+            if not by and not unresolved:
+                cannot.append(kind)
+                continue
             whys = sorted({changes[c]['why'] for _, c in by if changes[c].get('why')}) if s['readsWhy'].get(kind) else []
             for why in whys or [None]:
                 cells.append({'site': name, 'kind': kind, 'why': why, 'by': [(h, c) for h, c in by if why is None or changes[c].get('why') == why],
-                              'claims': [], 'unsupported': []})
-        rows.append({'site': name, 'file': s['file'], 'op': s['op'], 'door': door, 'operation': op, 'holds': holds, 'cells': cells, 'unresolved': unresolved})
+                              'claims': [], 'unsupported': [], 'kept': None})
+        for k in s.get('keptAway', []):
+            x = next((x for x in cells if said_cell(x) == k['cell']), None)
+            if not x:
+                fail('kept', f'{where}: "{name}" keeps away {k["cell"]}, which is no cell of "{name}"')
+            elif not k['why'].strip():
+                fail('kept', f'{where}: "{name}" keeps away {k["cell"]} and gives no reason')
+            else:
+                x['kept'] = k['why']
+        rows.append({'site': name, 'file': s['file'], 'op': s['op'], 'door': door, 'operation': op, 'holds': holds, 'cells': cells, 'cannot': cannot,
+                     'unresolved': unresolved})
 
     row_of = {r['site']: r for r in rows}
     for c in covering:
@@ -205,6 +218,8 @@ def census(root=ROOT, sites=None):
         hit = [x for x in (row or {}).get('cells', []) if x['kind'] == u['kind']]
         if not row:
             fail('claim', f'{where}: unsupportedCell("{u["site"]}", "{u["kind"]}") names no site of the page\'s')
+        elif not hit and u['kind'] in row['cannot']:
+            fail('claim', f'{where}: unsupportedCell("{u["site"]}", "{u["kind"]}") names an outcome that cannot arise there: no change of Table 1 gives it')
         elif not hit:
             fail('claim', f'{where}: unsupportedCell("{u["site"]}", "{u["kind"]}") names no outcome the site handles past ok')
         elif not u['issue'] or not u['why'].strip():
@@ -216,13 +231,19 @@ def census(root=ROOT, sites=None):
 
     cells = [x for r in rows for x in r['cells']]
     for x in cells:
+        if x['kept'] and x['unsupported']:
+            fail('kept', f'{x["site"]} / {said_cell(x)} is kept away, and recorded unsupported too')
+        if x['kept'] and x['claims']:
+            fail('kept', f'{x["site"]} / {said_cell(x)} is kept away, and claimed by a test too')
         # a site whose holds are not resolved has said so already: its cells cannot be claimed until they are
-        if not x['claims'] and not x['unsupported'] and not row_of[x['site']]['unresolved']:
+        if not x['claims'] and not x['unsupported'] and not x['kept'] and not row_of[x['site']]['unresolved']:
             ways = ', '.join(f'{h} x {c}' for h, c in x['by'])
-            fail('uncovered', f'{x["site"]} / {said_cell(x)}: no test claims it' + (f' (by {ways})' if ways
-                 else ': no change of Table 1 gives it for what the site holds, so only unsupportedCell() can'))
+            fail('uncovered', f'{x["site"]} / {said_cell(x)}: no test claims it (by {ways}); where the page never lets it happen, say why '
+                 'in a "// kept away: <outcome>: <why>" line above the site')
     claimed = sum(1 for x in cells if x['claims'])
     recorded = sum(1 for x in cells if x['unsupported'] and not x['claims'])
+    kept = sum(1 for x in cells if x['kept'])
+    impossible = sum(len(r['cannot']) for r in rows)
     doc = rendered(matrix, rows)
     try:
         with open(os.path.join(root, DOC), encoding='utf-8') as f:
@@ -232,7 +253,8 @@ def census(root=ROOT, sites=None):
     if now != doc:
         fail('doc', f'{DOC.replace(os.sep, "/")} is ' + ('missing' if now is None else 'stale') + ': python3 dev/tools/build/store_census.py --write')
     return {'fails': fails, 'cells': len(cells), 'claimed': claimed, 'unsupported': recorded, 'doc': doc,
-            'summary': f'store matrix: {len(cells)} cells, {claimed} claimed, {recorded} unsupported'}
+            'kept': kept, 'cannot': impossible,
+            'summary': f'store matrix: {len(cells)} cells, {claimed} claimed, {recorded} unsupported, {kept} kept away; {impossible} cannot arise'}
 
 
 def said_cell(x):
@@ -261,10 +283,13 @@ def rendered(matrix, rows):
     out += ['', '## Table 2: each place the page settles a store answer, and what claims each of its cells', '',
             '| Site | File | Operation | Holds | Cell | Met by | Claimed by |', '|---|---|---|---|---|---|---|']
     for r in sorted(rows, key=lambda r: r['site']):
-        for x in r['cells'] or [None]:
-            claim = '' if x is None else ', '.join(sorted(set(x['claims'])) + [f'unsupported {u}' for u in sorted(set(x['unsupported']))]) or '**none**'
+        for x in r['cells'] or ([] if r.get('cannot') else [None]):
+            claim = '' if x is None else ', '.join(sorted(set(x['claims'])) + [f'unsupported {u}' for u in sorted(set(x['unsupported']))]
+                                                  + ([f'kept away: {x["kept"]}'] if x['kept'] else [])) or '**none**'
             out.append('| ' + ' | '.join([f'`{r["site"]}`', f'`{r["file"]}`', f'{r["op"]} ({r["door"]})', ', '.join(r['holds']),
                                          'ok alone' if x is None else said_cell(x), '' if x is None else ', '.join(f'{h} x {c}' for h, c in x['by']), claim]) + ' |')
+        for kind in r.get('cannot', []):
+            out.append('| ' + ' | '.join([f'`{r["site"]}`', f'`{r["file"]}`', f'{r["op"]} ({r["door"]})', ', '.join(r['holds']), kind, '', 'cannot arise']) + ' |')
     return '\n'.join(out) + '\n'
 
 

@@ -131,6 +131,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     show();
     try {
       // a refusal fails the save, as said below and on the status bar
+      // kept away: missing: a save makes the study's settings file anew where it is gone
       await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
         ok: () => {},
         missing: ({ error }) => { throw error; },

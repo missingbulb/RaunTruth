@@ -71,8 +71,6 @@ await covering(page, "page.title", "id", "offline", async () => {});
 await unsupportedCell("page.title", "denied", 12, "the owner will not serve it", async () => {});
 await covering(page, "page.saved", "copy", "deleted", async () => {});
 await covering(page, 'page.saved', "copy", "edited", async () => {});
-await unsupportedCell("page.saved", "denied", 12, "the owner will not serve it", async () => {});
-await unsupportedCell("page.saved", "unknown", 12, "the owner will not serve it", async () => {});
 '''
 
 
@@ -104,14 +102,45 @@ def redrawn(good, tmp_path, **changed):
     root, sites = good
     shutil.copytree(root, tmp_path, dirs_exist_ok=True)
     draw(tmp_path, **changed)
+    sites = None if 'page' in changed else sites
     return [f'{rule}: {what}' for rule, what in store_census.census(str(tmp_path), sites=sites)['fails'] if rule != 'doc' or 'doc' in changed.get('expect', '')]
 
 
 def test_a_page_whose_every_cell_is_claimed_passes_and_is_counted(good):
     c = store_census.census(good[0], sites=good[1])
     assert c['fails'] == []
-    # the title's missing and unknown(offline), the save's missing: claimed; the three denied or unknown no change gives: unsupported
-    assert c['summary'] == 'store matrix: 6 cells, 3 claimed, 3 unsupported'
+    # the title's missing and unknown(offline), the save's missing: claimed; the title's denied: unsupported; the save's denied and
+    # unknown, which no change of Table 1 gives for a copy, are no cells
+    assert c['summary'] == 'store matrix: 4 cells, 3 claimed, 1 unsupported, 0 kept away; 2 cannot arise'
+
+
+def test_an_outcome_no_change_gives_is_listed_apart_as_one_that_cannot_arise(good):
+    rows = [r for r in store_census.census(good[0], sites=good[1])['doc'].splitlines() if 'cannot arise' in r]
+    assert [r.split(' | ')[4] for r in rows if '`page.saved`' in r] == ['denied', 'unknown'], rows
+
+
+KEPT = PAGE.replace('export const title', '// kept away: denied: the page asks for access before it reads\nexport const title')
+UNKEPT = CLAIMS.replace('await unsupportedCell("page.title", "denied", 12, "the owner will not serve it", async () => {});\n', '')
+
+
+def test_a_cell_the_page_keeps_away_is_owed_no_claim_and_says_why(good, tmp_path):
+    root = shutil.copytree(good[0], tmp_path, dirs_exist_ok=True)
+    draw(root, page=KEPT, claims=UNKEPT)
+    c = store_census.census(str(root))
+    assert [f for f in c['fails'] if f[0] != 'doc'] == [] and c['summary'] == 'store matrix: 4 cells, 3 claimed, 0 unsupported, 1 kept away; 2 cannot arise'
+    assert 'kept away: the page asks for access before it reads' in c['doc']
+
+
+@pytest.mark.parametrize('page, claims, what', [
+    (KEPT.replace('kept away: denied:', 'kept away: changed:'), UNKEPT, 'keeps away changed, which is no cell of "page.title"'),
+    (KEPT.replace(': the page asks for access before it reads', ':'), UNKEPT, 'gives no reason'),
+    (KEPT, CLAIMS, 'page.title / denied is kept away, and recorded unsupported too'),
+    (KEPT.replace('kept away: denied:', 'kept away: unknown(offline):'), UNKEPT, 'page.title / unknown(offline) is kept away, and claimed by a test too'),
+    (PAGE, CLAIMS + 'await unsupportedCell("page.saved", "unknown", 12, "the owner will not serve it", async () => {});\n', 'names an outcome that cannot arise'),
+])
+def test_the_census_refuses_a_cell_kept_away_or_recorded_where_it_cannot_be(good, tmp_path, page, claims, what):
+    fails = redrawn(good, tmp_path, page=page, claims=claims)
+    assert any(what in f for f in fails), '\n'.join(fails)
 
 
 def test_a_site_is_read_with_its_operation_its_outcomes_and_what_it_holds(good):

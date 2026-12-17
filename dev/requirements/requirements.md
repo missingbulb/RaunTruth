@@ -5285,7 +5285,11 @@ starting the longest of its tests first on two workers per core (set by the owne
   Every place in the page's code that settles a store answer (`settle("<site>", …)`) is found from the code itself,
   with the outcomes it handles and what it holds (by its operation, or a `// holds:` line above it), and a census fails
   while any of its outcomes past `ok` has neither a test that drives the chain (something held, the change, the
-  place's request) and shows that place's handler ran, nor an `unsupported` test. A contract test under Node plays
+  place's request) and shows that place's handler ran, nor an `unsupported` test, nor a `// kept away: <outcome>: <why>`
+  line above it saying why the page never meets it there. An outcome no change of the table gives for what the place
+  holds is no cell: its handler is there for the type alone, and the census lists it apart as one that cannot arise. Set
+  by the owner on 2026-12-17: for a read, a sign-in that lost its access is absorbed, as the page asks for the sign-in
+  again before it reads. A contract test under Node plays
   every operation of the layer against every change on the Drive fake and checks the outcome the table names. The
   cells together stay under a time budget, `web-tests/store_matrix_budget.json`. `dev/requirements/store-matrix.GENERATED.md`
   shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,

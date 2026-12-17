@@ -141,6 +141,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
      */
     lock(sha, file, sha256 = null) {
       // a refusal fails the lock, which its caller says
+      // kept away: missing: a save makes the study's settings file anew where it is gone
       return writeMarks({ reader, writer: sd, root: /** @type {string} */ (place.root()), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email(), sha256 } : null }] }).settle("tagger.lock", {
         ok: () => {},
         missing: ({ error }) => { throw error; },

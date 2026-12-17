@@ -195,6 +195,8 @@ export function dataMode(ctx) {
       /** @param {unknown} error @returns {StudyTags & { unread: true }} */
       const unreadTags = (error) => { console.warn("the tags file was not read:", error); return { images: {}, folders: {}, unread: true }; };
       // holds: listing, id, sign-in
+      // kept away: missing: the tags come from the study this load has just read, kept for the visit
+      // kept away: unknown: the tags come from the study this load has just read, kept for the visit
       if (top) tagsDoc = await readTags(reader, top).settle("data.tags-read", {
         ok: ({ value }) => value,
         missing: ({ error }) => unreadTags(error), denied: ({ error }) => unreadTags(error), unknown: ({ error }) => unreadTags(error) });
@@ -818,6 +820,7 @@ export function dataMode(ctx) {
         // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
         if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
+          // kept away: missing: a save makes the study's settings file anew where it is gone
           await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.name-files", {
             ok: () => undefined,
             missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });

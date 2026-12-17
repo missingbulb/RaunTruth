@@ -5,7 +5,8 @@
 //   node dev/tools/build/store_sites.mjs [--root DIR]     prints {sites: [...], escapes: [...]}
 // a site: {site, literal, file, line, op, chain, kinds, inline, holds, handlers: {kind: [start, end]}, readsWhy: {kind: bool}}
 //   op: the store method nearest the settle that made the answer, or what a `// op:` line above the statement names, or null;
-//   holds: what a `// holds:` line above it names, or null; handlers: each inline arrow function's offsets in its file
+//   holds: what a `// holds:` line above it names, or null; handlers: each inline arrow function's offsets in its file;
+//   keptAway: each `// kept away: <outcome>: <why>` line above it, {cell, why}
 // an escape: {file, line, call}, call one of orThrow, peek, answer
 import fs from "node:fs";
 import path from "node:path";
@@ -79,6 +80,8 @@ export async function storeSites(root = REPO) {
     for (let k = line - 1; k >= 0 && /^\s*\/\//.test(lines[k]); k--) {
       const m = /^\s*\/\/\s*(holds|op):\s*(.*?)\s*$/.exec(lines[k]);
       if (m && !(m[1] in out)) out[m[1]] = m[2].split(",").map((s) => s.trim()).filter(Boolean);
+      const kept = /^\s*\/\/\s*kept away:\s*([a-z-]+(?:\([a-z-]+\))?)\s*:\s*(.*?)\s*$/.exec(lines[k]);
+      if (kept) (out.kept ??= []).push({ cell: kept[1], why: kept[2] });
     }
     return out;
   };
@@ -108,7 +111,8 @@ export async function storeSites(root = REPO) {
           if (name !== "settle") { if (!inLayer(file)) escapes.push({ file, line: line + 1, call: name }); }
           else {
             const [first, on] = node.arguments, literal = !!first && ts.isStringLiteralLike(first);
-            const above = { ...said(lines, line), ...said(lines, lineOf(statementOf(node))) };
+            const near = said(lines, line), at = lineOf(statementOf(node)), far = at === line ? {} : said(lines, at);
+            const above = { ...near, ...far, kept: [...(near.kept ?? []), ...(far.kept ?? [])] };
             const chain = chainOf(receiver), handlers = {}, why = {};
             let inline = !!on && ts.isObjectLiteralExpression(on);
             for (const p of inline ? on.properties : []) {
@@ -118,7 +122,7 @@ export async function storeSites(root = REPO) {
               why[key] = readsWhy(p.initializer);
             }
             sites.push({ site: literal ? first.text : first ? first.getText(sf) : null, literal, file, line: line + 1,
-              op: above.op?.[0] ?? chain.find((m) => m !== "map") ?? null, chain, kinds: Object.keys(handlers), inline, holds: above.holds ?? null, handlers, readsWhy: why });
+              op: above.op?.[0] ?? chain.find((m) => m !== "map") ?? null, chain, kinds: Object.keys(handlers), inline, holds: above.holds ?? null, handlers, readsWhy: why, keptAway: above.kept ?? [] });
           }
         }
       }
