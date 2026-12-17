@@ -394,27 +394,6 @@
     "parent": "The mode row"
    },
    {
-    "name": "Edit History button",
-    "select": "#history-btn",
-    "control": true,
-    "box": false,
-    "parent": "The mode row"
-   },
-   {
-    "name": "Undo a GT action",
-    "select": "#gt-undo",
-    "control": true,
-    "box": false,
-    "parent": "The mode row"
-   },
-   {
-    "name": "Redo a GT action",
-    "select": "#gt-redo",
-    "control": true,
-    "box": false,
-    "parent": "The mode row"
-   },
-   {
     "name": "Tasks' progress",
     "select": "#gt-strip",
     "control": false,
@@ -968,11 +947,32 @@
     "parent": "Edit History"
    },
    {
-    "name": "Clear all history",
-    "select": "#eh-clear",
+    "name": "Edit bar",
+    "select": "#edit-tools",
+    "control": false,
+    "box": false,
+    "parent": "Image view"
+   },
+   {
+    "name": "Edit History button",
+    "select": "#history-btn",
     "control": true,
     "box": false,
-    "parent": "Edit History"
+    "parent": "Edit bar"
+   },
+   {
+    "name": "Undo a GT action",
+    "select": "#gt-undo",
+    "control": true,
+    "box": false,
+    "parent": "Edit bar"
+   },
+   {
+    "name": "Redo a GT action",
+    "select": "#gt-redo",
+    "control": true,
+    "box": false,
+    "parent": "Edit bar"
    },
    {
     "name": "Keys legend",
@@ -1809,9 +1809,6 @@
       "Download Analysis": "gone",
       "The mode row": "gone",
       "Enter Edit Mode / Back to View Mode": "gone",
-      "Edit History button": "gone",
-      "Undo a GT action": "gone",
-      "Redo a GT action": "gone",
       "Tasks' progress": "gone",
       "Analysis Tasks' title": "gone",
       "Areas menu": "gone",
@@ -1891,7 +1888,10 @@
       "Edit History's count": "gone",
       "Hide Edit History": "gone",
       "Edit History's rows": "gone",
-      "Clear all history": "gone",
+      "Edit bar": "gone",
+      "Edit History button": "gone",
+      "Undo a GT action": "gone",
+      "Redo a GT action": "gone",
       "Keys legend": "on",
       "Model alone's key": "gone",
       "3D or 2D's key": "gone",
@@ -2062,9 +2062,6 @@
       "Download Analysis": "gone",
       "The mode row": "gone",
       "Enter Edit Mode / Back to View Mode": "gone",
-      "Edit History button": "gone",
-      "Undo a GT action": "gone",
-      "Redo a GT action": "gone",
       "Tasks' progress": "gone",
       "Analysis Tasks' title": "gone",
       "Areas menu": "gone",
@@ -2144,7 +2141,10 @@
       "Edit History's count": "gone",
       "Hide Edit History": "gone",
       "Edit History's rows": "gone",
-      "Clear all history": "gone",
+      "Edit bar": "gone",
+      "Edit History button": "gone",
+      "Undo a GT action": "gone",
+      "Redo a GT action": "gone",
       "Keys legend": "on",
       "Model alone's key": "gone",
       "3D or 2D's key": "gone",
