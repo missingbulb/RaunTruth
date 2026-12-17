@@ -30,7 +30,7 @@
 //   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
 //   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
 //     work the test holds back
-//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's; signedOutElsewhere(page,
+//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's, page shown signed out; signedOutElsewhere(page,
 //     { cutting: true }) under work the test holds back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
@@ -481,6 +481,8 @@ export function world(browser, origin) {
           await other.goto(origin + "/app.webmanifest");
           await other.evaluate(() => localStorage.removeItem("rauntruth-google-sign-in"));
           await other.close();
+          // done once this page has heard it: a refusal of Drive's reaching the page first would ask for sign-in again
+          await page.waitForFunction(() => document.querySelector("#sign-out")?.hidden);
         },
         close: () => ctx?.close(),
       };

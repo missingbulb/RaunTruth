@@ -351,7 +351,6 @@ const signedOutAt = async (pred, act) => {
   await act();
   await h.asked;
   await device.signedOutElsewhere(page, { cutting: true });
-  await page.waitForFunction(() => document.querySelector("#sign-out").hidden);
   h.release();
   await idle(page);
   return drive.calls.slice(drive.calls.indexOf(call)).filter((c) => c.kind === "write" && c.status === 200).map((c) => c.id ?? c.url);
