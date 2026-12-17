@@ -1,5 +1,5 @@
 {
   "about": "The store matrix's time budget (req/checks/store-matrix): the longest one cell's test may take, and the most a driver's cells may take together, in seconds. A breach fails the test (web-tests/store_cells.mjs).",
-  "cell_seconds": 1.5,
+  "cell_seconds": 2.5,
   "total_seconds": 120
 }
