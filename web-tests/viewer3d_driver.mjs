@@ -15,7 +15,7 @@ import { ENGINE, SOFTWARE_3D } from "./engine.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { frames, viewDrawn } from "./page_frames.mjs";
 import { pw, launch, check } from "./harness.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, until } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
@@ -70,15 +70,14 @@ const pictureNow = () => page.evaluate(() => {
   c.width = gl.width; c.height = gl.height;
   const g = c.getContext("2d"); g.drawImage(gl, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data;
-  let r = 0, gr = 0, b = 0, lit = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+  let r = 0, gr = 0, b = 0, lit = 0, sx = 0, sy = 0;
   for (let i = 0; i < d.length; i += 4) {
     r += d[i]; gr += d[i + 1]; b += d[i + 2];
-    if (d[i] + d[i + 1] + d[i + 2] > 60) { const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width); lit++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; }
+    if (d[i] + d[i + 1] + d[i + 2] > 60) { const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width); lit++; sx += x; sy += y; }
   }
-  const n = d.length / 4, mx = sx / lit, my = sy / lit;
-  // the direction of the lit pixels' long axis on the screen, radians
-  const axis = 0.5 * Math.atan2(2 * (sxy / lit - mx * my), sxx / lit - mx * mx - (syy / lit - my * my));
-  return { r: r / n, g: gr / n, b: b / n, lit, sum: (r + gr + b) / n, axis };
+  const n = d.length / 4, dx = sx / lit - c.width / 2, dy = sy / lit - c.height / 2;
+  // where the lit pixels sit about the middle of the view, the line of sight: their direction in radians, and distance
+  return { r: r / n, g: gr / n, b: b / n, lit, sum: (r + gr + b) / n, angle: Math.atan2(dy, dx), reach: Math.hypot(dx, dy) };
 });
 const show = (k, on) => page.evaluate(([k, on]) => { const b = document.querySelector("#show-" + k); b.checked = on; b.dispatchEvent(new Event("change", { bubbles: true })); }, [k, on]);
 const level = async (k, which, v) => page.evaluate(([k, which, v]) => {
@@ -292,10 +291,13 @@ try {
     }
 
     const box = await page.locator("#v3-gl").boundingBox(), mid = [box.x + box.width / 2, box.y + box.height / 2];
+    const beforeRoll = await rot();
     await page.mouse.move(...mid); await page.mouse.wheel(300, 0);
-    const rolled = await picture(), turned = Math.abs(Math.atan2(Math.sin(2 * (rolled.axis - top.axis)), Math.cos(2 * (rolled.axis - top.axis))) / 2);
-    check(turned > 0.4 && Math.abs(rolled.lit - top.lit) < top.lit * 0.1,
-      `a sideways scroll turns the picture about the line of sight: its long axis turns ${turned.toFixed(2)} rad, ${top.lit} → ${rolled.lit} lit pixels`);
+    // WebKit hands the page the wheel only after Playwright's wheel has returned: the roll it causes is waited for
+    await orMissed(until(page, (was) => JSON.stringify(window.shellForTests.viewer.three.S.rot) !== was, beforeRoll));
+    const rolled = await picture(), turned = Math.abs(Math.atan2(Math.sin(rolled.angle - top.angle), Math.cos(rolled.angle - top.angle)));
+    check(turned > 0.4 && Math.abs(rolled.reach - top.reach) < top.reach * 0.1 && Math.abs(rolled.lit - top.lit) < top.lit * 0.1,
+      `a sideways scroll turns the picture about the line of sight: what is lit turns ${turned.toFixed(2)} rad about the middle, ${top.reach.toFixed(0)} → ${rolled.reach.toFixed(0)} px from it, ${top.lit} → ${rolled.lit} lit pixels`);
     await page.click("#v3-reset");
     await page.mouse.move(...mid); await page.mouse.down();
     await page.mouse.move(mid[0], mid[1] + Math.PI / 0.008, { steps: 20 }); await page.mouse.up();
