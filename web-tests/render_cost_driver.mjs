@@ -64,7 +64,7 @@ async function counted(s) {
   const take = async () => {
     const c = await counts(page), m1 = await metrics(cdp), r = shape(c, m0, m1);
     await resetCounts(page);
-    m0 = await metrics(cdp);
+    m0 = m1;
     return r;
   };
   const parts = {};
