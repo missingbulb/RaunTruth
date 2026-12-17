@@ -31,6 +31,7 @@
     {"pattern": "could not be read: The source image could not be decoded", "why": "the worlds' Drive holds a file cut short in its upload, which the page tells the person it cannot read"},
     {"pattern": "status of 404 \\(Not Found\\).*/files/x{20,}\\?", "why": "the walk types 200 x's, which the page reads as a bare Drive id, and Drive answers 404 as the real one does"},
     {"pattern": "status of 404 \\(Not Found\\).*doesnotexist0000001", "why": "the walk pastes a link to a folder that does not exist, which Drive answers 404 as the real one does; the browser's console names every refused load"},
+    {"pattern": "the log could not be copied: NotAllowedError", "why": "the walk's browser grants no clipboard, as a browser may refuse it; the report then tells the person to download the log instead"},
     {"pattern": "expected a 3-channel ImageJ TIFF", "why": "the walk opens an image a study's Python cannot read, which it answers as the real one does, and the page says so in its status"}
   ],
   "families": [
@@ -72,6 +73,7 @@
     {"family": "the images listed", "match": {"within": "^(images-rows|images-head|tags-pane|detail-pane|list-pane|data-col)$"}, "may": ["storage.*", "dialog", "open"], "writes": 0},
     {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|load-original|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
     {"family": "report a problem", "match": {"key": "^#(report-problem|sb-report|report-go|report-cancel|problem-)"}, "may": ["dialog", "popup", "open", "storage.*"], "writes": 0},
+    {"family": "the report's log", "match": {"key": "^#report-(download|copy|dismiss)$"}, "may": ["download", "dialog"], "writes": 0},
     {"family": "cancel or close", "match": {"text": "^(Cancel|Close|×|OK)$"}, "may": ["dialog", "storage.*", "open", "html.*"], "writes": 0},
     {"family": "a link", "match": {"kind": "^click$", "key": "(^| )a(:|$)|a:nth|> a$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "popup", "download"], "writes": 0},
     {"family": "a menu", "match": {"key": "summary"}, "may": ["open", "dialog", "storage.rauntruth-tips-closed"], "writes": 0},
