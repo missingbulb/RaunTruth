@@ -30,7 +30,7 @@ LAYER = '''import { Answer, Pending, ok } from "./outcomes.js";
 /** @import { Ok, Missing, Denied, Unknown } from "./outcomes.js" */
 /** @template T @typedef {Ok<T> | Missing | Denied | Unknown} Read */
 /** @template T @param {T} v @returns {Pending<Read<T>>} */
-const answered = (v) => new Pending(Promise.resolve(new Answer(/** @type {Read<T>} */ (v === "gone" ? { kind: "missing", message: "gone", error: null } : ok(v)))));
+const answered = (v) => new Pending(Promise.resolve(new Answer(/** @type {Read<T>} */ (v === "gone" ? { kind: "missing", message: "gone", error: null } : v === "cut" ? { kind: "unknown", why: "offline", message: "cut", error: null } : ok(v)))));
 export const store = { name: (/** @type {string} */ id) => answered(id), replace: (/** @type {string} */ id) => answered(id), roles: (/** @type {string} */ id) => answered(id) };
 export const inside = (/** @type {string} */ id) => store.name(id).orThrow();
 '''
@@ -227,8 +227,11 @@ import path from "node:path";
 import { covering, underNode } from %(cells)s;
 const { title } = await import(pathToFileURL(path.join(process.env.STORE_MATRIX_ROOT, "web", "page.js")).href);
 const drive = { calls: [] }, node = underNode({ drive, signIn: { tokens: new Map() } });
-const answered = (status) => drive.calls.push({ method: "GET", kind: "details", fields: "name", status, answered: 1 });
-await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
+const answered = (status, kind = "details") => drive.calls.push({ method: "GET", kind, fields: "name", status, answered: 1 });
+if (process.argv[2] === "cut")
+  // the site's own call cut, and a download the page had under way answered after it
+  await covering(node, "page.title", "id", "offline", async () => { answered(null); answered(200, "download"); await title("cut"); });
+else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
 '''
 
 
@@ -244,6 +247,11 @@ def test_a_claim_whose_handler_ran_after_drives_answer_holds_and_says_its_time(g
     assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
     line = next(l for l in out.splitlines() if l.startswith('store-cells: '))
     assert list(json.loads(line[len('store-cells: '):])['cells']) == ['page.title/id/deleted']
+
+
+def test_an_offline_claim_holds_whatever_call_was_answered_last(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'cut')
+    assert code == 0 and 'the unknown handler of "page.title" ran' in out and 'FAILED' not in out, out
 
 
 def test_a_claim_whose_handler_did_not_run_fails(good, tmp_path):

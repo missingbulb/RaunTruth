@@ -84,7 +84,8 @@ async function answeredAs(kind, change, calls, subject, google) {
   // signed out, a write is refused before it is sent: nothing of the sign-in's is live, and no call went as it
   if (kind === "denied" && change === "signed-out") return with_(401) || ([...(google?.tokens.values() ?? [])].every((t) => t.revoked || t.until <= Date.now()) && !calls.some((c) => c.token && c.status === 200));
   if (kind === "denied") return with_(403);
-  if (change === "offline") return (subject.underNode ? !navigator.onLine : !(await subject.evaluate(() => navigator.onLine))) && (calls.at(-1)?.status ?? null) === null;
+  // a call of the site's cut, or none sent; other work's calls may be answered around it, in any order
+  if (change === "offline") return (subject.underNode ? !navigator.onLine : !(await subject.evaluate(() => navigator.onLine))) && (!calls.length || calls.some((c) => c.status == null));
   return failed.length > 0 || calls.some((c) => c.status === 429 || c.status >= 500);
 }
 
