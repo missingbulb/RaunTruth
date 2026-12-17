@@ -190,6 +190,21 @@ await expecting(/not read|not listed|not synced|offline|disconnected/i, async ()
   await covering(page, "sources.unlisted", "listing", "offline", async () => { back = await readCut(); await offeredNone(); });
   await back();
 });
+// last on this page, as it signs it out: signed out in another tab as a folder is taken out, the save's write held for it
+await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+  await covering(page, "sources.folders", "copy", "signed-out", async () => {
+    const h = held();
+    drive.hold = (c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null);
+    await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    drive.hold = () => null; h.release();
+    await until(page, () => /^Not saved/.test($("#status").textContent));
+    await idle(page);
+    const said = await page.textContent("#status");
+    await check(/signed out/i.test(said) && saved().includes(alpha.id), "signed out elsewhere as a folder is taken out: the status line says why, and the study file is as it was", { said, saved: saved() });
+  });
+});
 await page.context().close();
 // the Data folder deleted elsewhere: its listing finds nothing, and no folder is offered to add
 w.removeFile(data.record);

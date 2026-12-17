@@ -393,4 +393,22 @@ await expecting(/not shared by link|404|not read|could not|no study|not found/i,
       "the settings file deleted as it was to be shared: the root's change stands", drive.unshared.at(-1));
   });
 }, { maybe: true });
+// last, as it signs the page out: signed out in another tab as a Fix is made, its change held for it
+studyFile({ stage: "Develop" });
+studyRoot.public();
+await recheck(page);
+await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+  await covering(page, "sharing.fix", "id", "signed-out", async () => {
+    const h = held(), was = drive.unshared.length;
+    drive.hold = (c) => (c.method !== "GET" && c.id === ROOT && /\/permissions/.test(c.url) ? h.hold() : null);
+    await fixKey(`root:${ROOT}:unshare`, { held: true });
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    drive.hold = () => null; h.release();
+    await until(page, () => /^Not saved/.test($("#status").textContent));
+    await idle(page);
+    const said = await page.textContent("#status");
+    await check(/signed out/i.test(said) && drive.unshared.length === was, "signed out elsewhere as a Fix is made: the status line says why, and the root's link stays", { said, unshared: drive.unshared.slice(was) });
+  });
+});
 await done(0);

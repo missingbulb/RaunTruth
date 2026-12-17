@@ -297,7 +297,7 @@ await section("Saves meeting a change", async () => {
     drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
     await act();
     await h.asked;
-    change();
+    await change();
     drive.hold = () => null; h.release();
     await idle(page);
   };
@@ -347,6 +347,37 @@ await section("Saves meeting a change", async () => {
     const said = await stageSaid();
     await check(said.err && /bin/i.test(said.text), "the settings file binned as a promotion is written: the stage says it is in the bin", said);
   });
+  // last, as it signs the page out: signed out in another tab as a name is written, the write held for it
+  w.restoreFile(file());
+  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    await covering(page, "setup.settings", "copy", "signed-out", async () => {
+      await underWrite(() => named("Signed out name", { held: true }), () => w.device().signedOutElsewhere(page, { cutting: true }));
+      await check(/signed out/i.test(await status(page)) && study().title === "Gadgets", "signed out elsewhere as a name is written: the status line says it was not saved, and why", await status(page));
+    });
+  });
+  await page.context().close();
+});
+
+// a page of its own, as it ends signed out: signed out in another tab as a promotion is written, the write held for it
+await section("A promotion meeting a sign-out", async () => {
+  studyFile({ stage: "Develop" });
+  page = await settingsOpen();
+  const h = held(), id = root.studyFile().id;
+  drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    await covering(page, "setup.stage", "copy", "signed-out", async () => {
+      await stageAct(page, "#stage-up");
+      await unsettled(page).click("#stage-change-go");
+      await h.asked;
+      await w.device().signedOutElsewhere(page, { cutting: true });
+      drive.hold = () => null; h.release();
+      await until(page, () => $("#stage-msg").classList.contains("err"));
+      await idle(page);
+      const said = await page.evaluate(() => $("#stage-msg").textContent);
+      await check(/signed out/i.test(said) && study().stage === "Develop", "signed out elsewhere as a promotion is written: the stage says why it did not move", said);
+    });
+  });
+  await page.context().close();
 });
 
 await done(0);
