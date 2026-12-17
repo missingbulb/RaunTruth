@@ -1,34 +1,46 @@
 // What the study keeps of the image open from its store, in the Image box under the image picked (req/shell/data/annotations):
-// its tags (req/shell/data/tags), its damaged areas (req/shell/data/damaged) and area of interest
-// (req/shell/data/area-of-interest), each kind it has counted and shown or hidden on the image by whoever views it. The study's
-// owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears its
-// areas, these on the image itself, never on its preview; every removal is asked first.
+// its tags (req/shell/data/tags), kept in the study's index file, and its damaged areas (req/shell/data/damaged) and area of
+// interest (req/shell/data/area-of-interest), kept in the image's areas file beside it (req/shell/data/areas-file), each kind it
+// has counted and shown or hidden on the image by whoever views it. The study's owner, while the stage lets the study's data
+// change, also adds and removes the image's own tags and marks and clears its areas, these on the image itself, never on its
+// preview; every removal is asked first.
 // shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), editable()
-// (the stage lets the study's data change), mask (the summary's mask, which draws the areas), calls, work, status, log, ask(text)
-// (whether the user agrees).
+// (the stage lets the study's data change), offline() (the page cannot reach the store), keep(id, areas) (the outlines of the
+// image's areas as last read or written, kept on this device), mask (the summary's mask, which draws the areas), calls, work,
+// status, log, ask(text) (whether the user agrees).
 "use strict";
 import { writeImage } from "../../storage/study_root.js";
+import { readAreas, saveAreas, outlinesOf, withArea, without } from "./image_areas.js";
+import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
 import { put, redraw } from "../../base/redrawn.js";
-/** @import { Area, ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
+/** @import { ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
+/** @import { AreasChange, AreasDoc } from "./image_areas.js" */
+/** @import { Account } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { work as Work } from "../../base/pending.js" */
 /** @import { PageState, RemoteStore } from "../study_contract.js" */
 
 /** @typedef {"damaged" | "interest"} AreaKind */
+/** @typedef {[x: number, y: number][]} Area */
 /** @typedef {Record<AreaKind, Area[]>} ImageAreas */
+// where the image open is: its folder in the store (null where not known), name and SHA-256, the file names of its folder, and
+// the outlines of its areas this device kept, or null
+/** @typedef {{ folder: string | null, name: string, sha: string | null, names: string[], kept: ImageAreas | null }} ImagePlace */
 // what the Image box needs of the shell
 /**
  * @typedef {{
  *   $: Query,
  *   st: { source: { kind: string, id?: string } | null },
  *   page: Pick<PageState, "get" | "set" | "watch">,
- *   remote: Pick<RemoteStore, "writer" | "owns">,
+ *   remote: Pick<RemoteStore, "writer" | "owns" | "short">,
  *   place: Pick<ReturnType<typeof studyPlace>, "reader" | "root" | "settings" | "forgetIndex">,
- *   account: Parameters<RemoteStore["writer"]>[0],
+ *   account: Account,
  *   owner: () => boolean,
  *   editable: () => boolean,
+ *   offline: () => boolean,
+ *   keep: (id: string, areas: ImageAreas) => void,
  *   mask: { show(kind: AreaKind, on: boolean): void, areas(areas: Partial<ImageAreas>): void, lassoFor(done: (points: Area) => void, hint: string): void },
  *   calls: Pick<NetworkCalls, "saving">,
  *   work: Pick<typeof Work, "counting">,
@@ -42,6 +54,11 @@ import { put, redraw } from "../../base/redrawn.js";
  * @typedef {{ id: string, line: string, said?: string, show: () => void, undo: () => void,
  *   change: (record: ImageRecord) => ImageRecord, entry: (entry: IndexImage, was: ImageRecord, now: ImageRecord) => IndexImage }} RecordChange
  */
+/** @type {() => ImageAreas} */
+const none = () => ({ damaged: [], interest: [] });
+// the outlines of a document's areas, as the page draws and counts them
+/** @type {(doc: AreasDoc) => ImageAreas} */
+const outlines = (doc) => /** @type {ImageAreas} */ (outlinesOf(doc));
 
 /** @type {AreaKind[]} */
 const KINDS = ["damaged", "interest"];
@@ -63,18 +80,28 @@ const HIDE = { damaged: "Hide the damaged areas on the image; the summary and an
   interest: "Hide the area of interest on the image; the summary still counts inside it" };
 /** @type {Record<AreaKind, string>} */
 const CLEAR = { damaged: "Remove the damaged areas", interest: "Remove the area of interest" };
+// what Add Area says where the image's name is another's in its folder, so that it can have no areas file of its own
+/** @param {string} short */
+const REPEATED = (short) => `Another image in this folder has this name. Rename one in ${short} so each can have its own areas.`;
 
 /** @param {StudyDataShell} shell */
-export function imageStudyData({ $, st, page, remote, place, account, owner, editable, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
-  // the image the study's data is of, by its store id; its areas as the study index gave them; its own tags as the study file
-  // holds them, null until read (and for one who may not change them)
-  let /** @type {string | null} */ of = null, /** @type {ImageAreas} */ areas = { damaged: [], interest: [] }, /** @type {string[] | null} */ own = null;
+export function imageStudyData({ $, st, page, remote, place, account, owner, editable, offline, keep, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
+  // the image the study's data is of, by its store id, and where it is; its areas as last read or written; its own tags as the
+  // study file holds them, null until read (and for one who may not change them)
+  let /** @type {string | null} */ of = null, /** @type {ImagePlace | null} */ at = null, /** @type {ImageAreas} */ areas = none(), /** @type {string[] | null} */ own = null;
+  // the read of the open image's areas, settled once it has ended, whether or not it found them
+  let /** @type {Promise<void>} */ reading = Promise.resolve();
+  // per image, the last of its area saves asked for: each waits for the one before
+  /** @type {Map<string, Promise<void>>} */
+  const saving = new Map();
   // whether each kind's areas show on the image
   const shown = { damaged: true, interest: true };
   const sd = remote.writer(account);
   const stored = () => !!st.source?.id && remote.owns(st.source) && !!page.get("image") && st.source.id === of;
   const open = () => stored() && /** @type {{ kind: string }} */ (st.source).kind !== "preview";
   const may = () => stored() && owner() && editable();
+  // the image shares its name with another in its folder, so that it has no areas file
+  const shared = () => !!at && repeated(at.names).includes(at.name);
   // what Mark says once the image itself is open, as the page has it
   const HELP = Object.fromEntries(KINDS.map((k) => [k, $(`#areas-${k}-mark`).dataset.help]));
 
@@ -112,7 +139,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       const eye = /** @type {HTMLInputElement} */ ($(`#areas-${k}-show`)), says = shown[k] ? HIDE[k] : HIDE[k].replace(/^Hide/, "Show");
       put(eye, { disabled: !n, checked: shown[k], attrs: { "data-help": says, "aria-label": says } });
       const mark = /** @type {HTMLButtonElement} */ ($(`#areas-${k}-mark`));
-      put(mark, { hidden: !ours, disabled: !orig, attrs: { "data-help": orig ? HELP[k] ?? null : "Load Original first: areas are marked on the image itself, not its preview" } });
+      const help = !orig ? "Load Original first: areas are marked on the image itself, not its preview" : shared() ? REPEATED(remote.short) : HELP[k] ?? null;
+      put(mark, { hidden: !ours, disabled: !orig || shared(), attrs: { "data-help": help } });
       const clear = $(`#areas-${k}-clear`);
       put(clear, { hidden: !ours || !n, attrs: { "data-help": CLEAR[k], "aria-label": CLEAR[k] } });
     }
@@ -125,7 +153,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     shown[k] = /** @type {HTMLInputElement} */ (e.target).checked; mask.show(k, shown[k]); drawAreas(); log.add(`${shown[k] ? "Showed" : "Hid"} the ${NAMED[k]}`);
   };
 
-  // one change of the image's record written to the study file and its index: change(record) as it is to be, entry(entry, was,
+  // one change of the image's tags written to the study file and its index: change(record) as it is to be, entry(entry, was,
   // now) its index entry; shown at once, put back where the write fails
   const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, line, said }) => {
     show();
@@ -142,33 +170,62 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   // ---------- the areas ----------
   /** @param {ImageAreas} next */
   function setAreas(next) { areas = next; if (open()) mask.areas(next); drawAreas(); }
+  // the image's areas as its areas file holds them now, or, where it cannot be read (offline, or the read failed), as this
+  // device kept them
+  const readStored = work.counting("the image's areas read", async (/** @type {string} */ id, /** @type {ImagePlace} */ where) => {
+    if (!where.folder || offline()) return;
+    try {
+      const got = outlines((await readAreas({ reader: place.reader, folder: where.folder, image: { name: where.name, sha256: where.sha }, names: where.names })).doc);
+      if (of !== id) return;
+      keep(id, got);
+      if (JSON.stringify(got) !== JSON.stringify(areas)) setAreas(got);
+    } catch (e) { console.warn("the image's areas were not read:", e); }
+  });
+  // one change of the image's areas, written to its areas file as it is now: shown at once, put back where the write fails, and
+  // shown as written once it is in; each save of an image waits for the one before
   /**
    * @param {string} id
-   * @param {ImageAreas} next
+   * @param {ImageAreas} next what the page shows until the save is in
+   * @param {AreasChange} change
    * @param {string} line
    * @param {string} [said]
    */
-  function writeAreas(id, next, line, said) {
-    const was = areas;
-    save({ id, line, said, show: () => setAreas(next), undo: () => setAreas(was),
-      change: (r) => ({ ...r, damaged: next.damaged, interest: next.interest }),
-      entry: (e, _, now) => { for (const k of KINDS) if (now[k]) e[k] = now[k]; else delete e[k]; return e; } });
+  function writeAreas(id, next, change, line, said) {
+    const was = areas, where = /** @type {ImagePlace} */ (at);
+    setAreas(next);
+    const run = work.counting("the image's areas saved", async () => {
+      try {
+        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+          image: { name: where.name, sha256: where.sha }, names: where.names, change }));
+        if ("refused" in r) throw new Error(REPEATED(remote.short));
+        const now = outlines(r.doc);
+        keep(id, now);
+        if (of === id) setAreas(now);
+      } catch (e) {
+        if (of === id) setAreas(was);
+        return status(/** @type {Error} */ (e).message || String(e), true);
+      }
+      if (said) status(said);
+    });
+    const after = (saving.get(id) ?? Promise.resolve()).then(run);
+    saving.set(id, after);
+    after.then(() => { if (saving.get(id) === after) saving.delete(id); });
   }
   /** @param {AreaKind} k */
   function markArea(k) {
     const id = /** @type {string} */ (of);
-    if (!open() || !may()) return;
+    if (!open() || !may() || shared()) return;
     mask.lassoFor((pts) => {
       if (of !== id) return;
       log.add(MARKED[k]);
-      writeAreas(id, { ...areas, [k]: [...areas[k], pts] }, SAVED[k], MARKED[k]);
+      writeAreas(id, { ...areas, [k]: [...areas[k], pts] }, withArea(k, pts, account.email() ?? "", new Date().toISOString()), SAVED[k], MARKED[k]);
     }, LASSO[k]);
   }
   /** @param {AreaKind} k */
   function clearAreas(k) {
     if (!may() || !areas[k].length || !ask(ASK[k])) return;
     log.add(REMOVED[k]);
-    writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, REMOVED[k]);
+    writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, without(k), REMOVED[k]);
   }
   for (const k of KINDS) {
     $(`#areas-${k}-mark`).onclick = () => markArea(k);
@@ -219,21 +276,27 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   });
 
   return {
-    // the image open's study data, as the study index gives it ({tags, damaged, interest}): none for an image it does not hold
+    // the image open, and where it is (null for one the study's store does not hold): its areas as this device kept them shown
+    // at once, then read from its areas file; returns the read, settled once it has ended
     /**
      * @param {string} id
-     * @param {Partial<ImageAreas>} [entry]
+     * @param {ImagePlace | null} where
      */
-    of(id, { damaged = [], interest = [] } = {}) {
+    of(id, where) {
       const again = id === of;
-      of = id; areas = { damaged, interest };
+      of = id; at = where;
       // a new image opens with both kinds shown, whatever was hidden on the one before
       if (!again) { own = null; for (const k of KINDS) { shown[k] = true; mask.show(k, true); } }
+      setAreas(where?.kept ?? none());
       draw();
       if (own == null) readOwn(id);
+      reading = where ? readStored(id, where) : Promise.resolve();
+      return reading;
     },
+    // settled once the open image's areas are read, or could not be
+    ready: () => reading,
     // whoever is signed in, or the stage, changed
     draw() { if (of && own == null) readOwn(of); draw(); },
-    left() { of = null; own = null; areas = { damaged: [], interest: [] }; draw(); },
+    left() { of = null; at = null; own = null; areas = none(); reading = Promise.resolve(); draw(); },
   };
 }

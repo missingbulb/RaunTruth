@@ -36,12 +36,8 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
  * @typedef {{ create(parent: string, name: string, blob: Blob): Promise<{ id: string }>, replace(id: string, blob: Blob): Promise<unknown>, share(id: string): Promise<void>, ours(id: string): Promise<boolean>, trash(id: string): Promise<void>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
- * An area marked on an image (damaged, or of interest), as the image's annotations keep it
- * @typedef {[x: number, y: number][]} Area
- */
-/**
  * An image in the study index; n its number, which no other image of the study is ever given
- * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean, hidden?: boolean } & OtherKeys} IndexImage
+ * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, n?: number, requested?: boolean, hidden?: boolean } & OtherKeys} IndexImage
  */
 /**
  * @typedef {{ id: string, name: string }} IndexFolder
@@ -58,7 +54,7 @@ import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
 /**
  * An image's own record in the tags, each key there only while it holds something; hidden_tags its hidden tags
  * (req/shell/data/hidden-tags)
- * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, damaged?: Area[], interest?: Area[], hidden?: boolean }} ImageRecord
+ * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, hidden?: boolean }} ImageRecord
  */
 /**
  * @typedef {{ tags?: string[], hidden_tags?: string[] }} FolderRecord
@@ -184,12 +180,23 @@ const parsed = async (reader, id) => { try { return JSON.parse(await reader.text
 const plain = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 /** @param {unknown} v @returns {Record<string, string>} */
 const idsOf = (v) => Object.fromEntries(Object.entries(plain(v) ?? {}).filter(([, id]) => typeof id === "string"));
+// the keys an index entry or an image's tags record held before an image's areas moved to its own file
+// (req/shell/data/areas-file): read by no one, and left out of what the page writes
+const AREAS = ["damaged", "interest"];
+/** @template {object} T @param {T} r @returns {T} */
+const withoutAreas = (r) => (r && typeof r === "object" && AREAS.some((k) => k in r) ? /** @type {T} */ (Object.fromEntries(Object.entries(r).filter(([k]) => !AREAS.includes(k)))) : r);
 // a document's index section as the page uses it, null while there is none or it does not read as one
 /** @param {Partial<IndexSection> | null | undefined} d @returns {StudyIndex | null} */
 const indexOf = (d) => (Array.isArray(d?.folders) && Array.isArray(d?.images)
-  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images, next: Number.isInteger(d.next) ? /** @type {number} */ (d.next) : null } : null);
+  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images.map(withoutAreas), next: Number.isInteger(d.next) ? /** @type {number} */ (d.next) : null } : null);
+// a record left with nothing once its areas are taken off goes
+/** @param {Record<string, ImageRecord>} images @returns {Record<string, ImageRecord>} */
+const recordsOf = (images) => Object.fromEntries(Object.entries(images).flatMap(([id, r]) => {
+  const now = withoutAreas(r);
+  return now !== r && !Object.keys(now).length ? [] : [[id, now]];
+}));
 /** @param {Partial<StudyTags> | null | undefined} d @returns {StudyTags} */
-const tagsOf = (d) => ({ images: d?.images && typeof d.images === "object" ? d.images : {}, folders: d?.folders && typeof d.folders === "object" ? d.folders : {} });
+const tagsOf = (d) => ({ images: d?.images && typeof d.images === "object" ? recordsOf(d.images) : {}, folders: d?.folders && typeof d.folders === "object" ? d.folders : {} });
 /** @param {Partial<StudyTags> | null | undefined} t */
 const hasTags = (t) => !!t && (Object.keys(t.images ?? {}).length > 0 || Object.keys(t.folders ?? {}).length > 0);
 
@@ -536,7 +543,7 @@ export async function readTags(reader, root) {
 }
 
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
-const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "hidden", "n"]);
+const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", ...AREAS, "hidden", "n"]);
 
 // The tags written into the index file from tags ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
@@ -589,9 +596,9 @@ export async function writeTags({ reader, writer, root, doc }) {
   }
 }
 
-// One image's own record in the index file changed (req/shell/data/annotations): its tags, damaged areas and area of interest
-// as the tags keep them, and its entry in the study index where the index holds one, in one write, every other key kept.
-// own(record): the image's record in the tags ({tags, description, damaged, interest}, each key there only while it holds
+// One image's own record in the index file changed (req/shell/data/annotations): its tags and description as the tags keep
+// them, and its entry in the study index where the index holds one, in one write, every other key kept.
+// own(record): the image's record in the tags ({tags, description}, each key there only while it holds
 // something) as it is to be, from the one there now; entry(entry, was, now): its index entry as it is to be, from the one
 // there now and the record before and after. A settings file the page did not make is left alone. Returns read()'s answer afresh.
 /**
@@ -601,7 +608,7 @@ export async function writeTags({ reader, writer, root, doc }) {
 export function writeImage({ reader, writer, root, id, own, entry }) {
   return save({ reader, writer, root, change: (d) => {
     const tags = tagsOf(d.tags), images = { ...tags.images }, was = images[id] || {}, now = { ...own({ ...was }) };
-    for (const k of /** @type {const} */ (["tags", "damaged", "interest"])) if (!now[k]?.length) delete now[k];
+    if (!now.tags?.length) delete now.tags;
     if (!now.description) delete now.description;
     if (Object.keys(now).length) images[id] = now; else delete images[id];
     const out = { ...d, tags: { images, folders: tags.folders } };
