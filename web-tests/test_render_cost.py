@@ -1,9 +1,11 @@
 """req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes;
 and the sizes played side by side."""
 import copy
+import json
+import os
 import threading
 
-from render_cost import at_once, baseline, judged, merged
+from render_cost import REPO, at_once, baseline, baseline_of, flat, judged, kind, merged
 
 COUNTS = {'draws': {}, 'items': {}, 'mutations': {'layer': 2, 'tasks': 5}, 'canvas2d': {'calls': 40, 'frames': 1},
           'webgl': {'draws': 0, 'uploads': 0, 'frames': 0}, 'layouts': 3, 'recalcs': 6, 'nodes': 0, 'listeners': 0}
@@ -107,3 +109,14 @@ def test_the_sizes_play_side_by_side_their_results_in_order():
 
     assert at_once(play, (1, 10)) == [('1x', True), ('10x', True)]
 
+
+
+def test_each_baseline_counts_nodes_and_listeners_in_its_leak_scenario_alone():
+    studies = ['teststudy'] + sorted(d for d in os.listdir(os.path.join(REPO, 'studies')) if os.path.exists(baseline_of(d)))
+    counted = {}
+    for study in studies:
+        with open(baseline_of(study), encoding='utf-8') as f:
+            scenarios = json.load(f)['scenarios']
+        counted[study] = sorted({name for name, s in scenarios.items() for size in ('1x', '10x')
+                                 for p in flat(s.get(size, {})) if kind(p) in ('nodes', 'listeners')})
+    assert counted == {study: ['leak'] for study in studies}

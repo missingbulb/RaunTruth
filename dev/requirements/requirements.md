@@ -5201,7 +5201,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
   and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
   frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
   count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
   recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
