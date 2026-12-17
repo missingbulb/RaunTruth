@@ -402,7 +402,8 @@ w.restoreFile(t4);
 // Each case the page's call held, the sign-out made in another tab, the call let go; then signed in again here, which
 // mounts the study afresh.
 const device = deviceOf(page);
-// the call pred picks once act has made the page save, kept back across the sign-out: what Drive got from it on, written
+// the call pred picks once act has made the page save, kept back across the sign-out: the case lets it go with the answer, which
+// then answers what Drive got from it on, written
 const signedOutAt = async (pred, act) => {
   const h = held();
   let call = null;
@@ -410,9 +411,11 @@ const signedOutAt = async (pred, act) => {
   await act();
   await h.asked;
   await device.signedOutElsewhere(page, { cutting: true });
-  h.release();
-  await idle(page);
-  return drive.calls.slice(drive.calls.indexOf(call)).filter((c) => c.kind === "write" && c.status === 200).map((c) => c.id ?? c.url);
+  return async () => {
+    h.release();
+    await idle(page);
+    return drive.calls.slice(drive.calls.indexOf(call)).filter((c) => c.kind === "write" && c.status === 200).map((c) => c.id ?? c.url);
+  };
 };
 const signBackIn = async () => {
   await page.click("#user-menu summary");
@@ -425,9 +428,10 @@ const signBackIn = async () => {
 const status = () => page.textContent("#status");
 const SIGNED_OUT = /webmanifest|401|Signed out/;
 const indexWrite = (c) => c.kind === "write" && c.id === root.study().index_file;
-// each case's body, for a site saving through act, its call picked by pred; says: the save tells on the status line
-const signedOut = (site, pred, act, says = false) => async () => {
-  const wrote = await signedOutAt(pred, act);
+// each case's body, for a site whose call signedOutAt holds, made as covering's argument and so before the case; says: the save
+// tells on the status line
+const signedOut = (site, go, says = false) => async () => {
+  const wrote = await go();
   await check(!wrote.length, `${site}: signed out in another tab as it saves, nothing reaches Drive`, wrote);
   if (says) await check(/Not saved.*Signed out/.test(await status()), `${site}: and the status line says it was not saved, signed out`, await status());
 };
@@ -435,33 +439,33 @@ const signedOut = (site, pred, act, says = false) => async () => {
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
 await idle(page);
-await expecting(SIGNED_OUT, () => covering(page, "data.index", "copy", "signed-out", signedOut("data.index", indexWrite, relistHeld)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.index", "copy", "signed-out", signedOut("data.index", await signedOutAt(indexWrite, relistHeld))), { maybe: true });
 await signBackIn();
 // a model added in Drive after the sign-in's own load has brought the summaries up to date, for the next load to read
 m = await modelled(s9);
 goOn = await loadHeld(reads(m));
-await expecting(SIGNED_OUT, () => covering(page, "data.catch-up-files", "copy", "signed-out", signedOut("data.catch-up-files", afterOne(created, settingsWrite), goOn)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.catch-up-files", "copy", "signed-out", signedOut("data.catch-up-files", await signedOutAt(afterOne(created, settingsWrite), goOn))), { maybe: true });
 await signBackIn();
 m = await modelled(s10);
 goOn = await loadHeld(listsOf(s10));
-await expecting(SIGNED_OUT, () => covering(page, "data.summary-ours", "verdict", "signed-out", signedOut("data.summary-ours", asksOurs(s10Summary), goOn)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.summary-ours", "verdict", "signed-out", signedOut("data.summary-ours", await signedOutAt(asksOurs(s10Summary), goOn))), { maybe: true });
 await signBackIn();
 m = await modelled(s2);
 goOn = await loadHeld(reads(m));
-await expecting(SIGNED_OUT, () => covering(page, "data.summary-replace", "id", "signed-out", signedOut("data.summary-replace", replaces(s2Summary), goOn)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.summary-replace", "id", "signed-out", signedOut("data.summary-replace", await signedOutAt(replaces(s2Summary), goOn))), { maybe: true });
 await signBackIn();
 await aspect(page, "images");
 await idle(page);
 await page.click(`#images-rows .img-row:has(.name:text-is("s1.png")) .label .name`);
-await expecting(SIGNED_OUT, () => covering(page, "data.tags", "copy", "signed-out", signedOut("data.tags", indexWrite, () => tagIt(unsettled(page)), true)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.tags", "copy", "signed-out", signedOut("data.tags", await signedOutAt(indexWrite, () => tagIt(unsettled(page))), true)), { maybe: true });
 await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.request", "copy", "signed-out", signedOut("data.request", indexWrite, () => askModel(unsettled(page)), true)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.request", "copy", "signed-out", signedOut("data.request", await signedOutAt(indexWrite, () => askModel(unsettled(page))), true)), { maybe: true });
 await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.previews-ours", "verdict", "signed-out", signedOut("data.previews-ours", asksOurs(t3Previews), pressHeld(t3))), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.previews-ours", "verdict", "signed-out", signedOut("data.previews-ours", await signedOutAt(asksOurs(t3Previews), pressHeld(t3)))), { maybe: true });
 await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.previews-replace", "id", "signed-out", signedOut("data.previews-replace", replaces(t6Previews), pressHeld(t6), true)), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.previews-replace", "id", "signed-out", signedOut("data.previews-replace", await signedOutAt(replaces(t6Previews), pressHeld(t6)), true)), { maybe: true });
 await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.name-files", "copy", "signed-out", signedOut("data.name-files", afterOne(upload, settingsWrite), pressHeld(t7))), { maybe: true });
+await expecting(SIGNED_OUT, async () => covering(page, "data.name-files", "copy", "signed-out", signedOut("data.name-files", await signedOutAt(afterOne(upload, settingsWrite), pressHeld(t7)))), { maybe: true });
 
 await check(true, "so far");
 await done(0);
