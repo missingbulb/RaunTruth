@@ -561,3 +561,26 @@ def test_a_diff_past_a_megabyte_still_names_the_ids_it_touched(tmp_path):
     r = run_driver(None, str(repo), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     assert json.loads(r.stdout.strip().split('\n')[-1]) == ['#kept']
+
+@pytest.mark.chromium_only
+def test_an_owner_screenshot_puts_the_walks_own_scale_back(tmp_path):
+    # the shot takes two device pixels to a CSS pixel whatever the walk's scale, and every step after it runs at the
+    # walk's own: here a walk at 2, which falling back to the browser's default would leave at 1
+    script = """
+    import { ownerScreenshot } from './explore.mjs';
+    import { pw } from '../playwright.mjs';
+    const [out] = process.argv.slice(1);
+    const browser = await pw.chromium.launch();
+    const page = await (await browser.newContext({ viewport: { width: 300, height: 200 }, deviceScaleFactor: 2 })).newPage();
+    await page.setContent('<p>a page</p>');
+    const before = await page.evaluate(() => devicePixelRatio);
+    const shot = await ownerScreenshot(page, out + '/owner.png');
+    console.log(JSON.stringify({ before, shot, after: await page.evaluate(() => devicePixelRatio), width: await page.evaluate(() => innerWidth) }));
+    await browser.close();
+    """
+    r = run_driver(None, str(tmp_path), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = json.loads(r.stdout.strip().split('\n')[-1])
+    from PIL import Image
+    assert said['shot'] and Image.open(tmp_path / 'owner.png').size[0] == 600, said
+    assert (said['before'], said['after'], said['width']) == (2, 2, 300), said

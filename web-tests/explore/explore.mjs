@@ -296,8 +296,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   return run;
 }
 
-// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own scale put back after
-async function ownerScreenshot(page, file) {
+// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own emulation put back after
+export async function ownerScreenshot(page, file) {
   try {
     const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize();
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
@@ -305,6 +305,9 @@ async function ownerScreenshot(page, file) {
     fs.writeFileSync(file, Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     await cdp.detach();
+    // the clear drops Playwright's own emulation too, which it sends afresh only for a viewport that changed
+    await page.setViewportSize({ width: width + 1, height });
+    await page.setViewportSize({ width, height });
     await frames(page);
     return true;
   } catch (e) {
