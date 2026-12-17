@@ -140,15 +140,15 @@ Silent cases, each with the owner's decision:
 | `setup.roles` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/setup_sharing_driver.mjs |
 | `setup.roles-ahead` | `web/study-management/setup.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/setup_open_driver.mjs |
 | `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | missing | copy x deleted, copy x trashed | web-tests/setup_settings_driver.mjs |
-| `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | denied | copy x signed-out | **none** |
+| `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | denied | copy x signed-out | web-tests/setup_settings_driver.mjs |
 | `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | changed | copy x renamed, copy x edited | web-tests/setup_settings_driver.mjs |
 | `setup.settings` | `web/study-management/settings_rows.js` | setStudy (write) | copy | unknown | copy x offline | web-tests/setup_settings_driver.mjs |
 | `setup.stage` | `web/study-management/setup_stage.js` | setStudy (write) | copy | missing | copy x deleted, copy x trashed | web-tests/setup_settings_driver.mjs |
-| `setup.stage` | `web/study-management/setup_stage.js` | setStudy (write) | copy | denied | copy x signed-out | **none** |
+| `setup.stage` | `web/study-management/setup_stage.js` | setStudy (write) | copy | denied | copy x signed-out | web-tests/setup_settings_driver.mjs |
 | `setup.stage` | `web/study-management/setup_stage.js` | setStudy (write) | copy | changed | copy x renamed, copy x edited | web-tests/setup_settings_driver.mjs |
 | `setup.stage` | `web/study-management/setup_stage.js` | setStudy (write) | copy | unknown | copy x offline | web-tests/setup_settings_driver.mjs |
 | `sharing.fix` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | missing | id x deleted, verdict x deleted, verdict x trashed | web-tests/setup_sharing_driver.mjs |
-| `sharing.fix` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | denied(signed-out) | id x signed-out, verdict x signed-out | **none** |
+| `sharing.fix` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | denied(signed-out) | id x signed-out, verdict x signed-out | web-tests/setup_sharing_driver.mjs |
 | `sharing.fix` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | denied(view) | verdict x unshared | web-tests/setup_sharing_driver.mjs |
 | `sharing.fix` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | unknown | id x offline, verdict x offline | web-tests/setup_sharing_driver.mjs |
 | `sharing.follow` | `web/study-management/setup_sharing.js` | share (write) | id, verdict | missing | id x deleted, verdict x deleted, verdict x trashed | web-tests/setup_sharing_driver.mjs |
@@ -161,7 +161,7 @@ Silent cases, each with the owner's decision:
 | `sharing.permissions` | `web/study-management/setup_sharing.js` | permissions (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/setup_sharing_driver.mjs |
 | `sharing.permissions` | `web/study-management/setup_sharing.js` | permissions (read) | listing, id, sign-in | denied |  | cannot arise |
 | `sources.folders` | `web/study-management/panels/sources.js` | setFolders (write) | copy | missing | copy x deleted, copy x trashed | web-tests/setup_sources_driver.mjs |
-| `sources.folders` | `web/study-management/panels/sources.js` | setFolders (write) | copy | denied | copy x signed-out | **none** |
+| `sources.folders` | `web/study-management/panels/sources.js` | setFolders (write) | copy | denied | copy x signed-out | web-tests/setup_sources_driver.mjs |
 | `sources.folders` | `web/study-management/panels/sources.js` | setFolders (write) | copy | changed | copy x renamed, copy x edited | web-tests/setup_sources_driver.mjs |
 | `sources.folders` | `web/study-management/panels/sources.js` | setFolders (write) | copy | unknown | copy x offline | web-tests/setup_sources_driver.mjs |
 | `sources.names` | `web/study-management/panels/sources.js` | names (read) | id, sign-in | unknown | id x offline, sign-in x offline | web-tests/setup_sources_driver.mjs |
