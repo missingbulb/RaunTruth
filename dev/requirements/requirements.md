@@ -555,6 +555,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
   <details>
 
+  Changed by the owner on 2026-12-17. An area marked or removed is written to the image's areas file
+  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: read afresh, changed and written back,
+  shown at once, put back where the write fails, and shown as written once it is in, so an area another person added
+  meanwhile appears. The image's tags and description stay in the study file's tags and its index entry, in one write, as
+  below. Test: `web-tests/test_image_study_data_page.py`, `web-tests/test_shared_writes_page.py`.
+
   Changed by the owner on 2026-12-15, after the build was verified. There are no multi-value tags
   (`req/shell/data/tags`): an image's own tag taken off takes off only that tag.
 
@@ -591,8 +597,13 @@ nobody has decided: what the page does there is not a requirement yet.
   with both open. Test: `web-tests/test_image_study_data_page.py`.
   </details>
 
-- `req/shell/data/area-of-interest` A study owner marks an image's area of interest; the summary counts inside it, and a viewer's own area comes with a warning.
+- `req/shell/data/area-of-interest` An image's area of interest is marked; the summary counts inside it, and a viewer's own area comes with a warning.
   <details>
+
+  Changed by the owner on 2026-12-17. The area of interest is kept in the image's areas file (`req/shell/data/areas-file`),
+  no longer in the study file or its study index. The warning on top of the summary while it counts a mask of the viewer's
+  own reads exactly "This isn't the study's area of interest." (the owner, 2026-12-17). Test:
+  `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`.
 
   Set by the owner on 2026-11-17, and moved on 2026-12-08 into the study page's Image box (`req/shell/data/annotations`),
   where it is marked now, in place of Data Management's Tags box. A study owner lassoes an
@@ -641,8 +652,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/damaged` A study owner marks an image's damaged areas; the study's Python is handed them, the summary leaves them out and every viewer sees them marked.
   <details>
 
-  Changed by the owner on 2026-12-17. The lab reads an image's damaged areas from its areas file
-  (`req/shell/data/areas-file`), found by listing by link the data folder that holds the image, and stops rather than score
+  Changed by the owner on 2026-12-17. An image's damaged areas are kept in its areas file (`req/shell/data/areas-file`), no
+  longer in the study file or its study index; the study's Python is handed them only once that file's read has ended, a
+  call asked for before then waiting for it. The lab reads an image's damaged areas from its areas file, found by listing by link the data folder that holds the image, and stops rather than score
   without them where a folder cannot be listed (approved by the owner on 2026-12-17).
 
   Set by the owner on 2026-11-17. In place of Edit Image's imperfections (Edit Image is gone), a study owner lassoes
@@ -663,6 +675,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/drive-access` A study owner sees, in the folder tree, which of the study's folders the site may write for them.
   <details>
+
+  Changed by the owner on 2026-12-17. An image's areas file (`req/shell/data/areas-file`) joins the site's files in a study
+  that anyone may change as far as Drive's sharing lets them write there; a save of it Google refuses because another
+  person's page made it opens Google's picker on that one file alone. Test: `web-tests/test_shared_writes_page.py`.
 
   Set by the owner on 2026-11-02. In Data Management (`req/shell/data/mode`), the tree shows, for each
   folder: writable, as Drive's sharing lets the user add files there, or view only. The site writes with Google's
@@ -817,8 +833,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_hidden_tags_page.py`, `web-tests/test_setup_images_page.py`.
   </details>
 
-- `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
+- `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
+
+  Changed by the owner on 2026-12-17. The index and its tags hold no areas: an image's areas are kept in its areas file
+  (`req/shell/data/areas-file`). The `damaged` and `interest` an index file of before holds, on an index entry or an image's
+  tags record, are not read, are not carried over, and leave the file with its next ordinary write, with no write of their
+  own. Test: `web-tests/test_study_root.py`, `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-15. The index's entries carry no hidden tag: an entry's `tags` are the image's tags
   alone, the hidden tags staying in the file's `tags` section (`req/shell/data/hidden-tags`). Study Setup no longer
@@ -3678,6 +3699,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
 
+  Changed by the owner on 2026-12-17. A study is stored as its data folders, each image's model and areas file beside it
+  (`req/shell/extractions/model`, `req/shell/data/areas-file`), its Literature folder and the two files at its root; the
+  index file no longer holds the images' areas.
+
   Changed by the owner on 2026-12-15, after the build was verified. The settings file holds no grouping tag: a `group`
   key of before is neither read nor written, and stays as it is (`req/shell/load/study-images`).
 
@@ -3751,6 +3776,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage is asked for at once, at most six in flight together and the index file first: the settings file names each file by id, and no read waits on what another read holds.
   <details>
+
+  Changed by the owner on 2026-12-17. Opening an image looks its areas file (`req/shell/data/areas-file`) up by name in the
+  image's folder, one request, and, only where there is one, downloads it, a second that waits on the first (approved by
+  the owner on 2026-12-17), not again while the visit holds it unchanged. Test: `web-tests/test_page_loads_page.py`,
+  `web-tests/test_study_reads_order_page.py`, `web-tests/test_study_remembered_reads_page.py`.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. The lab reads the same two files (`req/lab/study-file`). The owner's rule of 2026-12-09: no
   double hop, no "read a file and, from what it says, read another". The settings file (`req/shell/study/one-file`)

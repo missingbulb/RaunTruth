@@ -85,7 +85,8 @@
    },
    {
     "asked": [
-     "app folder: PATCH the settings file"
+     "app folder: PATCH the settings file",
+     "list first_areas.json in Data"
     ]
    }
   ],
@@ -152,7 +153,8 @@
    },
    {
     "asked": [
-     "app folder: PATCH the settings file"
+     "app folder: PATCH the settings file",
+     "list second_areas.json in Data"
     ]
    }
   ],

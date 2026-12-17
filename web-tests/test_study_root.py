@@ -149,6 +149,15 @@ def test_the_last_tag_taken_off_leaves_the_index_file_holding_none(out):
     assert out['tagsCleared'] == {'set': {'I1': {'tags': ['x']}}, 'cleared': {}}
 
 
+def test_areas_held_in_the_index_file_are_not_read_and_leave_with_the_next_ordinary_write(out):
+    """req/shell/data/index, req/shell/data/areas-file: the areas an index file of before holds are no area of anyone's,
+    cause no write of their own, and leave with the next ordinary write"""
+    o = out['oldAreas']
+    assert o['read'] == {'held': False, 'records': ['I1'], 'tags': {'I1': {'tags': ['x']}}}
+    assert o['same'] == {'answer': 'same', 'writes': [], 'unchanged': True}
+    assert o['after'] == {'held': False, 'tags': {'I1': {'tags': ['x', 'y']}}}
+
+
 def test_the_root_and_every_listed_folder_are_asked_of_drive_in_one_batched_request(out):
     """req/shell/data/roles"""
     assert out['rolesAsked'] == {

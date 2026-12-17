@@ -487,4 +487,26 @@ await attempt("renameSave", async () => {
     hidden: indexFile().body.includes("hidden_tags") };
 });
 
+// the areas the index file held before they moved to each image's areas file (req/shell/data/areas-file): not read, the
+// study data found the same with nothing written, and gone from the file with its next ordinary write
+await attempt("oldAreas", async () => {
+  const m = memory(), A = [[1, 1], [5, 1], [5, 5]], ROOT = "ROOT_AREAS";
+  m.add({ parent: ROOT, name: "Data", folder: true });
+  const entry = (id, n, name) => ({ id, n, name, folder: "F", path: ["Data"], size: 1, sha: "s" + n, modified: null, tags: n === 1 ? ["x"] : [] });
+  const images = [{ ...entry("I1", 1, "a.png"), damaged: [A], interest: [A] }, { ...entry("I2", 2, "b.png"), damaged: [A] }];
+  const file = m.add({ parent: ROOT, name: IMAGES, ours: true, body: JSON.stringify({ format: sr.IMAGES_FORMAT, built_by: "dm@acme.example", built_at: AT.toISOString(),
+    folders: [{ id: "F", name: "Data" }], images, next: 3, tags: { images: { I1: { tags: ["x"], damaged: [A], interest: [A] }, I2: { damaged: [A] } }, folders: {} } }) });
+  m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
+  const held = (v) => /"(damaged|interest)"/.test(JSON.stringify(v));
+  const s = await sr.read(m.reader, ROOT, { fresh: true });
+  const read = { held: held([s.index, s.tags]), records: Object.keys(s.tags.images).sort(), tags: s.tags.images };
+  const body = file.body;
+  m.calls.length = 0;
+  const answer = await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: ROOT, checked: true,
+    index: { folders: [{ id: "F", name: "Data" }], images: [entry("I1", 1, "a.png"), entry("I2", 2, "b.png")].map(({ n, ...i }) => i) }, by: "dm@acme.example", at: AT });
+  const same = { answer, writes: m.calls.filter(([k]) => k === "create" || k === "replace"), unchanged: file.body === body };
+  await sr.writeImage({ reader: m.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["x", "y"] }), entry: (e) => ({ ...e, tags: ["x", "y"] }) });
+  out.oldAreas = { read, same, after: { held: held(JSON.parse(file.body)), tags: JSON.parse(file.body).tags.images } };
+});
+
 console.log(JSON.stringify(out));

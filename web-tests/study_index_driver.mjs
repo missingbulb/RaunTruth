@@ -16,6 +16,8 @@ import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
+import { held } from "./held.mjs";
+import { areasName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
@@ -206,8 +208,9 @@ await page.context().close();
 }
 
 // the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, in the study
-// page's Image box (req/shell/data/annotations), kept in the tags file and the index; a viewer sees both, the summary starts as the
-// area of interest, Python is handed the damaged ones, and a mask of the viewer's own is warned of
+// page's Image box (req/shell/data/annotations), kept in the image's areas file beside it (req/shell/data/areas-file), never the
+// tags file or the index; a viewer sees both, the summary starts as the area of interest, Python is handed the damaged ones,
+// only once they are read, and a mask of the viewer's own is warned of
 const masked = { summary: { mask: true } };
 // a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
 const lasso = async (x0, y0, x1, y1) => {
@@ -231,10 +234,12 @@ await check(await page.evaluate(() => $("#areas-damaged-mark").checkVisibility()
 await page.click("#areas-damaged-mark"); await lasso(4, 4, 20, 20);
 await page.click("#areas-interest-mark"); await lasso(2, 2, 60, 60);
 await shoot("#image-view", "areas-lassoed.png");
-const acmeAreas = tagFiles.at(-1).images[idOf("acme.png")];
-await check(acmeAreas?.damaged?.length === 1 && acmeAreas?.interest?.length === 1 && acmeAreas.description === "First slide",
-  "a damaged area and the area of interest go into the tags file, the image's description kept", acmeAreas);
-await check(imageOf(indexes.at(-1), "acme.png")?.damaged?.length === 1 && imageOf(indexes.at(-1), "acme.png")?.interest?.length === 1, "and into the index", imageOf(indexes.at(-1), "acme.png"));
+const acme = FILES.find((f) => f.name === "acme.png"), areasFile = FILES.find((f) => f.parent === acme.parent && f.name === areasName("acme.png"));
+const acmeAreas = areasFile && JSON.parse(areasFile.bytes.toString());
+await check(acmeAreas?.damaged?.length === 1 && acmeAreas?.interest?.length === 1, "a damaged area and the area of interest go into the image's areas file beside it", acmeAreas);
+const acmeRecord = tagFiles.at(-1).images[idOf("acme.png")];
+await check(acmeRecord?.description === "First slide" && !("damaged" in acmeRecord) && !("interest" in acmeRecord), "the tags file keeps the image's description and holds no area", acmeRecord);
+await check(!("damaged" in imageOf(indexes.at(-1), "acme.png")) && !("interest" in imageOf(indexes.at(-1), "acme.png")), "nor does the index", imageOf(indexes.at(-1), "acme.png"));
 await shoot("#areas", "areas-box.png");
 await page.context().close();
 
@@ -243,12 +248,23 @@ page = await open(false, { study: masked, prepare: (c) => c.addInitScript(() => 
   const send = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (m, t) { window.posted.push(m); return send.call(this, m, t); };
 }) });
+// the areas file's download held, so that a Run pressed before it is in waits for it
+const areasRead = held();
+drive.hold = (c) => (c.kind === "download" && c.id === areasFile.id ? areasRead.hold() : null);
 await page.click("#load-remote");
 await unfoldTo(page, '#remote-list .item:has(.name:text-is("acme.png"))');
 await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
+await page.waitForFunction(() => st.fileName === "acme.png" && !!shellForTests.page.get("image"));
+await areasRead.asked;
+const ran = fromScratch(page, "#run");
+await page.waitForFunction(() => window.shellForTests.work.doing.some((w) => /^Python/.test(w)));
+await check(!(await page.evaluate(() => window.posted.some((m) => m.type === "call"))), "a Run pressed while the image's areas file is being read hands Python nothing yet");
+areasRead.release();
+await ran;
+drive.hold = () => null;
+await idle(page);
 const marks = await page.evaluate(() => ({ damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] .damaged').length, interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] .interest:not(.under)').length }));
 await check(marks.damaged === 1 && marks.interest === 1, "a viewer sees the damaged area marked and the area of interest outlined", marks);
-await fromScratch(page, "#run");
 const sent = await page.evaluate(() => window.posted.filter((m) => m.type === "call").at(-1)?.damaged);
 await check(sent?.length === 1 && sent[0].length >= 4, "Python is handed the image's damaged areas with each call", sent);
 const maskNow = () => page.evaluate(() => ({ n: window.shellForTests.mask.polygons().length, warned: !$("#mask-warning").hidden, middle: window.shellForTests.mask.inside(40, 40), damaged: window.shellForTests.mask.inside(10, 10), out: window.shellForTests.mask.inside(62, 62) }));
@@ -257,7 +273,7 @@ await check(m.n === 1 && !m.warned && m.middle && !m.damaged && !m.out, "the sum
 await shoot("#image-view", "viewer-areas.png");
 await page.click("#mask-add"); await lasso(30, 30, 50, 50);
 m = await maskNow();
-await check(m.warned && /not set by the study/.test(await page.textContent("#mask-warning")), "a mask of the viewer's own is warned of on top of the summary", [m, await page.textContent("#mask-warning")]);
+await check(m.warned && (await page.textContent("#mask-warning")) === "This isn't the study's area of interest.", "a mask of the viewer's own is warned of on top of the summary", [m, await page.textContent("#mask-warning")]);
 await shoot("#image-view", "own-mask.png");
 await page.click("#mask-clear");
 m = await maskNow();

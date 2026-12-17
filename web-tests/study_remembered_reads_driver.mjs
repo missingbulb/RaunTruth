@@ -103,7 +103,7 @@ try {
     "a later visit reads the settings file, the index file and the model by the ids it keeps, beside the root's listing and the members batch", heldNow());
   check(await drain(later.page, modelShown), "and opens the image with its model");
   await idle(later.page);
-  const ASKED = ["download of image", "download of index", "download of model", "download of settings", "listing of data folder for first_model.json",
+  const ASKED = ["download of image", "download of index", "download of model", "download of settings", "listing of data folder for first_areas.json", "listing of data folder for first_model.json",
     "listing of root", "members batch", "roles batch"];
   check(JSON.stringify(later.calls()) === JSON.stringify(ASKED), "asking Drive for the same requests as a first visit, none twice", later.calls());
   await later.page.context().close();
