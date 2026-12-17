@@ -10,7 +10,6 @@
 // Records map onto the OpenTelemetry log data model (the session's head its resource, c its event name, q its sequence)
 // for an uploader to read with readSince; none is built.
 import { describeError } from "./error_capture.js";
-import { after } from "./pacing.js";
 
 export const LOG_PAGES = /** @type {const} */ (["study", "setup"]);
 /** @typedef {typeof LOG_PAGES[number]} LogPage */
@@ -22,7 +21,6 @@ export const MAX_ERRORS = 50;
 // the records an error keeps of what came before it
 export const BEFORE = 30;
 const CHUNK = 16 * 1024;
-const FLUSH_MS = 0;
 // new errors kept in full a minute, beyond which they are only counted
 const STORM = 10;
 const WEEKS = 8;
@@ -79,7 +77,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   const head = { session: Math.random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
   /** @type {LogRecord[]} */
   let recs = [];
-  let index = 0, q = 0, chunkStart = 0, dirty = false, /** @type {(() => void) | null} */ timer = null;
+  let index = 0, q = 0, chunkStart = 0, dirty = false, due = false;
   // the earlier sessions' last records, newest session last, read once at the start
   /** @type {{ head: SessionHead, recs: LogRecord[] }[]} */
   let past = [];
@@ -129,10 +127,10 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   }));
 
   const tell = () => { for (const f of listeners) f(); };
-  let waits = /** @type {(v?: unknown) => void} */ (() => {});
+  // written once what runs now has run, so the records one turn adds are one write
   const later = () => {
     dirty = true;
-    if (!timer) track(new Promise((ok) => { waits = ok; timer = after(FLUSH_MS, () => ok(undefined)); }).then(() => flush()));
+    if (!due) { due = true; track(Promise.resolve().then(() => flush())); }
   };
   const countCode = (/** @type {string} */ key) => { counted[key] = (counted[key] || 0) + 1; };
   const keyOf = (/** @type {Scope} */ s, /** @type {string} */ c) => (s === "st" ? `st:${study}:${c}` : c);
@@ -190,7 +188,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
 
   // what waits is written: this session's chunk, the errors met, the counts; a chunk grown past its size starts the next
   async function flush() {
-    if (timer) { timer(); timer = null; waits(); }
+    due = false;
     if (!dirty) return;
     dirty = false;
     const d = await db;
