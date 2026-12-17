@@ -205,11 +205,12 @@
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
   <h2 id="report-title">Report a problem</h2>
-  <p>This opens a new issue on GitHub, filled in with your browser, the study, where you are in it and your last actions, for you to read, add to and send.</p>
-  <p class="hint">An issue on GitHub is public, and sending one needs a GitHub account.</p>
-  <p id="report-msg" class="hint" role="status"></p>
-  <div class="dlg-row"><button id="report-copy" type="button" data-help="Copy the whole log this page keeps on your device, to paste into the issue">Copy full log</button><button id="report-download" type="button" data-help="Save the whole log this page keeps on your device as a file, to drag into the issue">Download log</button><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button></div>
-  <div class="dlg-row end"><span class="grow"></span><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
+  <p>Continue opens GitHub to submit an issue about this problem.</p>
+  <p>You can read it before submitting. The issue is public.</p>
+  <p>You need to sign in to GitHub.</p>
+  <p>You can also help by attaching the log to the issue: <button id="report-download" type="button" class="link">download it</button>, or <button id="report-copy" type="button" class="link">copy it</button> and paste it in.</p>
+  <p id="report-msg" role="status"></p>
+  <div class="dlg-row end"><span class="grow"></span><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
 </dialog>
 <dialog id="history-dlg" aria-labelledby="history-title">
   <form method="dialog">

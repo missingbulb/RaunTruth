@@ -16,11 +16,11 @@ export const ACTIONS_QUOTED = 15;
 export const BEFORE_QUOTED = 15;
 // the most a new issue's address may take: GitHub refuses a longer one as too long, at a size it does not publish
 export const URL_BUDGET = 6500;
-// the icon's words after an error, and what Copy full log says
+// the icon's words after an error, and what copying the log says
 const ERROR_LABEL = "Report a problem: an error happened";
 const ERROR_HELP = "The page met an error. Click to report it: the report includes what happened before it.";
 const COPIED = "The log is copied: paste it into the issue.";
-const NOT_COPIED = "The log could not be copied: use Download log instead.";
+const NOT_COPIED = "The log could not be copied: download it instead.";
 
 // the new issue's address, cut to the budget: the oldest lines go first, then the newest error's records before it, then
 // its stack from the bottom. browser: {text, supported}; state: [[label, text]]; actions: lines, oldest first; errors: the
@@ -30,7 +30,7 @@ const NOT_COPIED = "The log could not be copied: use Download log instead.";
  * @returns {string}
  */
 export function problemUrl({ repo, browser, state, actions, errors }) {
-  const cut = "(Cut to fit: the whole log is on your device, from Copy full log or Download log in the report.)";
+  const cut = "(Cut to fit: the whole log can be downloaded from Report a problem on the page.)";
   let lines = actions.map((l, i) => `${i + 1}. ${l}`), errs = [...errors], trimmed = false;
   const make = () => `https://github.com/${repo}/issues/new?${new URLSearchParams({
     template: BUG_FORM,
@@ -120,7 +120,7 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" })); a.download = name();
     a.click(); after(1000, () => URL.revokeObjectURL(a.href));
   };
-  $("#report-dismiss").onclick = () => { log.add("report.dismiss"); log.markReported(); };
+  $("#report-dismiss").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); log.add("report.dismiss"); log.markReported(); };
   $("#report-cancel").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); };
   $("#report-go").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); log.add("report.sent"); log.markReported(); window.open(/** @type {string} */ (reporting), "_blank", "noopener"); };
   icon.onclick = report;

@@ -28,7 +28,7 @@ body:
     id: actions
     attributes:
       label: Your last actions
-      description: Filled in by the page, from the log it keeps on your device, oldest first. For the whole log, use Download log in the page's report and drag the file here, or Copy full log and paste it.
+      description: Filled in by the page, from the log it keeps on your device, oldest first. For the whole log, download it from the page's report and drag the file here, or copy it and paste it.
   - type: textarea
     id: errors
     attributes:

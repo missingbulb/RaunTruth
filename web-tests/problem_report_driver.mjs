@@ -107,8 +107,8 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
     `in a supported browser the status bar's right side shows the plain report icon: "${icon.title}"`);
   await page.click("#sb-report");
   const says = await page.evaluate(() => ({ words: $("#report-dlg").textContent, opened: window.opened ?? null, actions: [...$("#report-dlg").querySelectorAll("button")].filter((b) => !b.hidden).map((b) => b.textContent).join() }));
-  await mustHold(/public/.test(says.words) && /GitHub account/.test(says.words) && says.opened === null && says.actions === "Copy full log,Download log,Cancel,Continue",
-    "pressed, it first says the report is a public GitHub issue needing a GitHub account, with the log to copy or download, Cancel and Continue, nothing opened yet", says);
+  await mustHold(/public/.test(says.words) && /sign in to GitHub/.test(says.words) && says.opened === null && says.actions === "download it,copy it,Cancel,Continue",
+    "pressed, it first says the report is a public GitHub issue needing a sign-in, the log to download or copy in its words, Cancel and Continue, nothing opened yet", says);
   await mustHold(!(await marked(page)), "with no error met, the icon carries no mark");
   await page.click("#report-cancel");
   await mustHold(await page.evaluate(() => !$("#report-dlg").open && (window.opened ?? null) === null), "Cancel closes it and opens nothing");
@@ -161,13 +161,13 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(log.recs.length >= 5, `the page keeps the log on this device (${log.recs.length} records)`);
   await mustHold(!JSON.stringify(log).includes(SECRET) && !JSON.stringify(q).includes(SECRET), "no image's name is in the log or the report");
 
-  // the whole log, as a file: what the dialog's Download log saves, with no image's name in it
+  // the whole log, as a file: what the dialog's "download it" saves, with no image's name in it
   await page.click("#sb-report");
   const saved = page.waitForEvent("download");
   await page.click("#report-download");
   const file = fs.readFileSync(await (await saved).path(), "utf8");
   await mustHold(/^\{"session":/.test(file) && file.includes("thrown-for-the-test") && file.includes("\"usage\"") && !file.includes(SECRET),
-    `Download log saves the whole log, sessions, errors and counts, one JSON a line (${file.split("\n").length} lines), naming no image`);
+    `"download it" saves the whole log, sessions, errors and counts, one JSON a line (${file.split("\n").length} lines), naming no image`);
   await page.click("#report-cancel");
 
   // an error dismissed, never reported: the mark goes
@@ -178,7 +178,9 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#sb-report");
   await mustHold(await page.evaluate(() => !$("#report-dismiss").hidden), "with an error unreported, the report offers Dismiss errors");
   await page.click("#report-dismiss");
-  await mustHold(!(await marked(page)) && await page.evaluate(() => $("#report-dismiss").hidden), "Dismiss errors takes the mark away, and itself");
+  await mustHold(!(await marked(page)) && await page.evaluate(() => !$("#report-dlg").open), "Dismiss errors takes the mark away and closes the report");
+  await page.click("#sb-report");
+  await mustHold(await page.evaluate(() => $("#report-dismiss").hidden), "opened again, the report no longer offers Dismiss errors");
   await page.click("#report-cancel");
 
   // second-visit-in-test: the log kept on the device is the case, so the same device opens the page again
