@@ -1,7 +1,7 @@
 // An image's areas file (req/shell/data/areas-file): its damaged areas and area of interest, kept in `<stem>_areas.json` in the
 // image's own folder, each area its outline with who marked it and when. Reading goes through `reader` (named(folder, names) as
 // the entries of those names, text(id), fresh: the same past the storage layer's cache); writing through `writer` (create(parent,
-// name, blob), replace(id, blob)). A kind with every area taken off is written empty, never trashed: Drive lets only a file's
+// name, blob), replace(id, blob)). A kind with every area taken off is written empty, never trashed: the store lets only a file's
 // owner trash it.
 "use strict";
 import { areasName, repeated } from "../../formats/image_names.js";
