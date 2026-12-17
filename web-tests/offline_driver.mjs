@@ -14,7 +14,7 @@
 // available offline, with no reload (req/shell/python/on-run); and the network going and coming back mid-session, the browser saying online all
 // along, shows, an open Drive dialog greying what is not kept, and coming back shows within seconds though a release landed
 // meanwhile is still being copied.
-// TIFF: a small z-stack the vascular study can open. Optional SHOTS: a directory for screenshots.
+// TIFF: a small z-stack the study it walks can open. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/offline_driver.mjs SITE TIFF [SHOTS]
 import crypto from "node:crypto";
@@ -27,21 +27,34 @@ import { held } from "./held.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
-import { serveSite, AS_SERVED, CUT } from "./site_server.mjs";
+import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
 const TIFF = fs.readFileSync(tiffPath);
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name + ".png") }); };
 
-// the vascular study's root, from its study.json, holding an image and a subfolder with another, and no data folder
-const vascular = JSON.parse(fs.readFileSync(path.join(site, "studies/vascular/study.json")));
-// and, served to the page, naming a file its page fetches beyond Python to keep offline (web.offline), as the
-// Bookshelf Reader names its text finder: a small one, pinned on jsDelivr
+// the study it walks: one the site serves that runs Python, opens a TIFF and names nothing beyond the site of its own
+const [ID, its] = fs.readdirSync(path.join(site, "studies")).sort()
+  .map((id) => [id, fs.existsSync(path.join(site, "studies", id, "study.json")) && JSON.parse(fs.readFileSync(path.join(site, "studies", id, "study.json"), "utf8"))])
+  .find(([, m]) => m?.python && /\.tif\b/.test(m.files?.accept ?? "") && !m.offline) ?? [];
+if (!ID) { console.error("no study served runs Python and opens a TIFF"); process.exit(2); }
+// another study running Python, with a package the first does not, so that its Python is never all on this device
+const OTHER = fs.readdirSync(path.join(site, "studies")).sort().find((id) => {
+  const py = id !== ID && fs.existsSync(path.join(site, "studies", id, "study.json")) && JSON.parse(fs.readFileSync(path.join(site, "studies", id, "study.json"), "utf8")).python;
+  return py && py.packages.some((p) => !its.python.packages.includes(p));
+});
+if (!OTHER) { console.error("no other study served runs Python with a package of its own"); process.exit(2); }
+// its group in the storage list
+const GROUP = `#storage-list .group[data-group="study:${ID}"]`;
+// its root, holding an image and a subfolder with another, and no data folder
+// and, served to the page, naming a file its page fetches beyond Python to keep offline (web.offline), as
+// a study names a model it fetches: a small one, pinned on jsDelivr
 const BEYOND = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs";
-const vascularServed = JSON.stringify({ ...vascular, web: { ...vascular.web, offline: [BEYOND] } });
+const servedStudy = JSON.stringify({ ...its, offline: [BEYOND] });
 // the site's list of its own files names it by what is served
-const servedList = (list) => ({ ...list, files: list.files.map((f) => f.path === "../studies/vascular/study.json" ? { ...f, sha256: crypto.createHash("sha256").update(vascularServed).digest("hex") } : f) });
+const servedList = (list) => ({ ...list, files: list.files.map((f) => f.path === `../studies/${ID}/study.json` ? { ...f, sha256: crypto.createHash("sha256").update(servedStudy).digest("hex") } : f) });
 
 // what the browser and the page say of a request the network does not carry: each case that takes the network away
 const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_CONNECTION|Failed to fetch|not up to date/;
@@ -59,13 +72,13 @@ const { origin, server } = await serveSite({
     if (down && unanswered && u === "/app/offline.json") { await unanswered.hold(); return CUT; }
     if (down || (pyDown && u.endsWith(".py"))) return CUT;
     if (u === "/app/offline.json") {
-      const list = servedList(JSON.parse(fs.readFileSync(path.join(site, "app", "offline.json"))));
+      const list = servedList(releasedList(site));
       if (!release) return { type: "application/json", headers: HEADERS[u], body: JSON.stringify(list) };
       list.files = [...list.files, { path: "slow.js", sha256: "0".repeat(64) }];
       return { type: "application/json", body: JSON.stringify(list) };
     }
     if (release && u === "/app/slow.js") { await slowFile.hold(); return { type: "text/javascript", body: "" }; }
-    if (u === "/studies/vascular/study.json") return { type: "application/json", body: vascularServed };
+    if (u === `/studies/${ID}/study.json`) return { type: "application/json", body: servedStudy };
     return AS_SERVED;
   },
 }, { built: site });
@@ -73,64 +86,70 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 // a profile of its own, as a browser's private window can install nothing, with the site's own worker and the
 // opening popup not yet answered
-const device = w.device().kept().withWorker().welcomed(null), ctx = await device.context();
+const device = w.device().kept().keepsPython().withWorker().welcomed(null), ctx = await device.context();
 // the page's clock, which runs as the real one does, so the test can move it past a wait on the page's own timers
 await ctx.clock.install();
 // the page asks whether the site answers every 30 s while the browser says it is online, every 5 s while offline
-// (web/offline.js)
+// (web/study/offline.js)
 const pastHeartbeat = () => ctx.clock.fastForward(30000), pastOfflineRetry = () => ctx.clock.fastForward(5000);
 // the study's folder on the Drive fake: a stack, and a subfolder holding another
 const { drive } = w;
-const studyFolder = w.studyFolder("vascular");
-studyFolder.holds({ name: "stack one.tif", mimeType: "image/tiff", bytes: TIFF });
-studyFolder.folder("sub").holds({ name: "stack two.tif", mimeType: "image/tiff", bytes: TIFF });
-const driveDownloads = () => drive.calls.filter((c) => c.kind === "download").length;
+const studyFolder = w.studyFolder(ID);
+const stackOne = studyFolder.holds({ name: "stack one.tif", mimeType: "image/tiff", bytes: TIFF });
+// a file the page keeps beside the images, of a kind the study opens (req/shell/data/hidden-files)
+studyFolder.holds({ name: "rauntruth-kept.tif", mimeType: "image/tiff", bytes: TIFF });
+const sub = studyFolder.folder("sub"), stackTwo = sub.holds({ name: "stack two.tif", mimeType: "image/tiff", bytes: TIFF });
+// the study's index of its images, as Study Setup builds it (req/shell/data/index)
+const entry = (f, folder, path) => ({ id: f.id, name: f.name, folder, path, size: f.bytes.length, sha: null, modified: null });
+studyFolder.indexes([entry(stackOne, studyFolder.id, [ID]), entry(stackTwo, sub.id, [ID, "sub"])]);
+// the images downloaded, not the study's own settings and index files
+const driveDownloads = () => drive.calls.filter((c) => c.kind === "download" && /\.tif$/.test(drive.files.find((f) => f.id === c.id)?.name ?? "")).length;
 // a file beyond its Python the study names, on jsDelivr
 cdnFile(ctx, BEYOND, "export {};", "text/javascript");
 const page = ctx.pages()[0] || await ctx.newPage();
 page.on("pageerror", (e) => console.log("pageerror:", e.message));
 page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`console ${m.type()}:`, m.text()); });
 page.on("worker", (w) => w.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`worker ${m.type()}:`, m.text()); }));
-// the fixture's image, two bright squares, and a Count on it, which starts the study's Python (req/shell/python/on-run)
+// TestStudy's image, two bright squares, and a Count on it, which starts the study's Python (req/shell/python/on-run)
 const SQUARES = greyPng(80, 60, (x, y) => ((x >= 10 && x < 20 && y >= 10 && y < 20) || (x >= 50 && x < 70 && y >= 30 && y < 45) ? 220 : 0));
-async function count(p, timeout = 180000) {
-  await p.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: 60000 });
+async function count(p) {
+  await p.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
   await p.setInputFiles("#file", { name: "squares.png", mimeType: "image/png", buffer: SQUARES });
-  await p.waitForFunction(() => !$("#run").disabled, null, { timeout: 60000 });
+  await p.waitForFunction(() => !$("#run").disabled, null, { timeout: BOOT });
   await p.evaluate(() => { $("#fx-result").textContent = ""; $("#run").click(); });
 }
-const counted = (timeout = 180000) => page.waitForFunction(() => /pixels/.test($("#fx-result").textContent), null, { timeout });
+const counted = (timeout = FIRST_RUN) => page.waitForFunction(() => /pixels/.test($("#fx-result").textContent), null, { timeout });
 const statusText = () => page.textContent("#status");
 
 try {
   // a first visit, no copy of the site kept yet, the network dropping as the study's own Python modules are fetched:
   // the status says what the network's going stops, never Python's traceback
   {
-    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().withWorker().welcomed(null);
+    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().keepsPython().withWorker().welcomed(null);
     // the page's requests failing as the network drops
     await expecting(NETWORK_GONE, async () => {
       pyDown = true;
-      const first = await firstVisit.visits("/app/fixture", { until: "none" });
+      const first = await firstVisit.visits("/app/teststudy", { until: "none" });
       await count(first);
       // the status and the spinner read at the one moment the failure is told: the site still answering, the page
       // soon takes the network as back and tries the Python again, which is its own, later state
       const seen = await first.waitForFunction(() => {
         const s = document.querySelector("#status");
         return /not on this device|Error/.test(s.textContent) && { said: s.textContent, red: s.classList.contains("err"), spin: document.querySelector("#spin").classList.contains("on") };
-      }, null, { timeout: 180000 }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
+      }, null, { timeout: FIRST_RUN }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
       check(/not on this device/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
       check(!seen.spin, "and the spinner stops: nothing is loading any more");
       await fresh.close(); pyDown = false;
     });
   }
 
-  await device.visits("/app/fixture", { in: page, until: "none" });
+  await device.visits("/app/teststudy", { in: page, until: "none" });
   await count(page); await counted();
-  check(true, "the fixture study's Python runs online");
+  check(true, "TestStudy's Python runs online");
   check(!(await page.$("link[rel=manifest]")), "the page names no app manifest before the user asks for the app (req/shell/offline/per-study)");
 
   // every file offline.json lists is kept, once the page has run
-  const listed = JSON.parse(fs.readFileSync(path.join(site, "app", "offline.json"))).files.map((f) => f.path);
+  const listed = releasedList(site).files.map((f) => f.path);
   const missing = () => page.evaluate(async (paths) => {
     const out = [];
     for (const p of paths) {
@@ -142,7 +161,7 @@ try {
   await orMissed(until(page, async (paths) => {
     for (const p of paths) if (!(await caches.match(new URL(p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, ""), location.origin + "/app/").href))) return false;
     return true;
-  }, listed, { timeout: 30000 }));
+  }, listed, { timeout: LOAD }));
   const left = await missing();
   check(listed.length > 30 && !left.length, `the site's own ${listed.length} files are kept on this device` + (left.length ? `; missing ${left.slice(0, 5)}` : ""));
 
@@ -152,17 +171,18 @@ try {
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
   const studies = JSON.parse(fs.readFileSync(path.join(site, "app", "studies.json"))).map((s) => s.id);
   const offers = await page.$$eval("#storage-list .group[data-group^='study:']", (gs) => gs.map((g) => ({ id: g.dataset.group.slice(6), offer: g.querySelector(".make-offline")?.textContent || "" })));
-  check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === "vascular").offer === "Make Available Offline" && !offers.find((o) => o.id === "fixture")?.offer,
+  check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === ID).offer === "Make Available Offline" && !offers.find((o) => o.id === "teststudy")?.offer,
     "the Storage tab has a section per listed study, each not available offline offering Make Available Offline: " + JSON.stringify(offers));
   const settingsBlock = await page.evaluate(() => { const b = document.querySelector("#offline-install")?.closest(".offline-settings"); return b ? b.querySelector("h3")?.textContent : null; });
   check(settingsBlock === "Offline Settings", "Install as an app sits in the Offline Settings block: " + settingsBlock);
-  await page.click('#storage-list .group[data-group="study:vascular"] .make-offline');
+  await page.click(GROUP + " .make-offline");
   await page.waitForSelector("#offline-dlg[open]");
-  await page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: 30000 });
+  await orMissed(page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: LOAD }));
   check((await page.textContent("#offline-title")) === "Prepare for Offline", "the popup is titled Prepare for Offline: " + (await page.textContent("#offline-title")));
   const data = await page.$$eval("#offline-files .file-row:not(.python)", (rs) => rs.map((r) => ({ text: r.textContent, on: r.querySelector("input").checked })));
   check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && t.text.includes("sub")) && data.every((t) => t.on),
     "the popup lists the images in the study's Drive folder, its subfolder's with their folder, all ticked: " + JSON.stringify(data));
+  check(data.length === 2, "and none of the files the page keeps beside them: " + JSON.stringify(data));
   check(driveDownloads() === 0, "listing the folder downloads no image");
   await page.waitForFunction(() => /\d/.test(document.querySelector("#offline-go").textContent));
   const py = await page.$eval("#offline-dlg .file-row", (r) => ({ python: r.classList.contains("python"), text: r.textContent, on: r.querySelector("input").checked, held: r.querySelector("input").disabled }));
@@ -186,25 +206,25 @@ try {
   await page.waitForFunction(() => !document.querySelector("#offline-go").disabled);
   await shot(page, "offline-dialog");
   await page.click("#offline-go");
-  await page.waitForFunction(() => /available offline/i.test(document.querySelector("#offline-msg").textContent) || /could not/i.test(document.querySelector("#offline-msg").textContent), null, { timeout: 240000 });
+  await page.waitForFunction(() => /available offline/i.test(document.querySelector("#offline-msg").textContent) || /could not/i.test(document.querySelector("#offline-msg").textContent), null, { timeout: DOWNLOAD });
   check(/available offline/i.test(await page.textContent("#offline-msg")), "Download ends saying what is on this device: " + (await page.textContent("#offline-msg")));
   check(driveDownloads() === 2, `it downloads the two ticked images (${driveDownloads()})`);
   check(await page.evaluate((u) => caches.match(u).then((r) => !!r), BEYOND), "and, with its Python, the files beyond it the study names, kept on this device");
   await page.click("#offline-close");
-  await orMissed(page.waitForFunction(() => document.querySelector('#storage-list .group[data-group="study:vascular"] summary .offline-mark'), null, { timeout: 10000 }));
-  check(!!(await page.$('#storage-list .group[data-group="study:vascular"] summary .offline-mark')) && !!(await page.$('#storage-list .group[data-group="study:vascular"] .make-offline')),
+  await orMissed(page.waitForFunction((g) => document.querySelector(g + " summary .offline-mark"), GROUP, { timeout: STEP }));
+  check(!!(await page.$(GROUP + " summary .offline-mark")) && !!(await page.$(GROUP + " .make-offline")),
     "the study, its Python and images here, is then marked available offline, and with a Drive folder still offers to fetch more");
   await shot(page, "offline-prepared");
   // its Python here but none of its images: not available offline
   const keptImages = await page.evaluate(async () => {
-    const c = await caches.open("nor-images-v1"), out = [];
+    const c = await caches.open("rauntruth-images-v1"), out = [];
     for (const q of await c.keys()) { out.push([q.url, await c.match(q)]); await c.delete(q); }
     window.keptImages = out; return out.length;
   });
   await page.click("#usage-dlg [role=tab][data-tab=memory]"); await page.click("#usage-dlg [role=tab][data-tab=storage]");
-  await orMissed(page.waitForFunction(() => !document.querySelector('#storage-list .group[data-group="study:vascular"] summary .offline-mark'), null, { timeout: 10000 }));
-  check(keptImages === 2 && !(await page.$('#storage-list .group[data-group="study:vascular"] summary .offline-mark')), "with its Python here and none of its images, the study is not marked");
-  await page.evaluate(async () => { const c = await caches.open("nor-images-v1"); for (const [u, r] of window.keptImages) await c.put(u, r); });
+  await orMissed(page.waitForFunction((g) => !document.querySelector(g + " summary .offline-mark"), GROUP, { timeout: STEP }));
+  check(keptImages === 2 && !(await page.$(GROUP + " summary .offline-mark")), "with its Python here and none of its images, the study is not marked");
+  await page.evaluate(async () => { const c = await caches.open("rauntruth-images-v1"); for (const [u, r] of window.keptImages) await c.put(u, r); });
 
   // Install as an app: only now does the page name its manifest, and the browser finds the site installable
   await page.click("#offline-install");
@@ -225,20 +245,20 @@ try {
     await ctx.setOffline(true); down = true;
     const reached = await page.evaluate(() => fetch("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide-lock.json?offline-probe").then(() => true, () => false));
     check(!reached, "offline, nothing the cache lacks is reached, the service worker's own downloads included");
-    await device.visits("/app/fixture", { in: page, until: "none" });
-    await orMissed(page.waitForFunction(() => document.querySelector("#title")?.textContent, null, { timeout: 10000 }));
+    await device.visits("/app/teststudy", { in: page, until: "none" });
+    await orMissed(page.waitForFunction(() => document.querySelector("#title")?.textContent, null, { timeout: STEP }));
     check(!!(await page.textContent("#title")), "offline, the page opens at its address: " + (await page.textContent("#title")));
-    await count(page); await counted(60000);
+    await count(page); await counted(RUN);
     check(true, "offline, the Python already on this device runs");
     check(await page.isVisible("#sb-online .off"), "the status bar's online icon shows offline");
-    check(/offline/i.test(await page.getAttribute("#sb-net", "title")), "its tooltip says the page is offline: " + (await page.getAttribute("#sb-net", "title")));
+    check(/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "its tooltip says the page is offline: " + (await page.getAttribute("#sb-net", "data-help")));
     // going offline leaves the resources block folded (req/shell/status-bar/resources): the network is a hover away
     await page.hover("#sb-res-icon");
     await page.click("#sb-net");
     check(await page.evaluate(() => document.querySelector("#usage-dlg").open && document.querySelector("#usage-dlg").dataset.tab === "network"), "clicking it still opens the Network tab");
     check(/offline/i.test(await page.textContent("#net-total")), "whose total says the page is offline: " + (await page.textContent("#net-total")));
     await page.keyboard.press("Escape");
-    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.title)), "Submit New Study Request is held, its tooltip saying why");
+    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Submit New Study Request is held, its tooltip saying why");
     // the avatar's menu: a held action struck through in red beside the offline icon, not dimmed
     await page.click("#user-menu summary");
     const held = await page.$eval("#report-problem", (b) => { const c = getComputedStyle(b), m = b.querySelector(".offline-mark");
@@ -255,40 +275,40 @@ try {
     await page.evaluate(() => document.querySelector("#study-request").click());
     await idle(page);
     page.off("popup", heard);
-    check(!popups.length, "offline, Submit New Study Request opens nothing");
+    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Submit New Study Request opens nothing");
     await shot(page, "offline-page");
 
     // the addresses the site redirects online lead where it would: the app's with no slash, a study's with one
-    for (const [from, to] of [["/app", "/app/"], ["/app/vascular/", "/app/vascular"]]) {
+    for (const [from, to] of [["/app", "/app/"], [`/app/${ID}/`, `/app/${ID}`]]) {
       await device.visits(from, { in: page, until: "none" }).catch(() => {});
-      await orMissed(page.waitForFunction(() => window.$ && $("#title").textContent, null, { timeout: 10000 }));
+      await orMissed(page.waitForFunction(() => window.$ && $("#title").textContent, null, { timeout: STEP }));
       const at = new URL(page.url()), styled = await page.evaluate(() => [...document.styleSheets].some((s) => s.cssRules.length)).catch(() => false);
       check(at.origin === origin && at.pathname === to && styled && !!(await page.textContent("#title").catch(() => "")),
         `offline, ${from} opens at ${to}, styled and running: ${page.url()}`);
     }
-    await device.visits("/app/vascular", { in: page, until: "none" });
-    await page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: 60000 });
+    await device.visits(`/app/${ID}`, { in: page, until: "none" });
+    await page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
     check(true, "offline, the prepared study opens");
     await pressDrive(page);
-    await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length >= 2, null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length >= 2, null, { timeout: STEP }));
     const kept = await page.$$eval("#remote-list .item .name", (ns) => ns.map((n) => n.textContent));
     check(kept.includes("stack one.tif") && kept.includes("stack two.tif"), "offline, the Drive dialog lists the images kept here: " + kept.join(", "));
     await shot(page, "offline-drive");
     await page.dblclick('#remote-list .item:has-text("stack two.tif")');
-    await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack two.tif", null, { timeout: 60000 }));
+    await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack two.tif", null, { timeout: BOOT }));
     check((await page.evaluate(() => window.shellForTests.page.get("image")?.name)) === "stack two.tif", "offline, a kept image opens");
 
-    await device.visits("/app/nor", { in: page, until: "none" });
-    await orMissed(page.waitForFunction(() => /not on this device/i.test(document.querySelector("#status").textContent), null, { timeout: 60000 }));
+    await device.visits(`/app/${OTHER}`, { in: page, until: "none" });
+    await orMissed(page.waitForFunction(() => /not on this device/i.test(document.querySelector("#status").textContent), null, { timeout: BOOT }));
     check(/not on this device/i.test(await statusText()) && !/Error/.test(await statusText()) && !(await page.$eval("#status", (e) => e.classList.contains("err"))),
       "offline, a study whose Python is not here says so before any Run, not as an error: " + (await statusText()));
     // its Make Available Offline, opened offline: nothing to read yet, Download held
     await page.click("#user-menu summary");
     await page.click("#manage-storage");
-    await page.waitForSelector('#storage-list .group[data-group="study:nor"] .make-offline', { state: "attached", timeout: 20000 });
-    await page.$eval('#storage-list .group[data-group="study:nor"] .make-offline', (b) => b.click());
+    await page.waitForSelector(`#storage-list .group[data-group="study:${OTHER}"] .make-offline`, { state: "attached", timeout: LOAD });
+    await page.$eval(`#storage-list .group[data-group="study:${OTHER}"] .make-offline`, (b) => b.click());
     await page.waitForSelector("#offline-dlg[open]");
-    await orMissed(page.waitForFunction(() => /once you are online/.test(document.querySelector("#offline-files").textContent), null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => /once you are online/.test(document.querySelector("#offline-files").textContent), null, { timeout: STEP }));
     check(/once you are online/.test(await page.textContent("#offline-files")) && (await page.$eval("#offline-go", (b) => b.disabled)),
       "offline, Make Available Offline says the study's folder waits for the network, Download held");
   });
@@ -296,46 +316,46 @@ try {
   await expecting(NETWORK_GONE, async () => {
     await ctx.setOffline(false); down = false;
     // what Download would then fetch depends on whether the study's Python, loading again meanwhile, is all here yet
-    await orMissed(page.waitForFunction(() => /Drive folder holds/.test(document.querySelector("#offline-files").textContent) && document.querySelector("#offline-python").textContent, null, { timeout: 40000 }));
+    await orMissed(page.waitForFunction(() => /Drive folder holds/.test(document.querySelector("#offline-files").textContent) && document.querySelector("#offline-python").textContent, null, { timeout: NETWORK }));
     check(/Drive folder holds/.test(await page.textContent("#offline-files")) && !!(await page.textContent("#offline-python")),
       "back online, the open Prepare for Offline popup reads the study's folder and counts again: " + (await page.textContent("#offline-files")) + " " + (await page.textContent("#offline-python")));
     await page.click("#offline-close");
     await page.keyboard.press("Escape");
-    await orMissed(page.waitForFunction(() => /^Ready/.test($("#status").textContent), null, { timeout: 240000 }));
+    await orMissed(page.waitForFunction(() => /^Ready/.test($("#status").textContent), null, { timeout: DOWNLOAD }));
     check(/^Ready/.test(await statusText()), "back online, the study whose Python was not here keeps it, with no reload: " + (await statusText()));
   }, { maybe: true });
   // the browser here still says it is online, as on a plane's Wi-Fi: the page notices the site answering again
-  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 40000 }));
+  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: NETWORK }));
   check(!(await page.isVisible("#sb-online .off")), "back online, the online icon shows online again");
-  check(!/offline/i.test(await page.getAttribute("#sb-net", "title")), "and the network's tooltip is its own again");
+  check(!/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "and the network's tooltip is its own again");
   check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Submit New Study Request is offered again");
   check(await page.$eval("#report-problem", (b) => getComputedStyle(b).textDecorationLine === "none" && !b.querySelector(".offline-mark")), "and the menu's held action is plain again");
 
   // the network goes mid-session while the browser still says it is online (a dead Wi-Fi), the Drive dialog open on
-  // the study's folder: the page notices by itself, and the dialog follows
-  // the vascular study's own folder, its images kept here, its subfolder never listed in the dialog
-  await device.visits("/app/vascular", { in: page, until: "none" });
+  // the study's index: the page notices by itself, and the dialog follows
+  // the study's index, its two stacks kept here and a third never opened
+  studyFolder.alsoIndexes([entry(studyFolder.holds({ name: "stack three.tif", mimeType: "image/tiff", bytes: TIFF }), studyFolder.id, [ID])]);
+  await device.visits(`/app/${ID}`, { in: page, until: "none" });
   await page.waitForFunction(() => window.$ && $("#title").textContent);
   await pressDrive(page);
   await page.waitForSelector("#remote-dlg[open]");
-  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2);
-  const drivePath = () => page.textContent("#remote-path");
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
   down = true;
   await pastHeartbeat();
-  await orMissed(page.waitForSelector("#sb-online .off", { state: "visible", timeout: 40000 }));
+  await orMissed(page.waitForSelector("#sb-online .off", { state: "visible", timeout: NETWORK }));
   check(await page.isVisible("#sb-online .off"), "mid-session, with the browser still saying online, the page notices the site not answering");
-  // req/shell/drive/offline-listing: the folder stays as last listed, what is not kept here greyed
+  // req/shell/drive/dialog: offline, the index kept here, what is not kept here greyed
   const greyed = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#remote-list .item")].map((b) => [b.querySelector(".name").textContent, b.disabled])));
-  await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item:disabled"), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item:disabled"), null, { timeout: STEP }));
   let g = await greyed();
-  check(g.sub === true && g["stack one.tif"] === false && !/offline/.test(await drivePath()), "the open Drive dialog then greys the subfolder never listed, the kept image left to open: " + JSON.stringify(g) + " " + (await drivePath()));
+  check(g["stack three.tif"] === true && g["stack one.tif"] === false && g["stack two.tif"] === false, "the open Drive dialog then greys the image not kept here, the kept ones left to open: " + JSON.stringify(g));
   down = false;
   await pastOfflineRetry();
-  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 40000 }));
+  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: NETWORK }));
   check(!(await page.isVisible("#sb-online .off")), "and notices it answering again");
-  await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item") && !document.querySelector("#remote-list .item:disabled"), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item") && !document.querySelector("#remote-list .item:disabled"), null, { timeout: STEP }));
   g = await greyed();
-  check(Object.keys(g).length === 2 && !Object.values(g).some(Boolean), "and the Drive dialog's folder can be opened from again: " + JSON.stringify(g));
+  check(Object.keys(g).length === 3 && !Object.values(g).some(Boolean), "and every image in the Drive dialog can be opened again: " + JSON.stringify(g));
   await page.keyboard.press("Escape");
 
   // the network dies as a study opens, the browser saying online all along, one of its Python's files not on this
@@ -350,29 +370,29 @@ try {
   });
   unanswered = held(); down = true;
   await expecting(NETWORK_GONE, async () => {
-    const failing = orMissed(page.waitForEvent("console", { predicate: (m) => /not kept yet/.test(m.text()), timeout: 60000 }));
-    await device.visits("/app/nor", { in: page, until: "none" });
+    const failing = orMissed(page.waitForEvent("console", { predicate: (m) => /not kept yet/.test(m.text()), timeout: BOOT }));
+    await device.visits(`/app/${OTHER}`, { in: page, until: "none" });
     const told = await failing;
     check(wheels > 0 && !!told && !(await page.isVisible("#sb-online .off")), `a file of the study's Python (${wheels} taken off this device) fails while the page still takes the network as there`);
     unanswered.release();
-    await orMissed(page.waitForFunction(() => /not on this device/i.test(document.querySelector("#status").textContent), null, { timeout: 20000 }));
+    await orMissed(page.waitForFunction(() => /not on this device/i.test(document.querySelector("#status").textContent), null, { timeout: LOAD }));
     check(/not on this device/i.test(await statusText()) && !(await page.$eval("#status", (e) => e.classList.contains("err"))),
       "once the page learns the site does not answer, it says the study's Python is not here, not as an error: " + (await statusText()));
     unanswered = null; down = false;
     await pastOfflineRetry();
-    await orMissed(page.waitForFunction(() => /^Ready/.test(document.querySelector("#status").textContent), null, { timeout: 60000 }));
+    await orMissed(page.waitForFunction(() => /^Ready/.test(document.querySelector("#status").textContent), null, { timeout: BOOT }));
     check(/^Ready/.test(await statusText()), "and the site answering again, it keeps that file and says Ready: " + (await statusText()));
-    await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 40000 }));
+    await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: NETWORK }));
   });
 
   // a release lands while the page is offline: back online, the icon says so at once, not once the new copy is in
   down = true;
   await pastHeartbeat();
-  await orMissed(page.waitForSelector("#sb-online .off", { state: "visible", timeout: 40000 }));
+  await orMissed(page.waitForSelector("#sb-online .off", { state: "visible", timeout: NETWORK }));
   release = true; down = false;
   const back = Date.now();
   await pastOfflineRetry();
-  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 15000 }));
+  await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: LOAD }));
   check(!(await page.isVisible("#sb-online .off")), `back online with a release to copy, the online icon shows online within seconds (${Date.now() - back} ms)`);
 } catch (e) {
   console.error("status: " + (await statusText().catch(() => "(no page)")));

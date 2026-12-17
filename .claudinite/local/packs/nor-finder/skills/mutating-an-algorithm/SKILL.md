@@ -1,6 +1,6 @@
 ---
 name: mutating-an-algorithm
-description: Splicing computer-vision tricks from the repo's trick pool into a study's best algorithm, scoring each mutant for any sign of good against ground truth above a chance bar, and growing a signal into a new version. Use when running a study's mutation sweep (by hand or from its scheduled task), when algorithm-ideation picks the mutation route, or when adding a trick to the pool.
+description: Splicing tricks from the repo's trick pool into a study's best algorithm, growing a signal into a version. Use for a mutation sweep, ideation's mutation route, or adding a trick.
 metadata:
   body: workflow
   usage:
@@ -41,14 +41,14 @@ versions it read. A non-terrible version missing from it makes its finds look ne
 ## 2. Run the sweep
 
 The shared lab's sweep runs any study whose image is a dict of planes and whose `score` returns
-`items` (`lab/mutate.py`'s header says what else it needs). On NoR:
+`items` (`lab/mutate.py`'s header says what else it needs):
 
 ```
-python3 lab/mutate.py nor sweep --base tl
+python3 lab/mutate.py <study> sweep --base <version>
 ```
 
-It writes `studies/nor/data/raw/mutate/sweep.json` (never in git). For each flagged mutant it also
-writes a sheet, `<mutation with : and @ as _>.png`, beside it. `python3 lab/mutate.py nor list` shows
+It writes `studies/<study>/data/raw/mutate/sweep.json` (never in git). For each flagged mutant it also
+writes a sheet, `<mutation with : and @ as _>.png`, beside it. `python3 lab/mutate.py <study> list` shows
 which tricks run in this container. A study the sweep cannot run yet gets what it needs before its
 first sweep.
 
@@ -62,7 +62,7 @@ A sweep over the base's own constants is not this route: it is
 [tuning-parameters](../tuning-parameters/SKILL.md)' work, even when the ask was to mutate the
 algorithm randomly.
 
-The sweep places each trick in three **slots**, on the image's planes (NoR: `nav`, `caspr`):
+The sweep places each trick in three **slots**, on the image's planes:
 
 - `pre:<trick>@<plane>[+<plane>]` transforms planes before the base runs.
 - `verify:<trick>@<plane>:reject` fails the passes lowest on the trick's output (the study's `verify` stage).
@@ -86,8 +86,12 @@ flips one or two of them by luck. So the sweep first runs null mutants in every 
 - for a pre-transform, a random blur under a smooth random illumination field, as strong as a real
   trick but with no idea behind it
 
+Each slot runs as many nulls as it has real mutants, and never fewer than 20: the best of N tries
+rises with N, so a bar set by a few nulls lets many real mutants clear it by luck. With as many nulls
+as mutants, about one mutant per slot clears it by chance alone.
+
 A mutant is flagged only when it rescues or rejects more items than the best null in its slot. The
-nulls also show how far `P(better)` swings by chance (on NoR's labels a noise mutant reached 0.82).
+nulls also show how far `P(better)` swings by chance (on one study's labels a noise mutant reached 0.82).
 So read a mutant's `P(better)` beside its slot's nulls, never alone.
 
 `stats` gives the Wasserstein-1 distance and the std ratio of a measured quantity against the
@@ -107,7 +111,7 @@ Take the flagged mutants, strongest first, and for each one:
    channel, the slot and the quantile:
 
    ```
-   python3 lab/mutate.py nor one 'verify:unsharp-mask(r_u=1.5)@nav:reject=0.2'
+   python3 lab/mutate.py <study> one 'verify:unsharp-mask(r_u=1.5)@<plane>:reject=0.2'
    ```
 
    `one` reads the chance bar from the last sweep in its `--out`, and says so when there is none.
@@ -127,9 +131,13 @@ Take the flagged mutants, strongest first, and for each one:
 
 Record the sweep in the ledger as one line: the date, the base, how many mutants ran, the chance
 bar, how many were flagged, and the wall-clock. Record every grown mutant with its numbers, and list
-the flagged ones not grown with a one-line reading each.
+the flagged ones not grown with a one-line reading each. A mutant grown into a version gets its entry in the study's
+development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
 
 ## Growing the pool
+
+- **An op the recipe book needs that transforms an image** ([borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md)):
+  add it here as a trick, and link it from `dev/tools/recipe_book/ops.yaml`.
 
 - **Adding a trick**: add its catalog entry with the fields `test_pool.py` asserts, with `docs`
   checked against the real page. Where it is cheap to run, add the function in `tricks.py` and put
@@ -139,6 +147,14 @@ the flagged ones not grown with a one-line reading each.
   ```
   python3 -m pytest dev/tools/trick_pool -q
   ```
+
+- **Research turning up a runnable tool, a model or a trick**: give it an entry, with how to run it,
+  even when it looks weak for today's studies or today's ground truth; the pool is for algorithms
+  not yet written.
+
+- **A trick tried on a study**: add an item to that study's `lab/trick_readings.yaml` - `trick`,
+  `date`, and `seen`, one line of what it did there - and keep the pool entry whatever it showed; a
+  result on one study is a reading about that study, never a reason to drop the trick.
 
 - **A trick needing a package not in `requirements.txt`**: install the package ad hoc in the
   session. Each function imports its own packages, so a missing one only marks that trick

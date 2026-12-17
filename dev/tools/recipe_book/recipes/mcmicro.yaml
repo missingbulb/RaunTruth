@@ -1,0 +1,58 @@
+- id: mcmicro-multiplex-tissue-pipeline
+  name: 'MCMICRO: multiplexed tissue from tiles to a single-cell table'
+  problem_class: cell-segmentation
+  also:
+    - registration-stitching
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - cyclic multiplexed whole-slide or TMA, a DNA channel in every cycle
+  source: https://github.com/labsyspharm/mcmicro/blob/932fcaae63598e317d74b6a6231d52c002e2b70b/docs/parameters/core.md
+  paper: https://doi.org/10.1038/s41592-021-01308-y
+  license: MIT
+  language: python
+  verified: docs
+  steps:
+    - op: basic-flatfield
+      note: flat- and dark-field profiles per channel from the raw tiles
+    - op: tile-registration-stitching
+      note: ASHLAR, aligned on the DNA channel; optional Gaussian pre-filter and maximum shift
+    - op: learned-model
+      params:
+        model: 'Coreograph UNet: TMA core / tissue chunk detection'
+      note: optional, TMAs
+    - op: rolling-ball
+      note: optional background subtraction modules
+    - op: learned-model
+      params:
+        model: 'UnMICST UNet (trained at 0.65 um/px): nuclei foreground / nuclei contours / background probabilities'
+      note: image rescaled to the model pixel size
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: S3segmenter LoG sigma range option, e.g. 2 to 10 px
+      note: nucleus seed scale
+    - op: seeded-watershed
+      note: 'S3segmenter: standard watershed on the 3-class probability maps'
+    - op: expand-labels-voronoi
+      out: cells
+      note: cell and cytoplasm masks derived from the nuclei; exact method options not read
+    - op: measure-object-intensity
+      note: 'MCQuant: mean of every channel per mask, plus morphology'
+  unit: unknown
+  outputs:
+    - labels
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - probability model tied to its training pixel size and tissue type
+  borrow: Illumination, stitching and registration are done before any segmentation, and the learned step outputs a contour class used
+    as the watershed landscape
+  hooks:
+    - pre
+    - map
+    - candidates
+    - stats

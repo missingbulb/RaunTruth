@@ -1,0 +1,11 @@
+{
+  "format": "rauntruth-development-history/1",
+  "pseudocode": {
+    "algorithm": "- Blur the Iba1 channel at a cell body's size and subtract a blur twice as wide\n- What stays bright is a round blob a few µm across: a cell body\n- Mark each blob standing eight times the image's typical wobble clear of it\n- Merge two marks closer than a soma radius",
+    "scorer": "- A cell is a soma centre a model lists; one the truth leaves unchecked is undecided\n- Two cells are the same when their centres lie within one soma radius\n- Pair them one-to-one, the nearest first\n- tp: truth cells paired; fn: truth cells unpaired; fp: answer cells paired with no truth cell\n- Only cells inside the checked areas count, on both sides; damaged areas are left out"
+  },
+  "versions": [
+    {"key": "bright", "date": "2026-12-08", "idea": "The soma blobs algorithm kept only at eight times the image's wobble: fewer cells, more of them sharp and in focus (the owner's choice).", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "blobs", "date": "2026-12-08", "idea": "Soma blobs on Iba1: a difference of blurs, marked at six times the image's typical wobble.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
+  ]
+}

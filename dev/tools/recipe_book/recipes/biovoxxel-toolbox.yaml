@@ -1,0 +1,205 @@
+# Recipes read from https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/
+- id: biovoxxel-toolbox-watershed-irregular-features
+  name: 'Watershed for irregular features: veto separator lines'
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - binary input; elongated or irregular objects that standard watershed over-splits
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Watershed_Irregular_Features.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: marker-watershed-distance
+      note: standard binary EDM watershed
+    - op: mask-logic
+      params:
+        operation: xor
+      note: watershed result XOR original = the separator lines
+    - op: analyze-particles
+      params:
+        min_area: user range
+        max_area: user range
+      note: separators outside an allowed length range, or cutting a convex part, or not touching an eroded core, are restored
+    - op: mask-logic
+      params:
+        operation: or
+      note: rejected separators painted back, undoing those cuts
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: 'Post-edit a watershed: extract the cut lines as objects, filter them by length and convexity gain, and undo the bad cuts'
+  hooks:
+    - post
+- id: biovoxxel-toolbox-pseudo-flat-field
+  name: Pseudo flat-field correction from a blurred copy
+  problem_class: background-illumination-correction
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Pseudo_flat_field_correction.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      out: background
+      params:
+        sigma: user radius, larger than any object
+    - op: flat-field-division
+      note: divide by the blurred copy and rescale by its mean
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - large dense objects leak into the estimated field
+  borrow: 'No reference image: a very large Gaussian of the image itself is the flat field; divide, then multiply by its mean to keep
+    the scale'
+  hooks:
+    - pre
+- id: biovoxxel-toolbox-convoluted-background-subtraction
+  name: Background subtraction by a convolved copy with size compensation
+  problem_class: background-illumination-correction
+  also:
+    - spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Convoluted_Background_Subtraction.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: median-filter
+      out: background
+      params:
+        radius: user radius
+      as_written: Gaussian or mean are alternatives
+    - op: grey-dilation
+      params:
+        radius: 1.5*floor(r/10)
+      note: maximum filter restores the feature shrinkage the median caused
+    - op: image-arithmetic
+      params:
+        operation: subtract
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: After a large median, apply a small maximum filter (radius about 0.15 r) to the background estimate before subtracting
+  hooks:
+    - pre
+- id: biovoxxel-toolbox-speckle-inspector
+  name: 'Speckle inspector: secondary objects per primary object'
+  problem_class: object-counting
+  also:
+    - spot-detection
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - two binary masks already made
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Speckle_Inspector.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: analyze-particles
+      'on': primary mask
+      params:
+        min_area: user
+        min_circularity: user
+    - op: analyze-particles
+      'on': secondary mask inside each primary ROI
+      params:
+        min_area: user
+    - op: relate-parent-child
+      note: primaries classified by how many speckles they hold (below, within, above a range)
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Report a class per parent object from its child count window, plus per-child features
+  hooks:
+    - stats
+- id: biovoxxel-toolbox-particle-distribution-nnd-test
+  name: '2D particle distribution: nearest-neighbour distance versus random'
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Particle_Distribution2D.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: analyze-particles
+      params:
+        min_area: user
+        min_circularity: user
+    - op: ultimate-eroded-points
+      note: or centroids
+    - op: nearest-neighbour-g-clark-evans
+      note: mean or median nearest-neighbour distance and its variance
+    - op: random-position-null
+      note: theoretical random NND = 0.5 / sqrt(density); F-test then Student or Welch t-test decides clustered, random or self-avoiding
+  unit: unknown
+  outputs:
+    - distances
+    - density
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Turn a neighbour-distance measurement into a verdict with a t-test against the theoretical random expectation at that density
+  hooks:
+    - stats
+- id: biovoxxel-toolbox-cluster-indicator
+  name: Cluster indicator by density inside moving discs
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/BioVoxxel-Toolbox/blob/11fe216d4cbc9f8314ac924ef19f699485dc3e0a/Biovoxxel_Plugins/src/main/java/de/biovoxxel/toolbox/Cluster_Indicator.java
+  license: unstated
+  language: java-plugin
+  verified: code
+  steps:
+    - op: analyze-particles
+    - op: ultimate-eroded-points
+    - op: voronoi-partition
+      note: or a band around each point
+    - op: local-density-count
+      params:
+        radius: user
+      note: points per disc compared with the image-wide density; discs above a factor fuse into cluster ROIs
+    - op: measure-regions
+      note: cluster areas
+  unit: unknown
+  outputs:
+    - density
+    - areas
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: Clusters = regions where local point density exceeds the global density by a set factor; draw them as fused discs
+  hooks:
+    - post
+    - stats

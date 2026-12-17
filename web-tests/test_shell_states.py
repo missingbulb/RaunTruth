@@ -6,11 +6,16 @@ import importlib.util
 import json
 import os
 import re
+import sys
 from html.parser import HTMLParser
 
 import pytest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
+from build import study_dirs, web_files
+# a study's folder from the repo's top, the real studies' and the tests' own
+STUDY_DIR = {os.path.basename(d): os.path.relpath(d, ROOT) for d in study_dirs()}
 spec = importlib.util.spec_from_file_location('shell_states', os.path.join(ROOT, 'dev', 'tools', 'build', 'shell_states.py'))
 shell_states = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shell_states)
@@ -39,7 +44,8 @@ ACME = {'study': {'title': 'Acme', 'files': {'from': ['drive']}, 'phases': [{'ke
 
 
 def expected(rules, studies=None):
-    expect, matrix, unused = shell_states.build(rules, studies or {'acme': ACME})
+    files, unused = shell_states.build(rules, studies or {'acme': ACME})
+    expect, matrix = files['acme']
     return [[s['expect'] for s in p['states']] for p in expect['paths']][0], matrix, unused
 
 
@@ -109,7 +115,8 @@ def test_an_action_no_path_takes_and_a_value_no_state_has_are_reported():
 
 def test_a_study_restates_a_shell_element_where_it_differs():
     studies = {'acme': {**ACME, 'differ': {'Panel': {'rule': [{'is': 'hidden'}], 'steady': 'never shown in this study'}}}}
-    expect, _, gaps = shell_states.build(copy.deepcopy(PAGE), studies)
+    files, gaps = shell_states.build(copy.deepcopy(PAGE), studies)
+    expect = files['acme'][0]
     assert {s['expect']['Panel'] for s in expect['paths'][0]['states']} == {'gone'}
     assert 'Panel' not in gaps.get('elements every state shows the same, and not marked steady', [])
     with pytest.raises(AssertionError, match='differs in its rule alone'):
@@ -183,8 +190,9 @@ def tree():
 def study_trees():
     """{id: [(element, parent, depth)]} for each study the paths walk, its elements grafted in."""
     rules, studies = shell_states.load()
-    expect, _, _ = shell_states.build(rules, studies)
-    return {i: [(e, next((x for x in els if x['name'] == e['parent']), None)) for e in els] for i, els in expect['elements'].items()}, studies
+    files, _ = shell_states.build(rules, studies)
+    elements = {i: els for expect, _ in files.values() for i, els in expect['elements'].items()}
+    return {i: [(e, next((x for x in els if x['name'] == e['parent']), None)) for e in els] for i, els in elements.items()}, studies
 
 
 def lead(select):
@@ -200,8 +208,8 @@ def test_every_element_the_tree_names_is_on_the_page():
     made |= {n['name'] for st in studies.values() for g in st.get('grafts', []) for n, _, _ in shell_states.nodes(g['tree']) if n.get('made')}
     checked = 0
     for i, els in trees.items():
-        panels = studies[i]['study']['web'].get('panels')
-        p = page_ids('web/index.html', 'web/setup.html', *([f'studies/{i}/{panels}'] if panels else []))
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]
+        p = page_ids('web/index.html', 'web/setup.html', *panels)
         ids = set(p.state) | set(p.opened) | p.tags
         up = dict((e['name'], parent) for e, parent in els)
         for e, parent in els:
@@ -228,10 +236,10 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
     trees, studies = study_trees()
     left, seen = {}, 0
     for i, els in trees.items():
-        panels = studies[i]['study']['web'].get('panels')
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]
         if not panels:
             continue
-        p = page_ids(f'studies/{i}/{panels}')
+        p = page_ids(*panels)
         held = {lead(e['select']) for e, _ in els}
         seen += len(p.state)
         if [x for x in p.state if x not in held]:
@@ -241,14 +249,14 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
 
 
 class Tags(HTMLParser):
-    """Each id's tag and classes."""
+    """Each id's tag and classes, as the first file fed has it: an id on both pages is the study page's."""
     def __init__(self):
         super().__init__()
         self.of = {}
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if 'id' in a:
+        if 'id' in a and a['id'] not in self.of:
             self.of[a['id']] = (tag, (a.get('class') or '').split())
 
 
@@ -259,8 +267,7 @@ def test_the_tree_says_which_elements_are_boxes_and_controls_as_the_page_does():
     wrong, checked = [], 0
     for i, els in trees.items():
         p = Tags()
-        panels = studies[i]['study']['web'].get('panels')
-        for f in ['web/index.html', 'web/setup.html'] + ([f'studies/{i}/{panels}'] if panels else []):
+        for f in ['web/index.html', 'web/setup.html'] + [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]:
             with open(os.path.join(ROOT, f), encoding='utf-8') as h:
                 p.feed(h.read())
         for e, _ in els:
@@ -303,18 +310,55 @@ def test_what_a_study_says_of_itself_is_read_from_its_descriptor_and_panels(stud
     assert {k: got[k] for k in says} == says
 
 
+OTHER = {**ACME, 'study': {**ACME['study'], 'title': 'Other'},
+         'grafts': [{'under': 'Box', 'tree': [{'name': 'Own', 'select': '#own', 'req': 'req/checks/shell-states'}]}],
+         'roots': {'own root': {'stage': 'Develop', 'signedIn': True}},
+         'paths': [{'root': 'own root', 'actions': ['load', 'scratch']}]}
+
+
 def test_each_study_walks_the_shells_tree_with_its_own_grafts():
     """A study's paths open it, on the shell's tree with its elements alone grafted in; the shell's paths open the
     study it names."""
-    studies = {'acme': ACME, 'other': {**ACME, 'study': {**ACME['study'], 'title': 'Other'},
-               'grafts': [{'under': 'Box', 'tree': [{'name': 'Own', 'select': '#own', 'req': 'req/checks/shell-states'}]}],
-               'roots': {'own root': {'stage': 'Develop', 'signedIn': True}},
-               'paths': [{'root': 'own root', 'actions': ['load', 'scratch']}]}}
-    expect, matrix, _ = shell_states.build(copy.deepcopy(PAGE), studies)
-    assert [(p['study'], p['root']) for p in expect['paths']] == [('acme', 'acme'), ('other', 'own root')]
-    assert 'Own' in [e['name'] for e in expect['elements']['other']] and 'Own' not in [e['name'] for e in expect['elements']['acme']]
+    files, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': OTHER})
+    (acme, _), (other, matrix) = files['acme'], files['other']
+    assert [(p['study'], p['root']) for p in acme['paths'] + other['paths']] == [('acme', 'acme'), ('other', 'own root')]
+    assert 'Own' in [e['name'] for e in other['elements']['other']] and 'Own' not in [e['name'] for e in acme['elements']['acme']]
     # annotating: the box hidden there, and what it holds of the study's with it
-    assert expect['paths'][1]['states'][2]['expect']['Own'] == 'gone' and '## Other · own root: Load' in matrix
+    assert other['paths'][0]['states'][2]['expect']['Own'] == 'gone' and '## Other · own root: Load' in matrix
+
+
+def test_a_studys_own_paths_are_written_apart_from_the_shells():
+    """req/checks/shell-states/per-study: a study's paths and elements go to its own files alone, so adding, changing
+    or removing them leaves the shell's files as they were."""
+    alone, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME})
+    both, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': OTHER})
+    assert both['acme'] == alone['acme']
+    assert {p['study'] for p in both['other'][0]['paths']} == {'other'} and list(both['other'][0]['elements']) == ['other']
+    assert 'Acme' not in both['other'][1]
+    # a study walking no paths of its own has no files
+    assert set(both) == {'acme', 'other'} and set(alone) == {'acme'}
+
+
+def test_a_studys_files_left_once_it_walks_no_paths_are_found(tmp_path):
+    """The up-to-date check fails on them, and writing removes them."""
+    for i in ('acme', 'other'):
+        (tmp_path / i / 'web-tests').mkdir(parents=True)
+        for ext in ('json', 'md'):
+            (tmp_path / i / 'web-tests' / f'states.GENERATED.{ext}').write_text('')
+    written = {str(tmp_path / 'acme' / 'web-tests' / f'states.GENERATED.{ext}'): '' for ext in ('json', 'md')}
+    left = shell_states.leftovers(written, [str(tmp_path / 'acme'), str(tmp_path / 'other')])
+    assert sorted(os.path.relpath(p, tmp_path) for p in left) == [
+        os.path.join('other', 'web-tests', 'states.GENERATED.json'), os.path.join('other', 'web-tests', 'states.GENERATED.md')]
+
+
+def test_each_studys_files_are_in_its_own_folder_and_the_shells_in_the_shells():
+    rules, studies = shell_states.load()
+    where = shell_states.places(rules, studies)
+    assert where[rules['study']] == (shell_states.EXPECT, shell_states.MATRIX)
+    for i, (expect, matrix) in where.items():
+        if i != rules['study']:
+            assert {os.path.realpath(os.path.dirname(f)) for f in (expect, matrix)} == {os.path.realpath(os.path.join(ROOT, STUDY_DIR[i], 'web-tests'))}, i
+    assert len(where) >= 2, 'no study walks paths of its own'
 
 
 def test_a_study_grafts_its_elements_where_it_names():

@@ -1,0 +1,275 @@
+{
+ "a folder listing with pictures": {
+  "grows": {},
+  "sizes": {
+   "1": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "list": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "10": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "list": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "100": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "list": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   }
+  }
+ },
+ "a model save": {
+  "grows": {},
+  "sizes": {
+   "1": {
+    "depth": 3,
+    "duplicates": 1,
+    "kinds": {
+     "list": 2,
+     "write": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 3
+   },
+   "10": {
+    "depth": 3,
+    "duplicates": 1,
+    "kinds": {
+     "list": 2,
+     "write": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 3
+   },
+   "100": {
+    "depth": 3,
+    "duplicates": 1,
+    "kinds": {
+     "list": 2,
+     "write": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 3
+   }
+  },
+  "why": "The model's name is listed, then listed again just before the write: Drive has no write conditional on a file's content, so the second listing narrows the race (req/shell/extractions/save-safe). That is the one duplicate."
+ },
+ "a model saved, then saved again in the visit": {
+  "grows": {},
+  "sizes": {
+   "1": {
+    "depth": 7,
+    "duplicates": 3,
+    "kinds": {
+     "download": 1,
+     "list": 4,
+     "write": 2
+    },
+    "peak": 1,
+    "reads_after_own_write": 3,
+    "requests": 7
+   },
+   "10": {
+    "depth": 7,
+    "duplicates": 3,
+    "kinds": {
+     "download": 1,
+     "list": 4,
+     "write": 2
+    },
+    "peak": 1,
+    "reads_after_own_write": 3,
+    "requests": 7
+   },
+   "100": {
+    "depth": 7,
+    "duplicates": 3,
+    "kinds": {
+     "download": 1,
+     "list": 4,
+     "write": 2
+    },
+    "peak": 1,
+    "reads_after_own_write": 3,
+    "requests": 7
+   }
+  },
+  "why": "The second save reads what the first wrote: its listing twice and its download, as every save reads the model there afresh before writing over it (req/shell/extractions/save-safe). Where the listing's SHA-256 equals the one the first save was answered, the download is of the page's own bytes: a read to remove."
+ },
+ "names of folders": {
+  "grows": {},
+  "sizes": {
+   "1": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "10": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "100": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   }
+  }
+ },
+ "the Study Directory's read of every root": {
+  "grows": {
+   "kinds.download": "linear",
+   "peak": "linear",
+   "requests": "linear"
+  },
+  "sizes": {
+   "1": {
+    "depth": 2,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1,
+     "download": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 2
+   },
+   "10": {
+    "depth": 2,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1,
+     "download": 10
+    },
+    "peak": 10,
+    "reads_after_own_write": 0,
+    "requests": 11
+   },
+   "100": {
+    "depth": 2,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1,
+     "download": 100
+    },
+    "peak": 100,
+    "reads_after_own_write": 0,
+    "requests": 101
+   }
+  },
+  "why": "Every root is listed in one batch request, then each study's settings file is downloaded, all at once: one per study, in one round (req/shell/study/directory)."
+ },
+ "the study's opening read": {
+  "grows": {
+   "depth": "linear",
+   "kinds.download": "linear",
+   "peak": "capped",
+   "requests": "linear"
+  },
+  "sizes": {
+   "1": {
+    "depth": 3,
+    "duplicates": 0,
+    "kinds": {
+     "download": 4,
+     "list": 1
+    },
+    "peak": 3,
+    "reads_after_own_write": 0,
+    "requests": 5
+   },
+   "10": {
+    "depth": 6,
+    "duplicates": 0,
+    "kinds": {
+     "download": 22,
+     "list": 1
+    },
+    "peak": 6,
+    "reads_after_own_write": 0,
+    "requests": 23
+   },
+   "100": {
+    "depth": 36,
+    "duplicates": 0,
+    "kinds": {
+     "download": 202,
+     "list": 1
+    },
+    "peak": 6,
+    "reads_after_own_write": 0,
+    "requests": 203
+   }
+  },
+  "why": "Each data folder's previews file and model summary are downloaded once the settings file is read (req/shell/study/reads): two per folder, all asked for at once, at most six in flight, so the rounds grow with the folders past that many."
+ },
+ "write permission of folders": {
+  "grows": {},
+  "sizes": {
+   "1": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "10": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   },
+   "100": {
+    "depth": 1,
+    "duplicates": 0,
+    "kinds": {
+     "batch": 1
+    },
+    "peak": 1,
+    "reads_after_own_write": 0,
+    "requests": 1
+   }
+  }
+ }
+}

@@ -1,0 +1,247 @@
+- id: syn-bot-puncta-colocalisation
+  name: 'Synapse counting: per-channel puncta threshold, size filter, cross-channel pairing'
+  problem_class: synapse-puncta-pairing
+  modality: &id001
+    - confocal
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - pre and postsynaptic markers in separate channels, puncta near the resolution limit
+    - a synapse is a presynaptic punctum overlapping a postsynaptic punctum
+    - thresholds comparable across the images of one experiment
+  source: https://github.com/Eroglu-Lab/Syn_Bot/blob/8bbac34d48390fdb685a3408eafbd30303b60aa6/Syn_Bot.ijm
+  paper: https://doi.org/10.1016/j.crmeth.2024.100861
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - &id002
+      op: max-intensity-projection
+      note: z-stacks are projected (optionally in sub-stacks) before analysis
+    - &id003
+      op: split-channels
+      as_written: red = presynaptic marker, green = postsynaptic marker, optional blue third marker
+      note: 'pixel units are used throughout: the scale is reset to pixels'
+    - &id004
+      op: rolling-ball
+      params:
+        radius: unstated
+      as_written: optional, user radius
+      branch: per-channel
+    - &id005
+      op: gaussian-denoise
+      params:
+        sigma: unstated
+      as_written: optional, user sigma
+      branch: per-channel
+    - &id006
+      op: histogram-equalise
+      params:
+        saturated_percent: unstated
+      as_written: optional global histogram equalisation with a user saturation percentage
+      branch: per-channel
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: 'per channel one of: a person picks per image, one fixed value for the batch, a fixed percentage of the histogram,
+        or an auto-threshold method'
+      branch: per-channel
+    - op: analyze-particles
+      params:
+        area_min: unstated
+        area_max: unstated
+      as_written: puncta in a pixel size window, edge objects excluded, added to the ROI list
+      branch: per-channel
+    - op: object-overlap-pairing
+      params:
+        mode: unstated
+      as_written: red and green puncta paired either by pixel overlap of their masks or by overlap of circles approximating each punctum
+        (centroid distance under the sum of radii)
+      note: done in a helper plugin; a triple-marker variant requires all three
+    - op: analyze-particles
+      params:
+        area_min: unstated
+      as_written: colocalised regions counted with a minimum size; count, area and positions per image, optionally within a drawn or
+        automatic ROI
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - areas
+    - colocalisation-coefficients
+  failure_modes:
+    - 'count scales with the threshold: manual per-image thresholds are the largest source of variance'
+    - chance overlap rises with puncta density
+    - max projection merges puncta at different depths
+  borrow: Count a synapse only where independently segmented pre and post puncta overlap, with size windows per channel; the puncta,
+    not pixels, are the unit of colocalisation
+  hooks:
+    - candidates
+    - verify
+    - stats
+- id: syn-bot-puncta-colocalisation-ilastik
+  name: Synapse counting with a pixel classifier replacing the threshold
+  problem_class: synapse-puncta-pairing
+  modality: *id001
+  assumptions:
+    - an ilastik project trained per channel on representative puncta
+  source: https://github.com/Eroglu-Lab/Syn_Bot/blob/8bbac34d48390fdb685a3408eafbd30303b60aa6/Syn_Bot.ijm
+  paper: https://doi.org/10.1016/j.crmeth.2024.100861
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - *id002
+    - *id003
+    - *id004
+    - *id005
+    - *id006
+    - op: ilastik-headless
+      params:
+        output: probabilities
+      as_written: per-channel pixel classification run headless; probability map imported back
+      branch: per-channel
+    - op: threshold-auto
+      params:
+        method: Default
+      as_written: probability map thresholded
+      branch: per-channel
+    - op: analyze-particles
+      params:
+        area_min: unstated
+        area_max: unstated
+      branch: per-channel
+    - op: object-overlap-pairing
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - areas
+  failure_modes:
+    - classifier trained on one staining batch drifts on the next
+  borrow: Swap only the binarisation step for a learned probability map and leave size filtering and pairing untouched, so thresholded
+    and learned runs are directly comparable
+  hooks:
+    - candidates
+    - verify
+- id: syn-bot-puncta-colocalisation-synquant
+  name: Synapse counting with statistical puncta detection replacing the threshold
+  problem_class: synapse-puncta-pairing
+  modality: *id001
+  assumptions:
+    - puncta sit on uneven neuropil background where no single threshold works
+  source: https://github.com/Eroglu-Lab/Syn_Bot/blob/8bbac34d48390fdb685a3408eafbd30303b60aa6/Syn_Bot.ijm
+  paper: https://doi.org/10.1016/j.crmeth.2024.100861
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - *id002
+    - *id003
+    - *id004
+    - *id005
+    - *id006
+    - op: max-tree-attribute
+      params:
+        criterion: order-statistic z-score
+      as_written: per-channel puncta detected by the SynQuant plugin (simple or batch mode with a parameter file); its output binarised
+      branch: per-channel
+    - op: analyze-particles
+      params:
+        area_min: unstated
+        area_max: unstated
+      branch: per-channel
+    - op: object-overlap-pairing
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - areas
+  failure_modes:
+    - detector parameters (z-score, size range) replace the threshold as the thing to tune
+  borrow: A significance-tested region detector slots into the same pairing pipeline when a global threshold fails on uneven background
+  hooks:
+    - candidates
+    - verify
+- id: syn-bot-rotation-chance-control
+  name: Chance-level synapse count by rotating one channel 90 degrees
+  problem_class: synapse-puncta-pairing
+  modality: *id001
+  assumptions:
+    - square images; puncta positions in the two channels are independent once one is rotated
+  source: https://github.com/Eroglu-Lab/Syn_Bot/blob/8bbac34d48390fdb685a3408eafbd30303b60aa6/Syn_Bot.ijm
+  paper: https://doi.org/10.1016/j.crmeth.2024.100861
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: split-channels
+    - op: rotated-channel-chance-control
+      params:
+        angle_degrees: 90
+      as_written: the red (presynaptic) channel is rotated 90 degrees right before thresholding when the control box is ticked; a scramble
+        control is offered as well
+    - op: threshold-fixed
+      params:
+        value: unstated
+      branch: per-channel
+    - op: analyze-particles
+      params:
+        area_min: unstated
+        area_max: unstated
+      branch: per-channel
+    - op: object-overlap-pairing
+      note: the count obtained is the pairing expected from density alone, to set against the unrotated count
+  unit: unknown
+  outputs:
+    - count
+  failure_modes:
+    - rotation keeps large-scale structure (a soma, a layer) only if it is rotationally symmetric; anisotropic tissue gives a biased
+      null
+  borrow: 'Re-run the identical pairing pipeline with one channel rotated 90 degrees: the result is the chance pairing rate at the real
+    puncta densities and sizes'
+  hooks:
+    - verify
+    - stats
+- id: syn-bot-cell-body-roi
+  name: Automatic soma and territory ROI for per-cell synapse counts
+  problem_class: tissue-region-segmentation
+  modality: *id001
+  assumptions:
+    - one labelled cell (neuron or astrocyte) per field in a filled channel
+  source: https://github.com/Eroglu-Lab/Syn_Bot/blob/8bbac34d48390fdb685a3408eafbd30303b60aa6/Syn_Bot.ijm
+  paper: https://doi.org/10.1016/j.crmeth.2024.100861
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: very heavy Gaussian blur, sigma 60 px
+      note: erases processes and leaves the soma as a blob
+    - op: threshold-auto
+      params:
+        method: MaxEntropy
+    - op: analyze-particles
+      as_written: edge objects excluded; each particle replaced by its fitted ellipse as the cell-body ROI
+    - op: threshold-auto
+      params:
+        method: Huang
+      as_written: 'territory mode: same heavy blur, then a Huang-type threshold gives one solid region around the cell'
+      note: when no particle is found the mask is dilated repeatedly (up to 50 times) until one appears
+    - op: relate-parent-child
+      as_written: puncta and synapses counted inside the ROI
+  unit: unknown
+  outputs:
+    - outlines
+    - areas
+    - count
+  failure_modes:
+    - more than one cell in the field merges territories
+  borrow: Blur far beyond the process scale and threshold to get a soma blob, then fit an ellipse - a cheap automatic ROI that avoids
+    tracing
+  hooks:
+    - pre
+    - post

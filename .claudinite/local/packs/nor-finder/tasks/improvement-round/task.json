@@ -1,0 +1,14 @@
+{
+  "id": "improvement-round",
+  "description": "Grows the repo's means of improving algorithms - new tools, tricks, verified dictionary rows and uses of them, tried on the studies and kept on a live list - logs what the round gained, and improves the improvement process itself from it.",
+  "trigger": "schedule",
+  "preconditions": [
+    "schedule:at-most-weekly",
+    "last-run-not-parked"
+  ],
+  "expected_outcome": "fresh_pr",
+  "automerge": "nothing",
+  "agent_model": "opus",
+  "agent_instructions": "task.md",
+  "agent_execution_timeout": 10800
+}

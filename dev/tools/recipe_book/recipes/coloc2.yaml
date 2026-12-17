@@ -1,0 +1,74 @@
+- id: coloc2-pearson-costes-manders
+  name: 'Pixel colocalisation: Pearson, Costes auto-threshold, thresholded Manders'
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - two channels, registered, no bleed-through, not saturated
+    - background subtracted or a ROI or mask restricts the analysis to the compartment of interest
+  source: https://github.com/fiji/Colocalisation_Analysis/blob/8e59f3ac9712c4313e8ac277ef551d2e64a748a1/src/main/java/sc/fiji/coloc/algorithms/AutoThresholdRegression.java
+  paper: https://doi.org/10.1529/biophysj.103.038422
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: manual-step
+      note: ROI or mask selects the region; without it empty background inflates correlation
+    - op: pearson-correlation
+      as_written: over all pixels in the region, and later above and below the thresholds
+    - op: costes-auto-threshold
+      params:
+        stepper: bisection
+      as_written: linear regression of channel 2 on channel 1; a threshold pair on that line is searched (bisection by default, or simple
+        stepping down) for the point where the correlation of the pixels below both thresholds reaches zero
+    - op: manders-coefficients
+      as_written: M1, M2 and the thresholded tM1, tM2 using the auto thresholds
+    - op: rank-correlation
+      as_written: optional Spearman and Kendall tau
+    - op: li-icq
+      as_written: optional intensity correlation quotient, plus the 2D histogram
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - regression fails (thresholds at zero or max) when there is little true correlation
+    - any offset or bleed-through biases every coefficient
+  borrow: Set both channel thresholds automatically at the level below which the two channels stop correlating, then report Manders
+    above them - no hand threshold
+  hooks:
+    - stats
+- id: coloc2-costes-significance
+  name: Costes significance test by PSF-block shuffling
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - the PSF size in pixels is known
+  source: https://github.com/fiji/Colocalisation_Analysis/blob/8e59f3ac9712c4313e8ac277ef551d2e64a748a1/src/main/java/sc/fiji/coloc/algorithms/CostesSignificanceTest.java
+  paper: https://doi.org/10.1529/biophysj.103.038422
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: pearson-correlation
+      as_written: observed value
+    - op: costes-randomisation-test
+      params:
+        psf_block: unscaled
+        randomisations: unstated
+      as_written: one channel cut into blocks of the PSF size and shuffled; correlation recomputed per shuffle; P = fraction of shuffles
+        with correlation below the observed
+  unit: PSF width
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - blocks smaller than real structures leave autocorrelation and make everything significant
+  borrow: Shuffle in PSF-sized blocks, not pixels, so the null keeps the image's own spatial autocorrelation
+  hooks:
+    - stats

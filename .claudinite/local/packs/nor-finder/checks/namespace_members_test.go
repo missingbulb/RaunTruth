@@ -39,10 +39,10 @@ func TestAMemberTheImportedModuleNoLongerExportsIsFound(t *testing.T) {
 		"studies/x/web/old_marks.js": "import * as N from \"./gt_actions.js\";\n\n" +
 			"export function keep(area) {\n  return area < N.GRID * N.GRID && N.score(area);\n}\n",
 		// a test reaching the page's module the same way reads the same undefined
-		"studies/x/tests/a_driver.mjs": "import * as G from '../web/gt_actions.js';\nconsole.log(G.OLD_GRID, G.cells);\n",
+		"studies/x/web-tests/a_driver.mjs": "import * as G from '../web/gt_actions.js';\nconsole.log(G.OLD_GRID, G.cells);\n",
 	})
 	want(t, got,
-		`^studies/x/tests/a_driver\.mjs:2 .*\bG\.cells\b.*gt_actions\.js`,
+		`^studies/x/web-tests/a_driver\.mjs:2 .*\bG\.cells\b.*gt_actions\.js`,
 		`^studies/x/web/old_marks\.js:4 .*\bN\.GRID\b.*gt_actions\.js`,
 	)
 }

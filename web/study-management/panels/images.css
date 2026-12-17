@@ -1,0 +1,170 @@
+@layer setup {
+/* Study Setup's Images & Models (data-panel=images, req/setup/images-models): its heading, then three panes, the tags, the cards under
+   their folders' headings and what is selected. The panes' places in the view are the page's; what is inside each is here. */
+#data-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; }
+#images-top { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); }
+#images-top h2 { margin: 0; font-size: var(--fs-10); }
+#images-count { color: var(--dim); font-size: var(--fs-8); border-bottom: 1px dotted var(--dim); cursor: help; }
+#images-count:empty { display: none; }
+#images-as { display: inline-flex; margin-left: auto; align-self: center; }
+#images-as button { border-radius: 0; }
+#images-as button:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); }
+#images-as button:last-child { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; margin-left: -1px; }
+#images-as button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#data-msg:empty { display: none; }
+#data-msg, #data-index { margin: 6px 16px 0; }
+
+/* the tags pane: Tags, then Hidden tags, each a row a tag with its count and its menu */
+#tags-pane { min-height: 0; overflow-y: auto; padding: 10px 8px 10px 12px; border-right: 1px solid var(--line); font-size: var(--fs-8); }
+#tags-pane h3 { display: flex; align-items: center; gap: 4px; margin: 4px 4px 6px; font-size: var(--fs-4); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+#hidden-tags-title { margin-top: 16px !important; }
+#tags-list, #hidden-tags-list { display: flex; flex-direction: column; gap: 1px; }
+#tags-msg:empty { display: none; }
+.tag-row { display: flex; align-items: center; min-width: 0; border-radius: var(--r-chip); }
+.tag-row:hover, .tag-row:focus-within { background: var(--bg); }
+.tag-row .tag-pick, #tags-pane .tag-none { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border: 0; background: none; color: var(--text); text-align: left; font-size: inherit; }
+.tag-row .tag-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-row .tag-name.off-page::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1px dashed var(--dim); border-radius: 2px; vertical-align: 0; }
+.tag-row .n, #tags-pane .tag-none .n { flex: none; color: var(--dim); font-variant-numeric: tabular-nums; }
+/* a tag's pencil, bin and eye, icons free of a button's frame, shown on the row under the pointer or the keyboard; the eye of a hidden tag
+   always, as it marks the tag */
+.tag-row .tag-tool { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
+.tag-row .tag-tool:hover, .tag-row .tag-tool:focus-visible { color: var(--text); background: var(--panel); }
+.tag-row .tag-take-off:hover { color: var(--err); }
+.tag-row:not(:hover, :focus-within) .tag-tool:not(.tag-kind[aria-pressed=true]) { visibility: hidden; }
+#tags-pane .tag-untagged .tag-name { font-style: italic; color: var(--dim); }
+/* a folder's ⋯ menu */
+.folder-menu > summary { padding: 0 6px; height: 24px; line-height: 22px; border-color: transparent; background: none; color: var(--dim); font-weight: 700; }
+.folder-menu > summary::after { content: none; }
+.folder-menu > summary:hover, .folder-menu[open] > summary { color: var(--text); border-color: var(--line); background: var(--panel); }
+.folder-menu .pop { min-width: 220px; gap: 2px; padding: 6px; }
+.folder-menu .pop .item { padding: 6px 8px; border-radius: var(--r-chip); }
+.folder-menu .pop .item:hover { background: var(--bg); }
+
+/* the list's pane: the chips and Select all above, the cards scrolling */
+#list-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+#images-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+#images-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+#images-chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--dim); font-size: var(--fs-8); }
+#images-chips button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--accent); }
+#images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
+#batch-select { display: inline-flex; align-items: center; }
+#images-rows { min-width: 0; min-height: 0; }
+#data-col[data-as=members] #batch-select { display: none; }
+
+/* a folder's heading, held at the list's top while its cards scroll: its checkbox, its path and count, its tags, and at its right edge
+   what is amiss, the way to it in the store and its menu; its banners and what it said under them */
+#images-rows .folder-head { flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; font-size: var(--fs-8); }
+#images-rows .folder-head .folder-lead { display: inline-flex; align-items: center; }
+#images-rows .folder-head .folder-lead:empty { display: none; }
+#images-rows .folder-head .folder-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; flex: 1 1 0; min-width: 0; }
+#images-rows .folder-head .folder-tags .tag-chip { font-weight: 400; }
+#images-rows .folder-head .folder-end { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+#images-rows .folder-head .folder-notes { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-weight: 400; }
+#images-rows .folder-head .folder-notes:not(:has(.repeat-banner, .folder-msg:not(:empty))) { display: none; }
+.folder-head .access { font-size: var(--fs-3); padding: 1px 7px; border-radius: 9px; white-space: nowrap; border: 1px solid currentColor; color: var(--warn); font-weight: 500; }
+.folder-head .access:is([data-access=offline], [data-access=failed]) { color: var(--dim); }
+.folder-head .update-previews { border-color: var(--warn); color: var(--warn); }
+.folder-head .folder-msg { margin: 0; overflow-wrap: anywhere; }
+/* a heading whose menu is open stands over the heading stuck right below it, as a folder holding only folders has */
+#images-rows .folder-head:has(.folder-menu[open]) { z-index: var(--z-float); }
+/* what went wrong, said in the tag dialog and in the detail pane */
+:is(#tag-dlg-msg, #detail-pane .tags-msg, .folder-head .folder-msg).err { color: var(--err); }
+.folder-head .folder-msg:empty { display: none; }
+
+/* a card's own parts: its checkbox, the model's last edit and count in the side column, and the two grey icon links at its right edge */
+#images-rows .img-row .lead { padding-left: 4px; }
+/* an image hidden from members: its picture and name dimmed */
+#images-rows .img-row[data-hidden=true] :is(.pic, .label) { opacity: .45; }
+#images-rows .img-row .pic { position: relative; width: 56px; height: 56px; background: var(--black); }
+#images-rows .img-row.slotted { grid-template-columns: 6px auto 56px minmax(0, 1fr) auto auto; }
+#images-rows .img-row .pic img { position: absolute; inset: 0; object-fit: contain; }
+#images-rows .img-row .label > .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#images-rows .img-row .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
+#images-rows .img-row .pic svg.drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
+#images-rows .img-row .pic svg.drawing circle { fill: none; stroke: var(--mark); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#images-rows .img-row .pic .model-mark { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 1px var(--shadow-strong); }
+#images-rows .img-row .pic .repeat-mark { position: absolute; left: 2px; top: 2px; padding: 1px 2px; border-radius: 3px; background: var(--chip-dark); }
+#images-rows .img-row .edited { color: var(--dim); font-size: var(--fs-5); }
+#images-rows .img-row .count { font-variant-numeric: tabular-nums; font-size: var(--fs-6); }
+#images-rows .img-row .count::before { content: "·"; color: var(--dim); margin-right: 6px; }
+#images-rows .img-row :is(.model-final, .model-progress) { font-variant-numeric: tabular-nums; font-size: var(--fs-6); white-space: nowrap; }
+#images-rows .img-row :is(.model-final, .model-progress)::before { content: "·"; color: var(--dim); margin: 0 6px; }
+#images-rows .img-row .trail { gap: 2px; }
+.icon-link { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-chip); color: var(--dim); }
+.icon-link:hover, .icon-link:focus-visible { color: var(--text); background: var(--bg); }
+.store-icon { filter: grayscale(1); opacity: .65; }
+a:hover > .store-icon { opacity: 1; }
+.tag-chip.off-page { border-style: dashed; border-color: var(--dim); color: var(--dim); }
+.image-cards .item .tags .tag-chip.inherited { color: var(--dim); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.image-cards .item .tags .tag-chip.off-page { color: var(--dim); background: none; box-shadow: inset 0 0 0 1px var(--dim); }
+.image-cards .item .tags .tag-chip .from { margin-left: 2px; }
+
+/* the detail pane: what is selected */
+#detail-pane { min-height: 0; min-width: 0; overflow-y: auto; padding: 14px 16px; border-left: 1px solid var(--line); font-size: var(--fs-8); }
+#detail-pane .detail { display: flex; flex-direction: column; gap: 8px; }
+#detail-pane .detail-none { margin: 4px 0; }
+#detail-pane .detail-name { margin: 0; font-size: var(--fs-9); overflow-wrap: anywhere; }
+#detail-pane h4 { margin: 6px 0 0; font-size: var(--fs-4); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+#detail-pane .detail-pic { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-chip); background: var(--black); overflow: hidden; }
+/* out of the box's flow, so that a picture taller than the box cannot stretch it and be cut */
+#detail-pane .detail-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#detail-pane .detail-pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
+#detail-pane .detail-pics { display: flex; }
+#detail-pane .detail-pics .detail-pic { flex: 0 0 46%; box-shadow: 0 0 0 2px var(--panel); }
+#detail-pane .detail-pics .detail-pic + .detail-pic { margin-left: -19%; transform: rotate(3deg); }
+#detail-pane dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+#detail-pane dt { color: var(--dim); }
+#detail-pane dd { margin: 0; overflow-wrap: anywhere; }
+#detail-pane .tags-list { display: flex; flex-wrap: wrap; gap: 4px; }
+#detail-pane .tags-list:empty { display: none; }
+#detail-pane .tag-chip .of { color: var(--dim); font-size: var(--fs-4); }
+#detail-pane .give-rest { border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
+#detail-pane .tag-field { margin: 0; }
+#detail-pane .tags-add:placeholder-shown + .tags-add-go { visibility: hidden; }
+/* what is done to the images selected: Hidden from members and Request a model */
+#detail-pane .detail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+#detail-pane .detail-acts .hidden-row { display: inline-flex; align-items: center; gap: 6px; }
+#detail-pane .desc-row { display: flex; flex-direction: column; gap: 2px; }
+#detail-pane textarea.desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 4px var(--field-pad); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
+#detail-pane .tags-msg { margin: 0; }
+#detail-pane .tags-msg:empty { display: none; }
+#detail-pane .detail-links { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+#detail-pane .detail-links .open-page, #detail-pane .detail-links .in-store { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
+#detail-pane .copy-link { width: fit-content; overflow-wrap: anywhere; }
+
+/* the tag dialog's field */
+#tag-dlg-text { width: 100%; box-sizing: border-box; }
+
+/* from Review on, what changes the data is gone (req/shell/study/stage) */
+:root[data-frozen] :is(.folder-head .update-previews, .folder-head .untag, .folder-head .folder-tag, .folder-head .folder-update, #detail-pane .tags-add, #detail-pane .tags-add-go, #detail-pane .untag, #detail-pane .give-rest, #detail-pane .desc-row, #detail-pane .detail-acts) { display: none !important; }
+
+/* the rail's folders: indented under Images & Models, each with its progress */
+#setup-rail #rail-folders button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 4px; }
+#setup-rail #rail-folders .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#setup-rail #rail-folders .bar { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+#setup-rail #rail-folders .bar > span { display: block; height: 100%; background: var(--yes); }
+/* a folder with no locked model yet keeps its bar's room, the bar not drawn */
+#setup-rail #rail-folders .bar[aria-valuenow="0"] { visibility: hidden; }
+
+/* a name a folder holds twice (req/setup/images-models/repeated-names): the banner under its heading, and the ⚠ on a card's thumbnail and in the rail */
+.folder-head .repeat-banner { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 6px 8px; border: 1px solid var(--warn); border-radius: var(--r-chip); color: var(--warn); font-size: var(--fs-8); }
+.folder-head .repeat-banner p { margin: 0; overflow-wrap: anywhere; }
+.repeat-mark { color: var(--warn); font-size: var(--fs-6); line-height: 1; }
+
+/* a narrow window: the panes one under another */
+@media (max-width: 700px) {
+  #tags-pane { border-right: 0; border-bottom: 1px solid var(--line); overflow-y: visible; }
+  #detail-pane { border-left: 0; border-top: 1px solid var(--line); }
+  #images-rows .img-row.slotted { grid-template-columns: 6px auto 48px minmax(0, 1fr) auto; }
+  #images-rows .img-row .label { grid-column: 4 / -1; }
+  #images-rows .img-row .side { grid-column: 4; grid-row: 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; }
+  #images-rows .img-row .trail { grid-column: 5; grid-row: 2; }
+  #images-rows .img-row .pic { width: 48px; height: 48px; }
+  #images-panes > * { min-height: auto; }
+  #list-pane > #images-rows { flex: none; }
+  #images-rows .folder-head .folder-tags { flex-basis: 100%; order: 1; }
+  #images-rows .folder-head .folder-notes { order: 2; }
+  /* a phone: the bar's controls made compact, so it takes two rows at most over the cards */
+}
+}

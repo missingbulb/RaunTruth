@@ -1,0 +1,68 @@
+# Vessel Analysis (Elfarnawany and Govindaraju), Fiji plugin distributed as a zip; written from its imagej.net page.
+- id: vessel-analysis-fiji-vascular-density
+  name: Vessel Analysis - vascular density and vascular length density
+  problem_class: vessel-network
+  modality:
+    - 2d
+    - multichannel
+  assumptions:
+    - an RGB or multi-channel image of a vascular network; the user draws the rectangle to analyse
+  source: https://imagej.net/plugins/vessel-analysis
+  license: unstated
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: crop-region
+      note: user rectangle
+    - op: log-blob-detector
+      note: the page requires the Mexican Hat Filter plugin for pre-processing; its radius is not stated
+    - op: threshold-auto
+      out: mask
+      params:
+        method: unstated
+      note: the page requires the Auto Threshold plugin; the method is not stated
+    - op: skeletonize
+      'on': mask
+      out: skel
+    - op: network-summary-metrics
+      as_written: vascular density = vessel area / total area x 100; vascular length density = skeleton area / total area x 100
+  unit: unknown
+  outputs:
+    - mask
+    - density
+  failure_modes:
+    - length density counts skeleton pixels, so diagonal runs are under-weighted and spurs are counted
+  borrow: 'Report two densities from one mask: area fraction and skeleton-pixel fraction; their ratio is a mean width that needs no
+    graph.'
+  hooks:
+    - stats
+- id: vessel-analysis-fiji-diameter
+  name: Vessel Analysis - vessel diameters from the distance map of the binary image
+  problem_class: vessel-network
+  modality:
+    - 2d
+    - multichannel
+  assumptions:
+    - the binary vessel image produced by the pre-processing above
+  source: https://imagej.net/plugins/vessel-analysis
+  license: unstated
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: threshold-auto
+      out: mask
+      params:
+        method: unstated
+    - op: distance-transform
+      'on': mask
+      note: the page requires Geometry to Distance Map from the Local Thickness package
+    - op: medial-axis-caliber
+      note: diameters for several user-selected vessels; how the points are picked is in a linked manual that was not read
+  unit: unknown
+  outputs:
+    - widths
+  failure_modes:
+    - a diameter read off a thresholded mask moves with the threshold
+  borrow: Vessel diameter as twice the distance-map value at the centreline, taken from the same mask used for density.
+  hooks:
+    - stats

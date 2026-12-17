@@ -1,5 +1,49 @@
 {
-  "about": "The Image Viewer in the shell's states (req/checks/shell-states, req/checks/spec-layout): it has no panels of its own, so its paths walk the shell's elements alone, as dev/requirements/shell-states.json gives them, on a study with no stage that opens images from the computer as well as from Drive, and shows a z-stack in 3D.",
+  "about": "The Image Viewer in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements are its image browser's, in the Open Image dialog (req/viewer/image-browser), grafted under the shell's Load after the Google Drive button; its paths walk the shell's elements, as dev/requirements/shell-states.json gives them, on a study with no stage that opens images from the computer as well as from Drive, and shows a z-stack in 3D.",
+  "grafts": [
+    {"under": "Load", "after": "Google Drive button", "tree": [
+      {"name": "Image Viewer's link row", "select": "#viewer-link-row", "req": "req/viewer/image-browser",
+        "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+        "rule": [
+          {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+        ],
+        "children": [
+          {"name": "Drive link box", "select": "#viewer-link", "control": true, "req": "req/viewer/image-browser",
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+            "rule": [
+              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+            ]
+          },
+          {"name": "Go", "select": "#viewer-go", "control": true, "req": "req/viewer/image-browser",
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+            "rule": [
+              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+            ]
+          }
+        ]
+      },
+      {"name": "Image Viewer's folder trail", "select": "#viewer-path", "req": "req/viewer/image-browser",
+        "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+        "rule": [
+          {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+        ],
+        "children": [
+          {"name": "Up", "select": "#viewer-up", "control": true, "req": "req/viewer/image-browser",
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+            "rule": [
+              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+            ]
+          },
+          {"name": "Folders above", "select": "#viewer-trail", "req": "req/viewer/image-browser",
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
+            "rule": [
+              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+            ]
+          }
+        ]
+      }
+    ]}
+  ],
   "roots": {
     "signed out": {"stage": null, "signedIn": false},
     "signed in": {"stage": null, "signedIn": true}

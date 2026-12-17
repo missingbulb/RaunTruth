@@ -39,3 +39,31 @@
 - **Actor:** @missingbulb (owner), through the coordinating session moving the studies onto the
   contract.
 - **Model:** claude-opus-5-5
+
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-10 · reworded · random points when attempts are cheap, and re-tuning a version that lost
+- **Source:** the owner asked whether past failed versions should be re-parameterised.
+- **Reason:** the best of many variants gains by chance alone (NoR T1's in-sample gain matches the
+  best of a few hundred skill-less variants); a loser earns a re-tune only for its own mechanism,
+  inside the held-out split.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · its examples name no study (#1604)
+- **Source:** the owner: "Claudinite local pack should be scanned if any mentiones of studies ...
+  could be considered how to be abstracted to fit all".
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

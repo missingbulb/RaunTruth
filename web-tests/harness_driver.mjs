@@ -1,9 +1,10 @@
 // Drives one case of the harness itself (req/checks/clean-console) on a page of its own, which writes what CASE
 // names: a warning nobody declared, one declared, one of values that are not strings, a load refused or failed, what
 // led up to a failure, a declaration nothing answers, an uncaught error, a request
-// leaving the machine, a library from jsDelivr, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
-// deploy's variables, a study's edits, a test's own route answering what a fake does, and a wait in the page that
-// holds or never does. Prints what the page saw; the harness decides the exit.
+// leaving the machine, a library from jsDelivr, Python's files from it, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
+// deploy's variables, a study's edits, a test's own route answering what a fake does, a body posted to a test's own answer, and a wait in the page that
+// holds or never does, and a call to the browser that never answers, bounded. Prints what the page saw; the harness
+// decides the exit.
 //   node web-tests/harness_driver.mjs CASE
 import path from "node:path";
 import { pw, launch, expecting, siteOf, check, mustHold } from "./harness.mjs";
@@ -11,22 +12,32 @@ import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
 import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
+import { bounded } from "./page_bound.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { NEVER, BRIEF } from "./deadlines.mjs";
+import { PYODIDE } from "../web/study/python_files.js";
 
 const [which] = process.argv.slice(2);
+// a heavy file of Python itself, one of its package wheels, and a light one: the light one is always whole
+const PY = ["pyodide.asm.wasm", "python_stdlib.zip", "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "pyodide-lock.json"].map((f) => PYODIDE + f);
 const { origin, server } = await serveSite({
+  // an answer still on its way as the page leaves
+  "/slow": async () => { await new Promise((ok) => setTimeout(ok, 3000)); return { type: "text/plain", body: "late" }; }, // waits on purpose (no event): an answer the page's leaving cuts
+  "/echo": async (q) => { const parts = []; for await (const part of q) parts.push(part); return { type: "text/plain", body: Buffer.concat(parts) }; },
   "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
     : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
 });
 const browser = await launch(pw), w = world(browser, origin);
 const page = await w.device().visits("/", { until: "none" });
 const warn = () => page.evaluate(() => console.warn("the thing went wrong"));
-// in the page: work of its own under way for ms, counted as the site's pages count theirs
+// in the page: work of its own under way for ms, or until the test calls finishWork() where ms is null, counted as the
+// site's pages count theirs
 const working = (ms) => {
   const work = { pending: 1, started: 1, doing: ["a save on its way"] };
   window.shellForTests = { work };
-  setTimeout(() => { work.pending = 0; work.doing = []; }, ms); // waits on purpose (no event): the work's own end, after the test's next step
+  window.finishWork = () => { work.pending = 0; work.doing = []; };
+  if (ms !== null) setTimeout(window.finishWork, ms); // waits on purpose (no event): the work's own end, after the test's next step
 };
 const got = (u) => page.evaluate((u) => fetch(u).then((r) => r.text()), u);
 const CASES = {
@@ -40,7 +51,7 @@ const CASES = {
     console.log("study: " + await got("/studies/acme/study.json") + " other: " + await got("/studies/other/study.json"));
   },
   ownroute: async () => {
-    await page.route("**/web/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: "window.NOR_CONFIG = {};" }));
+    await page.route("**/web/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: "window.RAUNTRUTH_CONFIG = {};" }));
     console.log(await got("/web/config.js"));
   },
   // a failed check fails the run, whatever the test sets its exit code to
@@ -71,11 +82,22 @@ const CASES = {
     await page.context().setOffline(true);
     console.log("as the network went, the page had " + await page.evaluate(() => shellForTests.work.pending) + " under way");
   },
+  // the page sending itself elsewhere cuts what it had asked for, which it warns of as it goes: its leaving, said as
+  // such however soon the warning comes, each of several times
+  leftbyitself: async () => {
+    for (let i = 0; i < 20; i++) {
+      await Promise.all([page.waitForEvent("load"), page.evaluate(() => {
+        fetch("/slow").catch((e) => console.warn("not read:", e));
+        location.reload(); // visits again on purpose (a reload is the subject): the page leaving by its own doing
+      })]);
+    }
+  },
   // a fake's answers changed under work the page has under way is said, as a mistake of the test's
+  // the work ends by a step of the test's own, which the page runs after the harness has read what it was doing
   changedmidwork: async () => {
-    await page.evaluate(working, 300);
+    await page.evaluate(working, null);
     googleDrive(page.context()).outage = "down";
-    await page.waitForFunction(() => shellForTests.work.pending === 0);
+    await page.evaluate(() => finishWork());
   },
   changedatrest: async () => { await page.evaluate(working, 0); await page.waitForFunction(() => shellForTests.work.pending === 0); googleDrive(page.context()).outage = "down"; },
   // a call to an outside system on its way while the page says it has no work under way is work it does not count
@@ -101,8 +123,26 @@ const CASES = {
       await idle(page);
     });
   },
+  // the page went to a new document between the wait seeing the old one at rest and the next read, the new one's shell
+  // not yet there, as a click that navigates leaves it on WebKit (missingbulb/RaunTruth#1467): idle waits for the new
+  // document's work, never failing on the shell's absence
+  newdocument: async () => {
+    await page.evaluate(() => {
+      const work = { started: 1, doing: [] };
+      Object.defineProperty(work, "pending", { get() {
+        queueMicrotask(() => {
+          delete window.shellForTests;
+          setTimeout(() => { window.shellForTests = { work: { pending: 0, started: 7, doing: [] } }; }, 300); // waits on purpose (no event): the new document's shell comes after the wait has looked
+        });
+        return 0;
+      } });
+      window.shellForTests = { work };
+    });
+    await idle(page);
+    console.log("settled on started " + await page.evaluate(() => shellForTests.work.started));
+  },
   // a run that never ends, stopped by its test
-  hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: 0 }); },
+  hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: NEVER }); },
   uncaught: () => page.evaluate(() => { setTimeout(() => { throw new Error("thrown by the page"); }); return new Promise((ok) => setTimeout(ok, 50)); }), // waits on purpose (no event): the page's own throw, a task after
   offsite: async () => console.log(await page.evaluate(() => fetch("https://acme.example/x").then((r) => "reached " + r.status, () => "turned away"))),
   // a worker's failed request leaves no line in the console of its own
@@ -154,13 +194,33 @@ const CASES = {
     await page.context().setOffline(true);
     console.log(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/package.json").then(() => "reached", () => "unreachable")));
   },
+  posted: async () => console.log(await page.evaluate(() => fetch("/echo", { method: "POST", body: "the page's body" }).then((r) => r.text()))),
   cdn: async () => console.log(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/libheif-js@1.19.8/package.json").then((r) => r.json()).then((j) => "served " + j.version))),
+  // Python's heavy files as the fake serves them to a device, and to one whose case keeps Python
+  python: async () => {
+    const sizes = (p) => p.evaluate((u) => Promise.all(u.map((f) => fetch(f).then((r) => r.arrayBuffer()).then((b) => b.byteLength > 0))), PY);
+    const keeping = await w.device().keepsPython().visits("/", { until: "none" });
+    console.log("python " + JSON.stringify({ plain: await sizes(page), keeping: await sizes(keeping) }));
+  },
   untilgives: async () => {
     await page.evaluate(() => setTimeout(() => { window.answer = { n: 42 }; }, 200)); // waits on purpose (no event): the value comes after the wait starts
     console.log("gave " + JSON.stringify(await until(page, () => window.answer)));
   },
+  // a call to the browser that never answers trips its bound, naming the call and saying where the page stood: on a
+  // page that still answers, its address, its document's state, its text and its work under way
+  boundtrips: async () => {
+    await page.setContent("<p>the text the page shows</p>");
+    await page.evaluate(working, null);
+    try { await bounded("the popup() evaluate", () => page.evaluate(() => new Promise(() => {})), { page, timeout: BRIEF }); } catch (e) { console.log(e.message); }
+    try { await bounded("the device's newPage", () => new Promise(() => {}), { timeout: BRIEF }); } catch (e) { console.log(e.message); }
+  },
+  // and on a page that answers nothing (its script never yields), says so rather than wait on the page in turn
+  boundstuck: async () => {
+    page.evaluate(() => { for (;;); }).catch(() => {});
+    try { await bounded("an evaluate on a stuck page", () => page.evaluate(() => 1), { page, timeout: BRIEF, look: BRIEF }); } catch (e) { console.log(e.message); }
+  },
   untilthrows: async () => {
-    try { await until(page, () => window.missing.field, null, { timeout: 300 }); } catch (e) { console.log(e.message); }
+    try { await until(page, () => window.missing.field, null, { timeout: BRIEF }); } catch (e) { console.log(e.message); }
   },
 };
 try { await CASES[which](); } finally { await browser.close(); server.close(); }

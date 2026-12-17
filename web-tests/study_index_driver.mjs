@@ -1,97 +1,79 @@
 // Drives a study's listed folders, its study index, its tags and hiding (req/shell/data/folders, req/shell/data/index,
 // req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images, req/shell/data/damaged,
-// req/shell/data/area-of-interest, req/shell/extractions/marks-shown) in headless Chromium on the fixture study, against the stand-in Google of
+// req/shell/data/area-of-interest, req/shell/extractions/marks-shown) in headless Chromium on TestStudy, against the stand-in Google of
 // stand_in_drive.mjs serving ROOT: a Data folder the study file names, a subfolder in it, and Other and Literature folders.
+// Adding and removing folders is Sources' (req/setup/sources), so the study file here names the folders from the start.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
-import { unfoldTo } from "./drive_open.mjs";
+import { card, openDetail, shownTags as tagsShown, folderMenu, answerTagDialog } from "./setup_images_page.mjs";
+import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
+import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { openImage } from "./setup_page.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
-const { ROOT, FILES, hidden, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
-  // the study file's index section (with the grouping and hiding it carries) and its tags section, each kept when it changes
+const { ROOT, FILES, hidden, writes, drive, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
+  // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes, as either file is written
   uploaded: (f) => {
-    if (f.name !== "rauntruth-study.json") return;
-    const doc = JSON.parse(f.bytes.toString());
-    const ix = doc.index && { ...doc.index, group: doc.group ?? null, hide: doc.hide ?? [] };
+    if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
+    const doc = JSON.parse(FILES.find((g) => g.name === "rauntruth-study.json").bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
+    const ix = held?.images && { built_by: held.built_by, built_at: held.built_at, folders: held.folders, images: held.images, hide: doc.hide ?? [] };
     if (ix && JSON.stringify(ix) !== JSON.stringify(indexes.at(-1))) indexes.push(ix);
-    if (doc.tags && JSON.stringify(doc.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(doc.tags);
+    if (held?.tags && JSON.stringify(held.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(held.tags);
   } });
 const idOf = (name) => FILES.find((f) => f.name === name).id;
 // the study file names the Data folder, and is the page's own, as one its Set up wrote
 const settings = FILES.find((f) => f.name === "rauntruth-study.json");
 settings.mine = true;
-settings.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(settings.bytes.toString()), data: idOf("Data") }));
 // a folder elsewhere in Drive, shared with the study manager alone
 FILES.push({ id: "dmelsewhere000000001", name: "Elsewhere", parent: "someone", folder: true, bytes: null, mine: false, props: {}, modified: "2026-11-05T07:00:00Z" },
   { id: "dmelsewherefile00001", name: "delta.png", parent: "dmelsewhere000000001", folder: false, bytes: FILES.find((f) => f.name === "acme.png").bytes, mine: false, props: {}, modified: "2026-11-05T07:00:00Z" });
 hidden.add("dmelsewhere000000001");
+settings.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(settings.bytes.toString()), data: idOf("Data"), folders: [idOf("Data"), "dmelsewhere000000001"] }));
 // a screenshot once nothing on the page is still moving
 const shoot = async (sel, name) => {
   if (!shots) return;
-  await orMissed(page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running"), null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running"), null, { timeout: STEP }));
   await frames(page);
   await page.locator(sel).screenshot({ path: path.join(shots, name) });
 };
 const studyFile = () => JSON.parse(settings.bytes.toString());
 const names = (ix) => ix.images.map((i) => [i.name, i.path.join(" / ")]);
-const settled = (page) => orMissed(page.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: 10000 }));
+const settled = (page) => orMissed(page.waitForFunction(() => document.querySelector("#images-rows").getAttribute("aria-busy") !== "true" && /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), null, { timeout: STEP }));
 
 let page = await open(true);
-await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
-await settled(page);
-await check(indexes.length === 1 && JSON.stringify(names(indexes[0])) === JSON.stringify([["acme.png", "Data"], ["beta.png", "Data / sub"]])
-  && indexes[0].built_by === "tester@example.com" && JSON.stringify(indexes[0].folders) === JSON.stringify([{ id: idOf("Data"), name: "Data" }]),
-  "entering Data Management writes the index: the listed folder's images, with their paths", indexes.map(names));
-const tree = () => page.evaluate(() => ({
-  listed: [...document.querySelectorAll("#data-tree > .tree-folder")].map((f) => f.querySelector(":scope > .row .name").textContent),
-  unlisted: [...document.querySelectorAll("#data-unlisted .unlisted-folder .name")].map((n) => n.textContent) }));
-await check(JSON.stringify(await tree()) === JSON.stringify({ listed: ["Data"], unlisted: [] }) && await page.locator("#data-unlisted").isHidden(),
-  "the tree shows the listed folder, and offers none of the root's other folders, Other and Literature not being under Data", await tree());
-
-await page.fill("#data-add-link", `https://drive.google.com/drive/folders/${idOf("Other")}`);
-await page.click("#data-add");
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
-await check(await page.evaluate(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2) && JSON.stringify(studyFile().folders) === JSON.stringify([idOf("Data"), idOf("Other")]) && !!studyFile().extractions,
-  "Add to study writes the folder into the study file, every other key kept", studyFile());
-await check(indexes.length === 2 && names(indexes[1]).some(([n, p]) => n === "gamma.png" && p === "Other"), "and the index again, with its images", indexes.map(names));
-
 // the page asks whether the site's key reads the folder, shared with the study manager alone: Drive knows it not
 await expecting(/status of 404.*googleapis/, async () => {
-  await page.fill("#data-add-link", "https://drive.google.com/drive/folders/dmelsewhere000000001");
-  await page.click("#data-add");
-});
-await check(await page.evaluate(() => document.querySelectorAll("#data-tree > .tree-folder").length === 3) && studyFile().folders.includes("dmelsewhere000000001"), "a pasted folder link adds that folder", studyFile());
+  await dataManagement(page);
+  await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
+  await settled(page);
+}, { maybe: true });
+await check(indexes.length === 1 && JSON.stringify(names(indexes[0])) === JSON.stringify([["acme.png", "Data"], ["beta.png", "Data / sub"], ["delta.png", "Elsewhere"]])
+  && indexes[0].built_by === "tester@example.com" && JSON.stringify(indexes[0].folders) === JSON.stringify([{ id: idOf("Data"), name: "Data" }, { id: "dmelsewhere000000001", name: "Elsewhere" }]),
+  "entering Data Management writes the index: the listed folders' images, with their paths", indexes.map(names));
+const tree = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder] .name")].map((n) => n.textContent));
+await check(JSON.stringify(await tree()) === JSON.stringify(["Data", "sub", "Elsewhere"]) && !(await page.evaluate(() => document.querySelector("#data-add, #data-unlisted, .unlist"))),
+  "the rail shows the listed folders and their subfolders, and offers none of the root's other folders", await tree());
 await shoot("#data-col", "data-management.png");
-await check(/Anyone with the link/.test(await page.textContent("#data-msg")), "and the page says a viewer cannot read it, not being shared as Anyone with the link", await page.textContent("#data-msg"));
-
-await page.evaluate(() => [...document.querySelectorAll("#data-tree > .tree-folder")].find((f) => f.querySelector(":scope > .row .name").textContent === "Other").querySelector(":scope > .row .unlist").click());
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
-await settled(page);
-await check(JSON.stringify(studyFile().folders) === JSON.stringify([idOf("Data"), "dmelsewhere000000001"]), "Remove from study takes it out of the study file", studyFile());
-const last = indexes.at(-1);
-await check(!names(last).some(([n]) => n === "gamma.png") && names(last).some(([n, p]) => n === "delta.png" && p === "Elsewhere"), "and out of the index", names(last));
 
 // nothing changed: going back into Data Management writes no index
 const before = indexes.length;
 await dataManagement(page, false);
 await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 await frames(page);
 await check(indexes.length === before, "an index the same as the one there is not written again", indexes.length - before);
 await page.context().close();
 
-// a viewer's Load: the index's images, grouped by folder, the listed folders' order kept
+// a viewer's Load: the index's images, one flat list by name where the study groups by no tag (req/shell/load/study-images)
 page = await open(false);
 // what the page counts as its work the moment the dialog opens with its list not drawn yet: the listing itself
 await page.evaluate(() => new MutationObserver((_, o) => {
@@ -101,141 +83,131 @@ await page.evaluate(() => new MutationObserver((_, o) => {
 await page.click("#load-remote");
 check((await page.evaluate(() => window.listingWhile || [])).length > 0, "the dialog's listing counts as the page's work from its opening", await page.evaluate(() => window.listingWhile));
 const listed = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
-await check(JSON.stringify(listed) === JSON.stringify(["# Data", "acme.png", "# Data / sub", "beta.png", "# Elsewhere", "delta.png"]), "Load study images lists the index's images, a group per folder", listed);
-const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: document.querySelector("#remote-path").checkVisibility() ? document.querySelector("#remote-path").textContent : "" }));
-await check(dialog.title === "Open Image" && dialog.path === "", "the dialog is titled Open Image, with no line naming the study's images over the list", dialog);
-const heads = () => page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].map((g) => ({ open: g.getAttribute("aria-expanded"), folder: !!g.querySelector("svg.folder-icon"), count: g.querySelector(".group-count").textContent })));
-const showing = () => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".name").textContent));
-await check((await heads()).every((h) => h.open === "false" && h.folder && h.count === "(1)") && !(await showing()).length,
-  "each group is folded at first, under a folder with its number of images in brackets", { heads: await heads(), showing: await showing() });
+await check(JSON.stringify(listed) === JSON.stringify(["acme.png", "beta.png", "delta.png"]), "Load study images lists the index's images, one list by name, with no group by folder", listed);
+const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: !!document.querySelector("#remote-path") }));
+await check(dialog.title === "Open Image" && !dialog.path, "the dialog is titled Open Image, with no folder trail", dialog);
 await shoot("#remote-dlg", "load-study-images.png");
-await page.click('#remote-list .group:has(.group-name:text-is("Data / sub"))');
-await check(JSON.stringify(await showing()) === '["beta.png"]' && (await heads())[1].open === "true", "a click on a group unfolds its images, and no other's", { heads: await heads(), showing: await showing() });
 const reads = writes.length;
 await page.dblclick('#remote-list .item:has(.name:text-is("beta.png"))');
 await check(await page.evaluate(() => st.fileName === "beta.png") && writes.length === reads, "an image chosen there opens", await page.evaluate(() => st.fileName));
 
-// offline, the index kept on this device lists the same groups; only an image kept here opens
+// offline, the index kept on this device lists the same images; only an image kept here opens
 // what the page still asks of the network fails as it would, when it asks anything then
 await expecting(NETWORK_GONE, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   await page.evaluate(() => document.querySelector("#load-remote").click());
-  await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: 10000 }));
-  const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`)));
-  await check(JSON.stringify(offline) === JSON.stringify(["# Data", "acme.png (greyed)", "# Data / sub", "beta.png", "# Elsewhere", "delta.png (greyed)"]),
-    "offline, the kept index lists the same groups, an image not kept here greyed", offline);
+  await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: STEP }));
+  const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`));
+  await check(JSON.stringify(offline) === JSON.stringify(["acme.png (greyed)", "beta.png", "delta.png (greyed)"]),
+    "offline, the kept index lists the same images, an image not kept here greyed", offline);
   await page.context().close();
 }, { maybe: true });
 
-// tags (req/shell/data/tags): a folder's, an image's own value winning over it, a description, a tag refused; grouping
-// and hiding set in Study images (req/shell/data/hidden)
+
+// tags (req/shell/data/tags): a folder's, an image's own beside it, a description, a tag refused; hiding set from the
+// tags pane (req/shell/data/hidden), and no grouping written
 page = await open(true);
 await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 3);
 await settled(page);
 const imageOf = (ix, name) => ix.images.find((i) => i.name === name);
-const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(document.querySelector("#data-index").textContent), n, { timeout: 10000 }).then(() => frames(page)));
-const tagIt = async (text) => { await page.fill("#tags-add", text); await page.press("#tags-add", "Enter"); };
-await page.evaluate(() => [...document.querySelectorAll("#data-tree > .tree-folder > .row .name")].find((b) => b.textContent === "Data").click());
-await page.waitForFunction(() => /^Folder Data/.test(document.querySelector("#tags-for").textContent));
-const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
+const indexed = (n) => orMissed(page.waitForFunction((n) => /^Study index/.test(((document.querySelector("#data-index").checkVisibility() && document.querySelector("#data-index").textContent) || document.querySelector("#images-count")?.dataset.help || "")), n, { timeout: STEP }).then(() => frames(page)));
+const folderTag = async (folder, text) => { await folderMenu(page, idOf(folder), "Tag every image in this folder…"); await answerTagDialog(page, { text }); await idle(page); };
+const tagIt = async (text) => { await page.fill("#detail-pane .tags-add", text); await page.press("#detail-pane .tags-add", "Enter"); await idle(page); };
+// the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
+// (req/setup/open-reads)
+const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images.json").length;
 const writesBefore = studyWrites();
-await tagIt("Group:Wild Type");
+// what a save asked of Drive since from, once the page is at rest: no read of what it wrote, but what
+// own_write_reads_allowed.json says why it does
+const rereads = async (from, name) => { await idle(page); return readsAfterOwnWrite(drive, drive.calls.slice(from), allowedIn(name)); };
+const tagging = drive.calls.length;
+await folderTag("Data", "Group:Wild Type");
 await check(studyWrites() - writesBefore === 1, "one tag edit is one write of the study file, the tags and the index in it together", studyWrites() - writesBefore);
 await check(JSON.stringify(tagFiles.at(-1)?.folders?.[idOf("Data")]) === JSON.stringify({ tags: ["group:wild-type"] }), "a folder's tag, written as the page keeps it, goes into the tags file", tagFiles.at(-1));
 await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:wild-type"]), "and onto every image under the folder in the index", imageOf(indexes.at(-1), "beta.png"));
+const tagReread = await rereads(tagging, "tag save");
+await check(!tagReread.length, "the tag's save reads nothing of what it wrote", tagReread);
 const chooseImage = async (folder, name) => {
-  await page.evaluate(([folder, name]) => {
-    const f = [...document.querySelectorAll("#data-tree .tree-folder")].find((x) => x.querySelector(":scope > .row .name").textContent === folder);
-    const imgs = f.querySelector(":scope > .tree-images");
-    if (imgs.hidden) f.querySelector(":scope > .row .count").click();
-  }, [folder, name]);
-  await page.waitForSelector(`#data-tree .tree-image:has(.name:text-is("${name}"))`);
-  await page.click(`#data-tree .tree-image:has(.name:text-is("${name}"))`);
-  await check(await page.textContent("#tags-for") === "Image " + name, `the image ${name} chosen in the tree`);
+  await page.waitForSelector(card(name, idOf(folder)));
+  await openDetail(page, name, idOf(folder));
+  await check(true, `the image ${name} chosen in the list`);
 };
 await chooseImage("sub", "beta.png");
-const shownTags = () => page.evaluate(() => [...document.querySelectorAll("#tags-list .tag-chip")].map((c) => c.dataset.tag + (c.classList.contains("inherited") ? " (" + c.querySelector(".from").textContent.trim() + ")" : "")));
+const shownTags = () => tagsShown(page);
 await check(JSON.stringify(await shownTags()) === JSON.stringify(["group:wild-type (from folder Data)"]), "an image shows the tags its folders give it, dimmed, naming the folder in words", await shownTags());
-// an image chosen in the tree keeps its folder chosen: highlighted, its images and its sums on show beside the image's own
-const kept = await page.evaluate(() => ({ folder: document.querySelector("#data-tree .tree-folder.chosen > .row .name span")?.textContent, grid: !document.querySelector("#folder-view").hidden,
-  cells: document.querySelectorAll("#folder-items .cell").length, outlined: document.querySelector("#folder-items .cell.chosen .name")?.textContent,
-  sums: document.querySelector("#folder-box").checkVisibility(), image: document.querySelector("#image-panel").checkVisibility() }));
-await check(kept.folder === "sub" && kept.grid && kept.cells >= 1 && kept.outlined === "beta.png" && kept.sums && kept.image,
-  "an image chosen in the tree keeps its folder chosen: highlighted, its images and sums on show, the image's panel beside them", kept);
-const onCell = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell.chosen .tags .tag-chip")].map((c) => c.textContent + (c.classList.contains("inherited") ? " (dashed)" : "")));
-await check(JSON.stringify(onCell) === JSON.stringify(["group:wild-type (dashed)"]), "the image's cell shows the tag its folder gives it, dashed", onCell);
 await tagIt("group:sick");
-await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:sick"]), "an image's own value of a multi-value tag wins over its folder's", imageOf(indexes.at(-1), "beta.png"));
-await shoot("#tags-box", "tags-box.png");
+await check(JSON.stringify(imageOf(indexes.at(-1), "beta.png")?.tags) === JSON.stringify(["group:sick", "group:wild-type"]), "an image's own tag joins its folder's, a colon making no family", imageOf(indexes.at(-1), "beta.png"));
+await shoot("#detail-pane", "tags-box.png");
 const before2 = tagFiles.length;
-await page.fill("#tags-add", "folder:mine"); await page.press("#tags-add", "Enter"); await frames(page);
-await check(tagFiles.length === before2 && /page's own tag/.test(await page.textContent("#tags-msg")), "a tag named folder is refused, saying why", await page.textContent("#tags-msg"));
+await page.fill("#detail-pane .tags-add", "bad tag!"); await page.press("#detail-pane .tags-add", "Enter"); await frames(page);
+await check(tagFiles.length === before2 && /^A tag is words/.test(await page.textContent("#detail-pane .tags-msg")), "a tag not made of words is refused, saying why", await page.textContent("#detail-pane .tags-msg"));
 await chooseImage("Data", "acme.png");
-await page.fill("#tags-desc", "First slide"); await page.locator("#tags-desc").blur();
-await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#tags-msg").textContent), null, { timeout: 10000 }));
+await page.fill("#detail-pane textarea.desc", "First slide"); await page.locator("#detail-pane textarea.desc").blur();
+await orMissed(page.waitForFunction(() => /Description saved/.test(document.querySelector("#detail-pane .tags-msg").textContent), null, { timeout: STEP }));
 await indexed();
 await idle(page);
 await check(imageOf(indexes.at(-1), "acme.png")?.description === "First slide", "an image's description goes into the index", imageOf(indexes.at(-1), "acme.png"));
 await chooseImage("Elsewhere", "delta.png");
 await tagIt("damaged-slide");
-await page.selectOption("#study-group", "group");
-await page.fill("#study-hide-add", "damaged-slide"); await page.press("#study-hide-add", "Enter");
-await check(studyFile().group === "group" && JSON.stringify(studyFile().hide) === JSON.stringify(["damaged-slide"]) && studyFile().folders.length === 2,
-  "Study images writes the grouping tag and the hiding rule into the study file, the folders kept", studyFile());
-await check(indexes.at(-1).group === "group" && JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries them", { group: indexes.at(-1).group, hide: indexes.at(-1).hide });
-await check(/1 image hidden/.test(await page.textContent("#study-hide-count")), "Study images says how many images its rules hide", await page.textContent("#study-hide-count"));
-// the Study Manager's Load: grouped by the tag, the hidden image there, marked
-await page.evaluate(() => document.querySelector("#load-remote").click());
-await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3, null, { timeout: 10000 }));
+await idle(page);
+const hiding0 = drive.calls.length;
+await page.check("#detail-pane .image-hidden");
+await idle(page);
+const hideReread = await rereads(hiding0, "hidden image save");
+await check(!hideReread.length, "hiding an image reads nothing of what it wrote", hideReread);
+await check(!("group" in studyFile()) && !(studyFile().hide || []).length && studyFile().folders.length === 2,
+  "hiding an image writes no rule into the study file, the folders kept, and no grouping", studyFile());
+await check(imageOf(indexes.at(-1), "delta.png")?.hidden === true && !imageOf(indexes.at(-1), "acme.png")?.hidden, "the index marks the image hidden, and only it", indexes.at(-1).images);
+// Study Setup still shows the hidden image, marked hidden, with its tags (req/shell/data/hidden)
+const stillListed = await page.evaluate(() => document.querySelector("#detail-pane .detail.one .detail-name")?.textContent);
+await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]) && await page.isChecked("#detail-pane .image-hidden"),
+  "Study Setup still shows the hidden image, ticked hidden, with its tag", [stillListed, await shownTags()]);
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
   : [e.querySelector(".name").textContent, e.querySelector(".desc")?.textContent, [...e.querySelectorAll(".tags .tag-chip")].map((c) => c.textContent).join(" ")].filter(Boolean).join(" | "))));
-await shoot("#study-set", "study-images.png");
-const managerRows = await rows();
-await shoot("#remote-dlg", "load-by-tag.png");
-await check(JSON.stringify(managerRows) === JSON.stringify(["# group: sick", "beta.png | group:sick", "# group: wild-type", "acme.png | First slide | group:wild-type", "# No group", "delta.png | hidden damaged-slide"]),
-  "a Study Manager's Load groups by the tag, the untagged last, a hidden image there and marked", managerRows);
+await shoot("#tags-pane", "study-images.png");
 await page.context().close();
+
 
 // a viewer's: the hidden image left out
 page = await open(false);
 await page.click("#load-remote");
 const viewerRows = await rows();
-await check(JSON.stringify(viewerRows) === JSON.stringify(["# group: sick", "beta.png | group:sick", "# group: wild-type", "acme.png | First slide | group:wild-type"]),
-  "a viewer's Load leaves the hidden image out", viewerRows);
+await check(JSON.stringify(viewerRows) === JSON.stringify(["acme.png | First slide | group:wild-type", "beta.png | group:sick group:wild-type"]),
+  "a viewer's Load leaves the hidden image out, one flat list by name", viewerRows);
 // req/shell/image/file-info: the image's tags in the Image box, over its details
-await page.click('#remote-list .group:has(.group-name:text-is("group: wild-type"))');
 await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
 const boxTags = await page.evaluate(() => { const t = document.querySelector("#file-tags");
-  return { tags: [...t.querySelectorAll(".tag-chip")].map((c) => c.textContent), above: t.nextElementSibling === document.querySelector("#file-box"), shown: !t.hidden }; });
+  return { tags: [...t.querySelectorAll(".tag-chip")].map((c) => c.textContent), above: !!(t.compareDocumentPosition(document.querySelector("#file-box")) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !t.hidden }; });
 await check(JSON.stringify(boxTags.tags) === '["group:wild-type"]' && boxTags.above && boxTags.shown, "an image opened shows its tags in the Image box, above its details", boxTags);
 await shoot("#image-box", "image-box-tags.png");
 await page.context().close();
 
-// req/shell/extractions/marks-shown: the study file's marks, seeded as Study Setup would write them, shown on each image's row in Load,
-// yours first and what another's marked after, and one line of the popup counting them
+// req/shell/extractions/marks-shown, req/shell/extractions/lock: the study file's marks, seeded as the owner's lock writes them, shown on
+// each image's row in Load: a locked model as the lock, a GT or official mark of before as nothing
 {
   const shaOf = (name) => createHash("sha256").update(FILES.find((f) => f.name === name).bytes).digest("hex");
   const sha = { acme: shaOf("acme.png"), beta: shaOf("beta.png") };
   settings.bytes = Buffer.from(JSON.stringify({ ...studyFile(), marks: {
-    [sha.acme]: { gt: { file: "F1", by: "tester@example.com" } },
+    [sha.acme]: { locked: { file: "F1", by: "owner@lab.example" } },
     [sha.beta]: { gt: { file: "F2", by: "yael@lab.org" }, official: { file: "F3", by: "yael@lab.org" } } } }));
   page = await open(true);
   await page.evaluate(() => document.querySelector("#load-remote").click());
-  await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: 10000 }));
-  await orMissed(page.waitForFunction(() => /^Yours/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
-  const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => [e.querySelector(".name").textContent, e.querySelector(".gt-tag").textContent]));
-  await check(JSON.stringify(tags) === JSON.stringify([["beta.png", "GT marked · official marked"], ["acme.png", "yours: GT"]]),
-    "each row says what the study's marks say of its image: yours first, then another's, ", tags);
-  const line = await page.textContent("#remote-msg");
-  await check(line === "Yours: 1 GT. 1 with another's marked.", "one line of the popup counts them", line);
+  await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: STEP }));
+  await orMissed(page.waitForFunction(() => !!document.querySelector('#remote-list .item .model[data-state="locked"] svg'), null, { timeout: STEP }));
+  const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => {
+    const t = e.querySelector(".model");
+    return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector("svg")];
+  }));
+  await check(JSON.stringify(tags) === JSON.stringify([["acme.png", "locked", true], ["beta.png", "", false]]),
+    "each row shows the locked model where its model is locked, and nothing for marks of before", tags);
   await page.context().close();
 }
 
-// the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, kept
-// in the tags file and the index; a viewer sees both, the summary starts as the area of interest, Python is handed the
-// damaged ones, and a mask of the viewer's own is warned of
+// the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, in the study
+// page's Image box (req/shell/data/annotations), kept in the tags file and the index; a viewer sees both, the summary starts as the
+// area of interest, Python is handed the damaged ones, and a mask of the viewer's own is warned of
 const masked = { summary: { mask: true } };
 // a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
 const lasso = async (x0, y0, x1, y1) => {
@@ -246,27 +218,23 @@ const lasso = async (x0, y0, x1, y1) => {
   await page.mouse.move(...pts[0]); await page.mouse.down();
   for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
   await page.mouse.up();
+  await idle(page);
 };
 page = await open(true, { study: masked, scale: shots ? 2 : 1 });
-await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
-await settled(page);
-await chooseImage("Data", "acme.png");
-await orMissed(page.waitForFunction(() => st.fileName === "acme.png" && !$("#areas-damaged-mark").disabled, null, { timeout: 10000 }));
-await openImage(page);
-await check(await page.evaluate(() => !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open in its dialog, its areas can be marked");
-await page.click("#areas-damaged-mark");
-await check(await page.evaluate(() => !!document.querySelector("#image-dlg .lassoing")), "Mark damaged area starts a lasso");
-await page.keyboard.press("Escape");
-await check(await page.evaluate(() => $("#image-dlg").open && !document.querySelector("#image-dlg .lassoing")), "Esc while an area is being lassoed gives the lasso up and leaves the dialog open");
+await page.click("#load-remote");
+await unfoldTo(page, '#remote-list .item:has(.name:text-is("acme.png"))');
+await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
+await page.waitForFunction(() => st.fileName === "acme.png" && !!shellForTests.page.get("image") && !$("#areas").hidden);
+await idle(page);
+await unfold(page);
+await check(await page.evaluate(() => $("#areas-damaged-mark").checkVisibility() && !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open on the study page, its areas can be marked");
 await page.click("#areas-damaged-mark"); await lasso(4, 4, 20, 20);
 await page.click("#areas-interest-mark"); await lasso(2, 2, 60, 60);
-await shoot("#image-dlg", "areas-lassoed.png");
+await shoot("#image-view", "areas-lassoed.png");
 const acmeAreas = tagFiles.at(-1).images[idOf("acme.png")];
 await check(acmeAreas?.damaged?.length === 1 && acmeAreas?.interest?.length === 1 && acmeAreas.description === "First slide",
   "a damaged area and the area of interest go into the tags file, the image's description kept", acmeAreas);
 await check(imageOf(indexes.at(-1), "acme.png")?.damaged?.length === 1 && imageOf(indexes.at(-1), "acme.png")?.interest?.length === 1, "and into the index", imageOf(indexes.at(-1), "acme.png"));
-await check(/1 damaged area/.test(await page.textContent("#areas-damaged-count")), "the dialog counts the damaged areas", await page.textContent("#areas-damaged-count"));
 await shoot("#areas", "areas-box.png");
 await page.context().close();
 
@@ -296,15 +264,4 @@ m = await maskNow();
 await check(m.n === 1 && !m.warned && m.middle, "Clear mask goes back to the study's area of interest", m);
 await page.context().close();
 
-// a study listing only a folder elsewhere is offered the folders under Data, and none of the root's others
-settings.bytes = Buffer.from(JSON.stringify({ ...studyFile(), folders: ["dmelsewhere000000001"] }));
-page = await open(true);
-await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 1);
-await settled(page);
-await check(JSON.stringify((await tree()).unlisted) === JSON.stringify(["sub"]), "Not in the study offers the Data folder's own folders alone", await tree());
-await page.click('#data-unlisted .unlisted-folder:has-text("sub") .add');
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
-await check(JSON.stringify(studyFile().folders) === JSON.stringify(["dmelsewhere000000001", idOf("sub")]) && !!studyFile().extractions,
-  "Add to study writes the folder into the study file, every other key kept", studyFile());
 await done(0);

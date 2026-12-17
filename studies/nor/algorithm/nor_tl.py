@@ -1,4 +1,4 @@
-"""Traffic-light candidate finder.
+"""Traffic-light finder.
 
 Told to a child: cut a little stamp out of card with three windows in a row, green, red,
 green, like a traffic light lying on its side. Slide the stamp over the whole picture, turn it
@@ -7,8 +7,8 @@ shows its own colour (green in the green windows, red in the red one), put a pin
 where the fit is best are the nodes. Then colour in the three blobs under the windows.
 
 The old finder started from a red dot and went looking for greens afterwards, so it often came
-back with one green (reason A). Here a spot only becomes a candidate if both greens are already
-under the stamp, so a one-green candidate can only happen if colouring in a green fails.
+back with one green (reason A). Here a red spot is only kept if both greens are already
+under the stamp, so a one-green spot can only happen if colouring in a green fails.
 All sizes are in units (median half-length of a green blob)."""
 import math, numpy as np
 from scipy import ndimage as ndi
@@ -71,7 +71,7 @@ def segment_tl(caspr, nav, bm, p=PT):
     from skimage.segmentation import watershed
     gpk = nor3.hmax_above(cs_, p['valley_depth'] * tg, tg) & valid_
     gbasin = watershed(-cs_, ndi.label(gpk)[0], mask=(cs_ > p['fg'] * tg) & valid_)
-    used = np.zeros((H, W), bool); cands = []
+    used = np.zeros((H, W), bool); spots = []
     snap = max(1.0, p['snap_u'] * unit)
     for k in order:
         cy, cx = float(sy[k]), float(sx[k])
@@ -133,10 +133,10 @@ def segment_tl(caspr, nav, bm, p=PT):
             ang = [np.arctan2(*(np.array(np.nonzero(m)).mean(1) - (rcy, rcx))) for m in gm]
             c['opp_deg'] = float(np.degrees(abs((ang[0] - ang[1] + np.pi) % (2 * np.pi) - np.pi)))
         finish(c, F, p)
-        cands.append(c)
-    resolve_overlaps(cands, cn.shape)
-    nor3.red_floor(cands, p.get('red_floor_q', 0.0))
-    return cands, dict(unit=unit, n_red=len(sy))
+        spots.append(c)
+    resolve_overlaps(spots, cn.shape)
+    nor3.red_floor(spots, p.get('red_floor_q', 0.0))
+    return spots, dict(unit=unit, n_red=len(sy))
 
 
 # the settings the page shows first for this finder; the rest sit under Advanced

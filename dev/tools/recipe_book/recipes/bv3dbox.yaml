@@ -1,0 +1,120 @@
+# Recipes read from https://github.com/biovoxxel/bv3dbox/blob/707b52005c1ad214b73575aa740c502371ae1349/BioVoxxel_3D_Box/src/main/java/de/biovoxxel/bv3dbox/plugins/
+- id: bv3dbox-voronoi-threshold-labeler
+  name: 'Voronoi threshold labeler: filter, background, threshold, seeds, Voronoi'
+  problem_class: nuclei-segmentation
+  also:
+    - cell-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/bv3dbox/blob/707b52005c1ad214b73575aa740c502371ae1349/BioVoxxel_3D_Box/src/main/java/de/biovoxxel/bv3dbox/plugins/BV_VoronoiThresholdLabeling.java
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: user
+      as_written: choice of Gaussian, DoG, median, mean, opening, closing, variance, tubeness or none
+    - op: white-tophat
+      params:
+        radius: user
+      as_written: choice of DoG, subtract median, subtract minimum, top-hat or none
+    - op: threshold-auto
+      params:
+        method: user
+      note: histogram of the processed image
+    - op: peak-local-max
+      'on': blurred image or distance map
+      params:
+        radius: user
+      note: 'seed source is a choice: intensity maxima, EDM maxima, DoG seeds or eroded cores'
+    - op: voronoi-otsu-labeling
+      note: seeds grown inside the mask with masked Voronoi; touching labels separated
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: 'One dialog, five slots (filter, background, threshold, seed method, split): treat a segmentation as choices per slot'
+  hooks:
+    - pre
+    - candidates
+- id: bv3dbox-label-splitter
+  name: Split labels by maxima of the smoothed distance map
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/bv3dbox/blob/707b52005c1ad214b73575aa740c502371ae1349/BioVoxxel_3D_Box/src/main/java/de/biovoxxel/bv3dbox/plugins/BV_LabelSplitter.java
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        min: 1
+      note: labels to binary
+    - op: distance-transform
+    - op: gaussian-denoise
+      params:
+        sigma: user
+      note: smoothed EDM
+    - op: peak-local-max
+      params:
+        radius: user
+    - op: connected-components-label
+    - op: sphere-at-seeds
+      note: a sphere of the local EDM radius drawn at each seed
+    - op: voronoi-otsu-labeling
+      note: masked Voronoi from those spheres
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: 'Seed with maximal inscribed spheres (radius read from the distance map at each maximum) before Voronoi growth: big objects
+    win ties'
+  hooks:
+    - post
+- id: bv3dbox-overlap-extractor
+  name: Keep primary objects by percent volume overlap with a second label set
+  problem_class: object-classification
+  also:
+    - colocalisation
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/biovoxxel/bv3dbox/blob/707b52005c1ad214b73575aa740c502371ae1349/BioVoxxel_3D_Box/src/main/java/de/biovoxxel/bv3dbox/plugins/BV_OverlapExtractor.java
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: connected-components-label
+      'on': both inputs
+    - op: remove-border-objects
+    - op: mask-logic
+      params:
+        operation: and
+    - op: measure-regions
+      note: overlap pixel count per primary label over its own size
+    - op: overlap-fraction-gate
+      params:
+        min_percent: user
+        max_percent: user
+  unit: unknown
+  outputs:
+    - labels
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Gate objects by percentage of their own volume covered by the other channel, not by any-pixel overlap
+  hooks:
+    - verify

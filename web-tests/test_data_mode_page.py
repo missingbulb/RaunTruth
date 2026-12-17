@@ -1,18 +1,16 @@
 """req/shell/data/drive-access, req/shell/data/mode, req/shell/data/folder, req/shell/data/update-previews,
-req/shell/data/preview-images: Data Management on the fixture study, in headless Chromium against a stand-in Google
+req/shell/data/preview-images: Data Management on TestStudy, in headless Chromium against a stand-in Google
 (data_mode_driver.mjs): the strip for a study manager only, the tree with each folder's access, the folder's view and
-sums, Update previews, the ground-truth marker, an image opened from its preview, and Load Original."""
+sums, Update previews, and an image chosen opening nothing; no Request GT and no Analysis Files."""
 import json
 import os
-import subprocess
-import sys
 
 import numpy as np
 import pytest
 import tifffile
 from PIL import Image
 
-from test_drive_previews_page import with_photo
+from test_drive_previews_page import with_photo, write
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.full
@@ -30,8 +28,9 @@ def folder(path):
         stack[z, 0, 30:50, 5 + 6 * z:15 + 6 * z] = 3000
     tifffile.imwrite(path / 'b stack.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
     Image.fromarray(np.stack([x * 1.5, y * 2, x + y], -1).astype(np.uint8)).save(path / 'd photo.jpg')  # a kind the study opens beside TIFFs
-    subprocess.run([sys.executable, os.path.join(HERE, '..', 'dev', 'tools', 'previews', 'make_previews.py'), str(path)], check=True, timeout=120)
-    with_photo(path / 'rauntruth-previews.tiff', path / 'd photo.jpg')  # as a previews file made before photos were left to Drive
+    write(path, path.parent / 'previews.tiff')
+    os.rename(path.parent / 'previews.tiff', path / 'RaunTruth-previews.tiff')
+    with_photo(path / 'RaunTruth-previews.tiff', path / 'd photo.jpg')  # as a previews file made before photos were left to Drive
     with open(path / 'b stack.tif', 'ab') as f:  # changed since its preview was made
         f.write(b'\0')
     tifffile.imwrite(path / 'e plain.tif', flat[1:2], imagej=True, metadata={'axes': 'CYX'})  # made after the previews
@@ -46,12 +45,6 @@ def test_data_management(answers, tmp_path):
     with tifffile.TiffFile(out) as t:
         index = json.loads(t.pages[0].description)
     assert [(e['name'], e['kind']) for e in index['images']] == [('a flat.tif', 'flat'), ('b stack.tif', 'stack'), ('e plain.tif', 'flat')]
-    # the preview opens as a three-channel image in the page's own reader
-    with tifffile.TiffFile(str(out) + '.preview.tif') as t:
-        assert t.series[0].shape == (3, 120, 150), t.series[0].shape
-    from image_open import open_image
-    meta, planes, _ = open_image(tmp_path, str(out) + '.preview.tif')
-    assert (meta['W'], meta['H']) == (150, 120) and planes.shape == (3, 120, 150), meta
 
 
 def test_write_permission_from_sign_in(answers, tmp_path):
@@ -59,3 +52,28 @@ def test_write_permission_from_sign_in(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
     run('drive_write_permission_driver.mjs', answers[0], answers[1], str(root))
+
+
+# about 5 s: two opens of the page, each listing answered a round at a time once the page has gone quiet over its frames
+def test_the_folders_are_listed_in_parallel_from_what_the_index_names(answers, tmp_path):
+    """req/setup/folder-walk: a returning manager's open lists every folder the index names at once, at most six at a time, lists no
+    cellSens image's folder the index describes, and asks every folder's access in one batch; at 3 folders and at 15."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_walk_driver.mjs', answers[0], answers[1], str(root))
+
+
+# about 5 s: an open of the page on 20 folders, its listings and previews answered a round at a time once the page has gone quiet
+def test_the_walk_and_the_previews_keep_six_in_flight(answers, tmp_path):
+    """req/setup/folder-walk: a returning manager's open of 20 folders keeps at most six of its listings and previews downloads in
+    flight, and still downloads every previews file once, named in the settings file or found by a listing."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_previews_cap_driver.mjs', answers[0], answers[1], str(root))
+
+
+def test_a_walk_cut_short_writes_no_index(answers, tmp_path):
+    """Past the folders' cap, the index is not written, even once a cellSens pair's folders leave the list."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_mode_cut_walk_driver.mjs', answers[0], answers[1], str(root))

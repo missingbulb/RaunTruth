@@ -1,0 +1,3 @@
+# Crossings of a study's layers (req/shell/study/layers) the study-layers-apart check allows while each study is brought over:
+# one "from -> to" or "file : rule" a line. Entries are only ever removed: a crossing no longer made fails the check.
+# Adding one needs the owner's word.

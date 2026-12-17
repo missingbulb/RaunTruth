@@ -1,0 +1,67 @@
+# VesselVio (Bumgarner and Nelson 2022) - pre-segmented vessel volumes to a cleaned graph, read at db256ed.
+- id: vesselvio-graph-features
+  name: VesselVio centreline graph with junction-clique repair, spur pruning and edge-corrected radii
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - confocal
+    - two-photon
+    - 3d
+  assumptions:
+    - the input is already a binary vessel volume (or a 2-D mask); segmentation is somebody else's job
+    - voxel size is given, anisotropy allowed
+  source: https://github.com/JacobBumgarner/VesselVio/blob/db256edb97876ff9993cb58869cfe875ed1e1d59/library/graph_processing.py
+  paper: https://doi.org/10.1016/j.crmeth.2022.100189
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: crop-region
+      note: binarise non-zero and crop to the bounding box of the vessels, then pad
+    - op: skeletonize-3d
+      out: points
+      note: own parallel Lee-94 thinning; 2-D input goes through skimage
+    - op: boundary-corrected-radius
+      'on': points
+      out: radius
+      as_written: 'per centreline voxel: grow a box until at least 4 background voxels are inside; radius = mean of the 4 smallest table
+        distances, where axis-aligned distances lose half a voxel'
+    - op: skeleton-graph-skan
+      out: graph
+      note: vertex per centreline voxel, edges to 26-neighbours (igraph)
+    - op: junction-cluster-merge
+      as_written: 'cliques of adjacent branch voxels: small ones lose the edge between their two thinnest vertices; clusters up to 50
+        voxels collapse to one centroid vertex; larger ones are re-sliced along their long axis into a short new centreline'
+    - op: skeleton-spur-pruning
+      params:
+        prune_length: unscaled
+      as_written: end segments shorter than a user length (physical units, measured on the smoothed path) removed
+    - op: graph-component-length-filter
+      params:
+        filter_length: unscaled
+      as_written: isolated segments shorter than a second user length removed, and flood-erased from the volume
+    - op: spline-smooth-centreline
+      params:
+        degree: 3
+      as_written: cubic B-spline through the segment voxels, sampled at about n/log2(n) points
+    - op: segment-length-tortuosity
+      as_written: length on the smoothed path; tortuosity = length / end-to-end
+    - op: medial-axis-caliber
+      as_written: radius mean, max, min and SD per segment; volume and surface as stacked cylinders
+    - op: network-summary-metrics
+      as_written: volume, network length, surface area, branch points, end points, segment count, mean tortuosity, radius bins
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+    - branch-counts
+    - volumes
+  failure_modes:
+    - prune and filter lengths are user constants in physical units, not tied to radius
+    - a mask with holes yields skeleton cages that clique repair does not remove
+  borrow: Radius measured to the voxel edge, not its centre (EDT minus half a voxel on axis-aligned hits, mean of the 4 nearest background
+    voxels) - removes the +0.5 voxel bias on thin capillaries.
+  hooks:
+    - post
+    - stats

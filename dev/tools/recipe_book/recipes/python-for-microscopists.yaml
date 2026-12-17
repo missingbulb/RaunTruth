@@ -1,0 +1,295 @@
+- id: python-for-microscopists-scratch-assay-entropy
+  name: Scratch assay area by local entropy
+  problem_class: tissue-region-segmentation
+  modality:
+    - brightfield
+    - phase-contrast
+    - 2d
+    - time-lapse
+  assumptions:
+    - cell sheet is textured, the scratch is smooth; same brightness
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/021-scratch_assay_using_scikit_image.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: entropy-rank-filter
+      params:
+        r: unscaled
+      as_written: disk 3 px
+    - op: threshold-otsu
+      note: low entropy = scratch
+    - op: measure-area-fraction
+      note: per time point; slope of area vs time = closure rate
+  unit: unknown
+  outputs:
+    - areas
+    - mask
+  failure_modes:
+    - debris in the scratch raises entropy
+  borrow: 'Texture, not brightness, separates cells from gap: threshold a local-entropy map'
+  hooks:
+    - map
+- id: python-for-microscopists-nuclei-opencv-sure-fg-watershed
+  name: Nuclei by Otsu, sure-foreground distance threshold and marker watershed
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright nuclei, some touching
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/035-Cell Nuclei analysis
+    using watershed.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: binary-open
+      params:
+        r: unscaled
+      as_written: 3x3 kernel, 2 iterations
+    - op: remove-border-objects
+    - op: binary-dilate
+      out: sure background
+      params:
+        r: unscaled
+      as_written: 10 iterations
+    - op: distance-transform
+      'on': opened mask
+    - op: threshold-fixed
+      out: sure foreground
+      as_written: '> 0.5 x maximum distance (0.2 x for grains)'
+      note: cores of objects; the fraction controls how hard touching objects are split
+    - op: connected-components-label
+      out: markers
+      note: unknown band = sure background minus sure foreground, left unlabelled
+    - op: seeded-watershed
+      note: on the colour image, fills the unknown band
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - shape-descriptors
+    - intensities
+  failure_modes:
+    - a global fraction of the maximum distance loses small nuclei when a large one sets the maximum
+  borrow: Markers as a thresholded distance map, with an explicit unknown band between sure foreground and sure background
+  hooks:
+    - post
+- id: python-for-microscopists-grain-size-threshold-label
+  name: 'Grain size from boundaries: threshold, erode, label, measure'
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - grains bright, boundaries dark and thin
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/032-grain_analysis_saving_to_csv.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: 3x3, 1 iteration
+      note: widen boundaries so grains disconnect
+    - op: binary-dilate
+      params:
+        r: unscaled
+      as_written: 1 iteration
+    - op: connected-components-label
+      as_written: 8-connectivity
+    - op: measure-object-shape
+      note: area, equivalent diameter, orientation, axes, perimeter, in calibrated units
+  unit: unknown
+  outputs:
+    - shape-descriptors
+    - areas
+    - labels
+  failure_modes:
+    - incomplete boundaries merge grains
+  borrow: For a tessellation, segment the boundaries and label what is left
+  hooks:
+    - stats
+- id: python-for-microscopists-random-walker-two-phase
+  name: Random walker from histogram-band markers
+  problem_class: tissue-region-segmentation
+  modality:
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - noisy two-phase image with overlapping histograms
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/024-random_walker_segmentation_scikit-image.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: nl-means
+      as_written: h = 1.15 x estimated noise sigma
+    - op: clahe
+    - op: threshold-fixed
+      as_written: 'markers: 0.7-0.8 = phase 1, 0.85-0.99 = phase 2 on the equalised 0-1 image'
+      note: only confident intensity bands are labelled
+    - op: random-walker
+      as_written: beta 10
+    - op: binary-close
+      params:
+        r: unscaled
+      as_written: 3x3
+  unit: unknown
+  outputs:
+    - mask
+    - areas
+  failure_modes:
+    - marker bands are hand-read from the histogram
+  borrow: Label only the unambiguous intensity bands and let a random walker assign the rest
+  hooks:
+    - candidates
+- id: python-for-microscopists-gmm-phases-bic
+  name: Phase segmentation by Gaussian mixture with BIC model choice
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - a few intensity/colour phases
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/052-GMM_image_segmentation.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gmm-pixel-clustering
+      as_written: tied covariance; components scanned 1-9 and chosen at the BIC elbow (4 used)
+    - op: connected-components-label
+  unit: unknown
+  outputs:
+    - classes
+    - mask
+  failure_modes:
+    - 'no spatial term: salt-and-pepper labels'
+  borrow: Let BIC pick how many intensity classes the image supports
+  hooks:
+    - map
+- id: python-for-microscopists-pixel-features-random-forest
+  name: Pixel classification with a hand-built filter bank
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - one labelled training image
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/062-066-ML_06_04_TRAIN_ML_segmentation_All_filters_RForest.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gabor-bank
+      note: a grid of orientations, sigmas, wavelengths and aspect ratios
+    - op: canny-edges
+      as_written: 100/200
+    - op: sobel-edges
+      note: plus Roberts, Scharr, Prewitt
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 3 and 7
+    - op: median-filter
+      params:
+        r: unscaled
+      as_written: size 3
+    - op: ilastik-style-random-forest
+      note: one row per pixel; feature importances used to prune the bank
+  unit: unknown
+  outputs:
+    - mask
+    - classes
+  failure_modes:
+    - trained on one image
+  borrow: Read feature importances to drop most of the filter bank before deployment
+  hooks:
+    - map
+- id: python-for-microscopists-multiotsu-phases
+  name: Multi-level Otsu into phases
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - several grey-level phases
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/115_auto_segmentation_using_multiotsu.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: multi-otsu
+      as_written: 5 classes in the example
+    - op: mask-logic
+      note: each pixel binned into its class by the thresholds
+  unit: unknown
+  outputs:
+    - classes
+  failure_modes:
+    - class count is chosen by hand
+  borrow: Multi-Otsu as a drop-in for hand-read histogram bands
+  hooks:
+    - map
+- id: python-for-microscopists-histogram-bands-open-close
+  name: Hand-read histogram bands with per-class open/close cleanup
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - several grey-level phases, noisy
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/023-histogram_segmentation_using_scikit_image.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: threshold-fixed
+      note: four intensity bands read off the histogram
+    - op: binary-open
+      params:
+        r: unscaled
+      as_written: 3x3, each class mask
+    - op: binary-close
+      params:
+        r: unscaled
+      as_written: 3x3, each class mask
+    - op: mask-logic
+      note: classes recombined into one label image
+  unit: unknown
+  outputs:
+    - classes
+  failure_modes:
+    - bands do not transfer between images
+  borrow: Open then close each class mask separately before recombining
+  hooks:
+    - map
+    - post
+- id: python-for-microscopists-he-macenko-normalise
+  name: H&E stain normalisation and separation (Macenko)
+  problem_class: histology-stain-separation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - H&E brightfield, mostly two stains
+  source: https://github.com/bnsreenu/python_for_microscopists/blob/b9445869bbc5f0b4940dc325a861266648b2d988/122_normalizing_HnE_images.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: stain-vector-estimation-macenko
+      as_written: OD threshold beta 0.15, angular percentile alpha 1, concentrations scaled to the 99th percentile of a reference
+    - op: stain-colour-deconvolution
+      note: least-squares concentrations with the estimated vectors; H-only and E-only images rebuilt
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - a third pigment (DAB, blood) tilts the plane
+  borrow: Estimate stain vectors from each image rather than using fixed ones, then normalise concentrations to a reference
+  hooks:
+    - pre

@@ -1,0 +1,90 @@
+package checks
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"claudinite.com/checksdk"
+)
+
+func toldFindings(t *testing.T, changed []string, messages ...string) []string {
+	t.Helper()
+	f := &checksdk.Fake{ChangedFiles: changed, Messages: messages}
+	var out []string
+	for _, x := range versionHistoryTold(f.Repo(t.TempDir())) {
+		out = append(out, x.Sentence)
+	}
+	return out
+}
+
+func TestAChangeToThePageWithNoLineIsFound(t *testing.T) {
+	want(t, toldFindings(t, []string{"web-tests/test_x.py", "web/study/shell.js"}, "Fix the bubble"), `^web/study/shell\.js `)
+	// pending work with no commit yet still owes the line its commit will carry
+	want(t, toldFindings(t, []string{"web/study/shell.js"}), `^web/study/shell\.js `)
+}
+
+func TestALineOrNoneTellsIt(t *testing.T) {
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, "Fix the bubble\n\nVersion-history: none\n"))
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, "Fix the bubble", "Tell it\n\nVersion-history: The bubble shows.\n"))
+}
+
+func TestAChangeAwayFromThePageOwesNone(t *testing.T) {
+	want(t, toldFindings(t, []string{"studies/acme/docs/notes.md", "web-tests/test_x.py", "dev/tools/build/build.py", "studies/web.md"}, "Lab notes"))
+}
+
+// a change inside one study is not told: the history the page shows is the shell's
+func TestAChangeInsideOneStudyOwesNone(t *testing.T) {
+	want(t, toldFindings(t, []string{"studies/acme/web/finder.js"}, "Fix the finder"))
+}
+
+func TestALineNamingAStudyIsFound(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{"studies/acme/study.json": "{\"title\": \"Acme Counter\"}\n", "studies/zet/study.json": "{\"title\": \"ZeT Finder\"}\n"}
+	var tracked []string
+	for rel, text := range files {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		tracked = append(tracked, rel)
+	}
+	told := func(line string) []string {
+		f := &checksdk.Fake{Tracked: tracked, ChangedFiles: []string{"web/study/shell.js"}, Messages: []string{"Fix\n\nVersion-history: " + line + "\n"}}
+		var out []string
+		for _, x := range versionHistoryTold(f.Repo(root)) {
+			out = append(out, x.Sentence)
+		}
+		return out
+	}
+	want(t, told("In Acme Counter, the menu closes."), `\bacme\b`)
+	want(t, told("ZeT's cards open at once."), `\bzet\b`)
+	want(t, told("The menu closes; acme counters stay."))
+}
+
+func TestTheLastLineIsAtMostTwentyWords(t *testing.T) {
+	words := func(n int) string { return "Version-history: " + strings.TrimSpace(strings.Repeat("word ", n)) + "\n" }
+	want(t, toldFindings(t, []string{"README.md"}, words(21)), `\b21 words`)
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, words(20)))
+	// the last line is the one kept, so an earlier long one is no matter
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, words(21), words(3)))
+}
+
+// the engine gives the messages newest first, the commits oldest first: the line kept is the newest commit's
+func TestTheNewestCommitsLineIsTheOneKept(t *testing.T) {
+	long := "Version-history: " + strings.TrimSpace(strings.Repeat("word ", 21)) + "\n"
+	told := func(messages ...string) []string {
+		f := &checksdk.Fake{ChangedFiles: []string{"web/study/shell.js"}, Commits: []checksdk.Commit{{Subject: "Old"}, {Subject: "New"}}, Messages: messages}
+		var out []string
+		for _, x := range versionHistoryTold(f.Repo(t.TempDir())) {
+			out = append(out, x.Sentence)
+		}
+		return out
+	}
+	want(t, told("New\n\nVersion-history: The bubble shows.\n", "Old\n\n"+long))
+	want(t, told("New\n\n"+long, "Old\n\nVersion-history: The bubble shows.\n"), `\b21 words`)
+}

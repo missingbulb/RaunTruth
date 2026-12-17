@@ -48,30 +48,18 @@ def test_each_told_change_goes_under_the_release_that_carried_its_pull_request()
     got = vh.resolve(vh.parse(DOC), LOG, '0.11008.24')
     assert got == [{'version': '0.11008.23', 'changes': ['The bubble no longer hides the version.']},
                    {'version': '0.11008.22', 'changes': ['The popup grows with its text.']},
-                   {'version': '0.11007.21', 'changes': ['Memory in the status bar, wrapped over two lines.', 'A ruler on the image.']},
+                   {'version': '0.11007.21', 'changes': ['Memory in the status bar, wrapped over two lines.']},
                    {'version': '1.10928.1', 'changes': ['The first page.']}]
+
+
+def test_a_change_released_by_a_kept_release_is_told_by_the_file_alone():
+    # #390 shipped in 0.11007.21, a release the file keeps: the file holds what that release told
+    assert 'A ruler on the image.' not in str(vh.resolve(vh.parse(DOC), LOG, '0.11008.24'))
 
 
 def test_an_unreleased_change_goes_under_the_version_being_built():
     log = [('Tasks (#400)', 'Version-history: Tasks in the left bar.')] + LOG[1:]
     assert vh.resolve(vh.parse(DOC), log, '0.11008.24')[0] == {'version': '0.11008.24', 'changes': ['Tasks in the left bar.']}
-
-
-def test_a_pull_request_changing_the_page_needs_a_version_history_line():
-    assert vh.check(['Fix the bubble'], ['web-tests/test_x.py', 'web/shell.js'])[0].startswith('web/shell.js ')
-    assert vh.check(['Fix the bubble'], ['studies/nor/web/finder.js'])[0].startswith('studies/nor/web/finder.js ')
-    assert vh.check(['Fix the bubble\n\nVersion-history: none'], ['web/shell.js']) == []
-    assert vh.check(['Fix the bubble', 'Tell it\n\nVersion-history: The bubble shows.'], ['web/shell.js']) == []
-
-
-def test_a_pull_request_not_changing_the_page_needs_none():
-    assert vh.check(['Lab notes'], ['studies/nor/docs/notes.md', 'web-tests/test_x.py', 'dev/tools/build/build.py']) == []
-
-
-def test_a_version_history_line_is_at_most_twenty_words():
-    long = 'Version-history: ' + ' '.join(['word'] * 21)
-    assert '21' in vh.check([long], ['README.md'])[0]
-    assert vh.check(['Version-history: ' + ' '.join(['word'] * 20)], ['web/shell.js']) == []
 
 
 def test_the_kept_releases_each_name_their_pull_requests():

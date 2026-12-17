@@ -1,0 +1,12 @@
+<template data-slot="tasks">
+    <div id="mg-tasks">
+      <span id="mg-task-tools" hidden><button id="mg-task-back" class="link" type="button" data-help="The one you were on before, to change your mind" disabled>‹ Back</button><button id="mg-task-skip" class="link" type="button" data-help="The next one, leaving this one for later">Skip ›</button></span>
+      <div id="mg-task-now" hidden><div id="mg-task-stage"><div id="mg-task-card"></div></div>
+        <div id="mg-outline-tools" role="group" aria-label="Outline tools">
+          <button id="mg-tool-brush" type="button" data-tool="brush" aria-pressed="false" aria-label="Brush" data-help="Brush: paint pixels into this cell's outline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 10 3 3"/><path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/><path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/></svg></button>
+          <button id="mg-tool-erase" type="button" data-tool="erase" aria-pressed="false" aria-label="Erase" data-help="Erase: paint pixels out of this cell's outline; what is cut off from the soma goes with them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.828 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
+        </div>
+      </div>
+      <div id="mg-area-check" hidden><button id="mg-area-ok" class="primary" type="button">No missed microglia here</button></div>
+    </div>
+</template>

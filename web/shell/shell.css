@@ -1,0 +1,282 @@
+@layer shell {
+header { display: flex; gap: 8px; align-items: center; height: 64px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+header > .grow { flex: 1; }
+#logo { height: 32px; width: auto; flex: none; margin-right: 4px; }
+h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
+/* the study switcher, after GitHub's repository switcher: the title and a solid caret as one control, opening a
+   panel under the caret with a search box and the studies, the one on show ticked */
+#study-menu summary { display: flex; align-items: center; height: 32px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; overflow: hidden; }
+#study-menu summary::after { content: none; }
+#study-menu h1 { font-size: var(--fs-11); font-weight: 600; height: 32px; line-height: 32px; padding: 0 8px; background: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+#title-icon { display: flex; align-items: center; height: 32px; padding-left: 8px; color: var(--text); background: color-mix(in srgb, var(--text) 7%, var(--bg)); }
+#title-icon svg { fill: currentColor; }
+#title-icon:empty { display: none; }
+#study-menu .caret { display: grid; place-items: center; width: 24px; height: 32px; color: var(--text); background: color-mix(in srgb, var(--text) 13%, var(--bg)); }
+#study-menu .caret svg, #study-menu .search svg, #study-list svg { fill: currentColor; flex: none; }
+#study-menu summary:hover h1, #study-menu[open] h1, #study-menu summary:hover #title-icon, #study-menu[open] #title-icon { background: color-mix(in srgb, var(--text) 12%, var(--bg)); }
+#study-menu summary:hover .caret, #study-menu[open] .caret { background: color-mix(in srgb, var(--text) 18%, var(--bg)); }
+#study-menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#study-menu .pop { width: 320px; max-width: calc(100vw - 32px); min-width: 0; padding: 0 0 8px; gap: 0; border-radius: var(--r-panel);
+  background: var(--panel); box-shadow: 0 8px 24px var(--shadow); }
+#study-menu .pop h2 { font-size: var(--fs-9); font-weight: 600; padding: 16px 16px 8px; margin: 0; }
+#study-menu .search { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 0 8px; height: 32px; border: 1px solid var(--line); border-radius: var(--r-chip);
+  background: var(--bg); color: var(--dim); }
+#study-menu .search:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#study-search { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; }
+#study-search::-webkit-search-cancel-button { display: none; }
+#study-list { border-top: 1px solid var(--line); padding: 8px 0; border-bottom: 1px solid var(--line); }
+#study-list a { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 8px; padding: 0 8px; border-radius: var(--r-chip); color: var(--text); text-decoration: none; white-space: nowrap; }
+#study-list img.study-icon { width: 16px; height: 16px; flex: none; }
+#study-list .name { flex: 1; align-self: stretch; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
+#study-list .offline-mark { margin-left: 0; }
+/* a study's stage (req/shell/study/stage): a small label bordered in its colour, last on its row; a study with none shows none */
+.stage-tag { --stage: var(--dim); order: 1; flex: none; padding: 0 5px; font-size: var(--fs-2); line-height: 14px; font-weight: 600; border: 1px solid var(--stage); border-radius: 2em;
+  color: color-mix(in srgb, var(--stage) 70%, var(--text)); cursor: default; }
+.stage-tag:empty { display: none; }
+.stage-tag[data-light=red] { --stage: var(--no); }
+.stage-tag[data-light=yellow] { --stage: var(--light-yellow); }
+.stage-tag[data-light=green] { --stage: var(--yes); }
+.stage-tag[data-light=blue] { --stage: var(--accent); }
+.stage-tag[data-light=all] { --stage: var(--yes); background: color-mix(in srgb, var(--yes) 18%, transparent); }
+#study-list a.active { background: color-mix(in srgb, var(--text) 8%, var(--panel)); }
+#study-list a.active .name { border-bottom-color: transparent; }
+#study-none, #study-stale { margin: 8px 16px 0; font-size: var(--fs-8); }
+/* the study's article: a pill in the accent colour beside the study's name */
+#article-link { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 14px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-size: var(--fs-8); font-weight: 600; text-decoration: none; }
+#article-link svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+#article-link:hover, #article-link:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); outline: none; }
+#study-request { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 8px 8px 0; padding: 0 8px; border: 0; border-radius: var(--r-chip); background: none; font: inherit; color: var(--accent); text-align: start; cursor: pointer; }
+#study-request svg { fill: currentColor; flex: none; }
+#study-request:hover, #study-request:focus-visible { background: color-mix(in srgb, var(--text) 8%, var(--panel)); outline: none; }
+/* req/setup/add-study, req/shell/study/request-form: Add my Study beside the switcher, and its walk */
+#add-study { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-weight: 600; }
+#add-study svg { fill: currentColor; flex: none; }
+#request-lines { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px;
+  & li { display: grid; grid-template-columns: 180px 16px 1fr; align-items: center; gap: 4px 6px; min-height: 28px; }
+  & li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); grid-template-columns: 153px 16px 1fr; }
+  & .line-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
+  & li.inside .line-name { font-weight: normal; }
+  & input { width: 100%; box-sizing: border-box; font: inherit; grid-column: 3; }
+  & .item-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; flex: none; color: var(--dim); }
+  & .say { grid-column: 3; margin: 0; }
+  & .say { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  & .say:not(:has(.verdict:not(:empty), #request-share:not([hidden]))) { display: none; }
+  & .verdict { font-size: var(--fs-6); min-width: 0; overflow-wrap: anywhere; justify-self: start; }
+  & li > .verdict { grid-column: 3; }
+  & li > .verdict:empty { display: none; }
+  /* a row's mark at its start: a green check where it passes, a cross where it fails, the store's logo spinning while it is checked */
+  & .mark { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--fs-11); }
+  & li[data-verdict="pass"] .mark::before { content: "✓"; color: var(--yes); }
+  & li[data-verdict="fail"] .mark::before { content: "✗"; color: var(--err); font-size: var(--fs-9); }
+  & li.inside[data-verdict="pending"]:not([data-line="summary"]) .mark::before { content: "·"; color: var(--dim); }
+  & .store-icon { flex: none; }
+  /* Check again: an icon at the end of the root's field, inside it */
+  & .field { grid-column: 3; position: relative; display: block; min-width: 0; }
+  & .field input { padding-right: 32px; }
+  & #request-check { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); }
+  & #request-check:not(:disabled):hover { color: var(--text); }
+  & #request-check svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  /* an explanation, said on hover of a (?) beside a line's name */
+  & .help { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; font-size: var(--fs-2); font-weight: 700; color: var(--dim); cursor: help; }
+  & .checking { animation: spin 1.2s linear infinite; }
+  /* a line waits, its field disabled, until the lines above it pass; a line that has passed is greyed out, its field still editable */
+  & li[data-state="waiting"] { opacity: .4; }
+  & li[data-state="passed"]:not(:focus-within) { opacity: .6; }
+  & li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
+  & #request-share { flex: none; }
+}
+#request-msg { margin: 8px 0 0; font-size: var(--fs-6); }
+#request-msg:empty { display: none; }
+#request-msg:not(:empty) { color: var(--err); }
+/* the theme button shows where it goes: a sun in dark mode, a moon in light */
+#theme .moon, :root[data-theme=light] #theme .sun { display: none; }
+:root[data-theme=light] #theme .moon { display: inline; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) #theme .sun { display: none; }
+  :root:not([data-theme]) #theme .moon { display: inline; }
+}
+/* the footer: the study's stage and its steps, then what the page is doing, at the left; the disk, memory, network,
+   CPU and version at the right, alike: a grey icon and plain text that brightens on hover. A mild bar between
+   every two items. */
+#statusbar { display: flex; align-items: center; gap: 10px; height: 1cm; padding: 0 14px; background: var(--panel); border-top: 1px solid var(--line);
+  font-size: var(--fs-6); color: var(--dim); white-space: nowrap; overflow: hidden; }
+#statusbar .grow { flex: 1; }
+#statusbar b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#statusbar .sb-item { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+#statusbar button.sb-item { cursor: pointer; position: relative; padding: 3px 5px 3px 0; margin-right: -5px; }
+/* what can be clicked reads as a button under the pointer (req/shell/status-bar); --sep is the item's own separator and the room after it */
+#statusbar button.sb-item::after { content: ""; position: absolute; inset: 0 0 0 calc(var(--sep, 0px) - 5px); border: 1px solid transparent; border-radius: var(--r-ctl);
+  pointer-events: none; transition: border-color var(--t-fast) ease; }
+#statusbar button.sb-item:hover::after, #statusbar button.sb-item:focus-visible::after { border-color: var(--dim); }
+#statusbar button.sb-item:hover, #statusbar button.sb-item:focus-visible { color: var(--text); }
+#statusbar :focus-visible { outline: none; }
+#statusbar .sb-item svg { flex: none; color: var(--icon); }
+#statusbar .sb-item:has(> .v:empty) { display: none; }
+#statusbar .grow ~ .sb-item, #statusbar #sb-res-icon, #sb-res-items > .sb-item:first-child, #statusbar #sb-calls:not(:empty) { --sep: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
+#sb-now { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+#sb-now #status { overflow: hidden; text-overflow: ellipsis; }
+#statusbar .sb-item, #statusbar .sb-item svg { transition: color 1s; }
+#statusbar .sb-item.spike, #statusbar .sb-item.spike svg { animation: spike 4s; }
+@keyframes spike { 0%, 75% { color: var(--warn); } }
+#statusbar .roll { display: inline-block; clip-path: inset(0); }
+#statusbar .roll > span { display: inline-block; position: relative; animation: roll .4s var(--ease-pop); }
+#statusbar .roll > span::before { content: attr(data-from); position: absolute; left: 0; bottom: 100%; }
+@keyframes roll { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { #statusbar .roll > span { animation: none; } }
+#sb-version.stale { color: var(--warn); font-weight: 600; }
+#stage-list .dot[data-light=red] { background: var(--no); }
+#stage-list .dot[data-light=yellow] { background: var(--light-yellow); }
+#stage-list .dot[data-light=green] { background: var(--yes); }
+#stage-list .dot[data-light=blue] { background: var(--accent); }
+#stage-list .dot[data-light=all] { background: var(--yes); box-shadow: 0 0 0 2px color-mix(in srgb, var(--yes) 40%, transparent); }
+/* the stages, beside the switcher at the hovered label's row */
+#stage-pop { position: fixed; inset: auto; margin: 0; width: min(360px, calc(100vw - 16px)); padding: 12px 14px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 6px 24px var(--shadow); font-size: var(--fs-8); }
+#stage-pop h2 { font-size: var(--fs-9); margin: 0 0 6px; }
+#stage-list { list-style: none; margin: 0; padding: 0; }
+#stage-list li { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; padding: 5px 8px; border-radius: var(--r-chip); color: var(--dim); }
+#stage-list .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; grid-row: span 2; opacity: .5; }
+#stage-list .name { font-weight: 600; }
+#stage-list .what { font-size: var(--fs-6); }
+#stage-list li.past .name { text-decoration: line-through; }
+#stage-list li.now { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#stage-list li.now .dot { opacity: 1; }
+#stage-next { margin: 8px 0 0; font-size: var(--fs-6); color: var(--dim); }
+#stage-gates, #stage-actions { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--fs-6); }
+#stage-gates li { color: var(--dim); padding: 1px 0; }
+#stage-actions li { padding: 1px 0; }
+#stage-actions:not(:empty) { border-top: 1px solid var(--line); padding-top: 6px; }
+/* the steps done, each followed by a chevron, and the one to do now shining: clicking it leads to its button */
+#status { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#status.err { color: var(--err); }
+#statusbar .spin { width: 12px; height: 12px; display: none; }
+#statusbar .spin.on { display: inline-block; }
+
+.tip-bubble { position: fixed; z-index: var(--z-bubble); display: flex; align-items: flex-start; gap: 4px; max-width: 260px; padding: 8px 6px 8px 10px; background: var(--panel);
+  color: var(--text); border: 1px solid var(--accent); border-radius: var(--r-ctl); box-shadow: 0 4px 16px var(--shadow-soft); font-size: var(--fs-8); }
+/* its arrow at the middle of the element it is about, on the edge facing it */
+.tip-bubble::before { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 22px) - 6px), calc(100% - 20px)); top: -7px; width: 12px; height: 12px;
+  background: var(--panel); border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
+.tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
+.tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+.tip-bubble .x:hover { color: var(--text); }
+.tip-bubble .x:not(:disabled):hover { border-color: var(--dim); }
+#tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--fs-6); font-weight: 400; line-height: normal; text-align: left; max-width: 320px; z-index: var(--z-tip); white-space: pre-line; }
+#notice { position: fixed; top: 56px; top: calc(anchor(--view top) + 56px); left: 50%; left: anchor(--view center); translate: -50% 0; z-index: var(--z-notice); max-width: min(360px, calc(100vw - 16px)); background: var(--panel); color: var(--text); border: 1px solid var(--accent);
+  border-radius: var(--r-ctl); padding: 12px 14px; box-shadow: 0 8px 24px var(--shadow-deep); display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-8); }
+#notice p { margin: 0; }
+#notice button { align-self: flex-end; }
+#request-dlg { width: min(560px, calc(100vw - 32px)); }
+/* the version history popup, and the bubble that points at the version after an update */
+#history-dlg { width: min(560px, calc(100vw - 32px)); }
+#history-dlg h2 { margin: 0 0 10px; }
+#history-list { max-height: min(60vh, 520px); overflow-y: auto; padding-right: 6px; }
+#history-list section { padding: 8px 0; border-top: 1px solid var(--line); }
+#history-list section:first-child { border-top: 0; }
+#history-list h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; font-size: var(--fs-8); font-variant-numeric: tabular-nums; }
+#history-list h3 .date { color: var(--dim); font-weight: 400; }
+#history-list h3 .tag { padding: 0 6px; border-radius: var(--r-chip); font-size: var(--fs-4); color: var(--bg); background: var(--accent); }
+#history-list ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+#history-list .since { margin: 0 0 6px; color: var(--dim); }
+#whats-new { position: fixed; right: 10px; bottom: calc(1cm + 10px); z-index: var(--z-bubble); display: flex; align-items: flex-start; gap: 4px; max-width: min(300px, calc(100vw - 20px));
+  padding: 8px 6px 8px 12px; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-ctl); box-shadow: 0 8px 24px var(--shadow-deep); font-size: var(--fs-8); }
+/* its arrow at the version's middle, on the edge facing it */
+#whats-new::after { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 100%) - 6px), calc(100% - 20px)); bottom: -7px; width: 12px; height: 12px;
+  background: var(--panel); border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
+#whats-new[data-side=bottom]::after { bottom: auto; top: -7px; transform: rotate(225deg); }
+#whats-new-open { flex: 1; min-width: 0; white-space: normal; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#whats-new-open:hover { color: var(--accent); }
+#whats-new .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+#whats-new .x:hover { color: var(--text); }
+/* req/shell/account/flicker: slides open and shut as the disk, memory, network and CPU unfold, hidden once shut; while it
+   slides shut it gives back the flex gap beside it */
+#statusbar #why-flicker { overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0; padding-left: 0; border-left-width: 0; margin: 0 -5px 0 -10px;
+  transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease, padding var(--t-slow) ease, margin var(--t-slow) ease, border-width var(--t-slow) ease; }
+#statusbar #why-flicker.open { max-width: 200px; opacity: 1; padding-left: 10px; border-left-width: 1px; margin-left: 0; }
+html[data-motion=off] #statusbar #why-flicker { transition: none; }
+@media (prefers-reduced-motion: reduce) { #statusbar #why-flicker { transition: none; } }
+#flicker-dlg { width: min(420px, calc(100vw - 32px)); }
+#flicker-dlg h2 { margin: 0 0 10px; }
+#flicker-dlg .tips { margin: 0 0 14px; padding-left: 20px; line-height: 1.5; }
+#flicker-dlg .tips li + li { margin-top: 6px; }
+
+/* the user's avatar, and the dialog listing what this device keeps */
+#user-menu summary { padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; }
+#user-menu summary::after { content: none; }
+#user-menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.avatar circle:first-child { fill: var(--accent); }
+.avatar circle + circle, .avatar path { fill: var(--white); }
+img.avatar { border-radius: 50%; object-fit: cover; }
+/* the menu opens over the avatar, its own avatar where the header's is (req/shell/header) */
+#user-menu .pop { --pad-x: 14px; --pad-y: 10px; top: calc(-1px - var(--pad-y)); right: calc(-1px - var(--pad-x)); padding: var(--pad-y) var(--pad-x); }
+#user-menu .who { display: flex; align-items: flex-start; justify-content: flex-end; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#user-menu .who-text { display: flex; flex-direction: column; align-items: flex-end; }
+#user-menu #who-avatar { flex: none; line-height: 0; cursor: pointer; }
+#user-menu .who .dim { font-size: var(--fs-6); }
+#user-menu .legal { padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--fs-6); color: var(--dim); white-space: nowrap; }
+#user-menu .legal a { color: inherit; }
+#user-menu .legal a:hover { color: var(--accent); }
+/* working offline (req/shell/offline/default) and making a study available offline (req/shell/offline/per-study) */
+html.offline [data-needs-network] { opacity: .45; cursor: not-allowed; }
+/* in the avatar's menu a held action is struck through in red beside the offline icon, not dimmed */
+html.offline #user-menu .item[data-needs-network] { opacity: 1; text-decoration: line-through var(--no); }
+#user-menu .item .offline-mark { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; color: var(--no); }
+#statusbar #sb-report.unsupported, #statusbar #sb-report.unsupported svg { color: var(--warn); }
+#sb-report .warn, #sb-report.unsupported .bug { display: none; }
+#sb-report.unsupported .warn { display: inline; }
+/* no network: a red mark on the network's icon and the resources' icon, the one red in the status bar */
+#sb-online .off, html.offline #sb-online .on { display: none; }
+html.offline #sb-online .off { display: block; }
+#statusbar #sb-online .off { color: var(--no); }
+/* what is available offline (req/shell/offline/mark): a small green mark, a state rather than a prompt */
+.offline-mark { display: inline-flex; align-items: center; margin-left: 5px; color: var(--yes); vertical-align: -1px; }
+/* the sign-in popup on opening the page (req/shell/account/welcome) */
+#welcome-dlg { width: min(420px, calc(100vw - 32px)); }
+#welcome-dlg h2 { margin: 0 0 6px; }
+#welcome-dlg .welcome-choices { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+#welcome-dlg .welcome-choices button { padding: 8px 12px; }
+/* the guide to an outside window (req/shell/account/consent-guide): a step per column, its screenshot under it */
+#guide-dlg { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; }
+#guide-dlg::backdrop { background: var(--scrim); }
+#guide-dlg h2 { margin: 0 0 10px; font-size: var(--fs-12); }
+#guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0 0 12px; padding-left: 20px; }
+#guide-steps li p { margin: 0 0 6px; }
+#guide-steps li:not(:has(figure)) { grid-column: 1 / -1; }
+#guide-steps figure { margin: 0; }
+#guide-steps img { display: block; width: 100%; max-width: 320px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+#guide-steps figcaption { font-size: var(--fs-4); color: var(--dim); }
+#guide-wait { display: none; }
+#guide-dlg.waiting #guide-wait { display: block; }
+#guide-dlg.waiting #guide-go { display: none; }
+html:not(.offline) #welcome-offline { display: none; }
+/* the calls in flight (req/shell/status-bar/calls): each server's logo turning beside what is read from it; and a place a call fills */
+#sb-calls { display: flex; align-items: center; gap: 12px; min-width: 0; overflow: hidden; }
+.net-call { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; color: var(--dim); }
+.net-call .net-text { overflow: hidden; text-overflow: ellipsis; }
+.net-logo { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+.net-logo svg { width: 15px; height: 15px; }
+.net-call.on .net-logo { animation: spin 1.1s linear infinite; }
+.net-call.failed { color: var(--err); }
+.net-wait { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; color: var(--dim); font-size: var(--fs-8); text-align: center; }
+.net-bar { width: min(320px, 80%); height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
+.net-bar::after { content: ""; position: absolute; inset: 0 60% 0 0; border-radius: 3px; background: var(--accent); animation: net-bar 1.2s ease-in-out infinite alternate; }
+@keyframes net-bar { to { inset: 0 0 0 60%; } }
+#open-setup { display: flex; align-items: center; gap: 8px; }
+#open-setup .new-page { margin-left: auto; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+/* a locked model's lock is gold wherever it shows (req/shell/extractions/lock) */
+.lock-icon { color: var(--lock); }
+/* a sign-in run out (req/shell/account/sign-in-again): the page blurred behind one button that signs back in */
+#sign-in-again-dlg { display: none; flex-direction: column; align-items: center; gap: 14px; padding: 28px 36px 20px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); text-align: center; }
+#sign-in-again-dlg[open] { display: flex; animation: sign-in-again-in var(--fold); }
+#sign-in-again-dlg::backdrop { background: var(--scrim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#sign-in-again-dlg[open]::backdrop { animation: sign-in-again-in var(--fold); }
+@keyframes sign-in-again-in { from { opacity: 0; } }
+#sign-in-again-dlg h2 { margin: 0; font-size: var(--fs-12); }
+#sign-in-again { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
+#sign-in-again .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
+#sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
+}

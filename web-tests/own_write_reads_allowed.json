@@ -1,0 +1,16 @@
+{
+ "stage save": [
+  {
+   "read": "listing",
+   "of": "rauntruth-study.json",
+   "why": "known redundant re-read, to be removed — the sharing recheck a stage change sets off reads the settings fresh, though the stage's save answered them"
+  },
+  {
+   "read": "download",
+   "of": "rauntruth-study.json",
+   "why": "known redundant re-read, to be removed — the sharing recheck a stage change sets off reads the settings fresh, though the stage's save answered them"
+  }
+ ],
+ "hide rule save": [],
+ "tag save": []
+}

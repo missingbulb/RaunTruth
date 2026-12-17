@@ -1,0 +1,362 @@
+- id: imaging-platform-pipelines-jump-illumination
+  name: Per-plate illumination function (JUMP)
+  problem_class: background-illumination-correction
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - hundreds of fields per plate with objects in random places
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/JUMP_production/JUMP_illum_LoadData_v1.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: resize-image
+      note: downsample each field
+    - op: illumination-function-estimate
+      as_written: regular method, all images of the plate averaged, median filter 20 px (on the downsampled grid), rescaled so min =
+        1
+    - op: resize-image
+      note: upsample back
+    - op: flat-field-division
+      note: applied later in the analysis pipeline
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - few fields or confluent wells bake objects into the estimate
+  borrow: Estimate shading from the average of all fields of a plate at low resolution, median-smooth, rescale to min 1 and divide
+  hooks:
+    - pre
+- id: imaging-platform-pipelines-jump-mito-skeleton
+  name: Mitochondrial network skeleton features inside cells (JUMP analysis)
+  problem_class: filament-network
+  also:
+    - intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - Mito channel, cells already segmented
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/JUMP_production/JUMP_analysis_v3.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: sato-tubeness
+      'on': Mito
+      params:
+        sigma: unscaled
+      as_written: neurite enhancement by tubeness, feature size 10 px
+    - op: li-cross-entropy-threshold
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      note: per-cell trunks, branches, endpoints and total skeleton length, seeded at the nucleus
+    - op: apply-mask
+      note: 'separately: every channel masked to outside all cells to record background intensity'
+  unit: unknown
+  outputs:
+    - skeleton
+    - branch-counts
+    - lengths
+  failure_modes:
+    - 20x resolution merges adjacent tubules
+  borrow: Tubeness then cross-entropy threshold then skeleton gives per-cell network descriptors cheaply; background intensity is measured
+    from the complement of all objects
+  hooks:
+    - map
+    - stats
+- id: imaging-platform-pipelines-neuron-branching
+  name: Neuron Cell Painting with neurite branching
+  problem_class: cell-morphology
+  also:
+    - neurite-tracing
+    - cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - iPSC neurons, 20x, AGP marks neurites
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/cellpainting_neuron_20x_phenix/analysis_with_branching.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+    - op: white-tophat
+      'on': DNA
+      params:
+        r: unscaled
+      as_written: speckle enhancement, feature size 50 px
+      note: isolates nuclei from glow
+    - op: gaussian-denoise
+      'on': enhanced DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      note: three-class; middle class assigned to None
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 12 px, min distance between maxima 15 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 20-150 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: gamma-log-transform
+      'on': AGP
+      note: exponent applied to lift dim neurites
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: constant background removed
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.95
+      note: three-class; middle class assigned to None
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 5.0e-05
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: skeletonize
+      'on': cell mask
+    - op: skeleton-graph-skan
+      note: branchpoints, endpoints, trunks per cell from the nucleus
+  unit: unknown
+  outputs:
+    - labels
+    - skeleton
+    - branch-counts
+  failure_modes:
+    - crossing neurites assigned to the wrong soma
+  borrow: Regularisation near zero makes propagation follow intensity only, so thin neurites stay with their soma; skeleton of the cell
+    mask gives branching
+  hooks:
+    - pre
+    - post
+    - stats
+- id: imaging-platform-pipelines-adipocyte-lipid-droplets
+  name: 'Adipocyte painting: large and small lipid droplets per cell'
+  problem_class: spot-detection
+  also:
+    - object-counting
+    - cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - BODIPY lipid channel, droplets from 2 to 35 px
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/cellpainting_adipocytes_20x_phenix_bin2/Update_2021/analysis_without_batchfile.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+    - op: white-tophat
+      'on': DNA
+      params:
+        r: unscaled
+      as_written: feature size 70 px
+    - op: gaussian-denoise
+      'on': enhanced DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      params:
+        correction: 1.1
+      note: three-class; middle class assigned to None
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 15 px, min distance between maxima 10 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 35-90 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: image-arithmetic
+      'on': Mito + BODIPY
+      params:
+        operation: add
+      note: pooled channels give a whole-cell stain
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.8
+      note: three-class; middle class assigned to None
+    - op: seeded-watershed
+      'on': nuclei
+      out: cells
+      note: nuclei as markers on the (inverted or gradient) cell image, inside the foreground
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: illumination-function-estimate
+      'on': BODIPY
+      as_written: background, block 10 px, Gaussian 20 px
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: white-tophat
+      params:
+        r: unscaled
+      as_written: feature size 20 px
+      branch: large droplets
+    - op: threshold-local-gaussian
+      as_written: adaptive cross-entropy, window 240 px, x1.1
+      branch: large droplets
+    - op: intensity-watershed-hmaxima
+      branch: large droplets
+    - op: regionprops-descriptor-gate
+      branch: large droplets
+      note: area, eccentricity, solidity limits
+    - op: white-tophat
+      params:
+        r: unscaled
+      as_written: feature size 8 px
+      branch: small droplets
+    - op: apply-mask
+      branch: small droplets
+      note: large droplets masked out first
+    - op: li-cross-entropy-threshold
+      params:
+        correction: 1.3
+      branch: small droplets
+    - op: intensity-watershed-hmaxima
+      as_written: diameter 2-15 px
+      branch: small droplets
+    - op: relate-parent-child
+      note: droplet counts per cell, by size class
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - areas
+  failure_modes:
+    - droplets between the two scales are counted in neither class
+  borrow: Two top-hats at two sizes, large objects found first and masked out before the small-object pass
+  hooks:
+    - pre
+    - candidates
+    - verify
+- id: imaging-platform-pipelines-neutrophil-tracking
+  name: Track neutrophils in brightfield
+  problem_class: tracking
+  also:
+    - cell-segmentation
+  modality:
+    - brightfield
+    - 2d
+    - time-lapse
+  assumptions:
+    - low-contrast migrating cells 10-50 px
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/tracking_neutrophiles_matrix_comparison/tracking_neutrophiles_4CP3.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: crop-region
+    - op: illumination-function-estimate
+      'on': brightfield
+      as_written: per image
+      note: Regular method, Gaussian 60 px smoothing
+    - op: flat-field-division
+      'on': brightfield
+      out: flat
+    - op: sobel-edges
+      out: edges
+    - op: invert-intensity
+      'on': flat
+      out: inverted
+    - op: image-arithmetic
+      params:
+        operation: add
+      note: average of edge and inverted images
+    - op: li-cross-entropy-threshold
+    - op: binary-close
+      params:
+        r: unscaled
+      as_written: disk 3
+    - op: marker-watershed-distance
+      as_written: diameter 10-50 px
+    - op: track-linking-lap
+      note: two-phase LAP with gap closing
+  unit: unknown
+  outputs:
+    - tracks
+    - labels
+  failure_modes:
+    - cells flattening on the matrix lose both darkness and edges
+  borrow: Average an edge map with the inverted image so a cell scores on either cue before one threshold
+  hooks:
+    - map
+    - candidates
+    - post
+- id: imaging-platform-pipelines-declump-paramorama
+  name: Declumping parameter sweep on one image
+  problem_class: calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA channel
+  source: https://github.com/broadinstitute/imaging-platform-pipelines/blob/7b107db5b54cbe3f0cce4e6488dc24e374d235a0/segmentation_paramorama/segmentation_paramorama.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+    - op: threshold-otsu
+    - op: peak-local-max
+      note: '8 variants: smoothing 10/15/20 px x min distance 10/15/20 px x seeds from shape or intensity'
+    - op: marker-watershed-distance
+      branch: shape
+    - op: seeded-watershed
+      branch: intensity
+    - op: filter-objects-by-size
+      as_written: 10-120 px
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - picks parameters for one image
+  borrow: Run the declump grid (smoothing x suppression distance x cue) in one pass and compare outlines side by side before fixing
+    parameters
+  hooks:
+    - candidates

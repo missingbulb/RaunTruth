@@ -122,5 +122,5 @@ bothersome first. Then what was fixed, and which calls wait on the owner, with t
 
 What a canvas draws beyond a look at its screenshot, anything that needs a long wait or the clock, a page opened
 offline (the stand-in Google turns the service worker off, so the walk goes to another page online alone), what a
-real worker computes (the stand-in answers the fixture's sums), a native tooltip as it is drawn (its words are
+real worker computes (the stand-in answers TestStudy's sums), a native tooltip as it is drawn (its words are
 listed), and motion faster than the frames the browser hands over. Check those by eye, or with a page test.

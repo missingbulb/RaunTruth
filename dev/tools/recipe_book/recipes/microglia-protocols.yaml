@@ -1,0 +1,114 @@
+- id: microglia-protocols-young-morrison-skeleton
+  name: 'Field-level microglia ramification: skeleton end points and branch length per cell'
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - 2d
+  assumptions:
+    - Iba1 immunofluorescence or DAB, 40x fields or projections
+    - the number of microglia somata per field is counted separately
+    - fields have comparable cell density
+  source: https://doi.org/10.3791/57648
+  paper: https://doi.org/10.3791/57648
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: max-intensity-projection
+      note: z-stacks are projected first
+    - op: butterworth-bandpass
+      as_written: optional FFT band-pass for DAB images with uneven background
+    - op: convert-bit-depth
+    - op: percentile-normalisation
+      as_written: brightness and contrast adjusted so processes are visible without saturating
+    - op: unsharp-mask
+      params:
+        radius: unscaled
+        weight: 0.6
+      as_written: pixel radius 3, mask weight 0.6
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: despeckle
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: threshold chosen by the user
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: despeckle
+    - op: binary-close
+    - op: hot-pixel-outlier-removal
+      params:
+        radius: unscaled
+        threshold: 50
+      as_written: radius 2 px, threshold 50, bright outliers
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      as_written: whole-field skeleton analysis with branch information
+    - op: skeleton-spur-pruning
+      params:
+        min_branch_length: unstated
+      as_written: 'fragments are trimmed from the results table: a length cutoff is found by measuring the typical fragments in the
+        image and rows below it are deleted'
+    - op: manual-step
+      note: somata counted by hand in the same field
+    - op: measure-regions
+      as_written: total end points and total branch length of the field, each divided by the number of somata
+  unit: unknown
+  outputs:
+    - skeleton
+    - branch-counts
+    - lengths
+    - count
+  failure_modes:
+    - normalising by a manual soma count carries its error into both outputs
+    - threshold by eye; processes of neighbouring cells are not separated, so the measure is per field, not per cell
+  borrow: 'Skip single-cell segmentation: skeletonise the whole field and divide end points and branch length by the soma count - a
+    ramification measure that survives overlapping arbours'
+  hooks:
+    - pre
+    - stats
+- id: microglia-protocols-fraclac-single-cell
+  name: 'Single-cell fractal analysis: isolate, outline, box-count'
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - 2d
+  assumptions:
+    - binary images made by the skeleton protocol
+    - cells chosen at random; each must be fully inside the field
+  source: https://doi.org/10.3389/fncel.2013.00003
+  paper: https://doi.org/10.3791/57648
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: manual-step
+      note: a fixed-size rectangle is placed over a chosen cell and the crop is duplicated
+    - op: manual-step
+      note: the paintbrush removes neighbouring processes and reconnects obviously broken branches so the crop holds one continuous
+        cell
+    - op: binary-erode
+      as_written: converted to its one-pixel outline
+    - op: box-count-fractal-dimension
+      params:
+        grid_positions: 4
+      as_written: box counting with several grid origins (4 in the protocol), averaged
+    - op: convex-hull-measures
+      as_written: 'hull and bounding circle: density, span ratio, circularity alongside fractal dimension and lacunarity'
+  unit: unknown
+  outputs:
+    - shape-descriptors
+  failure_modes:
+    - manual clean-up of each cell is subjective and slow
+    - outline versus filled shape gives different dimensions - must be fixed across a study
+  borrow: 'Measure complexity on the cell outline with box counts averaged over several grid origins: fractal dimension, lacunarity,
+    density and span ratio summarise shape without a skeleton'
+  hooks:
+    - stats

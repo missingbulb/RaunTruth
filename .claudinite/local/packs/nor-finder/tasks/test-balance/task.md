@@ -1,0 +1,44 @@
+# Even out the test runners' groups
+
+Each pull request runs its tests on five runners side by side, each running one group of them, named in
+`dev/tools/test-image/groups.json` for what the group covers. One group running long holds every pull request up.
+
+1. **Read the week's run.** The target branch already holds `long_test_durations.json` and
+   `test_reads.GENERATED.json` from a full run of every test on main; the quick loop (`quick.py`) picks its tests by
+   the second. The Context's reason carries three reports from that run: each group's seconds and which run more than
+   20% over the average, where none does skip to step 4; the page tests waiting over a fifth of their time
+   (`req/checks/test-waits`), where it names none skip step 4; and where each test length's time goes. Check out the
+   target branch and see the groups again with:
+
+   ```
+   python3 dev/tools/test-image/shard.py check
+   ```
+
+2. **Regroup.** Edit `groups.json` so every group lands within 10% of the average where the files allow, and never
+   past 20%. A group holds whole files, by patterns; a file goes to the first group naming it, so keep the broad
+   patterns (`web-tests/*`, `studies/*`, `dev/*`, `.claudinite/*`) in the last groups, where a new file lands. Keep
+   five groups. Prefer moving a file whose subject sits near the group it joins: a group is worth its name only
+   while its tests share a subject.
+
+3. **Name each group** in two or three key words for what its tests cover, at most 25 characters, so a red runner
+   says which part of the product broke: "Ground truth", "Data & accounts", never "Shell pages 2", a sentence,
+   or "misc".
+
+4. **Take out the waits.** For each test the waits report named, read where its time went in it and replace
+   each wait with what it stands for: a debounce the page held, with a wait on its outcome (`idle(page)`) or, where the
+   case checks the delay itself, `realWorldClock(page).tick(ms)` (`web-tests/world.mjs`); a sleep or a poll, with the
+   event it waits for, `held()` for a stand-in's answer, or `ctx.clock`. Run each test you changed, and confirm with
+   `waits.py report` on that run that it no longer waits over the line. A wait you find no way to take out gets an
+   issue of its own, searched first by the test's name, saying what it waits on and why that has no event.
+
+5. **Check.** `shard.py check` exits 0 and the group tests pass:
+
+   ```
+   python3 -m pytest dev/tools/test-image/test_shard.py -q
+   ```
+
+6. **Deliver.** Commit `groups.json`, each study's own under `studies/*/test-records/` where it changed, and the tests you changed on the target branch, over the week's times and map,
+   and open the pull request there. Its body lists each group: its name, its seconds before and after, and the files
+   that moved into it; then each test whose waits were taken out, its seconds before and after, and the issue filed
+   for each one that was not. Where nothing needed regrouping or a wait taken out, the pull request carries the
+   week's times and map alone.

@@ -1,9 +1,9 @@
-// The fixture's image as a file that records a pixel's size, for a test that opens it at a scale: an ImageJ TIFF of
+// TestStudy's image as a file that records a pixel's size, for a test that opens it at a scale: an ImageJ TIFF of
 // the answers' grey plane (ANSWERS, written by test_study_runs.py), its pixel um[0] µm wide and um[1] µm tall.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { writeTiff } from "../web/tiff_file.js";
+import { writeTiff } from "../web/formats/tiff_file.js";
 
 export function scaledImage(answers, um) {
   const A = JSON.parse(fs.readFileSync(answers, "utf8")), plane = Buffer.from(A.images, "base64");

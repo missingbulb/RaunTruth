@@ -1,0 +1,87 @@
+- id: imc-segmentation-pipeline-ilastik-probabilities-to-cells
+  name: IMC cells from three-class ilastik probabilities
+  problem_class: cell-segmentation
+  modality:
+    - multichannel
+    - 2d
+  assumptions:
+    - imaging mass cytometry, ~1 um pixels, dozens of channels; nuclei 3-12 px after 2x upscaling of probabilities
+  source: https://github.com/BodenmillerGroup/ImcSegmentationPipeline/blob/313637fcb2690d91f75ffd6653721fa8525ab1f0/resources/pipelines/2_segment_ilastik.cppipe
+  paper: https://doi.org/10.1038/s41596-023-00881-0
+  license: MIT
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: hot-pixel-outlier-removal
+      note: preprocessing script, before ilastik
+    - op: image-arithmetic
+      params:
+        operation: add
+      note: mean of selected channels appended as an extra feature channel (pipeline 1)
+    - op: resize-image
+      note: 2x upscale; random crops exported for training
+    - op: learned-model
+      out: probabilities
+      params:
+        model: 'ilastik pixel classifier: nucleus / cytoplasm-membrane / background'
+    - op: split-channels
+    - op: image-arithmetic
+      'on': nucleus + cytoplasm
+      out: cell probability
+      params:
+        operation: add
+    - op: gaussian-denoise
+      'on': nucleus probability
+      params:
+        sigma: unscaled
+      as_written: artifact diameter 2 px
+    - op: gaussian-denoise
+      'on': nucleus probability
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      params:
+        correction: 1.2
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 1 px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: nuclei
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 3-12 px
+    - op: filter-objects-by-size
+    - op: li-cross-entropy-threshold
+      out: cell-foreground
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 0.05
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+    - op: measure-object-intensity
+      note: 'pipeline 3: mean of every channel per cell mask, plus neighbours'
+  unit: unknown
+  outputs:
+    - labels
+    - intensities
+  failure_modes:
+    - cells without a nucleus in the section are lost
+  borrow: 'Three-class pixel probabilities: nucleus class seeds, nucleus+cytoplasm class sum bounds the propagation'
+  hooks:
+    - map
+    - candidates
+    - post

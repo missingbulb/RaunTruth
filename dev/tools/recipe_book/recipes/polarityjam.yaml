@@ -1,0 +1,105 @@
+# Polarity-JaM (Giese et al. 2025) - endothelial polarity and junction features, read at 4cc7502.
+- id: polarityjam-nucleus-golgi-polarity
+  name: Polarity-JaM - cell instances, nucleus and Golgi per cell, polarity angle and neighbourhood statistics
+  problem_class: cell-morphology
+  also:
+    - cell-segmentation
+    - membrane-junction-network
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - an endothelial monolayer with junction, nucleus and organelle (Golgi) channels
+    - a flow or cue direction is known for the image
+  source: https://github.com/PolarityJaM/polarityjam/blob/4cc7502470426fa07b6c39d7ee39c103cb985ad2/src/polarityjam/model/masks.py
+  paper: https://doi.org/10.1038/s41467-025-56643-x
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: learned-model
+      out: cells
+      params:
+        model: Cellpose
+      note: instance segmentation from junction (+ nucleus) channels; DeepCell, SAM and micro-SAM are alternatives
+    - op: connected-components-label
+      'on': cells
+      params:
+        min_size: unscaled
+      as_written: border-touching instances cleared (optional) and instances under a minimum size removed
+      note: 2-D labels
+    - op: threshold-otsu
+      out: nuclei
+      note: nucleus channel, blurred, Otsu; cut per cell; nuclei under a minimum size discard the cell
+    - op: threshold-otsu
+      out: organelle
+      note: same for the Golgi channel
+    - op: centroid-vector-angle
+      as_written: polarity = angle of the vector from nucleus centroid to organelle centroid, measured against the image axis and against
+        the cue direction; marker centroid polarity is the same with the intensity-weighted centroid of a marker
+    - op: regionprops-descriptor-gate
+      as_written: area, perimeter, major and minor axis, eccentricity, circularity, shape orientation per cell and per nucleus
+    - op: region-adjacency-graph
+      as_written: first and second neighbours of every cell; mean feature difference to neighbours
+    - op: spatial-autocorrelation-moran
+      note: Moran's I of the chosen feature over the adjacency graph
+    - op: orientation-histogram
+      note: 'circular statistics: mean direction, polarity index, V-score against the cue'
+  unit: unknown
+  outputs:
+    - labels
+    - orientation
+    - shape-descriptors
+    - classes
+  failure_modes:
+    - a cell with fragmented Golgi gives a centroid far from any Golgi piece
+    - Otsu per image fails where nuclei brightness varies with depth
+  borrow: Polarity as one vector per cell (nucleus centroid to organelle centroid), then circular statistics against a cue direction
+    and Moran's I over the cell adjacency graph.
+  hooks:
+    - stats
+- id: polarityjam-junction-interface-features
+  name: Polarity-JaM - junction occupancy, intensity and linearity per cell outline
+  problem_class: membrane-junction-network
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - a junction stain (VE-cadherin) and a cell instance segmentation
+  source: https://github.com/PolarityJaM/polarityjam/blob/4cc7502470426fa07b6c39d7ee39c103cb985ad2/src/polarityjam/compute/corner.py
+  paper: https://doi.org/10.1038/s41467-025-56643-x
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: roi-band
+      out: band
+      params:
+        width: unscaled
+      as_written: 'per cell: dilation XOR erosion of the cell mask by the membrane thickness (iterations)'
+    - op: threshold-otsu
+      out: junction
+      note: junction channel, Otsu or a manual level; ANDed with the band
+    - op: network-summary-metrics
+      as_written: interface area (band), junction area inside it, occupancy = junction / interface, intensity per interface area and
+        per junction area (cluster density)
+    - op: polygon-corner-simplification
+      params:
+        epsilon: unscaled
+      as_written: cell contour reduced by Douglas-Peucker with epsilon 5 px to its corners
+    - op: segment-length-tortuosity
+      as_written: junction linearity index = contour perimeter / summed straight-line length between consecutive corners
+  unit: unknown
+  outputs:
+    - intensities
+    - areas
+    - shape-descriptors
+  failure_modes:
+    - the band is a fixed pixel width around a possibly misplaced outline
+  borrow: Measure a boundary stain in a band built as dilation XOR erosion of each instance mask, and rate its straightness as contour
+    length over corner-to-corner length.
+  hooks:
+    - stats

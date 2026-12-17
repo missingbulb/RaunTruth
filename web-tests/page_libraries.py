@@ -1,7 +1,8 @@
 """The libraries the page loads from jsDelivr, installed under web-tests/node_modules at the versions the page pins,
 for the page tests that run them under Node and for the tests' fake of jsDelivr (fakes/cdn.mjs), and beside
 Pyodide the packages the studies' study.json files name, from Pyodide's own folder on jsDelivr, each checked
-against pyodide-lock.json's SHA-256. The page's own code and the studies' study.json files are the one list.
+against pyodide-lock.json's SHA-256. The page's own code and the studies' study.json files are the one list; beside
+it, the tools the page's checks run (TOOLS), which the page never loads.
   python3 web-tests/page_libraries.py           install them
   python3 web-tests/page_libraries.py --check   exit 1 unless each is installed at its version
   python3 web-tests/page_libraries.py --list    print them, one package@version or Pyodide package a line"""
@@ -15,12 +16,14 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PREFIX = os.path.join(ROOT, 'web-tests')
+# what checks the page's types (req/checks/types)
+TOOLS = [('typescript', '5.9.3')]
 CDN = re.compile(r'cdn\.jsdelivr\.net/(?:npm/((?:@[\w.-]+/)?[\w.-]+)@([\w.-]+)|(pyodide)/v([\w.-]+)/)')
 
 
 def libraries(root=ROOT):
     found = set()
-    for path in glob.glob(os.path.join(root, 'web', '*.js')) + glob.glob(os.path.join(root, 'studies', '*', 'web', '**', '*.js'), recursive=True):
+    for path in glob.glob(os.path.join(root, 'web', '**', '*.js'), recursive=True) + glob.glob(os.path.join(root, 'studies', '*', 'web', '**', '*.js'), recursive=True):
         for m in CDN.finditer(open(path, encoding='utf-8').read()):
             found.add((m[1] or m[3], m[2] or m[4]))
     names = [name for name, _ in found]
@@ -77,9 +80,9 @@ if __name__ == '__main__':
     if '--list' in sys.argv:
         print('\n'.join([f'{n}@{v}' for n, v in libs] + [f'pyodide package {n}' for n in packages()]))
     elif '--check' in sys.argv:
-        missing = [f'{n}@{v}' for n, v in libs if installed(n) != v] + [name for name, sha in wheels() if not wheel_ok(name, sha)]
+        missing = [f'{n}@{v}' for n, v in libs + TOOLS if installed(n) != v] + [name for name, sha in wheels() if not wheel_ok(name, sha)]
         if missing:
             sys.exit(f'not installed: {" ".join(missing)} (python3 web-tests/page_libraries.py)')
     else:
-        subprocess.run(['npm', 'install', '--silent', '--no-save', '--prefix', PREFIX, *(f'{n}@{v}' for n, v in libs)], check=True)
+        subprocess.run(['npm', 'install', '--silent', '--no-save', '--prefix', PREFIX, *(f'{n}@{v}' for n, v in libs + TOOLS)], check=True)
         fetch_wheels()

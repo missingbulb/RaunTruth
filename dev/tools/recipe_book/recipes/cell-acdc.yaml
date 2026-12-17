@@ -1,0 +1,73 @@
+- id: cell-acdc-threshold-segment
+  name: 'Baseline segmentation: Gaussian, named auto threshold, label'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - phase-contrast
+    - 2d
+    - 3d
+    - time-lapse
+  assumptions:
+    - objects brighter than background and not touching
+  source: https://github.com/SchmollerLab/Cell_ACDC/blob/030e8e3e9c1545fed05c7f2fe9560d74e31cf294/cellacdc/models/thresholding/acdcSegment.py
+  paper: https://doi.org/10.1186/s12915-022-01372-6
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: default sigma 1.0 px; skipped when 0
+    - op: threshold-auto
+      params:
+        method: otsu
+      as_written: any scikit-image threshold method chosen by name, default Otsu; for stacks either per z-slice or on the whole volume
+    - op: connected-components-label
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - touching cells merge; per-slice thresholds flicker across z
+  borrow: 'Keep a three-step threshold segmenter as a selectable model beside the learned ones: the baseline every learned result is
+    compared against in the same GUI'
+  hooks:
+    - candidates
+- id: cell-acdc-overlap-tracker
+  name: Frame-to-frame tracking by intersection over area
+  problem_class: tracking
+  modality:
+    - phase-contrast
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - cells move less than their size between frames (yeast, bacteria colonies)
+    - new cells appear by budding or division
+  source: https://github.com/SchmollerLab/Cell_ACDC/blob/030e8e3e9c1545fed05c7f2fe9560d74e31cf294/cellacdc/trackers/CellACDC/CellACDC_tracker.py
+  paper: https://doi.org/10.1186/s12915-022-01372-6
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: any segmenter (YeaZ, Cellpose, StarDist, thresholding)
+    - op: track-linking-overlap
+      params:
+        min_ioa: 0.4
+      as_written: matrix of intersection between each current object and each previous object, divided by the object area; a current
+        object takes the previous id with the largest ratio when above 0.4; unmatched objects get new unique ids
+      note: intersection over own area rather than IoU tolerates growth
+    - op: manual-step
+      note: tracking errors, mother-bud assignments and cell-cycle stages are corrected in the GUI
+  unit: unknown
+  outputs:
+    - tracks
+    - labels
+  failure_modes:
+    - fast-moving or drifting fields break overlap; register frames first
+  borrow: Normalise overlap by the object's own area instead of the union, so a growing or newly merged cell still matches its earlier
+    self
+  hooks:
+    - post

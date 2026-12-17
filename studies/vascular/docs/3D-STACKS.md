@@ -1,7 +1,7 @@
 # Working in 3D — the owner's confocal stacks
 
 > Where the 3D work on the raw stacks stands. The stacks themselves: [`studies/vascular/data/README.md`](../data/README.md).
-> Working rules: [WORKING-GUIDE.md](WORKING-GUIDE.md). Overall state: [STATUS.md](STATUS.md).
+> Working rules: [WORKING-GUIDE.md](WORKING-GUIDE.md). Overall state: [STATE.md](STATE.md).
 
 ## The problem
 
@@ -104,10 +104,11 @@ guessed), and `status` draft or corrected. Each edge runs from node `a` to node 
 chosen over Bézier handles, which float off the vessel at a depth that is hard to see. Each edge
 carries a `vessel` id, the extractor's guess at which branch continues a trunk through a junction
 (the straightest pair within 60° of straight on), for the owner to correct; and `reviewed_regions`
-are boxes the owner has checked completely, empty in a draft. An edge may also carry its start and
-end widths, `r_a` and `r_b` (radius in µm at `a` and at `b`), and narrows steadily between them along
-its curve; and `flow`, `"ab"` or `"ba"`, the direction blood runs, absent where it is unknown. Where
-an edge has no `r_a`/`r_b`, its radius runs between the `r` of the points along it. Its `_about` field defines the rest. It is drawn the owner's chosen way, flat plus depth:
+are boxes the owner has checked completely, empty in a draft. A vessel's width is on its points
+(`req/vascular/model/point-widths`): each curve point and tip carries `r` (radius in µm), the width
+runs straight from one point to the next, and from a junction to a vessel's nearest point it is that
+point's; a person's word on a width is the point's `width`. An edge may also carry `flow`, `"ab"` or
+`"ba"`, the direction blood runs, absent where it is unknown. Its `_about` field defines the rest. It is drawn the owner's chosen way, flat plus depth:
 each slice in its own noise units, flattened, hysteresis 5σ / 2.5σ, skeletonised, spurs under 2
 parent widths, specks under 4 widths and networks adding up to under 10 widths dropped, each
 centerline point placed at the depth where its signal sits (median over 2 widths along the
@@ -141,20 +142,18 @@ makes its branch point a junction.
 Drafts for all four trimmed stacks shipped with the MicroViewer (`microviewer/models/`), and opening
 one of those stacks loaded its draft. Since 2026-11-04 (the owner) none ships: the study's page runs
 the extraction algorithm chosen in Processing on the stack open (`req/vascular/model/run`), and its
-ground-truth tasks (`req/vascular/truth/tasks`) take the review below one item at a time. **Side by side** shows
-the stack and the model in two views that turn and zoom together; **Overlay** draws the model in
-magenta over the stack. On the model: drag a point to move it (in the plane of the screen, so a
+ground-truth tasks (`req/vascular/truth/tasks`) take the review below one item at a time. **Model** shows the model alone, coloured
+along each vessel by its depth; **Overlay** draws the model in magenta over the stack. On the model: drag a point to move it (in the plane of the screen, so a
 tilted view moves it in depth too); right-click a segment to delete it or add a bend, a junction to
 split it into vessels that cross (branches paired off straightest-through first, each pair at the
 depth between its neighbours, a leftover branch detached as a tip), or any point to delete it;
 right-drag from one piece to another to connect them. Candidates are drawn faded, can be hidden,
 and a click on one approves or declines its whole vessel (junction to junction; A or D while
 pointing at it). Edits are kept in the browser until
-**Download corrected model**, with undo and redo. `tests/test_vessel_model_edits.mjs` pins the edits.
+**Download corrected model**, with undo and redo. `web-tests/test_vessel_model_edits.mjs` pins the edits.
 In memory the viewer holds an edge's via points as points of their own, so moving a point drags the
 curve, **Add a curve point here** adds a bend, and removing one lets the curve run smoother; the
-download collapses them back into edges. It still reads `vessel-model/1` files and writes them out
-as `vessel-model/2`. A right-click on a junction also offers **Look at it from the side**: the stack
+download collapses them back into edges. A right-click on a junction also offers **Look at it from the side**: the stack
 is cut down to a box of 8 vessel radii (at least 10 µm) around the junction and seen level, across
 its straightest pair of branches, so two vessels that only cross sit apart in depth. It is a review
 aid, not a detector: closer than the 4 to 6 slices a vessel spans, two vessels touch from every
@@ -209,7 +208,7 @@ below honour the review. Hovering a vessel shows its width (⌀ = 2 r) there.
 vessel snaps to it, anywhere else lands on the brightest shown voxel under the pointer (so in Missed
 the depth comes from the unexplained signal itself). Joining an existing vessel, Enter or Escape
 ends it; each click is one undo step. The drawn vessel is an owner-drawn `vessel` edge with no
-radius yet. `tests/test_microviewer_coverage.mjs` pins the tube.
+radius yet. `web-tests/test_microviewer_coverage.mjs` pins the tube.
 
 **First draft (2026-10-03):** 961 points, 920 segments, 136 junctions, 222 tips, 55 KB. Seen before
 the owner's corrections: the main network is followed; the bright tissue edge down the left side is
@@ -324,7 +323,7 @@ remain.
 ## Open questions for the owner
 
 1. ~~**The z-step**~~ — answered by the owner on 2026-10-29: **1 µm**, recorded in
-   `study.json` (`view.spacing`) and read from there by every script when a file stores none.
+   the study file's z-step (`req/setup/z-step`) and read from there when a file stores none.
 2. **Ground truth.** Nothing measures width or length until the owner has marked the draft graph:
    which edges are vessels, which junctions are real, and which vessels the draft missed.
 

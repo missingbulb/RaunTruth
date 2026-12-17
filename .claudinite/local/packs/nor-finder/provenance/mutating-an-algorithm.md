@@ -38,3 +38,46 @@
 - **Actor:** @missingbulb (owner), through the coordinating session moving the studies onto the
   contract.
 - **Model:** claude-opus-5-5
+
+## 2026-12-07 · reworded · hands off to borrowing-published-pipelines
+- **Reason:** the recipe book of published pipelines joined the family; this skill now points to it
+  where a first version is born, a route is chosen or the pool grows.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-09 · strengthened · every researched tool gets an entry; results are readings, never verdicts
+- **Source:** owner: "Don't eliminate a method just because it didn't work on vascular. Keep more
+  tools, tricks, directory entries, that can be used and hones in the future."
+- **Reason:** a research pass had recommended ignoring tools that looked weak on today's thin,
+  non-owner ground truth; the pool serves algorithms not yet written, on labels not yet made.
+- **Mechanism:** two bullets in Growing the pool; the `readings` shape is held by test_pool.py.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-10 · reworded · null mutants grow with the slot's real mutants, at least 20
+- **Reason:** 8 nulls against about 25 real mutants per slot let many clear the bar by luck; the
+  owner asked for null mutants to be explained and implemented.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · what is one study's - readings, its to-try items - lives in that study's lab/ (#1604)
+- **Source:** the owner: "dev/tools that help algorithms should not reference specific studies". The
+  owner: "Claudinite local pack should be scanned if any mentiones of studies ... could be
+  considered how to be abstracted to fit all".
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study.

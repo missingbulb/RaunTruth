@@ -5,9 +5,13 @@
 //   const drive = googleDrive(ctx);
 //   drive.folder({ id, name, parent, access: "public" | "private" });   access: who reads it, the site's key or
 //     the signed-in user's token alone; a file or folder takes its folder's unless it says
-//   drive.file({ id, name, parent, bytes, mimeType, createdTime, also });   also: other folders it is in, as Drive has
-//     let a file sit in several; drive.files: every item, a test may change it
-//     ({id, name, parent, folder, bytes, mine, props, modified}); drive.get(id)
+//   drive.file({ id, name, parent, bytes, mimeType, createdTime, also, by });   also: other folders it is in, as Drive has
+//     let a file sit in several; by: whose page made it, which the per-file permission (drive.file) lets change it
+//     alone, as Drive does; with none, anyone's may; drive.files: every item, a test may change it
+//     ({id, name, parent, folder, bytes, mine, by, props, modified, editor}); drive.get(id); editor: the name Drive gives
+//     as the file's last modifying user, the writer's on each write
+//   drive.granted                                      per email, the ids of files the user picked for the site in Google's
+//     picker (google_picker.mjs), which the per-file permission then lets their page change too
 //   drive.viewOnly                                     the folders Drive's sharing lets the user only view
 //   drive.writers                                      per folder, who Drive's sharing lets add to it (a Set of
 //     emails), its subfolders too; a folder no writers reach lets anyone add; drive.hidden: folders shared with
@@ -21,11 +25,20 @@
 //     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
+//   drive.fails = (call) => false;                     true: that call alone not answering, a failed request, as the
+//     network or Google may fail one request among many
 //   drive.checksums = false;                           no SHA-256 for any file, as Drive gives none for some
+//   drive.pages = null | n;                            a listing answered in pages of at most n entries, the first of
+//     them empty, as Drive may answer partial and empty pages before the end; null: a page holds as many as its
+//     pageSize asks (100 unless it says, 1000 at most), as Drive does
 //   drive.hold = (call) => promise;                    an answer kept back until the promise settles, as a test
 //     holds one (held.mjs) to make it slower than the user
 //   drive.uploaded = (file) => {};                     each file the page creates or replaces, once it has
 //   drive.linkEdit   ids of the items whose link permission lets anyone edit, not only read
+//   drive.calls[k].began, .answered                    when a call arrived and when it was answered, as ticks of drive.tick(): a test says two
+//     requests were in flight together when each began before either was answered
+//   drive.calls[k].made                                the id of the file or folder a call created, which its request cannot name
+//   drive.ownThumbs = true   each PNG's thumbnail its own picture
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
@@ -33,8 +46,6 @@
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
 //   drive.next(predicate)                              the next call matching it, once it is answered
 //   drive.inflight                                     how many calls are being answered now
-//   drive.offered                                      files the remote files dialog lists in whichever folder it shows
-//     (its listings alone, which ask for thumbnails), as a test hands the user a file to open
 //   drive.rootOf(study)                                the study's own folder, as its study.json names it;
 //     drive.studies: the ids of the studies whose own folders it holds
 //   drive.writableBy(folder, ...emails)                Drive's sharing lets them add to it; writableByAnyone(folder):
@@ -45,6 +56,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CORS, holderIn, parts, signInIn } from "./google_sign_in.mjs";
+import { studyDirs } from "../repo_file.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const API = /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files|batch\/drive\/v3)/;
@@ -59,10 +71,22 @@ const json = (status, body) => ({ status, headers: CORS, contentType: "applicati
 const notFound = () => json(404, { error: { code: 404, message: "File not found" } });
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
-// the studies' own folders, as their study.json files name them
-const ROOTS = fs.readdirSync(path.join(REPO, "studies")).flatMap((id) => {
+// the page of a listing's entries that a request of url gets, as Drive answers one: {files, nextPageToken}, the token
+// given only where more entries are left and the request's fields ask for it, as Drive gives no field unasked; most:
+// the fake's pages knob. The settings file's app folder pages the same (google_sign_in.mjs).
+export function paged(entries, url, most = null) {
+  const u = new URL(url), asked = Math.min(+(u.searchParams.get("pageSize") || 100), 1000);
+  const token = u.searchParams.get("pageToken"), from = token ? +token.replace(/^page-/, "") : 0;
+  // with pages on, the first page is empty
+  const size = most == null ? asked : token ? Math.min(asked, most) : 0, to = from + size;
+  const tells = /\bnextPageToken\b/.test(u.searchParams.get("fields") || "");
+  return { ...(tells && to < entries.length ? { nextPageToken: `page-${to}` } : {}), files: entries.slice(from, to) };
+}
+
+// the studies' own folders, the real studies' and the tests' own, as their study.json files name them
+const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
   try {
-    const s = JSON.parse(fs.readFileSync(path.join(REPO, "studies", id, "study.json"), "utf8"));
+    const s = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
     const root = (s.root || "").match(/\/folders\/([\w-]+)/)?.[1];
     return root ? [{ id: root, name: s.title || id, study: id }] : [];
   } catch { return []; }
@@ -75,19 +99,19 @@ function makeDrive() {
   let n = 0, clock = Date.parse("2026-11-05T08:00:00Z");
   const tick = () => new Date(clock += 1000).toISOString();
   const drive = {
-    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), offered: new Set(), waiting: [], tick,
+    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), waiting: [], tick, granted: new Map(),
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
-    outage: null, refuseSharing: false, checksums: true, hold: () => null, uploaded: () => {},
+    outage: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
       const f = { id, name, parent, folder: true, access, mine, props: {}, revisions: [], createdTime: tick(), modified: tick() };
       drive.files.push(f);
       return f;
     },
-    file({ id = `fakefile${String(++n).padStart(12, "0")}`, name, parent = null, bytes = Buffer.alloc(0), mimeType, access, mine = false, createdTime, also } = {}) {
-      const f = { id, name, parent, also, folder: false, mimeType, bytes: Buffer.from(bytes), access, mine, props: {}, revisions: [], createdTime: createdTime || tick(), modified: tick() };
+    file({ id = `fakefile${String(++n).padStart(12, "0")}`, name, parent = null, bytes = Buffer.alloc(0), mimeType, access, mine = false, createdTime, also, by } = {}) {
+      const f = { id, name, parent, also, folder: false, mimeType, bytes: Buffer.from(bytes), access, mine, by, props: {}, revisions: [], createdTime: createdTime || tick(), modified: tick() };
       drive.files.push(f);
       return f;
     },
@@ -161,14 +185,20 @@ export function driveAnswers(drive, google) {
     return true;
   };
   // the per-file permission (drive.file) lets the site create in any folder the user may add to, as real Drive does
-  // (missingbulb/RaunTruth#1042)
-  const writable = (id, who) => /\bdrive\.file\b/.test(who?.scopes || "") && adds(id, who);
+  // (missingbulb/RaunTruth#1042), and change only what that user's own page made; the permission to change the whole
+  // Drive (drive) lets it change any file the user's sharing lets them write
+  const holdsScope = (who, s) => (who?.scopes || "").split(" ").includes(`https://www.googleapis.com/auth/${s}`);
+  const writable = (id, who) => (holdsScope(who, "drive.file") || holdsScope(who, "drive")) && adds(id, who);
+  const changes = (f, who) => (holdsScope(who, "drive") ? adds(f.parent, who) : holdsScope(who, "drive.file") && (!f.by || f.by === who.email || !!drive.granted.get(who.email)?.has(f.id)));
+  const NOT_GRANTED = (f) => json(403, { error: { code: 403, message: `The user has not granted the app 1082436143300 write access to the file ${f.id}.`, errors: [{ reason: "appNotAuthorizedToFile" }] } });
   const type = (f) => f.folder ? FOLDER : f.mimeType || TYPES[path.extname(f.name).toLowerCase()] || "application/octet-stream";
   const meta = (f, fields) => ({
     id: f.id, name: f.name, mimeType: type(f), createdTime: f.createdTime || f.modified, modifiedTime: f.modified, properties: { ...f.props },
     ...(f.folder ? {} : { size: String(f.bytes.length) }),
     ...(!f.folder && drive.checksums && fields.includes("sha256Checksum") ? { sha256Checksum: sha(f.bytes) } : {}),
     ...(!f.folder && fields.includes("thumbnailLink") ? { thumbnailLink: THUMB + f.id } : {}),
+    ...(fields.includes("parents") ? { parents: [f.parent, ...(f.also || [])].filter(Boolean) } : {}),
+    ...(f.editor && fields.includes("lastModifyingUser") ? { lastModifyingUser: { displayName: f.editor } } : {}),
   });
 
   async function answer(req, call) {
@@ -181,24 +211,28 @@ export function driveAnswers(drive, google) {
     const sees = (g) => reads(g, who);
     if (call.kind === "list") {
       if (!sees(drive.get(call.parent))) return notFound();
-      const offered = fields.includes("thumbnailLink") ? [...drive.offered].map((id) => drive.get(id)).filter(Boolean) : [];
-      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).concat(offered).map((g) => meta(g, fields)) });
+      const entries = drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder));
+      return json(200, paged(entries.map((g) => meta(g, fields)), req.url, drive.pages));
     }
     if (u.pathname.startsWith("/upload/")) {
+      // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
+      const written = (g) => ({ id: g.id, ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}) });
       if (!who) return json(401, { error: { code: 401, message: "Login Required" } });
       if (method === "POST") {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
-        const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made" });
+        const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made", by: who.email });
+        g.editor = who.name || who.email; call.made = g.id;
         drive.writes.push(["create", g.name]); drive.uploaded(g);
-        return json(200, { id: g.id, sha256Checksum: sha(bytes) });
+        return json(200, written(g));
       }
       if (!f?.mine) return notFound();
+      if (!changes(f, who)) return NOT_GRANTED(f);
       f.revisions.push({ id: String(f.revisions.length + 1), bytes: f.bytes, modifiedTime: f.modified, keepForever: !!f.keepsHead });
       f.keepsHead = u.searchParams.get("keepRevisionForever") === "true";
-      f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); drive.writes.push(["replace", f.name]); drive.uploaded(f);
+      f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); f.editor = who.name || who.email; drive.writes.push(["replace", f.name]); drive.uploaded(f);
       if (u.searchParams.get("keepRevisionForever") === "true") drive.keptForever.push(f.name);
-      return json(200, { id: f.id });
+      return json(200, written(f));
     }
     if (drive.refuseSharing && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
       return json(403, { error: { code: 403, message: "The user does not have sufficient permissions for this file.", errors: [{ reason: "insufficientFilePermissions" }] } });
@@ -231,11 +265,12 @@ export function driveAnswers(drive, google) {
       const m = JSON.parse(req.body?.toString() || "{}");
       if (!who || !writable(m.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
       const g = drive.folder({ name: m.name, parent: m.parents[0], mine: m.appProperties?.rauntruth === "made" });
-      drive.writes.push(["folder", g.name]);
+      call.made = g.id; drive.writes.push(["folder", g.name]);
       return json(200, { id: g.id });
     }
     if (method === "PATCH") {
       if (!who || !f?.mine) return notFound();
+      if (!changes(f, who)) return NOT_GRANTED(f);
       const body = JSON.parse(req.body?.toString() || "{}");
       if (body.properties) { Object.assign(f.props, body.properties); drive.writes.push(["mark", f.name]); }
       else if (body.trashed) { drive.files.splice(drive.files.indexOf(f), 1); drive.writes.push(["trash", f.name]); }
@@ -260,7 +295,8 @@ export function driveAnswers(drive, google) {
     }
     if (fields.includes("appProperties")) return json(200, { id: f.id, ...(f.mine && who ? { appProperties: { rauntruth: "made" } } : {}) });
     // with no fields asked, Drive answers the few it always gives
-    if (call.kind !== "download") return json(200, fields ? meta(f, fields) : { id: f.id, name: f.name, mimeType: type(f) });
+    // a file's parents Drive gives only to someone signed in, never to the site's key alone
+    if (call.kind !== "download") return json(200, fields ? (({ parents, ...m }) => (who ? { parents, ...m } : m))(meta(f, fields)) : { id: f.id, name: f.name, mimeType: type(f) });
     const range = call.range?.match(/^bytes=(\d+)-(\d+)$/);
     const body = range ? f.bytes.subarray(+range[1], +range[2] + 1) : f.bytes;
     return { status: range ? 206 : 200, headers: { ...CORS, "content-length": String(body.length) }, contentType: type(f), body };
@@ -307,13 +343,15 @@ export function driveAnswers(drive, google) {
     call.kind = u.pathname === BATCH ? "batch" : req.method !== "GET" ? "write" : !id ? "list" : u.searchParams.get("alt") === "media" ? (call.range ? "piece" : "download") : "details";
     if (call.kind === "piece") call.kind = "download", call.piece = true;
     drive.calls.push(call); drive.inflight++;
+    call.began = tick();
     await drive.hold(call);
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
-      if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details")) return null;
+      if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details") || drive.fails(call)) return null;
       return await answer(req, call);
     } finally {
       drive.inflight--;
+      call.answered = tick();
       for (const w of [...waiting]) if (w.match(call)) { waiting.splice(waiting.indexOf(w), 1); w.ok(call); }
     }
   };
@@ -329,7 +367,10 @@ export async function fakeGoogleDrive(ctx, world, outside) {
     return answer ? route.fulfill(answer) : route.abort("failed");
   });
   outside.route(THUMB + "*", (route) => {
-    drive.thumbs.push(drive.get(route.request().url().slice(THUMB.length))?.name);
+    const f = drive.get(route.request().url().slice(THUMB.length));
+    drive.thumbs.push(f?.name);
+    // drive.ownThumbs: Drive's thumbnail of a PNG is the picture itself, its shape kept, in place of one picture for every file
+    if (drive.ownThumbs && f && /\.png$/i.test(f.name)) return route.fulfill({ status: 200, headers: CORS, contentType: "image/png", body: f.bytes });
     return route.fulfill({ status: 200, headers: CORS, contentType: "image/jpeg", path: path.join(REPO, "web", "poster.jpg") });
   });
 }

@@ -1,0 +1,123 @@
+- id: napari-segment-blobs-local-minima-seeded-watershed
+  name: Local-minima seeded watershed for membrane images
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 2d
+    - 3d
+  assumptions:
+    - bright membranes, dark cell interiors
+  source: https://github.com/haesleinhuepf/napari-segment-blobs-and-things-with-membranes/blob/f0a392a079f45ea002d57ca25ee930848092046a/napari_segment_blobs_and_things_with_membranes/__init__.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      out: spot-blurred
+      params:
+        sigma: unscaled
+      as_written: spot sigma default 10 px
+    - op: peak-local-max
+      out: seeds
+      note: local minima of the spot-blurred image
+    - op: gaussian-denoise
+      'on': raw
+      out: outline-blurred
+      params:
+        sigma: unscaled
+      as_written: outline sigma default 0
+    - op: seeded-watershed
+      note: flood the outline-blurred image; no mask
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - background becomes cells
+  borrow: Seeds and landscape come from the same image at two blur levels
+  hooks:
+    - candidates
+- id: napari-segment-blobs-thresholded-minima-watershed
+  name: Same, dropping dim basins
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 2d
+    - 3d
+  assumptions:
+    - membrane stain; background darker than tissue
+  source: https://github.com/haesleinhuepf/napari-segment-blobs-and-things-with-membranes/blob/f0a392a079f45ea002d57ca25ee930848092046a/napari_segment_blobs_and_things_with_membranes/__init__.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: spot sigma 3
+    - op: peak-local-max
+      note: minima
+    - op: seeded-watershed
+    - op: measure-object-intensity
+    - op: regionprops-descriptor-gate
+      as_written: mean intensity above a minimum (default 500)
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - absolute intensity cutoff
+  borrow: Reject watershed basins by mean raw intensity to get a foreground without a separate mask
+  hooks:
+    - verify
+- id: napari-segment-blobs-gauss-otsu-labeling
+  name: Gauss-Otsu labeling
+  problem_class: object-counting
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - separated bright objects
+  source: https://github.com/haesleinhuepf/napari-segment-blobs-and-things-with-membranes/blob/f0a392a079f45ea002d57ca25ee930848092046a/napari_segment_blobs_and_things_with_membranes/__init__.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: outline sigma default 2
+    - op: threshold-otsu
+    - op: connected-components-label
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - touching objects merge
+  borrow: The baseline as one call
+  hooks:
+    - candidates
+- id: napari-segment-blobs-seeded-watershed-with-mask
+  name: Nucleus-seeded watershed confined to a tissue mask
+  problem_class: cell-segmentation
+  modality:
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - membrane image, nuclei labels and a foreground mask
+  source: https://github.com/haesleinhuepf/napari-segment-blobs-and-things-with-membranes/blob/f0a392a079f45ea002d57ca25ee930848092046a/napari_segment_blobs_and_things_with_membranes/__init__.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: manual-step
+      note: provide nuclei labels and a tissue mask from other steps
+    - op: seeded-watershed
+      note: membrane landscape, nuclei markers, confined to the mask
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - mask errors become cell-shape errors
+  borrow: Confine the flood with a mask so border cells do not swallow background
+  hooks:
+    - post

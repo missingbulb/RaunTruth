@@ -1,0 +1,59 @@
+# Fiji AnalyzeSkeleton (Arganda-Carreras et al. 2010), read at f8cbc5a.
+- id: analyzeskeleton-tag-prune-measure
+  name: AnalyzeSkeleton - tag voxels, cut loops, prune end branches, per-tree branch table
+  problem_class: vessel-network
+  also:
+    - filament-network
+    - neurite-tracing
+    - cell-morphology
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - the input is a one-voxel-wide skeleton (run a thinning first); an optional grey original guides loop cuts
+    - calibrated voxel size, used for branch lengths
+  source: https://github.com/fiji/AnalyzeSkeleton/blob/f8cbc5aea9e86777bb2e9e7edbd5422e85084f11/src/main/java/sc/fiji/analyzeSkeleton/AnalyzeSkeleton_.java
+  paper: https://doi.org/10.1002/jemt.20829
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: skeleton-node-classify
+      out: tagged
+      as_written: end point = under 2 neighbours, junction = over 2, else slab, in the 26-neighbourhood
+    - op: skeleton-loop-pruning
+      'on': tagged
+      note: optional; depth-first search finds back edges; per loop either the middle slab of its edge with fewest slabs is erased,
+        or the darkest voxel, or the darkest branch of the original image
+      as_written: modes none, shortest branch, lowest intensity voxel, lowest intensity branch; repeated until no loop is left
+    - op: skeleton-spur-pruning
+      note: 'optional Prune ends: every branch ending in an end point is erased once (no length test in the dialog; the API variant
+        takes a length), branches inside a protective ROI spared'
+      params:
+        length: unscaled
+    - op: junction-cluster-merge
+      as_written: adjacent junction voxels are fused into one junction vertex
+    - op: skeleton-graph-skan
+      out: graph
+      as_written: each tree (connected skeleton) becomes a graph of vertices and edges with its slab list
+    - op: segment-length-tortuosity
+      as_written: branch length = sum of calibrated voxel-to-voxel steps; also end-to-end distance and mean intensity along the branch
+    - op: network-summary-metrics
+      as_written: 'per tree: branches, junctions, junction voxels, end points, slab voxels, triple and quadruple points (junction groups
+        touched by 3 or 4 branches), average and maximum branch length'
+    - op: graph-longest-shortest-path
+      note: 'optional: all-pairs shortest paths (Floyd-Warshall) per tree; the longest is reported and drawn'
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - branch-counts
+  failure_modes:
+    - prune ends removes every terminal branch regardless of length, real vessel stubs included
+    - shortest-branch loop cutting destroys genuine anastomoses; a capillary mesh must be run with loop pruning off
+    - branch length depends on which junction voxel a branch attaches to in thick junction clumps
+  borrow: Cut a spurious loop at the darkest voxel of the original image along the loop (not by length) - the break lands where the
+    evidence for a connection is weakest.
+  hooks:
+    - post
+    - stats

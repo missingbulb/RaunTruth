@@ -3,6 +3,7 @@
 //   const records = await storedDrafts(page);       the device's ground-truth drafts, as the page stored them
 //   await seedDrafts(ctx, records);                  before the page opens: those drafts on the device
 //   await seedKeys(ctx, { key: "value" });           before the page opens: those browser keys
+//   await learnedOn(page, name);                     what the page keeps with the sign-in under name, null for nothing
 export const storedDrafts = (page) => page.evaluate(() => new Promise((ok, bad) => {
   const q = indexedDB.open("gt-drafts", 1);
   q.onupgradeneeded = () => { q.transaction.abort(); ok([]); };
@@ -25,3 +26,5 @@ export const seedKeys = (ctx, keys) => ctx.addInitScript((keys) => {
   if (window !== window.top) return;
   for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v);
 }, keys);
+
+export const learnedOn = (page, name) => page.evaluate((name) => JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "null")?.learned?.[name] ?? null, name);

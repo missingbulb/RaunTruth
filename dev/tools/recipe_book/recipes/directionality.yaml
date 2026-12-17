@@ -1,0 +1,70 @@
+# Fiji Directionality (Tinevez), read at 738176d.
+- id: directionality-fourier-components
+  name: Directionality - Fourier-component orientation histogram with Gaussian peak fit
+  problem_class: fibre-orientation
+  modality:
+    - 2d
+  assumptions:
+    - fibres with a preferred direction; structures at all scales count equally
+  source: https://github.com/fiji/Directionality/blob/738176dae4e592ee6f6d54585dc4cd00fdd4eef8/src/main/java/fiji/analyze/directionality/Directionality_.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: crop-region
+      note: image cut into square blocks of the short side, overlapping where it is not square
+    - op: fft-power-spectrum
+      as_written: each block is multiplied by a Blackman window, zero-padded to a power of two and transformed
+    - op: orientation-histogram
+      params:
+        bins: 90
+      as_written: the power spectrum is summed inside one angular wedge filter per bin (default 90 bins over 180 degrees); block histograms
+        are added
+    - op: histogram-peak-fit
+      as_written: 'Gaussian on a constant base fitted to the histogram: direction = centre, dispersion = SD, amount = share of the histogram
+        within one SD of the centre, plus goodness of fit'
+  unit: unknown
+  outputs:
+    - orientation
+    - profiles
+  failure_modes:
+    - image borders and square blocks put false power at 0 and 90 degrees
+    - a bimodal histogram is fitted with one Gaussian
+  borrow: 'Report alignment as three numbers from a Gaussian fit of the orientation histogram: preferred direction, dispersion (SD)
+    and amount (mass within one SD).'
+  hooks:
+    - stats
+- id: directionality-local-gradient
+  name: Directionality - local gradient orientation histogram weighted by squared gradient
+  problem_class: fibre-orientation
+  modality:
+    - 2d
+  assumptions:
+    - edges of the fibres carry the direction; fine texture dominates
+  source: https://github.com/fiji/Directionality/blob/738176dae4e592ee6f6d54585dc4cd00fdd4eef8/src/main/java/fiji/analyze/directionality/Directionality_.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: steerable-gaussian-derivatives
+      out: grad
+      params:
+        size: unscaled
+      as_written: 5x5 Sobel-type kernels for x and y
+    - op: orientation-histogram
+      'on': grad
+      params:
+        bins: 90
+      as_written: angle = atan(gy / gx) per pixel, each pixel adding its squared gradient norm to its bin; an orientation map (hue =
+        angle, saturation = norm) is optional
+    - op: histogram-peak-fit
+      as_written: 'same Gaussian fit: direction, dispersion, amount, goodness'
+  unit: unknown
+  outputs:
+    - orientation
+    - profiles
+  failure_modes:
+    - a 5x5 kernel sees pixel noise as direction on smooth wide fibres
+  borrow: Weight each pixel vote by its squared gradient magnitude - strong edges decide the histogram, flat regions add nothing.
+  hooks:
+    - stats

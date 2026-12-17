@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), opens CHECKER (a checkerboard of black and white pixels) and checks what the
 // screen shows of it: zoomed out, the average grey of the pixels under each screen pixel; from 100% up, black and
 // white squares. Exits 1 on a failed check, 2 when it cannot run.
@@ -17,7 +17,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`;
 const { origin, server } = await serveSite({
   "/web/worker.js": () => EARLY + STAND_IN,
@@ -26,10 +26,10 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-const page = await w.device().with({ deviceScaleFactor: 1 }).opens("fixture");
+const page = await w.device().with({ deviceScaleFactor: 1 }).opens("teststudy");
 await page.setInputFiles("#file", checker);
 await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 await page.mouse.move(1, 1);

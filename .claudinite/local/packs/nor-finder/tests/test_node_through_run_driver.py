@@ -14,9 +14,9 @@ def test_a_test_launching_node_itself_is_found(tmp_path):
         'web-tests/test_a.py': ("r = subprocess.run([NODE, os.path.join(HERE, 'a_driver.mjs')], capture_output=True, text=True, timeout=60)\n"
                                 "out = subprocess.run(['node', '--input-type=module', '-e', JS], capture_output=True)\n"
                                 "p = subprocess.Popen([node, script])\n"),
-        'studies/x/tests/test_b.py': 'name = subprocess.check_output([NODE, script]).strip()\n',
+        'studies/x/web-tests/test_b.py': 'name = subprocess.check_output([NODE, script]).strip()\n',
         'lab/tests/test_c.py': 'return subprocess.run(["node", "-e", script], cwd=work)\n',
-    }) == ['lab/tests/test_c.py:1', 'studies/x/tests/test_b.py:1'] + [f'web-tests/test_a.py:{n}' for n in range(1, 4)]
+    }) == ['lab/tests/test_c.py:1', 'studies/x/web-tests/test_b.py:1'] + [f'web-tests/test_a.py:{n}' for n in range(1, 4)]
 
 
 def test_run_driver_another_program_a_comment_and_the_runner_itself_are_not(tmp_path):

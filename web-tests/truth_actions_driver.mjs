@@ -1,19 +1,20 @@
-// Runs the GT action log (web/truth_actions.js) under Node against the fixture study's GT actions, case by case, and
+// Runs the GT action log (web/models/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
 // prints each case's outcome as one JSON object for test_truth_actions.py to judge.
 //   node web-tests/truth_actions_driver.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const fx = await import(path.join(repo, "studies", "fixture", "web", "gt_actions.js"));
+const ta = await import(path.join(repo, "web", "models", "truth_actions.js"));
+const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "model", "gt_actions.js"));
 
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
 const runOf = (spots, threshold = 5) => ({ algorithm: { key: "count", settings: { threshold } }, output: { threshold, count: spots.length, spots } });
 const TWO = [[10, 10], [50, 50]];
-const fresh = (spots = TWO, study = fx) => { const log = ta.actionLog(study); log.open({ name: "a.png" }, "fixture"); log.ran(runOf(spots)); return log; };
+const fresh = (spots = TWO, study = fx) => { const log = ta.actionLog(study); log.open({ name: "a.png" }, "teststudy"); log.ran(runOf(spots)); return log; };
 const types = (log) => log.actions.map((a) => a.type);
 const deepFreeze = (v) => { if (v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(deepFreeze); } return v; };
 const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run: (m, a) => (c.runs++, fx.run(m, a)) } }; };
@@ -30,7 +31,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     types: types(log), count: log.count, timed: log.actions.every((a) => typeof a.at === "string") };
 }
 
-// 2. undo then redo for every fixture action
+// 2. undo then redo for every TestStudy action
 {
   out.undoRedo = {};
   const each = {
@@ -66,36 +67,40 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const log = fresh(), model = log.model;
   const r = log.undo();
   out.stops = { canUndo: log.canUndo, undo: r, same: same(log.model, model), types: types(log), floor: log.floor };
-  const opened = ta.actionLog(fx); opened.open({ name: "a.png" }, "fixture");
+  const opened = ta.actionLog(fx); opened.open({ name: "a.png" }, "teststudy");
   const can = opened.canUndo, undo = opened.undo();
   opened.goto(0);
   out.stops.opened = { can, undo, types: types(opened) };
 }
 
-// 5. a second run carries actions by id
+// 5. a run lands only as the image's first action (req/shell/ground-truth/run-first): refused once anything else is there,
+// and in a stored history of before, a later run replays from its output alone, nothing before it carried onto it
 {
-  const log = fresh();
-  log.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  log.act({ type: "move-mark", mark: "m2", to: [52, 52] });
-  const onRun1 = log.model;
-  log.ran(runOf([[51, 50]]));
-  const m = log.model;
-  const skippedBefore = [...log.skipped];
-  log.undo();
-  out.second = { marks: m.marks, next: m.next, skipped: skippedBefore, types: types(log).length,
-    undoneToRun1: same(log.model, onRun1), undoneMarks: log.model.marks };
+  const refused = (log, run = runOf([[51, 50]])) => { const n = log.actions.length; try { log.ran(run); return false; } catch { return log.actions.length === n; } };
+  const edited = fresh(); edited.act({ type: "move-mark", mark: "m1", to: [11, 11] });
+  const runnable = { opened: (() => { const l = ta.actionLog(fx); l.open({ name: "a.png" }, "teststudy"); return l.runnable; })(), ran: fresh().runnable, edited: edited.runnable };
+  const old = [{ type: "open", at: "t" }, { type: "run", at: "t", ...runOf(TWO) }, { type: "move-mark", at: "t", mark: "m1", to: [11, 11] },
+    { type: "move-mark", at: "t", mark: "m2", to: [52, 52] }, { type: "run", at: "t", ...runOf([[51, 50]]) }];
+  const r = ta.replay(fx, old);
+  out.second = { refusedAfterEdit: refused(edited), refusedAfterRun: refused(fresh()), runnable,
+    oldMarks: r.model.marks, oldSkipped: [...r.skipped.keys()] };
 }
 
-// 6. two runs with nothing between are one
+// 6b. a run on the study's empty model with nothing marked takes its place; with a mark on it, or on another base, it is refused
 {
-  const log = fresh();
-  log.ran(runOf([[1, 1]], 9));
-  out.twoRuns = { types: types(log), threshold: log.model.threshold, marks: log.model.marks.length, undone: log.undone.length };
+  const blank = () => { const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
+    log.load([...log.actions, { type: "base", at: "t", from: { blank: true }, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); return log; };
+  const tryRun = (log) => { try { log.ran(runOf(TWO)); } catch { /* refused */ } return types(log); };
+  const bare = blank();
+  const marked = blank(); marked.act({ type: "add-mark", mark: "m1", to: [5, 5] });
+  const other = ta.actionLog(fx); other.open({ name: "a.png" }, "teststudy");
+  other.load([...other.actions, { type: "base", at: "t", from: {}, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]);
+  out.runOnBlank = { bare: tryRun(bare), marked: tryRun(marked), other: tryRun(other) };
 }
 
 // 7. no action before a run, none for a missing item
 {
-  const bare = ta.actionLog(fx); bare.open({ name: "a.png" }, "fixture");
+  const bare = ta.actionLog(fx); bare.open({ name: "a.png" }, "teststudy");
   let threw = false; try { bare.act({ type: "check", on: true }); } catch { threw = true; }
   const log = fresh(), n = log.actions.length;
   const r = log.act({ type: "move-mark", mark: "m9", to: [0, 0] });
@@ -133,14 +138,14 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const log = fresh();
   log.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  const stored = { ...fx.document(log.model), tagger: "a@b.c", created: "2026-11-17T10:00:00Z", history: [], image: { name: "a.png" }, accepted: true };
+  const stored = { ...fx.document(log.model), tagger: "a@b.c", created: "2026-11-17T10:00:00Z", history: [], image: { name: "a.png", um_per_px: 0.5 }, accepted: true };
   const a = await ta.check(fx, log.actions, stored);
   const wrong = { ...stored, marks: [{ id: "m1", x: 99, y: 99 }, { id: "m2", x: 50, y: 50 }] };
   const b = await ta.check(fx, log.actions, wrong);
   const none = await ta.check(fx, [], wrong);
   const rb = ta.replay(fx, b.actions);
   const lg = ta.actionLog(fx); lg.load(b.actions);
-  const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, await ta.pack(log.actions), stored, { now: () => "then" });
+  const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, log.actions, stored, { now: () => "then" });
   out.check = { broken: { replay: broken.replay, types: broken.actions.map((x) => x.type), error: broken.error, at: broken.actions.at(-1).at, plain: Array.isArray(broken.actions[1].output.spots) },
     okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
     bad: b.replay, badTypes: b.actions.map((x) => x.type), badModelWins: same(fx.document(rb.model).marks, wrong.marks), badDead: rb.dead, badDeadLog: lg.dead,
@@ -148,24 +153,11 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     none: none.replay, noneTypes: none.actions.map((x) => x.type), noneFrom: none.actions[0]?.from, noneModel: none.actions[0]?.model };
 }
 
-// 11. a run's output packs and unpacks
-{
-  const spots = Array.from({ length: 300 }, (_, i) => [i * 3 % 251, i * 7 % 241]);
-  const log = fresh(spots);
-  log.act({ type: "check", on: true });
-  const packed = await ta.pack(log.actions);
-  const back = await ta.unpack(packed);
-  const again = await ta.unpack(back);
-  const run = packed.find((a) => a.type === "run");
-  out.pack = { equal: same(back, log.actions), plainLeft: same(again, back), keys: Object.keys(run.output), smaller: JSON.stringify(run.output).length < JSON.stringify(log.actions[1].output).length,
-    others: same(packed.filter((a) => a.type !== "run"), log.actions.filter((a) => a.type !== "run")), notChanged: Array.isArray(log.actions[1].output.spots) };
-}
-
 // 12. the hash ignores the shell's keys and key order
 {
   const d = { labels: [{ threshold: 5, count: 2 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: false };
   const h = await ta.sha256(d);
-  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, labels: [{ count: 2, threshold: 5 }] };
+  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, study: "teststudy/1", labels: [{ count: 2, threshold: 5 }] };
   const other = await ta.sha256({ ...d, checked: true });
   out.hash = { equal: h === await ta.sha256(dressed), differs: h !== other, hex: /^[0-9a-f]{64}$/.test(h),
     canonical: ta.canonical({ b: 1, a: { d: undefined, c: [2, { z: 1, y: 0 }] } }), bare: ta.bare(dressed) };
@@ -189,7 +181,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 // 14. no model is changed in place
 {
   const seen = [];
-  const study = { ...fx, start: (o, p) => deepFreeze(fx.start(o, p)), run: (m, a) => { seen.push(Object.isFrozen(m)); return deepFreeze(fx.run(deepFreeze(m), deepFreeze(a))); }, load: (d) => deepFreeze(fx.load(d)) };
+  const study = { ...fx, start: (o) => deepFreeze(fx.start(o)), run: (m, a) => { seen.push(Object.isFrozen(m)); return deepFreeze(fx.run(deepFreeze(m), deepFreeze(a))); }, load: (d) => deepFreeze(fx.load(d)) };
   let error = null;
   try {
     const log = fresh(TWO, study);
@@ -197,7 +189,6 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     log.act({ type: "add-mark", mark: "m3", to: [9, 9] });
     log.act({ type: "delete-mark", mark: "m2" });
     log.act({ type: "check", on: true });
-    log.ran(runOf([[10, 10]]));
     log.undo(); log.undo(); log.redo(); log.goto(3);
     ta.replay(study, log.actions);
   } catch (e) { error = String(e); }
@@ -208,106 +199,107 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   let t = 0;
   const log = ta.actionLog(fx, { now: () => "T" + ++t });
-  log.open({ name: "a.png" }, "fixture");
+  log.open({ name: "a.png" }, "teststudy");
   log.ran(runOf(TWO));
   log.act({ type: "check", on: true });
   log.act({ type: "check", on: false, at: "mine" });
   let place = null; try { log.act({ type: "check", on: true, at: [3, 4] }); } catch (e) { place = String(e); }
   out.clock = { place, ats: log.actions.map((a) => a.at), open: log.actions[0], run: { at: log.actions[1].at, algorithm: log.actions[1].algorithm } };
-  const d = ta.actionLog(fx); d.open({ name: "a.png" }, "fixture");
+  const d = ta.actionLog(fx); d.open({ name: "a.png" }, "teststudy");
   out.clock.default = /^\d{4}-\d\d-\d\dT/.test(d.actions[0].at);
 }
 
 // 16. every study's GT actions load without a page
 {
   const names = ["start", "run", "describe", "where", "document", "load", "final"], found = {};
-  for (const dir of fs.readdirSync(path.join(repo, "studies")).sort()) {
-    const file = path.join(repo, "studies", dir, "study.json");
-    if (!fs.existsSync(file)) continue;
-    const rel = JSON.parse(fs.readFileSync(file, "utf8")).groundTruth?.actions;
+  for (const { id, dir } of studyDirs(repo)) {
+    const rel = studyManifest(dir).groundTruth?.actions;
     if (!rel) continue;
-    const mod = await import(pathToFileURL(path.join(repo, "studies", dir, rel)).href);
-    found[dir] = Object.fromEntries(names.map((n) => [n, typeof mod[n]]));
+    const mod = await import(pathToFileURL(path.join(dir, rel)).href);
+    found[id] = Object.fromEntries(names.map((n) => [n, typeof mod[n]]));
   }
   out.studies = found;
-}
-
-// 17. what a run could not carry over, from the log alone: a run after a base lists the base's edits that found no place
-{
-  const log = ta.actionLog(fx); log.open({ name: "a.png" }, "fixture");
-  log.load([...log.actions, { type: "base", at: "T0", from: {}, model: { labels: [{ threshold: 5, count: 3 }], marks: [{ id: "m1", x: 10, y: 10 }, { id: "m2", x: 70, y: 50 }, { id: "m3", x: 30, y: 30 }], checked: false } }]);
-  log.ran(runOf([[10, 10], [30, 31]]));
-  const acts = log.actions, aRun = fresh();
-  out.leftOut = { model: log.model.dropped, listed: ta.leftOut(fx, acts, 2), again: ta.leftOut(fx, acts, 2), marks: log.model.marks.map((m) => m.id),
-    afterRun: ta.leftOut(fx, aRun.actions, 1), onBase: ta.leftOut(fx, acts, 1), outOfRange: ta.leftOut(fx, acts, 9) };
 }
 
 // 18. a run records the version that made it (req/shell/extractions/file): the site's and the study's code hash, as handed in; a run
 // from a file written before has none, and says so: never a guessed one
 {
-  const log = ta.actionLog(fx); log.open({ name: "a.png" }, "fixture");
+  const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
   log.ran({ ...runOf(TWO), version: { site: "0.11121.154", code: "c0de".repeat(16) } });
   const old = fresh(), stored = fx.document(old.model);
-  const checked = await ta.check(fx, await ta.unpack(await ta.pack(log.actions)), fx.document(log.model));
+  const checked = await ta.check(fx, log.actions, fx.document(log.model));
   out.version = { recorded: log.actions[1].version, label: ta.versionLabel(log.actions[1]), kept: checked.actions[1].version,
     old: old.actions[1].version ?? null, oldLabel: ta.versionLabel(old.actions[1]), notARun: ta.versionLabel(old.actions[0]),
     oldLoads: (await ta.check(fx, old.actions, stored)).replay };
 }
 
-// 19. a history of version 2 (req/shell/ground-truth/history-file): each author once, the actions in sessions, timed from
-// each session's start, the whole deflated; read back to the same actions, and a version-1 history read too
+// 19. the plain history (req/shell/ground-truth/history-file): a session line names when and who, each action the whole
+// seconds since the line before, a run's output and a base's model kept once as snapshots; a history in any other form
+// is read as none
 {
-  const inflate = async (h) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(h.deflate), (c) => c.charCodeAt(0))]).stream()
+  const inflate = async (text) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]).stream()
     .pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
+  const deflate = async (value) => { const b = new Uint8Array(await new Response(new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()); return btoa(String.fromCharCode(...b)); };
+  const run = { algorithm: { key: "count", params: { threshold: 5 } }, output: { threshold: 5, count: 2, spots: TWO }, version: { site: "0.11208.1", code: "c0de".repeat(16) } };
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1400).toISOString(), author = () => who;
-  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "fixture"); first.ran(runOf(TWO));
+  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "teststudy"); first.ran(run);
   first.act({ type: "check", on: true });
-  const h1 = await ta.writeHistory(first.actions), p1 = await inflate(h1);
+  first.act({ type: "delete-mark", mark: "m2" });
+  const h1 = await ta.writeHistory(first.actions), key = Object.keys(h1.snapshots)[0];
   const back = await ta.readHistory(h1);
   // another person, the next day, goes on from what was saved
   t += 86400000; who = "b@y.org";
   const second = ta.actionLog(fx, { now, author }); second.load(back);
   second.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  const h2 = await ta.writeHistory(second.actions), p2 = await inflate(h2), back2 = await ta.readHistory(h2);
-  // signed out: the stable unknown, never an email made up
+  const h2 = await ta.writeHistory(second.actions), back2 = await ta.readHistory(h2);
   who = null;
   const third = ta.actionLog(fx, { now, author }); third.load(back2); third.act({ type: "check", on: false });
-  const p3 = await inflate(await ta.writeHistory(third.actions));
-  const anon = await inflate(await ta.writeHistory(second.actions, { named: false }));
-  // version 1, as a file and as a draft's log kept it, is read; an odd time is kept as it was
-  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(first.actions.map(({ by, session, ...a }) => a)) };
-  const odd = await ta.readHistory(await ta.writeHistory([{ type: "open", at: "then" }, { type: "check", at: "2026-11-17T10:00:00Z", on: true }]));
-  out.v2 = {
-    format: h1.format, keys: Object.keys(h1).sort(), people: p1.people, sessions: p1.sessions.map((s) => ({ by: s.by, from: s.from, parent: s.parent, actions: s.actions.map(([sec, type]) => [sec, type]) })),
-    fields: p1.sessions[0].actions[2][2], runPlain: Array.isArray(p1.sessions[0].actions[1][2].output.spots),
-    same: same(back, first.actions), byKept: back.every((a) => a.by === "a@x.org"),
-    people2: p2.people, sessions2: p2.sessions.map((s) => ({ by: s.by, n: s.actions.length, parent: s.parent })),
-    parentHex: /^[0-9a-f]{64}$/.test(p2.sessions[1].parent ?? ""), firstUnchanged: same(p2.sessions[0], p1.sessions[0]),
-    replays: same(ta.replay(fx, back2).model, second.model), by2: back2.map((a) => a.by ?? null),
-    people3: p3.people, sessions3: p3.sessions.map((s) => s.by), parentsChain: p3.sessions[1].parent === p2.sessions[1].parent,
-    unknownRead: (await ta.readHistory(await ta.writeHistory(third.actions))).at(-1).by ?? null,
-    anon: anon.people,
-    v1: same((await ta.readHistory(v1)).map(({ by, session, ...a }) => a), first.actions.map(({ by, session, ...a }) => a)),
-    v1Draft: (await ta.readHistory(v1.actions)).length, v1Rewritten: (await ta.writeHistory(await ta.readHistory(v1))).format,
-    v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, h2, fx.document(second.model))).replay,
-    odd: odd.map((a) => a.at), none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
+  const h3 = await ta.writeHistory(third.actions);
+  const anon = await ta.writeHistory(second.actions, { named: false });
+  // a base: the model it stands for is a snapshot too
+  const based = ta.actionLog(fx, { now, author: () => "a@x.org" });
+  based.load([{ type: "base", at: "2026-11-30T08:00:00.000Z", model: fx.document(first.model), from: { note: "an old file" } }]);
+  based.act({ type: "check", on: false });
+  const hb = await ta.writeHistory(based.actions), backB = await ta.readHistory(hb);
+  // the forms of before the plain lines: 1 as a file and as a draft's log kept it, 2 deflated whole
+  const bare = first.actions.map(({ by, session, ...a }) => a);
+  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: bare };
+  const v2 = { format: "rauntruth-gt-history/2", replay: "verified", deflate: await deflate({ people: ["a@x.org"], sessions: [{ by: 0, from: "2026-11-29T10:00:01.400Z", parent: null,
+    actions: [[0, "open", { image: { name: "a.png" }, study: "teststudy" }], [1.4, "run", run], [2.8, "check", { on: true }], [4.2, "delete-mark", { mark: "m2" }]] }] }) };
+  const fromV2 = await ta.readHistory(v2);
+  const odd = await ta.readHistory(await ta.writeHistory([{ type: "check", at: "then", on: true }, { type: "check", at: "2026-11-17T10:00:00Z", on: false }]));
+  const strange = await ta.readHistory(await ta.writeHistory([{ type: "run", at: "2026-11-17T10:00:00.000Z", ...runOf(TWO), extra: 1 }]));
+  out.plain = {
+    keys: Object.keys(h1).sort(), lines: h1.lines, key, snapshot: await inflate(h1.snapshots[key]),
+    ats: first.actions.map((a) => a.at), read: back.map((a) => [a.type, a.at, a.by, a.session]), runBack: same(back[0], first.actions[1]),
+    same: same(back, first.actions.slice(1)), replays: same(ta.replay(fx, back2).model, second.model),
+    lines2: h2.lines.slice(h1.lines.length), firstKept: same(h2.lines.slice(0, h1.lines.length), h1.lines), snapshotKept: h2.snapshots[key] === h1.snapshots[key],
+    lines3: h3.lines.slice(h2.lines.length), unknownRead: (await ta.readHistory(h3)).at(-1).by ?? null,
+    anon: anon.lines.filter((l) => typeof l[0] === "string"),
+    base: hb.lines.map((l) => (l[1] === "base" ? [l[0], l[1], typeof l[2], l[3]] : l)), baseSnapshots: Object.keys(hb.snapshots).length,
+    baseBack: same(backB.map(({ session, ...x }) => x), based.actions.map(({ session, ...x }) => x)),
+    v1: (await ta.readHistory(v1)).length, v1Draft: (await ta.readHistory(v1.actions)).length, v2: fromV2.length,
+    v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, v2, fx.document(first.model))).replay,
+    plainCheck: (await ta.check(fx, h2, fx.document(second.model))).replay,
+    odd: odd.map((a) => a.at), strange: same(strange[0].algorithm, runOf(TWO).algorithm) && strange[0].extra === 1,
+    none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
   };
 }
 
-// 20. the fixture's model is final once its count is checked (req/shell/ground-truth/final)
+// 20. TestStudy's model is final once its count is checked (req/shell/ground-truth/final)
 {
   const log = fresh(), before = fx.final(log.model);
   log.act({ type: "check", on: true });
   out.final = { before, after: fx.final(log.model), loaded: fx.final(fx.load({ labels: [{ threshold: 5, count: 2 }], marks: [], checked: true })) };
 }
 
-// 21. a save adds to the model and never replaces newer work (req/shell/extractions/save-safe): whether the history on the store
-// is held by the one being saved, by its sessions' hashes; what of ours it lacks, to replay on it; who saved last
+// 21. a save writes at once only over the history it holds (req/shell/extractions/save-safe): whether the history on the store
+// is held by the one being saved, its lines the first of ours; who saved last
 {
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1000).toISOString(), author = () => who;
-  const a = ta.actionLog(fx, { now, author }); a.open({ name: "a.png" }, "fixture"); a.ran(runOf(TWO));
+  const a = ta.actionLog(fx, { now, author }); a.open({ name: "a.png" }, "teststudy"); a.ran(runOf(TWO));
   a.act({ type: "check", on: true });
   const saved = await ta.writeHistory(a.actions);
   // the same session goes on: what was saved is held by what is saved next
@@ -321,14 +313,96 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   // a undoes what it had saved: nothing of the store is held any more
   const c = ta.actionLog(fx, { now, author }); c.load(await ta.readHistory(saved)); c.undo();
   const undone = await ta.writeHistory(c.actions);
-  const tail = await ta.unsavedOver(theirs, grown);
   out.safeSave = {
     grown: await ta.extendsHistory(saved, grown), same: await ta.extendsHistory(saved, saved), other: await ta.extendsHistory(theirs, grown),
     onTheirs: await ta.extendsHistory(saved, theirs), undone: await ta.extendsHistory(saved, undone), empty: await ta.extendsHistory(await ta.writeHistory([]), grown),
-    tail: tail.map((x) => [x.type, x.mark ?? null, x.by]), none: (await ta.unsavedOver(grown, grown)).length,
-    replayed: ta.replay(fx, [...await ta.readHistory(theirs), ...tail]).model.marks.map((m) => [m.id, m.x]),
     last: await ta.lastBy(theirs), nobody: await ta.lastBy(await ta.writeHistory(a.actions, { named: false })), blank: await ta.lastBy(null),
   };
+}
+
+// 22. an action whose type has columns is written by position (req/shell/ground-truth/history-file): the study's own, and
+// the shell's approve and checked; a reader without the columns keeps the values as they are written
+{
+  const columns = { "move-mark": ["mark", "to"], "delete-mark": ["mark"] };
+  const at = (k) => new Date(Date.parse("2026-12-08T09:00:00.000Z") + k * 1000).toISOString();
+  const made = [
+    { type: "move-mark", mark: "m1", to: [11, 11] }, { type: "delete-mark", mark: "m2" }, { type: "move-mark", mark: "m1" },
+    { type: "move-mark", mark: "m1", to: [1, 2], note: "by eye" }, { type: "move-mark", mark: "m1", note: "nowhere" },
+    { type: "check", on: true },
+    { type: "approve", id: "m1" }, { type: "approve", id: "m1", fields: { title: "T" } }, { type: "unapprove", id: "m1" },
+    { type: "checked", kind: "missed", box: [0, 0, 640, 480] }, { type: "unchecked", kind: "missed", box: [0, 0, 5, 640, 480, 9] },
+    { type: "approve", book: "b1", text: "of before" },
+  ].map((a, k) => ({ ...a, at: at(k), by: "a@x.org", session: at(0) }));
+  const h = await ta.writeHistory(made, { columns });
+  const known = await ta.readHistory(h, { columns }), unknown = await ta.readHistory(h);
+  const before = { lines: [["2026-12-08T09:00:00Z", "a@x.org"], [0, "move-mark", { mark: "m1", to: [11, 11] }], [1, "approve", { id: "m1" }], [1, "checked", { kind: "missed", box: [0, 0, 4, 4] }]], snapshots: {} };
+  const tupled = { ...fx, COLUMNS: columns };
+  const log = ta.actionLog(tupled, { now: () => at(20), author: () => "a@x.org" }); log.open({ name: "a.png" }, "teststudy"); log.ran(runOf(TWO));
+  log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const saved = await ta.writeHistory(log.actions, { columns }), stored = fx.document(log.model);
+  log.act({ type: "delete-mark", mark: "m2" });
+  const grown = await ta.writeHistory(log.actions, { columns });
+  // the same saved history as a file of before held it, its fields objects
+  const asBefore = await ta.writeHistory(await ta.readHistory(saved, { columns }));
+  out.tuples = {
+    lines: h.lines.slice(1), back: same(known, made), unknown: unknown.slice(0, 2).map(({ type, args }) => [type, args]),
+    rewritten: same((await ta.writeHistory(unknown)).lines, h.lines), standardUnknown: same(unknown.slice(6, 11), made.slice(6, 11)),
+    before: (await ta.readHistory(before, { columns })).map(({ at: _a, by: _b, session: _s, ...a }) => a),
+    check: (await ta.check(tupled, saved, stored)).replay, checkBefore: (await ta.check(tupled, asBefore, stored)).replay,
+    differ: !same(asBefore.lines, saved.lines),
+    extends: await ta.extendsHistory(saved, grown), extendsBefore: await ta.extendsHistory(asBefore, grown, { columns }),
+    last: (await ta.lastBy(h)).at,
+  };
+}
+
+// 23. what a person approved and checked is the history's, never the model's file (req/shell/study/model-schema): the
+// study says what of it its model holds, and the shell hands it with a stored model whose history replays to it
+{
+  const mf = await import(path.join(repo, "web", "models", "model_file.js"));
+  const working = { ...fx, work: (m) => ({ approved: m.edited ?? [], checked: [] }) };
+  const log = fresh(); log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const doc = { ...fx.document(log.model), history: await ta.writeHistory(log.actions) };
+  const given = await ta.withWork(working, doc);
+  const other = await ta.withWork(working, { ...doc, marks: [] });
+  const text = await mf.modelText({ ...given, study: "teststudy/1" });
+  const based = await ta.check(working, doc.history, { ...doc, marks: [] });
+  out.work = {
+    given: given.work, rest: same({ ...given, work: undefined }, doc), mismatch: "work" in other, noWork: (await ta.withWork(fx, doc)) === doc,
+    noHistory: "work" in (await ta.withWork(working, fx.document(log.model))),
+    written: Object.keys(JSON.parse(text).model).includes("work"), bare: "work" in ta.bare(given), base: ta.modelOf(given).work,
+    sameSha: await ta.sha256(given) === await ta.sha256(doc),
+    mismatchBase: [based.replay, based.actions.at(-1).type, based.actions.at(-1).model.work],
+  };
+}
+
+// 24. an action is kept as its study says it (req/shell/ground-truth/history-file): the page may hand one in its own
+// units, and the log holds, replays and writes the study's recorded form
+{
+  const rounding = { ...fx, recorded: (m, a) => (a.type === "move-mark" ? { ...a, to: a.to.map(Math.round) } : a) };
+  const log = fresh(TWO, rounding);
+  log.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  const plain = fresh(); plain.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  out.recorded = { kept: log.actions.at(-1).to,
+    replayed: same(ta.replay(rounding, log.actions).model, log.model), asHanded: plain.actions.at(-1).to };
+}
+
+// 25. an undo hands back the model's items it did not touch as the same objects, from a run's model or a base's
+{
+  const log = fresh();
+  const ran = log.model;
+  log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const moved = log.model;
+  log.act({ type: "move-mark", mark: "m2", to: [52, 53] });
+  log.undo();
+  const one = { m2: log.model.marks[1] === moved.marks[1] };
+  log.undo();
+  one.whole = log.model === ran;
+  const based = ta.actionLog(fx);
+  based.load([{ type: "open", at: "2026-01-01T00:00:00Z" }, { type: "base", at: "2026-01-01T00:00:00Z", model: fx.document(fx.start(runOf(TWO).output)) }]);
+  const loaded = based.model;
+  based.act({ type: "delete-mark", mark: "m1" });
+  based.undo();
+  out.shares = { ...one, base: based.model === loaded };
 }
 
 console.log(JSON.stringify(out));

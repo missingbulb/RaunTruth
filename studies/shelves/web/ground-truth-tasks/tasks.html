@@ -1,0 +1,11 @@
+<template data-slot="tasks">
+  <div id="bs-tasks"></div>
+</template>
+<template data-template="bs-item"><div class="bs-item"><div class="bs-tools"><a data-do="back">Back</a><a data-do="next">Next</a></div><canvas></canvas>
+      <div class="bs-row"><button type="button" data-do="flip" data-help="Turn the picture upside down">Flip</button></div>
+      <div class="bs-fields"></div><div class="bs-add"></div><p class="bs-reading dim" hidden>Reading again…</p>
+      <p class="bs-confirm hint" role="status" hidden>Left as read: Enter again if it is exactly right</p>
+      <div class="bs-verdicts"><button type="button" class="primary" data-do="right">Right</button><button type="button" data-do="wrong">Not a book</button></div></div></template>
+<template data-template="bs-field"><label class="bs-field"><span class="bs-chip" aria-hidden="true"></span><input type="text" dir="auto"></label></template>
+<template data-template="bs-missed"><div><p class="hint">Right-click the photo where a book was missed: Add a book here.</p>
+      <div class="bs-verdicts"><button type="button" data-do="draw">Draw a book</button><button type="button" data-do="none"></button></div></div></template>

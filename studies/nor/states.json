@@ -25,7 +25,7 @@
           {"name": "Skip", "select": "#task-skip", "control": true, "req": "req/nor/truth/order"}
         ]
       },
-      {"name": "The task now", "select": "#task-now", "req": "req/nor/truth/tasks", "unwalked": "shows a candidate to decide, and the finders find none on the walked image",
+      {"name": "The task now", "select": "#task-now", "req": "req/nor/truth/tasks", "unwalked": "shows a node to decide, and the finders find none on the walked image",
         "rule": [
           {"is": "hidden", "approval": "tentative"}
         ],
@@ -37,41 +37,46 @@
           }
         ]
       },
-      {"name": "Card menu", "select": "#card-menu", "req": "req/nor/cards/options", "unwalked": "shows only on a task's card, and the finders find no candidate on the walked image",
+      {"name": "Card menu", "select": "#card-menu", "req": "req/nor/cards/options", "unwalked": "shows only on a task's card, and the finders find no node on the walked image",
         "rule": [
           {"is": "hidden", "about": "it holds a task's card options, under the open task"}
         ]
       }
     ]},
-    {"under": "Image view", "after": "Minimap", "tree": [
-      {"name": "Selected item", "select": "#selected-box", "req": "req/nor/candidates/decide", "unwalked": "shows only once a candidate is picked",
+    {"under": "Image view", "after": "3D view", "tree": [
+      {"name": "Selected item", "select": "#selected-box", "req": "req/nor/nodes/decide", "unwalked": "shows only once a node is picked",
         "rule": [
           {"is": "hidden"}
         ],
         "children": [
-          {"name": "Candidate stepper", "select": "#sel-step", "req": "req/nor/candidates/decide",
+          {"name": "Node stepper", "select": "#sel-step", "req": "req/nor/nodes/decide",
             "children": [
-              {"name": "Previous candidate", "select": "#sel-prev", "control": true, "req": "req/nor/candidates/decide"},
-              {"name": "Next candidate", "select": "#sel-next", "control": true, "req": "req/nor/candidates/decide"}
+              {"name": "Previous node", "select": "#sel-prev", "control": true, "req": "req/nor/nodes/decide"},
+              {"name": "Next node", "select": "#sel-next", "control": true, "req": "req/nor/nodes/decide"}
             ]
           },
-          {"name": "The candidate", "select": "#selected", "req": "req/nor/candidates/decide"}
+          {"name": "The node", "select": "#selected", "req": "req/nor/nodes/decide"}
         ]
       }
     ]}
   ],
-  "samples": "tests/state_samples.py",
+  "samples": "web-tests/state_samples.py",
   "differ": {
+    "Tasks' counters": {
+      "steady": "its tasks, the areas, say no count on every path",
+      "rule": [
+        {
+          "is": "hidden",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/tasks",
+          "about": "its tasks, the areas, say no count: each is its part of the bar alone"
+        }
+      ]
+    },
     "Minimap": {
       "rule": [
         {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas"},
-        {"is": "hidden"}
-      ]
-    },
-    "Minimap button": {
-      "rule": [
-        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/image/minimap"},
-        {"is": "hidden"}
+        {"is": "hidden", "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"}
       ]
     },
     "Minimap's areas": {

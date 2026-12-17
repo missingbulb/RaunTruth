@@ -4,9 +4,9 @@ the sums written as the precision and recall the page shows.
     python3 lab/run.py STUDY                 # every version, a table of how each did
     python3 lab/run.py STUDY v4 v5           # only these
     python3 lab/run.py STUDY --write         # also record them in the study's metrics file, with how they were scored
-    python3 lab/run.py STUDY --truth lab     # only the study's own lab/truth/ (drive: only the GT marks)
+    python3 lab/run.py STUDY --truth lab     # only the study's own lab/truth/ (drive: only the locked models)
 
-The ground truth is the extraction file each GT mark of the study file names (fetch.py; official marks are never scored)
+The ground truth is the model file each lock of the study file names (fetch.py)
 and the files in the study's own lab/truth/, each naming its image by SHA-256. From Review on the study is frozen and
 --write stops. A version scored at several settings (the study's SETTINGS: {version: {name: params}})
 reports each beside its default. Precision is tp / (tp + fp) and recall tp / (tp + fn), over the counts every image's
@@ -23,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch
+import model_file
 from study import Study
 
 
@@ -61,13 +62,13 @@ def committed_truth(study):
         if why:
             print(f'ground truth {os.path.relpath(path, study.dir)} left out: a tagging task undone: {why}', file=sys.stderr)
             continue
-        out.append(dict(subfolder=os.path.relpath(path, study.dir), path=path, doc=doc, sha256=fetch.sha256_of(path)))
+        out.append(dict(subfolder=os.path.relpath(path, study.dir), path=path, doc=model_file.flat(doc), sha256=fetch.sha256_of(path)))
     return out
 
 
 def corpus(study, transport=None, which='all', sf=None, truths=None):
-    """[(image entry, truth)]: every ground-truth file whose image the study's data holds, GT marks first, each
-    image with its damaged areas; which is 'all', 'drive' (the GT marks alone) or 'lab' (the study's own lab/truth/
+    """[(image entry, truth)]: every ground-truth file whose image the study's data holds, locked models first, each
+    image with its damaged areas; which is 'all', 'drive' (the locked models alone) or 'lab' (the study's own lab/truth/
     alone); truths, given, is the whole ground truth in place of all of those (the freeze's committed files)."""
     sf = sf or fetch.study_file(study.id, transport)
     if truths is None:
@@ -143,6 +144,12 @@ def dataset_sha(pairs):
     return hashlib.sha256(json.dumps(sorted([e['sha256'], t['sha256']] for e, t in pairs)).encode()).hexdigest()
 
 
+def _rates(c):
+    """One pair's precision and recall from its own counts."""
+    tp, fp, fn = c.get('tp', 0), c.get('fp', 0), c.get('fn', 0)
+    return dict(precision=round(tp / (tp + fp), 4) if tp + fp else None, recall=round(tp / (tp + fn), 4) if tp + fn else None)
+
+
 def document(study, results, pairs):
     """The study's metrics file: the numbers the page shows, what they were measured on, and how they were scored."""
     people = sum(1 for _, t in pairs if not t['subfolder'].startswith('lab/'))
@@ -156,7 +163,7 @@ def document(study, results, pairs):
                            **({'note': notes[v]} if v in notes else {}),
                            **({'settings': {n: {k: x for k, x in s.items() if k != 'images'} for n, s in by.items() if n}}
                               if len(by) > 1 else {}),
-                           truths={sha: {k: c[k] for k in ('tp', 'fp', 'fn') if k in c} for sha, c in d['images'].items()})
+                           truths={sha: dict({k: c[k] for k in ('tp', 'fp', 'fn') if k in c}, **_rates(c)) for sha, c in d['images'].items()})
     return dict(format='rauntruth-metrics/1', measured=measured, dataset_sha256=dataset_sha(pairs),
                 images=[dict(image_sha256=e['sha256'], name=os.path.basename(e['path']), truth_sha256=t['sha256'],
                              truth=t['subfolder']) for e, t in pairs],

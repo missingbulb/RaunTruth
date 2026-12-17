@@ -1,0 +1,222 @@
+# Recipes read from https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/
+- id: neubias-springer-book-2021-nuclear-rim-band
+  name: Nuclear rim band by dilate minus erode (classic and CLIJ)
+  problem_class: intensity-quantification
+  modality:
+    - confocal
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/Ch05_GPU-accelerating_ImageJ_Macro_image_processing_workflows_using_CLIJ/code/code_clij_final.ijm
+  license: unstated
+  language: clij
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 px
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: connected-components-label
+      params:
+        connectivity: 8
+    - op: remove-border-objects
+    - op: filter-objects-by-size
+      params:
+        min: unscaled
+      as_written: min 800 px
+    - op: binary-dilate
+      out: big
+      params:
+        radius: unstated
+      as_written: box maximum
+    - op: binary-erode
+      out: small
+      params:
+        radius: unstated
+      as_written: box minimum
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: big minus small = rim band
+    - op: measure-regions
+      'on': rim channel
+      note: mean in the band per frame
+  unit: unknown
+  outputs:
+    - intensities
+    - mask
+  failure_modes:
+    - none stated by the source
+  borrow: 'A rim ROI is dilate(mask) minus erode(mask): symmetric band straddling the outline, width set by one radius'
+  hooks:
+    - post
+    - stats
+- id: neubias-springer-book-2021-nuclei-median-li
+  name: Nuclei by median + Li (batch template)
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/Ch02_Batch_Processing_Methods_in_ImageJ/code/01b_Basic_Workflow_prepared.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: split-channels
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 10 px
+    - op: li-cross-entropy-threshold
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 1000
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: 'Large-radius median before Li: a strong edge-preserving smooth makes one blob per nucleus without watershed'
+  hooks:
+    - pre
+    - candidates
+- id: neubias-springer-book-2021-surfcut-surface-layer
+  name: 'SurfCut: signal layer at fixed depth below a curved surface'
+  problem_class: focus-projection
+  also:
+    - membrane-junction-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/Ch06_SurfCut_macro_deconstruction/Exercises_solution_code/SurfCutWorkflowFunc.ijm
+  paper: https://doi.org/10.1186/s12915-019-0657-1
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: convert-bit-depth
+      params:
+        bits: 8
+    - op: gaussian-denoise
+      params:
+        sigma: unstated
+      as_written: xy blur per slice
+    - op: threshold-fixed
+      params:
+        max: unstated
+    - op: cumulative-z-projection
+      note: 'slice k = max of slices 1..k: everything below the first signal becomes solid'
+    - op: z-shift-mask
+      params:
+        top: unstated
+        bottom: unstated
+      note: two copies shifted down by depth1 and depth2; their combination is a shell
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: raw minus the layer mask keeps only the shell
+    - op: max-intensity-projection
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - signal above the surface (debris) lifts the mask
+  borrow: 'Peel a curved tissue: cumulative max-projection makes a solid under-surface mask; shift it in z twice to cut a shell at constant
+    depth'
+  hooks:
+    - pre
+- id: neubias-springer-book-2021-pev-eye-patches-spatial
+  name: 'Eye pigment patches: ilastik classes and nearest-neighbour statistics'
+  problem_class: object-counting
+  also:
+    - tissue-region-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/Ch07_i2i_Quantifying_PEV_in_Drosophila/code/i2i_IJ_macro/Full_Macro.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: flat-field-division
+      params:
+        mode: subtract mean brightfield
+      note: average empty image subtracted
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 2
+    - op: learned-model
+      params:
+        model: ilastik pixel classification
+    - op: threshold-fixed
+      params:
+        class: chosen label
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 50
+    - op: nearest-neighbour-g-clark-evans
+      note: max/min neighbour distance ratio vs ideal triangular packing
+    - op: random-position-null
+      note: patch positions shuffled to build the random expectation
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Compare a measured neighbour-distance statistic against both an ideal lattice and a shuffled null, not against a fixed number
+  hooks:
+    - stats
+- id: neubias-springer-book-2021-unet-argmax-regions
+  name: U-Net probability stack to labels and shape
+  problem_class: cell-segmentation
+  modality:
+    - phase-contrast
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/neubias/neubias-springer-book-2021/blob/7df8138b5ae3624cb0fcf1307444defc775c87ad/Ch04_Building_a_Bioimage_Analysis_Workflow_using_Deep_Learning/ij-macros/postprocessing.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: 2D U-Net via deepImageJ
+      as_written: patch 832, overlap 47
+    - op: image-arithmetic
+      params:
+        operation: argmax-over-channels
+        threshold: 0.34
+      note: probability channels thresholded, times class index, max-projected
+    - op: threshold-fixed
+      params:
+        class: 1
+    - op: measure-regions
+      note: 'MorphoLibJ region analysis: area, perimeter, circularity, ellipse, Feret'
+  unit: unknown
+  outputs:
+    - labels
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: 'Argmax over class channels done with plain arithmetic: mask each channel, multiply by its index, max-project'
+  hooks:
+    - post

@@ -1,0 +1,11 @@
+{
+  "format": "rauntruth-development-history/1",
+  "pseudocode": {
+    "algorithm": "- Count every pixel brighter than the threshold",
+    "scorer": "- Compare the counted pixels with the truth's"
+  },
+  "versions": [
+    {"key": "above", "date": "2026-12-09", "idea": "Count the pixels strictly above the threshold.", "lab_grade": {"f1": 0.7, "judged_by": "a model"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "from", "date": "2026-12-09", "idea": "Count the pixels at or above the threshold.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
+  ]
+}

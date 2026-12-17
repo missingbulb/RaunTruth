@@ -6,7 +6,7 @@ Then each step answers one of the score's complaints with the pixels under the v
 
 0. Each curve point moves onto the brightest line across the vessel within its radius, so the
    evidence below is read on the vessel and not beside it.
-1. A low-confidence candidate stays only if it is a line, not a speck: the signal along its curve has
+1. A faint vessel stays only if it is a line, not a speck: the signal along its curve has
    to beat the same curve turned a quarter turn about its middle, and it may not wander far more than
    a capillary does.
 2. A short loop (docs/literature/BIOLOGY-INVARIANTS.md: real loops run ~9-11 segments) loses its weakest
@@ -35,7 +35,7 @@ STEPS = """\
   - only when the gap between them carries signal
 - Split a four-way junction whose arms pair into two straight lines at different depths: two vessels crossing"""
 
-LINE_OVER_TURNED = 1.0     # noise units: a candidate's signal must beat its own quarter-turned copy by this much
+LINE_OVER_TURNED = 1.0     # noise units: a faint vessel's signal must beat its own quarter-turned copy by this much
 WANDER = 1.6               # curve length over chord; cortical capillaries average 1.27 (Ji 2021), so a short trace far above it is a scribble
 WANDER_WIDTHS = 20.0       # ... the wander test applies to traces shorter than this many widths
 LOOP_KEEP = 0.75          # a loop edge at least this share of the field's median vessel contrast is kept
@@ -59,7 +59,7 @@ def extract(vol, um, source, z_step):
 def repair(m, flat, depth):
     log = {}
     log['points_snapped'] = snap_to_ridge(m, flat)
-    log['candidates_dropped'] = drop_specks(m, flat)
+    log['specks_dropped'] = drop_specks(m, flat)
     log['loop_edges_dropped'] = break_short_loops(m, flat)
     log['gaps_bridged'] = bridge_gaps(m, flat, depth)
     log['crossings_split'] = split_crossings(m)
@@ -75,15 +75,13 @@ def nodes_of(m):
 
 
 def confirmed(e):
-    return e.get('state', 'vessel') in ('vessel', 'accepted')
+    return not e.get('faint')
 
 
 def degrees(m, only_confirmed=True):
     d = {}
     for e in m['edges']:
         if only_confirmed and not confirmed(e):
-            continue
-        if e.get('state') == 'rejected':
             continue
         for k in 'ab':
             d[e[k]] = d.get(e[k], 0) + 1
@@ -105,7 +103,7 @@ def strength(flat, m, e):
 
 
 def join_pass_through(m):
-    """Where only two edges of one state meet, they are one edge: the meeting point becomes a curve point."""
+    """Where only two edges, both faint or both not, meet, they are one edge: the meeting point becomes a curve point."""
     while True:
         deg = degrees(m, only_confirmed=False)
         nodes = nodes_of(m)
@@ -113,9 +111,9 @@ def join_pass_through(m):
         for n, d in deg.items():
             if d != 2:
                 continue
-            es = [e for e in m['edges'] if n in (e['a'], e['b']) and e.get('state') != 'rejected']
+            es = [e for e in m['edges'] if n in (e['a'], e['b'])]
             if len(es) != 2 or es[0] is es[1] or es[0]['a'] == es[0]['b'] or es[1]['a'] == es[1]['b'] \
-                    or es[0].get('state') != es[1].get('state'):
+                    or bool(es[0].get('faint')) != bool(es[1].get('faint')):
                 continue
             e1, e2 = es
             v1 = list(e1['via']) if e1['b'] == n else list(e1['via'])[::-1]
@@ -126,7 +124,6 @@ def join_pass_through(m):
                 continue
             p = nodes[n]
             e1.update({'a': a1, 'b': b2, 'via': v1 + [{k: p[k] for k in ('x', 'y', 'z', 'r')}] + v2})
-            e1.pop('r_a', None); e1.pop('r_b', None)
             m['edges'].remove(e2)
             m['nodes'] = [q for q in m['nodes'] if q['id'] != n]
             done = False
@@ -146,14 +143,14 @@ def renumber(m):
         e['id'] = i
 
 
-# ---- 1. specks among the candidates ------------------------------------------------------------
+# ---- 1. specks among the faint vessels ---------------------------------------------------------
 
 def drop_specks(m, flat):
     um = m['um_per_px']
     nodes = nodes_of(m)
     out = 0
     for e in list(m['edges']):
-        if e.get('state') != 'candidate':
+        if not e.get('faint'):
             continue
         xy, rad = ev.sample_edge(e, nodes, um)
         if len(xy) < 3:
@@ -275,14 +272,14 @@ def bridge_gaps(m, flat, depth):
         if n in used or (kind == 'tip' and target in used):
             continue
         if kind == 'tip':
-            m['edges'].append({'id': 0, 'a': n, 'b': target, 'vessel': None, 'state': 'vessel', 'via': [], 'bridged': True})
+            m['edges'].append({'id': 0, 'a': n, 'b': target, 'vessel': None, 'via': [], 'bridged': True})
             used.update((n, target))
         else:
             i, k = target
             new = split_edge(m, E[i], k, depth)
             if new is None:
                 continue
-            m['edges'].append({'id': 0, 'a': n, 'b': new, 'vessel': None, 'state': 'vessel', 'via': [], 'bridged': True})
+            m['edges'].append({'id': 0, 'a': n, 'b': new, 'vessel': None, 'via': [], 'bridged': True})
             used.add(n)
         made += 1
         # the new edge must not close a short loop
@@ -316,8 +313,6 @@ def split_edge(m, e, k, depth):
     m['nodes'].append({'id': nid, 'x': round((at[0] + .5) * um, 2), 'y': round((at[1] + .5) * um, 2), 'z': round(float(at[2]) if np.isfinite(at[2]) else zz, 2), 'r': round(r, 2)})
     via = list(e['via'])
     first = dict(e, b=nid, via=via[:span]); second = dict(e, a=nid, via=via[span:])
-    for x in (first, second):
-        x.pop('r_a', None); x.pop('r_b', None)
     i = m['edges'].index(e)
     m['edges'][i:i + 1] = [first, second]
     return nid

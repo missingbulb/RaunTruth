@@ -48,3 +48,21 @@
 - **Actor:** @missingbulb (owner), asking that the skills carry this run's lessons for the next
   "make it better".
 - **Model:** claude-opus-5-5
+
+## 2026-12-07 · reworded · hands off to borrowing-published-pipelines
+- **Reason:** the recipe book of published pipelines joined the family; this skill now points to it
+  where a first version is born, a route is chosen or the pool grows.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.

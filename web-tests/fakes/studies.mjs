@@ -4,24 +4,33 @@
 //   studies(ctx).edit(id, (m) => m);       study id's study.json as the test needs it, made from the one served; an
 //                                          edit may change m in place or return another
 //   studies(ctx).editList((list) => list); the list of studies, the same way
+//   studies(ctx).listed(id, {title, stage, description});   the Study Directory's entry for the study as the release wrote it, added
+//                                          where the list has none
 //   studies(ctx).summarised(id, [{file, title, paper}]); the article summaries the site lists for the study, in place
 //                                          of the build's list, which a checkout may not have made
+//   studies(ctx).withoutPart(id, part);    the study's page module listing all its parts but that one
+//   studies(ctx).withoutViewState(id);     the study's page module declaring no view state
 //   studies(ctx).atStage(id, "Analyze");   the study in that stage; fromThisComputer(id): it opens files from this
-//                                          computer alone; rootedAt(id, folder): its own Drive folder is that one;
-//                                          shownTo(id, ...accounts): shown to those accounts alone
+//                                          computer alone; rootedAt(id, folder): its own Drive folder is that one
 const fakes = new WeakMap();
 export const studies = (ctx) => fakes.get(ctx);
 
 const making = (parent) => {
-  const own = { edits: new Map(), list: [], literature: new Map() };
+  const own = { edits: new Map(), list: [], literature: new Map(), dropped: new Map(), stateless: new Set() };
   return {
     edit(id, fn) { own.edits.set(id, [...(own.edits.get(id) || []), fn]); },
     editList(fn) { own.list.push(fn); },
+    listed(id, keys) {
+      this.editList((list) => (!Array.isArray(list) ? list : list.some((m) => m.id === id) ? list.map((m) => (m.id === id ? { ...m, ...keys } : m)) : [...list, { id, ...keys }]));
+    },
     atStage(id, stage) { this.edit(id, (m) => ({ ...m, stage })); },
     fromThisComputer(id) { this.edit(id, (m) => ({ ...m, files: { ...m.files, from: ["local"] } })); },
     rootedAt(id, folder) { this.edit(id, (m) => ({ ...m, root: `https://drive.google.com/drive/folders/${folder.id ?? folder}` })); },
-    shownTo(id, ...accounts) { this.edit(id, (m) => ({ ...m, visibility: { accounts } })); },
     summarised(id, summaries) { own.literature.set(id, summaries); },
+    withoutPart(id, part) { own.dropped.set(id, [...(own.dropped.get(id) || []), part]); },
+    withoutViewState(id) { own.stateless.add(id); },
+    droppedOf: (id) => [...(parent?.droppedOf(id) || []), ...(own.dropped.get(id) || [])],
+    statelessOf: (id) => own.stateless.has(id) || !!parent?.statelessOf(id),
     literatureOf: () => ({ ...(parent?.literatureOf() || {}), ...Object.fromEntries(own.literature) }),
     // the browser's edits, then the context's own
     editsOf: (id) => [...(parent?.editsOf(id) || []), ...(own.edits.get(id) || [])],
@@ -32,12 +41,21 @@ const making = (parent) => {
 // a browser's studies, made on first need
 export const studiesIn = (world) => (world.studies ||= making(null));
 
-const STUDY = /\/studies\/([\w-]+)\/study\.json$/, LIST = /\/web\/studies\.json$/;
+const STUDY = /\/studies\/([\w-]+)\/study\.json$/, LIST = /\/web\/studies\.json$/, PAGE = /\/studies\/([\w-]+)\/web\/([\w-]+)\.js$/;
 
 export async function fakeStudies(ctx, world, outside) {
   const mine = making(studiesIn(world));
   fakes.set(ctx, mine);
   outside.route((u) => /\/web\/literature\.json$/.test(u.pathname), (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mine.literatureOf()) }));
+  // a page module whose parts a test drops: its list of parts without them (req/shell/study/parts); one declaring no
+  // view state (req/shell/study/watched)
+  outside.route((u) => { const m = u.pathname.match(PAGE); return !!m && m[1] === m[2] && (mine.droppedOf(m[1]).length > 0 || mine.statelessOf(m[1])); }, async (route) => {
+    const id = new URL(route.request().url()).pathname.match(PAGE)[1], served = await route.fetch();
+    let text = (await served.text()).replace(/export const parts = \{([^}]*)\}/, (all, list) =>
+      `export const parts = {${list.split(",").filter((e) => !mine.droppedOf(id).includes(e.split(":")[0].trim().replace(/"/g, ""))).join(",")}}`);
+    if (mine.statelessOf(id)) text = text.replace(/^export const viewState = [^;]*;$/m, "");
+    await route.fulfill({ status: 200, contentType: "text/javascript", body: text });
+  });
   outside.route((u) => STUDY.test(u.pathname) || LIST.test(u.pathname), async (route) => {
     const p = new URL(route.request().url()).pathname, id = p.match(STUDY)?.[1];
     const edits = id ? mine.editsOf(id) : mine.listEdits();

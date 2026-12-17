@@ -2,7 +2,7 @@
  "image": {"name": "Slide5_4AP_NoR.sld - Slice1_up_left2.tif", "sha256": "126752b828cf54bfbe8f95b034e1d7a98ba467e732471846d5c506ab34f89f29"},
  "created": "2026-09-26T00:00:00Z",
  "tagger": "Claude, by eye (the lab's labels v1)",
- "about": "Spots drawn from fill's and blobs' candidates and judged by eye: label 1 a NoR, 0 not one, null not judged. The study's labels before any person marked ground truth; lab/ledger.md says how they were made.",
+ "about": "Spots drawn from what fill and blobs found and judged by eye: label 1 a NoR, 0 not one, null not judged. The study's labels before any person marked ground truth; lab/ledger.md says how they were made.",
  "labels": [
   {"x": 147.71428571428572, "y": 1120.4285714285713, "label": 0, "id": 0},
   {"x": 1122.0, "y": 815.0, "label": null, "id": 1},

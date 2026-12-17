@@ -1,4 +1,4 @@
-"""req/shell/viewer-3d: a study in the image3d viewer shows a z-stack in 3D, driven by its channel rows (viewer3d_driver.mjs, in
+"""req/shell/viewer-3d: a z-stack shows in 3D, driven by its channel rows (viewer3d_driver.mjs, in
 headless Chromium with a stand-in worker)."""
 import os
 
@@ -11,4 +11,4 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_viewer3d():
-    run_driver(os.path.join(HERE, 'viewer3d_driver.mjs'), timeout=120)
+    run_driver(os.path.join(HERE, 'viewer3d_driver.mjs'))

@@ -1,0 +1,61 @@
+# Recipes read from https://github.com/tferr/Scripts/blob/dc0801d6288fb63d5ddabc7c552b86b5d74459d0/BAR/src/main/resources/scripts/BAR/
+- id: tferr-scripts-log-dog-two-channel-spots
+  name: Two-channel LoG/DoG spot counter with TrackMate detectors
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/tferr/Scripts/blob/dc0801d6288fb63d5ddabc7c552b86b5d74459d0/BAR/src/main/resources/scripts/BAR/Analysis/LoG-DoG_Spot_Counter.py
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: split-channels
+    - op: log-blob-detector
+      params:
+        radius: 1u
+        quality: user
+      as_written: LoG or DoG detector, radius and quality cut-off per channel; optional median pre-filter and sub-pixel localisation
+    - op: measure-regions
+      note: spot counts per channel in a table
+  unit: spot radius
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: 'Reuse a tracker spot detector headless for plain counting: radius in calibrated units plus a quality cut-off'
+  hooks:
+    - candidates
+- id: tferr-scripts-threshold-from-background-roi
+  name: 'Threshold from a background ROI: mean + k SD'
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/tferr/Scripts/blob/dc0801d6288fb63d5ddabc7c552b86b5d74459d0/BAR/src/main/resources/scripts/BAR/Segmentation/Threshold_From_Background.ijm
+  license: GPL-3.0
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: user draws a ROI on background
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: user factor
+        source: ROI
+    - op: threshold-fixed
+      note: applied to the whole image
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - none stated by the source
+  borrow: Let the user show the background once; threshold = its mean + k SD
+  hooks:
+    - candidates

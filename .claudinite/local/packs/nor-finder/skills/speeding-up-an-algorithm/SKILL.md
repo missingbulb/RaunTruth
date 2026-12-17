@@ -1,6 +1,6 @@
 ---
 name: speeding-up-an-algorithm
-description: A performance pass on a study's algorithm - time and peak memory, in raw Python and in the page's Pyodide - that keeps a change only when the output is bit-identical. Use at the end of a long stretch of algorithm work, when a lab run creeps past what a feedback round tolerates, or when asked for performance or memory analysis. Not deployment sizing (memory limits, instance sizes, device ports).
+description: A performance pass on a study's algorithm, time and memory, keeping only bit-identical changes. Use after long algorithm work, when a lab run grows slow, or for performance analysis.
 metadata:
   body: workflow
   usage:
@@ -16,18 +16,18 @@ so and spend one cycle on it. "The ledger" is the study's own, named in its warm
 
 ## 1. Snapshot, profile, change one hotspot, check
 
-The shared lab's perf tool runs any study's version (NoR's `tl` here, vascular's `v5`):
+The shared lab's perf tool runs any study's version:
 
 ```
-python3 lab/perf.py nor snapshot tl
-```
-
-```
-python3 lab/perf.py nor profile tl
+python3 lab/perf.py <study> snapshot <version>
 ```
 
 ```
-python3 lab/perf.py nor check tl
+python3 lab/perf.py <study> profile <version>
+```
+
+```
+python3 lab/perf.py <study> check <version>
 ```
 
 1. `snapshot` the version before touching it.
@@ -39,17 +39,20 @@ python3 lab/perf.py nor check tl
    [image-algorithm-development](../image-algorithm-development/SKILL.md)'s inner loop, never as
    performance. A lower-precision dtype is the classic trap: it is faster, but it changes ties, and
    the signature catches that.
-5. Log the attempt, kept or reverted, in the ledger's performance table (NoR: `lab/ledger.md` §4),
+5. Log the attempt, kept or reverted, in the ledger's performance table ,
    with the time and the peak before and after. Add a peak column where the table lacks one.
 
 A study without a perf tool gets one before its first pass. Copy the closer of the two. It must
 give a signature over the outputs themselves (never a summary count), the minimum time of a few
 runs, the tracemalloc peak in a separate run, and a non-zero exit when the signature moved.
 
+A speed-up keeps every output identical, so it adds no version entry; where it changes the algorithm's steps, refresh the
+history's pseudocode as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
+
 ## 2. Read the numbers honestly
 
 - Re-check a small gain before claiming it: on the session container, run-to-run noise reached
-  ±15% (NoR ledger §4).
+  ±15%.
 - Weigh speed bought with a higher peak; never wave it through. A lower peak with identical output
   and no slowdown is a gain on its own.
 - The page's Pyodide never returns memory, so its heap after a run is the tab's peak for as long as
@@ -57,7 +60,7 @@ runs, the tracemalloc peak in a separate run, and a non-zero exit when the signa
   later rather than keeping full-size copies. Confirm a pass there, after raw Python:
 
   ```
-  node lab/perf_pyodide.mjs nor <image.tif> tl
+  node lab/perf_pyodide.mjs <study> <image.tif> <version>
   ```
 
   The script's header gives its setup. The number to read is the heap after the run.

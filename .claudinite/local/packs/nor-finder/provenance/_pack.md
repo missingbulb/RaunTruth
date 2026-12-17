@@ -73,3 +73,18 @@
   Tesseract, so CI and every session need both (#1011).
 - **Actor:** Claude.
 - **Mechanism:** the pack's env setup and probe.
+
+## 2026-12-16 · scope-changed · the nor-study and vascular-study packs are folded in (#1594)
+- **Reason:** the owner saw no need for a pack per study; their live skill and rule moved here, and
+  the histories of their retired elements with them.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** the routing guidance in `pack.json` and the RULES.md preamble.
+- **Landed:** #1594
+
+## 2026-12-16 · reworded · a study's own rules live in its folder, never in the pack (#1604)
+- **Source:** owner, answering in the session: "Yes, replace it".
+- **Reason:** the old preamble invited study-named rules, which removability and the
+  `studies-stay-home` check forbid.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

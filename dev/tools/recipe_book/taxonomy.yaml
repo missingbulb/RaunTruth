@@ -1,0 +1,35 @@
+# Closed lists the recipe book's entries draw from. Adding a value is an edit reviewed with the
+# recipes that need it.
+problem_classes:
+  spot-detection: diffraction-limited or small bright puncta, located or counted
+  nuclei-segmentation: nuclei outlined or counted, usually a DNA stain
+  cell-segmentation: whole cells outlined, from a membrane, cytoplasm or brightfield signal
+  tissue-region-segmentation: areas of tissue, layers or regions outlined at low magnification
+  vessel-network: blood or lymph vessels traced into a network, measured by length, branches, caliber
+  neurite-tracing: axons and dendrites of single neurons traced and measured
+  filament-network: cytoskeleton, mitochondria and other intracellular networks
+  fibre-orientation: orientation, alignment and coherence of fibres or textures
+  cell-morphology: per-cell shape of branched cells (microglia, astrocytes) by skeleton, Sholl, fractal
+  colocalisation: overlap or correlation of two channels
+  intensity-quantification: intensity per object or region, background-corrected
+  object-counting: counting objects without outlining them
+  object-classification: assigning detected objects to categories
+  tracking: linking objects across time or z
+  periodic-structure: repeats along a line (sarcomeres, nodes of Ranvier, striations) from profiles
+  myelin-axon-morphometry: axon and myelin outlines, g-ratio, nodes and paranodes
+  synapse-puncta-pairing: pre and post puncta paired across channels
+  membrane-junction-network: cell junctions and membranes traced as a network
+  histology-stain-separation: separating stains in brightfield colour images
+  background-illumination-correction: flattening uneven background and illumination
+  denoise-restore: noise removal and deconvolution
+  registration-stitching: aligning channels, slices, tiles or timepoints
+  focus-projection: extended depth of field, best-focus slice, projections
+  shape-measurement: size and shape descriptors of segmented objects
+  texture-granulometry: texture and size distributions without segmentation
+  calibration-qc: image quality, saturation, focus and calibration checks
+languages: [ijm, groovy, jython, beanshell, javascript, java-plugin, clij, cellprofiler, qupath-groovy, icy-protocol, python, matlab-open, knime, cpp, r]
+modalities: [fluorescence-widefield, confocal, two-photon, light-sheet, super-resolution, brightfield, histology-rgb, electron-microscopy, phase-contrast, 2d, 3d, time-lapse, multichannel]
+outputs: [count, centroids, mask, labels, outlines, skeleton, graph, lengths, widths, branch-counts, areas, volumes, intensities, shape-descriptors, orientation, colocalisation-coefficients, tracks, classes, profiles, periodicity, distances, density, image]
+hooks: [pre, map, candidates, verify, post, stats]
+verified: [code, docs]
+op_kinds: [filter, threshold, morphology, label, measure, graph, geometry, arithmetic, projection, io, control, manual, learned]

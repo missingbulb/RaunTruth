@@ -1,4 +1,4 @@
-"""req/shell/drag/escape: Escape cancels the shell's drags, on the fixture study in headless Chromium with a stand-in worker (drag_escape_driver.mjs)."""
+"""req/shell/drag/escape: Escape cancels the shell's drags, on TestStudy in headless Chromium with a stand-in worker (drag_escape_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest
 

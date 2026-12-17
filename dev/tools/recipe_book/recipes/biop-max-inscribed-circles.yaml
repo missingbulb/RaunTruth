@@ -1,0 +1,35 @@
+# Recipes read from https://github.com/BIOP/ijp-max-inscribed-circles/blob/679ba948fbd0b960b5e3105eadbfb1487da2a998/
+- id: biop-max-inscribed-circles-max-inscribed-circles-spine
+  name: Largest inscribed circles and a circle-based spine
+  problem_class: shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - binary object or ROI
+  source: https://github.com/BIOP/ijp-max-inscribed-circles/blob/679ba948fbd0b960b5e3105eadbfb1487da2a998/src/main/java/ch/epfl/biop/MaxInscribedCircles.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: distance-transform
+    - op: h-maxima
+      note: global maximum of the EDM = centre and radius of the largest circle
+    - op: max-inscribed-circles
+      note: fill that circle, recompute, repeat until the radius falls below a minimum diameter
+    - op: derived-measure
+      params:
+        what: circle-centre-path
+        closeness: user tolerance
+      note: spine = path through neighbouring circle centres
+  unit: unknown
+  outputs:
+    - widths
+    - skeleton
+    - lengths
+  failure_modes:
+    - slow below about 10 px diameter per the source
+  borrow: 'Greedy packing: take the EDM maximum, erase its disc, repeat; the chain of centres is a spur-free centre line with widths'
+  hooks:
+    - post
+    - stats

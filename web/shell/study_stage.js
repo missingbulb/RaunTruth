@@ -1,0 +1,194 @@
+// The study's stage on both pages (req/shell/study/stage): read from the study file, its tag in the switcher, and the stages popping up
+// beside the switcher while a tag is hovered (shell/study/stage-popup). What it measures and the actions it lists are the stage table's
+// (stages.js); the page hands it the study on show and what this user may do there.
+"use strict";
+import { STAGES, NAME, LIGHT, WHAT, NEXT, stageOf, gates, lines } from "./stages.js";
+import { hiddenImage } from "../formats/tags.js";
+import { marksOf } from "../models/truth_folders.js";
+import { lockedFile } from "../models/lock.js";
+import { popup, closesOnLeave } from "../base/placement.js";
+import { redraw } from "../base/redrawn.js";
+import { keepFiles } from "./remembered_files.js";
+/** @import { Stage, GateFacts } from "./stages.js" */
+/** @import { Query } from "./page.js" */
+/** @import { Account } from "./account.js" */
+/** @import { store } from "../storage/storage.js" */
+/** @import { studyPlace, Truth } from "../storage/study_root.js" */
+/** @import { StudyChannel } from "../formats/channels.js" */
+
+// what of the study on show (its study.json) this module reads, and the settings its study file puts on it
+/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown }} ShownStudy */
+// the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
+/** @typedef {{ title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, stage?: string | null }} KeptSettings */
+/** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
+
+// what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
+// page selects these, and the next ordinary write of the file carries them
+/** @type {WeakMap<ShownStudy, KeptSettings & { measures: Record<string, string> }>} */
+const asStarted = new WeakMap();
+/** @param {ShownStudy} m */
+const settingsOf = (m) => {
+  if (!asStarted.has(m)) {
+    asStarted.set(m, { title: m.title ?? null, stage: m.stage ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
+      truth: { areas: m.groundTruth?.areas ?? null, ring: m.groundTruth?.ring ?? null },
+      measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])) });
+  }
+  return /** @type {KeptSettings & { measures: Record<string, string> }} */ (asStarted.get(m));
+};
+
+// The study on show drawn by what its study file says (req/shell/study/settings): its name, description, article, channels and
+// the ground truth's areas and ring colour overlay what its study.json holds; a key the file lacks leaves the study.json's. A
+// description or an article the file holds as empty is one the owner took out, so it is none; a name is never empty.
+/**
+ * @param {ShownStudy} manifest
+ * @param {Partial<KeptSettings> | null | undefined} file
+ */
+export function applySettings(manifest, file) {
+  if (!file) return;
+  if (typeof file.title === "string" && file.title) manifest.title = file.title;
+  for (const k of /** @type {const} */ (["description", "article"])) if (typeof file[k] === "string") manifest[k] = file[k];
+  if (Array.isArray(file.channels) && file.channels.length) manifest.channels = file.channels;
+  const truth = /** @type {Partial<Truth>} */ (file.truth ?? {});
+  if (truth.areas != null || truth.ring != null) {
+    manifest.groundTruth = { ...manifest.groundTruth, ...(truth.areas != null ? { areas: truth.areas } : {}), ...(truth.ring != null ? { ring: truth.ring } : {}) };
+  }
+}
+/**
+ * @param {Partial<KeptSettings>} file
+ * @returns {KeptSettings}
+ */
+const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null,
+  channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null } });
+
+// the study's stage from what its study file says, {stage}, as readStage gives it: none for a study with no stage
+/**
+ * @param {Pick<ShownStudy, "stage"> | null} manifest
+ * @param {{ stage?: unknown } | null} file
+ * @returns {Stage | null}
+ */
+export const stageFrom = (manifest, file) => (!manifest || manifest.stage == null ? manifest?.stage ?? null : stageOf(file, manifest));
+
+// the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
+// minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
+// it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
+// reach, so not asked. onSettings(id, doc): told of what the file itself says as it is read, null where the root holds none. The settings the file holds are put on the manifest too, as the account last read them while the store is out
+// of reach.
+/**
+ * @param {{ manifest: ShownStudy | null, remote: Pick<typeof store, "ready">, signIn: Account, place: StudyPlace, offline: () => boolean, fresh?: boolean, onSettings?: (id: string, doc: unknown) => void }} reading
+ * @returns {Promise<Stage | null>}
+ */
+export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
+  if (!manifest || manifest.stage == null) return stageFrom(manifest, null);
+  const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
+  let file = null;
+  if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
+    try {
+      file = await place.settings({ fresh, fallback: settingsOf(manifest) });
+      if (file) onSettings(manifest.id, file.doc);
+      if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
+      if (file && signIn.signedIn()) signIn.learn(settings, kept(file));
+      // the ids it was read from, for the next visit to read at once (req/shell/study/remembered-reads)
+      if (file && signIn.signedIn()) keepFiles(signIn, manifest.id, file);
+      // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
+      if (file) manifest.spacing = file.spacing;
+    } catch (e) { if (!/** @type {{ noAccess?: boolean } | undefined} */ (e)?.noAccess) console.warn("the study's stage was not read:", e); }
+  }
+  applySettings(manifest, file ?? /** @type {KeptSettings | null} */ (signIn.learned(settings)));
+  const last = signIn.learned(name);
+  return stageOf(file || (STAGES.includes(last) ? { stage: last } : null), manifest);
+}
+
+// a study's stage in the switcher: a small label bordered in the stage's colour; a study with none leaves it empty
+/**
+ * @param {HTMLElement} tag
+ * @param {string | null | undefined} stage
+ */
+export function stageTag(tag, stage) {
+  const name = NAME[/** @type {Stage} */ (stage)] || "";
+  if (tag.textContent !== name) tag.textContent = name;
+  tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[/** @type {Stage} */ (stage)] || "";
+}
+
+// the page's stage drawn: on the page's root, and on the study's tag in the switcher
+/**
+ * @param {Query} $
+ * @param {Pick<ShownStudy, "id" | "stage">} manifest
+ */
+export function showStage($, manifest) {
+  if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
+  const tag = $(`#study-list a[data-id="${manifest.id}"] .stage-tag`);
+  if (tag) stageTag(tag, manifest.stage);
+}
+
+// The stages, the given one highlighted and those before it crossed out, with what moves a study on from it; for the study on show also
+// what the page measures of the gate and a line for each action open to this user. current(): the study on show; may(): {manager, save,
+// manage}, what the store lets this user do in it.
+/**
+ * @param {{ $: Query, esc: (text: string) => string, place: Pick<StudyPlace, "settings">, current: () => Pick<ShownStudy, "id" | "stage"> | null, may: () => { manager: boolean, save: boolean, manage: boolean } }} deps
+ */
+export function stagePopup({ $, esc, place, current, may }) {
+  const pop = $("#stage-pop"), close = closesOnLeave(pop, () => pop.matches(":hover"));
+  const at = popup(pop, { side: "right", gap: 8 });
+  /**
+   * @param {Stage} stage
+   * @param {string} id
+   */
+  function fill(stage, id) {
+    const now = STAGES.indexOf(stage);
+    redraw($("#stage-list"), ...STAGES.map((name, k) => {
+      const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
+      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${esc(NAME[name])}</span><span class="what">${esc(WHAT[name])}</span>`;
+      return li;
+    }));
+    $("#stage-next").textContent = NEXT[stage] || "";
+    $("#stage-gates").replaceChildren(); $("#stage-actions").replaceChildren();
+    if (current()?.id === id) fillLines(stage, id);
+  }
+  // what the page measures of the study's gate: how many images its index lists for this user, and how many of them have a locked
+  // model; null where the study file or its index cannot be read
+  /** @returns {Promise<GateFacts | null>} */
+  async function facts() {
+    try {
+      const s = await place.settings();
+      if (!s?.index) return null;
+      const images = s.index.images.filter((im) => may().manager || !hiddenImage(im, s.hide));
+      return { images: images.length, locked: images.filter((im) => !!lockedFile(marksOf(s.marks, im.sha))).length };
+    } catch (e) { console.warn("the study's gate was not measured:", e); return null; }
+  }
+  /**
+   * @param {Stage} stage
+   * @param {string} id
+   */
+  async function fillLines(stage, id) {
+    const f = await facts();
+    if (current()?.id !== id || /** @type {Pick<ShownStudy, "id" | "stage">} */ (current()).stage !== stage) return;
+    /**
+     * @param {string} text
+     * @param {string} [action]
+     */
+    const item = (text, action) => {
+      const li = Object.assign(document.createElement("li"), { textContent: text });
+      if (action) li.dataset.action = action;
+      return li;
+    };
+    const { save, manage } = may();
+    redraw($("#stage-gates"), ...gates(stage, f).map((t) => item(t)));
+    redraw($("#stage-actions"), ...lines(stage, { save, manage }, f).map(([action, text]) => item(text, action)));
+  }
+  // the stages pop up beside the switcher while a study's stage label is hovered, about that study
+  /** @param {HTMLElement} tag */
+  function hover(tag) {
+    tag.addEventListener("mouseenter", () => {
+      if (!tag.dataset.stage) return;
+      close.stay();
+      fill(/** @type {Stage} */ (tag.dataset.stage), /** @type {string} */ (/** @type {HTMLAnchorElement} */ (tag.closest("a")).dataset.id));
+      const menu = $("#study-menu .pop").getBoundingClientRect(), row = /** @type {HTMLAnchorElement} */ (tag.closest("a")).getBoundingClientRect();
+      if (!pop.matches(":popover-open")) pop.showPopover();
+      at.at({ left: menu.left, right: menu.right, top: row.top - 12, bottom: row.bottom });
+    });
+    tag.addEventListener("mouseleave", close.leave);
+  }
+  pop.addEventListener("mouseenter", close.stay);
+  pop.addEventListener("mouseleave", close.leave);
+  return { hover, pop };
+}

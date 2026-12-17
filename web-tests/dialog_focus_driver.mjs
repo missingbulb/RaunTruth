@@ -3,11 +3,12 @@
 // on the control that opened it, or, where that control went, on the one that leads back to it.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/dialog_focus_driver.mjs
-import { pw, launch, mustHold } from "./harness.mjs";
+import { pw, launch, mustHold, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { frames } from "./page_frames.mjs";
 import { world } from "./world.mjs";
 import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
@@ -60,10 +61,12 @@ await settle();
 
 // ---- req/shell/dialogs/focus-kept: the control with the keyboard redrawn, hidden or disabled ----
 // a redraw stands in as the test's own: the control replaced by a copy of itself, as a list that draws itself again does
-const kept = async (want) => !!(await orMissed(page.waitForFunction((w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want, { timeout: 3000 })));
+const kept = async (want) => !!(await orMissed(page.waitForFunction((w) => { const a = document.activeElement; return a !== document.body && (!w || a.id === w); }, want, { timeout: STEP })));
 await page.focus("#sb-version");
-await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
-await settle();
+await expecting(/rebuilt the same/, async () => {
+  await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
+  await settle();
+});
 await mustHold(await kept("sb-version"), "a control redrawn with the keyboard on it: its redrawn copy has the keyboard", await focus());
 
 await page.focus("#sb-version");
@@ -104,8 +107,10 @@ await settle();
 // the contrast: a click on nothing that takes the keyboard leaves it on the body, and a later redraw does not take it back
 await page.focus("#sb-version");
 await page.mouse.click(700, 450);
-await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
-await settle();
+await expecting(/rebuilt the same/, async () => {
+  await page.evaluate(() => { const b = $("#sb-version"); b.replaceWith(b.cloneNode(true)); });
+  await settle();
+});
 { const f = await focus(); await mustHold(f === "body", "a click on nothing, then a redraw: the keyboard stays where the click left it", f); }
 
 // and a control that lets the keyboard go while it is still there and usable leaves it on the page itself
@@ -115,9 +120,9 @@ await settle();
 { const f = await focus(); await mustHold(f === "body", "the keyboard let go by a control still there stays on the page", f); }
 
 // every dialog of both pages wears the page's own frame, a hairline and round corners, none the browser's
-for (const [at, atLeast] of [["/web/index.html", 11], ["/web/setup.html", 14]]) {
+for (const [at, atLeast] of [["/web/index.html", 11], ["/web/setup.html", 6]]) {
   const p = await w.device().visits(at, { until: "none" });
-  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0 && [...document.styleSheets].some((s) => /style\.css/.test(s.href || "")));
+  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0 && [...document.querySelectorAll("link[rel=stylesheet]")].every((l) => l.sheet));
   const looks = await p.evaluate(() => [...document.querySelectorAll("dialog")].map((d) => { const c = getComputedStyle(d); return [d.id, c.borderTopWidth, parseFloat(c.borderTopLeftRadius)]; }));
   const odd = looks.filter(([, width, radius]) => width !== "1px" || !(radius > 0));
   await mustHold(looks.length >= atLeast && !odd.length, `the ${looks.length} dialogs of ${at} have the page's frame`, odd);

@@ -1,0 +1,56 @@
+"""req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/models/model_file.js, under Node by
+model_envelope_driver.mjs against the tests' own study): its keys, its text a line per item and per action, a file that is
+no envelope refused, and a later major refused."""
+import json
+import os
+
+import pytest
+
+pytestmark = pytest.mark.full
+HERE = os.path.dirname(os.path.abspath(__file__))
+from drivers import run_driver
+
+
+@pytest.fixture(scope='module')
+def out():
+    r = run_driver(os.path.join(HERE, 'model_envelope_driver.mjs'), check=False)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_a_file_is_the_shells_envelope_with_the_model_under_its_own_key(out):
+    e = out['envelope']
+    assert e['keys'] == ['format', 'study', 'image', 'model', 'history', 'snapshots']
+    assert e['format'] == 'rauntruth-model/2' and e['study'] == 'teststudy/1'
+    assert e['image'] == {'name': 'a.png', 'sha256': 'ab' * 32, 'um_per_px': 0.5}
+    # nothing of the shell's in the model
+    assert e['modelKeys'] == ['checked', 'labels', 'marks']
+    assert e['history'] == ['a@x.org', 'run', 'add-mark'] and e['snapshots'] == 1
+    # read back, it is the document that was written, and its history replays to its model
+    assert e['back'] and e['hash'] and e['check'] == 'verified'
+
+
+def test_the_text_has_a_line_per_item_and_per_action_and_one_edit_changes_only_its_lines(out):
+    e = out['envelope']
+    assert e['markLines'] == 3 and e['actionLines'] == 2 and e['imageLine'] == 1 and e['endsWithNewline']
+    # a file nobody changed is written as the same bytes
+    assert e['again']
+    # moving one mark: its line in the model changes and one action is added
+    assert len(e['gone']) == 1 and '"m3"' in e['gone'][0]
+    assert len(e['changed']) == 2 and '"m3"' in e['changed'][0] and '"move-mark"' in e['changed'][1]
+
+
+def test_a_file_that_is_no_envelope_is_refused(out):
+    o = out['old']
+    assert o['refused'] and 'not a model file' in o['refused']
+    assert o['formatted'] and 'not a model file' in o['formatted'] and 'acme-model/1' in o['formatted']
+
+
+def test_an_envelope_of_a_later_major_is_refused(out):
+    n = out['newer']
+    assert 'newer version' in n['refused'] and n['minor'] == 0
+
+
+def test_the_study_key_is_the_id_and_the_models_version(out):
+    # a study that names its model's version says it itself
+    assert out['tag'] == ['zet/2', 'teststudy/1', 'acme/1', 'qxr/2', 'qxr/1']

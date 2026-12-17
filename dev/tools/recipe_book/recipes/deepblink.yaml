@@ -1,0 +1,36 @@
+- id: deepblink-predict
+  name: 'deepBlink: z-score normalise, pad to power of two, grid-cell network, probability cut'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - diffraction-limited spots; a pretrained model matching the modality
+  source: https://github.com/BBQuercus/deepBlink/blob/5de381a763395765a75d77c3205dd0970599a3a4/deepblink/inference.py
+  paper: https://doi.org/10.1093/nar/gkab546
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: local-contrast-normalisation
+      as_written: 'whole-image z-score: subtract the mean, divide by the SD'
+      note: global, not local
+    - op: learned-model
+      params:
+        model: deepBlink (grid cells with probability and in-cell offset)
+      as_written: image reflect-padded at the bottom and right to the next power of two
+    - op: threshold-fixed
+      params:
+        value: 0.5
+      as_written: cells with probability above 0.5 (or a user value) become coordinates = cell origin + predicted offset
+    - op: remove-border-objects
+      as_written: coordinates falling in the padding removed
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - at most one spot per grid cell
+  borrow: 'Predict per coarse grid cell a probability and an in-cell offset: sub-pixel output without heatmap peak finding'
+  hooks:
+    - candidates

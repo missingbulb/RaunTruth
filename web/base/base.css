@@ -1,0 +1,196 @@
+@layer reset {
+* { box-sizing: border-box; }
+/* the browser's own rule reaches HTML elements only, and loses to any display an author rule sets. Where the engine
+   transitions no display, a fold being hidden is kept on show while it fades, by the motion layer */
+[hidden]:not([data-fold-going]) { display: none !important; }
+}
+
+@layer base {
+.lt, .filter .badge { color: color-mix(in srgb, var(--c), var(--black) var(--ink-amt)); }
+/* a fixed frame: header, three columns and the footer fill the window; only the columns scroll */
+html, body { height: 100%; overflow: hidden; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-9)/1.4 system-ui, sans-serif;
+  display: grid; grid-template-rows: 64px minmax(0, 1fr) 1cm; }
+slot-here { display: none; }
+h2 { font-size: var(--fs-10); margin: 0 0 6px; }
+.dim { color: var(--dim); }
+button, select, input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); }
+button { font-size: var(--fs-9); line-height: 1.4; padding: calc((var(--ctl-h) - 2px - 1.4em) / 2) var(--ctl-pad); cursor: pointer; }
+button:not(:disabled):hover { border-color: var(--dim); }
+select, input[type=text], input[type=number] { padding: 4px 8px; background: var(--bg); }
+select, input:is([type=text], [type=search], [type=url]) { height: var(--ctl-h); padding: 0 var(--field-pad); background: var(--bg); }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.menu .pop .item { text-align: left; border: 0; background: none; padding: 4px 2px; white-space: nowrap; }
+.menu .pop .item:not(:disabled):hover { color: var(--accent); }
+.menu .pop a.item { display: block; color: var(--text); text-decoration: none; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px; }
+.box + .box { margin-top: var(--pad); }
+.box h2 { margin-bottom: 10px; }
+.box select { width: 100%; }
+.sec-head .link { padding: 0; }
+/* a box header's icon button, at its far edge */
+.sec-head .head-icon { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; border-color: transparent; background: none; color: var(--dim); }
+.sec-head .head-icon:not(:disabled):hover { color: var(--accent); border-color: var(--line); }
+.row { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+/* a button shines while it is the next thing to press */
+.shine { position: relative; overflow: hidden; box-shadow: 0 0 10px var(--accent); }
+.shine::after { pointer-events: none; content: ""; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(100deg, transparent, var(--sheen), transparent); animation: shine 1.8s ease-in-out 3 both; }
+@keyframes shine { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+/* folding parts of a box */
+details.fold { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.fold > summary { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: var(--fs-8); font-weight: 600; color: var(--dim); list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+/* every fold's arrow: a small triangle pointing right when folded and down when open, centred on its text */
+details.fold > summary::before, .box.foldable > .sec-head h2::before { content: ""; flex: none; width: 0; height: 0;
+  border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
+details.fold[open] > summary::before, .box.foldable:not(.folded) > .sec-head h2::before { transform: rotate(90deg); }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sec-head h2, .sec-head button { margin: 0; white-space: nowrap; }
+.box > .sec-head { margin-bottom: 10px; }
+.box.foldable.folded > .sec-head { margin-bottom: 0; }
+.sec-head button { padding: 3px 10px; font-size: var(--fs-6); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: var(--fs-6); }
+button.link:not(:disabled):hover { text-decoration: underline; }
+button.link:disabled { color: var(--dim); }
+.hint { color: var(--dim); font-size: var(--fs-6); margin: 4px 0 8px; }
+.hint.slow { color: var(--warn); margin-bottom: 0; }
+
+.help { display: inline-flex; flex: none; box-sizing: border-box; align-items: center; justify-content: center; width: 14px; height: 14px; padding: 0; margin-left: 2px; border-radius: 50%;
+  border: 1px solid var(--dim); color: var(--dim); font-size: var(--fs-2); font-weight: 700; line-height: 1; cursor: help; vertical-align: 1px; }
+.help:hover, .help:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+button.tool { display: inline-flex; align-items: center; justify-content: center; width: 34px; padding: 4px 0; }
+button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--bg); color: var(--accent); }
+/* the overlay options, folded into one dropdown */
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: " ▾"; color: var(--dim); }
+.menu[aria-disabled=true] > summary { opacity: .45; cursor: default; }
+.menu .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: 8px; min-width: 170px;
+  padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
+.menu .pop.right { left: auto; right: 0; }
+.menu .pop label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.menu .opt { display: flex; align-items: center; gap: 8px; }
+.menu .opt label { flex: 1; }
+.menu .opt input[type=range] { width: 80px; }
+.menu .opt input[type=color] { width: 26px; height: 22px; padding: 0 2px; }
+.menu .pop label.num input { width: 58px; padding: 2px 6px; }
+/* a row of choices in a menu, one pressed (req/shell/image/toolbar) */
+.menu .seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.menu .seg button { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 10px; font-size: var(--fs-8); white-space: nowrap; }
+.menu .seg button:last-child { border-right: 0; }
+.menu .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.menu .seg button:disabled { opacity: .45; }
+.menu .col { display: flex; flex-direction: column; gap: 8px; }
+.menu .pop output { min-width: 9ch; font-size: var(--fs-6); color: var(--dim); }
+/* a card whose task is still open */
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; background: transparent; padding: 5px 14px; }
+.tabs button + button { border-left: 1px solid var(--line); }
+.tabs button.on { background: var(--accent); color: var(--on-accent); }
+.tabs span { opacity: .75; font-variant-numeric: tabular-nums; }
+button.icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--pink); border-radius: 50%; animation: spin .8s linear infinite; visibility: hidden; }
+.spin.on { visibility: visible; }
+/* a button at work: held, with a small spinner after its label */
+button.working:disabled { opacity: 1; cursor: progress; }
+button.working::after { content: ""; display: inline-block; width: .75em; height: .75em; margin-left: .45em; vertical-align: -.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+.spin.big { width: 44px; height: 44px; border-width: 4px; visibility: visible; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* a hover popup leaving: the moment the pointer may come back in, which ends in its closing */
+.hover-pop.leaving { opacity: 0; transition: opacity 0s 300ms; }
+#remote-dlg, #memory-dlg, #history-dlg, #flicker-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
+#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: var(--scrim); }
+.dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop, #tag-dlg::backdrop { background: var(--scrim); }
+#gt-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
+kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; }
+.rows { max-height: min(62vh, 560px); overflow-y: auto; padding-right: 6px; }
+.rows .entry { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: var(--fs-8); }
+.rows .entry.within { padding-left: 15px; }
+.rows .entry + .entry { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.rows .entry .pic { flex: none; width: 28px; height: 28px; object-fit: cover; border-radius: 3px; align-self: center; }
+.rows .entry .label { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rows .entry .name { overflow-wrap: anywhere; }
+.rows .entry .what { color: var(--dim); font-size: var(--fs-6); }
+.rows .size { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
+/* tags and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: var(--fs-6); white-space: nowrap; }
+.tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
+.tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: var(--fs-8); line-height: 1; }
+.tag-chip .untag:hover { color: var(--err); }
+/* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
+.tag-field:focus-within { border-color: var(--accent); }
+.tag-field .tag-chip { font-size: var(--fs-7); padding: 2px 3px 2px 9px; background: var(--panel); }
+.tag-field .tag-chip { margin: 3px 0; }
+.tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
+.tag-field .tag-chip .untag { font-size: var(--fs-10); padding: 0 4px; }
+.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
+/* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
+   dim while hidden, as a password field's show toggle is: an area's, a channel's */
+input.eye-check { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 4px;
+  background: var(--accent); cursor: pointer;
+  -webkit-mask: var(--eye-open) center / 18px 18px no-repeat; mask: var(--eye-open) center / 18px 18px no-repeat; }
+input.eye-check:not(:checked) { background: var(--dim); -webkit-mask-image: var(--eye-shut); mask-image: var(--eye-shut); }
+input.eye-check:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+input.eye-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input.eye-check:disabled { opacity: .3; cursor: default; }
+.mask-btns { display: flex; gap: 6px; margin-bottom: 10px; }
+.mask-btns button { padding: 3px 10px; font-size: var(--fs-6); }
+/* req/shell/controls/one-look: in a bar or a row among other things */
+.toolbar button:not(.tool):not(.zoom *), .sec-head button:not(.link, .head-icon), .mask-btns button {
+  font-size: var(--fs-6); line-height: 1.4; padding: calc((var(--bar-h) - 2px - 1.4em) / 2) 10px; }
+/* a button of an icon alone: a square of its place's height, with the controls' corners */
+button.icon { width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-ctl); }
+button.tool, .sec-head .head-icon { width: var(--bar-h); height: var(--bar-h); padding: 0; border-color: var(--line); background: var(--panel); color: var(--text); }
+/* a link, the page's own or one leading away */
+button.link { font-size: var(--fs-6); line-height: 1.4; }
+:is(#setup-body, #left, dialog) a[href] { color: var(--accent); text-decoration: none; }
+:is(#setup-body, #left, dialog) a[href]:hover { text-decoration: underline; }
+/* req/shell/dialogs/close-as-opened. One fold for whatever makes room for itself on the page: a part marked data-fold, shown
+   and hidden by its hidden attribute, draws out to its own height and back in, the page reading it as shown or hidden
+   from the first moment */
+[data-fold] { overflow: clip; transition: height var(--fold), opacity var(--fold), display var(--fold) allow-discrete; }
+[data-fold][hidden] { height: 0; opacity: 0; }
+/* a box folding takes its parts with it at once: the box's own motion is the one that shows */
+.box.folded [data-fold] { transition: none; }
+@starting-style { [data-fold]:not([hidden]) { height: 0; opacity: 0; } }
+/* a dialog a press opened goes back toward what opened it as it closes, read as closed from the first moment */
+dialog { transition: opacity var(--fold), transform var(--fold), overlay var(--fold) allow-discrete, display var(--fold) allow-discrete; }
+dialog:not([open]) { opacity: 0; transform: var(--grew-from, scale(.96)); }
+dialog::backdrop { transition: opacity var(--fold), overlay var(--fold) allow-discrete, display var(--fold) allow-discrete; }
+dialog:not([open])::backdrop { opacity: 0; }
+}
+
+@layer motion {
+/* a part being hidden kept on show while it folds away, where the engine transitions no display, in the display it
+   had: over every rule but an important one, as a style of its own would be */
+[data-fold-going] { display: var(--fold-display) !important; }
+.offscreen, .offscreen::before, .offscreen::after { animation-play-state: paused !important; }
+/* animations turned off (the CPU tab): nothing moves but a spinner, which says the page is working rather than stuck */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+:root[data-motion="off"] .spin, :root[data-motion="off"] button.working::after, :root[data-motion="off"] #image-pick.working .pick-name::after { animation: spin .8s linear infinite !important; }
+/* the busy time and a hover popup's grace before closing are clocks, not motion: they keep time with animations off */
+:root[data-motion="off"] #busy-time::after { animation: busy-count 86400s steps(86400) forwards !important; }
+:root[data-motion="off"] .hover-pop.leaving { transition: opacity 0s 300ms !important; }
+:root[data-motion="off"] #busy.scan #scan-light { display: none; }
+/* still, a shining button looks plain: a frozen sweep and a halo read as a smudge */
+:root[data-motion="off"] .shine { box-shadow: none; }
+:root[data-motion="off"] .shine::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-fold], #gt-tasks .task-body, dialog, dialog::backdrop, #edit-history { transition: none; }
+}
+}

@@ -1,0 +1,434 @@
+{
+ "app, a study": {
+  "rounds": [
+   {
+    "asked": [
+     "app folder: read the settings file",
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json",
+     "list the study's folder"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   },
+   {
+    "asked": [
+     "batch"
+    ],
+    "batched": [
+     "details of Data (capabilities(canAddChildren))",
+     "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   }
+  ],
+  "usable": 2,
+  "draws": {
+   "title": 1,
+   "studyMenu": 6,
+   "userMenu": 2,
+   "imageBox": 5,
+   "analysisBox": 7,
+   "summaryBox": 4,
+   "toolbar": 5,
+   "imageView": 6,
+   "status": 1
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 2,
+   "analysisBox": 1,
+   "summaryBox": 1,
+   "toolbar": 1,
+   "imageView": 1,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 0,
+   "userMenu": 0,
+   "imageBox": 0,
+   "analysisBox": 0,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 0,
+   "status": 0
+  }
+ },
+ "app, a study and an image": {
+  "rounds": [
+   {
+    "asked": [
+     "app folder: read the settings file",
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json",
+     "list the study's folder"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   },
+   {
+    "asked": [
+     "batch",
+     "download first.png",
+     "list first_model.json in Data"
+    ],
+    "batched": [
+     "details of Data (capabilities(canAddChildren))",
+     "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   },
+   {
+    "asked": [
+     "app folder: PATCH the settings file"
+    ]
+   }
+  ],
+  "usable": 2,
+  "draws": {
+   "title": 1,
+   "studyMenu": 6,
+   "userMenu": 2,
+   "imageBox": 15,
+   "analysisBox": 11,
+   "summaryBox": 7,
+   "toolbar": 6,
+   "imageView": 10,
+   "status": 3
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 2,
+   "analysisBox": 1,
+   "summaryBox": 1,
+   "toolbar": 1,
+   "imageView": 2,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 0,
+   "userMenu": 0,
+   "imageBox": 0,
+   "analysisBox": 0,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 0,
+   "status": 0
+  }
+ },
+ "app, a study, an image and its model": {
+  "rounds": [
+   {
+    "asked": [
+     "app folder: read the settings file",
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json",
+     "download second_model.json",
+     "list the study's folder"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   },
+   {
+    "asked": [
+     "batch",
+     "download second.png",
+     "list second_model.json in Data"
+    ],
+    "batched": [
+     "details of Data (capabilities(canAddChildren))",
+     "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   },
+   {
+    "asked": [
+     "app folder: PATCH the settings file"
+    ]
+   }
+  ],
+  "usable": 2,
+  "draws": {
+   "title": 1,
+   "studyMenu": 6,
+   "userMenu": 2,
+   "imageBox": 15,
+   "analysisBox": 15,
+   "summaryBox": 9,
+   "toolbar": 7,
+   "imageView": 12,
+   "status": 4
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 2,
+   "analysisBox": 1,
+   "summaryBox": 1,
+   "toolbar": 1,
+   "imageView": 2,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 0,
+   "userMenu": 0,
+   "imageBox": 0,
+   "analysisBox": 0,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 0,
+   "status": 0
+  }
+ },
+ "app, a study, the settings answered last": {
+  "rounds": [
+   {
+    "asked": [
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json",
+     "list the study's folder"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   },
+   {
+    "asked": [
+     "batch"
+    ],
+    "batched": [
+     "details of Data (capabilities(canAddChildren))",
+     "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   },
+   {
+    "asked": [
+     "app folder: read the settings file"
+    ]
+   }
+  ],
+  "usable": 2,
+  "draws": {
+   "title": 1,
+   "studyMenu": 6,
+   "userMenu": 2,
+   "imageBox": 5,
+   "analysisBox": 7,
+   "summaryBox": 4,
+   "toolbar": 5,
+   "imageView": 6,
+   "status": 1
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 2,
+   "analysisBox": 1,
+   "summaryBox": 1,
+   "toolbar": 1,
+   "imageView": 1,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 0,
+   "userMenu": 1,
+   "imageBox": 1,
+   "analysisBox": 1,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 0,
+   "status": 0
+  }
+ },
+ "app, no study": {
+  "rounds": [
+   {
+    "asked": [
+     "app folder: read the settings file",
+     "batch"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   }
+  ],
+  "usable": 0,
+  "draws": {
+   "title": 1,
+   "studyMenu": 5,
+   "userMenu": 2,
+   "imageBox": 5,
+   "analysisBox": 4,
+   "summaryBox": 3,
+   "toolbar": 4,
+   "imageView": 6,
+   "status": 1
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 1,
+   "analysisBox": 1,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 1,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "imageBox": 0,
+   "analysisBox": 0,
+   "summaryBox": 0,
+   "toolbar": 0,
+   "imageView": 0,
+   "status": 0
+  }
+ },
+ "setup, a study": {
+  "rounds": [
+   {
+    "asked": [
+     "GET permissions of the study's folder",
+     "app folder: read the settings file",
+     "batch",
+     "download RaunTruth-images.json",
+     "download rauntruth-study.json",
+     "list the study's folder"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   },
+   {
+    "asked": [
+     "GET permissions of Data",
+     "GET permissions of RaunTruth-images.json",
+     "GET permissions of rauntruth-study.json",
+     "batch",
+     "batch",
+     "download RaunTruth-models.json"
+    ],
+    "batched": [
+     "details of Data (capabilities(canAddChildren))",
+     "details of Data (name)",
+     "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   },
+   {
+    "asked": [
+     "list Data"
+    ]
+   }
+  ],
+  "usable": 3,
+  "draws": {
+   "title": 1,
+   "studyMenu": 5,
+   "userMenu": 2,
+   "stage": 5,
+   "rail": 3,
+   "folders": 3,
+   "note": 3,
+   "tags": 2,
+   "chips": 3,
+   "rows": 3,
+   "status": 1
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "stage": 1,
+   "rail": 2,
+   "folders": 1,
+   "note": 2,
+   "tags": 2,
+   "chips": 2,
+   "rows": 2,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 0,
+   "userMenu": 0,
+   "stage": 0,
+   "rail": 0,
+   "folders": 0,
+   "note": 0,
+   "tags": 0,
+   "chips": 0,
+   "rows": 0,
+   "status": 0
+  }
+ },
+ "setup, no study": {
+  "rounds": [
+   {
+    "asked": [
+     "app folder: read the settings file",
+     "batch"
+    ],
+    "batched": [
+     "details of the study's folder (id)"
+    ]
+   }
+  ],
+  "usable": 0,
+  "draws": {
+   "title": 1,
+   "studyMenu": 4,
+   "userMenu": 1,
+   "stage": 2,
+   "rail": 0,
+   "folders": 0,
+   "note": 0,
+   "tags": 1,
+   "chips": 0,
+   "rows": 0,
+   "status": 1
+  },
+  "changes": {
+   "title": 1,
+   "studyMenu": 1,
+   "userMenu": 0,
+   "stage": 0,
+   "rail": 0,
+   "folders": 0,
+   "note": 0,
+   "tags": 0,
+   "chips": 0,
+   "rows": 0,
+   "status": 1
+  },
+  "later": {
+   "title": 0,
+   "studyMenu": 2,
+   "userMenu": 0,
+   "stage": 0,
+   "rail": 0,
+   "folders": 0,
+   "note": 0,
+   "tags": 0,
+   "chips": 0,
+   "rows": 0,
+   "status": 0
+  }
+ }
+}

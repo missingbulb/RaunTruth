@@ -1,0 +1,102 @@
+# brainlit (NeuroData), sparse checkout of the package, read at 2b17ea0. Licence file: PolyForm Noncommercial 1.0.0.
+- id: brainlit-fragment-linking-shortest-path
+  name: brainlit ViterBrain - split a probability mask into fragments and link them by a cost-weighted shortest path
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+    - filament-network
+  modality:
+    - 3d
+    - light-sheet
+  assumptions:
+    - a pixel classifier already gives a foreground probability for thin processes
+    - processes appear as broken fragments with gaps shorter than a fixed physical distance
+  source: https://github.com/neurodata/brainlit/blob/2b17ea06a33437d5da2f536f71d1963f35aec096/brainlit/algorithms/connect_fragments/viterbrain.py
+  paper: https://doi.org/10.1186/s12859-022-04702-x
+  license: PolyForm-Noncommercial-1.0.0
+  language: python
+  verified: code
+  steps:
+    - op: learned-model
+      out: prob
+      params:
+        model: ilastik-pixel-classifier
+    - op: threshold-fixed
+      'on': prob
+      out: mask
+      params:
+        threshold: 0.5
+    - op: connected-components-label
+      'on': mask
+      out: labels
+    - op: area-opening
+      params:
+        min_voxels: 25
+      as_written: components under 25 voxels are zeroed before splitting, fragments under 15 voxels after
+    - op: fragment-endpoint-states
+      params:
+        spacing: unscaled
+      as_written: points are placed along each component about every 7 units, the component is cut between them into short unbranched
+        fragments, and each fragment keeps two end points with an outward unit orientation each; marked soma regions are removed first
+        and kept as their own states
+    - op: fragment-path-linking
+      params:
+        max_gap: unscaled
+      as_written: directed graph over fragment states; the cost of going from one fragment to the next is the length of the first fragment
+        plus the squared gap between the facing ends, infinite when the gap exceeds 20 units (an earlier variant adds a curvature term
+        from the end orientations and forbids sharp turns); the image-likelihood term is switched off in the read version
+    - op: minimal-path-route
+      note: the trace between two user-clicked points is the lowest-cost path through the fragment graph
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+  failure_modes:
+    - costs carry fixed distances in physical units tuned to one acquisition
+    - a wrong fragment that is close and collinear is taken as readily as a right one
+  borrow: 'Bridge gaps on fragments, not pixels: cut the mask into short unbranched pieces with oriented ends, connect ends by a cost
+    that grows with the square of the gap (and with turning), cap the gap, and let a shortest path choose the chain.'
+  hooks:
+    - post
+    - candidates
+- id: brainlit-soma-detection-downsampled
+  name: brainlit soma detector - resize to a fixed grid, Otsu, erode, size gate
+  problem_class: nuclei-segmentation
+  also:
+    - object-classification
+  modality:
+    - 3d
+    - light-sheet
+  assumptions:
+    - somas are the brightest and thickest objects in the volume, 5 to 21 um across
+  source: https://github.com/neurodata/brainlit/blob/2b17ea06a33437d5da2f536f71d1963f35aec096/brainlit/algorithms/detect_somas/detect.py
+  license: PolyForm-Noncommercial-1.0.0
+  language: python
+  verified: code
+  steps:
+    - op: resize-image
+      as_written: the volume is resampled to a fixed 160 x 160 x 50 grid whatever its size, and divided by its maximum
+    - op: threshold-otsu
+      out: mask
+    - op: binary-erode
+      'on': mask
+      as_written: 'octahedron sized by the largest resampling factor: removes the thin processes'
+    - op: connected-components-label
+      out: labels
+    - op: regionprops-descriptor-gate
+      params:
+        min_diameter: 5u
+        max_diameter: 21u
+      as_written: keep components whose equivalent diameter, converted to micrometres, is in range; the centre is the median coordinate,
+        mapped back to the original grid
+  unit: um
+  outputs:
+    - labels
+    - centroids
+  failure_modes:
+    - a fixed output grid changes physical resolution with the input size
+    - Otsu on a volume with no soma still returns a threshold
+  borrow: Separate thick bodies from thin processes with one erosion at coarse resolution, then gate by equivalent diameter in physical
+    units.
+  hooks:
+    - candidates

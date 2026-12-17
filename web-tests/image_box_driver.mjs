@@ -1,24 +1,27 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
-// ANSWERS (tests/test_study_runs.py), and checks the left bar's Image box and the minimap over the image:
-// Load and Unload at the box's foot, a title that keeps its place folded or open, the minimap hovering over
-// the image with its collapse, expand and hide, the toolbar's minimap button and its opacity, each channel's
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
+// ANSWERS (tests/test_study_runs.py), and checks the left bar's Image box and the minimap of the walk's areas:
+// Load and Unload at the box's foot, a title that keeps its place folded or open, the minimap in the Analysis
+// Tasks with no control of its own, each channel's
 // row (the study's words, then the file's, then red, green and blue) with its black and white points, and
 // Unload clearing the page back to where it started. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_box_driver.mjs ANSWERS IMAGE.png STUDIES [SHOTS]
 import { fromScratch } from "./annotating.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import path from "node:path";
 import { helpTip } from "./help_tip.mjs";
 
-import { motion, record, begun, moved } from "./page_motions.mjs";
+import { record } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { studyDir } from "./repo_file.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
-import { areaAt } from "../web/gt_areas.js";
+import { areaAt } from "../web/study/analysis/gt_areas.js";
 
 const [answers, image, studies, three, shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +31,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -42,10 +45,10 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
-const device = w.device().signedInAs(w.tagger("fixture"));
+w.studies.fromThisComputer("teststudy");
+const device = w.device().signedInAs(w.tagger("teststudy"));
 await record(await device.context());
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 
 const loadImage = async (file = image) => {
@@ -57,9 +60,7 @@ const box = (sel) => page.evaluate((s) => { const e = document.querySelector(s);
 const visible = async (sel) => !!(await box(sel));
 // the base canvas's pixel, red green blue
 const pixel = (x, y) => page.evaluate(([x, y]) => [...testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data].slice(0, 3), [x, y]);
-const opacity = () => page.evaluate(() => Number(getComputedStyle(document.querySelector("#minimap")).opacity));
 // until the page shows what the next check reads, or a few seconds pass and the check says what it shows instead
-const opacityNear = (want) => orMissed(page.waitForFunction((w) => Math.abs(Number(getComputedStyle(document.querySelector("#minimap")).opacity) - w) < 1e-6, want, { timeout: STEP }));
 const pixelIs = (x, y, rgb) => orMissed(page.waitForFunction(([x, y, rgb]) => [...testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data].slice(0, 3).join() === rgb, [x, y, rgb], { timeout: STEP }));
 // its red within 1 of a value, for a change made in more than one step, each of which the page may draw on its own
 const redNear = (x, y, v) => orMissed(page.waitForFunction(([x, y, v]) => Math.abs(testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data[0] - v) <= 1, [x, y, v], { timeout: STEP }));
@@ -71,9 +72,9 @@ await mustHold(JSON.stringify(await head()) === '[1,"Image"]', "the box is title
 const order = await page.evaluate(() => [...document.querySelector("#image-box").children].map((e) => e.id || e.className));
 await mustHold(order[order.length - 1] === "image-foot" && (await page.$("#image-foot #load")), "Load sits at the box's foot", order);
 const loadBefore = await box("#load");
-await mustHold(!(await page.$("#left canvas")), "the left bar holds no picture of the image");
+await mustHold(!(await page.$("#left canvas:not(#minimap-canvas)")), "the left bar holds no picture of the image but the minimap's");
 await mustHold(!(await visible("#unload")), "no Unload before an image");
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "no minimap, nor its button, before an image");
+await mustHold(!(await visible("#minimap")), "no minimap before an image");
 const open = await box("#image-box > .sec-head h2");
 await title(); const folded = await box("#image-box > .sec-head h2"); await title();
 await mustHold(open.y === folded.y && open.h === folded.h && open.x === folded.x, "folding the box leaves its title where it was", [open, folded]);
@@ -93,74 +94,28 @@ await mustHold(!(await visible("#unload")), "the box folded: no Unload");
 await title();
 await shot("image_box", "#image-box");
 
-const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoom-in"); }; // the fixture is small: as near as it goes, so the view scrolls
+const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoom-in"); }; // TestStudy is small: as near as it goes, so the view scrolls
 await zoomIn();
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "an image open with no analysis under way, even zoomed past the view: no minimap, nor its button");
+await mustHold(!(await visible("#minimap")) && !(await page.$("#minimap-btn, #minimap-hide, #minimap-fold, #minimap-pop")),
+  "an image open with no analysis under way, even zoomed past the view: no minimap, and no control of one anywhere");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
-await page.waitForFunction(() => !!window.fixture.model());
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "annotating in a study with no areas to walk: still none");
+await page.waitForFunction(() => !!window.teststudy.model());
+await mustHold(!(await visible("#minimap")), "annotating in a study with no areas to walk: still none");
 await page.evaluate(() => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
-await mustHold((await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "true", "the walk's areas handed over, the minimap shows with its button, pressed");
+// embedded in the Analysis Tasks, under its strip's head, not over the image, with nothing to show, hide or fold it (owner, 2026-11-30)
+await mustHold(await visible("#minimap") && await page.evaluate(() => !!$("#minimap").closest("#gt-strip") && !$("#view").contains($("#minimap"))),
+  "the walk's areas handed over, the minimap shows in the Analysis Tasks, not over the image");
 await zoomIn();
-const mm = await box("#minimap"), sc = await box("#scroller");
-await mustHold(mm && mm.x >= sc.x && mm.y >= sc.y && mm.x + mm.w <= sc.x + sc.w && mm.y + mm.h <= sc.y + sc.h, "the minimap hovers over the image", [mm, sc]);
-await mustHold(mm.x - sc.x < 40 && mm.y - sc.y < 40, "in its top left corner", [mm, sc]);
-await mustHold(await page.$eval("#minimap", (m) => { const s = getComputedStyle(m); return s.borderTopStyle === "solid" && parseFloat(s.borderTopWidth) >= 2 && s.borderTopColor === "rgb(255, 255, 255)"; }), "framed by a solid white border");
-await mustHold((await page.textContent("#minimap .mm-title")) === "Areas", "its header says Areas");
-await page.mouse.move(5, 5); await opacityNear(1);
-await mustHold((await opacity()) === 1, "opaque at first", await opacity());
-await shot("minimap", "#view");
+const mm = await box("#minimap"), strip = await box("#gt-strip");
+await mustHold(mm && mm.x >= strip.x - 0.5 && mm.x + mm.w <= strip.x + strip.w + 0.5, "it takes the tasks' width, no wider", [mm, strip]);
+await shot("minimap", "#gt-strip");
 
 // each of the walk's areas is a button on it: a click picks that area
 const c = await box("#minimap canvas");
 await page.mouse.click(c.x + c.w * 0.9, c.y + c.h * 0.9);
 await mustHold(await page.evaluate(() => window.pickedArea) === areaAt(0.9, 0.9, 2), "a click on the minimap picks the area there", await page.evaluate(() => window.pickedArea));
-
-// ^ collapses it and the same spot, now v, expands it again; an X across the title hides it
-const glyph = () => page.$eval("#minimap-fold", (b) => [...b.querySelectorAll("svg")].find((g) => getComputedStyle(g).display !== "none").dataset.glyph);
-const fold = await box("#minimap-fold"), hide = await box("#minimap-hide"), name = await box("#minimap .mm-title");
-await mustHold(await glyph() === "up" && /collapse/i.test(await page.getAttribute("#minimap-fold", "aria-label")), "open, its button is ^, to collapse it");
-await mustHold(hide && (hide.x + hide.w <= name.x) !== (fold.x + fold.w <= name.x), "its X, which hides it, is across the title from ^", [hide, name, fold]);
-await page.mouse.click(fold.x + fold.w / 2, fold.y + fold.h / 2);
-await mustHold(!(await visible("#minimap canvas")) && (await visible("#minimap .mm-head")), "^ collapses it to its header");
-const expand = await box("#minimap-fold");
-await mustHold(expand.x === fold.x && expand.y === fold.y && (await glyph()) === "down" && /expand/i.test(await page.getAttribute("#minimap-fold", "aria-label")), "^ becomes v, Expand, in the same spot", [fold, expand]);
-await shot("minimap_collapsed", "#minimap");
-await page.mouse.click(fold.x + fold.w / 2, fold.y + fold.h / 2);
-await mustHold(await visible("#minimap canvas"), "a second click on the same spot undoes the first");
-// hiding folds the minimap into its toolbar button, and showing unfolds it back out of it: each flight starts and
-// lands, whatever it looks like on the way
-// no flight still under way from the minimap showing, which WebKit holds a click behind
-await page.waitForFunction(() => window.viewTransitions.every((v) => v.finished), null, { timeout: 15000 });
-let flights = await begun(page);
-await page.click("#minimap-hide", { timeout: 8000 }).catch(async () => mustHold(false, "hiding the minimap: the click never completed", await motion(page)));
-const folding = await moved(page, flights, "minimap");
-await mustHold(!folding.missing, "hiding flies the minimap into its toolbar button, and the flight ends", folding);
-await mustHold(!(await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "false", "hidden: the minimap goes, and its toolbar button is up");
-flights = await begun(page);
-await page.click("#minimap-btn");
-const unfolding = await moved(page, flights, "minimap");
-await mustHold(!unfolding.missing, "and showing flies it back out of the button, and the flight ends", unfolding);
-await mustHold((await visible("#minimap canvas")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "true", "the toolbar button opens it again");
-
-// hovering the toolbar button opens its opacity
-await page.mouse.move(5, 5); await page.hover("#minimap-btn");
-await page.waitForFunction(() => document.querySelector("#minimap-pop").matches(":popover-open"));
-const under = await page.evaluate(() => { const p = $("#minimap-pop").getBoundingClientRect(), b = $("#minimap-btn").getBoundingClientRect(); return { gap: p.top - b.bottom, right: p.right - b.right, inside: p.left >= 0 && p.right <= innerWidth }; });
-await mustHold(under.gap >= 4 && under.gap <= 8 && Math.abs(under.right) <= 1 && under.inside, "under its button, their right edges lined up", under);
-await page.$eval("#minimap-opacity", (i) => { i.value = 40; i.dispatchEvent(new Event("input", { bubbles: true })); });
-await page.mouse.move(5, 5); await opacityNear(0.4);
-await mustHold(Math.abs((await opacity()) - 0.4) < 0.01, "its popup sets the minimap's opacity at rest", await opacity());
-await page.hover("#minimap .mm-head"); await opacityNear(1);
-await mustHold((await opacity()) === 1, "and it is opaque under the pointer", await opacity());
-await page.mouse.move(5, 5);
-await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-minimap")).opacity) === 0.4, "and the opacity is kept for the next visit");
-
-// the minimap and its button follow the page's state, whoever changes it
-await page.evaluate(() => shellForTests.page.set({ minimap: "hidden" }));
-await mustHold(!(await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "false", "the page's state hides the minimap and raises its button");
-await page.evaluate(() => shellForTests.page.set({ minimap: "open" }));
+await mustHold(await visible("#minimap-view"), "and it outlines the part of the image in view");
 
 // ---- Save is the last of the shell's tasks, not over the image (req/shell/ground-truth/tasks); no right bar ----
 const bar = await page.evaluate(() => ({ last: document.querySelector("#gt-tasks").lastElementChild.contains(document.querySelector("#gt-submit")),
@@ -168,11 +123,13 @@ const bar = await page.evaluate(() => ({ last: document.querySelector("#gt-tasks
 await mustHold(bar.last && !bar.inImage && !bar.right, "Save is the last task, not over the image, and there is no right bar", bar);
 
 // ---- the channel: the study's name and description, its black and white points, its checkbox ----
+// edit mode, which Start now enters, leaves the Image box folded: opened as a person opens it
+if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) await page.click("#image-box");
 const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour,
   help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
-await mustHold(ch[0].help === (await page.evaluate(async () => (await (await fetch("../studies/fixture/study.json")).json()).channels[0].about)), "its (?) shows the study's description", ch[0].help);
+await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
 const help = await helpTip(page, "#channels .channel .help");
 await mustHold(help.text === ch[0].help && help.side === "right" && help.inside, "hovering the (?) shows the description beside it, inside the window", help);
 await page.mouse.move(5, 5);
@@ -200,6 +157,8 @@ await mustHold(line.h <= 24 && Math.max(...line.mids) - Math.min(...line.mids) <
 await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a swatch wider than tall in a thick frame", line.frame);
 // its swatch is shaded on the diagonal: lighter at the top left, darker at the bottom right, the colour at the centre
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#808080"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+// the pointer off the row, so no control's help is drawn over the swatch (req/shell/help)
+await page.mouse.move(0, 0); await idle(page);
 const swatch = await page.locator("#channels .channel:nth-child(1) input[type=color]").screenshot();
 const shade = await page.evaluate(async (b64) => {
   const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
@@ -250,6 +209,35 @@ await mustHold(ch.map((r) => r.name).join() === "Grey,Nuclei,Blue" && ch.map((r)
 await mustHold(ch[0].file.includes("Ch1"), "the file's own name for a channel the study names shows beside it", ch[0]);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
+// ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
+const shared = await page.evaluate(async () => {
+  const { channelRows } = await import(new URL("formats/channel_rows.js", document.baseURI).href);
+  const { el } = await import(new URL("base/dom.js", document.baseURI).href);
+  const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
+  const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
+    fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
+    on: r.querySelector("input[type=checkbox]").checked }));
+  const channels = said.map((c) => ({ ...c, depth: null, base: { black: c.black, white: c.white } }));
+  const host = document.createElement("div"); document.body.append(host);
+  const heard = [];
+  channelRows({ host, channels, el, onChange: (c) => heard.push({ ...c }) });
+  const strip = (e) => e.outerHTML.replace(/ id="[^"]*"/g, "").replace(/ for="[^"]*"/g, "").replace(/ (data-help-id|aria-describedby)="[^"]*"/g, "");
+  const mine = [...host.querySelectorAll(".channel")];
+  const out = { same: mine.map(strip).join("") === live.map(strip).join(""), n: mine.length };
+  const r = mine[0];
+  const black = r.querySelector("input.black"), pick = r.querySelector("input[type=color]"), box = r.querySelector("input[type=checkbox]");
+  black.value = 20; black.dispatchEvent(new Event("input", { bubbles: true }));
+  box.click();
+  pick.value = "#123456"; pick.dispatchEvent(new Event("input", { bubbles: true }));
+  out.keys = Object.keys(heard[0] || {}).sort().join();
+  out.heard = heard.map((c) => [c.k, c.shown, c.black, c.white, c.colour]);
+  host.remove();
+  return out;
+});
+await mustHold(shared.n === 2 && shared.same, "the shared rows are the study page's rows, same markup, mounted in a bare element", shared);
+await mustHold(shared.keys === "black,colour,depth,k,shown,white" && shared.heard.length === 3, "they tell a change as {k, shown, black, white, colour, depth}", shared);
+await mustHold(shared.heard[0][0] === 0 && shared.heard[0][2] === 20 && shared.heard[1][1] === false && shared.heard[2][4] === "#123456",
+  "a dragged point, the box ticked and the colour picked each tell their change", shared.heard);
 const said = await page.evaluate(() => document.querySelector("#file-info").textContent);
 await mustHold(!/microscope/i.test(said), "the details say nothing of what the file does not carry (req/shell/image/file-info)", said);
 const more = await page.evaluate(() => { const d = document.querySelector("#file-more");
@@ -262,7 +250,10 @@ await mustHold(more.shown && !more.open && more.n === more.rows && more.names.in
 await page.focus("#unload");
 // each time the keyboard leaves Load while the study starts over
 await page.evaluate(() => { window.leftLoad = 0; document.querySelector("#load-main").addEventListener("blur", () => { window.leftLoad++; }); });
-await page.keyboard.press("Enter");
+await unsettled(page).keyboard.press("Enter");
+// what Unload sets off is the page's work from the press on, which a settled press waits for
+await mustHold(await page.evaluate(() => window.shellForTests.work.pending > 0), "Unload's work is the page's from the press");
+await idle(page);
 await mustHold(await page.evaluate(() => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await page.evaluate(() => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,

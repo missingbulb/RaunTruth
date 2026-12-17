@@ -1,10 +1,15 @@
 // What a step changed, and the checks of it (explore.mjs). change(before, after, outside) names each category the step
 // changed (effects.json says what they are) and what changed among the controls; ORACLES, each a check of one step
-// {i, action, family, before, after, change, heard, settled, writes, popups, shell, previous}, gives its findings,
+// {i, action, family, before, after, change, heard, settled, writes, popups, shell, previous, repeated}, gives its findings,
 // each {class: bug | gap | call, oracle, sig, what}: sig, the same finding wherever it recurs.
 
 const glob = (pattern, category) => pattern.endsWith("*") ? category.startsWith(pattern.slice(0, -1)) : pattern === category;
 const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+
+// whether an element shown, ms after a step that renewed the sign-in settled (null: none has), is one a renewal shows
+// for that while (effects.json's shellStates.renewed)
+export const shownByRenewal = (effects, select, ms) =>
+  ms !== null && effects.shellStates.renewed.some((r) => r.select === select && ms <= r.for);
 
 // outside: what the fakes and the browser saw during the step, {writes, settings, asked, popups, downloads, dialogs, reads}
 export function change(before, after, outside) {
@@ -73,6 +78,9 @@ export const ORACLES = {
   // a control a person clicks and a dialog they close keep the keyboard somewhere: not lost to the page's body
   focusKept(s) {
     if (!["click", "key"].includes(s.action.kind) || !s.after.focus.body || s.before.focus.body) return [];
+    // a page of another address starts with the keyboard on its body
+    const path = (u) => u.split(/[?#]/)[0];
+    if (path(s.before.url) !== path(s.after.url)) return [];
     const gone = !s.after.controls.some((c) => c.key === s.before.focus.key), closed = s.before.dialogs.some((d) => !s.after.dialogs.includes(d));
     if (!gone && !closed) return [];
     return [{ class: "gap", sig: `focus lost ${s.before.focus.key}`, what: `focus fell to the page's body after ${where(s.action)}: ${closed ? "a dialog closed" : "the focused control went"} (${s.before.focus.key})` }];
@@ -131,7 +139,7 @@ export const ORACLES = {
   },
   // a button that answers a click with nothing a person can see
   answers(s) {
-    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || !nothingChanged(s)) return [];
+    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || s.repeated || (s.family.quietOffline && !s.before.vars.online) || !nothingChanged(s)) return [];
     return [{ class: "gap", sig: `dead ${s.action.key}`, what: `${where(s.action)} changed nothing a person can see` }];
   },
 };

@@ -129,7 +129,7 @@ def geodesic_bridges(m, flat, ridge, depth):
         r = nodes[n].get('r', um)
         via = [{'x': round((q[0] + .5) * um, 2), 'y': round((q[1] + .5) * um, 2),
                 'z': round(float(depth[int(q[1]), int(q[0])]), 2), 'r': r} for q in pts]
-        new = {'id': 0, 'a': n, 'b': target, 'vessel': None, 'state': 'vessel', 'via': via, 'bridged': True}
+        new = {'id': 0, 'a': n, 'b': target, 'vessel': None, 'via': via, 'bridged': True}
         m['edges'].append(new)
         E2, adj2 = ev.graph(m)
         nd = v2.nodes_of(m)

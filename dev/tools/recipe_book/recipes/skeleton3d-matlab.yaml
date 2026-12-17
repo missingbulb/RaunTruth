@@ -1,0 +1,34 @@
+# phi-max/skeleton3d-matlab (Kollmannsberger), read at de4d1fb.
+- id: skeleton3d-matlab-masked-thinning
+  name: Skeleton3D - parallel 3-D medial axis thinning with a protected mask
+  problem_class: filament-network
+  also:
+    - vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - a clean 3-D binary volume of tubular or filamentous structure (written for osteocyte networks)
+  source: https://github.com/phi-max/skeleton3d-matlab/blob/de4d1fb01b839cd4645b6583f535dd818fd23dd9/Skeleton3D.m
+  paper: https://doi.org/10.1002/jbmr.1927
+  license: BSD-2-Clause
+  language: matlab-open
+  verified: docs
+  steps:
+    - op: skeletonize-3d
+      as_written: homotopic thinning after Lee, Kashyap and Chu; an optional second volume marks foreground voxels that must not be
+        thinned, so chosen structures (cell bodies) survive as solids inside the skeleton
+    - op: skeleton-graph-skan
+      note: the readme sends cleanup and pruning of short branches to the companion graph package
+    - op: skeleton-spur-pruning
+      params:
+        min_length: unstated
+  unit: unknown
+  outputs:
+    - mask
+    - graph
+  failure_modes:
+    - rough surfaces give spurs; pruning is not part of this code
+  borrow: 'Thin with a keep-mask: voxels of blobs you want to treat as nodes are excluded from thinning, so branches end on the blob
+    instead of collapsing through it.'
+  hooks:
+    - map

@@ -1,0 +1,240 @@
+// Drives req/shell/study/directory in headless Chromium against the Drive fake: the switcher lists the studies as the
+// release's studies.json names them, overlaid with a copy this device keeps of what each study's own settings file said
+// when the device last read it; the page reads those files, and only then, on a first visit or when something no longer
+// matches. Exits 1 on a failed check.
+//   node web-tests/study_directory_driver.mjs
+import { idle, orMissed } from "./page_until.mjs";
+import { unsettled } from "./page_acts.mjs";
+import { held } from "./held.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
+import { serveSite } from "./site_server.mjs";
+import { world } from "./world.mjs";
+import { STEP } from "./deadlines.mjs";
+
+const KEPT = "rauntruth-study-directory";
+const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
+try {
+  w.site.withGoogle();
+  const ada = w.user("ada@acme.example").named("Ada");
+
+  // three studies: what the release's studies.json says of each is its study.json's alone (the id for a title, Setup for a
+  // stage); what each one's settings file says is the owner's
+  // two of the repo's own studies besides TestStudy, whose pages are there to open, and a made-up one, never opened
+  const [A, B] = drive.studies.filter((id) => id !== "teststudy"), C = "acme";
+  const SAYS = {
+    [A]: { title: "Alpha renamed", stage: "Analyze", description: "What it is." },
+    [B]: { title: "Beta renamed", stage: "Develop" },
+    [C]: { title: "Gamma renamed", stage: "Review" },
+  };
+  const roots = {};
+  for (const id of Object.keys(SAYS)) roots[id] = w.folder(`Root ${id}`).readableBy(ada).saysStudy(SAYS[id]);
+  const link = (id) => `https://drive.google.com/drive/folders/${roots[id].id}`;
+  for (const id of Object.keys(SAYS)) {
+    w.studies.edit(id, () => ({ id, title: `${id} (study.json)`, stage: "Setup", root: link(id), files: { from: ["drive"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
+  }
+  const LIST = Object.keys(SAYS).map((id) => ({ id, title: id, stage: "Setup", root: roots[id].id }));
+  w.studies.editList(() => LIST);
+
+  const names = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#study-list a")].map((a) => [a.dataset.id, [a.querySelector(".name").textContent, a.querySelector(".stage-tag").dataset.stage]])));
+  const kept = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEPT);
+  const since = (n) => drive.calls.slice(n);
+  const fileOf = (id) => roots[id].studyFile().id;
+  // the requests that list a root for its settings file, in a batch, and those that read a settings file
+  const listings = (calls) => calls.filter((c) => c.batched && c.kind === "list");
+  const reads = (calls, id) => calls.filter((c) => c.kind === "download" && c.id === fileOf(id));
+  // each batch request's parts: the calls it carries, which the fake logs after it
+  const parts = (calls) => calls.map((c, k) => (c.kind === "batch" ? calls.slice(k + 1).filter((p, j, rest) => rest.slice(0, j).every((q) => q.batched) && p.batched) : null)).filter(Boolean);
+  const asksWho = (part) => part.kind === "details" && part.fields === "id";
+
+  async function visit({ signedIn = true, keeps, study = A } = {}) {
+    const device = w.device();
+    if (signedIn) device.signedInAs(ada); else device.welcomed("anonymous");
+    if (keeps) device.keeps({ [KEPT]: JSON.stringify(keeps) });
+    const n = drive.calls.length;
+    const page = await device.opens(study, { until: "title" });
+    await idle(page);
+    return { page, calls: since(n) };
+  }
+  const settled = async (page, want) => {
+    await page.waitForFunction((w) => JSON.stringify(Object.keys(JSON.parse(localStorage.getItem("rauntruth-study-directory") || "{}")).sort()) === JSON.stringify(w), want);
+    await idle(page);
+  };
+
+  // (a) a first visit, nothing kept: the page reads each study's root for its settings file, the root listings in the one batch
+  // request that asks who may read them, and each file; the switcher shows what they say, and the device keeps it
+  let first;
+  {
+    const { page, calls } = await visit();
+    await settled(page, Object.keys(SAYS).sort());
+    first = await kept(page);
+    const shown = await names(page);
+    check(shown[A]?.[0] === "Alpha renamed" && shown[A][1] === "Analyze" && shown[B]?.[0] === "Beta renamed" && shown[C]?.[0] === "Gamma renamed" && shown[C][1] === "Review",
+      "a first visit shows each study as its settings file names it, in the switcher", shown);
+    check(first[A]?.title === "Alpha renamed" && first[A].stage === "Analyze" && first[A].description === "What it is."
+      && first[B]?.title === "Beta renamed" && first[B].stage === "Develop" && first[C]?.stage === "Review",
+      "and keeps their titles, stages and descriptions on the device", first);
+    const together = parts(calls).filter((b) => b.some(asksWho) && b.some((c) => c.kind === "list"));
+    check(together.length === 1 && together[0].filter((c) => c.kind === "list").length === 3 && together[0].filter(asksWho).length === 3,
+      "the three roots are listed in the one batch request that also asks who may read them", parts(calls).map((b) => b.map((c) => c.kind)));
+    check([B, C].every((id) => reads(calls, id).length === 1), "and each settings file is read once", [B, C].map((id) => reads(calls, id).length));
+    check(first[B] && !("description" in first[B]) && first[B].description === undefined, "a settings file with no description keeps none, not an empty one", first[B]);
+    await page.context().close();
+  }
+
+  // (b) a fresh device seeded with that copy: no root is listed and no other study's file is read, and the switcher shows the
+  // names the device kept, whatever Drive says now
+  {
+    const seeded = { ...first, [B]: { ...first[B], title: "Beta (kept)" } };
+    const { page, calls } = await visit({ keeps: seeded });
+    const shown = await names(page);
+    check(!listings(calls).length && !reads(calls, B).length && !reads(calls, C).length,
+      "with the copy kept, no root is listed and no other study's settings file is read", [listings(calls).length, reads(calls, B).length, reads(calls, C).length]);
+    check(shown[B]?.[0] === "Beta (kept)" && shown[C]?.[0] === "Gamma renamed", "and the switcher shows what the device kept", shown);
+    check((await kept(page))[B].title === "Beta (kept)", "which stays as it was", (await kept(page))[B]);
+    await page.context().close();
+  }
+
+  // (c) a study the list names that the copy lacks: every study is read again, each entry replacing the one kept
+  {
+    const { [C]: _c, ...without } = first;
+    const { page, calls } = await visit({ keeps: { ...without, [B]: { ...first[B], title: "Beta (kept)" } } });
+    await settled(page, Object.keys(SAYS).sort());
+    const shown = await names(page), now = await kept(page);
+    check(listings(calls).length === 3 && shown[C]?.[0] === "Gamma renamed" && now[C]?.title === "Gamma renamed",
+      "a study the list names that the copy lacks is read, and kept", [listings(calls).length, shown[C], now[C]]);
+    check(shown[B]?.[0] === "Beta renamed" && now[B].title === "Beta renamed", "and the entries the copy had are replaced by what the files say now", [shown[B], now[B]]);
+    await page.context().close();
+  }
+
+  // (d) the study on show's own settings file differs from the copy: every study is read again and the switcher shows the new values
+  {
+    const { page, calls } = await visit({ keeps: { ...first, [A]: { ...first[A], title: "Alpha (kept)", stage: "Setup" }, [C]: { ...first[C], title: "Gamma (kept)" } } });
+    await settled(page, Object.keys(SAYS).sort());
+    const shown = await names(page), now = await kept(page);
+    check(listings(calls).length === 3, "a study on show whose settings file differs from the copy has every study read again", listings(calls).length);
+    check(shown[A]?.[0] === "Alpha renamed" && shown[A][1] === "Analyze" && now[A].title === "Alpha renamed" && shown[C]?.[0] === "Gamma renamed",
+      "and the switcher shows the new values, which the device keeps", [shown, now[A]]);
+    await page.context().close();
+  }
+
+  // (e) a settings file that cannot be read keeps the older value, never a blank one; a study never read is the list's
+  {
+    const was = roots[C].studyFile().bytes, wasBeta = roots[B].studyFile().bytes;
+    roots[C].studyFile().bytes = Buffer.from("not json at all");
+    roots[B].studyFile().bytes = Buffer.from("not json at all");
+    const { [B]: _b, ...rest } = first;
+    const { page, calls } = await expecting(/not read/, () => visit({ keeps: { ...rest, [A]: { ...first[A], title: "Alpha (kept)" }, [C]: { ...first[C], title: "Gamma (kept)" } } }));
+    await settled(page, Object.keys(SAYS).sort());
+    const shown = await names(page), now = await kept(page);
+    check(listings(calls).length === 3 && shown[A]?.[0] === "Alpha renamed", "a refresh was made, and read the file that can be read", [listings(calls).length, shown[A]]);
+    check(shown[C]?.[0] === "Gamma (kept)" && now[C].title === "Gamma (kept)", "a file that cannot be read keeps what the copy said, not a blank", [shown[C], now[C]]);
+    check(shown[B]?.[0] === B && shown[B][0] !== "" && !now[B]?.title, "a study never read is listed as the list names it, and keeps no value for it", [shown[B], now[B]]);
+    roots[C].studyFile().bytes = was; roots[B].studyFile().bytes = wasBeta;
+    await page.context().close();
+  }
+
+  // (h) a settings file that states no name, as one is until its owner names the study: the page shows the study.json's in its
+  // place, and that is no difference from the copy, so a visit with the copy kept reads no root
+  {
+    const was = roots[B].studyFile().bytes;
+    roots[B].studyFile().bytes = Buffer.from(JSON.stringify({ format: "rauntruth-study/3", stage: "Develop" }));
+    const once = await visit({ study: B });
+    await settled(once.page, Object.keys(SAYS).sort());
+    const copy = await kept(once.page);
+    await once.page.context().close();
+    check(copy[B] && !("title" in copy[B]) && copy[B].stage === "Develop", "a settings file stating no name keeps none", copy[B]);
+    const { page, calls } = await visit({ study: B, keeps: copy });
+    check(!listings(calls).length && !reads(calls, A).length, "and a visit to that study with the copy kept reads no root: the study.json's name standing in is no difference",
+      [listings(calls).length, reads(calls, A).length]);
+    check(JSON.stringify(await kept(page)) === JSON.stringify(copy), "and the copy stays as it was", await kept(page));
+    roots[B].studyFile().bytes = was;
+    await page.context().close();
+  }
+
+  // (i) while the store's wait after a throttle lasts, the settings files are not read, and who may open each study still is: the
+  // switcher lists the account's studies and the study opens
+  {
+    const device = w.device().signedInAs(ada).keeps({ "rauntruth-drive-throttled-until": JSON.stringify(Date.now() + 10 * 60000) });
+    const n = drive.calls.length;
+    const page = await device.opens(A, { until: "title" }).catch((e) => { check(false, "a study opens while the store's wait lasts, nothing kept", String(e?.message ?? e).split("\n")[0]); return null; });
+    if (page) {
+      await idle(page);
+      const shown = await orMissed(page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: STEP }));
+      check(shown, "while the store's wait lasts, the switcher still lists the studies the account may open", await names(page));
+      check(!listings(since(n)).length && !(await kept(page)), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
+    }
+    await device.context().then((c) => c.close());
+  }
+
+  // (j) the names landing while the switcher is open and a search typed: the rows drawn again are the ones the search finds
+  {
+    const files = held();
+    drive.hold = (call) => (call.kind === "download" && [A, C].some((id) => fileOf(id) === call.id) ? files.hold() : null);
+    const page = await w.device().signedInAs(ada).opens(B, { until: "title" });
+    await files.asked;
+    await page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3);
+    await unsettled(page).click("#study-menu summary");
+    await page.waitForFunction(() => document.activeElement?.id === "study-search");
+    await unsettled(page).fill("#study-search", "gamma");
+    const found = () => page.evaluate(() => [...document.querySelectorAll("#study-list a")].filter((a) => !a.hidden).map((a) => a.dataset.id));
+    check((await found()).length === 0, "before the names land, a search for a name no row has yet finds none", await found());
+    files.release(); drive.hold = () => null;
+    await settled(page, Object.keys(SAYS).sort());
+    check(JSON.stringify(await found()) === JSON.stringify([C]) && await page.isHidden("#study-none"), "once they land, the open switcher shows the rows the typed search finds, and no others", await found());
+    check(await page.evaluate(() => document.querySelector("#study-list a.active")?.dataset.id) === C, "and marks the first of them", await page.evaluate(() => document.querySelector("#study-list a.active")?.dataset.id ?? null));
+    await page.context().close();
+  }
+
+  // (f) signed out: the roots shared by link are read by the site's key, the study files Public listed to everyone, and the device keeps them
+  {
+    for (const id of [A, B]) roots[id].public().saysStudy({ stage: "Public" });
+    const { page, calls } = await visit({ signedIn: false, study: B });
+    await settled(page, Object.keys(SAYS).sort());
+    const shown = await names(page), now = await kept(page);
+    check(shown[A]?.[0] === "Alpha renamed" && shown[B]?.[0] === "Beta renamed" && !shown[C], "signed out, the switcher lists the studies Public, named by their settings files", shown);
+    check(listings(calls).length === 3 && calls.filter((c) => c.batched || c.kind === "download").every((c) => c.key && !c.token),
+      "which were read with the site's key and no token", calls.filter((c) => c.token).length);
+    check(now?.[A]?.title === "Alpha renamed", "and kept on the device for the visitor who never signs in", now);
+    await page.context().close();
+    const again = await visit({ signedIn: false, study: B, keeps: now });
+    check(!listings(again.calls).length && (await names(again.page))[A]?.[0] === "Alpha renamed",
+      "a signed-out visit with that copy kept reads no root and shows the names at once", listings(again.calls).length);
+    await again.page.context().close();
+  }
+
+  // (g) what was read signed in is not shown or kept once signed out: it may name a study its reader alone may see
+  {
+    const { page } = await visit({ signedIn: false, study: B, keeps: first });
+    await settled(page, Object.keys(SAYS).sort());
+    const text = JSON.stringify(await kept(page));
+    check(!/Gamma renamed/.test(text), "a copy read signed in is dropped for a visitor signed out", text);
+    await page.context().close();
+  }
+
+  // (h) signing in after a signed-out visit: what was read signed out is not what the account may see, so the first signed-in
+  // visit reads every root again; the visit after that, with the copy it kept, reads none, a root the account cannot read included
+  {
+    const { page } = await visit({ signedIn: false, study: B });
+    await settled(page, Object.keys(SAYS).sort());
+    const out = await kept(page);
+    await page.context().close();
+    check(out[C] && !out[C].signedIn && !out[C].title, "signed out, a study whose root is not shared keeps no name", out[C]);
+    const signed = await visit({ keeps: out });
+    await settled(signed.page, Object.keys(SAYS).sort());
+    const shown = await names(signed.page), now = await kept(signed.page);
+    check(listings(signed.calls).length === 3 && shown[C]?.[0] === "Gamma renamed" && now[C]?.signedIn,
+      "the first visit signed in after it reads every root, and names the study the account may read", [listings(signed.calls).length, shown[C], now[C]]);
+    await signed.page.context().close();
+    const barred = await visit({ keeps: { ...now, [B]: { title: "Beta (signed out)", signedIn: false } } });
+    await settled(barred.page, Object.keys(SAYS).sort());
+    const after = await kept(barred.page);
+    await barred.page.context().close();
+    const again = await visit({ keeps: after });
+    check(!listings(again.calls).length, "and a visit with what that read kept reads no root", listings(again.calls).length);
+    await again.page.context().close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}

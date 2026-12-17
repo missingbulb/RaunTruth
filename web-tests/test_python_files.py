@@ -1,5 +1,5 @@
 """req/shell/python/on-run: Python's importer asks the site only for a module the study's folders hold on the
-release, as its offline list names them (studyModules, web/python_files.js), run under Node."""
+release, as its offline list names them (studyModules, web/study/python_files.js), run under Node."""
 import json
 import os
 
@@ -9,12 +9,12 @@ pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from drivers import run_driver
-MODULE = os.path.join(HERE, '..', 'web', 'python_files.js')
+MODULE = os.path.join(HERE, '..', 'web', 'study', 'python_files.js')
 
 
 def run(call):
     code = f'import * as m from {json.dumps("file://" + os.path.abspath(MODULE))};console.log(JSON.stringify(await ({call})(m)))'
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=60, check=False)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code], check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -22,7 +22,7 @@ def run(call):
 def modules(listing, bases, app):
     code = (f'import {{ studyModules }} from {json.dumps("file://" + os.path.abspath(MODULE))};'
             f'console.log(JSON.stringify(studyModules({json.dumps(listing)}, {json.dumps(bases)}, {json.dumps(app)})))')
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=60, check=False)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code], check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

@@ -1,0 +1,299 @@
+- id: big-fish-detect-spots-auto-threshold
+  name: 'smFISH spot detection: LoG, local maxima, elbow threshold'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+  assumptions:
+    - diffraction-limited spots whose radius in nm and the voxel size are known
+    - enough spots that the count-versus-threshold curve has a kink
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/detection/spot_detection.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      out: log
+      params:
+        sigma: 1u
+      as_written: sigma = spot radius in pixels per axis (radius nm / voxel nm)
+    - op: peak-local-max
+      out: maxima mask
+      params:
+        min_distance: 1u
+      as_written: pixel equals the maximum filter of size 2 x ceil(radius) + 1
+    - op: elbow-threshold-on-count-curve
+      as_written: candidate thresholds from 0 to the 99.9999th percentile of the filtered image; count of maxima above each; threshold
+        = first point after the steep descent where the local gradient is no steeper than the mean slope
+      note: several images can share one curve so they get one threshold
+    - op: connected-components-label
+      as_written: maxima plateaus above the threshold are merged to their centroid
+      note: removes duplicate detections of one flat peak
+  unit: spot radius
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - very few spots, or a continuum of intensities, leaves no elbow and the threshold is arbitrary
+    - plateau merge can join two saturated neighbours
+  borrow: Automatic threshold from the shape of the count-versus-threshold curve of LoG maxima (the kink where noise maxima run out),
+    poolable over a batch of images
+  hooks:
+    - map
+    - candidates
+- id: big-fish-dense-region-decomposition
+  name: Decompose dense spot regions into single spots by a reference spot
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+  assumptions:
+    - isolated single spots exist in the same image to build the reference
+    - dense regions are sums of similar spots (foci, transcription sites)
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/detection/dense_decomposition.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: bigfish-detect-spots
+      note: starts from the spots of the detection recipe
+    - op: gaussian-background-subtract
+      params:
+        sigma: 5u
+      as_written: Gaussian background with sigma = gamma x spot radius, gamma default 5
+    - op: roi-manager-loop
+      out: reference spot
+      as_written: crop a window around every detected spot and take the per-pixel alpha-quantile over spots (alpha 0.5 = median) as
+        the reference spot; fit a Gaussian to it for sigma and amplitude
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: threshold = reference-spot peak x beta (default 1)
+      note: regions brighter than one typical spot
+    - op: connected-components-label
+      as_written: keep regions larger than a spot that contain at least one detection
+    - op: gaussian-mixture-decomposition
+      as_written: number of spots in a region = region intensity / reference-spot intensity; that many Gaussians with the reference
+        sigma are placed to reproduce the region
+  unit: spot radius
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - spots of unequal brightness bias the count
+    - reference built in a crowded image is already a multi-spot blend
+  borrow: 'Build a median reference spot from the image itself and use it as the unit of intensity: bright regions are counted as multiples
+    of it instead of as one detection'
+  hooks:
+    - verify
+    - post
+- id: big-fish-foci-clustering
+  name: Group spots into foci by DBSCAN
+  problem_class: object-classification
+  also:
+    - spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+  assumptions:
+    - spots already localised in physical units
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/detection/cluster_detection.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: bigfish-detect-spots
+    - op: dbscan-hdbscan-merge
+      params:
+        eps: unscaled
+        min_samples: 4
+      as_written: defaults radius 350 nm, at least 4 spots, on coordinates converted to nm
+      note: each cluster becomes a focus with centroid and spot count; unclustered spots keep label -1
+    - op: measure-regions
+      as_written: per-cluster centroid and number of spots
+  unit: unknown
+  outputs:
+    - classes
+    - centroids
+    - count
+  failure_modes:
+    - fixed radius chains elongated crowds into one focus
+    - min_samples below the decomposition accuracy turns noise into foci
+  borrow: Cluster detections in nanometres, not pixels, so one radius holds across voxel sizes and anisotropic z
+  hooks:
+    - post
+    - stats
+- id: big-fish-cell-watershed-from-nuclei
+  name: Cell segmentation by watershed seeded with nuclei on a blended relief
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - a nucleus label image exists
+    - cytoplasm is brighter than background in the cell or smFISH channel
+    - one nucleus per cell
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/segmentation/cell_segmentation.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: threshold-fixed
+      out: cell mask
+      params:
+        value: unstated
+      as_written: cell mask = cytoplasm channel above a user threshold, cleaned and holes filled
+    - op: distance-transform
+      out: distance relief
+      as_written: distance of every pixel from the nuclei, normalised
+    - op: percentile-normalisation
+      out: intensity relief
+      as_written: inverted cytoplasm intensity, zero inside nuclei, normalised
+    - op: marker-watershed-distance
+      params:
+        alpha: 0.8
+      as_written: relief = alpha x intensity relief + (1 - alpha) x distance relief, default alpha 0.8; markers = nuclei; restricted
+        to the cell mask
+    - op: regionprops-descriptor-gate
+      as_written: small objects removed, holes filled, labels smoothed by a median filter
+  unit: unknown
+  outputs:
+    - labels
+    - mask
+  failure_modes:
+    - cells without a segmented nucleus are absorbed by neighbours
+    - weak cytoplasm makes the relief follow distance only (Voronoi-like)
+  borrow: Blend two watershed reliefs - inverted intensity and distance from the nucleus - with one weight, so boundaries follow dark
+    gaps where they exist and fall back to Voronoi where they do not
+  hooks:
+    - post
+- id: big-fish-second-pass-missed-nuclei
+  name: Recover nuclei missed by a first segmentation via reconstruction
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - a first nucleus mask exists but misses dim nuclei beside bright ones
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/segmentation/nuc_segmentation.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: binary-dilate
+      params:
+        radius: unscaled
+      as_written: first mask dilated with a disk of 10 px
+    - op: morphological-reconstruction
+      out: residual
+      as_written: image restricted to the dilated mask is the marker for a morphological reconstruction under the original image; original
+        minus reconstruction keeps only what is not connected to an already segmented nucleus
+    - op: threshold-fixed
+      params:
+        value: 0
+      as_written: residual above zero
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+      as_written: objects under 2000 px removed, holes filled, then dilated by 20 px
+    - op: threshold-fixed
+      params:
+        value: unscaled
+      as_written: the image inside that region is floored (40 for 8-bit, 10000 for 16-bit) and handed back to the segmenter for a second
+        pass
+      note: then the two label images are merged
+  unit: unknown
+  outputs:
+    - image
+    - mask
+  failure_modes:
+    - absolute floors are tied to the bit depth and exposure of the source data
+  borrow: 'Second pass on the residual: reconstruct the image from the already-found objects, subtract, and re-run the segmenter on
+    what is left so dim objects are not shadowed by bright neighbours'
+  hooks:
+    - pre
+    - post
+- id: big-fish-focus-projection
+  name: 'In-focus projection: local sharpness per pixel, best planes only'
+  problem_class: focus-projection
+  modality:
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - widefield stack where out-of-focus planes blur the projection
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/stack/projection.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: local-contrast-normalisation
+      out: focus
+      params:
+        window: unscaled
+      as_written: focus score per pixel = ratio between the pixel and its local mean in a 31 px square (or its inverse, whichever is
+        at least 1), computed per plane
+    - op: roi-manager-loop
+      as_written: planes ranked by global focus; the sharpest proportion is kept (user fraction or count)
+    - op: extended-depth-of-field
+      params:
+        top_planes: 5
+      as_written: per pixel, the 5 planes with the highest local focus are kept and reduced by median or max
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - thick objects in focus over more than 5 planes are flattened by the median
+    - noise raises the ratio score in empty regions
+  borrow: 'Project only the few locally sharpest planes per pixel (median of the top 5) instead of a max over all planes: keeps spots
+    countable without accumulating out-of-focus haze'
+  hooks:
+    - pre
+- id: big-fish-spot-colocalisation-hungarian
+  name: Two-channel spot colocalisation by optimal assignment with elbow distance
+  problem_class: colocalisation
+  also:
+    - synapse-puncta-pairing
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - spots detected in both channels, coordinates convertible to nm
+  source: https://github.com/fish-quant/big-fish/blob/035aedc459912051664b8227d8dc70a6f2d4e9d6/bigfish/multistack/colocalization.py
+  paper: https://doi.org/10.1261/rna.079073.121
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: bigfish-detect-spots
+      branch: per-channel
+    - op: hungarian-matching
+      as_written: distance matrix in nm between the two spot sets; one-to-one assignment minimising total distance
+    - op: elbow-threshold-on-count-curve
+      as_written: when no distance threshold is given, the count of pairs against distance cutoff is searched for its breaking point
+    - op: detection-table-filter
+      as_written: pairs closer than the threshold are colocalised; indices and distances returned
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+    - distances
+    - count
+  failure_modes:
+    - assignment forces pairs even between unrelated spots; only the distance cut removes them
+    - elbow needs many pairs
+  borrow: 'One-to-one assignment before the distance cut: a spot can pair only once, so dense fields do not inflate colocalisation the
+    way nearest-neighbour counts do'
+  hooks:
+    - verify
+    - stats

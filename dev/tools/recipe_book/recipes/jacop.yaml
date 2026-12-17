@@ -1,0 +1,192 @@
+- id: jacop-manders-thresholded
+  name: Manders and overlap coefficients with manual thresholds
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - two registered channels; thresholds separate signal from background in each
+  source: https://github.com/fabricecordelieres/IJ-Plugin_JACoP/blob/291f24ce97afc7547e9cdb3aadc7c64ab9d62aac/JACoP_/src/_JACoP/ImageColocalizer.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: one threshold per channel set by the user on the histogram
+      branch: per-channel
+    - op: pearson-correlation
+    - op: manders-coefficients
+      as_written: overlap coefficient with k1, k2, then M1 and M2 using the thresholds
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - M1 and M2 move with the thresholds; noise above threshold counts as signal
+  borrow: 'Report the pair M1, M2 rather than one number: each says what fraction of one marker sits where the other is present'
+  hooks:
+    - stats
+- id: jacop-van-steensel-ccf
+  name: Van Steensel cross-correlation function by shifting one channel
+  problem_class: colocalisation
+  also:
+    - periodic-structure
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - structures are roughly isotropic or oriented along x
+  source: https://github.com/fabricecordelieres/IJ-Plugin_JACoP/blob/291f24ce97afc7547e9cdb3aadc7c64ab9d62aac/JACoP_/src/_JACoP/ImageColocalizer.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: cross-correlation-spacing
+      params:
+        max_shift: unstated
+      as_written: Pearson coefficient recomputed with channel B shifted in x from minus to plus a user number of pixels
+    - op: gaussian-fit-subpixel
+      as_written: 'Gaussian fitted to coefficient against shift: a peak at zero means colocalisation, a dip exclusion, a displaced peak
+        a constant offset; the width tells the structure size'
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+    - profiles
+    - distances
+  failure_modes:
+    - 'shift only along x: anisotropic structures give direction-dependent curves'
+  borrow: Correlation as a function of shift separates true overlap (peak at zero) from adjacency (peak off zero) and exclusion (dip)
+    - what a single coefficient cannot
+  hooks:
+    - stats
+- id: jacop-costes-randomisation
+  name: Costes automatic threshold and block randomisation
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - PSF size known from wavelength and numerical aperture, entered in the plugin
+  source: https://github.com/fabricecordelieres/IJ-Plugin_JACoP/blob/291f24ce97afc7547e9cdb3aadc7c64ab9d62aac/JACoP_/src/_JACoP/ImageColocalizer.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: costes-auto-threshold
+    - op: costes-randomisation-test
+      params:
+        xy_block: unstated
+        z_block: unstated
+        randomisations: unstated
+      as_written: blocks sized from the computed resolution; randomisation in xy, optionally z; distribution of shuffled coefficients
+        fitted and compared with the observed
+  unit: PSF width
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - as Coloc 2
+  borrow: Derive the shuffle block size from the optics (wavelength, NA, pixel size) instead of asking for pixels
+  hooks:
+    - stats
+- id: jacop-object-centre-distance
+  name: 'Object-based colocalisation: distance between centres under optical resolution'
+  problem_class: colocalisation
+  also:
+    - synapse-puncta-pairing
+  modality:
+    - confocal
+    - 3d
+    - 2d
+    - multichannel
+  assumptions:
+    - discrete objects (vesicles, puncta) in both channels
+    - optical resolution in xy and z is known
+  source: https://github.com/fabricecordelieres/IJ-Plugin_JACoP/blob/291f24ce97afc7547e9cdb3aadc7c64ab9d62aac/JACoP_/src/_JACoP/ImageColocalizer.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        value: unstated
+      branch: per-channel
+    - op: connected-components-label
+      as_written: 3D objects per channel
+      branch: per-channel
+    - op: regionprops-descriptor-gate
+      params:
+        size_min: unstated
+        size_max: unstated
+      branch: per-channel
+    - op: measure-regions
+      as_written: geometric centre or intensity centre of mass per object
+    - op: cross-type-nn-colocalization
+      params:
+        max_distance_xy: unscaled
+        max_distance_z: unscaled
+      as_written: two objects colocalise when their centres are closer than the optical resolution, tested with separate xy and z limits
+        (an ellipsoid of resolution around the centre)
+  unit: optical resolution
+  outputs:
+    - colocalisation-coefficients
+    - distances
+    - count
+  failure_modes:
+    - 'large or irregular objects: their centres can be far apart while they overlap'
+  borrow: Use the optical resolution itself, anisotropic in z, as the colocalisation distance - two centres closer than the microscope
+    can separate are called coincident
+  hooks:
+    - verify
+    - stats
+- id: jacop-centre-particle-coincidence
+  name: 'Object-based colocalisation: centres of A inside particles of B'
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 3d
+    - 2d
+    - multichannel
+  assumptions:
+    - objects of one channel are small, of the other extended
+  source: https://github.com/fabricecordelieres/IJ-Plugin_JACoP/blob/291f24ce97afc7547e9cdb3aadc7c64ab9d62aac/JACoP_/src/_JACoP/ImageColocalizer.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        value: unstated
+      branch: per-channel
+    - op: connected-components-label
+      branch: per-channel
+    - op: regionprops-descriptor-gate
+      params:
+        size_min: unstated
+        size_max: unstated
+      branch: per-channel
+    - op: centre-particle-coincidence
+      as_written: for each object of A, test whether its centre lies on a foreground voxel of B; reported both ways
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+    - count
+  failure_modes:
+    - 'asymmetric: A in B differs from B in A, both must be read'
+  borrow: For unequal object sizes test centre-in-mask rather than centre distance
+  hooks:
+    - verify
+    - stats

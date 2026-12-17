@@ -1,5 +1,5 @@
 """req/checks/ci-sets: CI runs every test, and the `full` mark names those that drive Node, Pyodide or a browser, or
-measure speed or memory, so `-m "not full"` is a quick local loop that needs neither Node nor a browser."""
+measure speed or memory, so `-m "not full"` runs where neither Node nor a browser is installed."""
 import ast
 import glob
 import os
@@ -15,7 +15,7 @@ def marked_full(path):
 
 
 def test_every_heavy_test_is_in_the_full_set():
-    every = glob.glob(os.path.join(HERE, 'test_*.py')) + glob.glob(os.path.join(HERE, '..', 'studies', '*', 'tests', 'test_*.py'))
+    every = glob.glob(os.path.join(HERE, 'test_*.py')) + glob.glob(os.path.join(HERE, '..', 'studies', '*', '*-tests', 'test_*.py'))
     heavy = [p for p in sorted(every)
              if any(h in open(p).read() for h in HEAVY) and not p.endswith('test_ci_split.py')]
     assert len(heavy) >= 7, f'found only {len(heavy)} heavy test modules: the probe is not looking at them all'

@@ -1,0 +1,132 @@
+- id: fiji-skill-recipes
+  kind: tool
+  state: tried
+  added: '2026-12-09'
+  why: A Claude skill for Fiji macros might hold reusable recipes or a better ImageJ-to-Python route.
+  outcome: No recipes; tracked as a source row (sources.yaml, no-recipes).
+- id: imagej-oracle-core
+  kind: verify
+  state: tried
+  added: '2026-12-09'
+  why: Dictionary rows marked docs-level could be checked against real ImageJ output.
+  outcome: 13 core cases built from ImageJ 1.54u9 source all match the dictionary Python (exact or float32
+    rounding).
+- id: imagej-oracle-morpholibj
+  kind: verify
+  state: tried
+  added: '2026-12-09'
+  why: MorphoLibJ rows are the plugin rows recipes call most.
+  outcome: 8 MorphoLibJ 1.6.5 cases match; 11 rows raised to source.
+- id: learned-tools-research
+  kind: process
+  state: tried
+  added: '2026-12-09'
+  why: ilastik, Labkit and deepImageJ stayed unverified; are there learned tools we can run?
+  outcome: Research notes in trick_pool/research/learned-tools.md; every candidate got a pool entry.
+- id: bioimageio-zoo-scan
+  kind: tool
+  state: tried
+  added: '2026-12-09'
+  why: A zoo model might fit a study zero-shot, the one learned route scorable on thin labels.
+  pool:
+  - bioimageio-model-runner
+  outcome: 185 models, none for vessels, microglia or nodes; the 9 nearest have bmz-* pool entries.
+- id: learned-runtimes-as-installs
+  kind: tool
+  state: dropped
+  added: '2026-12-09'
+  why: Install ilastik, Labkit or deepImageJ themselves in the lab.
+  pool:
+  - ilastik-headless
+  - labkit-pixel-classifier
+  - deepimagej-runner
+  outcome: 'Dropped from the list, not the pool: the pool''s forest and bioimageio-model-runner run the same
+    methods without the 650 MB app or Fiji.'
+- id: supervised-trick-kind
+  kind: process
+  state: to-try
+  added: '2026-12-09'
+  why: 'A sweep cannot splice a learned map: every runnable trick takes only (image, scale).'
+  pool:
+  - multiscale-basic-features-rf
+  next: Add a supervised kind to tricks.py taking the study's labels (curves drawn as tubes, points as discs),
+    trained per held-out fold.
+- id: owner-ground-truth
+  kind: data
+  state: to-try
+  added: '2026-12-09'
+  why: Every label in the lab is Claude's or Fable's; a trained model learns its labeller, and 1-3 item differences
+    are noise.
+  next: 'Ask the owner each run what marking is planned; rerun every tried learned item on owner truth when
+    it lands (vascular: --truth drive).'
+- id: small-boosted-model-for-page
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: A 100-tree forest pickles to 40-55 MB, too big for the page.
+  pool:
+  - forest-in-pyodide
+  - gradient-boosted-pixel-classifier
+  next: Train lightgbm with few shallow trees on the same folds; record size and held-out F1.
+- id: denoise-before-detect
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Noise, not blur, may limit the faint end of every detector.
+  pool:
+  - bmz-dncnn-denoise
+  - zero-shot-noise2noise
+  - noise2void-careamics
+  next: Splice DnCNN as a pre step in each study's mutation sweep.
+- id: dictionary-docs-to-source
+  kind: verify
+  state: to-try
+  added: '2026-12-09'
+  why: 67 dictionary rows rest on docs alone.
+  next: 'Continue by recipe count: FFT (10) and Macro... (8) are next (Threshold... done 2026-12-13); Bin... is done
+    (2026-12-09); add oracle cases where a plugin jar is reachable.'
+- id: weekly-process-review
+  kind: process
+  state: to-try
+  added: '2026-12-09'
+  why: 'The improvement process itself is the target: which step finds the most per hour?'
+  next: At each weekly run, log the census and the run's process change in runs.yaml, and judge last week's
+    change.
+- id: imagej-bin-median-oracle
+  kind: verify
+  state: to-try
+  added: '2026-12-09'
+  why: Reading Binner.java shows bin=median returns a value below the median (the 2x2 minimum); that is from the source, not an ImageJ run.
+  next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.
+- id: seeded-crop-screen-command
+  kind: process
+  state: tried
+  added: '2026-12-10'
+  why: On one study, a crop screen dropped 5-6 of 7 clearly worse variants and at most 1 of 17 ties, 4-7x faster
+    end to end, but the screen was a scratch script that rebuilt its prefix per worker.
+  outcome: lab/screen.py (req/lab/screen) proves a margin on 20+ variants and screens with it; a study opts in
+    through its hooks.
+- id: mutation-nulls-scaled
+  kind: process
+  state: tried
+  added: '2026-12-10'
+  why: lab/mutate.py runs 8 null mutants per slot against 178 real ones (one study's sweep, 49 flagged); the best of
+    8 is a weak bar for that many comparisons.
+  outcome: Each slot now runs as many nulls as real mutants, at least 20, flagged above the best (req/lab/null-mutants);
+    the last sweep's flags are re-read at that study's next scheduled sweep, its images being unreachable here.
+- id: recipe-chain-executor
+  kind: tool
+  state: tried
+  added: '2026-12-10'
+  why: Only 2 of 420 recipes run end to end through runnable tricks (162 of 2251 steps), and no runnable op thresholds,
+    labels or skeletonises, so a new study's first versions are hand-built.
+  outcome: dev/tools/recipe_book/run_ops.py runs 64 ops and run_chain a recipe end to end; 1815 of 2785 steps and
+    53 of 420 recipes run (were 162 and 0). A new study's first version timed with it is still to do.
+- id: improvement-cost-per-round
+  kind: process
+  state: to-try
+  added: '2026-12-10'
+  why: The census counts what the process built, not what a kept gain cost; session minutes, cost and human turns
+    are readable through each commit's Claude-Session trailer and get_session.
+  next: Fill the weekly round's cost sentence (evolving-algorithm-improvement step 7) by hand for three rounds, then
+    decide whether it earns a script.

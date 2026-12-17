@@ -1,9 +1,7 @@
-"""req/shell/drive/previews: a folder's rauntruth-previews.tiff, made by dev/tools/previews/make_previews.py from synthetic ImageJ TIFFs,
-previews the images it covers in the Google Drive dialog (drive_previews_driver.mjs, in headless Chromium)."""
+"""req/shell/drive/previews: a folder's RaunTruth-previews.tiff, made by the page's writer (previews_writer_driver.mjs) from synthetic
+ImageJ TIFFs, previews the images it covers in the Google Drive dialog (drive_previews_driver.mjs, in headless Chromium)."""
 import json
 import os
-import subprocess
-import sys
 
 import numpy as np
 import pytest
@@ -14,7 +12,14 @@ from drivers import run_driver
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.join(HERE, '..')
+
+
+def write(images, out, old=None, tiffs=None, spacing=None, look=None, study=None):
+    """The previews file of the TIFFs in images written to out, as Update previews makes it: {kept, made, depths, pictures, volumes}."""
+    r = run_driver(os.path.join(HERE, 'previews_writer_driver.mjs'), str(images), str(out), str(old or '-'), str(tiffs or '-'),
+                   str(spacing or '-'), json.dumps(look) if look is not None else '-', study or '-', check=False)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
 
 
 def folder(path):
@@ -40,19 +45,17 @@ def with_photo(previews, photo):
     with tifffile.TiffFile(previews) as t:
         index, pages = json.loads(t.pages[0].description), [p.asarray() for p in t.pages]
     sha = hashlib.sha256(open(photo, 'rb').read()).hexdigest()
-    index['images'].append({'name': os.path.basename(photo), 'sha256': sha, 'page': len(pages), 'pages': 1, 'kind': 'flat', 'channels': 3,
-                            'colours': [[1, 0, 0], [0, 1, 0], [0, 0, 1]]})
+    index['images'].append({'name': os.path.basename(photo), 'sha256': sha, 'page': len(pages), 'pages': 3, 'kind': 'flat', 'channels': 3, 'said': []})
     index['images'].sort(key=lambda e: e['name'])
-    pages.append(np.zeros((8, 8, 3), np.uint8))
+    pages.extend(np.zeros((8, 8), np.uint8) for _ in range(3))
     with tifffile.TiffWriter(previews) as w:
         for i, p in enumerate(pages):
             w.write(p, photometric='rgb' if p.ndim == 3 else 'minisblack', metadata=None, description=json.dumps(index) if i == 0 else None)
 
 
 def test_previews_keep_the_files_colours(tmp_path):
-    """Each channel in the colour its ImageJ LUT shows it in; red, green and blue in order without LUTs."""
-    sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'previews'))
-    import make_previews
+    """What the file says of each channel is kept, so a study that leaves a channel's colour to the file draws its preview in
+    the colour its ImageJ LUT shows it in; red, green and blue in order without LUTs."""
     images = tmp_path / 'images'
     images.mkdir()
     planes = np.zeros((3, 40, 40), np.uint16)
@@ -61,43 +64,24 @@ def test_previews_keep_the_files_colours(tmp_path):
     luts = [np.stack([ramp * 0, ramp, ramp * 0]), np.stack([ramp, ramp * 0, ramp * 0]), np.stack([ramp * 0, ramp * 0, ramp])]
     tifffile.imwrite(images / 'lut.tif', planes, imagej=True, metadata={'axes': 'CYX', 'LUTs': luts, 'mode': 'composite'})
     tifffile.imwrite(images / 'plain.tif', planes, imagej=True, metadata={'axes': 'CYX'})
-    make_previews.main(str(images))
-    with tifffile.TiffFile(images / 'rauntruth-previews.tiff') as t:
-        index = json.loads(t.pages[0].description)
-        cols = {e['name']: e['colours'] for e in index['images']}
-        lit = {e['name']: t.pages[e['page']].asarray()[20, 5] for e in index['images']}
-    assert cols == {'lut.tif': [[0, 1, 0], [1, 0, 0], [0, 0, 1]], 'plain.tif': [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}
+    import base64
+    written = write(images, tmp_path / 'p.tiff')
+    lit = {n: np.frombuffer(base64.b64decode(p['rgb']), np.uint8).reshape(p['H'], p['W'], 3)[20, 5] for n, p in written['pictures'].items()}
     # the first channel alone lit: green where its LUT is green, red without one
     assert lit['lut.tif'][1] > 200 and lit['lut.tif'][0] < 50
     assert lit['plain.tif'][0] > 200 and lit['plain.tif'][1] < 50
 
 
-def test_previews_leave_photos_to_drive(tmp_path):
-    """A JPEG, the photo a study may open beside TIFFs and PNGs, gets no preview, Drive's own small picture showing it; nor does
-    a file no image reader opens."""
-    sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'previews'))
-    import make_previews
-    images = tmp_path / 'images'
-    images.mkdir()
-    Image.fromarray(np.zeros((30, 50, 3), np.uint8)).save(images / 'photo.jpg')
-    (images / 'photo.ground_truth.json').write_text('{}')
-    tifffile.imwrite(images / 'flat.tif', np.zeros((1, 20, 20), np.uint16), imagej=True, metadata={'axes': 'CYX'})
-    make_previews.main(str(images))
-    with tifffile.TiffFile(images / 'rauntruth-previews.tiff') as t:
-        index = json.loads(t.pages[0].description)
-    assert [e['name'] for e in index['images']] == ['flat.tif']
-
-
 def test_drive_previews(tmp_path):
     images = tmp_path / 'images'
     folder(str(images))
-    subprocess.run([sys.executable, os.path.join(REPO, 'dev', 'tools', 'previews', 'make_previews.py'), str(images)], check=True, timeout=120)
     # made before d new.tif joined the folder, and before c changed.tif changed
     os.remove(images / 'd new.tif')
-    subprocess.run([sys.executable, os.path.join(REPO, 'dev', 'tools', 'previews', 'make_previews.py'), str(images)], check=True, timeout=120)
+    write(images, tmp_path / 'previews.tiff')
+    os.rename(tmp_path / 'previews.tiff', images / 'RaunTruth-previews.tiff')
     tifffile.imwrite(images / 'd new.tif', np.zeros((1, 50, 50), np.uint16), imagej=True, metadata={'axes': 'CYX'})
     with open(images / 'c changed.tif', 'ab') as f:
         f.write(b'\0')
     Image.fromarray(np.full((40, 60, 3), 90, np.uint8)).save(images / 'e photo.jpg')
-    with_photo(images / 'rauntruth-previews.tiff', images / 'e photo.jpg')
-    run_driver(os.path.join(HERE, 'drive_previews_driver.mjs'), str(images), timeout=90)
+    with_photo(images / 'RaunTruth-previews.tiff', images / 'e photo.jpg')
+    run_driver(os.path.join(HERE, 'drive_previews_driver.mjs'), str(images))

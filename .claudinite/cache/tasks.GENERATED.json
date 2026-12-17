@@ -180,6 +180,83 @@
         "agent_model": "none"
       }
     },
+    "local/nor-finder/image-prune": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/image-prune/task.json",
+      "declaration": {
+        "id": "image-prune",
+        "description": "Deletes the test images no run needs any more: every version of the tests package older than two weeks, but main's image, the cache tags each engine's build starts from, and what a kept image is made of.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-weekly"
+        ],
+        "expected_outcome": "no_code_changes",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 600
+      }
+    },
+    "local/nor-finder/improvement-round": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/improvement-round/task.json",
+      "declaration": {
+        "id": "improvement-round",
+        "description": "Grows the repo's means of improving algorithms - new tools, tricks, verified dictionary rows and uses of them, tried on the studies and kept on a live list - logs what the round gained, and improves the improvement process itself from it.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-weekly",
+          "last-run-not-parked"
+        ],
+        "expected_outcome": "fresh_pr",
+        "automerge": "nothing",
+        "agent_model": "opus",
+        "agent_instructions": "task.md",
+        "agent_execution_timeout": 10800
+      }
+    },
+    "local/nor-finder/other-engines-fix": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/other-engines-fix/task.json",
+      "declaration": {
+        "id": "other-engines-fix",
+        "description": "Reads the last finished run of the full test set on Firefox and WebKit, the Non-Chromium Browser Tests workflow; where it failed, an agent fixes what failed, so the other browsers' bugs are met daily without holding up work on Chrome.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-daily"
+        ],
+        "expected_outcome": "amend_existing_or_create_new_pr",
+        "automerge": "nothing",
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 120,
+        "agent_model": "opus",
+        "agent_instructions": "task.md",
+        "agent_execution_timeout": 5400
+      }
+    },
+    "local/nor-finder/test-balance": {
+      "path": ".claudinite/local/packs/nor-finder/tasks/test-balance/task.json",
+      "declaration": {
+        "id": "test-balance",
+        "description": "Refreshes each test's time and the map of what each test read from a full run of every test on main; regroups uneven runners into even groups named for what they cover, and takes out the waits of each page test spending over a fifth of its time waiting.",
+        "trigger": "schedule",
+        "preconditions": [
+          "schedule:at-most-weekly",
+          "repo-active",
+          "last-run-not-parked"
+        ],
+        "expected_outcome": "fresh_pr",
+        "automerge": [
+          "under:dev/tools/test-image",
+          "under:studies/bbb/test-records",
+          "under:studies/microglia/test-records",
+          "under:studies/nor/test-records",
+          "under:studies/shelves/test-records",
+          "under:studies/vascular/test-records",
+          "under:studies/viewer/test-records"
+        ],
+        "code_worker_mjs": "worker.mjs",
+        "code_work_timeout": 2700,
+        "agent_model": "opus",
+        "agent_instructions": "task.md",
+        "agent_execution_timeout": 3600
+      }
+    },
     "local/nor-finder/ui-walk": {
       "path": ".claudinite/local/packs/nor-finder/tasks/ui-walk/task.json",
       "declaration": {
@@ -192,29 +269,6 @@
           "substantive-change"
         ],
         "expected_outcome": "no_code_changes",
-        "agent_model": "opus",
-        "agent_instructions": "task.md",
-        "agent_execution_timeout": 10800
-      }
-    },
-    "local/nor-study/mutation-sweep": {
-      "path": ".claudinite/local/packs/nor-study/tasks/mutation-sweep/task.json",
-      "declaration": {
-        "id": "mutation-sweep",
-        "description": "Splices every runnable trick from the repo's trick pool into the default NoR finder, scores each mutant against the lab's labels above a chance bar, and grows the mutants that found a NoR no finder finds, or dropped a false one every finder keeps, into switches or a new finder.",
-        "trigger": "schedule",
-        "preconditions": [
-          "schedule:at-most-weekly",
-          "last-run-not-parked",
-          "substantive-change"
-        ],
-        "expected_outcome": "fresh_pr",
-        "automerge": "nothing",
-        "code_worker_mjs": "worker.mjs",
-        "code_work_timeout": 300,
-        "code_work_optional_secrets": [
-          "RAUNTRUTH_STUDY_NOR"
-        ],
         "agent_model": "opus",
         "agent_instructions": "task.md",
         "agent_execution_timeout": 10800

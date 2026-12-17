@@ -1,6 +1,6 @@
-"""req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/truth_actions.js,
-under Node by truth_actions_driver.mjs against the fixture study's pure GT actions): replay, undo, redo, the check of a stored
-model against its log, and the packing of a run's output. No page and no clock are involved."""
+"""req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/models/truth_actions.js,
+under Node by truth_actions_driver.mjs against TestStudy's pure GT actions): replay, undo, redo, the check of a stored
+model against its log, and the history as it is written. No page and no clock are involved."""
 import json
 import os
 
@@ -13,7 +13,7 @@ from drivers import run_driver
 
 @pytest.fixture(scope='module')
 def out():
-    r = run_driver(os.path.join(HERE, 'truth_actions_driver.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'truth_actions_driver.mjs'), check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -31,7 +31,7 @@ def test_a_replay_gives_the_model_the_actions_built(out):
 
 
 @pytest.mark.parametrize('kind', ['move-mark', 'add-mark', 'delete-mark', 'check'])
-def test_undo_then_redo_returns_the_same_model_for_every_fixture_action(out, kind):
+def test_undo_then_redo_returns_the_same_model_for_every_test_study_action(out, kind):
     u = out['undoRedo'][kind]
     assert u['changed'] and u['undoneIsBefore'] and u['redoneIsDone']
     assert (u['movedType'], u['redoType'], u['canRedo'], u['atEnd']) == (kind, kind, True, True)
@@ -50,18 +50,24 @@ def test_undo_stops_at_the_first_run(out):
     assert s['opened'] == {'can': False, 'undo': None, 'types': ['open']}
 
 
-def test_a_second_run_carries_actions_by_id_and_skips_the_rest(out):
+def test_a_run_lands_only_as_the_images_first_action(out):
+    # req/shell/ground-truth/run-first
     s = out['second']
-    # the new run's one spot is 1 px off the second mark: it keeps m2 and m2's move; m1 is gone and its move is skipped
-    assert s['marks'] == marks(('m2', 52, 52)) and s['next'] == 3
-    assert [i for i, _ in s['skipped']] == [2] and s['types'] == 4
-    # undoing the run goes back to the model on run 1, both moves in
-    assert s['undoneToRun1'] and s['undoneMarks'] == marks(('m1', 11, 11), ('m2', 52, 52))
+    assert s['runnable'] == {'opened': True, 'ran': False, 'edited': False}
+    assert s['refusedAfterEdit'] and s['refusedAfterRun']
 
 
-def test_two_runs_with_nothing_between_are_one(out):
-    t = out['twoRuns']
-    assert t['types'] == ['open', 'run'] and t['threshold'] == 9 and t['marks'] == 1 and t['undone'] == 0
+def test_a_later_run_in_a_stored_history_carries_nothing_onto_its_output(out):
+    # req/shell/ground-truth/run-first: the later run's model is its own output, the moves before it not replayed on it
+    s = out['second']
+    assert s['oldMarks'] == marks(('m1', 51, 50)) and s['oldSkipped'] == []
+
+
+def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place_and_none_lands_on_more(out):
+    r = out['runOnBlank']
+    assert r['bare'] == ['open', 'run']
+    assert r['marked'] == ['open', 'base', 'add-mark']
+    assert r['other'] == ['open', 'base']
 
 
 def test_no_action_before_a_run(out):
@@ -99,12 +105,8 @@ def test_the_check_says_verified_mismatch_or_none(out):
     assert b['at'] == 'then' and b['plain'] and c['okError'] is False
     assert c['none'] == 'none' and c['noneTypes'] == ['base']
     assert c['noneFrom'] == {'tagger': 'a@b.c', 'created': '2026-11-17T10:00:00Z'}
-    assert set(c['noneModel']) == {'labels', 'marks', 'checked'}
-
-
-def test_a_runs_output_packs_and_unpacks(out):
-    p = out['pack']
-    assert p['equal'] and p['plainLeft'] and p['keys'] == ['deflate'] and p['smaller'] and p['others'] and p['notChanged']
+    # the study's image block is its own: a base keeps it, the shell's keys go
+    assert set(c['noneModel']) == {'labels', 'marks', 'checked', 'image'} and c['noneModel']['image']['um_per_px'] == 0.5
 
 
 def test_the_hash_ignores_the_shells_keys_and_key_order(out):
@@ -130,50 +132,53 @@ def test_an_action_keeps_its_time_or_takes_the_clock_given(out):
     assert c['ats'] == ['T1', 'T2', 'T3', 'mine'] and c['default'] is True
     # `at` is the time: a place handed in under that name is refused
     assert c['place'] and len(c['ats']) == 4
-    assert c['open']['type'] == 'open' and c['open']['study'] == 'fixture' and c['run']['algorithm']['key'] == 'count'
+    assert c['open']['type'] == 'open' and c['open']['study'] == 'teststudy' and c['run']['algorithm']['key'] == 'count'
 
 
 def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
     found = out['studies']
-    # raised as each study names its GT actions
-    assert len(found) >= 3 and {'fixture', 'vascular', 'shelves'} <= set(found)
+    # raised as studies take ground truth
+    assert len(found) >= 3 and 'teststudy' in found
     for study, fns in found.items():
         assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load', 'final']}, study
 
 
-def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
+def test_the_test_studys_model_is_final_once_its_count_is_checked(out):
     assert out['final'] == {'before': False, 'after': True, 'loaded': True}
 
 
-def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):
-    d = out['leftOut']
-    # the base's mark that no spot of the run lies near is left out, the two that have one are the run's, by id
-    assert d['model'] == ['m2'] and d['listed'] == ['m2'] and d['again'] == ['m2']
-    assert d['marks'] == ['m1', 'm3']
-    # a run after a run carries nothing, so leaves nothing out; a row that is no run, or none, lists none
-    assert d['afterRun'] == [] and d['onBase'] == [] and d['outOfRange'] == []
-
-
-def test_a_history_of_version_2_names_each_author_once_and_times_its_sessions(out):
-    v = out['v2']
-    assert v['format'] == 'rauntruth-gt-history/2' and v['keys'] == ['deflate', 'format']
-    # one person, one session from its first action, each action's time the seconds since then, a run's output plain inside
-    assert v['people'] == ['a@x.org']
-    assert v['sessions'] == [{'by': 0, 'from': '2026-11-29T10:00:01.400Z', 'parent': None,
-                              'actions': [[0, 'open'], [1.4, 'run'], [2.8, 'check']]}]
-    assert v['fields'] == {'on': True} and v['runPlain']
-    assert v['same'] and v['byKept']
-    # a second person's session after it: written once in people, the first session left as it was, a parent hash naming it
-    assert v['people2'] == ['a@x.org', 'b@y.org'] and v['firstUnchanged'] and v['parentHex']
-    assert v['sessions2'] == [{'by': 0, 'n': 3, 'parent': None}, {'by': 1, 'n': 1, 'parent': v['sessions2'][1]['parent']}]
-    assert v['replays'] and v['by2'] == ['a@x.org'] * 3 + ['b@y.org']
-    # signed out: one stable unknown entry, never an email; read back, it names nobody
-    assert v['people3'] == ['a@x.org', 'b@y.org', 'unknown'] and v['sessions3'] == [0, 1, 2] and v['parentsChain']
-    assert v['unknownRead'] is None and v['anon'] == ['unknown']
-    # version 1 is still read, from a file and from a draft, and written again as version 2
-    assert v['v1'] and v['v1Draft'] == 3 and v['v1Rewritten'] == 'rauntruth-gt-history/2'
-    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified'
-    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['none'] == 0
+def test_a_history_is_plain_lines_of_sessions_and_actions(out):
+    # req/shell/ground-truth/history-file
+    v = out['plain']
+    assert v['keys'] == ['lines', 'snapshots'] and len(v['key']) == 8
+    # a time is whole seconds where the action is recorded
+    assert v['ats'] == ['2026-11-29T10:00:01.000Z', '2026-11-29T10:00:02.000Z', '2026-11-29T10:00:04.000Z', '2026-11-29T10:00:05.000Z']
+    # one session line, when it began and who; each action the seconds since the line before; the opening is not written,
+    # and a run's output is a snapshot, named by the first 8 hex digits of its hash
+    assert v['lines'] == [['2026-11-29T10:00:01Z', 'a@x.org'],
+                          [1, 'run', 'count', {'threshold': 5}, {'site': '0.11208.1', 'code': 'c0de' * 16}, v['key']],
+                          [2, 'check', {'on': True}],
+                          [1, 'delete-mark', {'mark': 'm2'}]]
+    assert v['snapshot'] == {'threshold': 5, 'count': 2, 'spots': [[10, 10], [50, 50]]}
+    assert v['read'] == [['run', '2026-11-29T10:00:02.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z'],
+                         ['check', '2026-11-29T10:00:04.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z'],
+                         ['delete-mark', '2026-11-29T10:00:05.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z']]
+    assert v['same'] and v['runBack']
+    # a second person's session is lines added at the end: what was there is unchanged, the snapshot as it was
+    assert v['lines2'] == [['2026-11-30T10:00:07Z', 'b@y.org'], [0, 'move-mark', {'mark': 'm1', 'to': [11, 11]}]]
+    assert v['firstKept'] and v['snapshotKept'] and v['replays']
+    # signed out, and a file that names nobody: a session line with no author, never an email made up
+    assert v['lines3'] == [['2026-11-30T10:00:08Z'], [0, 'check', {'on': False}]] and v['unknownRead'] is None
+    assert v['anon'] == [['2026-11-29T10:00:01Z'], ['2026-11-30T10:00:07Z']]
+    # a base's model is a snapshot too
+    assert v['base'] == [['2026-11-30T08:00:00Z'], [0, 'base', 'string', {'from': {'note': 'an old file'}}],
+                         ['2026-11-30T10:00:09Z', 'a@x.org'], [0, 'check', {'on': False}]]
+    assert v['baseSnapshots'] == 1 and v['baseBack']
+    # a history in a form of before the plain lines, from a file or from a draft, is none
+    assert v['v1'] == 0 and v['v1Draft'] == 0 and v['v2'] == 0
+    assert v['v1Check'] == 'none' and v['v2Check'] == 'none' and v['plainCheck'] == 'verified'
+    # a time that is not a whole ISO time is kept as it was; an algorithm that is not {key, params} whole
+    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['strange'] and v['none'] == 0
 
 
 def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out):
@@ -185,15 +190,61 @@ def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out
     assert v['notARun'] == ''
 
 
-def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out):
-    # req/shell/extractions/save-safe: by the hash each session records of those before it
+def test_a_save_holds_what_the_store_has(out):
+    # req/shell/extractions/save-safe: the store's lines are the first of ours
     s = out['safeSave']
     # the same session grown since, or the same history: held; another person's session after it, or an undo of what was
     # saved: not held; a history of no session is held by none
     assert s['grown'] and s['same'] and not s['other'] and s['onTheirs'] and not s['undone'] and not s['empty']
-    # what ours holds that theirs lacks is the one move made after the save, by its author; nothing where theirs holds it all
-    assert s['tail'] == [['move-mark', 'm1', 'a@x.org']] and s['none'] == 0
-    # replayed on theirs, both the other's mark and the move are in the model
-    assert ['m3', 70] in s['replayed'] and ['m1', 12] in s['replayed']
     assert s['last'] == {'by': 'b@y.org', 'at': '2026-11-29T10:00:05.000Z'}
     assert s['nobody']['by'] is None and s['blank'] == {'by': None, 'at': None}
+
+
+def test_an_action_with_columns_is_written_by_position(out):
+    # req/shell/ground-truth/history-file
+    t = out['tuples']
+    assert t['lines'] == [
+        [0, 'move-mark', 'm1', [11, 11]], [1, 'delete-mark', 'm2'],
+        # a value left off from the end where there is none; a field that is no column after every column
+        [1, 'move-mark', 'm1'], [1, 'move-mark', 'm1', [1, 2], {'note': 'by eye'}], [1, 'move-mark', 'm1', None, {'note': 'nowhere'}],
+        # a type with no columns keeps its fields as one object
+        [1, 'check', {'on': True}],
+        # the shell's own, whatever the study
+        [1, 'approve', 'm1'], [1, 'approve', 'm1', {'fields': {'title': 'T'}}], [1, 'unapprove', 'm1'],
+        [1, 'checked', 'missed', 0, 0, 640, 480], [1, 'unchecked', 'missed', 0, 0, 5, 640, 480, 9],
+        [1, 'approve', None, {'book': 'b1', 'text': 'of before'}]]
+    assert t['back'], 'read with the columns, every action is as it was made'
+    # without the study's columns the values stay as written, and are written back so; the shell's own are still read
+    assert t['unknown'] == [['move-mark', ['m1', [11, 11]]], ['delete-mark', ['m2']]] and t['rewritten'] and t['standardUnknown']
+    # a line of before, its fields one object, is still read
+    assert t['before'] == [{'type': 'move-mark', 'mark': 'm1', 'to': [11, 11]}, {'type': 'approve', 'id': 'm1'},
+                           {'type': 'checked', 'kind': 'missed', 'box': [0, 0, 4, 4]}]
+    assert t['check'] == 'verified' and t['checkBefore'] == 'verified'
+    # a history stored as before the columns is still held by the one that grew from it
+    assert t['differ'] and t['extends'] and t['extendsBefore']
+    assert t['last'] == '2026-12-08T09:00:11.000Z'
+
+
+def test_the_work_done_on_a_model_comes_from_its_history_and_is_never_written_in_it(out):
+    # req/shell/study/model-schema
+    w = out['work']
+    assert w['given'] == {'approved': ['m1'], 'checked': []} and w['rest']
+    # a history that does not replay to the model says nothing of it; nor does a study that names no work, or no history
+    assert not w['mismatch'] and w['noWork'] and not w['noHistory']
+    assert not w['written'] and not w['bare'] and w['sameSha']
+    # a base keeps it, so a model loaded as one holds the work its history made
+    assert w['base'] == {'approved': ['m1'], 'checked': []}
+    assert w['mismatchBase'] == ['mismatch', 'base', {'approved': ['m1'], 'checked': []}]
+
+
+def test_an_action_is_kept_as_its_study_records_it(out):
+    # req/shell/ground-truth/history-file
+    r = out['recorded']
+    assert r['kept'] == [12, 14] and r['replayed']
+    # a study that names no recorded form keeps the action as it was handed
+    assert r['asHanded'] == [12.4, 13.6]
+
+
+def test_an_undo_keeps_what_it_did_not_touch(out):
+    # req/shell/study/watched: a list drawn item by item is drawn again only where an undo changed it
+    assert out['shares'] == {'m2': True, 'whole': True, 'base': True}

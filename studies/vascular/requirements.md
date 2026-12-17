@@ -12,10 +12,21 @@ owner's decisions on the stacks and the vessel model, are
 [`studies/vascular/docs/3D-STACKS.md`](docs/3D-STACKS.md) and
 [`studies/vascular/docs/WORKING-GUIDE.md`](docs/WORKING-GUIDE.md).
 
-- `req/vascular/drive-folder` Load from Google Drive opens on the owner's stacks folder.
+- `req/vascular/drive-folder` Open Image lists the owner's stacks, as the study's index holds them.
   <details>
 
-  `files.drive` in the study's `study.json`, under `req/shell/drive/dialog`'s rule.
+  The study's Drive root, in its `study.json`, under `req/shell/drive/dialog`'s rule: the stacks indexed from its
+  listed folders, picked by their tags.
+  </details>
+
+- `req/vascular/metrics` The study counts branch segments, categorizes by caliber and measures total centerline length.
+  <details>
+
+  Set by the owner and locked since 2026-07-27. COUNT is branch segments, junction to junction or junction to a tip,
+  not connected components, which are reported beside them. CATEGORIZE is caliber. MEASURE is total centerline length.
+
+  Decided by the owner on 2026-11-23 (`req/setup/results`): the results measure it declares, branch segments, counts
+  what each extraction's document holds and is not the study's final number.
   </details>
 
 - `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.
@@ -23,7 +34,8 @@ owner's decisions on the stacks and the vessel model, are
 
   Removed by the owner on 2026-11-29: the item cards go with the Items mode. Looking at a junction from the side stays,
   from the Junctions task's cogwheel (`req/vascular/truth/tasks`), and the tasks' cards keep their pictures of a
-  junction or a vessel. What follows is the cards as they were, kept for the record.
+  junction or a vessel. Changed by the owner on 2026-11-30: the cogwheel no longer offers it ("badly placed... drop
+  that button, no replacement needed"); the right-click menu's look from the side stays. What follows is the cards as they were, kept for the record.
 
   A card for each junction (three or more live branches) and each vessel (junction or tip to the
   next): the stack around it flattened over the slices shown, the rest of the model thin in green
@@ -33,7 +45,7 @@ owner's decisions on the stacks and the vessel model, are
   crowded first. A card approves, declines or deletes a vessel, splits a junction, or shows its
   item in 3D. The item view only shows what was found (`data-viewing`, `req/shell/views/second`):
   while the study makes ground truth its tasks are in the left bar instead
-  (`req/vascular/truth/tasks`). Test: `studies/vascular/tests/test_model_page.py`.
+  (`req/vascular/truth/tasks`). Test: `studies/vascular/web-tests/test_model_page.py`.
   </details>
 
 - `req/vascular/model/correct` A stack's vessel model, to correct by hand over the stack or beside it.
@@ -42,7 +54,7 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-11-29 (`req/shell/image/edits`): the model is corrected in edit mode alone. In view mode
   the right-click menu on a vessel or a point offers none of the edits below, only the look from the side at a
   junction; a click on a faded vessel opens nothing, its A and D approve and decline nothing, and a right-drag connects
-  nothing. Test: `studies/vascular/tests/test_vessel_menu_page.py`. What follows holds in edit mode.
+  nothing. Test: `studies/vascular/web-tests/test_vessel_menu_page.py`. What follows holds in edit mode.
 
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
@@ -62,21 +74,16 @@ owner's decisions on the stacks and the vessel model, are
   file whose `excluded_regions` mark damage still shows it hatched and leaves it out of the counts. Every edit is one GT
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
-  history goes back to the algorithm's model, or to the earlier edits once they were loaded. Edits made earlier in this
-  browser under the study's own key are offered once as a draft (`req/shell/ground-truth/legacy`). A tip dropped where
+  history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key (`mv-model:`) are
+  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_gt_actions_page.py`). A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
   and the model's knots and set widths are amber, and green is the colour furthest from every palette and every mark
   the model draws. Its lines are green too since 2026-11-28, the one hue the palettes leave free; the ring, a circle
-  shown while an action is pointed at, is told from them by its shape. A run after stored ground truth (`req/shell/ground-truth/history-carry`) carries it onto the new
-  model: a verdict or a width goes to the segment between the same two points (points matched by place, then, for a point the
-  tagger moved, within 3 µm), a moved point stays where it was put, the points and vessels the tagger drew or split stand
-  as they were (replacing the run's vessel between the same two points), and so do the areas and junctions checked. A
-  verdict or width on a vessel the run has none for, and a junction it has no point for, is left out and counted on the
-  status line; a vessel the tagger deleted is not recorded by a file, and the run draws it again. A file keeps its point and
+  shown while an action is pointed at, is told from them by its shape. A file keeps its point and
   segment ids, so a model read again counts on from its largest.
-  Test: `studies/vascular/tests/test_gt_actions.mjs`, `studies/vascular/tests/test_model_page.py`,
-  `studies/vascular/tests/test_vessel_gt_actions_page.py`, `studies/vascular/tests/test_model_js.py`.
+  Test: `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_page.py`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`, `studies/vascular/web-tests/test_model_js.py`.
   </details>
 
 - `req/vascular/model/damaged` The model leaves the damaged areas out of its measurements, and the scorer out of the score.
@@ -87,11 +94,30 @@ owner's decisions on the stacks and the vessel model, are
   one is left out of the analysis as damaged sample is: the summary's lengths, counts and tissue volume, and the
   model's segment count. The summary also leaves out the damaged areas of the image open, whatever model is shown.
   The scorer leaves the steps of both models that lie in a damaged area out of the score, as it leaves the ground
-  truth's excluded areas out. Test: `studies/vascular/tests/test_vascular_damaged.py`, `studies/vascular/tests/test_vessel_summary.mjs`.
+  truth's excluded areas out. Test: `studies/vascular/algorithm-tests/test_vascular_damaged.py`, `studies/vascular/web-tests/test_vessel_summary.mjs`.
+  </details>
+
+- `req/vascular/model/edits-share` An edit returns a new model that shares every point and segment it did not change, and never writes the model it was given; a segment is replaced whenever a point at its end moves or changes width.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313): a trivial cost per edit, and layers easily reasoned
+  about. An edit copies the lists that hold the points and the segments and the items it changes, so it costs what the
+  edit touches rather than the size of the model, and the model given stays as it was, for the action log to keep. A
+  segment is also replaced when a point its curve bends towards moves (one past a point inside its edge), so a drawing
+  kept per segment is drawn again exactly when it changes. Every edit gave what it gave before it shared, the same
+  model written out to the same bytes, proven once over 2000 seeded runs against the edits as they were (#1433); the
+  proof was retired by the owner on 2026-12-16, once it held only that past behaviour still. A file whose point ids are
+  not whole numbers is read and edited as before (owner, 2026-12-11). Test: `studies/vascular/web-tests/test_model_shares.mjs`,
+  `studies/vascular/web-tests/test_vessel_model_edits.mjs`, `studies/vascular/web-tests/test_gt_actions.mjs`.
   </details>
 
 - `req/vascular/model/every-width` Every vessel of the model has a width from the moment it exists, a drawn one too.
   <details>
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/model/point-widths`): a point a person
+  adds takes the width the vessel has where it lands; a point drawn on the model, the radius of the vessel there; in the
+  open, the other end's; with both ends in the open, the model's mean. Where what follows speaks of an edge's `r_a` and
+  `r_b`, the points' `r` holds it.
 
   Set by the owner on 2026-11-18: "We don't 'give it width at submit' - the width exists from the first second the
   model exists. There's no vessel without width. If you're asking what the default is - we can talk about that (I
@@ -104,41 +130,144 @@ owner's decisions on the stacks and the vessel model, are
   (`req/vascular/truth/widths`), whose step shows a drawn vessel's "?" until they give it. Only a model with no width
   anywhere has none to give. The scorer reads a ground-truth vessel that carries no width by the same rule
   (`algorithm/vascular.py`, `docs/scoring.md`), so the files submitted before are scored as these are. **Tentative**:
-  the default itself ("we can talk about that"). Test: `studies/vascular/tests/test_vessel_model_edits.mjs`,
-  `studies/vascular/tests/test_scoring.py`.
+  the default itself ("we can talk about that"). Test: `studies/vascular/web-tests/test_vessel_model_edits.mjs`,
+  `studies/vascular/algorithm-tests/test_scoring.py`.
+  </details>
+
+- `req/vascular/model/graph` The model is a graph of points and links in the stack's pixels; what a person did on it is its history.
+  <details>
+
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): a link is `[a, b]`, with no
+  confidence: a third value, written before, is read as nothing, and the file keeps `vascular/4`. The algorithm's run
+  is `{model, hints}`: every link it drew is in the model, and beside it, by the link's `a-b`, its `probability`, the
+  share of its centerline inside the confident mask (`vessel_model.as_model`); a run also carries the stack's name and
+  the dense areas the page marks. A run snapshot written before, the extractor's edges with a `state`, is read with
+  the meaning it was written with: an edge not traced with confidence is in the model only where that history approves
+  it. Test: `studies/vascular/algorithm-tests/test_hints_subset.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+
+  Set by the owner on 2026-12-08 ([the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)). A model's file, `vascular/4`
+  (`model.schema.json`), holds `nodes`, each `[id, x, y, z, width]`, and `links`, each `[a, b]` with the algorithm's
+  confidence third where it is below 1; `excluded`, the damaged areas' outlines, where there are any; and in the file's
+  `image` the stack's `size` (`[width, height, slices]`), `um_per_px` and `z_step_um`, the image's own numbers, kept as the
+  image gave them (the owner, 2026-12-08: only the model's numbers are rounded). x, y and the width (a diameter: a person's where they gave one, else the algorithm's) are in
+  pixels and z in slices, each rounded to the nearest thousandth where it is made. A point is on the list for every
+  point a vessel passes, a curve point as a junction or a tip; junctions, tips, branch segments, caliber and length are
+  computed from the graph and the calibration, so the Summary's counts are those of before and its other numbers within a ten-thousandth of them.
+  `vessel`, `flow`, an edge's `state` and `proposed`, the width's `how` and day, `r` beside a width and every count or
+  clock go. An id is a whole number, the point's or the segment's for good: one more than the largest its model has
+  had, never given twice and never renumbered; a list keeps its order, a new item at its end. The algorithm runs only
+  on a model with nothing on it yet, so its points are 1, 2, … and a person's follow; what a person drew while a run was
+  under way keeps its ids and the run's come after them.
+
+  Ground-truth work is the history's (`req/shell/ground-truth/history-file`), never the model's: a junction found right
+  and vessels accepted are the shell's `approve`, of the junction's id or of the list of the vessels' segments; an area
+  done or looked over for missed vessels its `checked`, of the box `[x0, y0, z0, x1, y1, z1]`; a vessel declined, a
+  verdict taken back, a junction or a width nobody could tell, and whose a width is, each its own action. An action is
+  recorded in the file's units, pixels and slices to the thousandth and a share of a segment's length to the millionth,
+  one line of values; no action is folded into another. A file read back with a history that replays to it is the
+  model its history made, with the work its history says; one read alone has every link a vessel nobody has judged.
+
+  The page's controls are as before, but one: a width can no longer be put back to the algorithm's estimate, an action
+  no key or button made any more; a history that holds one still replays. The stored files were migrated once, on
+  2026-12-08: a file with a history kept it, each action said as now with the ids of now; a file with none got one
+  session holding its model and the work done on it. Changed by the owner on 2026-12-13, every stored file being the
+  graph: a file of before (`vessel-model/1`, `vessel-model/3`) is refused, and a segment named as before the numbers
+  (`s1`) names none. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
+  matches a model to a model, a vessel running from a tip or a junction to the next through its points. Test:
+  `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
+  `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/algorithm-tests/test_scoring.py`.
   </details>
 
 - `req/vascular/model/ground-truth` The corrected model is the study's ground truth.
   <details>
 
-  Save (`req/shell/extractions/save`), the last of the Analysis Tasks
-  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/2` file, `status` corrected and
-  labelled `vascular-ground-truth`; it is off until the model carries a
-  correction, and its checklist says what of each task is still open. Each verdict is in the file:
-  a vessel's `state` (`accepted` or `rejected`) beside `proposed`, the state the extractor gave it;
-  a junction found right in `checked_junctions`, one nobody could tell in `unclear_junctions`; each area done in
-  `reviewed_regions`, the area's box with its `step`, `area`, and its Missed step's box. A vessel's width the person
-  said is its `width` (`req/vascular/truth/widths`); the algorithm's estimates are kept beside it but named in the file's
-  `unchecked` list (`r`, `r_a`, `r_b`, `taper_known`), never claimed as corrected. The file keeps every point's and segment's id (a curve point's `id`, an edge's `segment_ids`), so an action
-  names the same item after saving and loading; a point a person adds takes its id from 1,000,000 up and a segment from
-  `u1`, apart from the algorithm's, so a run again never gives them to something else. The file has no clock and no
-  count of corrections (`corrected_at` and `corrections` are no longer written): the day an area or a width was said
-  is the day of its action. Test: `studies/vascular/tests/test_vessel_tasks_page.py`, `studies/vascular/tests/test_gt_actions.mjs`.
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): a faint vessel is in the model
+  like any other; one nobody kept is in the file unless a person rejected it, and its probability is the run's hint,
+  never in the file. Where what follows says a faint vessel nobody kept is only a hint, this holds.
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): the file is the graph of the vessels there, and
+  `checked`, `checked_junctions`, `reviewed_regions` and a width's `{um, how}` are its history's; ids are plain numbers,
+  none from 1,000,000 or `u1`. Where what follows says otherwise, this holds.
+
+  Changed by the owner on 2026-11-30 (`req/vascular/model/point-widths`): a person's width is on each point it was set
+  on, the point's `width`, and `unchecked` names the algorithm's `r` alone. Where what follows says a vessel's width or
+  `r_a`, `r_b`, `taper_known`, this holds.
+
+  Changed by the owner on 2026-12-07 (`req/shell/study/model-schema`): the file is a model of the study's
+  `model.schema.json`, `vessel-model/3`, and holds what is there and nothing else.
+
+  Save (`req/shell/extractions/save`), the last of the Analysis Tasks (`req/vascular/truth/tasks`), writes the model;
+  it is off until the model carries a correction, and its checklist says what of each task is still open. The file
+  holds the vessels there, each `checked` where a person accepted or drew it; the junctions found right in
+  `checked_junctions`; each area done as a box in `reviewed_regions` (an area of the earlier three steps where its
+  `lines`, `missed` and `junctions` boxes all cover it; a Missed step alone is no area done); a width a person gave as a
+  point's `width`, `{um, how}`, beside the algorithm's `r`. A vessel declined, a junction or a width nobody could tell,
+  the Missed step of an area not yet done and the day each was said are in the history alone; a faint vessel nobody kept
+  is the review's hint, never in the file. The file keeps the ids of its junctions and tips; a curve point and a segment
+  read back take ids of the page's own, so an action after a model read from its file names the ids the reading gave,
+  a point a person adds from 1,000,000 up and a segment from `u1`, apart from the algorithm's. Each edge of the file
+  reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
+  format before was read, and written as the model the next time it was saved, until 2026-12-13 (`req/vascular/model/graph`). Test:
+  `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
+  Its GT actions say `MODEL_ONLY_VIEW` (`req/shell/study/model-schema`, owner, 2026-12-08): a model shown read-only is
+  handed no work. Test: `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/web-tests/test_vessel_hints_page.py`.
   </details>
 
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
   <details>
 
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)), resolving the **Tentative**
+  below: a vessel left alone is in the model, a doubtful one too; only one a person rejected is not. The model holds
+  no state of a vessel: whether a person approved one is its history's, and in edit mode a vessel not yet approved is
+  drawn as such (`req/vascular/model/view`). A history written before keeps its meaning: an edge its run held back is
+  in only where that history approved it.
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): a vessel in the file is a link, and whether a
+  person accepted it is the history's `approve`, no `checked` of the file.
+
   Set by the owner on 2026-11-18: "GT UI should decide if it adds the vessel to the model or not. The GT cannot have
   'maybe approved' notion. Let's approve them in the UI." In the file the page writes (`req/vascular/model/ground-truth`)
-  every vessel the algorithm drew has the tagger's verdict or the page's: one left as the algorithm drew it is in the
-  model, so `accepted`; a low-confidence one the tagger never took in is not, so `rejected`, as an area found right
-  already says of its own (`req/vascular/truth/tasks`); a vessel the tagger drew is a `vessel`. `proposed` still says
-  what the algorithm said of each. The model being tagged keeps its open vessels open, so the tasks still ask about
-  them; a model read back from a file has none open, and a run after it carries every one of those verdicts
-  (`req/vascular/model/correct`). The scorer reads a file the same way: `accepted` and `vessel` are vessels,
-  `rejected` and `candidate` are not, anywhere in the stack. **Tentative**: that a low-confidence vessel left alone is
-  written `rejected` rather than `accepted`. Test: `studies/vascular/tests/test_gt_actions.mjs`.
+  every vessel is in the model or not: one left as the algorithm drew it is there, `checked` false until a person
+  accepts it (owner, 2026-12-07); a low-confidence one the tagger never took in is not, as an area found right already
+  says of its own (`req/vascular/truth/tasks`); one declined is not; a vessel the tagger drew is there, `checked`. The
+  model being tagged keeps its open vessels open, so the tasks still ask about them; a model read back from a file has
+  its unchecked vessels open to a verdict, and a run after it carries every one of those verdicts
+  (`req/vascular/model/correct`). The scorer reads a file of a format before the same way
+  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and an old run's held-back state are not, anywhere in the
+  stack. **Tentative**: that a low-confidence vessel left alone is left out rather than kept. Test:
+  `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_file.py`.
+  </details>
+
+- `req/vascular/model/point-widths` A vessel's width is set on its points and runs straight from one point to the next; from a vessel's last point to a junction it is that point's.
+  <details>
+
+  Set by the owner on 2026-11-30: "The width for the vascular studies should be defined on the points on the middle of
+  the vessels. [...] there's a linear change in width between the points. [...] we'll consider the widths of a vessel
+  between point A and junction B to have the width of point A." A width point is a curve point (an edge's `via`), a tip,
+  or a point where only two vessels meet; a junction, where three or more meet, carries no vessel's width, so the
+  stretch of a vessel from a junction to its nearest width point has that point's width throughout, and a vessel from
+  one tip to another runs straight from one tip's width to the other's. Every vessel from a junction to a junction has a
+  curve point of its own: the extraction gives each one, and the page adds one at its middle when a person draws one or
+  sets its width. The algorithm's width at a point is its `r`, a radius in µm; a person's is the point's `width`
+  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge carries no `r_a`, `r_b` or
+  `taper_known`. A junction's own `r` stays as the size it is drawn at, no vessel's width.
+
+  Files from before are not read for widths (owner, 2026-11-30: "No need to support 'old files'"): the ground-truth
+  files made so far hold only the widths the algorithm drew, which nobody approved, and they go. What they recorded of
+  the algorithms is marked down instead: the precision measured against them (`docs/scoring.md`, v5 P .831) was
+  scored on the algorithm's own widths, so it is too comfortable to be a bar a new version must pass.
+
+  The points are where the vessel needs them (owner, 2026-11-30: "If you need to make a change in width gradient rate -
+  add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
+  the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
+  so that the width running straight between the points stays within a share of the width it measured; each point's
+  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
+  draws or sums read a vessel's width by this rule. Test: `studies/vascular/algorithm-tests/test_scoring.py`,
+  `studies/vascular/algorithm-tests/test_extraction_score.py`, `studies/vascular/web-tests/test_vessel_model_edits.mjs`.
   </details>
 
 - `req/vascular/model/run` Processing says how the default extraction algorithm works and how well, and the shell's Run algorithm draws the vessel model in the browser.
@@ -148,16 +277,16 @@ owner's decisions on the stacks and the vessel model, are
   gone; the shell's one Run algorithm button runs the algorithm with the stack's file and its spacing, and what the
   model view has to say is on the status line. Where Execute is named below, Run algorithm stands in its place.
 
-  Set by the owner on 2026-11-04, as NoR's Processing box. The box lists the extraction lab's
+  Set by the owner on 2026-11-04, the shell's Processing box (`req/shell/processing/algorithms`). The box lists the extraction lab's
   versions (`studies/vascular/algorithm/`, its `VERSIONS`), the default first; How the algorithm
   works shows the chosen version's own description; Execute, at the box's end, runs it in the
   page's Python on the stack open, as the lab runs it (scored, with the spacing between slices the
   page shows), and the model it draws opens over the stack. The study ships no drawn models: a
   stack opens with none until Execute, and no model file is loaded in its place: an image, then the
-  algorithm, as NoR's (owner, 2026-11-07). What the model holds is in Summary (owner, 2026-11-07: the left bar
+  algorithm (owner, 2026-11-07). What the model holds is in Summary (owner, 2026-11-07: the left bar
   is the shell's, `req/shell/left-bar/shells`); its edits are undone and redone in the Analysis Tasks box
   (`req/vascular/model/correct`). Draw a missed vessel is a ground-truth action, offered only by a
-  right-click on the image in an area of the tasks (`req/vascular/truth/tasks`; owner, 2026-11-07). Changed by the owner on 2026-11-04: the box behaves as NoR's
+  right-click on the image in an area of the tasks (`req/vascular/truth/tasks`; owner, 2026-11-07). Changed by the owner on 2026-11-04: the box behaves as the shell's
   (`req/shell/processing/algorithms`). Each algorithm in the list carries its own icon and its name, and its
   precision and recall against the provisional labels (`lab/truth/`, a model's
   verdicts, not the owner's); How the <name> algorithm works gives its steps as a nested list
@@ -169,12 +298,82 @@ owner's decisions on the stacks and the vessel model, are
   beats beyond noise on those labels (`lab.RETIRED`, each with its reason); the lab still runs it. Both ship with the
   page part, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
   the first Execute (owner, 2026-11-07). Test:
-  `studies/vascular/tests/test_vascular_processing_box.py`, `studies/vascular/tests/test_extract_bridge.py` (the real Python in Pyodide) and
-  `studies/vascular/tests/test_vessel_tasks_page.py` (the page).
+  `studies/vascular/web-tests/test_vascular_processing_box.py`, `studies/vascular/algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide) and
+  `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
+
+  Changed by the owner on 2026-11-30 (`req/shell/analysis/start`): Start makes the study's empty model, the stack with
+  no vessel, and none where the stack records no µm per pixel, which only a run can give it.
   </details>
 
-- `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
+- `req/vascular/model/small-gaps` The default extraction joins an open end to whatever lies a small gap ahead of it: another vessel's side, an open end or a junction.
   <details>
+
+  Set by the owner on 2026-12-08: "Small gaps between vessels should be considered to be connected. Also between
+  junctions and unconnected vessel tips. [...] certainly if the connection is just a same-angle continuation of one of
+  the sides that almost match." An open end away from the frame is joined, whatever signal the gap carries, to the
+  nearest piece of another vessel within 1.5 of its own vessel's widths ahead and 60° of the way it ran; nearer and
+  straighter targets first, a target's cost growing by its distance for every 30° off straight, so a same-angle
+  continuation wins over a turn. A join that would close a short loop is not made: there the end runs beside its own
+  network (one vessel traced twice, or a spur past its own junction), not across a gap. Longer gaps stay with the
+  earlier versions' bridges, which ask the gap to carry signal. **Tentative**: 1.5 widths, measured on one stack
+  (`lab/LEDGER.md`, L28): within it every join the truth checks is right, and at 2 to 3 widths joins appear where
+  the truth ends. Test: `studies/vascular/algorithm-tests/test_small_gaps.py`.
+  </details>
+
+- `req/vascular/model/vessel-slab` The default extraction draws nothing from the depths beyond the slices that carry the vessels, unless a vessel lies very close to them.
+  <details>
+
+  Set by the owner on 2026-12-15, going back from the CD31 crops to the uncropped originals: "the area that was
+  cropped out should not create any model elements (unless something very close to the cut is detected)". The
+  slices that carry the vessels are measured on each stack: each slice's share of pixels as bright as a confident
+  vessel, and the run of slices around the richest that keep at least half its share. On the four originals it gives
+  the slices the owner kept by eye, or one to three more beyond the cut; the model's depths stay those of the whole
+  stack. **Tentative**: half the peak share, measured on four stacks (`lab/LEDGER.md`, L33). Test:
+  `studies/vascular/algorithm-tests/test_vessel_slab.py`.
+  </details>
+
+- `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
+  <details>
+
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): every vessel the algorithm drew
+  is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
+  over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
+  layer. In edit mode a vessel nobody has approved is drawn in orange, one stroke like any vessel (the owner's call:
+  green reads as done): of the oranges, the one furthest from the channels alone and together, the overlay's colour
+  over any palette, and the dense areas' amber, and no nearer a depth palette than to those but turbo, which runs
+  through every orange; an approved one as the viewer draws it. How a vessel is drawn costs the same whatever its
+  verdict or probability: the open vessel's dashes come with the frame its mark already asks for.
+  On the vessels not yet approved of the open task, its vessel, else its area, the algorithm's probability shows as
+  the line's dash: under a third dotted, from a third to two thirds short dashes,
+  over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
+  it; the viewer never shows it. Where what follows says the low-confidence vessels show
+  faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
+  `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_unverified_colour.mjs`,
+  `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
+
+  Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
+  by depth, is coloured along each vessel by its depth there, in the colours the stack's own signal takes at that depth,
+  across the slices shown; before, each vessel took one colour, of its mean depth. Test:
+  `studies/vascular/web-tests/test_model_page.py`.
+
+  Changed by the owner on 2026-12-08: over the image, a junction of vessels each drawn as a centerline and two rims
+  read as a confusing knot of lines. Each vessel is now drawn by its width on screen: under 2 px of radius its
+  centerline alone; from 2 px the outline of all the vessels together, which merges at a junction and never runs
+  inside another vessel, with a faint centerline; from 6 px also a circle at its steps, as wide as the vessel is there
+  (the owner chose this of four mock-ups). The model alone and side by side keep their filled tubes. Test:
+  `studies/vascular/web-tests/overlay_look_driver.mjs`.
+
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
+  viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
+  the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
+  viewer frames as it comes to show, and No markings hides them. Side by side in 2D is the 2D viewer's, and a drag pans
+  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key 5. Where what
+  follows says the grey picture, it reads so. **Tentative**: Model (1) in 2D shows the widths alone over black. Test:
+  `studies/vascular/web-tests/test_vessel_keys_page.py`.
+
+  Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
+  the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
+  The grey picture from straight above is the shell's flat view; the study draws the widths over it.
 
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side
@@ -185,8 +384,8 @@ owner's decisions on the stacks and the vessel model, are
   stays green, so it never vanishes into the signal it marks. Vessel widths draws each
   vessel as wide as the model says. Changed by the owner on 2026-11-07, everything that sets how the model shows
   is at the toolbar's left (`req/shell/image/toolbar`): Vessel widths and Everything, Detected and Missed, with the reach
-  beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07, as NoR's
-  (`req/nor/show-menu`): all of them, the four views included, are in one Show menu at the toolbar's left. Changed by
+  beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07:
+  all of them, the four views included, are in one Show menu at the toolbar's left. Changed by
   the owner on 2026-11-16, the views are on the number keys too, each listed in the image's keys legend
   (`req/shell/image/keys`) while a model shows, its row filled blue while its view is the one shown. Changed by the
   owner on 2026-11-16, every view is a number, held at any time a model shows, and each number means one thing
@@ -198,7 +397,10 @@ owner's decisions on the stacks and the vessel model, are
   names: on the whole stack the one the Show menu chose, in an area the model's lines over the stack in colour in 3D,
   in an area's widths step the grey picture with the widths. So 2 there is the grey picture alone, 3 the grey picture
   with the widths beside the model, and 4 the area in colour in 3D; on the whole stack or in an area 2 is the stack
-  without the lines, 3 the stack beside the model, and 4 the grey picture with the widths. The grey picture never turns,
+  without the lines, 3 the stack beside the model, and 4 the grey picture with the widths. Changed by the owner on 2026-11-30, No
+  markings has no effect on Side by side, held over it or kept with it: the view stays side by side. Changed by the owner
+  on 2026-11-30, numbers held together show the same view whichever went down first: 4 and 5 held in an area show the
+  whole stack in 2D in either order, a number held across the area's change still applying. The grey picture never turns,
   and letting go turns the view back as it was. Changed by the owner on 2026-11-18, each number is a shortcut for
   "behave, while held, as if its button were toggled", whatever the view: the views are four toggles, Model, No
   markings and Side by side (at most one of the three on; none on is the model over the picture) and 3D | 2D, the same
@@ -221,7 +423,23 @@ owner's decisions on the stacks and the vessel model, are
   **Tentative**: with No markings on, Model and Side by side stay kept but the stack shows alone, as 2 held over 1 or 3
   showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
   (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
-  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
+  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/web-tests/test_model_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  </details>
+
+- `req/vascular/model/width-growth` A vessel's width grows along it no faster than half a µm of radius per µm, a tip's too.
+  <details>
+
+  Set by the owner on 2026-12-08: "vessel widths should not expand dramatically. [...] a much looser expansion limit
+  should help (either based on max growth per micrometer of distance, or a ratio of change between points, etc.)
+  Specifically vessel tips that grow (end in a funnel shape) should be limited." Every version's widths
+  (`req/vascular/model/point-widths`): going along a vessel, from either end, a width point's radius exceeds the one
+  before it by at most 0.5 µm per µm between them (walls opening at about 27° each); a radius over that is cut down
+  to it, and a narrower one is left as measured. A tip is a width point like any other, so a funnel at a vessel's end
+  is cut the same way. A growth limit per µm, not a ratio: a ratio per width compounds over a long stretch and lets
+  a funnel through. **Tentative**: 0.5, measured on one stack (`lab/LEDGER.md`, L29): the widths a person set break
+  it between under 1% of neighbouring points, and the tips a person set are wider than the point before them often
+  enough (12% by over 1.5×) that a tip gets no stricter rule than the vessel's. A person's own width
+  (`req/vascular/truth/widths`) is never cut. Test: `studies/vascular/algorithm-tests/test_extraction_score.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -232,12 +450,29 @@ owner's decisions on the stacks and the vessel model, are
   still looks faded; 2D shows its brightest-over-depth picture. CD31 is always the first channel: a
   one-channel stack is CD31, and a two-channel one, DAPI then CD31 as the owner's originals are, is
   shown CD31 first. It opens in the view the owner approved on 2026-09-29: CD31 alone, coloured by
-  depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29.
-  Test: `studies/vascular/tests/test_stack_page.py`.
+  depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29 (in `study.json` until
+  2026-12-07, since then the study file's z-step, `req/setup/z-step`).
+  Test: `studies/vascular/web-tests/test_stack_page.py`.
+
+  Set by the owner on 2026-11-08 (`req/shell/image/open`): the `flattened` black-point method's window was set by eye
+  on one of its stacks, `cd31_frontal_x20_r_1_slices1-12`: black 67, white 213.
   </details>
 
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
   <details>
+
+  Changed by the owner on 2026-12-11: sub-networks carry no number on the page, in the table, the map's tooltips or the
+  share bar; the table opens longest first and each row's colour is beside its length. The CSVs name a sub-network by
+  the smallest id of the model's points in it, which stays as long as that point stays in it, whatever other
+  sub-networks become, and joins a branch's row to its sub-network's. Test:
+  `studies/vascular/web-tests/test_vessel_networks.mjs`, `studies/vascular/web-tests/test_model_page.py`.
+
+  Changed by the owner on 2026-12-08: nothing under the sub-networks' map changes as the pointer moves. A sub-network's
+  figures are its tooltip on the map, and the line under the map is gone. Test:
+  `studies/vascular/web-tests/test_model_page.py`.
+
+  Changed by the owner on 2026-11-30: Summary shows the model on the image in edit mode as in view mode; it no longer
+  empties while the owner tags. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
 
   Asked by the study's researcher on 2026-11-27, as an initial direction only: **Tentative**, every definition below
   open to change, and none of it a choice about the analysis stage. A sub-network is a connected component of the
@@ -264,20 +499,23 @@ owner's decisions on the stacks and the vessel model, are
 
   Sub-networks CSV and Branches CSV save a row per sub-network and per branch (its sub-network, end points and their
   kinds, length, span, tortuosity, diameter, middle); Download Summary adds the new image-level numbers. Test:
-  `studies/vascular/tests/test_vessel_networks.mjs`, `studies/vascular/tests/test_model_page.py`.
+  `studies/vascular/web-tests/test_vessel_networks.mjs`, `studies/vascular/web-tests/test_model_page.py`.
   </details>
 
 - `req/vascular/summary/mask` The shell's summary mask, lassoed on the stack from straight above, limits the summary to the tissue inside it, through every slice.
   <details>
 
-  Set by the owner on 2026-11-16, as NoR's; the mask itself is the shell's (`req/shell/summary/mask`), turned to µm by
+  Set by the owner on 2026-11-16; the mask itself is the shell's (`req/shell/summary/mask`), turned to µm by
   the image's scale. Tissue counts where it lies from above, a junction where it lies, a branch and a piece of tube
-  where their middle lies. Test: `studies/vascular/tests/test_model_page.py`,
-  `studies/vascular/tests/test_vessel_summary.mjs`.
+  where their middle lies. Test: `studies/vascular/web-tests/test_model_page.py`,
+  `studies/vascular/web-tests/test_vessel_summary.mjs`.
   </details>
 
 - `req/vascular/summary/metrics` Summary gives the model's eight numbers over the tissue counted: the mask, else the whole field.
   <details>
+
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): over the model's vessels, every
+  one but those a person rejected; a doubtful one still to judge is counted.
 
   Set by the owner on 2026-11-16. Over the confirmed vessels, the extractor's confident ones and those approved (a
   low-confidence one still to judge or declined is not counted),
@@ -288,7 +526,7 @@ owner's decisions on the stacks and the vessel model, are
   2. Vessel length density: the vessels' length through the model's points, over the tissue's volume, in mm/mm³.
   3. Junction density: the junctions (owner, 2026-11-16: "# of junctions"), three or more vessels meeting, per mm³, and
      per mm of vessel length; named Branch point density until the researcher asked for Junction density (2026-11-27).
-  4. Branch density: the branches, junction to junction or junction to a tip (`locked-metric-definitions`), per mm³.
+  4. Branch density: the branches, junction to junction or junction to a tip (`req/vascular/metrics`), per mm³.
   5. Mean branch length: junction to junction along the vessel (owner, 2026-11-16: not the model's own segments), in µm.
   6. Vessel diameter distribution: each branch's diameter, a person's width where one was set, else the model's.
   7. Vessel tortuosity: each branch's length through its points over its straight span, end to end.
@@ -296,14 +534,33 @@ owner's decisions on the stacks and the vessel model, are
      vessel, the mask's or not; a point inside a vessel has none.
 
   A branch counts where its middle lies, a junction where it lies, a piece of tube where its middle lies. 6, 7, 8 and
-  the branch lengths show as histograms, as NoR's (`req/nor/summary/histograms`). 1 to 7 are sums and counts over the
+  the branch lengths show as histograms. 1 to 7 are sums and counts over the
   model's points and segments, under 5 ms on a whole stack's model (owner, 2026-11-16; 5 ms, not 1, set by the owner on 2026-11-17). The shell's Download
   Summary saves them, a row each, the four distributions with their statistics (`req/shell/summary/download`). Test:
-  `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
+  `studies/vascular/web-tests/test_vessel_summary.mjs`, `studies/vascular/web-tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen vessel's width.
+- `req/vascular/truth/final` A model is Final once every area of the field is done, whatever the areas it was walked in.
   <details>
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
+  §4), the study's rule for `req/shell/ground-truth/final`: every area of the field done, whatever the areas it was
+  walked in; a file from the earlier steps counts an area done where its three steps all are. Test:
+  `studies/vascular/web-tests/test_model_js.py`.
+  </details>
+
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
+  <details>
+
+  Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): there is no vessel chosen apart from the
+  width card's, so − + and ⌫ are the card's buttons alone, on its chosen point or every point of its vessel.
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): − + and ⌫ act on the point
+  chosen on the image, or with none every point of the vessel chosen.
+
+  Changed by the owner on 2026-11-30: the area walk has no Back or Skip, and S and B no key: the minimap moves between
+  the areas, and Undo takes an answer back. "I'm not sure we get so much from back and skip for grid-area work."
 
   Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
   of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
@@ -323,7 +580,7 @@ owner's decisions on the stacks and the vessel model, are
   Changed by the owner on 2026-11-16, they are the study's declared actions (`req/shell/image/keys`), each button
   showing its key and the image's keys legend listing each while it acts, its button shown and on, filled blue while
   the key is held; the number keys show the views as anywhere (`req/vascular/model/view`). Test:
-  `studies/vascular/tests/test_vessel_keys_page.py`.
+  `studies/vascular/web-tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/truth/marks` While tagging, the current area is framed and its item marked; nothing done is cut out of the stack.
@@ -333,11 +590,26 @@ owner's decisions on the stacks and the vessel model, are
   the whole-image view, switched by the Show menu's Cut out what is done): the owner no longer needs it, so the stack
   is always whole and the Show menu has no such row. The current area is framed on the whole image, and the current
   junction is drawn white over a dark rim, which reads over any signal. Test:
-  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
+  §1, phase B), its layers (`req/shell/image/layers`): the vessels, widths, dense and damaged regions and the hovered
+  width are model, its points, the line being drawn and the task's item edit, the area frame, the axes and the slice
+  note tools.
   </details>
 
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
+
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): Keep and Reject apply on a
+  vessel not yet approved whose probability is under one half, as the Doubts card's do; Reject takes the vessel out of
+  the model. The menu's Approve this vessel and Decline this vessel apply on any vessel not yet approved, and its note
+  gives that vessel's probability (its words kept, "low confidence: 0.35"); a left click asks the verdict on a doubt
+  alone, as before.
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): Agree with this width records
+  each of the vessel's points' half-height width, and Can't tell this width says so on each of its points.
 
   Changed by the owner on 2026-11-29: Agree with this width and Can't tell this width apply on any vessel not declined,
   whatever task is open, Agree recording its half-height width (the width card's own vessel as the card shows it); and
@@ -360,23 +632,40 @@ owner's decisions on the stacks and the vessel model, are
   as the junction's Can't tell; and they apply only on the vessel the card asks about, since its width is the card's
   own, as it was measured and stepped there. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
   moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
-  them. Each is one GT action. Test: `studies/vascular/tests/test_vessel_menu_page.py`.
+  them. Each is one GT action. Test: `studies/vascular/web-tests/test_vessel_menu_page.py`.
   </details>
 
 - `req/vascular/truth/order` The areas come one after another, all of an area's work before the next.
   <details>
 
-  As NoR's (`req/nor/truth/order`): the stack's field is cut into areas, never drawn on the stack, the rows of areas top to
+  The stack's field is cut into areas (`req/shell/ground-truth/areas`), never drawn on the stack, the rows of areas top to
   bottom, each row the way back from the last; all of an area's work, its lines, its missed vessels and its junctions,
   before the next area. Changed by the owner on 2026-11-07: how many areas is the person's to choose in the tasks
   box (from one area for the whole field to 10 × 10, 4 × 4 at first; the shell's Areas menu since 2026-11-19,
   `req/shell/ground-truth/areas`), since a bigger area is sometimes the better one to judge
   whole; an area done stays done in every area it covers whatever is chosen after. Test:
-  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: a row per area of the stack, then Submit.
+- `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
+
+  Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): Doubts asks of each vessel of
+  the area not yet approved whose probability is under one half (`DOUBT_BELOW`), lowest first: Keep approves it,
+  Reject takes it out of the model. An area done approves what stands in it, a doubtful vessel left unanswered
+  included: it is kept, not rejected. The card and the progress keep their words ("Low confidence · N µm"). Where what
+  follows says an area done declines a low-confidence vessel not kept, this holds.
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): an area done, and its Missed step, are the
+  history's `checked` actions, of the area's box in pixels and slices, and no `reviewed_regions` of the file.
+
+  Changed by the owner on 2026-12-08: no area open is a place of its own while annotating, as a finished model opens:
+  the whole stack in view, the model edited there as anywhere. A click on the current area in the minimap leaves it for
+  there, another click on any area opens that one. Test: `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
+  Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): only the open area's
+  row is listed, the bar keeping a part per area, and the area's four tasks at its head are the shell's steps. Where
+  what follows speaks of a row per area, this holds.
 
   Changed by the owner on 2026-11-29, correcting what follows. Every task of the area is listed at the head of its work,
   Doubts, Junctions, Missed and Vessels, each with how far it has come, and each can be opened at any time, in any
@@ -401,7 +690,7 @@ owner's decisions on the stacks and the vessel model, are
   every slice flattened, each pixel its brightest, in the colours the image box paints it, so the person sees where to
   go next; an area's mark is a tint the stack shows through (owner, 2026-11-10).
 
-  The open area's row holds its cogwheel, Back and Skip, and under it the area's work in four steps, one item at a time,
+  The open area's row holds its cogwheel (no Back or Skip since the owner's change of 2026-11-30, `req/vascular/truth/keys`), and under it the area's work in four steps, one item at a time,
   each answer moving on to the next by itself (owner, 2026-11-28, replacing the one pass of 2026-11-07; the brief, the
   design, the review and the trial behind it are in `studies/vascular/docs/gt-redesign/`). The step's name and how far
   it has come head the box: **Doubts**, then **Junctions**, then **Missed**, then **Vessels**, and an area is done once
@@ -438,12 +727,41 @@ owner's decisions on the stacks and the vessel model, are
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
   the step `missed`, its `slices_seen` and `seconds`. In a file from the three steps, an area counts done where its
-  `lines`, `missed` and `junctions` boxes all cover it. Test:
-  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  `lines`, `missed` and `junctions` boxes all cover it. The file keeps the boxes of the areas done alone, each read back
+  as an area done (`req/vascular/model/ground-truth`). Test:
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; in edit mode any vessel chosen on the image has its width set from the image.
+- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): the file keeps one width a point, a diameter in
+  pixels; how it was got (`measured`, `nudge`, `unclear`) is the history's `width` action, and no day is kept. The
+  width put back to the algorithm's estimate is removed; ⌫ on the card still puts the card's own width at half height.
+
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`): the widths view is a layer of the 2D viewer, over the
+  stack's flattened planes in colour; where what follows says the grey widths view or the grey picture, it reads so.
+
+  Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): nothing on the image is chosen apart from the
+  tasks. A vessel clicked on the image, whatever step is open, opens its own task at it: its doubt while it is one not
+  yet decided, else its width card in the Vessels step; a junction clicked opens the Junctions step at it, in any step.
+  The vessel the card asks about is the one drawn with its rims and dots, and its dots dragged, − and + and ⌫ step its
+  widths on the card, which Agree records. Where what follows says a vessel is chosen on the image apart from the
+  card's, or its width set from the image as each change happens, it no longer holds.
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/model/point-widths`): "In the UI the widths
+  should be defined on the points, so the fancy UI for vessel widths over the length seems redundant - only the width at
+  the points matter", and "the on-image manipulation of width should likewise be on the dots, not the vessel. This allows
+  the user to see and control the gradient of width change more easily." The vessel chosen, or the card's, is drawn with
+  its two rims through its points' widths and a dot on each rim at each of its width points; dragging a dot sets that
+  point's width, the other rim mirroring it, in 0.25 µm steps; clicking a dot chooses that point. − and + step the chosen
+  point's width, with no point chosen every point of the vessel, and ⌫ puts it at its half-height width, measured across
+  the vessel at that point. The card keeps one per vessel, without the vessel straightened or the brightness across it:
+  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (Q) records
+  that on each of its points. Each change is one `set-width` GT action naming its points; a vessel from a junction to a
+  junction with no point of its own is named by its segments, and the action adds the point at its middle. The grey widths view draws the rims through the points' widths and has
+  no lens. Where what follows says a vessel's one width, the card's straightened vessel or profile, or a rim dragged, this
+  holds.
 
   Changed by the owner on 2026-11-29: "all adjustments should be reachable from the image itself." In edit mode,
   whatever task is open, clicking a vessel on the image chooses it, drawn whole with its two rims at its width (its
@@ -453,7 +771,7 @@ owner's decisions on the stacks and the vessel model, are
   ⌫ puts it at its half-height width, and the right-click menu's width items give their answers
   (`req/vascular/truth/menu`). Each change is one `set-width` GT action, as the card records it (`nudge`, or `measured`
   at half height), one row of Edit History. The width card stays the Vessels task's guide, and its own vessel is set
-  by the card as below; no width change needs it. Test: `studies/vascular/tests/test_vessel_steps_page.py`.
+  by the card as below; no width change needs it. Test: `studies/vascular/web-tests/test_vessel_steps_page.py`.
 
   Set by the owner on 2026-11-28: every vessel gets a card (`req/vascular/truth/tasks`), replacing the area's widths
   step of 2026-11-16, whose "These widths look right" recorded every width nobody touched as looked at. The card shows
@@ -466,9 +784,12 @@ owner's decisions on the stacks and the vessel model, are
   both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
   drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
-  vessel's `width` in the file is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
+  point's `width` in the model is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
   from it) or `unclear`, `um` on the first two; a vessel nobody said anything of has none, which never reads as
-  agreement. A file from before keeps its `walls`, `cannot` and `looked` widths as they are. The algorithm's `r`, `r_a`,
-  `r_b` and `taper_known` stay as it wrote them and are still named in `unchecked`. **Tentative**: the edge convention,
-  half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28). Test: `studies/vascular/tests/test_vessel_steps_page.py`, `studies/vascular/tests/test_gt_actions.mjs`.
+  agreement. The file (`req/vascular/model/ground-truth`) keeps `{um, how}` of a `measured` or `nudge` width, and of a
+  `walls` width a file may carry; `unclear` and the day are the history's. The algorithm's `r` stays as it wrote it. **Tentative**: the edge convention,
+  half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28). Test: `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+
+  Set by the owner on 2026-11-30 (`req/shell/image/views-2d`): its widths step opens flat, through `shell.views`, the
+  keys held still applying over it. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
   </details>

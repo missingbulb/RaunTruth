@@ -1,4 +1,4 @@
-"""req/shell/study/stage: the stage table (web/stages.js) says what the map's table says (dev/requirements/study-stages-map.md), through
+"""req/shell/study/stage: the stage table (web/shell/stages.js) says what the map's table says (dev/requirements/study-stages-map.md), through
 web-tests/stage_table.json: every cell of its rows is the map's, word for word, and every `open` is what stageAllows answers."""
 import json
 import os
@@ -39,7 +39,7 @@ def test_a_cell_closes_an_action_exactly_when_it_says_so():
 
 @pytest.fixture(scope='module')
 def out():
-    r = run_driver(os.path.join(HERE, 'stage_rules_driver.mjs'), timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'stage_rules_driver.mjs'), check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

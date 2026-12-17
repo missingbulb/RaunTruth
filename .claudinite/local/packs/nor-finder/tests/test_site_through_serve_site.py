@@ -13,8 +13,8 @@ def test_a_test_serving_the_site_itself_is_found(tmp_path):
     assert findings(tmp_path, {
         'web-tests/a_driver.mjs': 'const server = http.createServer((q, r) => r.end());\n',
         'web-tests/b_helper.mjs': 'const s = https.createServer(opts, answer);\n',
-        'studies/x/tests/c_driver.mjs': 'import http from "node:http";\nhttp.createServer(serve).listen(0);\n',
-    }) == ['studies/x/tests/c_driver.mjs:2', 'web-tests/a_driver.mjs:1', 'web-tests/b_helper.mjs:1']
+        'studies/x/web-tests/c_driver.mjs': 'import http from "node:http";\nhttp.createServer(serve).listen(0);\n',
+    }) == ['studies/x/web-tests/c_driver.mjs:2', 'web-tests/a_driver.mjs:1', 'web-tests/b_helper.mjs:1']
 
 
 def test_serve_site_the_server_itself_the_fakes_the_explorer_and_a_comment_are_not(tmp_path):

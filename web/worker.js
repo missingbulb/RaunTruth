@@ -3,33 +3,60 @@
 // in (study {id}) in the same Python.
 // Messages out while a study loads: progress {text}, ready {info}, error {text}; the rest are the bridge's.
 // A module worker: its imports are fetched with CORS, so the service worker can cache them.
-import { bridge } from "./bridge.js";
-import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./python_files.js";
-import { tiffCodecs } from "./tiff_codecs.js";
+import { bridge } from "./study/bridge.js";
+import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./study/python_files.js";
+import { tiffCodecs } from "./formats/tiff_codecs.js";
+import { complete } from "./storage/study_layout.js";
+/** @import { PyodideAPI } from "pyodide" */
+/** @import { CompletedStudy, PythonPlaces } from "./storage/study_layout.js" */
+/** @import { OfflineListing, PackageFile, PythonNeeds } from "./study/python_files.js" */
 
-const say = (text) => post({ type: "progress", text });
-let py, manifest, current;
+/**
+ * The running Python, with the Emscripten module whose memory the page is told of
+ * @typedef {PyodideAPI & { _module: { HEAPU8: Uint8Array } }} Python
+ */
+/**
+ * The parts of a study.json this worker reads, and the study once its folder's places are filled in
+ * @typedef {{ python: PythonNeeds & { entry: string }, progress?: { readonly [action: string]: string } }} PythonStudyJson
+ */
+/** @typedef {CompletedStudy<PythonStudyJson> & { python: PythonStudyJson["python"] & PythonPlaces }} LoadedStudy */
+/**
+ * A message to the page: progress, ready, error, busy, or the bridge's
+ * @typedef {{ type: string, [key: string]: unknown }} WorkerMessage
+ */
+/**
+ * A message from the page: a study to load, or one for the bridge
+ * @typedef {{ type: "study", id: string }} StudyRequest
+ */
+/** @typedef {ReturnType<typeof bridge>} Answer */
+
+const say = (/** @type {string} */ text) => post({ type: "progress", text });
+let /** @type {Python | undefined} */ py, /** @type {LoadedStudy | undefined} */ manifest, /** @type {string | null | undefined} */ current;
 const first = new URL(self.location.href).searchParams.get("study");
 // Python itself starts once, while the first study's packages download
+/** @type {Promise<Python>} */
 const python = import(PYODIDE + "pyodide.mjs").then(({ loadPyodide }) => loadPyodide({ indexURL: PYODIDE }));
 python.catch(() => {}); // reported where it is awaited
 const unpacked = new Set(); // the wheels already in Python's site-packages, by URL
 // the release's files, from which the importer knows the study's modules; none where the site has no list
+/** @type {Promise<OfflineListing | null>} */
 const listing = fetch(new URL("offline.json", self.location.href)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 // whether these files are on this device already, so their reading is not told as a download
-const kept = (urls) => Promise.all(urls.map((u) => caches.match(u))).then((hits) => hits.every(Boolean), () => false);
+const kept = (/** @type {string[]} */ urls) => Promise.all(urls.map((u) => caches.match(u))).then((hits) => hits.every(Boolean), () => false);
 
 // A study into the running Python: the packages it names that are not there yet, then its entry module, with
 // the modules the study before it imported from its own folders forgotten, so a name two studies share
 // imports the new one's.
+/** @param {string | null} id */
 async function loadStudy(id) {
   try { unloaded = null; await loading(id); } catch (e) { unloaded = e; throw e; }
 }
+/** @param {string | null} id */
 async function loading(id) {
   const t0 = performance.now();
   if (!/^[\w-]+$/.test(id || "")) throw new Error(`no study "${id}"`);
   const studyBase = new URL(`../studies/${id}/`, self.location.href).href;
-  const m = await (await fetch(studyBase + "study.json")).json();
+  const m = /** @type {LoadedStudy} */ (complete(await (await fetch(studyBase + "study.json")).json(), /** @type {string} */ (id)));
   current = id; manifest = m; answer = null;
   say(py ? "Downloading packages…" : (await kept(CORE)) ? "Starting Python…" : "Downloading Python…");
   // Only the packages the study imports are unpacked, and each native module loads the first time
@@ -50,9 +77,9 @@ async function loading(id) {
   const bufs = await offline(wheels);
   if (bufs.length) say(m.progress?.install || "Installing Python's packages…");
   working(() => {
-    const site = py.runPython("import sysconfig; sysconfig.get_path('purelib')");
-    for (const { url, buf } of bufs) { py.unpackArchive(buf, "wheel", { extractDir: site }); unpacked.add(url); }
-    tiffCodecs(py);
+    const site = /** @type {string} */ (/** @type {Python} */ (py).runPython("import sysconfig; sysconfig.get_path('purelib')"));
+    for (const { url, buf } of bufs) { /** @type {Python} */ (py).unpackArchive(buf, "wheel", { extractDir: site }); unpacked.add(url); }
+    tiffCodecs(/** @type {Python} */ (py));
   });
   say(m.progress?.load || "Loading the study…");
   // the study's Python modules are read straight from the repo's layout as they are imported: a new module
@@ -61,7 +88,7 @@ async function loading(id) {
   py.globals.set("bases", py.toPy(bases));
   if (known) py.globals.set("known", py.toPy(known)); else py.runPython("known = None");
   py.globals.set("entry", m.python.entry);
-  unreached(() => py.runPython(`
+  unreached(() => /** @type {Python} */ (py).runPython(`
 import sys, os, gc, importlib, importlib.util
 from js import XMLHttpRequest
 
@@ -91,24 +118,38 @@ gc.collect()
 import json
 study = importlib.import_module(entry)
 `));
-  files = py.runPython("sum(os.path.getsize(os.path.join(d, f)) for top in ('/lib', '/py') for d, _, fs in os.walk(top) for f in fs)");
+  files = /** @type {number} */ (py.runPython("sum(os.path.getsize(os.path.join(d, f)) for top in ('/lib', '/py') for d, _, fs in os.walk(top) for f in fs)"));
   // modules: how many modules the importer knew the study to have, null when it asked the site for every name
   // code: the study's Python as one hash (python_files.js codeHash), what a run records it was made by
-  post({ type: "ready", info: JSON.parse(py.runPython("study.ready() if hasattr(study, 'ready') else '{}'")), secs: (performance.now() - t0) / 1000, modules: known && Object.keys(known).length,
+  post({ type: "ready", info: JSON.parse(/** @type {string} */ (py.runPython("study.ready() if hasattr(study, 'ready') else '{}'"))), secs: (performance.now() - t0) / 1000, modules: known && Object.keys(known).length,
     code: await codeHash(await listing, bases, self.location.href) });
 }
 
 // a download the network did not answer (a fetch or an import fails with a TypeError then, an answer that is
 // an error comes as an Error): what the page cannot run until it is back (req/shell/offline/default)
 // once one fails, the others still arriving say nothing over its error
+/**
+ * @template T
+ * @param {Promise<T>} p
+ * @returns {Promise<T>}
+ */
 const offline = (p) => p.catch((e) => { stage = null; throw navigator.onLine && !(e instanceof TypeError) ? e : new Error(NOT_HERE); });
 // the study's own modules, fetched as they are imported: a request the network did not answer fails the import
 // with a NetworkError, from inside Python
-const unreached = (run) => { try { return working(run); } catch (e) { throw !navigator.onLine || /NetworkError/.test(String(e?.message || e)) ? new Error(NOT_HERE) : e; } };
+/**
+ * @template T
+ * @param {() => T} run
+ * @returns {T}
+ */
+const unreached = (run) => { try { return working(run); } catch (e) { throw !navigator.onLine || /NetworkError/.test(String(/** @type {{ message?: string } | null | undefined} */ (e)?.message || e)) ? new Error(NOT_HERE) : e; } };
 
 // the packages' download, counted for the status bar while Python starts
-let stage = "Downloading Python and packages", expected = Infinity, heads = 0, sized = true, got = 0, total = 0, shown = 0;
-const mb = (n) => (n / 1048576).toFixed(0);
+let /** @type {string | null} */ stage = "Downloading Python and packages", expected = Infinity, heads = 0, sized = true, got = 0, total = 0, shown = 0;
+const mb = (/** @type {number} */ n) => (n / 1048576).toFixed(0);
+/**
+ * @param {number} n
+ * @param {number} [size]
+ */
 function counted(n, size) {
   if (!stage) return;
   got += n; if (size !== undefined) { heads++; total += size || 0; sized &&= !!size; }
@@ -118,11 +159,12 @@ function counted(n, size) {
   say(`${stage}… ${mb(got)}${heads === expected && sized ? " of " + mb(total) : ""} MB`);
 }
 
+/** @param {PackageFile} wheel */
 async function fetchWheel({ url, sha256 }) {
   const r = await fetch(url, { priority: "low" }); // Python itself downloads first: it starts while these finish
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   counted(0, Number(r.headers.get("content-length")));
-  const parts = [], reader = r.body.getReader();
+  const parts = [], reader = /** @type {ReadableStream<Uint8Array<ArrayBuffer>>} */ (r.body).getReader();
   for (let c; !(c = await reader.read()).done;) { parts.push(c.value); counted(c.value.length); }
   const buf = await new Blob(parts).arrayBuffer();
   if (sha256) {
@@ -138,21 +180,34 @@ async function fetchWheel({ url, sha256 }) {
 // Each also says, for the status bar, how long Python has spent working (busy: {ms, since}, since set while it
 // works) and what this thread downloaded that the service worker did not answer, which its timings give as 0.
 let files = 0, downloaded = 0;
+/** @type {{ ms: number, since: number | null }} */
 const busy = { ms: 0, since: null };
-try { new PerformanceObserver((l) => { for (const e of l.getEntries()) downloaded += e.transferSize || 0; }).observe({ type: "resource", buffered: true }); } catch { /* no timings */ }
-const post = (m, transfer) => postMessage({ ...m, study: current, busy, net: downloaded, ...(py && { heap: py._module.HEAPU8.byteLength, files }) }, transfer);
+try { new PerformanceObserver((l) => { for (const e of l.getEntries()) downloaded += /** @type {PerformanceResourceTiming} */ (e).transferSize || 0; }).observe({ type: "resource", buffered: true }); } catch { /* no timings */ }
+/**
+ * @param {WorkerMessage} m
+ * @param {Transferable[]} [transfer]
+ */
+const post = (m, transfer) => postMessage({ ...m, study: current, busy, net: downloaded, ...(py && { heap: py._module.HEAPU8.byteLength, files }) }, { transfer });
 // Python's work holds this thread, so the page hears when it starts and when it ends
+/**
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
 function working(fn) {
   busy.since = Date.now(); post({ type: "busy" });
   try { return fn(); } finally { busy.ms += Date.now() - busy.since; busy.since = null; post({ type: "busy" }); }
 }
+/** @type {Answer | null | undefined} */
 let answer;
 // the study's loading, once it fails: what each request after it answers, so none runs on a study half there
+/** @type {unknown} */
 let unloaded = null;
+/** @param {StudyRequest | Parameters<Answer>[0]} m */
 async function handle(m) {
   if (m.type === "study") return loadStudy(m.id);
   if (unloaded) throw unloaded;
-  answer ||= bridge(py, post, manifest.progress, working);
+  answer ||= bridge(/** @type {Python} */ (py), post, /** @type {LoadedStudy} */ (manifest).progress, working);
   return answer(m);
 }
 

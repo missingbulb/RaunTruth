@@ -1,77 +1,74 @@
 // Walks the shell's states (req/checks/shell-states) in a browser, against the stand-in Google of stand_in_drive.mjs
-// serving ROOT: each path of EXPECT (shell-states.GENERATED.json) opens its study as its root says, takes its
+// serving ROOT: each path of EXPECT (the shell's shell-states.GENERATED.json or a study's own states.GENERATED.json) opens its study as its root says, takes its
 // actions one after another, and at every state reads each element as shown, disabled, folded or gone, against what
 // the rules expect; after its last state, the first path of each study and root goes to another study and back, each
 // page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
 // every state, arrows pointing at the elements that changed there, and an index.html of them all (req/checks/shell-states/renders).
-// SHARD, i/n, walks the paths whose place in EXPECT is i modulo n, so n runs side by side walk them all.
+// Optional STYLES: a directory for each state's looks, a folder each holding styles.json (page_styles.mjs) and dom.txt
+// (page_snapshot.mjs), which dev/tools/build/style_diff.py compares between two walks.
+// SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
-//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS]
+//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS] [STYLES]
 import fs from "node:fs";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { snapshot, differ } from "./page_snapshot.mjs";
+import { styles, still } from "./page_styles.mjs";
 import { frames } from "./page_frames.mjs";
+import { fallsTo } from "./shards.mjs";
 import { idle, orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
+import { STEP, RUN } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
-import { openImage } from "./setup_page.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { studyDir } from "./repo_file.mjs";
+import { moveToData } from "./folder_index.mjs";
+import { modelName } from "../web/formats/image_names.js";
+import { modelBytes } from "./world.mjs";
 
-const [answers, studies, rootDir, image, stack, expectFile, shard, renders] = process.argv.slice(2);
-const { w, FILES, GT, drive, settings: SETTINGS, studyFile, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
+const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
+const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
-const oneRun = (study) => JSON.parse(fs.readFileSync(new URL(`../studies/${study}/study.json`, import.meta.url), "utf8")).phases.some((p) => p.action);
+const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
-const [part, parts] = shard.split("/").map(Number);
-const paths = [...every.entries()].filter(([k]) => k % parts === part);
+const mine = fallsTo(shard);
+const paths = [...every.entries()].filter(([k]) => mine(k));
 // the first path of each study and root goes away and back after its last state (req/shell/study/switch-in-place),
 // chosen from every path so a shard walks what the whole walk would
 const SWITCHERS = new Set([...new Map(every.map((p, k) => [`${p.study} ${p.root}`, k]).reverse()).values()]);
 // the files each study's paths load, where ANSWERS names its own
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
-// who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its extractions folder alone
+// who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its data folder alone
 const OTHER = "someone@example.com";
+// the images are in a data folder the study lists, which Drive lets the owner and OTHER write, as it does not the root
+const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL, OTHER] });
 
-// each image of the study's Drive folder has an Analysis File there, the owner's, marked GT, from before any page opens: read as
-// the image opens, it is what Load offers
+// each image of the study's Drive folder has its common model there, the owner's, not locked, from before any page opens: found
+// as the image opens, it is what Load Common Model loads
 for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.test(f.name))) {
-  const sha = createHash("sha256").update(image.bytes).digest("hex"), sub = `${image.name.replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
-  const file = w.of(GT.extractions).folder(sub).holds({ name: await personFile("owner@acme.example"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
-    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true })) });
-  studyFile({ marks: { ...(JSON.parse(drive.files.find((f) => f.id === SETTINGS.id).bytes.toString()).marks || {}), [sha]: { gt: { file: file.id, by: "owner@acme.example" } } } });
+  w.of(DATA).holds({ name: modelName(image.name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
+    labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true }) });
 }
 const ready = (page) => page.waitForFunction(() => /^(Ready|Image loaded|Counted)/.test(document.querySelector("#status").textContent));
 // done: the page settled, its drawers and fades over (a spinner going round never ends, so it is left out)
 const settled = async (page) => {
+  // the pointer off the page, as a hand rests once it has clicked: a state is the page at rest, not what one control's
+  // help says while it is hovered (req/shell/help)
+  await page.mouse.move(0, 0);
   // nothing of the page's own work under way: its store's and Python's calls, its folders' listing
   await idle(page);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")
     && document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity || a.animationName === "shine"));
   // and the disk's count, which the page makes once it is ready and the Storage item waits for; one that never comes
   // is reported as the item not showing
-  await orMissed(page.waitForFunction(() => document.querySelector("#sb-disk .v")?.textContent !== "", null, { timeout: 5000 }));
+  await orMissed(page.waitForFunction(() => document.querySelector("#sb-disk .v")?.textContent !== "", null, { timeout: STEP }));
   // and the frame after them drawn
   await frames(page);
 };
 // an image open, nothing working on it, and the button of the study's first step ready for it
 const opened = (button) => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden
   && (!button || document.querySelector(button)?.disabled !== true);
-// the folder's z-stack previewed (z), or its first image that is not
-const previewOf = async (page, z) => {
-  // the stand-in Drive is shared by every path: an earlier one may have made the previews already
-  if (!(await page.isDisabled("#update-previews"))) {
-    await page.click("#update-previews");
-    await page.waitForFunction(() => /previews? made/.test(document.querySelector("#folder-msg").textContent), null, { timeout: 30000 });
-  }
-  await page.click("#data-tree .tree-folder .count");
-  await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-image .pic img").length > 0);
-  await page.locator("#data-tree .tree-image").filter(z ? { hasText: path.basename(stack) } : { hasNotText: path.basename(stack) }).first().click();
-  await page.waitForFunction(() => shellForTests.page.get("image")?.source.kind === "preview" && !document.querySelector("#load-original").hidden);
-};
 const ACTIONS = {
   async load(page, first, files) {
     await page.setInputFiles("#file", files.image ?? image);
@@ -94,37 +91,42 @@ const ACTIONS = {
     const started = await page.evaluate(() => shellForTests.page.get("analysis") !== "none");
     if (!started) await fromScratch(page, first.button, { run: oneRun(study) });
     if (!oneRun(study)) await page.click(first.button);
-    await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: 60000 });
+    else if (started && await page.evaluate(() => document.querySelector("#run").checkVisibility())) await unsettled(page).click("#run");
+    await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: RUN });
   },
   // annotation mode (req/shell/annotate/choice): the study opens afresh on the same image in it
   async scratch(page, first, files, study) { await fromScratch(page, first?.button, { run: oneRun(study) }); },
+  async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.fixture?.model());
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy?.model());
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
-  // the image's Analysis File marked GT on Drive, read-only
+  // the image's common model on Drive, read-only
   async viewdrive(page) {
     await loadStored(page);
     await page.waitForFunction(() => /^Showing/.test(document.querySelector("#annotate-say").textContent.trim()));
   },
   async edit(page) {
+    // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
+    page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
-  // a mark added and the draft kept on this device
+  // a mark added, which the draft keeps on this device by itself
   async draft(page) {
     await page.click("#fx-add");
-    await page.click("#gt-save-draft");
-    await page.waitForFunction(() => document.querySelector("#gt-unsaved").hidden);
+    await idle(page);
   },
   async folder(page) {
-    await page.click("#data-tree .tree-folder .name");
-    await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length > 0);
+    await page.click("#setup-rail [data-folder]");
+    await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 0);
   },
-  async preview(page) { await previewOf(page, 0); },
-  // the folder's z-stack previewed
-  async zpreview(page) { await previewOf(page, 1); },
+  // the folder's first image chosen, which opens nothing on Study Setup (req/setup/image)
+  async image(page) {
+    await page.click("#images-rows .img-row .name");
+    await page.waitForFunction(() => document.querySelector("#detail-pane a.lock-link"));
+  },
   async offline(page) {
     await page.context().setOffline(true);
     await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
@@ -158,7 +160,7 @@ const ACTIONS = {
     await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.pathBefore = location.pathname; });
     await page.click("#study-menu summary");
     await page.click('#study-list a[data-id="viewer"]');
-    await page.waitForFunction(() => location.pathname !== window.pathBefore && !document.querySelector("[data-study-panel]")
+    await page.waitForFunction(() => location.pathname !== window.pathBefore && !window.panelsBefore?.isConnected
       && document.querySelector("#busy").hidden && /^(Ready|Image loaded)/.test(document.querySelector("#status").textContent));
     await page.goBack();
     await page.waitForFunction(() => document.querySelector("[data-study-panel]") && document.querySelector("[data-study-panel]") !== window.panelsBefore);
@@ -173,13 +175,6 @@ const ACTIONS = {
     const fits = () => page.evaluate(() => { const sc = document.querySelector("#scroller"); return st.W * st.zoom <= sc.clientWidth && st.H * st.zoom <= sc.clientHeight; });
     for (let k = 0; k < 12 && await fits(); k++) await page.click("#zoom-in");
     if (await fits()) throw new Error("the image still fits the view after zooming in");
-  },
-  // on Study Setup, in the image's dialog, shut again once the image itself is open
-  async original(page) {
-    await openImage(page);
-    await page.click("#image-original");
-    await page.waitForFunction(() => shellForTests.page.get("image")?.source.kind === "drive");
-    await page.click("#image-close");
   },
 };
 
@@ -209,21 +204,31 @@ const unarrow = (page) => page.evaluate(() => document.querySelector("#state-arr
 // Away to another study and back, from a path's last state (req/shell/study/switch-in-place): each study then is
 // the page a fresh load of its address shows, a browser started from the storage it kept. Back online first: offline,
 // the switch waits for the network. opened: how the path's page was opened
+// the study on show swapped: its panels, or on Study Setup, which mounts none, its title or the study its switcher marks current
+// (the stand-in studies share a title)
+const MARK = () => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.titleBefore = document.title;
+  window.currentBefore = document.querySelector("#study-list a[aria-current]")?.dataset.id ?? null; };
+const SWAPPED = () => window.panelsBefore ? document.querySelector("[data-study-panel]") !== window.panelsBefore
+  : document.title !== window.titleBefore || (document.querySelector("#study-list a[aria-current]")?.dataset.id ?? null) !== window.currentBefore;
 const awayAndBack = async (page, p, opened) => {
   const where = `${p.study} · ${p.root} → ${p.actions.join(", ")}`;
   if (await page.evaluate(() => document.documentElement.classList.contains("offline"))) await ACTIONS.online(page);
   await settled(page);
-  const home = page.url(), other = p.study === "viewer" ? "nor" : "viewer";
-  await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); });
+  // the other study, of those the page's switcher lists: Study Setup lists only the studies one may manage, the viewer not among them
+  const home = page.url(), listed = await page.evaluate(() => [...document.querySelectorAll("#study-list a[data-id]")].map((a) => a.dataset.id));
+  const other = ["viewer", "teststudy", ...listed].find((id) => id !== p.study && listed.includes(id));
+  if (!other) throw new Error(`${where}: the switcher lists no other study to switch to: ${listed.join()}`);
+  await page.evaluate(MARK);
   await page.click("#study-menu summary");
   await page.click(`#study-list a[data-id="${other}"]`);
-  await page.waitForFunction(() => document.querySelector("[data-study-panel]") !== window.panelsBefore);
+  await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
   const there = await snapshot(page), away = page.url();
   // the study swapped back, not only the address: the page shows the one it left until its own has mounted
-  await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); });
+  await page.evaluate(MARK);
   await page.goBack();
-  await page.waitForFunction((h) => location.href === h && document.querySelector("[data-study-panel]") !== window.panelsBefore, home);
+  await page.waitForFunction((h) => location.href === h, home);
+  await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
   const back = await snapshot(page);
   // the fresh loads start from the storage the switched page left, not the path's seed
@@ -238,6 +243,25 @@ const awayAndBack = async (page, p, opened) => {
   }
 };
 
+// what shows over the image area and is neither the image (2D or 3D) with its own layers nor in a named screen layer: the outermost
+// such element each, by its id or tag and classes; a popover in the top layer is a menu's. Study Setup has no image area.
+const strays = (page) => page.evaluate(() => {
+  const view = document.querySelector("#image-view"), out = [];
+  if (!view) return out;
+  const v = view.getBoundingClientRect();
+  const over = (r) => Math.min(r.right, v.right) - Math.max(r.left, v.left) > 1 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) > 1;
+  const named = (e) => e.closest("[data-screen], #scroller, #v3-stage, :popover-open, dialog[open]");
+  for (const e of document.body.querySelectorAll("*")) {
+    if (e.contains(view) || named(e) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !over(e.getBoundingClientRect())) continue;
+    // positioned over the view, or inside it: the outermost of a run of strays is the one reported
+    const inside = view.contains(e), floats = ["absolute", "fixed", "sticky"].includes(getComputedStyle(e).position);
+    if (!inside && !floats) continue;
+    const up = e.parentElement;
+    if (up && !up.contains(view) && !named(up) && out.some((o) => o.el.contains(e))) continue;
+    out.push({ el: e, name: e.id ? "#" + e.id : e.tagName.toLowerCase() + [...e.classList].map((c) => "." + c).join("") });
+  }
+  return out.map((o) => o.name);
+});
 const differences = [];
 const index = [];
 if (renders) fs.mkdirSync(renders, { recursive: true });
@@ -246,26 +270,31 @@ const walk = async (k, p) => {
   // each path finds the folder as it started: no previews made by an earlier one
   const made = new Set(FILES.filter((f) => f.folder && f.name === "Previews").map((f) => f.id));
   for (let i = FILES.length - 1; i >= 0; i--) if (made.has(FILES[i].id) || made.has(FILES[i].parent)) FILES.splice(i, 1);
-  const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "study.json"), "utf8"));
+  const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "study.json"), "utf8"));
   // a step the algorithm runs is pressed by the shell's Run algorithm
   const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
-  // Data Management lists the kinds a study opens: the fixture, opening PNGs alone, is given the folder's TIFFs too
-  const opens = p.study === "fixture" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
+  // Data Management lists the kinds a study opens: TestStudy, opening PNGs alone, is given the folder's TIFFs too
+  const opens = p.study === "teststudy" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it
-  const { standIn: own } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "states.json"), "utf8"));
-  const stood = own ? await import(path.join(import.meta.dirname, "..", "studies", p.study, own)) : {};
-  // signed in, but the store lets them only view the extractions folder
-  if (p.signedIn && !p.maySave) viewOnly.add(GT.extractions); else viewOnly.delete(GT.extractions);
+  const { standIn: own } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "states.json"), "utf8"));
+  const stood = own ? await import(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), own)) : {};
+  // signed in, but the store lets them only view the data folder
+  if (p.signedIn && !p.maySave) viewOnly.add(DATA); else viewOnly.delete(DATA);
   const opened = {
     id: p.study, study: { stage: p.stage, ...opens }, ...(/owner/.test(p.root) ? {} : { email: OTHER }),
-    // signed out, the switcher offers the released studies and those with no root alone (shell/study/members): NoR Finder is listed as one with none, for the switch away and back
+    // signed out, the switcher offers the released studies and those with no root alone (shell/study/members): another study is listed as one with none, for the switch away and back
     seed: { ...stood.seed },
     // the list names the stage the path sets, as the study's own file does
     prepare: async (ctx) => {
       await stood.prepare?.(ctx);
-      studiesOf(ctx).editList((list) => list.map((s) => (s.id === p.study ? { ...s, stage: p.stage } : !p.signedIn && s.id === "nor" ? { ...s, root: null } : s)));
+      studiesOf(ctx).editList((list) => {
+        const away = ["teststudy", ...list.map((s) => s.id)].find((id) => id !== p.study && id !== "viewer" && list.some((s) => s.id === id));
+        return list.map((s) => (s.id === p.study ? { ...s, stage: p.stage } : !p.signedIn && s.id === away ? { ...s, root: null } : s));
+      });
     },
   };
+  // the study file names the path's stage: a page of an earlier path may have saved its own there
+  root.saysStudy({ stage: p.stage });
   const page = await open(p.signedIn, opened);
   await page.waitForFunction((s) => (document.documentElement.dataset.stage ?? null) === s, p.stage);
   await ready(page);
@@ -279,10 +308,19 @@ const walk = async (k, p) => {
     });
     await settled(page);
     const now = await read(page, elements);
+    // req/shell/image/screen-layers: nothing drawn over the image area but the image's layers and the shell's named ones
+    for (const x of await strays(page)) differences.push(`${p.study} · ${p.root} → ${s.label}: ${x} is drawn over the image area outside a named layer`);
     const wrong = new Set();
     for (const e of elements) {
       const want = s.expect[e.name];
       if (want !== null && now[e.name].seen !== want) { wrong.add(e.name); differences.push(`${p.study} · ${p.root} → ${s.label}: ${e.name} is ${now[e.name].seen}, the rules say ${want}`); }
+    }
+    const file = `${String(k + 1).padStart(2, "0")}-${i}-${s.label.replace(/[^A-Za-z]+/g, "-").toLowerCase().replace(/^-|-$/g, "")}`;
+    if (looks) {
+      await still(page);
+      fs.mkdirSync(path.join(looks, file), { recursive: true });
+      fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
+      fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
     }
     if (renders) {
       // what changed here; on the first state, with nothing before it, what shows folded or disabled
@@ -297,10 +335,9 @@ const walk = async (k, p) => {
         else if (before?.[e.name].box) marks.push({ box: before[e.name].box, wrong: wrong.has(e.name), was: true });
       }
       await arrows(page, marks);
-      const file = `${String(k + 1).padStart(2, "0")}-${i}-${s.label.replace(/[^A-Za-z]+/g, "-").toLowerCase().replace(/^-|-$/g, "")}.png`;
-      await page.screenshot({ path: path.join(renders, file) });
+      await page.screenshot({ path: path.join(renders, file + ".png") });
       await unarrow(page);
-      shots.push({ file, label: s.label, wrong: [...wrong] });
+      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong] });
     }
     before = now;
   }

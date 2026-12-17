@@ -1,0 +1,59 @@
+@layer truth {
+#edit-history .mm-head { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 2px; font-size: var(--fs-6); font-weight: 600; color: var(--dim); user-select: none; }
+#edit-history .mm-title { flex: 1; }
+#edit-history .mm-title small { font-weight: 400; }
+/* the Edit History window: the minimap's frame at the image's bottom right, 2.5 times its height and never taller than the
+   view allows, 1.4 times its width (req/shell/ground-truth/history); the 3D view keeps it */
+#edit-history { width: calc(var(--mm-width) * 1.4); height: calc(var(--mm-height) * 2.5); flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+  border: 2px solid var(--white); border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 4px 14px var(--shadow-strong); overflow: hidden; }
+#eh-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); overscroll-behavior: contain; }
+#eh-list li { display: flex; gap: 6px; align-items: center; height: 26px; padding: 0 8px; font-size: var(--fs-6); border-top: 1px solid var(--line); white-space: nowrap; }
+#eh-list li:first-child { border-top: 0; }
+#eh-list li.go { cursor: pointer; }
+#eh-list li.go:hover { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+#eh-list .dot { width: 8px; flex: none; color: var(--accent); }
+#eh-list .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#eh-list .when { color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
+#eh-list li.undone .what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line); }
+#eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: var(--z-over); box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
+#eh-list li.floor:not(.here), #eh-list li.dead { color: var(--dim); }
+#eh-list li.dead .what { color: var(--dim); opacity: .7; }
+#eh-list li.member { padding-left: 22px; }
+#eh-list li.mark { color: var(--dim); font-size: var(--fs-4); background: var(--bg); }
+#eh-list li.day { height: 22px; font-size: var(--fs-4); color: var(--dim); background: var(--bg); }
+#eh-list li.spacer { padding: 0; border: 0; }
+#eh-list .eh-fold { width: 14px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: var(--dim); font-size: var(--fs-4); cursor: pointer; }
+.eh-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-top: 1px solid var(--line); font-size: var(--fs-4); color: var(--dim); }
+.eh-foot .link { border: 0; background: none; padding: 0; font-size: var(--fs-6); color: var(--err); cursor: pointer; }
+.eh-foot .link:hover { text-decoration: underline; }
+.eh-foot .link:not(:disabled):hover { border-color: var(--dim); }
+.eh-foot .link:disabled { color: var(--dim); }
+.v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: var(--z-over); }
+/* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
+.checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checklist li { display: flex; gap: 8px; align-items: flex-start; }
+.checklist svg { flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.checklist li.ok { color: var(--dim); }
+.checklist li.ok span { text-decoration: line-through; }
+.checklist li.ok svg { color: var(--yes); }
+.checklist li.warn svg { color: var(--gt-part); }
+.checklist li.error svg { color: var(--no); }
+#gt-msg:empty { display: none; }
+/* the line in a study's ground-truth box saying whether the user may save to the study (req/shell/annotate/no-save) */
+.gt-access { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--line); font-size: var(--fs-6); color: var(--dim); }
+.gt-access[data-access="signedout"], .gt-access[data-access="nosave"], .gt-access[data-access="view"], .gt-access[data-access="unpermitted"], .gt-access[data-access="unset"], .gt-access[data-access="offline"], .gt-access[data-access="failed"] { border-left-color: var(--warn); color: var(--text); }
+.gt-access .gt-say { flex: 1 1 100%; }
+/* Edit History draws in toward its button in the toolbar, up and to the right of it */
+#edit-history { transform-origin: 100% -40px; transition: opacity var(--fold), transform var(--fold), display var(--fold) allow-discrete; }
+#edit-history[hidden] { opacity: 0; transform: scale(.2); }
+@starting-style { #edit-history:not([hidden]) { opacity: 0; transform: scale(.2); } }
+/* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
+#edit-mode.on { border-color: var(--accent); color: var(--accent); }
+/* the Analysis box's mode button (req/shell/analysis/modes), across the box under its header */
+#mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
+#mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+/* the mode button keeps its words on one line: where the bar is narrow, Edit History, Undo and Redo wrap under it */
+#edit-mode { flex: 1 0 auto; white-space: nowrap; }
+/* Edit History, Undo and Redo, icon buttons of a panel: as tall as its other buttons */
+#mode-row > .tool { width: 32px; height: 32px; }
+}

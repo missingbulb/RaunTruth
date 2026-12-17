@@ -1,8 +1,7 @@
-// Drives the Google Drive dialog (web/) in headless Chromium against the Drive fake listing a folder of
-// N images and a slow subfolder, with a stand-in driveThumbs set whose thumbnail for row k is k + 1 pixels wide,
+// Drives the Open Image dialog (web/) in headless Chromium against the Drive fake, TestStudy indexing
+// N images, with a stand-in driveThumbs set whose thumbnail for row k is k + 1 pixels wide,
 // so a thumbnail in the wrong row shows. Checks req/shell/drive/dialog: thumbnails are fetched for the rows in view and the next
-// 10, each landing in its own row whatever order they arrive in; a fast scroll skips the rows passed over; a
-// stale folder listing never shows; closing stops the fetches and reopening shows those already fetched at once
+// 10, each landing in its own row whatever order they arrive in; a fast scroll skips the rows passed over; closing stops the fetches and reopening shows those already fetched at once
 // and fetches what the rows in view still lack.
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_thumbs_driver.mjs [SHOTS]
@@ -15,35 +14,30 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { orMissed, untilHeard } from "./page_until.mjs";
-import { held as holding } from "./held.mjs";
-import { unsettled } from "./page_acts.mjs";
+import { folderImages } from "./folder_index.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
 const N = 60, AHEAD = 10;
 // a grey PNG w pixels wide
 const png = (w) => image.greyPng("thumb.png", { width: w, height: 4, value: 128 }).bytes;
-// the images the fixture's folder holds, each its Drive record, filled once the folder holds them
+// the images TestStudy's folder holds, each its Drive record, filled once the folder holds them
 const IMAGES = [];
 
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
-  "/studies/fixture/thumbs/index.json": () => JSON.stringify(IMAGES.map((f) => f.id)),
+  "/studies/teststudy/thumbs/index.json": () => JSON.stringify(IMAGES.map((f) => f.id)),
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-// the fixture with ready-made thumbnails, opening the TIFFs its folder holds
-w.studies.edit("fixture", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
-// the fixture study's own folder, which its dialog lists, and a device remembering its link
-const fixture = w.studyFolder("fixture");
-const device = w.visitorWithLink(fixture), ctx = await device.context();
-// the Drive fake's folder: the slow subfolder, and N images whose bytes are never read here; the subfolder's listing
-// held until the user has moved on
-const { drive } = w, slow = fixture.folder("slow");
-slow.holds(image.bytes("stale.tif", 1000));
-for (let k = 0; k < N; k++) IMAGES.push(fixture.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
-const slowListing = holding();
-drive.hold = (c) => (c.kind === "list" && c.parent === slow.id ? slowListing.hold() : null);
+// TestStudy with ready-made thumbnails, opening the TIFFs its folder holds
+w.studies.edit("teststudy", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
+// TestStudy's own folder, which its dialog lists, and a device remembering its link
+const teststudy = w.studyFolder("teststudy");
+const device = w.visitorWithLink(teststudy), ctx = await device.context();
+// the Drive fake's folder: N images whose bytes are never read here, in the study's index
+for (let k = 0; k < N; k++) IMAGES.push(teststudy.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
+teststudy.indexes(folderImages(w.drive.files, teststudy.id, "TestStudy"));
 // each thumbnail's request, in order, and how many are still unanswered (answered or aborted by the page leaves
 // them)
 const asked = [];
@@ -60,10 +54,9 @@ const letGo = (rows = [...gates.keys()]) => {
 // resolves at the next request or answer
 let moved, next = new Promise((ok) => { moved = ok; });
 const note = () => { moved(); next = new Promise((ok) => { moved = ok; }); };
-const slowListed = drive.next((c) => c.kind === "list" && c.parent === slow.id);
 // a bound on waiting for the stand-in, so a page that never asks fails its check rather than hanging
 const atMost = (ms) => new Promise((ok) => setTimeout(ok, ms)); // bounds a hang: a page that never asks fails its check
-await ctx.route(`${origin}/studies/fixture/thumbs/*.jpg`, async (route) => {
+await ctx.route(`${origin}/studies/teststudy/thumbs/*.jpg`, async (route) => {
   const id = path.basename(new URL(route.request().url()).pathname, ".jpg"), k = IMAGES.findIndex((f) => f.id === id);
   asked.push(k); inflight++;
   const gate = holdingAll && new Promise((ok) => gates.set(k, ok));
@@ -78,7 +71,7 @@ await ctx.addInitScript(() => {
   const fetchNow = window.fetch;
   window.fetch = function (u, ...rest) { if (/\/thumbs\/[^/]+\.jpg$/.test(String(u?.url ?? u))) window.thumbsAsked++; return fetchNow.call(this, u, ...rest); };
 });
-const page = await device.opens("fixture", { until: "title" });
+const page = await device.opens("teststudy", { until: "title" });
 
 // the image rows in view, by row number, and the window the page should fetch for them
 const inView = () => page.evaluate(() => {
@@ -98,12 +91,12 @@ const quiet = async () => {
   const done = await untilHeard(async () => {
     want = span(await inView()); pics = await shown();
     if (!want.every((k) => asked.includes(k) || pics[k]) || inflight) return false;
-    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: STEP }));
     await framesOf(page);
     const now = await shown();
     return !inflight && span(await inView()).every((k) => asked.includes(k) || now[k]);
   // woken by a request or an answer, or a frame drawn: a picture decoded makes neither of the first two
-  }, () => Promise.race([next, framesOf(page)]), { timeout: 10000 });
+  }, () => Promise.race([next, framesOf(page)]), { timeout: STEP });
   if (!done) console.log("quiet: gave up after 10 s", JSON.stringify({ want, pics: want.map((k) => pics[k]), asked: sorted(asked), inflight, status: await page.textContent("#status") }));
 };
 // the page's handlers for what was just done have all run
@@ -111,6 +104,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
   await pressDrive(page);
+  await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N, { timeout: STEP }));
   check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N), "the dialog lists every image");
 };
 
@@ -174,7 +168,7 @@ try {
   const cut = await page.evaluate(() => { const n = window.thumbsAsked; document.querySelector("#remote-dlg button[value=close]").click(); return n; }) - from;
   // every request made before closing answered or cut off, and the page done with them
   letGo();
-  await untilHeard(() => !inflight, () => next, { timeout: 5000 });
+  await untilHeard(() => !inflight, () => next, { timeout: STEP });
   await framesOf(page);
   const after = (await page.evaluate(() => window.thumbsAsked)) - from - cut;
   check(cut > 0 && after === 0, `closing the dialog stops the fetches: ${cut} asked before, ${after} after`);
@@ -187,23 +181,6 @@ try {
   pics = await shown();
   check(middle.every((k) => pics[k] === k + 1), `and it goes on to fetch what the rows in view lack: ${middle.map((k) => pics[k])}`);
   check(asked.every((k) => !had.includes(k)), `never one it already has: ${asked.filter((k) => had.includes(k))}`);
-
-  // a folder asked for and left before its listing arrives never shows
-  await page.evaluate(() => { $("#remote-list").scrollTop = 0; });
-  await unsettled(page).dblclick("#remote-list .item.folder");
-  await Promise.race([slowListing.asked, atMost(5000)]);
-  await unsettled(page).click("#remote-path button[data-k='0']");
-  // the slow listing in, after the user moved on, and the page done with it
-  slowListing.release();
-  await Promise.race([slowListed, atMost(5000)]);
-  // the root folder drawn again from what it kept, or the stale listing drawn in its place, whichever the page does
-  await orMissed(page.waitForFunction((n) => {
-    const r = [...document.querySelectorAll("#remote-list .item .name")].map((e) => e.textContent);
-    return r.length === n + 1 || r.includes("stale.tif");
-  }, N, { timeout: STEP }));
-  await framesOf(page);
-  const rows = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item .name")].map((e) => e.textContent));
-  check(rows.length === N + 1 && !rows.includes("stale.tif"), `a listing that arrives after the user moved on is dropped: ${rows.length} rows${rows.includes("stale.tif") ? ", stale.tif among them" : ""}`);
 } finally {
   await browser.close(); server.close();
 }

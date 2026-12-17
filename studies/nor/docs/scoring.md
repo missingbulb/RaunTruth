@@ -1,8 +1,9 @@
 # How the NoR finders are scored
 
 The study's scorer since 2026-11-18, when the owner switched to it ("Switch both", lengths as "Half the credit"):
-[`studies/nor/algorithm/truth.py`](../algorithm/truth.py) (`score`, `SCORING`), tested by
-[`studies/nor/tests/test_truth.py`](../tests/test_truth.py) on drawn files. It redefines precision and recall (soft, one-to-one
+[`studies/nor/scorer.py`](../scorer.py) (`score`, `SCORING`, on two models of `model.schema.json`; the files read by
+[`studies/nor/algorithm/truth.py`](../algorithm/truth.py)), tested by
+[`studies/nor/algorithm-tests/test_truth.py`](../algorithm-tests/test_truth.py) on drawn files. It redefines precision and recall (soft, one-to-one
 counts), so **no number recorded before that day compares with one after**; every finder and preset was re-measured
 (`python3 lab/run.py nor --write`). This file is the record the next change starts from: the error types, the
 matching types, the sources, what was turned down and the validation.
@@ -26,30 +27,44 @@ In the owner's words:
 - From the Vascular round: "The GT cannot have 'maybe approved' notion"; the model "either says there's a [unit] or
   not"; a finder's implementation details are not judged, only its model against the truth.
 
+**Since 2026-12-08 (`req/nor/model/nodes`)** both sides are models of `nodes`, and the definition moved in four ways;
+no score was on record under the old one (no ground truth a person made exists, and the lab's labels were never
+scored), so nothing was re-measured:
+
+- a NoR's place is the middle of its red rectangle; before, its own point where it had one, else its red line's middle,
+  and a pair took the nearer of the two;
+- every node a model lists is a NoR. Before, a node nobody approved was undecided and outside the expected set; now a
+  verdict is work, read from the history to say whether the file's tasks were done, and never by the score;
+- a label left undecided in a file of labels (`/2`, the lab's own) is no node;
+- a NoR with no lines is a place alone, with no lengths to grade; before, the lengths its file gave as numbers graded.
+
+The tables below say the rest as it was set on 2026-11-18; where they name a file's `approved`, a `/3` or a `/4`
+file, they describe how a file of before is read into a model.
+
 **The unit** is a NoR: a place and three lengths (`length`, `red`, `width`).
 
-**The answer**: `cands`, each `{cx, cy, fail, m: {length, red_length, width}, lines}`. Its NoRs are the candidates
-with `fail` None. A failed candidate is an implementation detail, not part of the answer.
+**The answer**: `cands`, each `{cx, cy, fail, m: {length, red_length, width}, lines}`. Its NoRs are the spots
+with `fail` None. A filtered-out spot is an implementation detail, not part of the answer.
 
 **The ground truth**: no file a person submitted exists yet for NoR (its Drive folder is empty), so the /3 shape was
-read from the page's writer (`studies/nor/web/gt_actions.js`) and the test fixture, not from a real file; the only
+read from the page's writer (`studies/nor/web/model/gt_actions.js`) and the test fixture, not from a real file; the only
 real file is the lab's own `lab/truth/claude_v1.json` (/2 shape: 200 points, 72 NoR, 93 not, 35 undecided).
 
 | what the file holds | its state | scored as |
 |---|---|---|
-| /3 candidate or added NoR with `approved` | a NoR | a truth NoR, with its lines (edited ones over the first) |
-| /3 candidate or added NoR without `approved` | undecided | not in the expected set; a finalist or an added NoR without a verdict is a task undone, so the file is not scored |
+| /3 node or added NoR with `approved` | a NoR | a truth NoR, with its lines (edited ones over the first) |
+| /3 node or added NoR without `approved` | undecided | not in the expected set; a finalist or an added NoR without a verdict is a task undone, so the file is not scored |
 | /3 element its history deleted and the file no longer lists (either kind) | not in the truth | the scorer reads the model alone, never the history (issue 1100) |
 | /4 `checked` box, or /3 `areas` | a tagging task | never read by the score; the file is scored only once they cover the whole image |
 | /2 label 1 / 0 / null | a NoR / not / undecided | a /2 file never had the check for missed NoRs, so it is not scored |
 
 **Where today's scorer reads origin** (all removed): 12 px for an added NoR against 5 px for the rest; negatives only
-from deleted finder candidates; `missing_proposed` over added marks only; length error over "adjusted or approved"
-lengths only; an added NoR placed at its length line's middle and a candidate at its own point.
+from deleted finder nodes; `missing_proposed` over added marks only; length error over "adjusted or approved"
+lengths only; an added NoR placed at its length line's middle and a node at its own point.
 
 ## 2. Error types and matching types
 
-F is 2tp / (2tp + fp + fn). Each row's movement is asserted in `tests/test_truth.py`.
+F is 2tp / (2tp + fp + fn). Each row's movement is asserted in `algorithm-tests/test_truth.py`.
 
 | error | at rising severity | what the score does |
 |---|---|---|
@@ -62,23 +77,23 @@ F is 2tp / (2tp + fp + fn). Each row's movement is asserted in `tests/test_truth
 | duplicate | 1, 2 | earns nothing, fp + its closeness to the NoR |
 | whole answer shifted | 3, 5, 7, 9 px; a node length | falls evenly; 0 at one red length |
 | whole answer scaled | 2% to 20% either way | falls: places drift and lengths disagree |
-| empty answer, or every candidate failed | | 0 |
+| empty answer, or every spot filtered out | | 0 |
 | truth with a tagging task undone | a finalist or an added NoR with no verdict, part of the image not checked, a /2 file or the lab's labels | not scored: the lab leaves the file out and says which task (`undone`) |
-| a candidate proposed and then failed, on a truth NoR | | not in the score (the model says NoR or not); reported beside it as `proposed` |
+| a spot proposed and then filtered out, on a truth NoR | | not in the score (the model says NoR or not); reported beside it as `proposed` |
 
 | matching type, strongest first | when | worth |
 |---|---|---|
 | same place: both points, or both red lines' middles, within 0.25 of the truth's red length | always | closeness 1 |
 | near: up to one red length apart | always | closeness falling evenly from 1 to 0 |
 | lengths agree (smaller over larger, less the chance level) | only on a pair already made, when the truth carries lengths | half of the pair's quality |
-| an exact id | never used | a candidate id names a finder's run, so pairing by it would read origin |
+| an exact id | never used | a node id names a finder's run, so pairing by it would read origin |
 
 One signal pairs (closeness); it is solved greedily, closest first, one-to-one. Lengths never pair, they only grade.
 
 ## 3. The scorer
 
 ```
-answer NoRs  = candidates with fail None          truth NoRs = elements whose state is "a NoR"
+answer NoRs  = spots with fail None          truth NoRs = elements whose state is "a NoR"
 closeness(a, t) = clip((1 - d / s) / 0.75, 0, 1)
     d = the smaller of: point to point, red-line middle to red-line middle (whichever both carry)
     s = t's red length; a truth with no lines: the answer's median red length
@@ -94,7 +109,7 @@ fp = sum over answer NoRs of 1 - quality          (1 when unpaired)
 Constants, each a measured or stated scale, none in pixels:
 
 - **0.25 red length, full credit**: the spread of two descriptions of one node. Between finders on the reference
-  slide, 88% of nearest-NoR distances under one red length are under 0.25, and a candidate's own point sits a
+  slide, 88% of nearest-NoR distances under one red length are under 0.25, and a spot's own point sits a
   median 0.11 (90th percentile 0.27) red lengths from its red line's middle. Also the slack Acerbis et al. use.
 - **1 red length, no credit**: two marks a whole node apart are not on one node. The distances between finders have
   their valley here (1027, 648, 172 pairs under 0.1, 0.25, 0.5; 34 and 16 in 0.5 to 1; then 77, 100, 139 beyond).
@@ -122,7 +137,7 @@ Read 2026-11-18 unless said. "Primary" means the paper's PDF text or the code it
 
 Also weighed and turned down: scaling the tolerance by the answering NoR's own red length (a 23 px red blob of `blobs`
 then earned 0.28 from a NoR 18 px away); placing every NoR at its red line's middle only (a `walk` NoR standing
-exactly on its label then scored 0.48, because the labels are candidates' own points); counting a failed candidate as
+exactly on its label then scored 0.48, because the labels are spots' own points); counting a filtered-out spot as
 partial credit (against "either says there's a unit or not").
 
 ## 5. Validation
@@ -145,7 +160,7 @@ precision below is over those alone.
 Balanced, precision / recall / F: tl 0.902/0.639/0.748 → 0.865/0.638/0.734; rf 0.842/0.667/0.744 → 0.786/0.677/0.727;
 fill 0.896/0.597/0.717 → 0.872/0.606/0.715; walk 0.860/0.514/0.643 → 0.833/0.527/0.646; blobs 0.800/0.500/0.615 →
 0.764/0.526/0.623. The ranking by F is unchanged (tl, rf, fill, walk, blobs). These numbers are indicative only: one
-slide, labels made by Claude from two finders' candidates.
+slide, labels made by Claude from two finders' spots.
 
 **Where the two disagree**, per truth NoR: label 132 at (786, 772). All five finders pass a NoR 5.5 px from it, on the
 same node (the crop was looked at: the label sits at the node's upper edge). Old: a miss for all five, by half a
@@ -161,7 +176,7 @@ rule let one pass sit on several spots for free.
 **Chance**: against the truth mirrored left to right, 7 to 10% of elements get any closeness and the mean best
 closeness is 0.03 to 0.05, against 0.53 to 0.68 on the real truth. Not zero: the slide is dense (a NoR every 30 px).
 
-**Bias**: the labels were drawn from `fill`'s and `blobs`' candidates, so those two stand exactly on them. With no
+**Bias**: the labels were drawn from `fill`'s and `blobs`' spots, so those two stand exactly on them. With no
 slack `fill` would lead (0.682 against tl 0.648); the slack removes that edge, and what remains of it is in which
 NoRs were labelled at all. The lead of any finder here is partly the truth's origin.
 
@@ -169,7 +184,7 @@ NoRs were labelled at all. The lead of any finder here is partly the truth's ori
 .699 .636 .616; slack 0.5: .744 .732 .715 .649 .632. The order holds; tl and rf are within noise of each other.
 
 **Tests**: the 26 perturbation tests pass. Ten mutations of the scorer (a hard threshold, pairing not one-to-one, undecided ignored, checked
-areas ignored, only deleted candidates as negatives, lengths unscored, failed candidates counted, and three more)
+areas ignored, only deleted nodes as negatives, lengths unscored, filtered-out spots counted, and three more)
 each fail 1 to 8 tests.
 
 **Not validated**: the /3 path and the lengths' half on real data. No real /3 file exists; both are tested on drawn

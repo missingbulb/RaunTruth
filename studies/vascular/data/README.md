@@ -6,15 +6,11 @@ first time it needs it:
 
 ```
 pip install -r requirements.txt
-python3 lab/fetch.py vascular          # the stacks data/sources.json names, checked by SHA-256
-python3 lab/fetch.py vascular --pin    # record the study file's images: what is new, drop what is gone
+python3 lab/fetch.py vascular
 ```
 
-They land in `data/raw/images/` (git-ignored, gone with the container). [`sources.json`](sources.json) is the
-repository's record of them: each stack's path under `Data/`, Drive id and SHA-256, so a stack replaced on Drive
-stops the fetch rather than being used unnoticed. It skips the previews file and the two-channel originals in
-`Data/Originals uncropped/`, which carry no ground truth (about 660 MB together); drop them from `skip` to fetch
-them. This follows
+They land in `data/raw/images/` (git-ignored, gone with the container). The study file's index records each
+stack's Drive id and SHA-256, so a stack replaced on Drive stops the fetch rather than being used unnoticed. This follows
 the image commit rule in [`studies/vascular/docs/WORKING-GUIDE.md`](../docs/WORKING-GUIDE.md): real
 data is worth keeping, but a 170 MB stack cannot go through git (below).
 
@@ -27,10 +23,16 @@ The study's Drive root, [`VascularColoring`](https://drive.google.com/drive/fold
 
 | what | where |
 |---|---|
-| The working set: the four stacks below cut to **CD31 only** and to the slices that carry vessels, chosen by the owner in the 3D viewer (2026-10-02): `cd31_ca1_x20_r_1_slices13-30`, `cd31_ca1_x20_r_2_slices1-24`, `cd31_frontal_x20_r_1_slices1-12`, `cd31_frontal_x20_r_2_slices6-29` (slice numbers count from 1 in the original). Layout `ZYX`, 16-bit, pixels unchanged, 0.55 µm/px kept; the source and range are in each file's ImageJ `Info`. 35–69 MB each. | directly in `Data/` |
-| Four z-stacks from session `4.2.26.sld`, 20×, mouse brain: `cd31_ca1_x20 r 1`/`r 2` (hippocampal CA1) and `cd31_frontal_x20 r 1`/`r 2` (frontal cortex). DAPI + CD31, all 30 slices. ≈165 MB each. Not fetched: `sources.json` skips them. | `Data/Originals uncropped/` |
+| The working set: four z-stacks from session `4.2.26.sld`, 20×, mouse brain, as the microscope exported them: `cd31_ca1_x20 r 1`/`r 2` (hippocampal CA1) and `cd31_frontal_x20 r 1`/`r 2` (frontal cortex). DAPI + CD31, all 30 slices. ≈165 MB each. | directly in `Data/` |
 
-The `rauntruth-previews.tiff` files beside them are the page's previews, not stacks, and are skipped.
+Until 2026-12-14 the study worked on CD31-only crops of these, cut to the slices the owner chose
+(`…_slices13-30`, `…_slices1-24`, `…_slices1-12`, `…_slices6-29`, pixels unchanged). The owner went
+back to the originals that day. The one corrected model, on `cd31_frontal_x20_r_1_slices1-12`,
+carried over as it was: that crop is slices 1–12 of the original's CD31 channel, pixel for pixel, so
+every point keeps its x, y and slice. The lab's provisional labels (`lab/truth/`) were re-keyed to
+the originals the same way.
+
+The `rauntruth-previews.tiff` files beside them are the page's previews, not stacks.
 
 ## Why Drive, and not git
 
@@ -73,8 +75,8 @@ DAPI here is excited at 405 nm — not the 340–360 nm the lab quoted, which is
   matching the 20× in the names. Read it from each file, per the WORKING-GUIDE's calibration rule,
   rather than from this note.
 - **No z-step is stored**, and no channel names or wavelengths. The owner gave the z-step on
-  2026-10-29: **1 µm** between slices, recorded in `study.json` (`view.spacing`) and read from there
-  when a file carries none.
+  2026-10-29: **1 µm** between slices, recorded in the study file's z-step (set in Study Setup,
+  `req/setup/z-step`) and read from there when a file carries none.
 
 ## Handling these stacks
 
@@ -82,7 +84,7 @@ DAPI here is excited at 405 nm — not the 340–360 nm the lab quoted, which is
   `tifffile.imread(path)` returns shape `(30, 2, 1200, 1200)`.
 - **Channel 1 = DAPI, channel 2 = CD31** in all four, established by looking at max projections
   (ch1 scattered round nuclei, ch2 branching tubes). The stored display colours are ch1 red, ch2
-  green — do not read identity off them. In the sibling NoR study's data the channel order *varies
+  green — do not read identity off them. In a sibling study's data the channel order *varies
   between files*; with four files here it does not, but check each new file by content.
 - **These are not the figure panels.** The pipeline so far runs on RGB figure crops and segments by
   *red dominance*. A raw stack is **grayscale 16-bit per channel**: select CD31 by index, never by
@@ -91,6 +93,6 @@ DAPI here is excited at 405 nm — not the 340–360 nm the lab quoted, which is
   vessel segmenter must not count.
 - **Viewing one in 3D:** the study's page, which opens either kind (see [`studies/vascular/docs/3D-STACKS.md`](../docs/3D-STACKS.md)).
 - **A z-stack changes "length".** Centerline length on a max projection under-counts vessels
-  running through z; 3D length uses the 1 µm z-step the owner gave (`study.json` `view.spacing`).
+  running through z; 3D length uses the 1 µm z-step the owner gave (the study file's z-step).
 - **The raw `.sld` holds more than these exports** (z-step, channel names, wavelengths). Reading
   `.sld`/`.sldy` needs Bio-Formats (Java) or 3i's tools — use only if a missing piece blocks work.

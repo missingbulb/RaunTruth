@@ -23,13 +23,13 @@ def test_python_in_the_page_the_site_a_study_page_or_elsewhere_in_dev_is_found(t
 def test_a_study_its_tests_and_research_the_page_tests_and_the_dev_tools_are_not(tmp_path):
     assert findings(tmp_path, {
         'studies/x/py/x.py': 'x = 1\n',
-        'studies/x/tests/test_x.py': 'x = 1\n',
+        'studies/x/web-tests/test_x.py': 'x = 1\n',
         'studies/x/lab/grade.py': 'x = 1\n',
         'web-tests/image_open.py': 'x = 1\n',
         'dev/tools/build/build.py': 'x = 1\n',
         'dev/tools/trick_pool/tricks.py': 'x = 1\n',
-        'dev/tools/previews/make_previews.py': 'x = 1\n',
+        'dev/tools/test-image/quick.py': 'x = 1\n',
         'dev/tools/google_guide/make_images.py': 'x = 1\n',
         'lab/run.py': 'x = 1\n',
-        'web/shell.js': 'const py = "x.py";\n',
+        'web/study/shell.js': 'const py = "x.py";\n',
     }) == []

@@ -1,0 +1,117 @@
+- id: comdet-detect-particles
+  name: Particle detection by PSF-matched zero-sum kernel and histogram-fit threshold
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+    - time-lapse
+  assumptions:
+    - bright particles of roughly known size on inhomogeneous cytoplasmic background
+    - most pixels are background (the histogram mode is noise)
+  source: https://github.com/ekatrukha/ComDet/blob/cda3eb76a6da33583bd35d42402474e464c9c110/src/main/java/fiji/plugin/ComDet/CDAnalysis.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: 0.5u
+      as_written: separable Gaussian with half the approximate particle sigma
+    - op: psf-matched-filter
+      out: filtered
+      params:
+        spot_radius: 3u
+        kernel_size: unscaled
+      as_written: kernel = pixel-integrated Gaussian of the particle sigma inside a circle of 3 sigma, minus its mean over the kernel
+        pixels outside that circle
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: unstated
+      as_written: Gaussian fitted to the filtered-image histogram around its mode (bin count grown until the peak is wide enough to
+        fit); threshold = fitted mean + sensitivity x fitted SD
+    - op: binary-dilate
+      params:
+        iterations: 1
+      as_written: dilate then erode once, only when the kernel is larger than 5 px
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: intensity-watershed-hmaxima
+      params:
+        prominence: unstated
+      as_written: 'optional for large particles: segmented maxima of the filtered image with prominence = sensitivity x SD'
+      note: splits touching particles
+    - op: mask-logic
+      params:
+        mode: AND
+      as_written: the watershed-segmented maxima image is ANDed into the thresholded mask
+    - op: connected-components-label
+      as_written: 8-connected flood fill, objects touching the frame edge skipped
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+    - op: local-ring-background-intensity
+      as_written: integrated intensity minus background from the bounding-box perimeter of the raw image; centroid weighted by filtered
+        intensity
+  unit: particle sigma (approximate particle size / 2)
+  outputs:
+    - centroids
+    - count
+    - areas
+    - intensities
+  failure_modes:
+    - 'images that are mostly signal: the histogram mode is no longer noise'
+    - particles far from the set size respond weakly to the kernel
+  borrow: Zero-sum matched kernel (spot minus its own ring) flattens uneven cytoplasm; then threshold in units of the noise SD read
+    from a Gaussian fit to the filtered histogram mode - no absolute intensity anywhere
+  hooks:
+    - map
+    - candidates
+- id: comdet-multichannel-colocalisation
+  name: Per-channel particle detection and distance-based colocalisation
+  problem_class: colocalisation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - particles are detected independently in each channel
+    - chromatic shift is smaller than the colocalisation distance
+  source: https://github.com/ekatrukha/ComDet/blob/cda3eb76a6da33583bd35d42402474e464c9c110/src/main/java/fiji/plugin/ComDet/Detect_Particles.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: split-channels
+      note: each channel has its own particle size and sensitivity
+    - op: psf-matched-filter
+      params:
+        spot_radius: 3u
+      branch: per-channel
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: unstated
+      branch: per-channel
+    - op: connected-components-label
+      branch: per-channel
+    - op: cross-type-nn-colocalization
+      params:
+        max_distance: unstated
+      as_written: two particles in different channels are colocalised when their centres are closer than a user distance in pixels;
+        with more channels every channel combination is tabulated
+      note: each particle carries a colocalised flag and the index of its partner
+  unit: particle sigma
+  outputs:
+    - count
+    - colocalisation-coefficients
+    - centroids
+    - distances
+  failure_modes:
+    - 'dense fields give chance pairs: no randomisation control is run'
+    - one particle can be the nearest partner of several
+  borrow: Object-based colocalisation as a per-particle flag with partner index, per channel combination, from one distance cutoff
+  hooks:
+    - verify
+    - stats

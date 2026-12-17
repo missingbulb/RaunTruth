@@ -14,8 +14,8 @@ def test_a_loop_of_frames_or_draws_waiting_for_a_condition_and_a_wait_for_nothin
         'web-tests/a_driver.mjs': ('for (let k = 0; k < 50 && writes.length === n; k++) await frames(page);\n'
                                    'for (let i = 0; i < 20 && !seen(); i++) { await viewDrawn(page); }\n'
                                    'await page.waitForFunction(() => true);\n'),
-        'studies/x/tests/b_driver.mjs': 'for (let k = 0; k<10&&!done; k++) await frames(p, 1);\n',
-    }) == ['studies/x/tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2', 'web-tests/a_driver.mjs:3']
+        'studies/x/web-tests/b_driver.mjs': 'for (let k = 0; k<10&&!done; k++) await frames(p, 1);\n',
+    }) == ['studies/x/web-tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2', 'web-tests/a_driver.mjs:3']
 
 
 def test_a_wait_for_the_end_a_loop_of_actions_a_comment_and_page_code_are_not(tmp_path):

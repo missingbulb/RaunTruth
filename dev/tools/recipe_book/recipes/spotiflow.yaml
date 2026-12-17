@@ -1,0 +1,42 @@
+- id: spotiflow-predict
+  name: 'Spotiflow: percentile normalise, heatmap + flow network, peak finding with flow sub-pixel'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+  assumptions:
+    - spots resemble the training data (FISH-like)
+  source: https://github.com/weigertlab/spotiflow/blob/b4f464552afc3424944a9c0fa60ac024e4013f1f/spotiflow/model/spotiflow.py
+  paper: https://doi.org/10.1038/s41592-025-02662-x
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        low: 1
+        high: 99.8
+      as_written: default normaliser, percentiles 1 and 99.8
+    - op: tile-with-overlap
+      as_written: large images predicted in tiles
+    - op: learned-model
+      params:
+        model: spotiflow (heatmap + stereographic flow)
+    - op: peak-local-max
+      params:
+        min_distance: unscaled
+        threshold: 0.5
+      as_written: peaks of the heatmap, min distance 1 px, probability threshold from the model (0.5 if none stored); border peaks optionally
+        excluded
+    - op: quadratic-subpixel-refine
+      as_written: sub-pixel offset read from the predicted flow at the peak instead of from intensities
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - out-of-distribution spot size or density
+  borrow: Regress a dense offset field alongside the heatmap and read the sub-pixel position from it at each peak
+  hooks:
+    - candidates

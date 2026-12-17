@@ -1,0 +1,52 @@
+# This study's part of the live list of things tried and to try (dev/tools/improvement/frontier.yaml holds
+# what is no one study's), in its shape.
+- id: forest-vascular-candidates
+  kind: use
+  state: tried
+  added: '2026-12-09'
+  why: The ilastik/Labkit method, held out by stack, as v6's candidate source.
+  pool:
+  - multiscale-basic-features-rf
+  outcome: 'Reading on the pool entry: clean map, lower F1 through lost recall.'
+- id: max-step-cost-v3-bridges
+  kind: use
+  state: tried
+  added: '2026-12-09'
+  why: Cap a geodesic bridge's worst step so it cannot cross a dark gap.
+  pool:
+  - mcp-max-step-cost-bridge
+  outcome: 'Reading on the pool entry: inert on these labels down to the median cap.'
+- id: forest-junction-aware-pruning
+  kind: use
+  state: to-try
+  added: '2026-12-09'
+  why: The forest map is clean but its mask breaks at junctions and thin stretches, and v6's short-island and
+    dead-end rules drop the pieces.
+  pool:
+  - multiscale-basic-features-rf
+  next: Hysteresis on the held-out probability, or re-tune the short-island and dead-end rules for forest masks;
+    score held out by stack.
+- id: kimimaro-ca1-loops
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Thinning leaves twin traces and short loops on CA1 vessels.
+  pool:
+  - kimimaro-teasar-skeleton
+  next: 'One CA1 stack: count short loops and twin traces against v6; confirm the licence first.'
+- id: vesselfm-2026-08
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: A zero-shot vessel model is honestly scorable on any labels.
+  pool:
+  - vesselfm-zero-shot
+  next: 'By hand (torch, heavy): one tile on CPU, timed; does it add any judged-missed vessel?'
+- id: pretrained-features-forest-vascular
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Deep features might keep thin stretches the filter bank loses.
+  pool:
+  - pretrained-features-forest
+  next: 'After forest-junction-aware-pruning: same folds, swap the feature bank.'

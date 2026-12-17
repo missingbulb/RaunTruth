@@ -1,0 +1,92 @@
+# CurveTrace (Katrukha) - Steger tracing with profile refits and curve linking, read at ae14f09.
+- id: curvetrace-steger-gaussian-refit
+  name: CurveTrace - Steger lines refined by Gaussian fits of the cross profile
+  problem_class: filament-network
+  modality:
+    - fluorescence-widefield
+    - super-resolution
+    - 2d
+    - time-lapse
+  assumptions:
+    - diffraction-limited filaments (microtubules, actin) with a Gaussian cross profile of known SD
+  source: https://github.com/ekatrukha/CurveTrace/blob/ae14f0975937f0f28368c653a82fdf9246569b1e/src/main/java/fiji/plugin/CurveTrace/Actions/FitGaussian.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: curvilinear-line-extraction
+      out: curves
+      params:
+        sigma: unstated
+      note: Steger detector; points with position, normal angle and curve id go to a table
+    - op: profile-gaussian-fit
+      'on': curves
+      params:
+        profile_sd: unscaled
+        tangent_length: unscaled
+        step: unscaled
+        width: unscaled
+      as_written: 'dialog defaults: SD 1.6 px, tangent line 8 px, sampling 0.5 px, line width 3 px, bilinear interpolation; a fit whose
+        centre moves more than 1.6 px is flagged bad'
+      note: 1-D Gaussian (+ background) fitted to the profile across each point; the point moves to the fitted centre
+    - op: curve-mean-shift
+      params:
+        radius: unscaled
+        cone_degrees: 25
+      as_written: kernel radius 5 px
+      note: 'optional: points drift to the local weighted mean of neighbouring curve points with similar normals; aligns jittered curves
+        across frames'
+  unit: unknown
+  outputs:
+    - outlines
+    - lengths
+  failure_modes:
+    - crossing filaments corrupt the profile fit
+  borrow: After any ridge tracer, refit each centreline point with a 1-D Gaussian across the normal and reject points whose centre moves
+    more than one SD.
+  hooks:
+    - verify
+    - post
+- id: curvetrace-oriented-line-filter-link
+  name: CurveTrace - oriented line filter transform, then linking of short curve pieces
+  problem_class: filament-network
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - faint, locally straight filaments in noise; pieces are detected per frame and overlap between frames
+  source: https://github.com/ekatrukha/CurveTrace/blob/ae14f0975937f0f28368c653a82fdf9246569b1e/src/main/java/fiji/plugin/CurveTrace/Actions/LinkAnglelets.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: oriented-line-filter
+      params:
+        radius: unscaled
+        orientations: 20
+      as_written: filter radius 10 px, 10-30 orientations; outputs a line-filter image and an orientation image, optionally followed
+        by orientation voting
+    - op: curvilinear-line-extraction
+      out: pieces
+    - op: mst-gap-bridging
+      'on': pieces
+      params:
+        max_point_distance: unscaled
+        max_angle_degrees: 45
+        min_overlap_points: 5
+      as_written: two curves merge when at least 5 of their points lie within 4 px with normals within 45 degrees; overlap above 0.7
+        of the shorter one is a full merge, overlap confined to the last 0.08 of an end is an extension
+      note: overlap-based linking, not end-to-end gap jumping
+  unit: unknown
+  outputs:
+    - outlines
+    - lengths
+  failure_modes:
+    - a 10 px straight kernel smears tightly curved filaments
+  borrow: Average along oriented line segments (max over ~20 angles) before ridge detection to lift faint straight structures out of
+    noise; link pieces by overlapping point runs with agreeing normals.
+  hooks:
+    - pre
+    - map
+    - post

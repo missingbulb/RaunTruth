@@ -31,3 +31,15 @@
   lose the per-commit messages).
 - **Actor:** @missingbulb (owner).
 - **Model:** Claude Opus 5.5
+
+## 2026-11-30 · moved · enforced by the version-history-told work check, not a CI job
+- **Mechanism:** a coded work check, which also sees the pending change before it is committed.
+- **Actor:** @missingbulb (owner).
+
+## 2026-12-16 · strengthened · the history names no study; a change inside one study is not told (#1604)
+- **Source:** the owner: "eliminate study references from web/version_history.md altogether ... I
+  don't want any study references there at all", and, asked where a one-study change goes, chose
+  "Not told at all".
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

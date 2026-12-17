@@ -1,0 +1,11 @@
+@layer studies {
+/* The BBB Leakage summary: inside against outside in two columns, the secondary numbers under them, the QC flags last. */
+#bbb-summary { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; font-size: 12px; }
+#bbb-summary table { border-collapse: collapse; width: 100%; }
+#bbb-summary th, #bbb-summary td { padding: 1px 4px; text-align: right; font-weight: normal; }
+#bbb-summary th:first-child { text-align: left; color: var(--dim); }
+#bbb-summary .bbb-sum-primary tr:first-child th { color: var(--dim); }
+#bbb-summary td[data-help] { cursor: help; }
+#bbb-summary .bbb-sum-qc { margin: 0; padding-left: 16px; color: var(--dim); font-size: 11px; }
+#bbb-summary .bbb-sum-qc:empty { display: none; }
+}

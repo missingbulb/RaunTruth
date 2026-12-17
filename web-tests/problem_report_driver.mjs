@@ -17,7 +17,7 @@ import { world } from "./world.mjs";
 import { githubIssues } from "./fakes/github_issues.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "browsers.js")).href);
+const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "shell", "browsers.js")).href);
 const { supported } = JSON.parse(fs.readFileSync(path.join(repo, "web", "browsers.json")));
 const SECRET = "SECRET-slide-42.tif";
 
@@ -64,26 +64,26 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
   const device = w.device().with(ua ? { userAgent: ua } : {})
-    .keeps({ "nor-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "fixture" }]), ...seed });
+    .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
   // whether the page supports this browser waits on browsers.json, which a supported one shows nothing of
   await watchReads(ctx, ["browsers.json"]);
-  // the device opens the fixture on this tab, heard from the start
+  // the device opens TestStudy on this tab, heard from the start
   (await ctx.newPage()).on("pageerror", async (e) => { if (!/thrown-for-the-test/.test(e.message)) { console.error("page error: " + e.message); await done(1); } });
-  const page = await device.opens("fixture", { until: "none" });
+  const page = await device.opens("teststudy", { until: "none" });
   await page.waitForFunction(() => $("#sb-version").textContent && $("#recent .recent"));
   await readsDone(page);
   return { ctx, page };
 }
-const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-actions")) || []);
+const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-actions")) || []);
 // the report's line read and gone on from: Continue
 const goOn = async (page) => { await mustHold(await page.evaluate(() => $("#report-dlg").open), "the report's line shows"); await page.click("#report-go"); };
 const issue = async (page) => { const u = new URL(await page.evaluate(() => window.opened)); return Object.fromEntries(u.searchParams); };
 
 // the status bar's report icon: shown, at the bar's right, its look and words
 const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); return { shown: !b.hidden && b.getBoundingClientRect().width > 0,
-  right: b.getBoundingClientRect().left > innerWidth / 2, warns: b.classList.contains("unsupported"), label: b.getAttribute("aria-label"), title: b.title }; });
+  right: b.getBoundingClientRect().left > innerWidth / 2, warns: b.classList.contains("unsupported"), label: b.getAttribute("aria-label"), title: b.dataset.help }; });
 
 // ---- a supported browser: the plain report icon, opening a report ----
 {
@@ -124,26 +124,26 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // an error the page meets, uncaught, for the report to list
   await expecting(/thrown-for-the-test/, async () => {
     await page.evaluate(() => { const c = new MessageChannel(); c.port1.onmessage = () => { throw new Error("thrown-for-the-test"); }; c.port2.postMessage(0); });
-    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("nor-actions")) || []).some((e) => /thrown-for-the-test/.test(e.text)));
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem("rauntruth-actions")) || []).some((e) => /thrown-for-the-test/.test(e.text)));
   });
   await page.click("#sb-report");
   await goOn(page);
   const q = await issue(page);
   await mustHold(q.template === "bug-report.yml" && q.title === "Unsupported browser: ", `the icon opens a new issue on the bug-report form: ${q.template}, "${q.title}"`);
   await mustHold(/^Opera 120 on Windows, not supported \(Mozilla/.test(q.browser), `it names the browser: ${q.browser}`);
-  await mustHold(/^- Site version: \d/.test(q.state) && /- Study: Fixture \(fixture\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
+  await mustHold(/^- Page: Study page\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
   const lines = q.actions.split("\n");
   await mustHold(lines.length === 5 && /^1\. .*Clicked “a recent image”$/.test(lines[0]) && /Clicked “Settings…”/.test(lines[2]) && /Clicked “Unsupported browser”$/.test(lines[4]),
     `and the last five actions, oldest first:\n${q.actions}`);
   await mustHold(/thrown-for-the-test/.test(q.errors) && !/thrown-for-the-test/.test(q.actions), `the error the page met is listed apart: ${q.errors}`);
   const log = await kept(page);
-  await mustHold(log.length >= 7 && log.some((e) => /Opened the study “Fixture”/.test(e.text)), `the page keeps the log on this device (${log.length} entries)`);
+  await mustHold(log.length >= 7 && log.some((e) => /Opened the study “TestStudy”/.test(e.text)), `the page keeps the log on this device (${log.length} entries)`);
   await mustHold(!JSON.stringify(log).includes(SECRET) && !JSON.stringify(q).includes(SECRET), "no image's name is in the log or the report");
 
   // a page opened with that log kept, from the avatar's menu
   await ctx.close();
-  ({ ctx, page } = await open(UA.opera, { "nor-actions": JSON.stringify(log) }));
+  ({ ctx, page } = await open(UA.opera, { "rauntruth-actions": JSON.stringify(log) }));
   await page.click("#user-menu summary");
   await page.click("#report-problem");
   await goOn(page);
@@ -170,6 +170,21 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await goOn(page);
   const q = await issue(page);
   await mustHold(q.title === "Problem: " && !/not supported/.test(q.browser), `in a supported browser the menu opens a report titled "${q.title}": ${q.browser}`);
+  await ctx.close();
+}
+
+// ---- Study Setup: its report says it came from there, and names the study it shows ----
+{
+  const device = w.device().with({ userAgent: UA.chrome });
+  const ctx = await device.context();
+  await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
+  const page = await device.opensSetup("teststudy", { until: "none" });
+  await page.waitForFunction(() => $("#sb-version").textContent && $("#title").textContent);
+  await page.click("#sb-report");
+  await goOn(page);
+  const q = await issue(page);
+  await mustHold(q.title === "Problem: " && /^- Page: Study Setup\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state),
+    `Study Setup's report says the page it came from and its study:\n${q.state}`);
   await ctx.close();
 }
 

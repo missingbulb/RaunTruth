@@ -5,8 +5,9 @@
 // left out, to be matched by one begun since then and ended. Each gives what it found, missing: true when it did not.
 // Motions a script starts (Element.animate): scripted(page) counts them; animated(page, since, sel, name) waits for
 // one begun since then on what sel names, animating the property named, to end, and gives what it found as ran does.
-// atRest(page, selector) waits until nothing animates the element, for a check that measures it. hasten(page, selector,
-// name) plays the named animation running on the element and its children faster, for a check that waits on its end alone.
+// atRest(page, selector) waits until nothing animates the element, or with no selector nothing on the page that ends,
+// for a check that measures it. hasten(page, selector, name) plays the named animation running on the element and its
+// children faster, for a check that waits on its end alone.
 
 // what the motion was doing, for a check that timed out waiting on it: whether a view transition is under way, what
 // is animating, and whether the page still draws frames at all
@@ -72,10 +73,13 @@ export const animated = (page, since, selector, name) => page.waitForFunction(([
   window.scriptMotions.slice(n).some((m) => m.ended && m.names.includes(name) && m.target.matches?.(sel)), [since, selector, name], { timeout: WAIT }).then(() => ({}),
   async () => ({ missing: true, played: await page.evaluate(([n, sel]) => window.scriptMotions.slice(n).filter((m) => m.target.matches?.(sel)).map(({ names, ended, cancelled }) => ({ names, ended, cancelled })), [since, selector]) }));
 
-// a motion on an element begins a frame after what starts it, so one still frame is not yet rest; three in a row are
-export const atRest = (page, selector) => page.waitForFunction((sel) => {
-  const e = document.querySelector(sel), still = (window.atRestFrames ||= {});
-  still[sel] = e.getAnimations().length ? 0 : (still[sel] || 0) + 1;
+// a motion on an element begins a frame after what starts it, so one still frame is not yet rest; three in a row are.
+// With no selector, the whole page: nothing on it moving that ends (a spinner turns on).
+export const atRest = (page, selector = "") => page.waitForFunction((sel) => {
+  const still = (window.atRestFrames ||= {});
+  const moving = sel ? document.querySelector(sel).getAnimations()
+    : document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+  still[sel] = moving.length ? 0 : (still[sel] || 0) + 1;
   if (still[sel] < 3) return false;
   delete still[sel]; return true;
 }, selector, { polling: "raf" });

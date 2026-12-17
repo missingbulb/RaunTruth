@@ -1,0 +1,40 @@
+# fiji/Feature_Detection, read at a2c8512.
+- id: feature-detection-frangi-multiscale
+  name: Fiji Frangi Vesselness - multi-scale 2-D / 3-D with a scale-of-maximum map
+  problem_class: vessel-network
+  also:
+    - filament-network
+    - neurite-tracing
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - bright tubes on a dark background
+  source: https://github.com/fiji/Feature_Detection/blob/a2c8512c0ba1fb3c28b27ab7223a34485aa7c168/src/main/java/fiji/features/Frangi_.java
+  paper: https://doi.org/10.1007/BFb0056195
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: one Gaussian per scale between a minimum and maximum, both defaulting to the pixel width, number of scales defaulting
+        to 1
+    - op: frangi-vesselness
+      params:
+        beta: 0.5
+      as_written: 'Hessian eigenvalues sorted by magnitude; 2-D: blobness ratio and structure-norm terms; 3-D adds the plate-versus-line
+        ratio; the response is zeroed where the large eigenvalues have the wrong sign'
+    - op: scale-argmax-map
+      note: per-pixel maximum over scales, with an optional image of which scale won
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - with the default single scale at one pixel the filter is a noise amplifier on vessels wider than a few pixels
+  borrow: 'Keep the index of the winning scale beside the vesselness: it is a free per-pixel caliber estimate and shows whether the
+    scale range brackets the data.'
+  hooks:
+    - pre
+    - map

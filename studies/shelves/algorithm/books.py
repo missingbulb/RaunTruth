@@ -15,7 +15,7 @@ from skimage.measure import points_in_poly
 from skimage.segmentation import felzenszwalb
 from skimage.transform import resize
 
-from score import area, overlap
+from shapes import area, overlap
 
 # scale-dependent: the long side the finder works at, in pixels; boxes are scaled back to the photo's own
 WORK = 900
@@ -31,7 +31,7 @@ ADD_IOU = 0.3
 FIT_STRONG, UNIFORM = 0.7, 0.3
 # [gap-search] a gap between neighbours this many usual spine widths is searched again; a book lonely beyond this many
 # is dropped; the relaxed cover a side needs; how far a side may turn from its neighbours' lean, in degrees; the
-# texture bar's share inside a gap; the candidate width in usual widths
+# texture bar's share inside a gap; the width a book found in a gap may have, in usual widths
 GAP_MIN, LONELY, GAP_BOUND, GAP_TURN, GAP_TEXTURE, GAP_WIDTH = 0.6, 2.5, 0.5, 8, 0.5, (0.5, 1.7)
 # [spine-lean] how far from upright a spine's edges may lean, in degrees, and the step the lean is searched in
 LEAN, LEAN_STEP = 30, 0.5

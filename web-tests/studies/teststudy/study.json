@@ -1,0 +1,53 @@
+{
+  "title": "TestStudy",
+  "stage": "Develop",
+  "summary": {
+    "mask": false
+  },
+  "phases": [
+    {
+      "key": "count",
+      "name": "Count",
+      "action": "run"
+    }
+  ],
+  "modelMenu": [
+    {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
+  ],
+  "python": {
+    "entry": "teststudy",
+    "packages": [],
+    "wheels": []
+  },
+  "root": "https://drive.google.com/drive/folders/teststudyfolder00001",
+  "files": {
+    "from": [
+      "drive"
+    ],
+    "accept": ".png"
+  },
+  "channels": [
+    {
+      "name": "Grey",
+      "colour": "#ffffff",
+      "about": "The image itself: one grey channel, its pixels the brightness the Count compares with the threshold.",
+      "shown": true
+    }
+  ],
+  "progress": {
+    "open": "Reading the image…",
+    "run": "Counting…"
+  },
+  "results": {
+    "measures": [
+      {
+        "key": "pixels",
+        "title": "Pixels counted",
+        "path": "labels.0.count"
+      }
+    ]
+  },
+  "view": {
+    "stretch": false
+  }
+}

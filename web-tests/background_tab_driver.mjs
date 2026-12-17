@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs
+// Drives the page (web/) in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT, with a stand-in service worker counting what it is asked and the page's clock moved by the test, and
 // checks that a hidden tab calls nothing on its own: req/shell/offline/default asks whether the site answers every
 // 30 s, and req/shell/site/out-of-date fetches the published page every 5 minutes, while the tab is shown alone;
@@ -16,7 +16,7 @@ let published = 0;
 const page = await open(false, {
   async prepare(ctx) {
     await ctx.clock.install();
-    await ctx.route(origin + "/web/fixture", (r) => { if (r.request().resourceType() === "fetch") published++; return r.fallback(); });
+    await ctx.route(origin + "/web/teststudy", (r) => { if (r.request().resourceType() === "fetch") published++; return r.fallback(); });
     // the tab's visibility, the test's to set; a worker answering "site" with an up-to-date copy, counting each ask
     await ctx.addInitScript(() => {
       window.hiddenTab = false;
@@ -52,7 +52,7 @@ await page.clock.runFor(11 * 60000);
 await check(await asks() === before, "a hidden tab asks nothing for 11 minutes", (await asks()) - before);
 await check(published === fetched, "a hidden tab fetches no published page for 11 minutes", published - fetched);
 
-const back = orMissed(page.waitForResponse((r) => r.url() === origin + "/web/fixture" && r.request().resourceType() === "fetch"));
+const back = orMissed(page.waitForResponse((r) => r.url() === origin + "/web/teststudy" && r.request().resourceType() === "fetch"));
 await show(true);
 await orMissed(page.waitForFunction((n) => window.siteAsks > n, before));
 await check(await asks() === before + 1, "shown again, it asks once at once", (await asks()) - before);

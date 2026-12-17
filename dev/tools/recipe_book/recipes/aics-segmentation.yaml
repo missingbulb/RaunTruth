@@ -1,0 +1,1460 @@
+- id: aics-segmentation-actb
+  name: Actin filaments (ACTB)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - filaments of mixed width in one cell
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_actb.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 3
+        high_k: 15
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.1
+      note: cutoff on the filter response of the normalised image
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.04
+      note: cutoff on the filter response of the normalised image
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - dense cortical actin fuses into sheets
+  borrow: 'Two vesselness scales, each with its own cutoff (thick 0.1, thin 0.04), unioned: a per-scale threshold instead of a multiscale
+    max'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-actn1
+  name: Actin bundles (ACTN1, alpha-actinin-1)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - bundles plus thinner fibres
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_actn1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 3
+        high_k: 15
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.15
+      note: cutoff on the filter response of the normalised image
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.05
+      note: cutoff on the filter response of the normalised image
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - punctate actinin along fibres breaks them into dashes
+  borrow: Same dual-scale vesselness union; minimum size only 5 voxels because the signal is beaded
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-atp2a2
+  name: Sarcoplasmic reticulum (ATP2A2)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - fine reticular membrane network, z resolution too poor for 3D ridges
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_atp2a2.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2.5
+        high_k: 9.0
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.25
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - sheets near the nucleus saturate the 2D filter
+  borrow: Run the ridge filter slice by slice when z-sampling cannot support a 3D Hessian
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-cetn2
+  name: Centrioles (CETN2)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - 1-2 very bright dots per cell on a very dim background
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_cetn2.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 12
+        high_k: 160
+      as_written: mean and sd computed only from voxels between 300 and 2000
+    - op: rescale-intensity
+      as_written: min-max after capping at 5000 grey levels
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.04
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+    - op: peak-local-max
+      'on': smooth
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: min distance 2 px, within the mask
+    - op: marker-watershed-distance
+      note: seeds from intensity maxima, flooding on the distance map, watershed lines kept as cuts
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - centriole pairs closer than 2 px stay merged
+  borrow: Normalisation statistics taken only from a bounded intensity window so two bright dots do not set the scale; LoG mask then
+    cut by intensity maxima
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-ctnnb1
+  name: Adherens junctions (CTNNB1, beta-catenin)
+  problem_class: membrane-junction-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - signal along lateral membranes, patchy
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_ctnnb1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 4
+        high_k: 27
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1.5 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 10 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - cytoplasmic pool adds blobs
+  borrow: A 2D LoG per slice at sigma 1.5 px with a very low cutoff captures patchy membrane signal that a ridge filter breaks
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-dsp
+  name: Desmosomes (DSP, desmoplakin)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - diffraction-limited puncta along cell borders
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_dsp.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: rescale-intensity
+      as_written: min-max after capping at 8000 grey levels
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.012
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 4 voxels, 3D
+    - op: peak-local-max
+      'on': smooth
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: min distance 2 px, within the mask
+    - op: marker-watershed-distance
+      note: seeds from intensity maxima, flooding on the distance map, watershed lines kept as cuts
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 4 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - adjacent puncta along a junction merge
+  borrow: 3D LoG cutoff then split touching puncta by a distance watershed seeded at intensity maxima of the smoothed image
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-fbl
+  name: Nucleolar dense fibrillar component (FBL, fibrillarin)
+  problem_class: spot-detection
+  also:
+    - intensity-quantification
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - bright compact bodies inside nucleoli, plus dimmer small ones
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_fbl.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 0.5
+        high_k: 18
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: triangle-threshold
+      'on': smooth
+      out: low-level mask
+      note: 'permissive global level: average of the triangle threshold and the median'
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 700 voxels
+    - op: per-object-otsu
+      params:
+        adjust: 1.0
+      note: Otsu inside each low-level object
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - dim nucleoli in neighbouring cells with different expression
+  borrow: 'Masked-object threshold: permissive global level, then Otsu inside each object, unioned with a LoG mask for the small bodies
+    the object pass misses'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-gja1
+  name: Gap junctions (GJA1, connexin-43)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - small plaques at cell-cell contacts
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_gja1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 1
+        high_k: 40
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.031
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - large plaques are hollowed by a small-sigma LoG
+  borrow: Wide normalisation window (mean - 1 sd to + 40 sd) keeps rare very bright plaques unsaturated before a single LoG
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-h2b-interphase
+  name: Chromatin (H2B, interphase)
+  problem_class: texture-granulometry
+  also:
+    - nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - textured nuclear signal
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_h2b_interphase.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 1.0
+        high_k: 14
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.014
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 2 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.039
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - mitotic chromosomes need a different workflow
+  borrow: Segment a texture by the union of LoG masks at two scales rather than by an intensity threshold
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-lamp1
+  name: Lysosomes (LAMP1)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - vesicles from sub-resolution dots to rings several px across
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_lamp1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 3
+        high_k: 19
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.15
+      note: cutoff on the filter response of the normalised image
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 5 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.09
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 2.5 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.07
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+    - op: mask-logic
+      note: union of the 4 masks above
+    - op: binary-fill-holes
+      as_written: holes up to 1600 px area, filled per z-slice
+      note: turns ring-like cross-sections into discs
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - clustered perinuclear lysosomes merge
+  borrow: 'Ring-shaped vesicles: union of LoG at three scales and a ridge filter for the ring wall, then fill holes per slice up to
+    the largest vesicle area'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-lmnb1-interphase
+  name: Nuclear envelope shell (LMNB1, interphase)
+  problem_class: nuclei-segmentation
+  also:
+    - membrane-junction-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - lamin signal is a thin closed shell around each nucleus
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_lmnb1_interphase.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: rescale-intensity
+      as_written: min-max after capping at 4000 grey levels
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+      note: cutoff on the filter response of the normalised image
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+      note: cutoff on the filter response of the normalised image
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 3 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+      note: cutoff on the filter response of the normalised image
+    - op: mask-logic
+      note: union of the 3 masks above
+    - op: seeds-from-enclosed-regions
+      as_written: filled areas 400-40000 px in the brightest-foreground z-slice; plus a background seed on the first slice
+    - op: seeded-watershed
+      'on': smooth
+      note: flood the shell-stain intensity from the seeds, watershed line on
+    - op: regionprops-descriptor-gate
+      note: drop the background basin
+    - op: label-boundaries
+      note: thick boundary = the shell
+  unit: unknown
+  outputs:
+    - mask
+    - labels
+  failure_modes:
+    - shell with a gap in the reference slice yields no seed
+  borrow: 'From a shell stain: ridge-filter the shell, fill it in the mid slice to get one seed per nucleus, watershed the stain from
+    those seeds, and return the basin boundaries as the shell'
+  hooks:
+    - map
+    - candidates
+    - post
+- id: aics-segmentation-lmnb1-mitotic
+  name: Lamin B1 in mitosis
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - envelope disassembled into fine structures
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_lmnb1_mitotic.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: rescale-intensity
+      as_written: min-max after capping at 4000 grey levels
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 0.5 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - very low cutoff admits noise
+  borrow: Sub-pixel sigma (0.5 px) 2D ridge filter for structures at the resolution limit
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-myh10
+  name: Actomyosin bundles (MYH10)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - thick stress fibres and thin fibres
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_myh10.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2.5
+        high_k: 17
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.2
+      note: cutoff on the filter response of the normalised image
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.015
+      note: cutoff on the filter response of the normalised image
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 16 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - diffuse cytoplasmic pool raises the thin-scale mask
+  borrow: Dual-scale vesselness with very different cutoffs (0.2 thick, 0.015 thin)
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-npm1
+  name: Nucleolar granular component (NPM1)
+  problem_class: spot-detection
+  also:
+    - intensity-quantification
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - large blobs with dark holes inside, and a dimmer nucleoplasmic pool
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_npm1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 0.5
+        high_k: 15
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: triangle-threshold
+      'on': smooth
+      out: low-level mask
+      note: 'permissive global level: average of the triangle threshold and the median'
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 700 voxels; then dilate by ball 2
+    - op: per-object-otsu
+      params:
+        adjust: 0.98
+      note: Otsu inside each low-level object; object dropped if its Otsu < 1/3 of global Otsu
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 2 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.025
+    - op: invert-intensity
+      note: to find dark holes with the same spot filter
+    - op: laplacian-of-gaussian
+      'on': inverted smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 2 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.025
+    - op: laplacian-of-gaussian
+      'on': inverted smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, slice by slice (2D per z)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.025
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: invert-intensity
+      note: inverse of the low-level mask
+    - op: apply-mask
+      note: zero the mask where the other mask is set
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: apply-mask
+      note: zero the mask where the other mask is set
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 5 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - cells with low expression fail the per-object Otsu check
+  borrow: Holes inside blobs are detected by running the bright-spot filter on the inverted image and subtracted from the masked-object
+    result
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-nup153
+  name: Nuclear pores (NUP153)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - dense diffraction-limited puncta on the nuclear surface
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_nup153.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 1
+        high_k: 13.5
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.07
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 7 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - pores closer than the PSF merge
+  borrow: Edge-preserving smoothing before a 3D LoG keeps dense puncta separate where Gaussian smoothing would bridge them
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-pxn
+  name: Matrix adhesions (PXN, paxillin)
+  problem_class: spot-detection
+  also:
+    - filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - elongated plaques at the basal surface only
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_pxn.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 11
+        high_k: 8
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.35
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 4 voxels, slice_by_slice
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+    - op: trim-z-range
+      as_written: cut where a slice has < 100 foreground px
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - out-of-focus haze above the basal plane
+  borrow: Elongated plaques as short ridges; then keep only the z-range around the slice with most foreground
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-rab5a
+  name: Endosomes (RAB5A)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - small vesicles, some resolved as rings
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_rab5a.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: rescale-intensity
+      as_written: min-max after capping at 1000 grey levels
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.03
+    - op: binary-fill-holes
+      as_written: holes up to 81 px area, filled per z-slice
+      note: turns ring-like cross-sections into discs
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - large endosomes exceed the 81 px hole limit
+  borrow: LoG then fill small holes per slice so ring-like vesicles count as solid objects
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-sec61b
+  name: Endoplasmic reticulum (SEC61B)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - tubules and sheets
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_sec61b.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2.5
+        high_k: 7.5
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.15
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - sheets become outlines
+  borrow: 2D ridge filter per slice at sigma 1 with a mid cutoff (0.15) after edge-preserving smoothing
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-slc25a17
+  name: Peroxisomes (SLC25A17)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - sparse round puncta
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_slc25a17.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2
+        high_k: 36
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, slice by slice (2D per z)
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.045
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+    - op: peak-local-max
+      'on': smooth
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: min distance 2 px, within the mask
+    - op: marker-watershed-distance
+      note: seeds from intensity maxima, flooding on the distance map, watershed lines kept as cuts
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - none noted in source
+  borrow: 'LoG mask plus maxima-seeded cut: the standard dot recipe'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-smc1a
+  name: Cohesin (SMC1A)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - fine nuclear puncta
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_smc1a.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2.5
+        high_k: 12
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.06
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 3 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - texture rather than discrete dots at low expression
+  borrow: Single 3D LoG at sigma 1 with a relatively high cutoff (0.06)
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-son
+  name: Nuclear speckles (SON)
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - irregular large speckles plus small dots
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_son.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 2
+        high_k: 30
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1.2 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.15
+      note: cutoff on the filter response of the normalised image
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 3 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.2
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1.15 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.07
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1.15 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.03
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1.15 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.02
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 150 voxels, 3D
+    - op: mask-logic
+      note: 'XOR: dots found at the loose cutoff that are not part of the large objects'
+    - op: mask-logic
+      note: union of the 4 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - faint speckles near bright ones
+  borrow: Large objects at a strict cutoff, small dots at loose cutoffs, and an XOR to keep only loose-cutoff detections that are not
+    fringes of large objects
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-st6gal1
+  name: Golgi (ST6GAL1)
+  problem_class: filament-network
+  also:
+    - spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - compact ribbon plus scattered vesicles
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_st6gal1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 9
+        high_k: 19
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: triangle-threshold
+      'on': smooth
+      out: low-level mask
+      note: 'permissive global level: triangle threshold'
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 1200 voxels; then dilate by ball 2
+    - op: per-object-otsu
+      params:
+        adjust: 0.98
+      note: Otsu inside each low-level object
+    - op: topology-preserving-thinning
+      params:
+        min_thickness: unscaled
+      as_written: min half-width 1.6 px, thin by 1 px
+    - op: laplacian-of-gaussian
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: scale-normalised LoG, sigma 1.6 px, 3D
+    - op: threshold-fixed
+      params:
+        cutoff: 0.02
+    - op: mask-logic
+      note: union of the 2 masks above
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 10 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - over-thick ribbon without the thinning step
+  borrow: 'Masked-object threshold makes the ribbon too fat: thin it topology-preservingly, then add vesicles from a LoG mask'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-tjp1
+  name: Tight junctions (TJP1, ZO-1)
+  problem_class: membrane-junction-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - continuous lines at the apical cell borders
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_tjp1.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 3
+        high_k: 17
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.2
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 15 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - gaps where junction signal dips below cutoff
+  borrow: One 3D vesselness at sigma 1.5 with cutoff 0.2 on a Gaussian-smoothed image gives the junction mesh directly
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-tomm20
+  name: Mitochondria (TOMM20)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - tubular network
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_tomm20.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 3.5
+        high_k: 15
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 px, slice by slice (2D per z)
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.16
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 10 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - swollen or fragmented mitochondria read as blobs and are thinned
+  borrow: 2D vesselness per slice at sigma 1.5, cutoff 0.16, on a mean+-sd normalised image
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: aics-segmentation-tuba1b
+  name: Microtubules (TUBA1B)
+  problem_class: filament-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - dense thin filaments
+    - 3D fluorescence stack of one tagged structure; parameters are in px of the source sampling, which the config does not state
+  source: https://github.com/AllenCell/aics-segmentation/blob/d5bf6a820869e8430e37ab814e664497bcf32c08/aicssegmentation/structure_wrapper_config/conf_tuba1b.json
+  paper: https://doi.org/10.1101/491035
+  license: LicenseRef-Allen-Institute-Software-License
+  language: python
+  verified: code
+  steps:
+    - op: normalise-mean-std-clip
+      params:
+        low_k: 1.5
+        high_k: 8.0
+      note: clip to mean - low_k*sd .. mean + high_k*sd, rescale 0-1
+    - op: perona-malik
+      out: smooth
+      note: ITK gradient anisotropic diffusion, source defaults
+    - op: jerman-vesselness
+      'on': smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px, 3D
+      note: Hessian eigenvalue vesselness with the largest eigenvalue regularised (tau 1)
+    - op: threshold-fixed
+      params:
+        cutoff: 0.01
+      note: cutoff on the filter response of the normalised image
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: 20 voxels, 3D
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - dense perinuclear array merges into a slab
+  borrow: 'Very low cutoff (0.01) at sigma 1 with edge-preserving smoothing: thin dense filaments need recall first, then a 20-voxel
+    size filter'
+  hooks:
+    - pre
+    - map
+    - candidates

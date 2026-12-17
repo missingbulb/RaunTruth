@@ -18,11 +18,12 @@ measured from the edge of the junction it leaves. Where junctions still crowd fa
 the stack's own mean, the area is marked for the owner as probably traced wrong.
 
 Tracing runs on a fainter threshold than the one the draft trusts, so it also finds vessels too faint
-to be sure of. Those are kept as low-confidence "candidate" segments that the owner approves or
-declines in the viewer, instead of being dropped unseen. Junctions are never stored: they are the
-points where three or more confirmed segments meet.
+to be sure of. Those are kept as faint segments, vessels of the model like any other, each with the share of
+its centerline inside the confident mask as its probability, a hint for the person checking it (as_model).
+Junctions are never stored: they are the points where three or more segments meet.
 """
-import contextlib, heapq
+import contextlib
+import math, heapq
 import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
@@ -34,8 +35,8 @@ from skimage.morphology import skeletonize, remove_small_objects
 BACKGROUND_UM = 11.0   # haze varies over tens of µm; capillaries are ~2-6 µm wide (Stefanitsch digest)
 SMOOTH_UM = 0.55       # about the lateral resolution of a 20x objective
 SEED_SIGMA, GROW_SIGMA = 5.0, 2.5   # hysteresis, in each slice's own robust noise units
-CANDIDATE_SEED_SIGMA, CANDIDATE_GROW_SIGMA = 3.5, 2.0   # a fainter hysteresis finds the low-confidence vessels the owner reviews in the viewer
-CANDIDATE_BELOW = 0.5               # a faint trace with less than half its centerline in the confident mask is a candidate
+FAINT_SEED_SIGMA, FAINT_GROW_SIGMA = 3.5, 2.0   # a fainter hysteresis finds the low-confidence vessels the owner reviews in the viewer
+FAINT_BELOW = 0.5               # a faint trace with less than half its centerline in the confident mask is kept as a faint vessel
 SIGNAL_OVER_NOISE = 1.5             # a slice counts only if its top 0.1% beats pure noise (3.09 sigma) by this
 MIN_OBJECT_UM2 = 20.0  # flattened specks; Rust et al. 2020 drop objects below the same area
 SPUR_WIDTHS = 2.0      # a side branch shorter than 2 parent widths is a wall bump (Murray floor 1.29, docs/3D-STACKS.md)
@@ -53,18 +54,18 @@ ABOUT = ('status: draft as drawn by the study\'s extraction, or corrected once t
          '3D MicroViewer; a draft is not ground truth. '
          'nodes: the junctions and tips only, each with id, x and y in µm from the top-left corner of the image, z in '
          'slices (0 = the middle of the first slice; the spacing between slices is z_step_um, null while unknown, and '
-         'then lengths in 3D are left out rather than guessed), and r, the vessel\'s radius there in µm. A tip on the '
+         'then lengths in 3D are left out rather than guessed), and r, a radius in µm: at a tip or where two edges '
+         'meet the vessel\'s radius there, at a junction only the size it is drawn at. A tip on the '
          'image border is a vessel cut off by the frame, not a vessel end. '
          'edges: each a smooth curve from node a to node b through its via points in order, a centripetal Catmull-Rom '
-         'over x, y and z as stored, with the radius running between the points that carry it. vessel: which edges '
+         'over x, y and z as stored. Widths are on the points: a via point, a tip and a node where only two edges meet '
+         'each carry the vessel\'s radius there, its r (a person\'s width, where they set one, counts over it); a '
+         'junction carries none. Between two such points the radius runs straight, and from a junction to the '
+         'nearest one it is that point\'s; every edge between two junctions has a via point of its own. vessel: which edges '
          'are one vessel running on through its junctions (the extractor\'s guess, for the owner to correct). '
-         'state: "vessel" (traced with confidence, or drawn by the owner), "candidate" (too faint to be sure of, '
-         'waiting for the owner to review), "accepted" or "rejected" (the owner\'s verdict on a vessel the extractor drew; '
-         'a rejected edge is kept as a recorded no and is not part of the network). proposed, written by the viewer: the '
-         'state the extractor gave the edge ("vessel" or "candidate"), kept beside the owner\'s verdict; drawn: true on '
-         'an edge the owner drew. confidence: the vessel\'s median signal over '
-         'the confident seed level, capped at 1; a ranking for review, not a calibrated probability; absent on edges '
-         'the owner drew. A junction is where three or more confirmed (vessel or accepted) edges meet; '
+         'faint: true on an edge traced only on the fainter threshold. probability: the share of the edge\'s '
+         'centerline inside the confident mask, absent on an edge drawn across a gap. A junction is where three or '
+         'more edges meet; '
          'checked_junctions, written by the viewer: the ids of the junctions the owner found right. '
          'reviewed_regions: boxes the owner has checked completely for vessels the extractor missed, each {x: [x0, x1], '
          'y: [y0, y1] in µm, z: [first, last] slice, on: the date}; outside them a missing vessel is not annotated, not '
@@ -74,24 +75,171 @@ ABOUT = ('status: draft as drawn by the study\'s extraction, or corrected once t
          'excluded_regions: areas the owner marked as damaged sample, each {polygon: [[x, y], ...] in µm, reason}, '
          'running through every slice; whatever lies inside is left out of the analysis, and densities are taken over '
          'the rest of the field. '
-         'Optional, written by every extraction version: on an edge, r_a and r_b, the radius in µm at end a and end b '
-         'measured across the vessel and fitted as a straight taper (the radius runs linearly between them; absent, '
-         'read the points\' own r); taper_known, true where that taper is clearly more than noise; flow, "ab" or "ba" '
+         'Optional: on an edge, flow, "ab" or "ba" '
          'once the direction blood runs is known (not inferred by the extractor: narrowing runs with the flow in '
          'arterioles but against it in venules); bridged, true on an edge the extractor drew across a gap in the '
          'signal. At the top: algorithm, the extraction version that drew the model; score, its plausibility card; '
          'repairs, what that version changed.')
 
 
+
+def excluded(damaged, um):
+    """The damaged areas (outlines in the stack's pixels) as a model's excluded areas, in µm."""
+    return [dict(polygon=[[float(x) * um, float(y) * um] for x, y in p], reason='damaged') for p in damaged or ()]
+
+
+# a person's word on a width, the kinds that give one (point_widths.SAID)
+WIDTH_HOWS = ('walls', 'nudge', 'measured')
+CONFIRMED = ('vessel', 'accepted')
+
+
+def _number(v):
+    return int(v) if v == int(v) else v
+
+
+def milli(v):
+    """v to the nearest thousandth, a half upward, as the page rounds what a model keeps."""
+    x = v * 1000
+    f = math.floor(x)
+    return _number((f + 1 if x - f >= .5 else f) / 1000)
+
+
+def is_graph(doc):
+    return 'format' not in doc and isinstance(doc.get('nodes'), list) and isinstance(doc.get('links'), list)
+
+
+def _diameter(p):
+    w = p.get('width') or {}
+    if w.get('how') in WIDTH_HOWS and (w.get('um') or 0) > 0:
+        return w['um']
+    r = p.get('r')
+    return 2 * r if isinstance(r, (int, float)) and np.isfinite(r) else None
+
+
+def link_id(a, b):
+    """A link's id, as hints and the page's history name it: its two points' ids, the lower first."""
+    return f'{min(a, b)}-{max(a, b)}'
+
+
+def ids(model):
+    """The ids of a model's elements a run's hints may name: its links'."""
+    return [link_id(*l[:2]) for l in model['links']]
+
+
+def _in_model(e):
+    """Whether an edge is a vessel of the model: every edge the extractor drew; of the page's, one nobody rejected,
+    an old run's held-back doubt only once accepted; in a file written before, its edges each with a state, one traced
+    with confidence or that a person accepted."""
+    if 'state' in e:
+        return e['state'] in CONFIRMED
+    return e.get('verdict') != 'rejected' and (not e.get('doubt') or e.get('verdict') == 'accepted')
+
+
+def as_model(doc):
+    """The extractor's output as a run's output, {model, hints}: the model the page saves (model.schema.json), the
+    graph of its vessels in pixels and slices to the thousandth, each point [id, x, y, z, width] and each link [a, b];
+    and by each link's id (link_id) the probability of the edge it lies on, where the extractor gave one. A curve point
+    takes the id the page gives it: its own where it has one, else the next above every point's. Every edge the
+    extractor drew is in the model; nothing a person did on it is, which is its history's."""
+    if is_graph(doc):
+        return dict(model=doc, hints={})
+    um = doc['um_per_px']
+    px = lambda v: milli(v / um)
+    points = {n['id']: n for n in doc['nodes']}
+    reserved = set()
+    for e in doc['edges']:
+        for p in e.get('via') or ():
+            if isinstance(p.get('id'), int) and p['id'] not in points:
+                reserved.add(p['id'])
+    nxt, taken, seen, links, hints = max(points, default=0) + 1, set(), set(), [], {}
+    for e in doc['edges']:
+        ids_ = [e['a']]
+        for p in e.get('via') or ():
+            pid = p.get('id')
+            if not (isinstance(pid, int) and pid in reserved and pid not in taken):
+                while nxt in points or nxt in reserved:
+                    nxt += 1
+                pid = nxt
+                nxt += 1
+            taken.add(pid)
+            points[pid] = p
+            ids_.append(pid)
+        ids_.append(e['b'])
+        for a, b in zip(ids_, ids_[1:]):
+            k = (min(a, b), max(a, b))
+            if a != b and k not in seen:
+                seen.add(k)
+                if _in_model(e):
+                    links.append([a, b])
+                    p = e.get('probability')
+                    if 'state' not in e and isinstance(p, (int, float)) and np.isfinite(p):
+                        hints[link_id(a, b)] = dict(probability=p)
+    met = {k for l in links for k in l[:2]}
+    nodes = []
+    for pid, p in points.items():
+        if pid in met:
+            d = _diameter(p)
+            nodes.append([pid, px(p['x']), px(p['y']), milli(p['z'])] + ([px(d)] if d is not None else []))
+    image = dict(um_per_px=um)
+    if doc.get('size_px') and doc.get('slices'):
+        image = dict(size=list(doc['size_px']) + [doc['slices']], **image)
+    if doc.get('z_step_um') is not None:
+        image['z_step_um'] = doc['z_step_um']
+    out = dict(image=image, nodes=nodes, links=links)
+    areas = [dict(polygon=[[px(x), px(y)] for x, y in r['polygon']], **({'reason': r['reason']} if r.get('reason') is not None else {}))
+             for r in doc.get('excluded_regions') or ()]
+    if areas:
+        out['excluded'] = areas
+    return dict(model=out, hints=hints)
+
+
+def as_edges(model):
+    """A model's graph as its vessels in µm, for what reads a vessel whole: (nodes, edges), nodes {id: {id, x, y, z, r}}
+    and each edge {a, b, via} a run of links from one point where the vessels do not simply pass (a tip, a junction) to
+    the next, its points between as via; a ring no such point is on starts at its first point."""
+    um = model['image']['um_per_px']
+    nodes = {}
+    for n in model['nodes']:
+        pid, x, y, z = n[:4]
+        nodes[pid] = dict(id=pid, x=x * um, y=y * um, z=z, **({'r': n[4] * um / 2} if len(n) > 4 and n[4] is not None else {}))
+    at = {}
+    for i, l in enumerate(model['links']):
+        for k in l[:2]:
+            at.setdefault(k, []).append(i)
+    used, edges = set(), []
+
+    def walk(start, i):
+        ids, here = [start], start
+        while True:
+            used.add(i)
+            a, b = model['links'][i][:2]
+            here = b if a == here else a
+            ids.append(here)
+            onward = [j for j in at[here] if j not in used]
+            if len(at[here]) != 2 or not onward or here == start:
+                break
+            i = onward[0]
+        edges.append(dict(a=ids[0], b=ids[-1], via=[nodes[k] for k in ids[1:-1]]))
+    for pid in nodes:
+        if pid in at and len(at[pid]) != 2:
+            for i in at[pid]:
+                if i not in used:
+                    walk(pid, i)
+    for i, l in enumerate(model['links']):
+        if i not in used:
+            walk(l[0], i)
+    return nodes, edges
+
 _shared = None
 
 
 @contextlib.contextmanager
-def shared(vol):
+def shared(vol, seeds=None):
     """Within it, what is drawn from vol (its flattened signal and depth, its masks, its ridge map) is computed once
-    and reused by every step that asks, so a version built on another does not prepare the stack again."""
+    and reused by every step that asks, so a version built on another does not prepare the stack again; seeds, what
+    was drawn already, by key, is used as given."""
     global _shared
-    outer, _shared = _shared, {'vol': vol}
+    outer, _shared = _shared, dict(seeds or {}, vol=vol)
     try:
         yield
     finally:
@@ -165,7 +313,7 @@ def segment(vol, um, fill_lumens=False):
                 narrow = ndi.maximum(ndi.distance_transform_edt(holes), lab, range(1, n + 1)) < width
                 m = m | np.concatenate([[False], narrow])[lab]
         return m
-    confident, mask = once(vol, ('masks', um, fill_lumens), lambda: (mask_at(GROW_SIGMA, SEED_SIGMA), mask_at(CANDIDATE_GROW_SIGMA, CANDIDATE_SEED_SIGMA)))
+    confident, mask = once(vol, ('masks', um, fill_lumens), lambda: (mask_at(GROW_SIGMA, SEED_SIGMA), mask_at(FAINT_GROW_SIGMA, FAINT_SEED_SIGMA)))
     return confident, mask, depth, flat
 
 
@@ -364,36 +512,35 @@ def trace(mask):
 
 
 def model(vol, um, source, z_step, fill_lumens=False):
-    confident, faint, depth, flat = segment(vol, um, fill_lumens)
+    confident, faint, depth, _ = segment(vol, um, fill_lumens)
     where, E = {}, []   # node key -> (y px, x px, z slices); edges as pixel paths between node keys
 
-    def add(tag, pos, edges, dist, state):
+    def add(tag, pos, edges, dist, is_faint):
         for a, b, p in edges:
             rad = dist[p[:, 0], p[:, 1]]
             w = 2 * float(rad.mean())
             d = ndi.median_filter(depth[p[:, 0], p[:, 1]], size=max(int(DEPTH_SMOOTH_WIDTHS * w) | 1, 3), mode='nearest')
-            # the vessel's median signal against the confident seed level: a ranking, not a calibrated probability
-            conf = round(min(float(np.median(flat[p[:, 0], p[:, 1]])) / SEED_SIGMA, 1.0), 2)
-            E.append({'a': (tag, a), 'b': (tag, b), 'p': p, 'd': d, 'rad': rad, 'w': w, 'state': state, 'conf': conf})
+            share = round(float(confident[p[:, 0], p[:, 1]].mean()), 3)
+            E.append({'a': (tag, a), 'b': (tag, b), 'p': p, 'd': d, 'rad': rad, 'w': w, 'faint': is_faint, 'share': share})
         for n in {k for a, b, _ in edges for k in (a, b)}:   # a junction or tip sits at the median depth its edges arrive at
             arrive = [depth[tuple(q[0] if np.linalg.norm(q[0] - pos[n]) < np.linalg.norm(q[-1] - pos[n]) else q[-1])]
                       for e0, e1, q in edges if n in (e0, e1)]
             where[tag, n] = (*pos[n], float(np.median(arrive)))
 
     pos, edges, dist = trace(confident)
-    add('v', pos, edges, dist, 'vessel')
+    add('v', pos, edges, dist, False)
     sure = len(E)
     # the faint trace adds only what the confident one does not already hold; where it reaches a
     # confident vessel it joins it, so the two are one network
     pos, edges, dist = trace(faint)
-    add('c', pos, [e for e in edges if float(confident[e[2][:, 0], e[2][:, 1]].mean()) < CANDIDATE_BELOW], dist, 'candidate')
-    snap_candidates(E, sure, where, confident)
-    prune_candidates(E)
+    add('c', pos, [e for e in edges if float(confident[e[2][:, 0], e[2][:, 1]].mean()) < FAINT_BELOW], dist, True)
+    snap_faint(E, sure, where, confident)
+    prune_faint(E)
     return curves(E, where, um, vol.shape, source, z_step)
 
 
-def snap_candidates(E, sure, where, confident):
-    """Each candidate end that lies on a confident vessel is moved onto it: onto the vessel's own
+def snap_faint(E, sure, where, confident):
+    """Each faint edge's end that lies on a confident vessel is moved onto it: onto the vessel's own
     junction or tip within a pixel of it, or onto a new point that splits the vessel there."""
     pix = np.vstack([e['p'] for e in E[:sure]]) if sure else np.zeros((0, 2))
     owner = np.concatenate([np.column_stack([np.full(len(e['p']), i), np.arange(len(e['p']))]) for i, e in enumerate(E[:sure])]) if sure else None
@@ -436,15 +583,15 @@ def snap_candidates(E, sure, where, confident):
     E[:] = [q for i, e in enumerate(E) for q in pieces.get(i, [e])]
 
 
-def prune_candidates(E):
-    """The confident trace takes the middle out of many faint ones, leaving stubs: a candidate that
+def prune_faint(E):
+    """The confident trace takes the middle out of many faint ones, leaving stubs: a faint edge that
     ends in nothing and is shorter than a spur, or touches nothing and is shorter than an island, goes."""
     while True:
         deg = {}
         for e in E:
             for n in (e['a'], e['b']):
                 deg[n] = deg.get(n, 0) + 1
-        drop = [i for i, e in enumerate(E) if e['state'] == 'candidate' and e['a'] != e['b']
+        drop = [i for i, e in enumerate(E) if e['faint'] and e['a'] != e['b']
                 and plen(e['p']) < {0: 0, 1: SPUR_WIDTHS, 2: ISLAND_WIDTHS}[(deg[e['a']] == 1) + (deg[e['b']] == 1)] * max(e['w'], 1)]
         if not drop:
             return
@@ -490,8 +637,8 @@ def curves(E, where, um, shape, source, z_step):
                 x, y, d = xyz(*where[n])
                 nodes.append({'id': ids[n], 'x': round(x, 2), 'y': round(y, 2), 'z': round(d, 2), 'r': round(float(np.median(end_r[n])), 2)})
     vessel = vessel_ids(out, ids)
-    edges = [{'id': k + 1, 'a': ids[o['e']['a']], 'b': ids[o['e']['b']], 'vessel': vessel[k], 'state': o['e']['state'],
-              'confidence': o['e']['conf'], 'via': o['via']} for k, o in enumerate(out)]
+    edges = [{'id': k + 1, 'a': ids[o['e']['a']], 'b': ids[o['e']['b']], 'vessel': vessel[k],
+              **({'faint': True} if o['e']['faint'] else {}), 'probability': o['e']['share'], 'via': o['via']} for k, o in enumerate(out)]
     Z, H, W = shape
     dense = dense_regions(nodes, edges, W * H * um * um)
     return {'format': FORMAT, '_about': ABOUT, 'status': 'draft', 'source': source, 'slices': int(Z), 'size_px': [int(W), int(H)],
@@ -505,7 +652,7 @@ def dense_regions(nodes, edges, area):
     density makes less likely than DENSE_P marks it; marked junctions within reach of each other
     make one box."""
     from scipy.stats import poisson
-    sure = [e for e in edges if e['state'] == 'vessel']
+    sure = [e for e in edges if not e.get('faint')]
     deg = np.bincount([e[k] for e in sure for k in 'ab'], minlength=len(nodes) + 1)
     J = np.array([[n['x'], n['y']] for n in nodes if deg[n['id']] >= 3])
     if len(J) < 2:
@@ -537,7 +684,7 @@ def dense_regions(nodes, edges, area):
 
 
 def vessel_ids(out, ids):
-    """One id per vessel: at each junction the two branches of one state that run most nearly
+    """One id per vessel: at each junction the two branches, both faint or both not, that run most nearly
     straight on through it, within THROUGH_DEG of straight, continue one vessel."""
     root = list(range(len(out)))
     def find(i):
@@ -555,7 +702,7 @@ def vessel_ids(out, ids):
         free = list(arms)
         while True:
             pairs = [(float(p[1] @ q[1]), x, y) for x, p in enumerate(free) for y, q in enumerate(free)
-                     if x < y and p[0] != q[0] and out[p[0]]['e']['state'] == out[q[0]]['e']['state']]
+                     if x < y and p[0] != q[0] and out[p[0]]['e']['faint'] == out[q[0]]['e']['faint']]
             if not pairs or min(pairs)[0] > -np.cos(np.radians(THROUGH_DEG)):
                 break
             _, x, y = min(pairs)

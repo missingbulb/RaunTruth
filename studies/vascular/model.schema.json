@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vessel model",
+  "description": "The vessels of one confocal z-stack as a graph: points with the vessel's width there, and links between them. A vessel's centerline is the centripetal Catmull-Rom curve through its chain of points; junctions, tips, branch segments, caliber and length are computed from the graph and the calibration in the file's `image` (`um_per_px`, `z_step_um`, beside its `size`, [width, height, slices]). An extraction's output, a ground truth and an analysis are all models of this one format, version 4 of it (a file's `study` says `vascular/4`). Places and widths are in the stack's pixels and depth in slices, each to the nearest thousandth. It holds the model alone: which vessels and junctions a person approved, who set a width and which areas were checked are in the file's history.",
+  "type": "object",
+  "required": ["nodes", "links"],
+  "properties": {
+    "nodes": {
+      "description": "The points the vessels pass, each [id, x, y, z, width]. A point keeps its place in the list: a new one goes at the end, and none is moved or renumbered.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 5,
+        "prefixItems": [
+          { "description": "A whole number, the point's for good: one more than the largest the model has had.", "type": "integer", "minimum": 1 },
+          { "description": "Pixels from the image's left edge.", "type": "number" },
+          { "description": "Pixels from the image's top edge.", "type": "number" },
+          { "description": "In slices; 0 is the middle of the first slice.", "type": "number" },
+          { "description": "The vessel's diameter here, in pixels across; left out where it is not known.", "type": "number", "exclusiveMinimum": 0 }
+        ]
+      }
+    },
+    "links": {
+      "description": "The stretches of vessel, each [a, b] between two points by their ids, with the algorithm's confidence third where it is below 1. Three or more at a point make a junction, one a tip.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "prefixItems": [
+          { "type": "integer", "minimum": 1 },
+          { "type": "integer", "minimum": 1 },
+          { "type": "number", "minimum": 0, "exclusiveMaximum": 1 }
+        ]
+      }
+    },
+    "excluded": {
+      "description": "Areas of damaged sample, through every slice: what lies inside is left out of the analysis and the score. Left out when there is none.",
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["polygon"],
+        "properties": {
+          "polygon": { "description": "The outline, [x, y] in pixels.", "type": "array", "minItems": 3, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "image": { "size": [512, 512, 12], "um_per_px": 0.55, "z_step_um": 1 },
+      "nodes": [[1, 18.182, 18.182, 4, 9.091], [2, 109.091, 21.818, 5, 9.091], [3, 45.455, 20, 4.3, 9.091], [4, 81.818, 21.818, 4.7, 9.455]],
+      "links": [[1, 3], [3, 4], [4, 2, 0.8]]
+    }
+  ]
+}

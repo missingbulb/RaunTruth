@@ -14,6 +14,7 @@ import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { frames } from "./page_frames.mjs";
+import { held } from "./held.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,10 +27,12 @@ const HISTORY = [
   { version: "0.10928.2", changes: ["A help note for every setting."] },
 ];
 let history = JSON.stringify(HISTORY);
+// set: the history's next answer waits for the test to release it, so the history arrives after the popup opens
+let gate = null;
 
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
-  "/web/version_history.json": () => history,
+  "/web/version_history.json": async () => { const g = gate; gate = null; if (g) await g.hold(); return history; },
 });
 
 const browser = await launch(pw), w = world(browser, origin);
@@ -37,8 +40,8 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 const shot = async (page, name, sel) => { if (shots) await (sel ? page.locator(sel) : page).screenshot({ path: path.join(shots, name + ".png") }); };
 
 // a page whose browser last saw `seen` (null: never visited)
-async function open(seen, theme = "dark") {
-  const device = w.device().keeps({ "nor-theme": theme, ...(seen ? { "nor-seen-version": JSON.stringify(seen) } : {}) });
+async function open(seen, theme = "dark", keeps = {}) {
+  const device = w.device().keeps({ "rauntruth-theme": theme, ...(seen ? { "rauntruth-seen-version": JSON.stringify(seen) } : {}), ...keeps });
   await watchReads(await device.context(), ["version_history.json"]);
   const page = await device.opens(undefined, { until: "none" });
   await historyRead(page);
@@ -50,7 +53,7 @@ const historyRead = async (page) => {
   await readsDone(page);
 };
 const bubble = (page) => page.evaluate(() => !$("#whats-new").hidden && $("#whats-new-open").textContent);
-const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-seen-version")));
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-seen-version")));
 // the releases listed: [version, marked new]
 const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#history-list section")].map((s) => [s.querySelector("h3").firstChild.textContent, !!s.querySelector(".tag")]));
 
@@ -59,10 +62,14 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   const { ctx, page } = await open(null);
   await mustHold(!(await bubble(page)), "a first visit shows no bubble");
   await mustHold(await stored(page) === VERSION, "and remembers the version seen");
-  const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("title") }));
+  const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("data-help") }));
   await mustHold(box.text === "v" + VERSION && !box.title, `the version box shows "${box.text}" with no tooltip`);
+  const slow = gate = held();
   await page.click("#sb-version");
+  await slow.asked;
   await mustHold(await page.evaluate(() => $("#history-dlg").open && $("#history-title").textContent === "Version history"), "clicking it opens Version history");
+  slow.release();
+  await readsDone(page);
   const t = await tags(page);
   await mustHold(t.length === 3 && t[0][0] === "v" + VERSION && t.every(([, tag]) => !tag), `every release is listed, newest first, none marked new: ${JSON.stringify(t)}`);
   await shot(page, "history_popup");
@@ -123,6 +130,29 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await ctx.close();
 }
 
+// ---- the history's "Don't show the popup after updates" turns the bubble off ----
+const bubbleOff = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-update-bubble-off")));
+const offBox = (page) => page.evaluate(() => $("#history-bubble-off").checked);
+{
+  const { ctx, page } = await open(VERSION);
+  await page.click("#sb-version");
+  await mustHold(await page.evaluate(() => $("#history-never").textContent.trim()) === "Don't show the popup after updates" && !(await offBox(page)),
+    "the history offers \"Don't show the popup after updates\", unticked");
+  await page.click("#history-bubble-off");
+  await mustHold(await bubbleOff(page) === true, "ticking it remembers that");
+  await shot(page, "history_bubble_off", "#history-dlg");
+  await page.click("#history-bubble-off");
+  await mustHold(await bubbleOff(page) === false, "and unticking it, that too");
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open("0.10928.2", "dark", { "rauntruth-update-bubble-off": "true" });
+  await mustHold(!(await bubble(page)) && await stored(page) === VERSION, "with it ticked, an update shows no bubble, and the version is remembered");
+  await page.click("#sb-version");
+  await mustHold(await offBox(page), "and the history shows it ticked");
+  await ctx.close();
+}
+
 // ---- an update the history does not name: no bubble ----
 {
   const seen = `${major}.${day}.${build - 2}`;
@@ -139,7 +169,11 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   await expecting(/status of 404/, async () => {
     const { ctx, page } = await open("0.10928.2");
     await mustHold(!(await bubble(page)) && await stored(page) === "0.10928.2", "no history: no bubble, and the version seen is kept for next time");
+    const slow = gate = held();
     await page.click("#sb-version");
+    await slow.asked;
+    slow.release();
+    await readsDone(page);
     const msg = await page.evaluate(() => /could not be loaded/.test($("#history-list").textContent));
     await mustHold(msg, "the popup says the history could not be loaded");
     await ctx.close();

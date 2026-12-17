@@ -1,0 +1,146 @@
+@layer setup {
+#setup-note { margin: var(--pad); font-size: var(--fs-9); }
+/* ---------- Study Setup's own layout (req/setup/aspects): the stages across the top, a rail, and beside it the view chosen ---------- */
+:root[data-page=setup] body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr) 1cm; }
+:root[data-page=setup] #statusbar { grid-row: 3; }
+/* a phone: the header's controls wrap onto a second row, so every control stays inside the window */
+@media (max-width: 520px) {
+  :root[data-page=setup] body { grid-template-rows: auto minmax(0, 1fr) 1cm; }
+  :root[data-page=setup] header { flex-wrap: wrap; height: auto; min-height: 64px; padding: 8px 16px; }
+}
+#setup-note { grid-row: 2; margin: var(--pad) 16px; }
+#setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }
+#setup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: var(--pad); padding-bottom: var(--pad); }
+/* the rail: Images & Models and its folders, then each stage's group, its name beside the stage's dot, and its sections */
+#setup-rail { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+#setup-rail a[data-section], #setup-rail button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 12px; border: 1px solid transparent; background: transparent;
+  border-radius: var(--r-ctl); color: var(--dim); font-weight: 500; text-decoration: none; }
+#setup-rail a[data-section]:hover, #setup-rail button:hover { color: var(--text); border-color: var(--line); }
+#setup-rail a[data-section][aria-current], #setup-rail button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--c, var(--accent)); }
+/* Images & Models stays at the rail's top as the rest of a rail taller than the window scrolls under it */
+#setup-rail > a[data-section="images"] { position: sticky; top: 0; z-index: var(--z-over); flex: none; padding: 9px 12px; font-weight: 600; }
+#setup-rail > a[data-section="images"]:not([aria-current]) { background: var(--bg); }
+#rail-count { margin-left: auto; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
+#setup-rail [role=group] { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 14px; }
+/* many folders scroll in a place of their own, leaving the settings' entries in the rail's sight */
+#setup-rail #rail-folders { flex: none; max-height: 40vh; overflow-y: auto; }
+#setup-rail [role=group] button { padding: 5px 10px; font-size: var(--fs-8); font-weight: 500; }
+.rail-group { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 10px; }
+.rail-group:first-of-type { border-top: 1px solid var(--line); }
+.rail-group a[data-section] { margin-left: 14px; padding: 5px 10px; font-size: var(--fs-8); }
+.rail-stage { display: flex; align-items: center; gap: 8px; padding: 2px 12px; font-weight: 600; font-size: var(--fs-8); }
+:is(.rail-stage, .set-group-name)::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+:is(.rail-group, .set-group)[data-stage=setup] { --c: var(--stage-setup); }
+:is(.rail-group, .set-group)[data-stage=develop] { --c: var(--stage-develop); }
+:is(.rail-group, .set-group)[data-stage=analyze] { --c: var(--stage-analyze); }
+:is(.rail-group, .set-group)[data-stage=review] { --c: var(--stage-review); }
+/* the two views beside the rail: Images & Models, as tall as the window leaves it, and the settings page, which scrolls */
+#images-view { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--pad); }
+#images-view > #data-col { flex: 1; min-height: 0; }
+#images-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 206px minmax(0, 1fr) 292px; gap: var(--pad); }
+#images-panes > * { min-height: 0; min-width: 0; }
+#list-pane { display: flex; flex-direction: column; min-height: 0; }
+#images-rows { flex: 1; min-height: 0; overflow-y: auto; }
+#tags-pane, #detail-pane { overflow-y: auto; }
+#setup-page { min-height: 0; min-width: 0; overflow-y: auto; padding: 0 var(--pad) 40vh 0; }
+/* a stage's group: its name and dot, a line in its colour down the left of its sections */
+.set-group { position: relative; padding: 0 0 8px 22px; }
+.set-group::before { content: ""; position: absolute; left: 4px; top: 22px; bottom: 0; width: 2px; background: color-mix(in srgb, var(--c) 55%, transparent); }
+.set-group-name { display: flex; align-items: center; gap: 12px; margin: 12px 0 10px -22px; font-size: var(--fs-12); }
+/* a section: a card on the page's background, nothing boxed inside it */
+.set-card { max-width: 960px; margin: 0 0 var(--pad); padding: 14px 18px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); }
+.set-card > h3 { margin: 0 0 10px; font-size: var(--fs-10); }
+.set-card > h3:focus { outline: none; }
+.set-card > h3:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.set-card h4 { margin: 12px 0 6px; font-size: var(--fs-8); }
+.set-part + .set-part { margin-top: 16px; }
+/* a narrow window: the rail one row across the top, the view under it */
+@media (max-width: 700px) {
+  #setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #setup-rail { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: visible; }
+  #setup-rail > a[data-section="images"] { position: static; }
+  #setup-rail > *, .rail-group > * { flex: none; }
+  #setup-rail a[data-section], #setup-rail button, .rail-stage { white-space: nowrap; }
+  #setup-rail [role=group], .rail-group { flex-direction: row; flex-wrap: nowrap; margin: 0; padding: 0; border: 0; }
+  #setup-rail #rail-folders { max-height: none; overflow: visible; }
+  .rail-group a[data-section] { margin-left: 0; }
+  .rail-group:first-of-type { border: 0; }
+  #images-panes { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; overflow-y: auto; }
+  #images-rows { overflow-y: visible; }
+}
+/* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
+/* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
+   menu at their left. The block's shape is its ::before, so the outline, a shadow of the whole block, follows the chevron */
+#stage-box { flex: none; }
+#stage-box > .stage-row { display: flex; align-items: center; gap: 8px; }
+#stage-menu { flex: none; }
+#stage-menu > summary { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; color: var(--dim); }
+#stage-menu > summary::after { content: none; }
+#stage-menu > summary:hover, #stage-menu[open] > summary { color: var(--text); border-color: var(--dim); }
+#stage-menu > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#stage-menu > summary svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#stage-menu .pop { gap: 0; padding: 6px; min-width: 210px; }
+#stage-menu .pop .item { padding: 8px 10px; border-radius: var(--r-chip); }
+#stage-box.busy #stage-steps { opacity: .6; }
+#stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
+#stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1 1 auto; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  padding: 0 26px 0 30px; margin-right: -10px; color: var(--white); opacity: .7; cursor: default; }
+#stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: var(--z-under); background: var(--c);
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
+#stage-steps > li:first-child { padding-left: 18px; }
+#stage-steps > li:first-child::before { border-radius: var(--r-ctl) 0 0 var(--r-ctl); clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
+#stage-steps > li:last-child { margin-right: 0; }
+#stage-steps > li[data-light=red] { --c: var(--stage-setup); } #stage-steps > li[data-light=yellow] { --c: var(--stage-develop); } #stage-steps > li[data-light=green] { --c: var(--stage-analyze); } #stage-steps > li[data-light=blue] { --c: var(--stage-review); }
+#stage-steps > li[data-light=all]::before { background: linear-gradient(90deg, var(--stage-setup), var(--stage-develop), var(--stage-analyze), var(--stage-review)); }
+#stage-steps > li[aria-current] { height: 44px; opacity: 1; z-index: var(--z-over);
+  filter: drop-shadow(1.5px 0 0 var(--white)) drop-shadow(-1.5px 0 0 var(--white)) drop-shadow(0 1.5px 0 var(--white)) drop-shadow(0 -1.5px 0 var(--white)) drop-shadow(0 2px 4px var(--shadow-glow)); }
+.stage-name { font-weight: 600; font-size: var(--fs-10); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage-steps > li[aria-current] .stage-name { font-weight: 700; font-size: var(--fs-13); }
+/* narrow windows keep every name whole: smaller names, tighter blocks */
+@media (max-width: 1180px) {
+  #stage-steps > li { --notch: 14px; padding: 0 18px 0 22px; }
+  #stage-steps > li:first-child { padding-left: 14px; }
+  .stage-name { font-size: var(--fs-9); }
+  #stage-steps > li[aria-current] .stage-name { font-size: var(--fs-12); }
+}
+#stage-msg { margin: 6px 2px 0; }
+.study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+/* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
+:root[data-frozen] /* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
+#sharing-box { font-size: var(--fs-8); }
+.sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#sharing-box h4 { margin: 0; color: var(--dim); font-weight: 500; }
+#sharing-corrections, #people-list { list-style: none; margin: 4px 0; padding: 0; }
+.sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
+.sharing-correction p { margin: 2px 0; }
+.sharing-correction img { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: var(--r-chip); }
+.sharing-confirm button { margin: 2px 6px 2px 0; }
+#people-list li { padding: 2px 0; overflow-wrap: anywhere; }
+.holds { font-size: var(--fs-3); padding: 1px 5px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+#batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: var(--fs-8); color: var(--dim); }
+.tag-chip.inherited .from { color: var(--dim); font-size: var(--fs-4); }
+/* Study Setup's Results (req/setup/results) */
+#results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#results-scroll { overflow-x: auto; margin: 4px 0; }
+#results-scroll table { border-collapse: collapse; font-size: var(--fs-6); width: 100%; }
+#results-scroll table th, #results-scroll table td { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#results-scroll table td:nth-child(n+3), #results-scroll table th:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+#results-scroll table tfoot td { font-weight: 600; }
+#results-box.busy { opacity: .6; }
+#results-msg { overflow-wrap: anywhere; }
+::view-transition-old(folder-items), ::view-transition-new(folder-items) { animation-duration: .2s; height: auto; width: 100%; object-fit: none; object-position: 0 0; }
+/* the study's papers (req/setup/literature): the name takes the room left, what is known of it at the row's end */
+#literature ul { list-style: none; margin: 8px 0; padding: 0; }
+#literature li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#literature li .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#literature li .of { color: var(--dim); font-size: var(--fs-7); max-width: 45%; text-align: right; }
+#literature li .has { flex: none; font-size: var(--fs-6); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+#literature li .has.yes { color: var(--ok, var(--done-ink)); border-color: currentColor; }
+#literature li .has.no { color: var(--warn); border-color: currentColor; }
+#literature h4 { margin: 16px 0 0; }
+#literature-msg:empty { display: none; }
+/* the links to where the study is shared stand apart, each a link of its own */
+.people-where { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* the places that fill as something is chosen keep their room from the start */
+#stage-msg { min-height: 1.4em; }
+}

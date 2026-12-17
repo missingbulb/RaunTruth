@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NoR model",
+  "description": "The nodes of Ranvier on one image. A finder's output, a ground truth and an analysis are all models of this one format, and nothing in one says who made a node, how sure a finder was or what a person did with it. Places are in image pixels, to a tenth of one.",
+  "type": "object",
+  "required": [
+    "nodes"
+  ],
+  "properties": {
+    "nodes": {
+      "description": "Each node as [id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]: its number, which is never given to another node; the line of its whole length, (x1, y1) to (x2, y2); and its red rectangle, which lies along that line, by two opposite corners (rx1, ry1) and (rx2, ry2). The rectangle's side along the line is the red length, its side across the node's width, and its middle the node's place. A node known by its place alone has all four points there. A new node takes the largest number plus one, and the list is never reordered.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 9,
+        "maxItems": 9,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 1
+          }
+        ],
+        "items": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "nodes": [
+        [
+          1,
+          47,
+          60,
+          73,
+          60,
+          55,
+          57.5,
+          65,
+          62.5
+        ],
+        [
+          2,
+          127,
+          140,
+          153,
+          140,
+          135,
+          137.5,
+          145,
+          142.5
+        ],
+        [
+          5,
+          300,
+          200,
+          300,
+          200,
+          300,
+          200,
+          300,
+          200
+        ]
+      ]
+    }
+  ]
+}

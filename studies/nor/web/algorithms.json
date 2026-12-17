@@ -4,13 +4,13 @@
   "default": true,
   "title": "traffic light",
   "icon": "🚦",
-  "about": "- Slide a green-red-green stencil over the whole image\n  - at every angle\n  - at a few spacings\n- Mark the spots where all three windows show their own colour\n- Keep only spots with both greens already in place: these are the candidates\n- For each candidate, colour in the red and the two greens under the stencil"
+  "about": "- Slide a green-red-green stencil over the whole image\n  - at every angle\n  - at a few spacings\n- Mark the spots where all three windows show their own colour\n- Keep only spots with both greens already in place: these are the detections\n- For each detection, colour in the red and the two greens under the stencil"
  },
  {
   "key": "rf",
   "title": "red-first",
   "icon": "🔴",
-  "about": "- Find every red spot, from the red alone\n- For each red spot\n  - grow it outwards while it stays compact\n  - every green blob touching it is a possible paranode\n  - any two greens on opposite sides make a candidate, so one red can give several\n- Keep the best candidate that passes the filters\n- No pixel belongs to two NoRs\n\nIt picks between alternatives using the filters, so after a filter change, find again for its exact result."
+  "about": "- Find every red spot, from the red alone\n- For each red spot\n  - grow it outwards while it stays compact\n  - every green blob touching it is a possible paranode\n  - any two greens on opposite sides make a detection, so one red can give several\n- Keep the best detection that passes the filters\n- No pixel belongs to two NoRs\n\nIt picks between alternatives using the filters, so after a filter change, find again for its exact result."
  },
  {
   "key": "fill",

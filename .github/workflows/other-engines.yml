@@ -1,0 +1,80 @@
+name: Non-Chromium Browser Tests
+# The full set on Firefox and WebKit (req/checks/other-engines): nightly, once main's newest commit that is not a
+# release passed Tests (tested.py), and by hand; each engine split by the Chromium runners' groups (shard.py). It gates
+# nothing: the daily other-engines-fix task reads its last run.
+on:
+  # nightly, best-effort: GitHub may fire it late or drop a night
+  schedule:
+    - cron: '22 3 * * *'
+  workflow_dispatch:
+concurrency:
+  group: other-engines
+  cancel-in-progress: false
+# bash, so a piped step fails with the command that failed in it
+defaults:
+  run:
+    shell: bash
+jobs:
+  # nightly, main's Tests run, waited on while it is going; and the names of the runners' groups
+  groups:
+    name: Route Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      names: ${{ steps.names.outputs.names }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 50
+          filter: blob:none
+          persist-credentials: false
+      # by hand, on whatever branch it names, it runs ungated
+      - if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          said=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" HEAD) && ok=1 || ok=
+          echo "Tests: $said" >> "$GITHUB_STEP_SUMMARY"
+          echo "$said"
+          [ -n "$ok" ]
+      - id: names
+        run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
+  image:
+    name: Load tests image
+    uses: ./.github/workflows/test-image.yml
+    with:
+      engines: firefox webkit
+    permissions:
+      contents: read
+      packages: write
+  run:
+    name: ${{ matrix.engine }} - ${{ matrix.group }}
+    needs: [groups, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+        group: ${{ fromJSON(needs.groups.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
+      - name: Run the group's tests on ${{ matrix.engine }}
+        run: sh dev/tools/test-image/run.sh "$IMAGE" ${{ matrix.engine }}
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}-${{ matrix.engine }}
+          GROUP: ${{ matrix.group }}

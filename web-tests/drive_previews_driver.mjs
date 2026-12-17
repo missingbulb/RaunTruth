@@ -1,5 +1,5 @@
 // Drives the Google Drive dialog (web/) in headless Chromium against the Drive fake serving the folder
-// IMAGES, its rauntruth-previews.tiff among them, each file with its SHA-256 where a request's fields ask, as
+// IMAGES, its RaunTruth-previews.tiff among them, each file with its SHA-256 where a request's fields ask, as
 // Drive gives it. Checks req/shell/drive/previews: the file is not listed and is downloaded once; the images it covers show their
 // preview and what they hold with no read of their own, a stack turning while the pointer is over its row; one
 // it lacks, or one changed since it was made, is read as without it; a page opened with the copy kept reads it, and
@@ -17,9 +17,10 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { orMissed, untilHeard } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 const [images, shots] = process.argv.slice(2);
-const PREVIEWS = "rauntruth-previews.tiff";
+const PREVIEWS = "RaunTruth-previews.tiff";
 const FILES = fs.readdirSync(images).sort().map((name) => ({ name, bytes: fs.readFileSync(path.join(images, name)) }));
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
@@ -33,7 +34,7 @@ const file = (name) => files.find((f) => f.name === name);
 // file kept on it before the page opens, {url, headers, bytes} as Cache Storage holds it
 async function start(previews) {
   const device = w.visitorWithLink(shown).kept();
-  if (previews) device.keepsCached("nor-previews-v1", [{ ...previews, bytes: Buffer.from(previews.bytes, "base64") }]);
+  if (previews) device.keepsCached("rauntruth-previews-v1", [{ ...previews, bytes: Buffer.from(previews.bytes, "base64") }]);
   const page = await device.opens(undefined, { until: "title" });
   if (previews) await page.evaluate(() => window.worldCached);
   return { device, page, readsFrom: drive.calls.length };
@@ -46,17 +47,15 @@ const reads = (s = main) => drive.calls.slice(s.readsFrom).filter((c) => c.kind 
 const driveThumbs = drive.thumbs;
 
 // the page's handlers for what was just done have all run: a read it would start has started
-// every TIFF row says what it holds, the page says its thumbnails are in (the status bar's "Thumbnails n of m" gone), and no
+// the page says its thumbnails are in (the status bar's "Thumbnails n of m" gone), and no
 // read is on the way once the page has run its handlers; 10 s at most, the
 // checks after it saying what is missing
 const quiet = async ({ page } = main) => {
   const done = await untilHeard(async () => {
-    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent)
-      && [...document.querySelectorAll("#remote-list .item")].every((b) => !/\.tiff?$/i.test(b.querySelector(".name").textContent) || b.querySelector(".shape").textContent),
-      null, { timeout: 10000 }));
+    await orMissed(page.waitForFunction(() => !/^Thumbnails /.test($("#status").textContent), null, { timeout: STEP }));
     await framesOf(page);
     return !drive.inflight;
-  }, () => orMissed(page.waitForEvent("requestfinished", { timeout: 10000 })), { timeout: 10000 });
+  }, () => orMissed(page.waitForEvent("requestfinished", { timeout: STEP })), { timeout: STEP });
   if (!done) console.log("quiet: gave up after 10 s", JSON.stringify({ inflight: drive.inflight, rows: await rows(page) }));
 };
 const open = async (s = main) => {
@@ -64,9 +63,9 @@ const open = async (s = main) => {
   check(await s.page.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1), "the dialog lists the folder's files");
   await quiet(s);
 };
-// each row: its name, what it holds and whether it shows a picture
+// each row: its name and whether it shows a picture
 const rows = (p = page) => p.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((b) => ({
-  name: b.querySelector(".name").textContent, shape: b.querySelector(".shape").textContent, pic: !!b.querySelector(".pic img, .pic canvas") })));
+  name: b.querySelector(".name").textContent, pic: !!b.querySelector(".pic img, .pic canvas") })));
 const row = (all, name) => all.find((r) => r.name === name) || {};
 const readsOf = (name, s = main) => reads(s).filter((r) => r.name === name).map((r) => r.how).join();
 
@@ -75,14 +74,13 @@ try {
   let all = await rows();
   check(!all.some((r) => r.name === PREVIEWS) && all.length === FILES.length - 1, `the previews file is not listed: ${all.map((r) => r.name)}`);
   check(readsOf(PREVIEWS) === "whole", `it is downloaded, once: ${readsOf(PREVIEWS)}`);
-  check(row(all, "a flat.tif").pic && row(all, "a flat.tif").shape === "2D · 3 channels" && !readsOf("a flat.tif"),
-    `a flat image it covers shows its preview and what it holds, with no read of its own: ${JSON.stringify(row(all, "a flat.tif"))}, reads ${readsOf("a flat.tif")}`);
-  check(row(all, "b stack.tif").pic && row(all, "b stack.tif").shape === "3D · 12 slices · 2 channels" && !readsOf("b stack.tif"),
+  check(row(all, "a flat.tif").pic && !readsOf("a flat.tif"),
+    `a flat image it covers shows its preview, with no read of its own: ${JSON.stringify(row(all, "a flat.tif"))}, reads ${readsOf("a flat.tif")}`);
+  check(row(all, "b stack.tif").pic && !readsOf("b stack.tif"),
     `so does a stack: ${JSON.stringify(row(all, "b stack.tif"))}, reads ${readsOf("b stack.tif")}`);
-  check(row(all, "f covered.png").pic && row(all, "f covered.png").shape === "" && !readsOf("f covered.png"),
-    `a PNG shows a picture but no 2D or channel tags, which only a TIFF's header tells: ${JSON.stringify(row(all, "f covered.png"))}`);
-  check(readsOf("c changed.tif") === "piece" && readsOf("d new.tif") === "piece",
-    `an image changed since the file was made, and one it lacks, are read as without it: ${readsOf("c changed.tif")} / ${readsOf("d new.tif")}`);
+  check(row(all, "f covered.png").pic && !readsOf("f covered.png"), `so does a PNG: ${JSON.stringify(row(all, "f covered.png"))}`);
+  check(!readsOf("c changed.tif") && !readsOf("d new.tif") && !row(all, "c changed.tif").pic && !row(all, "d new.tif").pic,
+    `an image changed since the file was made, and one it lacks, show no picture and are not read: ${readsOf("c changed.tif")} / ${readsOf("d new.tif")}`);
   check(row(all, "e photo.jpg").pic && JSON.stringify(driveThumbs.sort()) === JSON.stringify(["e photo.jpg", "f covered.png"]),
     `a photo shows Drive's own small picture, even one an older previews file pictures, and a TIFF, which may be a stack, never does: ${JSON.stringify(row(all, "e photo.jpg"))}, Drive's pictures of ${driveThumbs}`);
   const colour = await page.evaluate(() => {
@@ -102,8 +100,10 @@ try {
   await page.hover(stackRow);
   await orMissed(page.waitForFunction((sel) => document.querySelector(sel + " .pic canvas"), stackRow, { timeout: STEP }));
   const f1 = await frame();
-  await orMissed(page.waitForFunction(([sel, f1]) => document.querySelector(sel + " .pic canvas")?.toDataURL() !== f1, [stackRow, f1], { timeout: STEP }));
-  const f2 = await frame();
+  // the picture the wait saw, never the canvas read again: at the tests' motion pace a frame turns the stack by tens of
+  // degrees, and a later read can find f1's picture back
+  const f2 = await orMissed(page.waitForFunction(([sel, f1]) => { const now = document.querySelector(sel + " .pic canvas")?.toDataURL(); return now && now !== f1 && now; },
+    [stackRow, f1], { timeout: STEP }).then((h) => h.jsonValue()));
   check(!!f1 && !!f2 && f1 !== f2, "hovering a stack's row turns it");
   if (shots && f2) fs.writeFileSync(path.join(shots, "turning.png"), Buffer.from(f2.split(",")[1], "base64"));
   await page.mouse.move(5, 5);
@@ -115,26 +115,29 @@ try {
 
   // the copy kept on this device; a page opened with it reads it, and a new previews file on Drive is downloaded again
   const kept = await page.evaluate(async () => {
-    const c = await caches.open("nor-previews-v1"), [q] = await c.keys(), r = q && await c.match(q);
+    const c = await caches.open("rauntruth-previews-v1"), [q] = await c.keys(), r = q && await c.match(q);
     if (!r) return null;
     const b = new Uint8Array(await r.arrayBuffer());
     return { url: q.url, headers: Object.fromEntries(r.headers), bytes: btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")) };
   });
   const pvBytes = file(PREVIEWS).bytes;
   check(kept && kept.url.endsWith("/drive-previews/" + shown.id) && Buffer.from(kept.bytes, "base64").equals(pvBytes)
-    && kept.headers["x-nor-sha256"] === createHash("sha256").update(pvBytes).digest("hex"),
+    && kept.headers["x-rauntruth-sha256"] === createHash("sha256").update(pvBytes).digest("hex"),
     `the previews file is kept on this device, by its folder, with its SHA-256: ${kept?.url}, ${JSON.stringify(kept?.headers)}`);
   {
     const seeded = await start(kept);
     await open(seeded);
     check(!readsOf(PREVIEWS, seeded) && row(await rows(seeded.page), "b stack.tif").pic, `a page opened with it kept reads it from this device: ${readsOf(PREVIEWS, seeded) || "no read"}`);
+    await seeded.device.close();
+  }
+  {
+    // the visit reads the store once (req/shell/drive/storage): a change made there shows on the next visit
     const pv = file(PREVIEWS); pv.bytes = Buffer.concat([pv.bytes, Buffer.from([0])]);
-    await seeded.page.click("#remote-dlg button[value=close]");
-    seeded.readsFrom = drive.calls.length;
+    const seeded = await start(kept);
     await open(seeded);
     // the new file read and its pictures drawn on the rows it covers
     await orMissed(seeded.page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item")].find((b) => b.querySelector(".name").textContent === "a flat.tif")?.querySelector(".pic img, .pic canvas"),
-      null, { timeout: 5000 }));
+      null, { timeout: STEP }));
     check(readsOf(PREVIEWS, seeded) === "whole" && row(await rows(seeded.page), "a flat.tif").pic, `changed on Drive, it is downloaded again: ${readsOf(PREVIEWS, seeded)}`);
     await seeded.device.close();
   }
@@ -143,6 +146,39 @@ try {
   check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
   const thumbs = await page.evaluate(() => [...document.querySelectorAll("#storage-list .entry[data-kind=thumb] .what")].map((e) => e.textContent));
   check(thumbs.some((t) => /1 folder's previews/.test(t)), `Manage storage counts it with its study's thumbnails: ${thumbs}`);
+
+  // a study with a root: its data folder's previews file, beside the images, whatever its letter case; the Previews
+  // folder of the root, of before, is never listed nor read
+  const pvFile = file(PREVIEWS).bytes;
+  const rooted = async ({ name, decoy = false }) => {
+    const root = w.folder("Study root").public(), data = root.folder("Data").public();
+    for (const f of FILES) if (f.name !== PREVIEWS) data.holds(f, { createdTime: "2026-10-01T10:00:00Z" });
+    const beside = name ? data.holds({ name, bytes: pvFile }) : null;
+    const old = decoy ? root.folder("Previews").public() : null;
+    const former = old?.holds({ name: `${data.id}.tiff`, bytes: pvFile });
+    root.saysStudy({ folders: [data.id] });
+    // the study's index of the folder's images, and its previews file named in the study file, as Study Setup writes them
+    root.indexes(folderImages(drive.files, data.id, "Data"));
+    if (beside) root.namesPreviews(data, beside);
+    w.studies.rootedAt("teststudy", root.id);
+    w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: ".tif,.tiff,.png" } }));
+    const own = w.device(), p = await own.opens("teststudy", { until: "title" }), from = drive.calls.length;
+    await pressDrive(p);
+    await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length > 0);
+    await quiet({ page: p });
+    const seen = drive.calls.slice(from), shown = await rows(p);
+    const out = { shown, covered: !!row(shown, "a flat.tif").pic, previewsRead: !!beside && seen.some((c) => c.kind === "download" && c.id === beside.id),
+      formerRead: !!former && seen.some((c) => c.kind === "download" && c.id === former.id), oldListed: !!old && seen.some((c) => c.kind === "list" && c.parent === old.id) };
+    await own.close();
+    return out;
+  };
+  for (const name of [PREVIEWS, PREVIEWS.toLowerCase()]) {
+    const r = await rooted({ name, decoy: true });
+    check(r.covered && r.previewsRead && !r.formerRead && !r.oldListed && !r.shown.some((x) => x.name.toLowerCase() === PREVIEWS.toLowerCase()),
+      `${name} beside a study's images pictures every TIFF it covers, is not listed, and the root's Previews folder is never read: ${JSON.stringify(r)}`);
+  }
+  const bare = await rooted({ decoy: true });
+  check(!bare.formerRead && !bare.oldListed, `a root's Previews/<folder id>.tiff gives none and is never requested: ${JSON.stringify(bare)}`);
 } finally {
   await device.close(); await browser.close(); server.close();
 }

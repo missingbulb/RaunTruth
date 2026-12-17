@@ -1,0 +1,20 @@
+// The browser keys whose settings follow a signed-in user to every device (req/shell/account/sign-in). The account keeps them in one
+// file it replaces whole, so each page that signs in hands it all of them, whether or not it uses each. Their names predate studies,
+// and a user's saved state lives in them.
+"use strict";
+
+export const THEME = "rauntruth-theme"; // "dark" | "light"; absent = follow the system
+export const TIPS = "rauntruth-tips-closed"; // [tip id]: the tips the user closed, never shown again
+export const SEEN_VERSION = "rauntruth-seen-version"; // the site version the user last saw, to tell them what changed since
+export const MEMORY_TIP = "rauntruth-memory-tip-off"; // true: the user asked never to see the low-memory popup again
+export const UPDATE_BUBBLE = "rauntruth-update-bubble-off"; // true: the user asked never to see the bubble after an update again
+export const MOTION = "rauntruth-motion"; // false: the user turned the page's animations off
+export const RESOURCES = "rauntruth-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
+// the last remote link pasted in the Image Viewer's own browser
+export const REMOTE_LINK = "rauntruth-drive-link";
+// "on" | "off": whether the remote files dialog shows thumbnails
+export const THUMBS = "rauntruth-drive-thumbs";
+// [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
+export const RECENT = "rauntruth-drive-recent";
+
+export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, THUMBS, RECENT, MOTION, RESOURCES];

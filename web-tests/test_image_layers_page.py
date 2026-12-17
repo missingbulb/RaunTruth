@@ -1,5 +1,5 @@
 """req/shell/image/layers, req/shell/image/markings-key: the image's layers by kind, their order and which of them show, key 2
-included, on the fixture study in headless Chromium against a stand-in Google (image_layers_driver.mjs)."""
+included, on TestStudy in headless Chromium against a stand-in Google (image_layers_driver.mjs)."""
 import pytest
 
 from test_gt_drive_page import folder

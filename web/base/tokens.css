@@ -1,0 +1,69 @@
+@layer reset, tokens, base, shell, study, image, truth, analysis, setup, studies, motion;
+
+@layer tokens {
+/* dark by default when the system says so; the header button overrides and is remembered */
+:root, :root[data-theme=dark] {
+  --bg: #16181c; --panel: #1f2227; --line: #33373e; --text: #e6e6e6; --dim: #9aa0a8; --shade: #16181cb0; --tipbg: #000d;
+  --pink: rgb(255, 105, 200); --blue: rgb(0, 140, 255); --accent: #4c8dff; --yes: #2fb344; --no: #e5484d; --orange: #f08c2a; --warn: #ffc864; --err: #ff7b7b;
+  --icon: #929292; --lock: #f5c400;
+  color-scheme: dark;
+}
+:root[data-theme=light] {
+  --bg: #f4f5f7; --panel: #ffffff; --line: #d5d9e0; --text: #1c1f24; --dim: #5f6670; --shade: #f4f5f7c0; --tipbg: #fffffff0;
+  --accent: #2f6fe0; --warn: #a86a00; --err: #c62828; --icon: #6e6e6e; --lock: #b8860b;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #f4f5f7; --panel: #ffffff; --line: #d5d9e0; --text: #1c1f24; --dim: #5f6670; --shade: #f4f5f7c0; --tipbg: #fffffff0;
+    --accent: #2f6fe0; --warn: #a86a00; --err: #c62828; --icon: #6e6e6e; --lock: #b8860b;
+    color-scheme: light;
+  }
+}
+/* one spacing unit and three radii, used everywhere: panels, controls, chips */
+/* a reason's letter keeps its colour from the lab's review sheets; on a light page it is darkened to stay readable */
+:root { --ink-amt: 0%; }
+:root[data-theme=light] { --ink-amt: 45%; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --ink-amt: 45%; } }
+:root { --pad: 12px; --r-panel: 12px; --r-ctl: 8px; --r-chip: 6px; }
+/* the minimap's width, which a study's own floating map over the image takes too */
+:root { --mm-width: 200px; --mm-height: calc(var(--mm-width) + 24px); }
+/* req/shell/controls/one-look: a control's sizes are named once. A button with words is --ctl-h tall wherever it stands,
+   whatever the type around it; in a bar or a row among other things it is --bar-h */
+:root { --ctl-h: 32px; --bar-h: 28px; --ctl-pad: 12px; --field-pad: 8px; }
+/* every type size in use, numbered smallest first rather than named for a role, so none is moved by renaming it */
+/* near sizes stay apart: folding 10px into 10.5px is a visible change */
+:root { --fs-1: 9.5px; --fs-2: 10px; --fs-3: 10.5px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 12px; --fs-7: 12.5px; --fs-8: 13px;
+  --fs-9: 14px; --fs-10: 15px; --fs-11: 16px; --fs-12: 18px; --fs-13: 22px; --fs-14: 24px; --fs-15: 64px; }
+/* the stacking ladder: a part's own back and front, then what floats over the image, then over the page, lowest first */
+:root { --z-under: -1; --z-over: 1; --z-image-draw: 3; --z-float: 5; --z-float-top: 6; --z-tip: 10; --z-pop: 20; --z-menu: 30;
+  --z-bubble: 35; --z-notice: 40; }
+:root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
+:root { --gt-part: #e8890c; }
+/* colours the same in either theme: drawn over the image, in shadows and scrims, or on a filled control */
+:root {
+  --white: #fff; --black: #000; --on-accent: var(--white);
+  --shadow-soft: #0004; --shadow-glow: #0005; --shadow: #0006; --shadow-deep: #0007; --shadow-strong: #0008; --scrim: #0007;
+  --chip-dark: #000a; --chip-darker: #000c; --sheen: #ffffff90; --hair-light: #fff6; --hair-lighter: #fff3; --fill-faint: #ffffff14;
+  /* a colour swatch's lit frame: light from the top left, a transparent stop of each so the halves meet sharp */
+  --bevel-light: #ffffff59; --bevel-light-0: #fff0; --bevel-dark-0: #0000; --bevel-dark: #00000059;
+  /* the yellow a study's marks over an image are drawn in */
+  --mark: #ffd400;
+  /* the study's stage: the yellow light in the shell's lists, and the four steps of Setup's stage bar */
+  --light-yellow: #f5c400; --stage-setup: #cf4037; --stage-develop: #b98a06; --stage-analyze: #2a8f47; --stage-review: #2f6fe0;
+  --done-ink: #2e9e4f;
+  /* the keys legend draws its chips and thumbnails dark over the image in either theme */
+  --key-ink: #b4b9c0; --key-edge: #6b7078; --key-thumb-edge: #4a5059; --key-label-ink: #d4d8dd; --key-hint-edge: #555b63;
+  --key-cell: #46d35a; --key-mark: #ff5a78; --key-mark-fill: #ff5a7833; --key-bg: #07090b; --key-frame: #ffd166;
+  --key-box: #8dff98; --key-box-fill: #2fa83c33; --key-dim: #000a;
+}
+:root {
+  --eye-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --eye-shut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 5.6A10.4 10.4 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.2 3.9M6.6 6.7C3.7 8.5 2 12 2 12s3.6 6.5 10 6.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3C/svg%3E");
+}
+/* the page's shared paces: a fold and a dialog's grow, the side bars opening, a number rolling in, a card sliding */
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --t-fold: .2s; --fold: var(--t-fold) var(--ease-out); interpolate-size: allow-keywords; }
+:root { --ease-drawer: cubic-bezier(.25, .8, .25, 1); --t-drawer: .3s; --ease-pop: cubic-bezier(.2, .8, .3, 1.15);
+  --ease-slide: cubic-bezier(.2, .7, .3, 1); --t-slide: 220ms; --slide: var(--t-slide) var(--ease-slide);
+  --t-fast: .12s; --t-quick: .15s; --t-slow: .35s; }
+}

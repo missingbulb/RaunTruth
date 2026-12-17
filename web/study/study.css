@@ -1,0 +1,253 @@
+@layer study {
+/* three columns of panels; the gutters between them are the handles that resize the side bars */
+#layout { --lw: 320px; --tw: 0px; display: grid; grid-template-columns: var(--tw) var(--lw) var(--pad) minmax(0, 1fr) var(--pad);
+  transition: grid-template-columns var(--t-slow) var(--ease-drawer);
+  grid-template-rows: minmax(0, 1fr); min-height: 0; }
+/* the scrollbar's room is kept even when nothing scrolls, so folding a box never changes the bar's width */
+aside { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding: var(--pad); }
+#left { scroll-padding-bottom: calc(var(--foot, 0px) + 4px); }
+#left { padding-right: 0; }
+.gutter { cursor: col-resize; position: relative; }
+.gutter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 36px; margin: -18px 0 0 -1.5px; border-radius: 2px; background: var(--line); opacity: 0; transition: opacity var(--t-quick); }
+.gutter:hover::after, body.resizing .gutter::after { opacity: 1; }
+body.resizing { cursor: col-resize; user-select: none; }
+/* a drag follows the pointer; the columns' motion is for the data tree opening and folding */
+body.resizing #layout { transition: none; }
+#left .sec-head { position: relative; }
+.box.foldable > .sec-head h2 { margin-right: auto; }
+.box.foldable.folded, .box.foldable > .sec-head { cursor: pointer; }
+.box.foldable.waits > .sec-head { cursor: default; }
+#view { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: var(--pad) 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; }
+/* a study's options and the viewer's tools wrap to a second row, the viewer's still at the right, rather than overflow */
+.toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; align-items: center; min-height: 52px; padding: 7px var(--pad); border-bottom: 1px solid var(--line); font-size: var(--fs-8); }
+.toolbar .group { display: flex; gap: 10px; align-items: center; }
+.toolbar .grow { flex: 1; }
+#image-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* zoom: one rounded segmented control */
+.zoom { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
+.zoom button { border: 0; border-radius: 0; background: transparent; width: 32px; font-size: var(--fs-11); line-height: 1; padding: 5px 0; }
+.zoom button:hover { background: var(--bg); }
+.zoom button:not(:disabled):hover { border-color: var(--dim); }
+#zoom-label { min-width: 44px; text-align: center; align-self: center; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 0; }
+/* the disk, memory, network and CPU, folded into one icon (req/shell/status-bar/resources): unfolded always open,
+   or auto-hiding while hovered or raised by what needs watching; the icon goes only always open */
+#sb-res { display: grid; grid-template-columns: minmax(0, auto) max-content; align-items: center; }
+/* the icon's own room for its border is the block's */
+#statusbar #sb-res { margin-right: -5px; }
+#statusbar #sb-res-icon { margin-right: 0; }
+#sb-res-items { display: flex; align-items: center; overflow: hidden; max-width: 0; opacity: 0; transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease; }
+#sb-res-items > .sb-item:not(:last-child) { margin-right: 9px; }
+#sb-res-items > .sb-item:last-child { margin-right: 0; }
+/* the gauge goes away as the four come, and comes back as they fold */
+#statusbar #sb-res-icon { overflow: hidden; max-width: 40px; transition: max-width var(--t-slow) ease, opacity var(--t-slow) ease, padding var(--t-slow) ease, border-width var(--t-slow) ease; }
+#sb-res[data-mode=open] #sb-res-items, #sb-res[data-mode=auto]:is(.raised, :hover) #sb-res-items { max-width: 480px; opacity: 1; }
+/* the four on show and their icon are one group, with no bar between them */
+#statusbar #sb-res:is([data-mode=open], [data-mode=auto]:is(.raised, :hover)) #sb-res-icon { --sep: 6px; padding-left: 11px; border-left-width: 0; }
+html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: none; }
+@media (prefers-reduced-motion: reduce) { #sb-res-items, #statusbar #sb-res-icon { transition: none; } }
+#usage-dlg .res-mode { display: flex; align-items: center; gap: 6px; font-size: var(--fs-6); color: var(--dim); white-space: nowrap; }
+/* too little room: what the page is doing and the four give way; the right-hand items stay whole */
+#sb-res { flex: 0 1 auto; }
+#sb-res-items { min-width: 0; flex: 0 1 auto; }
+#sb-memory.warn { color: var(--warn); }
+@media (max-width: 1300px) {
+  #layout { --lw: 260px; }
+}
+#busy { position: absolute; inset: 52px 0 0 0; z-index: var(--z-float); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--shade); color: var(--text); }
+#busy-time { color: var(--dim); font-variant-numeric: tabular-nums; }
+/* the seconds the page has been busy, counted while #busy shows: hiding it starts the count over */
+@property --busy-s { syntax: "<integer>"; inherits: false; initial-value: 0; }
+#busy-time::after { counter-reset: s var(--busy-s); content: counter(s) " s"; animation: busy-count 86400s steps(86400) forwards; }
+@keyframes busy-count { from { --busy-s: 0; } to { --busy-s: 86400; } }
+/* over an image (work on it, or one painting as it downloads) the text sits in a pill below it, and work on
+   it sweeps a copier's light bar back and forth over the image */
+#scan-light { display: none; }
+#busy.scan, #busy.peek { background: none; justify-content: flex-end; padding-bottom: 28px; pointer-events: none; overflow: hidden; }
+#busy.scan .spin.big, #busy.peek .spin.big { display: none; }
+#busy.scan #busy-text, #busy.scan #busy-time, #busy.peek #busy-text, #busy.peek #busy-time { position: relative; z-index: var(--z-over); }
+#busy.scan #busy-text, #busy.peek #busy-text { padding: 5px 14px; border-radius: 999px; background: var(--shade); font-weight: 600; font-variant-numeric: tabular-nums; }
+#busy.scan #busy-time, #busy.peek #busy-time { margin-top: -6px; padding: 1px 10px; border-radius: 999px; background: var(--shade); color: var(--text); }
+#busy.scan #scan-light { display: block; position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent, rgba(150, 255, 190, .10) 30%, rgba(235, 255, 245, .75) 50%, rgba(150, 255, 190, .10) 70%, transparent);
+  box-shadow: 0 0 60px 20px rgba(120, 255, 170, .18); animation: copier 2.4s ease-in-out infinite alternate; }
+@keyframes copier { from { transform: translateX(0); } to { transform: translateX(calc(100cqw + 90px)); } }
+#busy.scan { container-type: inline-size; }
+@media (prefers-reduced-motion: reduce) { #busy.scan #scan-light { animation-duration: 8s; } }
+/* a box that folds: its title opens and closes it */
+.box.foldable > .sec-head h2 { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; min-width: 0; }
+/* the left bar's three boxes, apart, each its own border all round (req/shell/left-bar/folding); its left edge in the
+   colour of its state, kept folded (req/shell/left-bar/edges); one waiting for the stage before it is its title alone, dimmed */
+#left > .box.foldable { margin: 0; padding: 0 12px; }
+#left > .box.foldable + .box.foldable { margin-top: 8px; }
+#left > .box.foldable:not(.folded) { padding-bottom: 12px; }
+#left > .box.foldable[data-edge=green] { box-shadow: inset 3px 0 0 var(--yes); }
+#left > .box.foldable[data-edge=orange] { box-shadow: inset 3px 0 0 var(--orange); }
+#left > .box.foldable[data-edge=red] { box-shadow: inset 3px 0 0 var(--no); }
+/* an orange or red edge's mark, a round "!" on the box's top-left corner: hovered, it says why */
+#left > .box.foldable .edge-why { position: absolute; top: -5px; left: -5px; width: 14px; height: 14px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--edge); color: var(--white); font: 700 var(--fs-2)/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 2px var(--panel); cursor: help; z-index: var(--z-over); }
+#left > .box.foldable .edge-why::before { content: "!"; }
+#left > .box.foldable[data-edge=orange] .edge-why { --edge: var(--orange); }
+#left > .box.foldable[data-edge=red] .edge-why { --edge: var(--no); }
+#left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
+#left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
+#left > .box.foldable > .sec-head h2 { font-size: var(--fs-9); }
+#left > .box.foldable > .sec-head h2::before { display: none; }
+.box.foldable.waits { cursor: default; }
+.box.foldable.waits > .sec-head h2 { cursor: default; color: var(--dim); opacity: .6; }
+/* folding wins over any box's own layout for its parts */
+.box.foldable.folded > :not(.sec-head) { display: none !important; }
+.box.foldable.folded > .sec-head > :not(h2) { display: none; }
+
+#view { anchor-name: --view; }
+/* the low-memory popup */
+#memory-dlg { width: min(520px, calc(100vw - 32px)); }
+#memory-dlg h2 { margin: 0 0 8px; }
+#memory-dlg .tips { margin: 10px 0 0; padding-left: 20px; line-height: 1.5; }
+#memory-dlg .tips li + li { margin-top: 6px; }
+#usage-dlg h2 { margin: 0 0 10px; }
+/* one size whatever the tab: a longer tab scrolls within it (req/shell/resources-dialog) */
+#usage-dlg { height: min(560px, calc(100vh - 32px)); box-sizing: border-box; }
+#usage-dlg > form { display: flex; flex-direction: column; height: 100%; }
+#usage-dlg [role=tabpanel] { flex: 1; min-height: 0; overflow: auto; }
+/* Settings: a row per setting, its name at the left and its control at the right */
+#settings-dlg h2 { margin: 0 0 4px; }
+#settings-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; margin: 10px 0; }
+#settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
+#settings-dlg .setting > .tick { grid-column: 1 / -1; }
+#settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#settings-dlg .control input[type=text], #settings-dlg .control select { width: 100%; min-width: 0; }
+#settings-dlg .tick, #settings-dlg .sub { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+#settings-dlg .sub input { flex: 1; }
+@media (max-width: 520px) { #settings-dlg .setting { grid-template-columns: 1fr; gap: 4px; } }
+/* storage, memory, network and CPU: one dialog, a tab each, every tab a total and rows alike */
+#usage-dlg .grow { flex: 1; }
+#usage-dlg .tab-row { display: flex; gap: 4px; margin: -4px 0 10px; border-bottom: 1px solid var(--line); }
+#usage-dlg [role=tab] { padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; margin-bottom: -1px; }
+#usage-dlg [role=tab]:hover { color: var(--text); }
+#usage-dlg [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
+#usage-dlg .total { margin: 0 0 6px; }
+#usage-dlg .motion { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#usage-dlg .motion label, #usage-dlg .unload label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+#usage-dlg .unload { margin-top: 6px; }
+#usage-dlg :is(.motion, .unload) .hint { margin: 2px 0 0 22px; }
+#usage-dlg:not([data-tab=storage]) [data-for=storage], #usage-dlg:not([data-tab=memory]) [data-for=memory] { display: none; }
+#storage-list .group { border-top: 1px solid var(--line); padding: 6px 0; }
+#storage-list .storage-head + .group { border-top: 0; }
+#usage-dlg h3 { margin: 12px 0 2px; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+#usage-dlg .offline-settings { margin-bottom: 8px; }
+#usage-dlg .offline-settings h3 { margin-top: 0; }
+#storage-list .group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; padding: 4px 0; }
+#storage-list .group > summary::-webkit-details-marker { display: none; }
+#storage-list .group > summary::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
+#storage-list .group[open] > summary::before { transform: rotate(90deg); }
+#storage-list .group > summary .count { flex: 1; color: var(--dim); font-weight: 400; font-size: var(--fs-6); }
+#storage-list .group > p { margin: 0 0 4px 15px; }
+#storage-list .entry { padding-left: 15px; }
+#storage-list .del { border: 0; background: none; padding: 0 4px; color: var(--dim); font-size: var(--fs-11); line-height: 1; }
+#storage-list .del:not(:disabled):hover { color: var(--no); }
+/* the keys legend (req/shell/image/keys): at the image's bottom left, a chip for each key that acts now and is no numbered
+   view, filled blue while held or on, its key beside it faded grey (the 3D view's Panning); under them the numbered
+   views as tiles on no background of their own, an icon of the view with its label on the icon's lower edge and its key
+   in the corner, rimmed blue while on, ringed dashed while its key is held, faded while its key does not act */
+.keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.key-row { display: flex; align-items: center; gap: 6px; }
+/* a chip is dark in either theme, so its words are light in either */
+.key-row:not(.key-tile) > .key-chip { padding: 2px 10px; font-size: var(--fs-6);
+  color: var(--key-ink); background: var(--chip-dark); border: 1px solid var(--key-edge); border-radius: var(--r-chip); cursor: pointer; }
+.key-row:not(.key-tile) > .key-chip[aria-pressed="true"], .key-row:not(.key-tile) > .key-chip.held { color: var(--on-accent); background: var(--blue); border-color: var(--blue); }
+.key-hint { font-size: var(--fs-4); color: var(--dim); opacity: .6; }
+.key-tiles { display: flex; gap: 4px; }
+.key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
+/* the views over the image (1 and 2) apart from the stack's flip and the area (3 and 4) */
+.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="3"], [data-number="4"]):not([hidden]) { margin-left: 8px; }
+.key-tiles > .key-row[data-number="3"]:not([hidden]) ~ [data-number="4"] { margin-left: 0; }
+.key-tile { position: relative; }
+.key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 0; background: none; border: 0; cursor: pointer; }
+.key-tile > .key-chip:not(:disabled):hover { border-color: var(--dim); }
+.key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid var(--key-thumb-edge); background: var(--black); overflow: hidden;
+  box-shadow: 0 1px 4px var(--shadow-strong); }
+.key-thumb svg { display: block; width: 100%; height: 100%; }
+/* the icons' drawings: an image's cells, the marks a model draws round them, the area framed, a box of slices */
+.key-thumb {
+  & .k-bg { fill: var(--key-bg); }
+  & .k-cell { fill: var(--key-cell); }
+  & .k-mark { fill: none; stroke: var(--key-mark); }
+  & .k-mark.k-filled { fill: var(--key-mark-fill); }
+  & .k-dim { fill: var(--key-dim); }
+  & .k-frame { fill: none; stroke: var(--key-frame); }
+  & .k-box { fill: none; stroke: var(--key-box); }
+  & .k-box-fill { fill: var(--key-box-fill); }
+  & .k-line { fill: none; stroke: var(--key-label-ink); }
+}
+/* the label sits on the icon's lower edge, dark in either theme */
+.key-label { position: relative; margin-top: -8px; padding: 0 5px; border-radius: 6px;
+  font-size: var(--fs-3); line-height: 15px; white-space: nowrap; color: var(--key-label-ink); background: var(--chip-darker); }
+.key-tile > .key-chip[aria-pressed="true"] .key-thumb { border-color: var(--blue); }
+.key-tile > .key-chip[aria-pressed="true"] .key-label { color: var(--on-accent); background: var(--blue); }
+.key-tile > .key-chip.held .key-thumb { outline: 1.5px dashed var(--white); outline-offset: 2px; }
+.key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: var(--fs-1); font-weight: 600; line-height: 13px; color: var(--white); opacity: 1;
+  background: var(--chip-darker); border: 1px solid var(--key-hint-edge); border-radius: 4px; padding: 0 3px; pointer-events: none; }
+.key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
+/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning): its icon's left edge in
+   line with the tiles' under it, its key in its corner as theirs are */
+.key-mini > .key-chip { min-width: 46px; align-items: flex-start; padding-left: 3px; }
+.key-mini .key-thumb { width: 26px; height: 26px; border-radius: 6px; }
+.key-mini > .key-hint { left: 19px; top: -3px; }
+/* a button's key, small at its end */
+kbd.key-on { display: none; }
+/* the left bar's drawers sliding open or shut, those below sliding to their new places, all clipped to the bar */
+:root[data-drawers] #left { view-transition-name: left-bar; view-transition-group: contain; }
+:root[data-drawers]::view-transition-group-children(left-bar) { overflow: clip; }
+:root[data-drawers]::view-transition-old(root), :root[data-drawers]::view-transition-new(root) { animation: none; }
+:root[data-drawers]::view-transition-group(*) { animation-duration: var(--t-drawer); animation-timing-function: var(--ease-drawer); overflow: clip; }
+:root[data-drawers]::view-transition-old(*), :root[data-drawers]::view-transition-new(*) { height: auto; animation-duration: var(--t-drawer); }
+#offline-dlg { width: min(560px, calc(100vw - 32px)); }
+#offline-dlg h2 { margin: 0 0 6px; }
+#offline-dlg p { margin: 4px 0; }
+#offline-dlg .file-row, #offline-dlg .all-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-8); }
+#offline-dlg .size, #offline-dlg .where { color: var(--dim); font-size: var(--fs-6); white-space: nowrap; }
+#offline-dlg .file-row .size { margin-left: auto; display: inline-flex; align-items: center; }
+#offline-dlg .files { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 2px 0 4px 22px; }
+#offline-dlg .file-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#offline-dlg .file-row .where { overflow: hidden; text-overflow: ellipsis; }
+#offline-total { font-size: var(--fs-8); }
+#offline-warn { color: var(--err); font-size: var(--fs-8); }
+#offline-progress { width: 100%; margin-top: 8px; }
+/* a row's part in a download: the one downloading filled as far as it has come, those still to come dimmed */
+#offline-dlg .file-row { border-radius: 4px; padding: 1px 4px; margin: 0 -4px; }
+#offline-dlg .file-row[data-state=downloading] { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--done, 0) * 100%), color-mix(in srgb, var(--accent) 7%, transparent) 0); }
+#offline-dlg .file-row[data-state=downloading] .size { color: var(--text); font-variant-numeric: tabular-nums; }
+#offline-dlg .file-row[data-state=waiting] .name { color: var(--dim); }
+#usage-dlg .install-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#usage-dlg .install-row .hint { margin: 0; }
+@media (max-width: 520px) { #offline-dlg .where { display: none; } }
+#storage-list .group > summary .title { display: inline-flex; align-items: center; }
+#storage-list .entry .del-none { width: 22px; }
+#left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }
+/* in the mode the left bar keeps the Image box; the study's own panels and the steps step aside */
+:root[data-mode=data] [data-study-panel], :root[data-mode=data] .study-box { display: none !important; }
+/* the page held while the study comes in again on the image open: the new page takes the old one's place at once */
+:root[data-held]::view-transition-group(*), :root[data-held]::view-transition-old(*), :root[data-held]::view-transition-new(*) { animation: none; }
+:root[data-held]::view-transition-old(*) { display: none; }
+/* while a drag is held, the reminder that Escape cancels it (req/shell/drag/hint): bottom center, above the status bar */
+#drag-hint { position: fixed; left: 50%; bottom: calc(1cm + 12px); transform: translateX(-50%); z-index: var(--z-pop); pointer-events: none;
+  padding: 4px 12px; font-size: var(--fs-6); color: var(--text); background: var(--tipbg); border: 1px solid var(--line); border-radius: var(--r-ctl); }
+/* the image area's screen-space layers (req/shell/image/screen-layers): the hint line at the top middle, and a dock down
+   each side whose bottom corner shrinks first, so a side's panels never meet */
+#image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: var(--z-float-top); margin: 0; padding: 5px 14px; border-radius: 999px;
+  display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 24px); background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: var(--fs-8); }
+#image-hint-esc { font-weight: 400; white-space: nowrap; }
+#image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: var(--z-float); display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
+#image-view > .dock[data-side="left"] { left: 12px; align-items: flex-start; }
+/* the right dock spans what the left one leaves, so a panel there can size itself by the image area */
+#image-view > .dock[data-side="right"] { right: 12px; left: calc(var(--mm-width) + 36px); max-width: none; align-items: flex-end; }
+.dock > .dock-top, .dock > .dock-bottom { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-width: 100%; align-items: inherit; }
+.dock > .dock-top { flex: none; }
+.dock > .dock-top:has(> :not([hidden])) { margin-bottom: 12px; }
+.dock > .dock-bottom { flex: 0 1 auto; margin-top: auto; justify-content: flex-end; }
+.dock > div > * { pointer-events: auto; }
+}

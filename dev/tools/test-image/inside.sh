@@ -4,7 +4,8 @@
 set -e
 [ -e web-tests/node_modules ] || ln -s /opt/page-libraries/node_modules web-tests/node_modules
 case "${1:-chromium}" in
-  # one part of them where SHARD=k/n names it (shard.py)
-  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest -p shard web-tests studies lab dev/tools/trick_pool dev/tools/test-image .claudinite/local/packs/nor-finder/tests -q -n auto --dist worksteal --durations=10 ;;
+  # one group of them where GROUP names it, the longest first, on twice the cores (shard.py); every test's time where
+  # DURATIONS=0; what each test read, written to the folder TEST_READS names (reads.py)
+  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest ${TEST_READS:+-p reads} -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal --durations=${DURATIONS:-10} ;;
   *) exec python3 dev/tools/build/other_engines.py "$1" ;;
 esac

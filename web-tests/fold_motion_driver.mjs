@@ -9,6 +9,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { record, played, ran, atRest, scripted, animated } from "./page_motions.mjs";
 import { greyPng } from "./png_fixture.mjs";
+import { LOAD } from "./deadlines.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "", "/web/version_history.json": "[]" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -17,9 +18,10 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a grey square, as a file a person picks
 const PNG = { name: "acme.png", mimeType: "image/png", buffer: greyPng(8, 8, () => 128) };
 // the Image Viewer, which opens a file of this computer, with one open
-async function open({ motion = true, reducedMotion = "no-preference", sizeKeywords = true } = {}) {
-  let device = w.device().with({ reducedMotion }).keeps({ "nor-motion": JSON.stringify(motion) });
+async function open({ motion = true, reducedMotion = "no-preference", sizeKeywords = true, displayMotion = true } = {}) {
+  let device = w.device().with({ reducedMotion }).keeps({ "rauntruth-motion": JSON.stringify(motion) });
   if (!sizeKeywords) device = device.withoutSizeKeywordMotion();
+  if (!displayMotion) device = device.withoutDisplayMotion();
   const ctx = await device.context();
   await record(ctx);
   const page = await device.opens(null, { until: "none" });
@@ -34,11 +36,27 @@ const gone = (page, sel) => page.evaluate((s) => !document.querySelector(s).chec
 // ---- with animations on ----
 {
   const { ctx, page } = await open();
+  // a motion the page plays from script at the fold's pace takes it from the tokens: the same duration and curve as a
+  // fold the stylesheet plays
+  const paces = await page.evaluate(async () => {
+    const { timing } = await import(`${location.origin}/web/base/motion.js`);
+    if (typeof timing !== "function") return { failed: "motion.js has no timing" };
+    const t = timing("fold"), folds = document.createElement("div"), scripted = document.createElement("div");
+    folds.dataset.fold = "";
+    scripted.style.transition = `height ${t.duration}ms ${t.easing}`;
+    document.body.append(folds, scripted);
+    const read = (e) => { const s = getComputedStyle(e); return [s.transitionDuration.split(",")[0], s.transitionTimingFunction.split(/,(?![^(]*\))/)[0]]; };
+    const out = { timing: t, stylesheet: read(folds), script: read(scripted) };
+    folds.remove(); scripted.remove();
+    return out;
+  });
+  await mustHold(!paces.failed && typeof paces.timing.duration === "number" && JSON.stringify(paces.script) === JSON.stringify(paces.stylesheet),
+    "timing(\"fold\") gives a script's motion the duration and curve the stylesheet's folds take from the tokens", paces);
   // the step to do: its button shines three times, then rests, still the one to press
   await page.waitForFunction(() => document.querySelector(".shine"));
   const shining = await page.evaluate(() => { const b = document.querySelector(".shine"); return b && { id: b.id, times: getComputedStyle(b, "::after").animationIterationCount }; });
   await mustHold(shining?.times === "3", "the button of the step to do shines three times", shining);
-  await page.waitForFunction(() => window.cssMotions.some((m) => m.name === "shine" && m.ended), null, { timeout: 15000 });
+  await page.waitForFunction(() => window.cssMotions.some((m) => m.name === "shine" && m.ended), null, { timeout: LOAD });
   await mustHold(await page.evaluate((id) => document.getElementById(id).classList.contains("shine"), shining.id), "and then rests, still marked as the step to do");
   // a part that makes room for itself: the image's details, as an image opens
   let n = await played(page);
@@ -85,9 +103,10 @@ for (const [how, opts] of [["animations off", { motion: false }], ["reduced moti
   await ctx.close();
 }
 // ---- on an engine that cannot move a height to a part's own, as Firefox and Safari: the part still draws out and in ----
-for (const [how, opts] of [["animations on", {}], ["animations off", { motion: false }], ["reduced motion asked for", { reducedMotion: "reduce" }]]) {
+for (const [how, opts] of [["animations on", {}], ["animations on, moving no display, as Firefox", { displayMotion: false }],
+  ["animations off", { motion: false }], ["reduced motion asked for", { reducedMotion: "reduce" }]]) {
   const { ctx, page } = await open({ ...opts, sizeKeywords: false });
-  const moves = how === "animations on";
+  const moves = how.startsWith("animations on");
   // the Image box kept open, so that its parts fold with motions of their own
   await page.evaluate(() => { new MutationObserver(() => $("#image-box").classList.remove("folded")).observe($("#image-box"), { attributeFilter: ["class"] }); });
   let n = await scripted(page);
@@ -118,7 +137,7 @@ for (const [how, opts] of [["animations on", {}], ["animations off", { motion: f
     const closed = await animated(page, n, "#file-box", "height");
     await page.waitForFunction(() => !$("#file-box").checkVisibility());
     const going = await page.evaluate(() => window.foldGoing);
-    await mustHold(!closed.missing && going, "and it closes with a height motion, on show as it goes and hidden at its end", { closed, going });
+    await mustHold(!closed.missing && going, `with ${how}, it closes with a height motion, on show as it goes and hidden at its end`, { closed, going });
   } else {
     await page.waitForFunction(() => !$("#file-box").checkVisibility());
     const closing = await page.evaluate((n) => window.scriptMotions.slice(n).filter((m) => m.target.matches("#file-box")).length, n);

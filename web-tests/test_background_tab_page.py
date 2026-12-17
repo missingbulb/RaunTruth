@@ -1,5 +1,5 @@
 """req/shell/offline/default, req/shell/site/out-of-date: a hidden tab asks whether the site answers and fetches the
-published page only once shown again, in headless Chromium on the fixture study with its clock moved by the test
+published page only once shown again, in headless Chromium on TestStudy with its clock moved by the test
 (background_tab_driver.mjs)."""
 import pytest
 

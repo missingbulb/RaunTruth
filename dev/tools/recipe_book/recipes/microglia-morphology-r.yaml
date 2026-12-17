@@ -1,0 +1,40 @@
+- id: microglia-morphology-r-morphology-clusters
+  name: Morphology classes from 27 per-cell features by PCA and k-means
+  problem_class: object-classification
+  also:
+    - cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+  assumptions:
+    - a per-cell table of skeleton and fractal features from many cells across conditions
+  source: https://github.com/ciernialab/MicrogliaMorphologyR/blob/c4cbc5b3ee4ae6493c526a66d4ef32563c36aeae/README.md
+  paper: https://doi.org/10.1523/ENEURO.0014-24.2024
+  license: MIT
+  language: r
+  verified: docs
+  steps:
+    - op: measure-regions
+      note: 27 features per cell merged from the skeleton and fractal outputs
+    - op: gamma-log-transform
+      as_written: features log-transformed (after adding a constant) and scaled to normalise their distributions
+    - op: feature-table-pca-kmeans
+      params:
+        components: 3
+        k: 4
+      as_written: k-means on the first principal components; the number of clusters checked by within-cluster sum of squares and silhouette;
+        the README example uses 3 components and 4 clusters
+      note: clusters are then named (ramified, hypertrophic, rod-like, ameboid) by their feature profiles
+    - op: measure-regions
+      as_written: percentage of cells in each cluster per animal and region is the reported outcome
+  unit: unknown
+  outputs:
+    - classes
+    - shape-descriptors
+  failure_modes:
+    - cluster identity is assigned by eye from feature profiles
+    - k is a choice; cluster percentages shift with it
+  borrow: Report morphology as the per-animal percentage of cells in data-driven shape clusters rather than means of single features
+  hooks:
+    - stats

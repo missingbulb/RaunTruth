@@ -8,8 +8,6 @@
 //   const { settings, studies } = siteOf(browser);    the browser's deploy and studies, the same way
 //   await expecting(/could not be read/, async () => { ...the case that makes the page say so... });
 //   await expecting(/ERR_INTERNET_DISCONNECTED/, async () => { ... }, { maybe: true });   one that may come or not
-import { createRequire } from "node:module";
-import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,32 +17,22 @@ import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
 import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
+import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studiesIn } from "./fakes/studies.mjs";
 export { check, mustHold } from "./checks.mjs";
 
-// Playwright, installed beside the tests or globally: a run without it cannot start, and says so (exit 2). The global
-// folder is looked for beside the Node running this before npm is asked for it: asking starts a process, in every test
-export const pw = (() => {
-  const require = createRequire(import.meta.url);
-  const places = [
-    () => "playwright",
-    () => path.resolve(process.execPath, "../../lib/node_modules/playwright"),
-    () => path.join(execSync("npm root -g").toString().trim(), "playwright"),
-  ];
-  for (const place of places) try { return require(place()); } catch { /* not there: the next place */ }
-  console.error("no playwright: npm i -g playwright");
-  process.exit(2);
-})();
+export { pw } from "./playwright.mjs";
 
 const unexpected = [];
 // Each message as it is said, {line, expected}, to whoever listens besides the run's own record: a driver keeping its
-// own account of what came when (explore/).
-//   const stop = listen(({ line, expected }) => ...);
+// own account of what came when (explore/). A listener that judges takes the place of the run's record: a message no
+// pattern declared fails the run only through the listener's own findings.
+//   const stop = listen(({ line, expected }) => ..., { judges: true });
 const hearers = new Set();
-export const listen = (hear) => { hearers.add(hear); return () => hearers.delete(hear); };
+export const listen = (hear, { judges = false } = {}) => { const h = { hear, judges }; hearers.add(h); return () => hearers.delete(h); };
 // the patterns declared by the cases running now, each with how many messages it matched
 const declared = new Set();
 // Expected in every run, the one message no test or page can avoid: with no GPU, headless Chromium composites in
@@ -71,6 +59,8 @@ function note(line) {
   lately.push({ text, times: 1 });
   if (lately.length > LATELY) lately.shift();
 }
+// the last few of them, as lines, for a failure that says them as it happens
+export const saidLately = (most = 10) => lately.slice(-most).map((l) => l.text + (l.times > 1 ? ` (${l.times} times)` : ""));
 
 // among the patterns in force (those declared when the message came, for one whose text took a moment to read);
 // excused: one no case need declare, kept only among what happened lately, with why
@@ -79,8 +69,8 @@ function said(kind, text, where, among = declared, excused = "") {
   note(excused ? `${line} [${excused}]` : line);
   const d = [...among].find((d) => d.pattern.test(line));
   if (d) d.seen++;
-  for (const hear of hearers) hear({ line, expected: !!(d || excused) });
-  if (d || excused) return;
+  for (const h of hearers) h.hear({ line, expected: !!(d || excused) });
+  if (d || excused || [...hearers].some((h) => h.judges)) return;
   unexpected.push(line);
   // as it comes, among the test's own lines, so the case it came in is plain
   console.log("not expected: " + line);
@@ -203,6 +193,10 @@ const CUT = {
 }[ENGINE] || null;
 // the pages on their way out: from the request that takes one elsewhere until its next document is read, or for good
 const leaving = new WeakSet();
+// what a page writes to its console as it starts to leave by its own doing (a reload, a link): Firefox can say a
+// request the leaving cut before Playwright says the request that leaves, and the console keeps its page's order
+const LEAVES = "harness: the page is leaving";
+const SAYS_LEAVING = (said) => addEventListener("beforeunload", () => console.debug(said));
 // the contexts closing, whose pages' and workers' requests the closing cuts
 const closing = new WeakSet();
 function leaves(ctx) {
@@ -258,7 +252,10 @@ async function install(ctx, world, outside) {
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); return page; };
+  ctx.newPage = async () => { const page = await timed("open", newPage); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  // a kept context opens with a page of its own, which a driver uses as it is
+  for (const page of ctx.pages()) ledgered(page);
+  devtoolsLedgered(ctx);
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
@@ -266,8 +263,13 @@ async function install(ctx, world, outside) {
   ctx.on("close", () => outside.close());
   await ctx.addInitScript(COPY);
   await ctx.addInitScript(ON_THE_WIRE);
+  await ctx.addInitScript(NO_NATIVE_TOOLTIP);
+  await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
+  await ctx.addInitScript(PAGE_LEDGER);
+  if (CUT) await ctx.addInitScript(SAYS_LEAVING, LEAVES);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
+    if (m.text() === LEAVES) { if (m.page()) leaving.add(m.page()); return; }
     if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
     heard(m);
   });
@@ -290,9 +292,33 @@ async function install(ctx, world, outside) {
   ctx.on("response", (r) => {
     if (r.status() < 400) return;
     note(`answered ${r.status()}: ${r.request().method()} ${r.url()}`);
-    if (SILENT.refused && !byWorker(r.request())) said("error", `Failed to load resource: the server responded with a status of ${r.status()}`, r.url());
+    if (SILENT.refused && !byWorker(r.request())) said("error", `Failed to load resource: the server responded with a status of ${r.status()} (${r.statusText()})`, r.url());
   });
   return ctx;
+}
+
+// a page's loads, sleeps, actions and calls into it told in the run's wait ledger (wait_ledger.mjs)
+const ACTS = ["click", "dblclick", "fill", "press", "check", "uncheck", "setInputFiles", "selectOption", "tap", "type", "hover", "dragAndDrop", "focus"];
+function ledgered(page) {
+  const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a)); } };
+  as(page, ["goto", "reload", "goBack", "goForward"], (_, f) => timed("load", f));
+  as(page, ["waitForTimeout"], (_, f) => timed("sleep", f));
+  as(page, ["waitForFunction", "waitForSelector"], (_, f) => waitedOn(page, "page-wait", f));
+  as(page, ACTS, (_, f) => stepped(page, "act", f));
+  as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (_, f) => stepped(page, "act", f));
+  as(page.keyboard, ["press", "type", "insertText", "down", "up"], (_, f) => stepped(page, "act", f));
+  as(page, ["evaluate", "evaluateHandle", "$eval", "$$eval", "screenshot"], (_, f) => stepped(page, "evaluate", f));
+  as(page, ["close"], (_, f) => timed("open", f));
+}
+
+// what a driver asks the browser of a page through DevTools (its metrics, a collection), told as its calls into the page
+function devtoolsLedgered(ctx) {
+  const open = ctx.newCDPSession.bind(ctx);
+  ctx.newCDPSession = async (target) => {
+    const session = await open(target), send = session.send.bind(session);
+    session.send = (...a) => stepped(target, "evaluate", () => send(...a));
+    return session;
+  };
 }
 
 // a page whose process died: said as it happens, where a later step only finds the page gone
@@ -307,11 +333,11 @@ const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.
 const opening = () => outsideServer({ left: (href) => said("request", "left this machine: " + href), cutAs: (href, name) => cuts.set(href, name) });
 
 export async function launch(pw, options = {}) {
-  const browser = await pw[ENGINE].launch(launching(options)), world = {};
+  const browser = await timed("launch", () => pw[ENGINE].launch(launching(options))), world = {};
   worlds.set(browser, world);
   const newContext = browser.newContext.bind(browser);
   const opened = [];
-  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await newContext({ ...o, ...outside.contextOptions }), world, outside); opened.push(ctx); return ctx; };
+  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await timed("open", () => newContext({ ...o, ...outside.contextOptions })), world, outside); opened.push(ctx); return ctx; };
   closesHeard(browser);
   const shut = browser.close.bind(browser);
   browser.close = (...a) => { for (const ctx of opened) { closing.add(ctx); for (const page of ctx.pages()) leaving.add(page); } return shut(...a); };
@@ -337,12 +363,13 @@ export const siteOf = (browser) => ({ settings: settingsIn(worlds.get(browser)),
 // of its own unless given one (world.mjs gives its own)
 export const keptContext = async (pw, options, world = {}) => {
   const outside = await opening();
-  return install(await pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions }), world, outside);
+  return install(await timed("launch", () => pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions })), world, outside);
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
-// failed load, and the words each engine's fetch() rejects with, which the page's own warnings repeat.
-export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed/;
+// failed load, the words each engine's fetch() rejects with, and the page's own for a Drive request it gave up as the
+// network went, which the page's own warnings repeat.
+export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed|Offline: no internet/;
 
 // the contexts open now
 const live = new Set();
@@ -366,14 +393,83 @@ export async function atRest() {
 
 // In each page: its calls to the outside systems now on their way (a library's download is not one), kept where
 // idle() reads them beside the page's own count of its work. A call ends here before the page's code takes its answer.
+// the page explains a control only through its own help (req/shell/help): an element of the site's pages given a
+// native tooltip, a title attribute, or a help reading "undefined", says so as an error, which fails the run unless its
+// case expected it. A <meta>'s title is no tooltip.
+const NO_NATIVE_TOOLTIP = () => {
+  if (location.protocol === "about:" || !/^\/(web|studies)\//.test(location.pathname)) return;
+  const say = (el) => {
+    if (el.nodeType === 1 && el.getAttribute("data-help") === "undefined") console.error(`help reading "undefined": <${el.localName}${el.id ? "#" + el.id : ""}>`);
+    if (el.nodeType !== 1 || !el.hasAttribute("title") || el.localName === "meta") return;
+    console.error(`native tooltip: <${el.localName}${el.id ? "#" + el.id : ""}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : ""}> title="${el.getAttribute("title")}"`);
+  };
+  const watch = () => {
+    document.querySelectorAll("[title], [data-help]").forEach(say);
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "attributes") say(r.target);
+        else for (const a of r.addedNodes) if (a.nodeType === 1) { say(a); a.querySelectorAll("[title], [data-help]").forEach(say); }
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "data-help"] });
+  };
+  if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
+};
+// the page draws again only what changed (req/shell/rendering/no-rebuild): a part of the page it takes away and puts back
+// the same, in one go, is drawn anew for nothing, an image in it loading again and showing what stands in for it meanwhile.
+// Such a rebuild says so as an error, which fails the run unless its case expected it; a container marked
+// data-redraws (its reason said where the page marks it) is one the page rebuilds on purpose. The same is markup equal
+// but for which parts are hidden, which an image's load decides; a node moved is no rebuild. Run with REBUILD_STACKS=1,
+// the error names the code that last changed that part's parent.
+const NO_REBUILD = (stacks) => {
+  if (location.protocol === "about:" || !/^\/(web|studies)\//.test(location.pathname)) return;
+  const print = (el) => el.outerHTML.replace(/\shidden(="[^"]*")?/g, "");
+  const named = (el) => `<${el.localName}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).join(".") : ""}>`;
+  const changedBy = new WeakMap();
+  if (stacks) {
+    const by = (parent) => { if (parent) changedBy.set(parent, [...(changedBy.get(parent) || []).slice(-1), new Error().stack.split("\n").slice(3, 9).map((l) => l.trim()).join(" < ")]); };
+    for (const name of ["replaceChildren", "append", "prepend", "appendChild", "insertBefore", "replaceChild", "insertAdjacentElement", "insertAdjacentHTML"]) {
+      for (const proto of [Element.prototype, Node.prototype, DocumentFragment.prototype]) {
+        const f = Object.getOwnPropertyDescriptor(proto, name)?.value;
+        if (f) proto[name] = function (...a) { by(this); return f.apply(this, a); };
+      }
+    }
+    for (const name of ["replaceWith", "before", "after", "remove"]) {
+      const f = Element.prototype[name];
+      Element.prototype[name] = function (...a) { by(this.parentNode); return f.apply(this, a); };
+    }
+    for (const [proto, name, parent] of [[Element.prototype, "innerHTML", (el) => el], [Node.prototype, "textContent", (el) => el], [Element.prototype, "outerHTML", (el) => el.parentNode]]) {
+      const d = Object.getOwnPropertyDescriptor(proto, name);
+      Object.defineProperty(proto, name, { ...d, set(v) { by(parent(this)); d.set.call(this, v); } });
+    }
+  }
+  const watch = () => new MutationObserver((records) => {
+    const byParent = new Map();
+    for (const r of records) {
+      if (r.type !== "childList" || r.target.closest?.("[data-redraws]")) continue;
+      const at = byParent.get(r.target) || { gone: [], came: [] };
+      byParent.set(r.target, at);
+      for (const n of r.removedNodes) if (n.nodeType === 1) at.gone.push(n);
+      for (const n of r.addedNodes) if (n.nodeType === 1) at.came.push(n);
+    }
+    for (const [parent, { gone, came }] of byParent) {
+      if (!gone.length || !came.length || !parent.isConnected) continue;
+      const left = gone.filter((n) => !came.includes(n)).map(print);
+      const again = came.filter((n) => n.isConnected && !gone.includes(n) && left.includes(print(n)));
+      if (again.length) console.error(`rebuilt the same: ${again.length} of ${named(parent)}'s ${named(again[0])}, taken away and put back as they were${changedBy.has(parent) ? ", by " + changedBy.get(parent).join(" ; after ") : ""}`);
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true });
+  if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
+};
+// each call its own entry, numbered: two calls to one address at once (two batches) are two on their way until each ends
 const ON_THE_WIRE = () => {
   const ask = window.fetch, wire = (window.callsOnTheWire = new Set());
+  let n = 0;
   window.fetch = function (what, init) {
     const asked = ask.call(this, what, init);
     try {
       const to = new URL(String(what?.url ?? what), location.href);
       if (to.origin !== location.origin && /^https?:$/.test(to.protocol) && to.host !== "cdn.jsdelivr.net") {
-        const call = `${(init?.method ?? what?.method ?? "GET").toUpperCase()} ${to.href}`, end = () => wire.delete(call);
+        const call = `${(init?.method ?? what?.method ?? "GET").toUpperCase()} ${to.href} #${++n}`, end = () => wire.delete(call);
         wire.add(call);
         asked.then(end, end);
       }
@@ -427,6 +523,7 @@ export async function expecting(pattern, during, { maybe = false } = {}) {
 process.on("SIGTERM", () => { console.error("stopped by its test, still running"); process.exit(1); });
 
 process.on("exit", (code) => {
+  writeLedger();
   for (const e of [...reading]) { reading.delete(e); e.late(); }
   if (unexpected.length) {
     process.stderr.write(`\n${unexpected.length} warning(s) or error(s) no case expected:\n` + [...new Set(unexpected)].map((l) => "  " + l).join("\n") + "\n");

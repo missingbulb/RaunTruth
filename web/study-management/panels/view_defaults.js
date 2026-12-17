@@ -1,0 +1,114 @@
+// Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step): the study page's own channel control,
+// setting how each channel first shows, and the z-distance. What is set is kept in the settings file's channels and spacing.
+"use strict";
+import { channelRows } from "../../formats/channel_rows.js";
+import { resolve } from "../../formats/channels.js";
+import { settle } from "../../base/pacing.js";
+// el is the panel's own element, as in every panel
+import { el as el_ } from "../../base/dom.js";
+import { refusal, settingsWriter } from "../settings_rows.js";
+import { redraw } from "../../base/redrawn.js";
+/** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
+/** @import { RowChannel } from "../../formats/channel_rows.js" */
+/** @import { StudyChannel } from "../../formats/channels.js" */
+/** @import { Spacing } from "../../storage/study_root.js" */
+
+/**
+ * How a row shows its channel at first
+ * @typedef {Pick<RowChannel, "on" | "black" | "white" | "colour">} Shown
+ */
+
+// how long after the last change the channels are written, so that a drag is one write
+const SAVE_AFTER = 600;
+const NO_STEP = "A z-step is a number of µm above 0.";
+// what a row changes, as the settings file names it and as the row keeps it
+/** @type {[key: "shown" | "black" | "white" | "colour", own: keyof Shown][]} */
+const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colour", "colour"]];
+
+/**
+ * @param {Lent} lent
+ * @returns {Panel}
+ */
+export function panel(lent) {
+  const { $, stageAllows, account } = lent;
+  const el = $('[data-panel="view_defaults"]');
+  const write = settingsWriter(lent);
+  /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="view_defaults"]')).content.cloneNode(true));
+  const host = /** @type {HTMLElement} */ (el.querySelector(".view-channels")), fields = /** @type {HTMLElement} */ (el.querySelector(".view-fields")), step = /** @type {HTMLInputElement} */ (el.querySelector("#view-zstep"));
+  const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#view-msg")));
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {StudyChannel[]} */ declared = [], /** @type {RowChannel[]} */ chans = [], /** @type {Shown[]} */ started = [],
+    /** @type {Spacing | null} */ spacing = null;
+
+  const editable = () => stageAllows("setup-data");
+  /** @returns {Shown[]} */
+  const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
+  // The channels written as `next`, held as the study's from the moment the write is asked for, so that the next change, made before
+  // this one is saved, is made over it; one that is not saved leaves the study's as they were.
+  /** @param {StudyChannel[]} next @param {string} said */
+  async function keep(next, said, shown = started) {
+    const was = { declared, started };
+    declared = next; started = shown;
+    const saved = await write({ channels: next }, said);
+    if (saved) /** @type {SetupStudy} */ (manifest).channels = next; else if (declared === next) ({ declared, started } = was);
+    return saved;
+  }
+  const flush = settle(SAVE_AFTER, () => {
+    if (!chans.some((c, k) => POINTS.some(([, own]) => c[own] !== started[k][own]))) return null;
+    // only what was changed here is written, so that a point nobody moved stays as the study says it
+    const next = declared.map((d, k) => {
+      const out = { ...d };
+      for (const [key, own] of POINTS) if (chans[k][own] !== started[k][own]) /** @type {Record<string, unknown>} */ (out)[key] = chans[k][own];
+      return out;
+    });
+    return keep(next, "Saved the channel defaults to the study.", asShown());
+  });
+  /** @param {RowChannel} c @param {number} k */
+  const fieldsOf = (c, k) => {
+    const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
+    const about = Object.assign(document.createElement("input"), { type: "text", value: declared[k].about ?? "", autocomplete: "off" });
+    name.setAttribute("aria-label", `Name of channel ${k + 1}`); about.setAttribute("aria-label", `Description of channel ${k + 1}`);
+    name.placeholder = "Name"; about.placeholder = "Description";
+    for (const [input, key] of /** @type {[HTMLInputElement, "name" | "about"][]} */ ([[name, "name"], [about, "about"]])) {
+      input.dataset.needsNetwork = "";
+      // the field on the page, which a later draw may keep in place of this one
+      input.onchange = async (e) => {
+        const field = /** @type {HTMLInputElement} */ (e.currentTarget), value = field.value.trim(), was = declared[k][key] ?? "";
+        if (value === was || (key === "name" && !value)) { field.value = was; return; }
+        const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
+        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) field.value = was;
+      };
+    }
+    const r = Object.assign(document.createElement("div"), { className: "set-row view-field" });
+    r.append(name, about);
+    return r;
+  };
+  function draw() {
+    declared = Array.isArray(manifest?.channels) ? manifest.channels : [];
+    const hidden = (manifest?.view?.hide || []).includes("channels");
+    chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
+    started = asShown();
+    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush() });
+    redraw(fields, ...chans.map(fieldsOf));
+    spacing = manifest?.spacing ?? null;
+    step.value = spacing ? String(spacing.um) : "";
+    for (const i of [step, ...host.querySelectorAll("input"), ...fields.querySelectorAll("input")]) i.disabled = !editable();
+    say.clear(step);
+  }
+  step.onchange = async () => {
+    const text = step.value.trim(), um = Number(text.replace(",", "."));
+    if (text && (!Number.isFinite(um) || um <= 0)) { step.value = spacing ? String(spacing.um) : ""; return say.refuse(step, NO_STEP); }
+    say.clear(step);
+    if (!text ? !spacing : um === spacing?.um) return;
+    const next = text ? { um, by: account.email() } : null;
+    const saved = await write({ spacing: next }, "Saved the z-distance to the study.");
+    if (!saved) { step.value = spacing ? String(spacing.um) : ""; return; }
+    spacing = /** @type {SetupStudy} */ (manifest).spacing = next;
+  };
+  return {
+    el,
+    mount(m) { manifest = m; draw(); },
+    open() {},
+    stageChanged() { if (manifest) draw(); },
+    show() {},
+  };
+}

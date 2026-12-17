@@ -1,0 +1,44 @@
+# ASA - legacy Sholl Analysis plugin (Ferreira et al. 2014), read at 5763300. Superseded by SNT.
+- id: asa-sholl-from-thresholded-image
+  name: Sholl analysis straight from a thresholded image, with polynomial profile metrics
+  problem_class: cell-morphology
+  also:
+    - neurite-tracing
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - one isolated cell segmented by a threshold range; the user gives the centre (soma)
+  source: https://github.com/tferr/ASA/blob/57633007f57b62ba7f0cea5a6d9cd8f941fda332/src/main/java/sholl/parsers/ImageParser2D.java
+  paper: https://doi.org/10.1038/nmeth.3125
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        lower: unscaled
+        upper: unscaled
+      as_written: example range 88-255
+    - op: manual-step
+      note: centre of analysis (a point or line ROI from the soma); start radius, end radius and step
+    - op: sholl-analysis
+      params:
+        step: unscaled
+      as_written: for each radius the pixels on the circumference are read; foreground runs are grouped with 8-connectivity and each
+        group is one intersection, single isolated pixels optionally ignored; several neighbouring circles per radius can be pooled
+        by mean, median or mode; spheres in 3-D
+    - op: sholl-profile-metrics
+      as_written: polynomial of best degree fitted to the profile (R squared and Kolmogorov-Smirnov checked); critical radius and value,
+        mean value, enclosing radius, ramification index, centroid, Sholl decay from the semi-log or log-log regression
+  unit: unknown
+  outputs:
+    - profiles
+    - count
+  failure_modes:
+    - threshold noise creates groups on every circle; thick somas give a plateau near the centre
+    - neighbouring cells crossing the shells are counted
+  borrow: 'Sholl without tracing: count 8-connected foreground runs on each sampled circle, pool a few adjacent radii by median, then
+    read metrics from a fitted polynomial.'
+  hooks:
+    - stats

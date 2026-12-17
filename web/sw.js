@@ -5,47 +5,61 @@
 // for when it does not (offline, req/shell/offline/default).
 const CACHE = "third-party-v1";
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
-const STAMP = "x-nor-cached-at";
+const STAMP = "x-rauntruth-cached-at";
 // the site's copy: a cache per release the build's offline.json lists, "site-" + the list's hash, which is
 // used only once DONE marks every file in it; each file is kept with its SHA-256
-const SITE = "site-", DONE = "/__complete", SHA = "x-nor-sha256";
+const SITE = "site-", DONE = "/__complete", SHA = "x-rauntruth-sha256";
 const LIST = new URL("offline.json", self.location.href).href;
+/** @import { OfflineListing } from "./study/python_files.js" */
+/**
+ * This worker's global scope, which the checker knows only as a worker's
+ * @typedef {ServiceWorkerGlobalScope & typeof globalThis} ServiceWorkerScope
+ */
+/**
+ * What bringing the site's copy up to date answers
+ * @typedef {{ files: number, unreached?: true }} Kept
+ */
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+/** @type {ServiceWorkerScope} */ (self).addEventListener("install", () => /** @type {ServiceWorkerScope} */ (self).skipWaiting());
+/** @type {ServiceWorkerScope} */ (self).addEventListener("activate", (e) => e.waitUntil(/** @type {ServiceWorkerScope} */ (self).clients.claim()));
 
 // What this worker downloads for each page and for each page's Python, for the status bar's network: a response
 // it answers reports no size to the page. Bytes by client id as the browser's timings give them (a revalidated
 // file counts its headers alone, one from Cache Storage nothing); which page each Python worker belongs to; and
 // the fetches waiting for their timing, by URL.
-const got = {}, workerOf = {}, waiting = new Map();
+const /** @type {{ [client: string]: number }} */ got = {}, /** @type {{ [worker: string]: string }} */ workerOf = {}, /** @type {Map<string, string[]>} */ waiting = new Map();
 new PerformanceObserver((l) => {
   for (const e of l.getEntries()) {
     const ids = waiting.get(e.name), id = ids?.shift();
     if (ids && !ids.length) waiting.delete(e.name);
-    if (id) got[id] = (got[id] || 0) + e.transferSize;
+    if (id) got[id] = (got[id] || 0) + /** @type {PerformanceResourceTiming} */ (e).transferSize;
   }
 }).observe({ type: "resource" });
+/**
+ * @param {Request} req
+ * @param {string} id
+ * @param {RequestInit} [init]
+ */
 const download = (req, id, init) => {
   if (!waiting.has(req.url)) waiting.set(req.url, []);
-  waiting.get(req.url).push(id);
+  /** @type {string[]} */ (waiting.get(req.url)).push(id);
   return fetch(req, init);
 };
 // a page asks what was downloaded for it and for its Python, naming the Python workers it already knows; and
 // asks for the site's copy to be brought up to the release now published, answered once it is with how many
 // files it holds, whether the site answered at all (unreached: no network, though the browser may say it is
 // online, or something other than the site answering) and the cache the copy is in (null when none is whole), or why it could not be
-self.addEventListener("message", (e) => {
+/** @type {ServiceWorkerScope} */ (self).addEventListener("message", (e) => {
   if (e.data?.type === "site") {
-    const answer = async (m) => e.source.postMessage({ type: "site", cache: (await siteCopy())?.name || null, ...m });
+    const answer = async (/** @type {Kept | { error: string, unreached: boolean }} */ m) => /** @type {Client} */ (e.source).postMessage({ type: "site", cache: (await siteCopy())?.name || null, ...m });
     return e.waitUntil(keepSite().then((m) => answer(m), (err) => answer({ error: String(err.message || err), unreached: err instanceof TypeError })));
   }
   if (e.data?.type !== "net") return;
-  const page = e.source.id, workers = new Set([...(e.data.workers || []), ...Object.keys(workerOf).filter((w) => workerOf[w] === page)]);
-  e.source.postMessage({ type: "net", page: { id: page, bytes: got[page] || 0 }, workers: Object.fromEntries([...workers].map((w) => [w, got[w] || 0])) });
+  const page = /** @type {Client} */ (e.source).id, workers = new Set([...(e.data.workers || []), ...Object.keys(workerOf).filter((w) => workerOf[w] === page)]);
+  /** @type {Client} */ (e.source).postMessage({ type: "net", page: { id: page, bytes: got[page] || 0 }, workers: Object.fromEntries([...workers].map((w) => [w, got[w] || 0])) });
 });
 
-self.addEventListener("fetch", (e) => {
+/** @type {ServiceWorkerScope} */ (self).addEventListener("fetch", (e) => {
   const req = e.request;
   const u = new URL(req.url);
   const own = u.origin === self.location.origin && !u.pathname.includes("/vendor/");
@@ -59,6 +73,10 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(own ? fresh(req, id) : cached(req, id));
 });
 
+/**
+ * @param {Request} req
+ * @param {string} id
+ */
 async function cached(req, id) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(req.url);
@@ -86,6 +104,10 @@ async function cached(req, id) {
 // lacks is not on the site: an address the copy holds with its trailing slash added or taken away is redirected
 // there, as the site does; any other address opens the page, which tells a study's address from any other; and
 // any other file is not found, as Python's importer asks of every module name it lacks
+/**
+ * @param {Request} req
+ * @param {string} id
+ */
 async function fresh(req, id) {
   try {
     return await download(req, id, { cache: "no-cache" });
@@ -101,13 +123,14 @@ async function fresh(req, id) {
   }
 }
 // the address a file is kept under: as the site serves it, an .html page by its name alone, with no query
+/** @param {string} url */
 function keyOf(url) {
   const u = new URL(url);
   u.search = ""; u.hash = "";
   u.pathname = u.pathname.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
   return u.href;
 }
-const sha256 = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async (/** @type {BufferSource} */ buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function siteCopy() {
   for (const name of await caches.keys()) {
     if (!name.startsWith(SITE)) continue;
@@ -122,14 +145,16 @@ async function siteCopy() {
 // A file that does not match the list (a release landing meanwhile) ends the run, for the next load to finish.
 // Returns {files}, how many files the copy holds (0 with no list: a preview built before it), and unreached when
 // the site did not answer.
+/** @type {Promise<Kept> | null} */
 let keeping = null;
 // the list not answering within REACH_MS is no network: a connection the network's going left hanging
 const REACH_MS = 10000;
 // every page told whether the site answers as soon as it is known, before a copy that may take minutes
-const reach = async (unreached) => {
-  for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage({ type: "reach", unreached });
+const reach = async (/** @type {boolean} */ unreached) => {
+  for (const c of await /** @type {ServiceWorkerScope} */ (self).clients.matchAll({ type: "window" })) c.postMessage({ type: "reach", unreached });
 };
 const keepSite = () => (keeping ||= keepSiteNow().finally(() => { keeping = null; }));
+/** @returns {Promise<Kept>} */
 async function keepSiteNow() {
   const res = await fetch(LIST, { cache: "no-cache", signal: AbortSignal.timeout(REACH_MS) }).catch(() => null); // timed here: the worker is a classic script, which loads no module
   // a Wi-Fi's sign-in page answering in the site's place is no network too
@@ -137,7 +162,7 @@ async function keepSiteNow() {
   await reach(unreached);
   if (unreached) return { files: 0, unreached: true };
   if (!res.ok) return { files: 0 };
-  const text = await res.text(), files = JSON.parse(text).files;
+  const text = await res.text(), files = /** @type {OfflineListing} */ (JSON.parse(text)).files;
   const name = SITE + (await sha256(new TextEncoder().encode(text))).slice(0, 16);
   const others = (await caches.keys()).filter((n) => n.startsWith(SITE) && n !== name);
   const copy = await caches.open(name);

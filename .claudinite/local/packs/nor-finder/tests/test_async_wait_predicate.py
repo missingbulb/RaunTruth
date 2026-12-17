@@ -28,8 +28,8 @@ def findings(tmp_path, files, check='async-wait-predicate'):
 def test_an_async_predicate_is_found_in_a_driver_and_a_study_test(tmp_path):
     assert findings(tmp_path, {
         'web-tests/a_driver.mjs': 'await page.waitForFunction(async () => (await caches.keys()).length);\n',
-        'studies/x/tests/b_driver.mjs': 'const p = ctx.pages()[0];\nawait p.waitForFunction( async (n) => n, 1);\n',
-    }) == ['studies/x/tests/b_driver.mjs:2', 'web-tests/a_driver.mjs:1']
+        'studies/x/web-tests/b_driver.mjs': 'const p = ctx.pages()[0];\nawait p.waitForFunction( async (n) => n, 1);\n',
+    }) == ['studies/x/web-tests/b_driver.mjs:2', 'web-tests/a_driver.mjs:1']
 
 
 def test_until_a_sync_predicate_a_comment_and_page_code_are_not(tmp_path):

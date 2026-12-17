@@ -1,0 +1,110 @@
+"""req/shell/memory/no-growth: using the page does not grow its memory. Each layer is checked on its own, so the whole runs
+in seconds rather than driving the full page through Pyodide:
+
+  the Python            the study's read and versions, natively: opening and every finder, over and over
+  the bridge            web/study/bridge.js in Pyodide under Node, with a stand-in session (memory_bridge_driver.mjs)
+  the page              web/ in headless Chromium, with a stand-in worker answering from real results
+                        computed here (memory_page_driver.mjs)
+
+All three work on a drawn NoR image (synthetic_nor).
+The page's full run, Pyodide and finders included, is lab/browser/mem_growth_live.mjs.
+"""
+import ctypes
+import gc
+import json
+import os
+import sys
+
+import pytest
+import tifffile
+
+pytestmark = pytest.mark.full
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
+import controls
+import nor_finder
+from synthetic_nor import nor_image
+from drivers import run_driver
+
+# a drawn 200-pixel image that holds spots, passing and failing, for every finder
+SIDE = 200
+KB = 1024
+
+
+
+@pytest.fixture(scope='module')
+def crop(tmp_path_factory):
+    """A drawn NoR image as its own ImageJ TIFF, channels, colours and scale as the slides have them."""
+    return nor_image(str(tmp_path_factory.mktemp('crop') / 'corner.tif'), side=SIDE, n=20)
+
+
+class _MallInfo2(ctypes.Structure):
+    _fields_ = [(n, ctypes.c_size_t) for n in 'arena ordblks smblks hblks hblkhd usmblks fsmblks uordblks fordblks keepcost'.split()]
+
+
+def held():
+    """(bytes malloc has handed out and not had back, objects the collector tracks), after a collection."""
+    libc = ctypes.CDLL(None)
+    libc.mallinfo2.restype = _MallInfo2
+    gc.collect()
+    m = libc.mallinfo2()
+    return m.uordblks + m.hblkhd, len(gc.get_objects())
+
+
+def run(driver, *args):
+    return run_driver(os.path.join(HERE, driver), *args)
+
+
+@pytest.mark.skipif(not sys.platform.startswith('linux'), reason='reads glibc malloc statistics')
+def test_session_holds_no_more_after_repeats(crop):
+    assert len(nor_finder.VERSIONS) == 5, list(nor_finder.VERSIONS)
+
+    def use():
+        image = nor_finder.read(crop)
+        for f in nor_finder.VERSIONS:
+            # as the page runs it, and with the filters on as the lab scores it
+            nor_finder.VERSIONS[f](image)
+            nor_finder.VERSIONS[f](image, off=[])
+
+    use()
+    base = held()
+    for _ in range(3):
+        use()
+    now = held()
+    print('held', base, '->', now)
+    # a round keeps a few kilobytes of numpy's small-object caches; an image or a spot list kept
+    # per round is hundreds
+    assert now[0] - base[0] < 128 * KB, f'{(now[0] - base[0]) / KB:.0f} KB more held after 3 rounds'
+    assert now[1] - base[1] < 100, f'{now[1] - base[1]} more objects after 3 rounds'
+
+
+def test_bridge_releases_what_it_hands_out():
+    run('memory_bridge_driver.mjs')
+
+
+def page_meta(answer):
+    """An answer's meta as the page's bridge sends it, its arrays named by where their bytes are (one array here)."""
+    seg = answer['segments']
+    return json.loads(json.dumps(dict(answer, segments={'$bytes': [0, seg.nbytes], 'dtype': str(seg.dtype), 'shape': list(seg.shape)})))
+
+
+@pytest.fixture(scope='module')
+def page_answers(crop, tmp_path_factory):
+    """What the worker would answer about the corner: the finders, the image, and for two finders their answer as the
+    page runs it."""
+    d = tmp_path_factory.mktemp('answers')
+    image = nor_finder.read(crop)
+    H, W = image['caspr'].shape
+    out = dict(finders=list(controls.FINDERS), H=H, W=W, um=image['um'], detected={})
+    for f in ('tl', 'rf'):
+        found = nor_finder.VERSIONS[f](image)
+        (d / f'seg_{f}.bin').write_bytes(found['segments'].tobytes())
+        out['detected'][f] = page_meta(found)
+    (d / 'answers.json').write_text(json.dumps(out))
+    return str(d)
+
+
+@pytest.mark.chromium_only
+def test_page_holds_no_more_after_repeats(crop, page_answers):
+    run('memory_page_driver.mjs', page_answers, crop)

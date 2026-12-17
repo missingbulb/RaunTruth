@@ -1,0 +1,3 @@
+# Every part of the page marked data-redraws="<name>", which the page tests' no-rebuild guard lets draw anew.
+# One line each, added only once the owner approved that one place:
+# <name>: <why it must be drawn anew> (approved by the owner on <YYYY-MM-DD>, <where>)

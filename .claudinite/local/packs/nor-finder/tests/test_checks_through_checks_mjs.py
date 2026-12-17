@@ -13,8 +13,8 @@ def test_a_driver_saying_its_own_failure_is_found(tmp_path):
     assert findings(tmp_path, {
         'web-tests/a_driver.mjs': ('const check = async (ok, what) => { if (!ok) { console.error("FAILED: " + what); await done(1); } };\n'
                                    "} catch (e) { failed = true; console.error('FAILED: ' + e.message); }\n"),
-        'studies/x/tests/b_driver.mjs': 'const report = (ok, what) => console.log((ok ? "ok: " : `FAILED ${what}`));\n',
-    }) == ['studies/x/tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2']
+        'studies/x/web-tests/b_driver.mjs': 'const report = (ok, what) => console.log((ok ? "ok: " : `FAILED ${what}`));\n',
+    }) == ['studies/x/web-tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2']
 
 
 def test_the_shared_checks_a_browser_error_a_comment_and_page_code_are_not(tmp_path):

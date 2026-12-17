@@ -5,8 +5,9 @@
     python3 lab/items.py STUDY ablate BASE VARIANT ... keep or drop each variant: a paired bootstrap of F1 over the items
 
 A SPEC is a version with parameters, as its run takes them: `tl`, `tl:half=0.3,bend=20`, `tl:values={"min_snr":4}`.
-It needs a study whose score returns `items`, one {id, label, hit} per graded ground-truth item (label 1 a real item,
-0 a false one; hit whether the answer keeps it), beside its tp, fp and fn.
+It needs a study whose score returns `items`, one {id, label, hit} per graded ground-truth item (label 1 a real item;
+hit whether the answer keeps it), beside its tp, fp and fn; the false ones (label 0), which a model never holds, come
+from its module's `refused_items` where it has one.
 """
 import argparse
 import json
@@ -59,7 +60,7 @@ class Corpus:
         """Every image's items, one list: [{id, label, hit, image}]."""
         out = []
         for (e, t), a in zip(self.pairs, answers):
-            out += [dict(it, image=os.path.basename(e['path'])) for it in self.study.score(a, t['doc'], e.get('damaged'))['items']]
+            out += [dict(it, image=os.path.basename(e['path'])) for it in self.study.items(a, t['doc'], e.get('damaged'))]
         return out
 
     def hits(self, answers):

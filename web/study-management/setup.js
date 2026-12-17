@@ -1,0 +1,526 @@
+// Study Setup (req/setup/page, req/setup/aspects, req/setup/settings-page, req/setup/data): the page /setup?study=<id>, for those the store
+// lets write the study's root, online only. Its header (the switcher, the avatar's menu, the theme) and status bar (the status line, the
+// calls in flight, the online icon, Report a problem, the version) are the site's own, built here from what the pages share; under them
+// the stages across the top and a rail beside two views: Images & Models, Data Management (data_mode.js) with the study's folders,
+// their images, tags and what is done to the images selected, and the settings page, one scroll of sections grouped by stage, each
+// section drawn by its part (panels/, the sharing, the papers, the results).
+"use strict";
+import { work } from "../base/pending.js";
+import { after } from "../base/pacing.js";
+import { complete } from "../storage/study_layout.js";
+import { menusIn } from "../base/placement.js";
+import { account, FLICKER_WHY } from "../shell/account.js";
+import { store as remote } from "../storage/storage.js";
+import { networkCalls } from "../shell/network_calls.js";
+import { studyMenu } from "../shell/study_menu.js";
+import { studyRequest } from "../shell/study_request.js";
+import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
+import { readStage as readStageOf, stageTag, showStage, stagePopup } from "../shell/study_stage.js";
+import { welcome } from "../shell/welcome.js";
+import { guide } from "../shell/guide.js";
+import { actionLog } from "../base/action_log.js";
+import { problemReport } from "../shell/problem_report.js";
+import { dialogMotion } from "../base/dialog_motion.js";
+import { foldMotion } from "../base/fold_motion.js";
+import { focusReturn } from "../base/focus_return.js";
+import { studyPlace } from "../storage/study_root.js";
+import { readKept, keepsFiles } from "../shell/remembered_files.js";
+import { connection, CONNECTION } from "../base/connection.js";
+import { FOLLOWS, THEME } from "../base/follows.js";
+import { showMotion, still, pauseOffscreen } from "../base/motion.js";
+import { tips } from "../base/tips.js";
+import { siteVersion } from "../shell/site_version.js";
+import { flicker } from "../shell/flicker.js";
+import { header, headerPopups } from "../shell/header.js";
+import { helps } from "../base/help.js";
+import { esc, sizeText } from "../base/text.js";
+import { throttle } from "../storage/drive_throttle.js";
+import { dataMode } from "./data_mode.js";
+import { setupStage } from "./setup_stage.js";
+import { setupResults } from "./setup_results.js";
+import { sharingPanel } from "./setup_sharing.js";
+import { setupLiterature } from "./setup_literature.js";
+import { label as githubLabel, logo as githubLogo, REPO } from "../storage/github.js";
+import { panel as studyPanel } from "./panels/study.js";
+import { panel as viewDefaultsPanel } from "./panels/view_defaults.js";
+import { panel as taggingPanel } from "./panels/tagging.js";
+import { panel as articlePanel } from "./panels/article.js";
+import { sectionRail } from "./section_rail.js";
+import { panel as algorithmPanel } from "./panels/algorithm.js";
+import { panel as sourcesPanel } from "./panels/sources.js";
+import { panel as permissionsPanel } from "./panels/permissions.js";
+import { panel as imagesPanel } from "./panels/images.js";
+import { imageAddress } from "../shell/image_address.js";
+/** @import { Query } from "../shell/page.js" */
+/** @import { Stage, Action } from "../shell/stages.js" */
+/** @import { StudyJson, Json } from "../study/study_contract.js" */
+/** @import { SetupStudy, Lent, Part, Panel } from "./setup_parts.js" */
+/** @import { DataContext } from "./data_mode.js" */
+/**
+ * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
+ * @typedef {{ work: typeof work, calls: typeof calls }} SetupForTests
+ */
+
+const $ = /** @type {Query} */ ((s) => document.querySelector(s));
+const DEFAULT_STUDY = "viewer";
+// the status line with nothing under way: the page has no Load to ask for
+const READY = "Ready.";
+// what the user does here, kept on this device for a problem report (req/shell/report/action-log)
+const log = actionLog();
+log.watch();
+
+// ---------- the status line and the calls in flight ----------
+/**
+ * @param {string} text
+ * @param {boolean} [err]
+ */
+function status(text, err) {
+  const s = $("#status");
+  s.textContent = text; s.classList.toggle("err", !!err);
+  if (err) log.add(text, "error");
+}
+const calls = networkCalls({ bar: $("#sb-calls"), servers: {
+  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  github: { name: githubLabel, logo: `<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
+  site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
+}, say: (text, err) => status(text, err) });
+$("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol + githubLogo.symbol);
+
+// ---------- settings: the user's, as the account keeps them ----------
+/**
+ * @template [T=Json]
+ * @param {string} key
+ * @param {T} [fallback]
+ * @returns {Json | T}
+ */
+function readJSON(key, fallback = /** @type {T} */ ({})) {
+  try { return JSON.parse(/** @type {string} */ (localStorage.getItem(key))) || fallback; } catch { return fallback; }
+}
+/**
+ * @param {string} key
+ * @param {unknown} v
+ */
+function writeJSON(key, v) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
+  signIn.changed(key);
+}
+// the settings that follow the user, drawn again once the account's have replaced this device's
+function reapply() {
+  let t = null;
+  try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  showMotion(); showAccess();
+}
+
+// ---------- signing in (req/shell/account/sign-in) ----------
+const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
+const signIn = account({
+  renewed: () => flickers.renewed(),
+  keys: FOLLOWS,
+  watched: (sending) => calls.begin("store", "your settings", { sending }),
+  owed: (what) => work.begin(what),
+  waits: (what) => calls.begin("store", `${what}, waiting for you to sign back in`),
+  guide: guide(/** @type {HTMLDialogElement} */ ($("#guide-dlg"))),
+  menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")),
+  applied: () => reapply(),
+  // after the page's own start, which this may run during
+  changed: () => queueMicrotask(async () => {
+    data.signedIn(); if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+    showAccess(); selector.readMembers().then(selector.draw);
+  }),
+});
+remote.use(signIn);
+remote.watched((sending, what = "") => calls.begin("store", what, { sending }));
+
+// ---------- the page's own ways ----------
+headerPopups($);
+menusIn(document);
+showMotion();
+dialogMotion(still);
+foldMotion();
+focusReturn();
+helps($);
+pauseOffscreen();
+header({ $, signIn });
+const { tip, closeTip } = tips({ readJSON, writeJSON });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON });
+const net = connection({ online: $("#sb-online"), says: { online: "Online.", offline: "Offline: no internet. Study Setup needs the internet." } });
+
+// ---------- notices: a short message, at the top of the page ----------
+/**
+ * @param {string} text
+ * @param {{ signOut?: boolean }} [options]
+ */
+function notice(text, { signOut = false } = {}) {
+  $("#notice-text").textContent = text; $("#notice").hidden = false;
+  $("#notice-sign-out").hidden = !signOut;
+  $("#notice-ok").focus();
+}
+$("#notice-ok").onclick = () => { $("#notice").hidden = true; };
+$("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out").click(); };
+
+// ---------- the study, and what the store lets this user do in it ----------
+/** @type {SetupStudy | null} */
+let manifest = null;
+const place = studyPlace(remote, () => manifest, { hiddenTags: true });
+// what the store lets the signed-in user write in the study (req/shell/data/roles), read as the study comes in; while the sign-in's
+// token has run out, or the store does not answer, the ones it last gave this user here, marked stale or failed; null while unknown
+/** @type {StoreRoles | null} */
+let storeRoles = null;
+// Study Setup works online only: opened offline it says so and asks the store nothing; once its folders were on show, the network
+// going leaves them as they are, their controls waiting for it as the page's do everywhere
+let live = false;
+const offlineNow = () => !live && net.isOffline();
+const maySave = () => signIn.signedIn() && !!storeRoles?.tagger;
+const mayManage = () => signIn.signedIn() && !!storeRoles?.manager && remote.ready;
+/** @returns {Promise<StoreRoles>} */
+async function readRoles() {
+  if (offlineNow()) return { manager: false, tagger: false };
+  const name = "roles:" + /** @type {SetupStudy} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
+  if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
+  // while the store is asked, the note is the page's waiting control, saying what is checked
+  const slot = !live && signIn.signedIn()
+    ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
+  if (slot) $("#setup-note").hidden = false;
+  try {
+    const got = await place.roles();
+    signIn.learn(name, got);
+    slot?.done();
+    return got;
+  } catch (e) {
+    console.warn("roles not read:", e);
+    slot?.failed(e);
+    return { ...last(), failed: true };
+  }
+}
+const stageAllows = (/** @type {Action} */ action) => !!manifest && allows(manifest.stage, action);
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
+// the study's stage changed, by a promotion here or a read: what follows from it is drawn again
+/** @param {Stage | null} stage */
+function setStage(stage) {
+  if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;
+  manifest.stage = stage;
+  showStage($, manifest); data.stageChanged();
+}
+// the user's access, or the study, changed: the page shows to those the store lets write the root, on the store's answer alone, never
+// on one kept from before the sign-in ran out, and on none while the store has not yet answered for this study
+function showAccess() {
+  if (!manifest || (!storeRoles && signIn.signedIn() && !offlineNow())) return;
+  const manage = mayManage() && !offlineNow() && (live || !storeRoles?.stale);
+  const link = $("#open-setup");
+  link.hidden = !manage;
+  link.setAttribute("href", studyAddress(manifest.id));
+  live ||= manage; data.open(manage); note(manage);
+}
+// what the page says in place of its folders, to whom it is not for or while it cannot reach the store
+/** @param {boolean} manage */
+function note(manage) {
+  const n = $("#setup-note");
+  // no verdict on the account but the store's: with the sign-in run out it is asked once the person signs back in
+  // (req/shell/account/sign-in-again)
+  const says = offlineNow() ? "Study Setup needs the internet: you are offline."
+    : manage ? "" : signIn.signedIn() && storeRoles?.stale ? `Checking with ${remote.label} whether this account may write this study's folder…` : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : storeRoles?.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
+    : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
+  n.textContent = says; n.hidden = !says;
+}
+// Leave Study Setup… goes back to the study's own page once the sign-in has answered: a click may open one window, so a sign-in run out
+// is renewed there
+$("#open-setup").onclick = (e) => {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false;
+  e.preventDefault();
+  const go = () => location.assign(/** @type {HTMLAnchorElement} */ ($("#open-setup")).href);
+  signIn.forRead().then(go, go);
+};
+
+// ---------- problems: a report of what went wrong (problem_report.js) ----------
+problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
+  ["Site version", VERSION],
+  ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],
+] });
+
+// ---------- the study's address, and the switcher ----------
+// the site's own folder: the study page's address is a study's id there, the default study's the folder itself
+const HOME = new URL("../", import.meta.url).pathname;
+// the study the address names, null where it names none (req/setup/page)
+const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search).get("study");
+const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
+// where the switcher takes this page: the other study's setup
+const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
+const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
+const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
+  stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
+studyRequest({ $, remote, signIn });
+// One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
+// too. Swaps run one after another, each to wherever the address is by then.
+let swapping = Promise.resolve();
+/** @param {string} id */
+function goTo(id) {
+  /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = false;
+  if (studyOf(location) === id) return;
+  history.pushState(null, "", addressOf(id));
+  swap();
+}
+addEventListener("popstate", () => swap());
+function swap() {
+  swapping = swapping.then(async () => {
+    const id = studyOf(location), was = manifest?.id;
+    if (!id) return chooseStudy();
+    if (id === was) return;
+    // a study whose file cannot be read does not come in, and the one on show stays, at its own address
+    let read;
+    if (was) {
+      try { if (!/^[\w-]+$/.test(id) || !(read = await calls.during("site", "the study", () => fetch(`../studies/${id}/study.json`))).ok) throw new Error(`no study "${id}"`); } catch (e) {
+        history.replaceState(null, "", addressOf(was));
+        return status("Error: " + (/** @type {Error} */ (e).message || e), true);
+      }
+    }
+    manifest = null; $("#notice").hidden = true; $("#tip").hidden = true;
+    try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
+    status(READY);
+  });
+}
+// the network back: what is asked of the store, asked again
+addEventListener(CONNECTION, (e) => {
+  if (e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
+});
+// the study comes in, counted as the page's work until it is in
+// What the open reads, asked at once on a device where this account opened the study before: the root's listing and the
+// settings file beside the check whether it may open the study, and once it may, what that file names and the account's roles
+// in the root; the walk of the data folders and the sharing check, which open only for a manager, ahead of the roles' answer
+// only where the account managed the study last time. The open's own reads then take these answers (req/setup/open-reads)
+/** @param {string} id @param {Promise<boolean>} allowed */
+async function readAhead(id, allowed) {
+  const manager = /** @type {StoreRoles | null} */ (signIn.learned("roles:" + id))?.manager === true;
+  await Promise.all([place.settings({ summaries: true }).catch(() => null),
+    allowed.then((yes) => (yes ? place.roles().catch(() => null) : null)),
+    ...(manager ? [dm.ahead(allowed), sharing.ahead(allowed)] : [])]);
+}
+/** @type {(id: string, read?: Response) => Promise<void>} */
+const mountStudy = (id, read) => work.during(mountNow(id, read), `study ${id} coming in`);
+/**
+ * @param {string} id
+ * @param {Response} [read]
+ */
+async function mountNow(id, read) {
+  if (!/^[\w-]+$/.test(id)) throw new Error(`no study "${id}"`);
+  const base = `../studies/${id}/`;
+  const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
+  if (!r.ok) throw new Error(`no study "${id}"`);
+  manifest = /** @type {SetupStudy} */ (complete(/** @type {StudyJson} */ (await r.json()), id));
+  storeRoles = null;
+  // the study's settings and index files by the ids this device keeps for the account, beside the check whether it may open the
+  // study; the reads below take them only where the root's listing and the settings file name the same
+  // (req/shell/study/remembered-reads)
+  const known = !!place.root() && signIn.signedIn() && !!signIn.token() && !offlineNow();
+  if (known) {
+    work.during(readKept({ signIn, study: id, root: /** @type {string} */ (place.root()), read: (f) => /** @type {(id: string) => Promise<void>} */ (place.reader.guess)(f) }), "the study's kept files read");
+  }
+  const refused = selector.refusal(manifest);
+  if (known && keepsFiles(signIn, id, /** @type {string} */ (place.root()))) work.during(readAhead(id, refused.then((no) => !no)), "the study's open read ahead");
+  const no = await refused;
+  if (no) {
+    manifest = null;
+    history.replaceState(null, "", addressOf(DEFAULT_STUDY));
+    await mountNow(DEFAULT_STUDY);
+    return notice(no, { signOut: signIn.signedIn() });
+  }
+  data.mount(manifest);
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); data.stageChanged();
+  selector.draw();
+  document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
+  // the study's article (req/shell/study/article)
+  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  log.add(`Opened the study “${manifest.title}”`);
+  /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
+  showStage($, manifest);
+  showAccess();
+}
+
+// ---------- what the page holds: the study's data, its sharing, stage, results and papers ----------
+// what each part is told, in the order they were made: the user signed in or out, the page shown or not, a study in, its stage changed
+/** @type {Part[]} */
+const parts = [];
+const data = {
+  signedIn: () => parts.forEach((d) => d.signedIn?.()), open: (/** @type {boolean} */ on) => parts.forEach((d) => d.open?.(on)),
+  mount: (/** @type {SetupStudy} */ m) => parts.forEach((d) => d.mount?.(m)), stageChanged: () => parts.forEach((d) => d.stageChanged?.()),
+};
+const attach = (/** @type {Part} */ d) => { parts.push(d); };
+// a button's action, counted as the page's work from the press until it is done, the button held meanwhile
+/** @type {Lent["working"]} */
+function working(btn, action) {
+  if (btn.classList.contains("working")) return;
+  return work.during(holding(btn, action), `${btn.id ? "#" + btn.id : "." + btn.className.split(" ")[0]} at work`);
+}
+/**
+ * @param {HTMLButtonElement} btn
+ * @param {() => Promise<unknown>} action
+ */
+async function holding(btn, action) {
+  // the keyboard on the button waits on its section's heading, never sent to a control elsewhere on the page
+  const head = document.activeElement === btn ? /** @type {HTMLElement | null} */ (btn.closest(".set-card")?.querySelector(":scope > h3") ?? null) : null;
+  head?.focus({ preventScroll: true });
+  btn.classList.add("working"); btn.disabled = true;
+  // whatever the page redraws meanwhile, the button stays held until the action is done
+  const hold = new MutationObserver(() => { if (!btn.disabled) btn.disabled = true; });
+  hold.observe(btn, { attributes: true, attributeFilter: ["disabled"] });
+  try {
+    await /** @type {Promise<void>} */ (new Promise((ok) => requestAnimationFrame(() => after(0, ok))));
+    await action();
+  } catch (e) { console.warn(e); } finally {
+    hold.disconnect(); btn.classList.remove("working"); btn.disabled = false;
+    if (head && document.activeElement === head) btn.focus({ preventScroll: true });
+  }
+}
+/** @param {BufferSource} bytes */
+async function sha256(bytes) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
+/** @type {Lent} */
+const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
+  // a folder's previews file, read as the study page reads it
+  folderPreviews: (folder, f) => remote.previews(folder, f),
+  // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
+  foldersChanged: (names) => dm.foldersChanged(names),
+  // the study page's address opening the study index's image of that SHA-256, with its common model where model is set
+  // (req/setup/image); null for an image the index does not hold
+  imageAddress: ({ sha }, { model = false } = {}) => (sha ? studyAddress(/** @type {SetupStudy} */ (manifest).id) + imageAddress.format({ sha, model }) : null) };
+
+// the stage box, and what Study Setup does when Data Management has written the index or a folder of the rail was chosen
+const sd = remote.writer(signIn), reader = place.reader;
+/** @type {ReturnType<typeof setupStage> | null} */
+let stage = null;
+const setup = {
+  // a folder chosen in the rail shows the Images & Models view
+  viewChosen: () => rail.images(),
+  // the study file's index or marks were written: what the stage box lists of them is read again
+  indexed: () => stage?.stageChanged(),
+  leave() {},
+};
+const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
+attach(dm);
+
+// Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
+// which of the three shares
+const sharing = sharingPanel(lent);
+attach(sharing);
+
+// the stage (req/setup/promote): promoted and moved back here, and once it is written the page's own stage follows, so that the data and
+// the marks open or close at once and the sharing is checked against what the new stage needs
+stage = setupStage({ $, reader, writer: sd, place, changed: (to) => setStage(to), calls });
+attach(stage);
+// the results (req/setup/results): the locked models' numbers, read on a press
+/**
+ * @param {string} name
+ * @param {string} text
+ * @param {string} type
+ */
+const saveFile = (name, text, type) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  after(1000, () => URL.revokeObjectURL(a.href));
+  calls.downloaded(name);
+};
+attach(setupResults({ $, reader, place, saveFile, calls }));
+attach({ stageChanged() { sharing.recheck(); } });
+
+// the study's papers (req/setup/literature), listed when their section is first seen
+const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.id ?? null,
+  summariesAt: new URL("../literature.json", import.meta.url), linkOf: (id) => remote.sharing.link("file", id) });
+
+// the settings page's sections, by their data-panel, each drawn by its part
+const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), tagging: taggingPanel(lent), algorithm: algorithmPanel(lent),
+  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent) };
+for (const p of Object.values(panels)) attach(p);
+
+// the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze
+/** @type {Record<string, string>} */
+const GROUPS = { setup: NAME.Setup, develop: NAME.Develop, analyze: NAME.Analyze, review: `${NAME.Review} & ${NAME.Public}` };
+for (const g of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#setup-page .set-group"))) {
+  /** @type {HTMLElement} */ (g.querySelector(".set-group-name")).textContent = GROUPS[/** @type {string} */ (g.dataset.stage)];
+}
+// the two views beside the rail, one shown at a time, each back where it was left, as is the page hidden and shown again
+const views = { images: $("#images-view"), page: $("#setup-page") };
+/** @type {Map<Element, number>} */
+const scrolled = new Map();
+const scrollers = (/** @type {HTMLElement} */ v) => [v, ...v.querySelectorAll("#images-rows")];
+const keepScroll = (/** @type {HTMLElement} */ v) => { for (const e of scrollers(v)) scrolled.set(e, e.scrollTop); };
+const backScroll = (/** @type {HTMLElement} */ v) => { for (const e of scrollers(v)) e.scrollTop = scrolled.get(e) ?? 0; };
+/** @param {"images" | "page"} view */
+function showView(view) {
+  for (const [name, v] of Object.entries(views)) {
+    if (name === view || v.hidden) continue;
+    keepScroll(v);
+    v.hidden = true;
+  }
+  const on = views[view];
+  if (!on.hidden) return;
+  on.hidden = false;
+  backScroll(on);
+  if (view === "page") rail.spy(); else dm.shown();
+}
+
+// What a section reads (the folders and sources, the papers, the algorithm, the tagging settings), read once per study in a visit, when
+// the section first comes into view or is asked for: the one place that decides when a section reads.
+/** @param {HTMLElement} scroller @param {(name: string) => void} read */
+function sectionReads(scroller, read) {
+  /** @type {Set<string>} */
+  let done = new Set();
+  const once = (/** @type {string | undefined} */ name) => { if (name && !done.has(name)) { done.add(name); read(name); } };
+  // the sections the page shows now, any part of them
+  function look() {
+    if (scroller.hidden || scroller.closest("[hidden]")) return;
+    const box = scroller.getBoundingClientRect();
+    for (const c of /** @type {NodeListOf<HTMLElement>} */ (scroller.querySelectorAll(".set-card"))) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom > box.top && r.top < box.bottom) once(c.dataset.panel);
+    }
+  }
+  return {
+    look,
+    // a section asked for by the rail or an address
+    asked: once,
+    // a study in: every section reads again, once
+    rearm() { done = new Set(); look(); },
+  };
+}
+const reads = sectionReads(views.page, (name) => {
+  if (name === "literature") work.during(literature.show(), "the study's papers");
+  else panels[/** @type {keyof typeof panels} */ (name)]?.show(true);
+});
+
+// the rail (req/setup/aspects): Images & Models as the page opens, then the settings page's sections; Images & Models chosen lists
+// every folder's images
+const rail = sectionRail({ rail: $("#setup-rail"), scroller: views.page, still, onView: showView,
+  onSection: (id) => reads.asked(/** @type {HTMLElement} */ ($(`#${id}`)).dataset.panel), onSeen: () => reads.look() });
+// an address naming a section opens the page there; one it does not know, Images & Models
+let addressed = false;
+const goToAddress = () => rail.go(decodeURIComponent(location.hash.slice(1)) || "images", { focus: false });
+addEventListener("hashchange", goToAddress);
+attach({ mount() { reads.rearm(); } });
+// the page's own layout shows to those the store lets write the root
+attach({ open(on) {
+  const was = $("#setup").hidden;
+  if (!on && !was) for (const v of Object.values(views)) if (!v.hidden) keepScroll(v);
+  $("#setup").hidden = !on;
+  if (on && was) for (const v of Object.values(views)) if (!v.hidden) backScroll(v);
+  if (on && !addressed) { addressed = true; goToAddress(); }
+} });
+
+// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too ----------
+const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
+$("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign-in"); });
+$("#sign-out").addEventListener("click", () => welcomed.forgot());
+$("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
+// for the page's tests, which drive it from outside
+window.$ = $; window.shellForTests = { work, calls };
+
+selector.load();
+// with no study in the address, the switcher's list is open and nothing more (req/setup/page)
+function chooseStudy() { $("#title").textContent = "Select Study"; /** @type {HTMLDetailsElement} */ ($("#study-menu")).open = true; status(READY); }
+const named = studyOf(location);
+if (named) mountStudy(named).then(() => status(READY)).catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
+else chooseStudy();

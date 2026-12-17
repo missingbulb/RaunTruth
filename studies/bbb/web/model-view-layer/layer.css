@@ -1,0 +1,25 @@
+@layer studies {
+/* The BBB Leakage study's marks over the image: the run's maps, pixel for pixel, while viewing; each fragment a thin ring,
+   white or grey, and an added vessel's in magenta, colours the image's own CD31 green and IgG red never carry. */
+#overlay .bbb-maps image { image-rendering: pixelated; pointer-events: none; }
+#overlay.no-vessels .bbb-vessels, #overlay.no-igg-in .bbb-igg-in, #overlay.no-igg-out .bbb-igg-out { display: none; }
+#overlay { --bbb-c: #ff00ff; }
+#overlay .bbb-items circle, #overlay .bbb-truth circle, #overlay .bbb-ring { fill: none; vector-effect: non-scaling-stroke; }
+#overlay .bbb-items circle { stroke: #fff; stroke-width: 1px; stroke-opacity: .6; cursor: pointer; }
+#overlay .bbb-items .no { stroke: #9aa0a6; stroke-opacity: .5; }
+#overlay .bbb-items .added { stroke: var(--bbb-c); stroke-opacity: .85; }
+#overlay.no-fragments .bbb-items .found { display: none; }
+#overlay .bbb-ring { stroke: #fff; stroke-width: 1.25; pointer-events: none; }
+#overlay .bbb-truth circle { stroke: var(--bbb-c); stroke-width: 1.5; }
+/* annotating: the maps go; a fragment waiting is a faint thin white ring, a decided one's goes; an added vessel keeps
+   its magenta ring; the walk's item has a magenta ring, dashed where the run gave a hint on it, and its area a dashed
+   magenta frame */
+#overlay.bbb-gt .bbb-maps { display: none; }
+#overlay.bbb-gt .bbb-items .found.todo { stroke-opacity: .7; }
+#overlay.bbb-gt .bbb-items .found.yes, #overlay.bbb-gt .bbb-items .found.no { display: none; }
+#overlay.bbb-gt.no-gt-cands .bbb-items .found, #overlay.bbb-gt.no-gt-added .bbb-items .added { display: none; }
+#overlay.bbb-gt .bbb-ring { stroke: var(--bbb-c); stroke-width: 2; }
+#overlay.bbb-gt .bbb-ring.hinted { stroke-dasharray: 4 3; }
+#overlay .bbb-frame { fill: none; stroke: var(--bbb-c); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay.no-gt-frame .bbb-frame { display: none; }
+}

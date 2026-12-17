@@ -2,12 +2,14 @@
 (dev/requirements/shell-states.json), with each study's own elements grafted in from its states.json
 (req/checks/spec-layout), every state the paths reach and what each element shows there, written as the
 matrix (dev/requirements/shell-states.GENERATED.md) and as the browser test's expectations
-(web-tests/shell-states.GENERATED.json). The shell's paths open the study it names; a study's own paths open it.
+(web-tests/shell-states.GENERATED.json). The shell's paths open the study it names; a study's own paths open it,
+and are written apart, to the study's own web-tests/states.GENERATED.md and .json (req/checks/shell-states/per-study).
 
-    python3 dev/tools/build/shell_states.py          # write both
-    python3 dev/tools/build/shell_states.py --check  # exit 1 when either is out of date
+    python3 dev/tools/build/shell_states.py          # write them all
+    python3 dev/tools/build/shell_states.py --check  # exit 1 when any is out of date
 """
 import copy
+import glob
 import json
 import os
 import re
@@ -15,9 +17,12 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
-STUDIES = os.path.join(ROOT, 'studies')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build import study_dirs, study_layout, web_files
 MATRIX = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.GENERATED.md')
 EXPECT = os.path.join(ROOT, 'web-tests', 'shell-states.GENERATED.json')
+# a study's own, under its folder
+OWN = os.path.join('web-tests', 'states.GENERATED.')
 
 # what each action leaves changed; the browser test does the same action on the page
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
@@ -37,14 +42,15 @@ ACTIONS = {
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
     'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    # Start New alone, the runner offered and the algorithm not run (req/shell/processing/runner)
+    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False}),
     'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
     'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
     'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
-    'preview': ('Preview', {'selected': 'image', 'image': 'preview', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
-    'zpreview': ('Preview a z-stack', {'selected': 'image', 'image': 'preview', 'stack': True, 'counted': False, 'imageLarge': False, **ASK}),
-    'original': ('Load Original', {'image': 'original', **ASK}),
+    # an image chosen on Study Setup, which opens nothing there (req/setup/image)
+    'image': ('Image', {'selected': 'image'}),
     'offline': ('Offline', {'online': False}),
     'online': ('Online', {'online': True}),
     'unload': ('Unload', {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
@@ -59,10 +65,10 @@ ACTIONS = {
     'zoom': ('Zoom in', {'imageFits': False}),
 }
 # the actions after which the study has opened afresh on the same image
-AFRESH = ('scratch', 'local', 'edit')
+AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
-         'hasDraft': False, 'maySave': False, 'edited': False}
+         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
 # what the page shows of an element, as the browser reads it: on (shown, usable, a box open), off (shown, disabled),
 # held (shown, saying it needs the internet, req/shell/offline/default), folded (a box shown folded), gone (not
@@ -74,9 +80,10 @@ MARK = {'shown': '●', 'disabled': '◐', 'held': '⊖', 'folded': '▸', 'hidd
 
 def derived(s):
     """What the rules may name besides the vars: the study makes ground truth for this user, and the image carries a model:
-    the algorithm's run, or an annotation loaded; always for a study that keeps no GT actions (req/shell/annotate/choice)."""
+    the algorithm's run, an annotation loaded, or the study's empty model Start New puts on it; always for a study that keeps
+    no GT actions (req/shell/annotate/choice)."""
     return {**s, 'makesTruth': s['annotating'] and s['stage'] in ANNOTATING,
-            'hasModel': not s['keepsLog'] or s['counted'] or s['route'] in ('local', 'drive')}
+            'hasModel': not s['keepsLog'] or s['counted'] or s['route'] in ('scratch', 'local', 'drive')}
 
 
 def nodes(tree, parent=None, depth=0):
@@ -116,9 +123,9 @@ def facts(study):
     toolbar's Model menu (req/shell/image/toolbar)."""
     d = study['study']
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
-            'shows3d': d.get('viewer') == 'image3d', 'masks': (d.get('summary') or {}).get('mask') is True,
+            'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
-            'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('model'))}
+            'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
 
 
 def walk(study, roots, paths):
@@ -139,7 +146,7 @@ def walk(study, roots, paths):
     return out
 
 
-# the stages whose users may annotate: those the stage table opens annotating in (web/stages.js)
+# the stages whose users may annotate: those the stage table opens annotating in (web/shell/stages.js)
 ANNOTATING = ('Setup', 'Develop', 'Analyze')
 DEFAULT = -1  # an element's own state when none of its cases matches: as its parent shows
 
@@ -181,7 +188,8 @@ def cases(n):
 
 def build(rules, studies):
     """studies: {id: its states.json, and its study.json as 'study'}. The shell's paths open rules['study'], each
-    study's own paths open it; every study walked has the shell's tree with its grafts."""
+    study's own paths open it; every study walked has the shell's tree with its grafts. Gives ({id: (expectations,
+    matrix)} for the shell's study and each study walking paths of its own, the gaps over them all)."""
     shell = {n['name'] for n, _, _ in nodes(rules['tree'])}
     walked = [(rules['study'], rules['roots'], rules['paths'])] + [
         (i, st.get('roots', {}), st['paths']) for i, st in sorted(studies.items()) if st.get('paths')]
@@ -219,7 +227,7 @@ def build(rules, studies):
                           'actions': p['actions'],
                           'states': [{'label': label, 'expect': {k: (None if a == 'undecided' else SEEN[v]) for k, (v, a) in c.items()}}
                                      for label, c in rows]})
-            tables.append((f"{title} · {p['root']}: {' · '.join(label for label, _ in rows[1:])}", tree, rows))
+            tables.append((i, f"{title} · {p['root']}: {' · '.join(label for label, _ in rows[1:])}", tree, rows))
     every = list(dict.fromkeys(every))
     case = lambda k: 'its default' if k == DEFAULT else f'case {k + 1}'
     names = list(dict.fromkeys(name for name, _ in every))
@@ -240,14 +248,22 @@ def build(rules, studies):
     }
     elements = {i: [{'name': n['name'], 'select': n['select'], 'control': bool(n.get('control')), 'box': bool(n.get('box')),
                      'parent': parent['name'] if parent else None} for n, parent, _ in nodes(tree)] for i, tree in trees.items()}
-    return {'elements': elements, 'paths': paths}, markdown(tables), {k: v for k, v in gaps.items() if v}
+    files = {i: ({'elements': {i: elements[i]}, 'paths': [p for p in paths if p['study'] == i]},
+                 markdown([t[1:] for t in tables if t[0] == i], None if i == rules['study'] else studies[i]['study']['title']))
+             for i in trees}
+    return files, {k: v for k, v in gaps.items() if v}
 
 
-def markdown(tables):
-    lines = ['# The shell\'s states',
-             '',
-             'Generated by `dev/tools/build/shell_states.py` from [shell-states.json](shell-states.json) and each '
-             'study\'s `states.json` (`req/checks/shell-states`): do not edit; change the rules and run it again.',
+def markdown(tables, study=None):
+    """The matrix: the shell's, or with study the title of one, that study's own paths."""
+    lines = ([f'# {study}\'s states in the shell', '',
+              'Generated by `dev/tools/build/shell_states.py` from the shell\'s `dev/requirements/shell-states.json` and '
+              'this study\'s `states.json` (`req/checks/shell-states/per-study`): do not edit; change the rules and run it again.']
+             if study else
+             ['# The shell\'s states', '',
+              'Generated by `dev/tools/build/shell_states.py` from [shell-states.json](shell-states.json) '
+              '(`req/checks/shell-states`): do not edit; change the rules and run it again. Each study walking paths of '
+              'its own has their tables in its own `web-tests/states.GENERATED.md`.']) + [
              '',
              'Each table is one path: the study it opens, a root (the study\'s stage, who is signed in and whether the store lets them save) and '
              'the actions taken from it, one column per state. ● shown · ◐ disabled · ⊖ held offline · ▸ folded · ○ hidden · '
@@ -299,46 +315,83 @@ def graft(rules, study):
     return rules
 
 
+def opens3d(d):
+    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): one of its layers draws there, or it has none."""
+    said = [open(f, encoding='utf-8').read() for part in ('model-view-layer', 'model-edit-layer')
+            for f in glob.glob(os.path.join(d, 'web', part, '*.js'))]
+    return not said or any(re.search(r'^export const on3d = true;', t, re.M) for t in said)
+
+
 def load():
     """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study' and its
     panels' HTML as 'panels'})."""
     with open(RULES, encoding='utf-8') as f:
         rules = json.load(f)
     studies = {}
-    for i in sorted(os.listdir(STUDIES)):
-        if not os.path.exists(os.path.join(STUDIES, i, 'states.json')):
+    for d in study_dirs():
+        if not os.path.exists(os.path.join(d, 'states.json')):
             continue
-        with open(os.path.join(STUDIES, i, 'states.json'), encoding='utf-8') as f, \
-                open(os.path.join(STUDIES, i, 'study.json'), encoding='utf-8') as g:
-            studies[i] = {**json.load(f), 'study': json.load(g)}
-        panels = studies[i]['study']['web'].get('panels')
+        i = os.path.basename(d)
+        with open(os.path.join(d, 'states.json'), encoding='utf-8') as f, \
+                open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
+            studies[i] = {**json.load(f), 'study': study_layout.complete(json.load(g), d), 'dir': d}
+        studies[i]['opens3d'] = opens3d(d)
+        panels = web_files(d, 'panels')
         if panels:
-            with open(os.path.join(STUDIES, i, panels), encoding='utf-8') as f:
-                studies[i]['panels'] = f.read()
+            studies[i]['panels'] = ''.join(open(os.path.join(d, f), encoding='utf-8').read() for f in panels)
     return rules, studies
 
 
+def places(rules, studies):
+    """{id: (its expectations' path, its matrix's)}: the shell's study's are the shell's files, any other study's are
+    in its own folder."""
+    return {i: (EXPECT, MATRIX) if i == rules['study'] else (os.path.join(st['dir'], OWN + 'json'), os.path.join(st['dir'], OWN + 'md'))
+            for i, st in [(rules['study'], None)] + sorted(studies.items()) if i == rules['study'] or st.get('paths')}
+
+
 def outputs():
-    expect, matrix, gaps = build(*load())
-    return json.dumps(expect, indent=1, ensure_ascii=False) + '\n', matrix, gaps
+    """({path: its text}, the gaps, [a study's own generated files no study writes now])."""
+    rules, studies = load()
+    files, gaps = build(rules, studies)
+    where = places(rules, studies)
+    texts = {}
+    for i, (expect, matrix) in files.items():
+        texts[where[i][0]] = json.dumps(expect, indent=1, ensure_ascii=False) + '\n'
+        texts[where[i][1]] = matrix
+    return texts, gaps, leftovers(texts, study_dirs())
+
+
+def leftovers(texts, dirs):
+    """The study's own generated files in dirs that no study writes now, as one left by a study that no longer walks
+    paths of its own."""
+    return [p for d in dirs for p in glob.glob(os.path.join(d, OWN + '*')) if p not in texts]
+
+
+def expectations():
+    """Every expectations file the generator writes, the shell's first."""
+    rules, studies = load()
+    return [e for e, _ in places(rules, studies).values()]
 
 
 def main(argv):
-    expect, matrix, gaps = outputs()
+    texts, gaps, left = outputs()
     if gaps:
         for kind, what in gaps.items():
             print(f'{kind}: ' + '; '.join(what))
         return 1
     if '--check' in argv:
-        stale = [p for p, text in ((EXPECT, expect), (MATRIX, matrix))
-                 if not os.path.exists(p) or open(p, encoding='utf-8').read() != text]
+        stale = [os.path.relpath(p, ROOT) for p, text in texts.items()
+                 if not os.path.exists(p) or open(p, encoding='utf-8').read() != text] + [os.path.relpath(p, ROOT) for p in left]
         if stale:
             print('out of date, run dev/tools/build/shell_states.py: ' + ', '.join(stale))
             return 1
         return 0
-    for p, text in ((EXPECT, expect), (MATRIX, matrix)):
+    for p, text in texts.items():
+        os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, 'w', encoding='utf-8') as f:
             f.write(text)
+    for p in left:
+        os.remove(p)
     return 0
 
 

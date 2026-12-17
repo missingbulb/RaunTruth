@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks the left bar's drawers: Load, Analysis and Summary, always there, stacked
 // with no gap, with no number and no check, the open ones marked, Data Management's own drawers not among them; one
 // waiting for the stage before it folded to its title and inert, opening as that stage ends; Load folding once an image
@@ -22,7 +22,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -37,10 +37,10 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const device = w.device().signedInAs(w.tagger()).withEditHistoryShown();
 await record(await device.context());
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 
 // the left bar's drawers as the user sees them: the title, open or folded by any of its contents shown or not, and
 // "waits" for one that is inert; the drawers on show: Data Management's own are not, out of it
@@ -93,7 +93,7 @@ const slides = await page.evaluate(() => !!document.startViewTransition && CSS.s
 const slid = slides ? await moved(page, before, /^drawer-/) : null;
 await mustHold(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
 await boxes(["Image open", "Analysis open", "Summary folded waits"], "its title opens a folded drawer");
-await mustHold((await beside(0)).join() === "unload", "open, the Load drawer's header carries unload image", await beside(0));
+await mustHold((await beside(0)).join() === "unload,image-dl", "open, the Load drawer's header carries unload image and Download Image", await beside(0));
 await title(0);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");
 // a folded drawer opens from anywhere on it, not only its title: a click at the far end of its row; an open one folds
@@ -115,17 +115,45 @@ await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
 await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
-// each coloured edge says why on its box's title, and what changes it (req/shell/left-bar/edges)
-const whys = await page.evaluate(() => ["image-box", "analysis-box", "summary-box"].map((id) => document.querySelector(`#${id} > .sec-head h2`).title));
-await mustHold(/this computer/.test(whys[0]) && /Drive/.test(whys[0]) && /not final/i.test(whys[1]) && /task/i.test(whys[1]) && /study's area/.test(whys[2]),
-  "hovering a box's title says why its edge has its colour, and how to change it", whys);
+// an orange or red edge carries a round mark at the box's top-left corner, in its colour; hovering it says why the edge
+// has its colour and what changes it, in the page's tip box; a green edge has none, its reason on the title
+// (req/shell/left-bar/edges)
+const dots = () => page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
+  const d = b.querySelector(".edge-why");
+  if (!d?.checkVisibility()) return "none";
+  const r = d.getBoundingClientRect(), box = b.getBoundingClientRect(), c = getComputedStyle(d);
+  return { colour: c.backgroundColor, round: parseFloat(c.borderTopLeftRadius) >= r.width / 2 - 0.5,
+    corner: r.left < box.left + 12 && r.top < box.top + 12, help: d.dataset.help, title: d.title };
+}));
+const tone = (v) => page.evaluate((v) => { const i = document.createElement("i"); document.body.append(i); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }, v);
+const [red, orange] = [await tone("--no"), await tone("--orange")];
+let d = await dots();
+await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none" && d.slice(0, 2).every((x) => x.round && x.corner && !x.title),
+  "a red and an orange edge each carry a round mark of its colour at the box's top-left corner, no browser tooltip on it; a green edge none", d);
+const hoverWhy = async (id) => { await page.mouse.move(0, 0); await page.hover(`#${id} .edge-why`);
+  await page.waitForFunction(() => !document.querySelector("#tip").hidden);
+  return page.evaluate(() => { const t = document.querySelector("#tip"); return t.checkVisibility() ? t.textContent : null; }); };
+const whyImage = await hoverWhy("image-box"), whyAnalysis = await hoverWhy("analysis-box");
+await mustHold(/this computer/.test(whyImage) && /Drive/.test(whyImage) && /not final/i.test(whyAnalysis) && /task/i.test(whyAnalysis),
+  "hovering a box's mark shows why its edge has its colour, and how to change it, in the page's tip box", [whyImage, whyAnalysis]);
+await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "a green edge's reason stays on its box's title",
+  await page.getAttribute("#summary-box > .sec-head h2", "data-help"));
+await page.click("#analysis-box .edge-why");
+await boxes(["Image folded", "Analysis open", "Summary open"], "a click on the mark neither folds nor opens its box");
+await page.click("#image-box .edge-why");
+await boxes(["Image folded", "Analysis open", "Summary open"], "nor a folded one");
+await page.mouse.move(0, 0);
 await title(1); await title(2);
 await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
+d = await dots();
+await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none", "and the marks stay on the folded boxes", d);
 await title(1); await title(2);
 await page.check("#fx-done");
 await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
-await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")),
-  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "title"));
+await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")),
+  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "data-help"));
+d = await dots();
+await mustHold(d[1] === "none", "green now, the Analysis box's mark is gone", d);
 await page.click("#gt-undo");
 await edgesAre(["red", "orange", "green"], "the check undone: orange again");
 const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
@@ -133,7 +161,7 @@ const parts = await page.evaluate(() => ({ runner: document.querySelector("#run"
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
   "the study's runner and its tasks, titled Analysis Tasks, are in the Analysis drawer: the bar has three drawers and no more", parts);
 // the tasks split by purpose (req/shell/ground-truth/tasks): progress a strip under the header, the open task alone under the
-// runner, Undo and Redo in the image's toolbar, the unsaved count beside Upload
+// runner, Undo and Redo in the mode row, and no count of unsaved actions
 const split = await page.evaluate(() => {
   const q = (sel) => document.querySelector(sel);
   // under the header, and under the mode row the owner put there on 2026-11-29
@@ -143,13 +171,31 @@ const split = await page.evaluate(() => {
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
-    keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };
+    keys: [q("#gt-undo").dataset.help, q("#gt-redo").dataset.help], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
-await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
+await mustHold(split.counters.join() === "0/1 Count checked,2 Marks", "each task is a counter in the strip", split.counters);
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
-await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",
-  "Undo and Redo are tool buttons after Edit History's, each naming its key, and the unsaved count stands in Upload's row", split);
+// an item of the open task brought into view, as a scroll to it or a Tab onto it does, lands above Update Common Model's row
+// resting at the bar's foot, never under it
+{
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: vp.width, height: 360 });
+  const seen = await page.evaluate(() => {
+    const bar = document.querySelector("#left"), el = document.querySelector("#fx-check");
+    bar.scrollTop = 0; el.scrollIntoView({ block: "nearest" });
+    const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { over: bar.scrollHeight > bar.clientHeight, shown: el.checkVisibility(), hit: !!at && (at === el || el.contains(at)), at: at && `${at.tagName.toLowerCase()}#${at.id}`, y: Math.round(r.y) };
+  });
+  await page.setViewportSize(vp);
+  await mustHold(seen.over && seen.shown && seen.hit, "an item of the open task scrolled into view lands above Update Common Model's row, not under it", seen);
+}
+await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && !split.unsaved,
+  "Undo and Redo are tool buttons after Edit History's, each naming its key, and no count of unsaved actions shows (the draft keeps itself)", split);
+// the mode row's tool buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the box
+const spill = await page.evaluate(() => { const box = document.querySelector("#analysis-box").getBoundingClientRect();
+  return [...document.querySelectorAll("#mode-row > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });
+await mustHold(spill.length >= 3 && spill.every((b) => !b.over && !b.key), "the mode row's tool buttons hold their icon alone, nothing past their edge", spill);
 await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
   { analysis: await beside(1), summary: await beside(2) });
 // the header's controls sit at its far edge, the title at its near one (row-indicators-edges)

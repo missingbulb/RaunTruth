@@ -1,4 +1,4 @@
-"""The page's own image reader (web/image_open.js) for a test, under Node through image_open_driver.mjs: an image
+"""The page's own image reader (web/formats/image_open.js) for a test, under Node through image_open_driver.mjs: an image
 file opened as the page opens it, as (meta, flattened planes [C, H, W], slices [C, Z, H, W] or None). A file the
 browser or libheif would decode (a PNG, a JPEG, a HEIC) is decoded by Pillow and handed over as its pixels; order, a study's module
 naming its channels' order, puts them in it as the page does."""
@@ -31,7 +31,7 @@ def open_images(tmp_path, *files, view=None, order=None):
         jobs.append(job)
     spec = tmp_path / 'open_jobs.json'
     spec.write_text(json.dumps(jobs))
-    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(spec), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(spec), check=False)
     assert r.returncode == 0, r.stderr
     out = []
     for job, line in zip(jobs, r.stdout.splitlines()):

@@ -1,0 +1,40 @@
+# Recipes read from https://github.com/miura/NEUBIAS_AnalystSchool2020/blob/4773130f62b0e3ec21993e9368c89bcb8242624c/
+- id: neubias-analyst-school-2020-surface-depth-by-laplacian-energy
+  name: Find the first sharp plane of a stack
+  problem_class: focus-projection
+  also:
+    - calibration-qc
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/miura/NEUBIAS_AnalystSchool2020/blob/4773130f62b0e3ec21993e9368c89bcb8242624c/Workflow_deconstruction/Group1/auto_find_depth.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: 5
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: prominence 10000; crop around the brightest point
+    - op: focus-measure-per-slice
+      params:
+        metric: mean of 5x5 Laplacian response
+      note: 5x5 centre-surround kernel, then sigma 2 blur, negatives clipped
+    - op: z-axis-profile
+    - op: profile-extrema-1d
+      params:
+        window: 7
+      note: moving mean, first local maximum = surface slice
+  unit: unknown
+  outputs:
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Take the first maximum of a smoothed per-slice sharpness curve, not the global one, to find where the sample surface starts
+  hooks:
+    - pre

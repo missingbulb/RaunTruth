@@ -14,8 +14,8 @@ def test_a_deadline_a_test_keeps_for_itself_is_found(tmp_path):
         'web-tests/a_driver.mjs': ('const end = Date.now() + 10000, t0 = Date.now();\n'
                                    'for (const end = Date.now() + 5000; inflight && Date.now() < end; ) await next;\n'
                                    'let deadline=Date.now()+ms;\n'),
-        'studies/x/tests/b_driver.mjs': '  const end = Date.now() + 8000;\n',
-    }) == ['studies/x/tests/b_driver.mjs:1'] + [f'web-tests/a_driver.mjs:{n}' for n in range(1, 4)]
+        'studies/x/web-tests/b_driver.mjs': '  const end = Date.now() + 8000;\n',
+    }) == ['studies/x/web-tests/b_driver.mjs:1'] + [f'web-tests/a_driver.mjs:{n}' for n in range(1, 4)]
 
 
 def test_the_wait_helpers_a_token_expiry_a_marked_wait_a_comment_and_page_code_are_not(tmp_path):

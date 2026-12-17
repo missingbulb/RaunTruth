@@ -1,0 +1,11 @@
+{
+ "format": "rauntruth-metrics/1",
+ "measured": "on no ground truth yet: precision and recall are unknown",
+ "dataset_sha256": null,
+ "images": [],
+ "scoring": null,
+ "versions": {
+  "blobs": {"precision": null, "recall": null},
+  "bright": {"precision": null, "recall": null}
+ }
+}

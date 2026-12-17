@@ -9,19 +9,41 @@ so does a local preview:
 
 It also fetches the third-party wheels the studies install into Pyodide (packages Pyodide does not
 ship, each study's python.wheels) into web/vendor/, so the page never depends on PyPI at run time;
-writes the version history the page shows (version_history.py) and the studies its header offers
-(studies.json); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
+writes the version history the page shows (version_history.py) and the Study Directory its header offers
+(studies.json), each study's name, stage and description as its study.json says them, the page reading each study's own settings
+file and keeping what they say on the device (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
-page (req/shell/site/landing, which lists no study); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
+page (req/shell/site/landing, which lists no study); links, in the head of each page of the app, every module its script imports (preloads.py, req/shell/site/preload); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
 loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google. The folder its dialog opens on is each study's own (the first of files.folders in its study.json).
 """
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 from html import escape
 
+import preloads
 import version_history
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
+import study_layout  # noqa: E402  (the lab's, which the build shares)
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+# the tests' own studies, which the shell's tests open and the site never publishes
+TEST_STUDIES = os.path.join(ROOT, 'web-tests/studies')
+
+
+def study_dirs():
+    """Every study's folder, the real ones' and the tests' own, by id."""
+    found = glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')) + glob.glob(os.path.join(TEST_STUDIES, '*', 'study.json'))
+    return sorted((os.path.dirname(p) for p in found), key=os.path.basename)
+
+
+def web_files(d, kind):
+    """A study's web files of one kind, 'panels' (its HTML) or 'style' (its CSS), its page module's and its parts', each
+    relative to the study's folder d (req/shell/study/parts)."""
+    ext = {'panels': '.html', 'style': '.css'}[kind]
+    return sorted(os.path.relpath(p, d).replace(os.sep, '/') for p in glob.glob(os.path.join(d, 'web', '**', '*' + ext), recursive=True))
+
+
 # the address a shared link's preview and the sitemap name the site by
 SITE_URL = 'https://www.rauntruth.com'
 APP = 'app'
@@ -38,39 +60,58 @@ OFFLINE_TREES = (APP, 'studies')
 # the files at the site's top the app's pages load, kept with them
 OFFLINE_FILES = ('analytics.js',)
 # what only Study Setup (req/setup/page) loads, which works online only: left out of that list
-OFFLINE_NOT = ('setup.html', 'setup.js', 'data_mode.js', 'previews_writer.js')
+OFFLINE_NOT = ('setup.html', 'study-management/setup.js', 'study-management/setup.css', 'study-management/data_mode.js', 'study-management/previews_writer.js')
 # the app's own addresses, which no study may take
 RESERVED = ('setup',)
 # what only Study Setup's sharing check loads (req/setup/sharing-check): left out of that list too
-OFFLINE_NOT += ('setup_stage.js', 'setup_sharing.js', 'sharing-link.svg', 'sharing-named.svg', 'sharing-editor.svg')
+OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_sharing.js', 'study-management/sharing-link.svg',
+                'study-management/sharing-named.svg', 'study-management/sharing-editor.svg')
 # what only Study Setup's Literature loads (req/setup/literature)
-OFFLINE_NOT += ('setup_literature.js', 'literature.json')
+OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
+# what only Study Setup's sections load: a module and a stylesheet most panels have, under study-management/panels, and its rail
+PANELS = ('study', 'view_defaults', 'tagging', 'algorithm', 'sources', 'permissions', 'images')
+OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ext in ('js', 'css'))
+OFFLINE_NOT += ('study-management/panels/article.js', 'study-management/section_rail.js')
+# what Study Settings' sub-tabs share (req/setup/settings)
+OFFLINE_NOT += ('study-management/settings_rows.js',)
 
 
 def wheels():
     """Every study's pinned wheels, once each."""
     pins = set()
     for path in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')):
-        pins.update(json.load(open(path))['python']['wheels'])
+        pins.update((study_layout.read(os.path.dirname(path)).get('python') or {}).get('wheels', []))
     return sorted(pins)
 
 
+STAGES = ('Setup', 'Develop', 'Analyze', 'Review', 'Public')
+
+
 def studies(root):
-    """The studies the header's switcher may offer (req/shell/study/visibility), [{id, title, stage, icon?, root?}] by title:
-    every one but those marked unlisted; each with its stage, the icon it names, if any, relative to the study's folder, and
-    its Drive root's id, which the page asks Drive about. Which of them a visitor is offered the page decides at run time
-    (shell/study/members)."""
-    found = [json.load(open(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
-    folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
-    entry = lambda m: {**{k: m[k] for k in ('id', 'title', 'stage', 'icon') if k in m}, **({'root': folder(m).group(1)} if folder(m) else {})}
-    return sorted((entry(m) for m in found if m['visibility'] != 'unlisted'), key=lambda m: m['title'])
+    """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, icon?, root?}] by title: every study under
+    studies/ as its study.json lists it, with its icon and its Drive root's id; a title the study.json lacks is the study's id, and a
+    stage a rooted study's lacks is Setup. A study with no root, the Image Viewer, keeps the stage its study.json names, or none.
+    The page reads each study's own settings file, and keeps what they say (req/shell/study/directory)."""
+    found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
+    listing = []
+    for m in sorted(found, key=lambda m: m['id']):
+        entry = {k: m[k] for k in ('id', 'icon', 'title', 'stage', 'description') if k in m}
+        entry.setdefault('title', m['id'])
+        folder = re.search(r'/folders/([\w-]+)', m.get('root') or '')
+        if folder:
+            entry['root'] = folder.group(1)
+            if entry.get('stage') not in STAGES:
+                entry['stage'] = 'Setup'
+        listing.append(entry)
+    return sorted(listing, key=lambda m: m['title'].lower())
 
 
-def study_pages(root, top):
+def study_pages(root, top, listing=None):
     """The page's copies, one per listed study, [<id>.html]; an id the app already serves at its top
-    (top: the names under app/) would hide that file or be hidden by it, and is refused."""
+    (top: the names under app/) would hide that file or be hidden by it, and is refused. listing: the Study Directory,
+    listed from the studies' own files where not given."""
     pages = []
-    for s in studies(root):
+    for s in listing if listing is not None else studies(root):
         taken = {s['id'], s['id'] + '.html'} & (set(top) | set(RESERVED))
         if taken:
             raise ValueError(f'study "{s["id"]}" would take {", ".join(sorted(taken))}, which the site already serves')
@@ -84,11 +125,11 @@ def config_js(env):
         return None
     settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')}}
     return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY and GOOGLE_CLIENT_ID\n'
-            f'window.NOR_CONFIG = {json.dumps(settings)};\n')
+            f'window.RAUNTRUTH_CONFIG = {json.dumps(settings)};\n')
 
 
 def shell_ships(rel):
-    return not rel.endswith(('.py', '.md'))
+    return not rel.endswith(('.py', '.md', '.d.ts'))
 
 
 def served(rel):
@@ -102,13 +143,13 @@ def served(rel):
 
 
 def study_ships(rel, python_dirs):
-    """A study's standard layout: study.json, its page part under web/ (never Python), and the
+    """A study's standard layout: study.json, its page part under web/ (never Python nor a type declaration), and the
     modules directly in the folders its Python is imported from, which is all the page's importer
     can reach. Its docs, data, tests and lab notes stay in the repo."""
     if rel == 'study.json':
         return True
     if rel.startswith('web/'):
-        return not rel.endswith('.py')
+        return not rel.endswith(('.py', '.d.ts'))
     return rel.endswith('.py') and os.path.dirname(rel) in python_dirs
 
 
@@ -150,14 +191,14 @@ def published(root):
             sid = parts[1]
             if sid not in dirs:
                 manifest = os.path.join(root, 'studies', sid, 'study.json')
-                dirs[sid] = {d.strip('/') for d in json.load(open(manifest))['python']['paths']} if os.path.isfile(manifest) else None
+                dirs[sid] = {d.strip('/') for d in (study_layout.read(os.path.dirname(manifest)).get('python') or {}).get('paths', [])} if os.path.isfile(manifest) else None
             if dirs[sid] is not None and study_ships('/'.join(parts[2:]), dirs[sid]):
                 yield rel
 
 
-def assemble(root, out, env):
-    """Copies the published set into out/ beside the files tracked there;
-    returns the file count."""
+def assemble(root, out, env, listing=None):
+    """Copies the published set into out/ beside the files tracked there; each study's page carries the name and description the
+    Study Directory holds for it (listing, or the studies' own study.json). Returns the file count."""
     kept = {os.path.relpath(os.path.join(root, p), out) for p in tracked(root)}
     for d, _, fs in os.walk(out):
         for f in fs:
@@ -176,11 +217,16 @@ def assemble(root, out, env):
         elif os.path.isfile(src):
             shutil.copy2(src, os.path.join(app, name))
     top = {served(rel).split('/')[1] for rel in files if served(rel).startswith(APP + '/')} | set(GENERATED)
+    for page in glob.glob(os.path.join(app, '*.html')):
+        text = preloads.preloaded(page)
+        with open(page, 'w') as f:
+            f.write(text)
     index = open(os.path.join(app, 'index.html')).read()
-    for page in study_pages(root, top):
+    listing = listing if listing is not None else studies(root)
+    for page in study_pages(root, top, listing):
         sid = page[:-len('.html')]
         with open(os.path.join(app, page), 'w') as f:
-            f.write(study_head(index, json.load(open(os.path.join(root, 'studies', sid, 'study.json')))))
+            f.write(study_head(index, {**study_layout.read(os.path.join(root, 'studies', sid)), **next(s for s in listing if s['id'] == sid)}))
     landing = os.path.join(out, 'index.html')
     text = list_browsers(open(landing).read(), json.load(open(os.path.join(root, 'web', 'browsers.json')))['supported'])
     with open(landing, 'w') as f:
@@ -217,8 +263,8 @@ def attr(html, tag, value):
 
 
 def study_head(index, m):
-    """The page as a study's own address serves it: its title, and its icon, poster and description where its study.json names
-    them (req/shell/site/icons), each relative to the page, as the shell names them."""
+    """The page as a study's own address serves it: its title, description, icon and poster (req/shell/site/icons), each
+    relative to the page, as the shell names them."""
     base = f'../studies/{m["id"]}/'
     html = re.sub(r'<title>[^<]*</title>', lambda _: f'<title>{escape(m["title"])}</title>', index, count=1)
     html = attr(html, '<meta property="og:title"', escape(m['title']))
@@ -323,9 +369,10 @@ def vendor():
 if __name__ == '__main__':
     vendor()
     write_json(version_history.OUT, version_history.history(ROOT), indent=1)
-    write_json(os.path.join(WEB, 'studies.json'), studies(ROOT), indent=1)
+    directory = studies(ROOT)
+    write_json(os.path.join(WEB, 'studies.json'), directory, indent=1)
     write_json(os.path.join(WEB, 'literature.json'), literature(ROOT), indent=1)
-    count, drive = assemble(ROOT, SITE, os.environ)
+    count, drive = assemble(ROOT, SITE, os.environ, listing=directory)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(SITE) for f in fs)
     print(f'build: assembled {count} repo files under dev/build/site/, {size / 1e6:.1f} MB; '
           + ('Google Drive loading is on' if drive else 'no GOOGLE_API_KEY, so Google Drive loading stays off'))

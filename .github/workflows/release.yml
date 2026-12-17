@@ -1,0 +1,155 @@
+name: Release
+# The site released nightly and on demand (gh workflow run release.yml), once main's newest commit that is not a release
+# passed Tests (req/checks/ci-sets/release-gate), and the released site checked as a visitor meets it
+# (req/checks/live-site); the release task owns the deploy.
+on:
+  # nightly, best-effort: GitHub may fire it late or drop a night; a failed night opens an issue (report-failure)
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+# one release at a time; a second asked for meanwhile waits for it
+concurrency:
+  group: release
+  cancel-in-progress: false
+# bash, so a piped step fails with the command that failed in it
+defaults:
+  run:
+    shell: bash
+jobs:
+  # main's newest commit that is not a release, and its Tests run as GitHub records it, waited on while it is going
+  tested:
+    name: Find main's Tests run
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 50
+          filter: blob:none
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          said=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" HEAD) && ok=1 || ok=
+          echo "Tests: $said" >> "$GITHUB_STEP_SUMMARY"
+          echo "$said"
+          [ -n "$ok" ]
+
+  release:
+    name: Wake the site release
+    needs: tested
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+    outputs:
+      ships: ${{ steps.ships.outputs.ships }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # the release's own precondition, asked here: a run with nothing to ship wakes no release, and the live check waits for none
+      - name: Ask whether anything is left for the release to ship
+        id: ships
+        run: |
+          said=$(node .claudinite/local/packs/nor-finder/release/ships.mjs "$GITHUB_SHA")
+          echo "$said" >> "$GITHUB_STEP_SUMMARY"
+          echo "ships=${said%%:*}" >> "$GITHUB_OUTPUT"
+      - if: steps.ships.outputs.ships == 'yes'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/claudinite
+            ~/.npm/_cacache
+          key: cn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.claudinite/settings.yaml') }}
+          restore-keys: cn-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install the pinned engine
+        if: steps.ships.outputs.ships == 'yes'
+        run: npx --yes --prefer-offline @claudinite/setup@1.0.1
+      # the release task is on no schedule (settings.yaml), so a wake alone finds nothing to run: the item is filed first
+      - name: File the site release
+        if: steps.ships.outputs.ships == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .claudinite/bin/cn work create cloudflare-site/site-release --context "Filed by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID once main's Tests passed."
+      - name: Wake the site release
+        if: steps.ships.outputs.ships == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run claudinite-scheduler.yml -R "$GITHUB_REPOSITORY" -f wake=cloudflare-site/site-release
+
+  # the test image, which the live check runs in
+  image:
+    name: Load tests image
+    uses: ./.github/workflows/test-image.yml
+    with:
+      engines: chromium
+    permissions:
+      contents: read
+      packages: write
+
+  # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): once it
+  # serves the release this run woke, and on what it serves where this run released nothing
+  live:
+    name: Check the live site
+    needs: [image, release]
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Wait for a release holding this commit to be served
+        id: released
+        if: needs.release.outputs.ships == 'yes'
+        run: |
+          said=$(sh dev/tools/live-site/released.sh "$GITHUB_SHA" "https://$(jq -r '.routes[0].pattern' wrangler.json)/")
+          echo "$said" >> "$GITHUB_STEP_SUMMARY"
+          # a release that parks or fails leaves the site as it was checked
+          case "$said" in none*) echo "none=1" >> "$GITHUB_OUTPUT" ;; esac
+      - if: steps.released.outputs.none != '1'
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - name: Check every study on the released site
+        if: steps.released.outputs.none != '1'
+        run: docker run --rm -v "$PWD:/repo" -w /repo -v "$GITHUB_STEP_SUMMARY:/summary.md" -e GITHUB_STEP_SUMMARY=/summary.md "$IMAGE" node dev/tools/live-site/check_site.mjs "https://$(jq -r '.routes[0].pattern' wrangler.json)" live-site
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.released.outputs.none != '1' }}
+        with:
+          name: live-site
+          path: live-site
+
+  # a failed night reaches a person as one open issue, commented on each night it fails again
+  report-failure:
+    name: Report a failed night
+    needs: [tested, release, image, live]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Release: the nightly release failed"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Failed again: $RUN" > /dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="The nightly Release run failed: $RUN. Close this once a night passes." > /dev/null; fi

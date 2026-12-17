@@ -1,4 +1,4 @@
-"""req/shell/image/opens-fitted: the zoom each image opens at, on the fixture study in headless Chromium with a
+"""req/shell/image/opens-fitted: the zoom each image opens at, on TestStudy in headless Chromium with a
 stand-in worker (image_fit_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest

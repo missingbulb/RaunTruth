@@ -1,0 +1,102 @@
+{
+ "about": "A second manager, signed in, on Study Setup's page, where Drive lets them write the study's folder: the study's files were made by the first manager's page, so the page asks Google's picker before saving over them.",
+ "goals": {
+  "person": "a researcher who has just been made a second manager of a colleague's study, on its management page",
+  "goals": [
+   "Add a note to the images of day 1 that their slides were damaged, so that everyone sees it.",
+   "Find out which stage the study is in, and move it on to the next one."
+  ]
+ },
+ "page": "setup",
+ "study": "teststudy",
+ "stage": "Develop",
+ "user": {
+  "email": "second@acme.example",
+  "name": "Acme Second"
+ },
+ "events": {
+  "pickerAnswers": 4
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example",
+   "second@acme.example"
+  ],
+  "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "madeBy": "owner@acme.example",
+  "tree": [
+   {
+    "name": "Lab images",
+    "children": [
+     {
+      "name": "Cohort A",
+      "children": [
+       {
+        "name": "Day 1",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse01_slice03.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse02 slice1 (copy).png",
+          "sample": "png"
+         }
+        ]
+       },
+       {
+        "name": "Day 7",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "bench notes.jpg",
+          "sample": "photo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Empty folder",
+      "children": []
+     },
+     {
+      "name": "2026-03-14 two channels.tif",
+      "sample": "tif"
+     },
+     {
+      "name": "z-stack 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "upload cut short.png",
+      "sample": "broken"
+     },
+     {
+      "name": "Überblick ölfärbung.png",
+      "sample": "png"
+     },
+     {
+      "name": "wide scan.png",
+      "sample": "large"
+     }
+    ]
+   }
+  ]
+ },
+ "allow": [
+  "status of 403 \\(Forbidden\\) \\(https://www\\.googleapis\\.com/upload/drive/v3/files/",
+  "not picked in Google's window"
+ ]
+}

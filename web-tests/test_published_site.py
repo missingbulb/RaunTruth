@@ -5,6 +5,7 @@ icons and posters; req/shell/site/crawlers: the sitemap and robots.txt.
 Run: python3 -m pytest web-tests/test_published_site.py
 """
 import glob
+import html as markup
 import json
 import os
 import pytest
@@ -28,12 +29,12 @@ def test_every_study_ships_its_manifest_page_part_and_python():
     got = published()
     for sid in STUDIES:
         base = f'studies/{sid}'
-        m = json.load(open(os.path.join(ROOT, base, 'study.json')))
-        assert f'{base}/study.json' in got
-        for key in ('module', 'panels', 'style'):
-            if key in m['web']:
-                assert f'{base}/{m["web"][key]}' in got, m['web'][key]
-        for d in m['python']['paths']:
+        m = build.study_layout.read(os.path.join(ROOT, base))
+        assert f'{base}/study.json' in got and f'{base}/{m["page"]}' in got
+        for key in ('panels', 'style'):
+            for f in build.web_files(os.path.join(ROOT, base), key):
+                assert f'{base}/{f}' in got, f
+        for d in (m.get('python') or {}).get('paths', []):
             for f in glob.glob(os.path.join(ROOT, base, d, '*.py')):
                 assert os.path.relpath(f, ROOT) in got, f
         if 'driveThumbs' in m:
@@ -45,18 +46,18 @@ def test_nothing_else_of_a_study_ships():
         if not p.startswith('studies/'):
             continue
         sid, rest = p.split('/')[1], p.split('/', 2)[2]
-        m = json.load(open(os.path.join(ROOT, 'studies', sid, 'study.json')))
-        top = [d.rstrip('/') for d in m['python']['paths']]
+        m = build.study_layout.read(os.path.join(ROOT, 'studies', sid))
+        top = [d.rstrip('/') for d in (m.get('python') or {}).get('paths', [])]
         python = rest.endswith('.py') and os.path.dirname(rest) in top
-        page = rest.startswith('web/') and not rest.endswith('.py')
+        page = rest.startswith('web/') and not rest.endswith(('.py', '.d.ts'))
         assert rest == 'study.json' or python or page, p
 
 
 def test_every_file_a_study_page_fetches_is_published():
-    """req/nor/metrics: a file the page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
+    """A file a study's page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
-    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '*.js')):
+    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
         rel = os.path.relpath(module, ROOT)
         for target in re.findall(r'new URL\("([^"]+)", import\.meta\.url\)', open(module).read()):
             fetched.append((rel, os.path.normpath(os.path.join(os.path.dirname(rel), target))))
@@ -66,22 +67,26 @@ def test_every_file_a_study_page_fetches_is_published():
 
 
 def test_research_files_stay_home():
+    """A study's research (its docs, lab, algorithm tests, data notes and requirements) is never published."""
     got = published()
-    for kept in ('studies/nor/docs/requirements.md', 'studies/nor/tests/test_red_floor.py',
-                 'studies/nor/lab/ledger.md', 'studies/nor/lab/STATE.md',
-                 'studies/nor/lab/browser/bench_live.mjs', 'studies/nor/data/sources.json',
-                 'studies/nor/docs/WARMUP.md'):
-        assert os.path.exists(os.path.join(ROOT, kept)), f'{kept} moved: pick another research file'
-        assert kept not in got, kept
+    research = [p for p in glob.glob('studies/*/**', root_dir=ROOT, recursive=True) if os.path.isfile(os.path.join(ROOT, p))
+                if re.match(r'studies/[^/]+/(docs|lab|algorithm-tests|data)/|studies/[^/]+/requirements\.md$', p)]
+    assert len(research) >= 20, f'found {len(research)} research files: the sweep is not looking at the studies'
+    assert not [p for p in research if p in got]
     assert not any(p.startswith('dev/') for p in got)
 
 
 def test_the_shell_ships_its_page_and_not_its_tooling():
     got = published()
-    for page in ('web/index.html', 'web/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
+    for page in ('web/index.html', 'web/study/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
                  'web/icon.svg', 'web/poster.jpg'):
         assert page in got, page
     assert 'web/version_history.md' not in got
+
+
+def test_a_type_declaration_stays_home_beside_the_module_it_describes():
+    assert not build.shell_ships('web/study/records.d.ts') and build.shell_ships('web/study/records.js')
+    assert not build.study_ships('web/model/shapes.d.ts', set()) and build.study_ships('web/model/shapes.js', set())
 
 
 def test_the_repo_around_the_site_never_ships():
@@ -100,13 +105,14 @@ def test_assembling_copies_the_set_under_the_published_tree(tmp_path):
 
 def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(tmp_path):
     build.assemble(ROOT, str(tmp_path), {})
-    assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'shell.js').is_file()
-    assert not (tmp_path / 'web').exists() and not (tmp_path / 'shell.js').exists()
-    assert (tmp_path / 'studies' / 'fixture' / 'study.json').is_file()
+    assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'study' / 'shell.js').is_file()
+    assert not (tmp_path / 'web').exists() and not (tmp_path / 'study').exists()
+    assert all((tmp_path / 'studies' / sid / 'study.json').is_file() for sid in STUDIES)
+    assert not (tmp_path / 'studies' / 'teststudy').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
         assert (tmp_path / page).is_file(), page
     assert build.served('web/sw.js') == 'app/sw.js' and build.served('site/index.html') == 'index.html'
-    assert build.served('studies/nor/study.json') == 'studies/nor/study.json'
+    assert build.served('studies/acme/study.json') == 'studies/acme/study.json'
 
 
 def test_no_address_from_before_the_move_is_redirected(tmp_path):
@@ -131,20 +137,20 @@ def test_the_wrangler_config_builds_and_publishes_the_site_tree():
 
 
 def listed_studies(tmp_path, *studies):
-    for sid, visibility in studies:
+    for sid in studies:
         os.makedirs(tmp_path / 'studies' / sid)
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title(), visibility=visibility)))
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title())))
     return str(tmp_path)
 
 
 def test_each_listed_study_is_published_under_its_own_path(tmp_path):
     """req/shell/study/folder-and-address: rauntruth.com/app/<id> is the page, published again as app/<id>.html, which Cloudflare serves at /app/<id>."""
-    root = listed_studies(tmp_path, ('alpha', 'listed'), ('hidden', 'unlisted'), ('mine', 'listed'))
+    root = listed_studies(tmp_path, 'alpha', 'mine')
     assert build.study_pages(root, {'index.html', 'shell.js'}) == ['alpha.html', 'mine.html']
 
 
 def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
-    root = listed_studies(tmp_path, ('vendor', 'listed'))
+    root = listed_studies(tmp_path, 'vendor')
     for taken in ({'vendor'}, {'vendor.html'}):
         try:
             build.study_pages(root, taken)
@@ -156,25 +162,30 @@ def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
 
 def test_a_study_named_setup_is_refused(tmp_path):
     """req/setup/page: app/setup is Study Setup's address, which no study may take, whatever the app serves at its top."""
-    root = listed_studies(tmp_path, ('setup', 'listed'))
+    root = listed_studies(tmp_path, 'setup')
     with pytest.raises(ValueError, match='setup'):
         build.study_pages(root, {'index.html', 'shell.js'})
 
 
 def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_path):
     """req/setup/page: Study Setup is online only, so the page and what only it loads are not kept for working offline."""
-    assert 'web/setup.html' in published() and 'web/setup.js' in published()
+    assert {'web/setup.html', 'web/study-management/setup.js', 'web/study-management/setup.css'} <= published()
     build.assemble(ROOT, str(tmp_path), {})
     assert (tmp_path / 'app' / 'setup.html').is_file()
     listed = {f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']}
-    assert not listed & {'setup.html', 'setup.js', 'data_mode.js'}, listed
-    assert {'index.html', 'shell.js'} <= listed
+    assert not listed & {'setup.html', 'study-management/setup.js', 'study-management/setup.css', 'study-management/data_mode.js'}, listed
+    # each section's panel, a module and mostly a stylesheet of its own, is Study Setup's alone; the Article shares the About's
+    panels = {f'study-management/panels/{n}.{ext}' for n in ('study', 'view_defaults', 'tagging', 'algorithm', 'sources', 'permissions', 'images') for ext in ('js', 'css')}
+    panels.add('study-management/panels/article.js')
+    assert {f[len('web/'):] for f in published() if f.startswith('web/study-management/panels/')} == panels
+    assert not listed & panels, listed
+    assert {'index.html', 'study/shell.js'} <= listed
 
 
 def test_the_repos_studies_take_no_path_the_app_serves():
     top = {p.split('/')[1] for p in map(build.served, published()) if p.startswith('app/')} | set(build.GENERATED)
     assert len(top) >= 5, top
-    assert 'nor.html' in build.study_pages(ROOT, top)
+    assert sorted(build.study_pages(ROOT, top)) == sorted(f'{sid}.html' for sid in STUDIES)
 
 
 def test_the_privacy_policy_terms_and_license_are_published_at_the_top_and_linked(tmp_path):
@@ -209,10 +220,17 @@ def test_the_landing_page_opens_the_app_and_lists_no_study(tmp_path):
     assert re.search(r'<a [^>]*href="app/"', landing), 'the landing page does not open the app'
     assert len(build.studies(ROOT)) >= 3
     assert not re.search(r'id="studies"', landing), 'the landing page has a list of studies'
-    for s in build.studies(ROOT) + [dict(id='fixture', title='Fixture')]:
+    for s in build.studies(ROOT) + [dict(id='teststudy', title='TestStudy')]:
         assert not re.search(rf'href="app/{re.escape(s["id"])}"', landing), f'{s["id"]} is linked from the landing page'
         assert s['title'] not in landing, f'{s["title"]} is named on the landing page'
     assert 'src="analytics.js"' in landing
+
+
+def test_the_landing_page_says_phones_and_tablets_are_not_supported(tmp_path):
+    """req/shell/site/landing, req/shell/browsers/supported: beside the browsers, a phone or tablet is said to be outside them."""
+    build.assemble(ROOT, str(tmp_path), {})
+    said = re.sub(r'<[^>]+>', ' ', (tmp_path / 'index.html').read_text().partition('Supported browsers')[2].partition('</ul>')[0])
+    assert re.search(r'phones? and tablets? are not supported', said, re.I), said
 
 
 def test_every_folder_the_build_publishes_from_is_one_a_release_watches():
@@ -236,6 +254,21 @@ def test_the_landing_page_shows_the_intro_video_and_reaches_youtube_only_on_play
     assert 'YouTube' in (tmp_path / 'privacy.html').read_text(), 'the privacy policy does not name YouTube'
 
 
+def test_the_landing_page_opens_on_the_video_and_shows_the_app_after_how_it_works(tmp_path):
+    """req/shell/site/landing: the hero carries the intro video; screenshots of the app the site serves follow How it works;
+    "never uploaded" and "open source" are said once each."""
+    build.assemble(ROOT, str(tmp_path), {})
+    landing = (tmp_path / 'index.html').read_text()
+    hero = re.search(r'<section class="hero">(.*?)</section>', landing, re.S)
+    assert hero and 'class="video"' in hero.group(1), 'the hero does not carry the intro video'
+    after = landing.split('<h2>How it works</h2>')[1]
+    shots = re.findall(r'<img [^>]*class="shot"[^>]*src="([^"]+)"', after)
+    assert len(shots) >= 2 and all((tmp_path / s).is_file() for s in shots), f'How it works is not followed by two screenshots the site serves: {shots}'
+    body = re.sub(r'<[^>]+>', ' ', landing.split('<body>')[1]).lower()
+    for promise in ('never uploaded', 'open source'):
+        assert body.count(promise) == 1, f'the landing page says "{promise}" {body.count(promise)} times'
+
+
 def test_the_landing_page_lists_the_supported_browsers_the_page_checks_for(tmp_path):
     """req/shell/browsers/supported: the landing page's list is the one the status bar's icon is drawn from."""
     build.assemble(ROOT, str(tmp_path), {})
@@ -250,7 +283,7 @@ def test_the_landing_page_lists_the_supported_browsers_the_page_checks_for(tmp_p
 
 def meta(html, prop):
     m = re.search(rf'<meta (?:property|name)="{prop}" content="([^"]*)"', html)
-    return m and m.group(1)
+    return m and markup.unescape(m.group(1))
 
 
 def icon_of(html):
@@ -282,14 +315,16 @@ def test_the_site_and_the_app_each_carry_their_own_icon_and_poster(tmp_path):
 
 
 def test_a_studys_address_carries_its_own_icon_and_poster_or_the_apps(tmp_path):
-    """req/shell/site/icons: study.json's icon, poster and description, under its web/, reach its address; a study naming none keeps the app's."""
+    """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and the name and
+    description its study.json gives the Study Directory reach its address."""
     build.assemble(ROOT, str(tmp_path), {})
     site, own = build.SITE_URL, 0
-    assert len(build.studies(ROOT)) >= 3
-    for s in build.studies(ROOT):
-        m = json.load(open(os.path.join(ROOT, 'studies', s['id'], 'study.json')))
+    listed = build.studies(ROOT)
+    assert len(listed) >= 3
+    for s in listed:
+        m = build.study_layout.read(os.path.join(ROOT, 'studies', s['id']))
         html = (tmp_path / 'app' / (s['id'] + '.html')).read_text()
-        assert meta(html, 'og:title') == s['title'] and re.search(rf'<title>{re.escape(s["title"])}</title>', html)
+        assert meta(html, 'og:title') == m['title'] and re.search(rf'<title>{re.escape(m["title"])}</title>', html)
         assert meta(html, 'og:url') == f'{site}/app/{s["id"]}'
         assert icon_of(html) == (f'../studies/{s["id"]}/{m["icon"]}' if 'icon' in m else 'icon.svg'), s
         assert meta(html, 'og:image') == (f'{site}/studies/{s["id"]}/{m["poster"]}' if 'poster' in m else f'{site}/app/poster.jpg'), s
@@ -331,7 +366,9 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT)
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
-    assert {'index.html', 'shell.js', 'sw.js', '../studies/nor/study.json'} <= {f['path'] for f in files}
+    listed = {f['path'] for f in files}
+    assert {'index.html', 'study/shell.js', 'sw.js'} <= listed
+    assert [p for p in listed if re.fullmatch(r'\.\./studies/[^/]+/study\.json', p)]
 
 
 def test_the_build_lists_each_studys_article_summaries_with_the_paper_each_names(tmp_path):

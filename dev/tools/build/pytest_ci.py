@@ -1,13 +1,16 @@
 """In CI every test must run: a test that skips there for a missing slide, node, Pyodide or
 Chromium would leave the run green while covering nothing, so a skip fails the run instead. The one
 exception is a test marked flaky on the engine running it: its failure is reported as an expected one,
-and the issue the mark names is where it gets fixed."""
+and the issue the mark names is where it gets fixed. A test marked unsupported records how a case the owner declared
+unsupported behaves today, and passes; the mark names its issue and why (req/checks/unsupported)."""
 import os
 import subprocess
 from importlib import metadata
 import sys
 
 import pytest
+
+import wait_ledger
 
 BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build.py')
 _built = []
@@ -17,6 +20,16 @@ _built = []
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
+    unsupported = item.get_closest_marker('unsupported')
+    if unsupported and report.when == 'call':
+        issue, why = unsupported.kwargs.get('issue'), unsupported.kwargs.get('why')
+        if not issue or not why:
+            report.outcome = 'failed'
+            report.longrepr = 'an unsupported mark names its issue and why the case is not supported: unsupported(issue=N, why="...")'
+        elif report.failed:
+            report.longrepr = (f'the unsupported case #{issue} ({why}) no longer behaves as recorded: where it is now '
+                               f'supported, the test asserts that and the mark comes off\n{report.longreprtext}')
+        return
     flaky = item.get_closest_marker('flaky')
     if flaky and report.failed and os.environ.get('PW_ENGINE', 'chromium') in flaky.kwargs['engines']:
         report.outcome = 'skipped'
@@ -27,14 +40,41 @@ def pytest_runtest_makereport(item, call):
         report.longrepr = f'skipped in CI, where every test must run: {report.longrepr}'
 
 
+class _FailuresAsTheyCome:
+    """Each failure told with its traceback the moment its report reaches the run that prints, so whoever watches the
+    output can start on it while the rest still runs, rather than meeting it in the summary after the last test."""
+
+    def __init__(self, config):
+        self.config = config
+
+    def pytest_runtest_logreport(self, report):
+        if not report.failed:
+            return
+        terminal = self.config.pluginmanager.get_plugin('terminalreporter')
+        if terminal is None:
+            return
+        word = 'FAILED' if report.when == 'call' else 'ERROR'
+        terminal.write_line('')
+        terminal.write_line(f'{word} {report.nodeid} ({report.when})', red=True, bold=True)
+        terminal.write_line(report.longreprtext)
+        terminal.flush()
+
+
 def pytest_configure(config):
-    config.addinivalue_line('markers', 'full: drives Node, Pyodide or Chromium, or measures speed or memory; '
-                                       'left out of the quick local loop (-m "not full")')
+    # every conftest importing this hook calls it; one teller per run, and none in an xdist worker, whose output no one sees
+    if not hasattr(config, 'workerinput') and not config.pluginmanager.has_plugin('failures-as-they-come'):
+        config.pluginmanager.register(_FailuresAsTheyCome(config), 'failures-as-they-come')
+    wait_ledger.register(config)
+    config.addinivalue_line('markers', 'full:drives Node, Pyodide or Chromium, or measures speed or memory; '
+                                       'left out where neither is installed (-m "not full")')
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "
                                        '(req/checks/other-engines)')
+    config.addinivalue_line('markers', 'every_loop: runs in every quick loop, whatever it takes (quick.py)')
     config.addinivalue_line('markers', 'flaky(issue, engines): fails now and then on those engines (chromium, firefox, '
                                        'webkit), so a failure there is reported as expected until the issue is fixed')
+    config.addinivalue_line('markers', 'unsupported(issue, why): asserts how a case the owner declared unsupported behaves '
+                                       'today, wrong as it is (req/checks/unsupported)')
     # A deliberate suppression (owner's call, #685): scikit-image before 0.27 sets an array's shape in
     # grayreconstruct, which NumPy 2.5 deprecates; 0.27 reshapes instead, and the filter stops applying there.
     if _version('scikit-image') < (0, 27):

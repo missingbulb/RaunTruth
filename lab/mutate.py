@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'trick_pool'))
 import tricks as T
 
 REJECT_Q, RESCUE_Q = 0.10, 0.90
-NULLS = 8
+MIN_NULLS = 20
 TILE, ZOOM, GRID = 160, 3, 20
 # an agent's mark within this many pixels of an item is on it
 MARK_PX = 5
@@ -98,14 +98,31 @@ def mutant(c, m, base):
     return out
 
 
-def mutations(kinds, chans, only=None, nulls=False):
+def slot(m):
+    kind, _, chans, mode, _, _ = parse(m)
+    return kind, '+'.join(chans), mode or ''
+
+
+def null_counts(real):
+    """{slot: how many null mutants it runs}: as many as its real mutants, never fewer than MIN_NULLS."""
+    n = {}
+    for m in real:
+        n[slot(m)] = n.get(slot(m), 0) + 1
+    return {k: max(MIN_NULLS, v) for k, v in n.items()}
+
+
+def mutations(kinds, chans, only=None, nulls=False, n_nulls=None):
+    """The real mutants, or with nulls the null mutants, n_nulls[slot] of them per slot (MIN_NULLS where it names none)."""
     av = T.available(); out = []
-    ids = [f'null-{i}' for i in range(NULLS)] if nulls else [t for t in T.KIND if not av[t] and (not only or t in only)]
+    ids = [f'null-{i}' for i in range(max([MIN_NULLS, *(n_nulls or {}).values()]))] if nulls else \
+        [t for t in T.KIND if not av[t] and (not only or t in only)]
     for tid in ids:
         if 'pre' in kinds and (nulls or T.KIND[tid] == 'pre'):
-            out += [f'pre:{tid}@{ch}' for ch in chans + ['+'.join(chans)]]
+            out += [f'pre:{tid}@{ch}' for ch in chans + (['+'.join(chans)] if len(chans) > 1 else [])]
         if 'verify' in kinds:
             out += [f'verify:{tid}@{ch}:{mo}' for ch in chans for mo in ('reject', 'rescue')]
+    if nulls:
+        out = [m for m in out if int(parse(m)[1].split('-')[1]) < (n_nulls or {}).get(slot(m), MIN_NULLS)]
     return out
 
 
@@ -209,18 +226,19 @@ def sweep(c, a, items, registry):
           f"kept by all: {((y == 0) & np.array(list(registry.values())).all(0)).sum()} false | "
           f"not runnable here: {', '.join(t for t, miss in T.available().items() if miss) or 'none'}")
     os.makedirs(a.out, exist_ok=True); rows = []
-    last = os.path.join(a.out, 'sweep.json'); bar = {}
-    slot = lambda m: (parse(m)[0], '+'.join(parse(m)[2]), parse(m)[3] or '')
+    last = os.path.join(a.out, 'sweep.json'); bar = {}; n_nulls = {}
     if a.cmd == 'one':
         bar = {tuple(k.split('|')): tuple(v) for k, v in (json.load(open(last)).get('chance', {}) if os.path.exists(last) else {}).items()}
         print(f'chance bar from the last sweep in {a.out}' if bar else 'no chance bar: run a sweep first, so its nulls are in --out')
     else:
         null = {}
-        for m in mutations(kinds, chans, nulls=True):
+        n_nulls = null_counts(ms)
+        for m in mutations(kinds, chans, nulls=True, n_nulls=n_nulls):
             s = S.signal(y, registry, hb, c.hits(mutant(c, m, a.base)))
             null.setdefault(slot(m), []).append((len(s['rescued_never']), len(s['rejected_always'])))
         bar = {k: (max(v[0] for v in vs), max(v[1] for v in vs)) for k, vs in null.items()}
-        print(f'chance (most of {NULLS} null mutants, never+ / always-): ' + ', '.join(f"{k[0]}@{k[1]}{':' + k[2] if k[2] else ''} {b[0]}/{b[1]}" for k, b in bar.items()))
+        print('chance (most of the slot\'s null mutants, never+ / always-): ' + ', '.join(
+            f"{k[0]}@{k[1]}{':' + k[2] if k[2] else ''} {b[0]}/{b[1]} of {len(null[k])}" for k, b in bar.items()))
     print(f"{'mutation':46s}  tp  fp  dtp dfp  P(better) never+ always-  secs")
     for m in ms:
         t = time.time()
@@ -237,7 +255,8 @@ def sweep(c, a, items, registry):
         if s['signal']:
             sheet(c, m, items, s, a.out)
     chance = {'|'.join(k): v for k, v in bar.items()} if a.cmd == 'sweep' else {}
-    json.dump(dict(base=a.base, chance=chance, rows=rows), open(last if a.cmd == 'sweep' else os.path.join(a.out, 'one.json'), 'w'),
+    nulls_run = {'|'.join(k): v for k, v in n_nulls.items()}
+    json.dump(dict(base=a.base, chance=chance, nulls=nulls_run, rows=rows), open(last if a.cmd == 'sweep' else os.path.join(a.out, 'one.json'), 'w'),
               indent=1, default=str)
 
 

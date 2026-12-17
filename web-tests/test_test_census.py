@@ -7,7 +7,7 @@ import test_census
 
 CONFTEST = '''
 def pytest_configure(config):
-    for m in ('full', 'chromium_only', 'flaky(issue, engines)'):
+    for m in ('full', 'chromium_only', 'flaky(issue, engines)', 'unsupported(issue, why)'):
         config.addinivalue_line('markers', m)
 '''
 TESTS = '''
@@ -29,6 +29,18 @@ def test_devtools(): pass
 @pytest.mark.full
 @pytest.mark.flaky(issue=7, engines=['webkit'])
 def test_now_and_then(): pass
+
+@pytest.mark.full
+@pytest.mark.chromium_only
+def test_render_cost(): pass
+
+def test_counts(): pass
+
+@pytest.mark.unsupported(issue=9, why='two devices at once')
+def test_two_devices(): pass
+
+@pytest.mark.full
+def test_page_counts(): pass
 '''
 
 
@@ -41,15 +53,27 @@ def drawn(tmp_path):
 
 def test_every_test_is_counted_once_on_chromium_and_the_full_ones_again_on_each_other_engine(tmp_path):
     c = drawn(tmp_path)
-    assert c['chromium'] == 6
-    assert c['postponed'] == {'firefox': 4, 'webkit': 4}
-    assert c['all'] == 14
+    assert c['chromium'] == 10
+    assert c['postponed'] == {'firefox': 5, 'webkit': 5}
+    assert c['all'] == 20
 
 
 def test_a_test_ignored_under_a_flaky_mark_is_counted_where_it_is_ignored_with_its_issue(tmp_path):
     assert drawn(tmp_path)['ignored'] == [{'test': 'acme/test_acme.py::test_now_and_then', 'issue': 7, 'engines': ['webkit']}]
 
 
+def test_every_unsupported_case_is_listed_with_its_issue_and_why(tmp_path):
+    assert drawn(tmp_path)['unsupported'] == [{'test': 'acme/test_acme.py::test_two_devices', 'issue': 9, 'why': 'two devices at once'}]
+
+
 def test_the_line_says_all_of_them(tmp_path):
     line = test_census.said(drawn(tmp_path))
-    assert '14 tests' in line and '6 ' in line and '8 postponed' in line and '#7' in line, line
+    assert '20 tests' in line and '10 run on Chromium' in line and '10 postponed' in line and '#7' in line, line
+    assert 'unsupported, as recorded: test_two_devices (#9)' in line, line
+
+
+def test_the_paths_chromium_runs_are_read_off_the_test_image_as_folders_there_are():
+    # the test image may name its paths outright or by a command that prints them: either way the census gets the folders
+    paths = test_census.chromium_paths()
+    assert 'web-tests' in paths
+    assert all(os.path.isdir(os.path.join(test_census.ROOT, p)) for p in paths), paths

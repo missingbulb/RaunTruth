@@ -1,0 +1,47 @@
+- id: mtm-fiji-multi-template-matching
+  name: Object localisation by template matching with flips, rotations and box NMS
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - objects look alike up to rotation or flip (embryos, wells, organoids)
+    - one or a few example crops are available
+  source: https://github.com/multi-template-matching/MultiTemplateMatching-Fiji/blob/4d061765891c0abcc229315142230c9e510fc3e1/Fiji.app/scripts/Plugins/Multi-Template-Matching/Template_Matching_ListTemplate.py
+  paper: https://doi.org/10.1186/s12859-020-3363-7
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: manual-step
+      note: the user crops one or more templates
+    - op: roi-manager-loop
+      as_written: template set extended with vertical and horizontal flips and user-listed rotation angles
+    - op: template-matching-ncc
+      params:
+        method: zero-mean normalised cross-correlation
+      as_written: 'score map per template; alternatives: normalised square difference, normalised cross-correlation'
+    - op: peak-local-max
+      params:
+        score_threshold: 0.5
+        tolerance: 0.1
+      as_written: 'when more than one object is expected: maxima of the score map above 0.5 and standing out from their neighbourhood
+        by 0.1; otherwise the global maximum'
+    - op: non-maximum-suppression-overlap
+      params:
+        overlap: 0.4
+      as_written: hits from all templates pooled; boxes sorted by score, a box overlapping a better one by more than 0.4 dropped; stops
+        at the expected number of objects
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - outlines
+  failure_modes:
+    - scale changes are not handled; rotation only at the listed angles
+  borrow: Pool score-map peaks from several template variants and settle them with one overlap-based non-maximum suppression and an
+    expected object count
+  hooks:
+    - candidates
+    - verify

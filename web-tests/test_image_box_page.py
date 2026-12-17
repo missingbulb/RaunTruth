@@ -1,5 +1,5 @@
 """req/shell/load/button, req/shell/image/minimap, req/shell/page-state, req/shell/channels/rows: the Image box (Load and Unload at its foot, each channel's row and levels), the
-minimap over the image and the page state the shell's controls are drawn from, on the fixture study in
+minimap over the image and the page state the shell's controls are drawn from, on TestStudy in
 headless Chromium with a stand-in worker (image_box_driver.mjs); and how each channel's words and colour are
 chosen (channels_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
@@ -14,7 +14,7 @@ def test_how_a_channel_is_named_and_coloured():
 
 @pytest.fixture
 def three(png, tmp_path):
-    """The fixture's image as three channels: the first named Ch1 and shown green by the file, the second named
+    """TestStudy's image as three channels: the first named Ch1 and shown green by the file, the second named
     Nuclei and shown magenta, the third named and coloured by nothing."""
     import numpy as np, tifffile
     from PIL import Image

@@ -1,0 +1,2235 @@
+{
+ "elements": {
+  "bbb": [
+   {
+    "name": "Header",
+    "select": "header",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Logo",
+    "select": "#logo",
+    "control": false,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "Study switcher",
+    "select": "#study-menu",
+    "control": false,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "Study's icon",
+    "select": "#title-icon",
+    "control": false,
+    "box": false,
+    "parent": "Study switcher"
+   },
+   {
+    "name": "Study's name",
+    "select": "#title",
+    "control": false,
+    "box": false,
+    "parent": "Study switcher"
+   },
+   {
+    "name": "Add my Study",
+    "select": "#add-study",
+    "control": true,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "Article link",
+    "select": "#article-link",
+    "control": false,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "Dark/light switch",
+    "select": "#theme",
+    "control": true,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "You (the user menu)",
+    "select": "#user-menu",
+    "control": false,
+    "box": false,
+    "parent": "Header"
+   },
+   {
+    "name": "Layout",
+    "select": "#layout",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Left bar",
+    "select": "#left",
+    "control": false,
+    "box": false,
+    "parent": "Layout"
+   },
+   {
+    "name": "Image box",
+    "select": "#image-box",
+    "control": false,
+    "box": true,
+    "parent": "Left bar"
+   },
+   {
+    "name": "Unload",
+    "select": "#unload",
+    "control": true,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Download Image",
+    "select": "#image-dl",
+    "control": true,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Image's tags",
+    "select": "#file-tags",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Image's areas",
+    "select": "#areas",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Tag to add to the image",
+    "select": "#file-tags-add-row",
+    "control": false,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Image's tags to edit",
+    "select": "#areas-tags",
+    "control": false,
+    "box": false,
+    "parent": "Tag to add to the image"
+   },
+   {
+    "name": "Image's tag to add",
+    "select": "#file-tags-add",
+    "control": true,
+    "box": false,
+    "parent": "Tag to add to the image"
+   },
+   {
+    "name": "Add the image's tag",
+    "select": "#file-tags-go",
+    "control": true,
+    "box": false,
+    "parent": "Tag to add to the image"
+   },
+   {
+    "name": "Show damaged areas",
+    "select": "#areas-damaged-show",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Damaged areas' count",
+    "select": "#areas-damaged-count",
+    "control": false,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Mark damaged",
+    "select": "#areas-damaged-mark",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Clear damaged",
+    "select": "#areas-damaged-clear",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Show area of interest",
+    "select": "#areas-interest-show",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Area of interest's count",
+    "select": "#areas-interest-count",
+    "control": false,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Mark area of interest",
+    "select": "#areas-interest-mark",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Clear area of interest",
+    "select": "#areas-interest-clear",
+    "control": true,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Areas' hint",
+    "select": "#areas-hint",
+    "control": false,
+    "box": false,
+    "parent": "Image's areas"
+   },
+   {
+    "name": "Channels",
+    "select": "#channels",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Channel row",
+    "select": "#channels .channel",
+    "control": false,
+    "box": false,
+    "parent": "Channels"
+   },
+   {
+    "name": "Show/hide checkbox",
+    "select": "#channels .channel input[type=checkbox]",
+    "control": true,
+    "box": false,
+    "parent": "Channel row"
+   },
+   {
+    "name": "Black and white points",
+    "select": "#channels .channel .levels",
+    "control": false,
+    "box": false,
+    "parent": "Channel row"
+   },
+   {
+    "name": "Colour picker",
+    "select": "#channels .channel input[type=color]",
+    "control": true,
+    "box": false,
+    "parent": "Channel row"
+   },
+   {
+    "name": "Depth row",
+    "select": "#channels .v3-slices",
+    "control": false,
+    "box": false,
+    "parent": "Channels"
+   },
+   {
+    "name": "First slice shown",
+    "select": "#v3-z0",
+    "control": true,
+    "box": false,
+    "parent": "Depth row"
+   },
+   {
+    "name": "Last slice shown",
+    "select": "#v3-z1",
+    "control": true,
+    "box": false,
+    "parent": "Depth row"
+   },
+   {
+    "name": "Spacing between slices",
+    "select": "#v3-zs",
+    "control": true,
+    "box": false,
+    "parent": "Depth row"
+   },
+   {
+    "name": "Channel's Colour by depth",
+    "select": "#channels .v3-tick",
+    "control": false,
+    "box": false,
+    "parent": "Channels"
+   },
+   {
+    "name": "Colour by depth tick",
+    "select": "#channels .v3-tick",
+    "control": true,
+    "box": false,
+    "parent": "Channel's Colour by depth"
+   },
+   {
+    "name": "File name and info",
+    "select": "#file-box",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Image's name",
+    "select": "#file-name",
+    "control": false,
+    "box": false,
+    "parent": "File name and info"
+   },
+   {
+    "name": "Image's details",
+    "select": "#file-info",
+    "control": false,
+    "box": false,
+    "parent": "File name and info"
+   },
+   {
+    "name": "Load",
+    "select": "#load",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Image selector",
+    "select": "#image-menu",
+    "control": false,
+    "box": false,
+    "parent": "Load"
+   },
+   {
+    "name": "Selector's face",
+    "select": "#image-pick",
+    "control": false,
+    "box": false,
+    "parent": "Image selector"
+   },
+   {
+    "name": "This computer",
+    "select": "#load-main",
+    "control": true,
+    "box": false,
+    "parent": "Load"
+   },
+   {
+    "name": "Google Drive button",
+    "select": "#load-remote",
+    "control": true,
+    "box": false,
+    "parent": "Load"
+   },
+   {
+    "name": "Image box's foot",
+    "select": "#image-foot",
+    "control": false,
+    "box": false,
+    "parent": "Image box"
+   },
+   {
+    "name": "Load Original",
+    "select": "#load-original",
+    "control": true,
+    "box": false,
+    "parent": "Image box's foot"
+   },
+   {
+    "name": "File chooser",
+    "select": "#file",
+    "control": true,
+    "box": false,
+    "parent": "Image box's foot"
+   },
+   {
+    "name": "Analysis",
+    "select": "#analysis-box",
+    "control": false,
+    "box": true,
+    "parent": "Left bar"
+   },
+   {
+    "name": "Unload analysis",
+    "select": "#annotate-clear",
+    "control": true,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "Download Analysis",
+    "select": "#analysis-dl",
+    "control": true,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "The mode row",
+    "select": "#mode-row",
+    "control": false,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "Enter Edit Mode / Back to View Mode",
+    "select": "#edit-mode",
+    "control": true,
+    "box": false,
+    "parent": "The mode row"
+   },
+   {
+    "name": "Edit History button",
+    "select": "#history-btn",
+    "control": true,
+    "box": false,
+    "parent": "The mode row"
+   },
+   {
+    "name": "Undo a GT action",
+    "select": "#gt-undo",
+    "control": true,
+    "box": false,
+    "parent": "The mode row"
+   },
+   {
+    "name": "Redo a GT action",
+    "select": "#gt-redo",
+    "control": true,
+    "box": false,
+    "parent": "The mode row"
+   },
+   {
+    "name": "Tasks' progress",
+    "select": "#gt-strip",
+    "control": false,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "Analysis Tasks' title",
+    "select": "#tasks-title",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' progress"
+   },
+   {
+    "name": "Areas menu",
+    "select": "#gt-areas-row",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' progress"
+   },
+   {
+    "name": "How many areas",
+    "select": "#gt-areas",
+    "control": true,
+    "box": false,
+    "parent": "Areas menu"
+   },
+   {
+    "name": "Minimap",
+    "select": "#minimap",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' progress"
+   },
+   {
+    "name": "Minimap's picture",
+    "select": "#minimap-canvas",
+    "control": false,
+    "box": false,
+    "parent": "Minimap"
+   },
+   {
+    "name": "Minimap's areas",
+    "select": "#minimap-areas",
+    "control": false,
+    "box": false,
+    "parent": "Minimap"
+   },
+   {
+    "name": "Minimap's view",
+    "select": "#minimap-view",
+    "control": false,
+    "box": false,
+    "parent": "Minimap"
+   },
+   {
+    "name": "Tasks' bar",
+    "select": "#gt-bar",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' progress"
+   },
+   {
+    "name": "Tasks' counters",
+    "select": "#gt-counters",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' progress"
+   },
+   {
+    "name": "Start and Load",
+    "select": "#annotate-box",
+    "control": false,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "The ways to an analysis",
+    "select": "#annotate-choices",
+    "control": false,
+    "box": false,
+    "parent": "Start and Load"
+   },
+   {
+    "name": "Resume work",
+    "select": "#annotate-local",
+    "control": true,
+    "box": false,
+    "parent": "The ways to an analysis"
+   },
+   {
+    "name": "Load Common Model",
+    "select": "#annotate-load",
+    "control": true,
+    "box": false,
+    "parent": "The ways to an analysis"
+   },
+   {
+    "name": "Start New",
+    "select": "#annotate-scratch",
+    "control": true,
+    "box": false,
+    "parent": "The ways to an analysis"
+   },
+   {
+    "name": "Load from File",
+    "select": "#annotate-file",
+    "control": true,
+    "box": false,
+    "parent": "The ways to an analysis"
+   },
+   {
+    "name": "Analysis file chooser",
+    "select": "#annotate-file-input",
+    "control": true,
+    "box": false,
+    "parent": "The ways to an analysis"
+   },
+   {
+    "name": "Where the analysis comes from",
+    "select": "#annotate-say",
+    "control": false,
+    "box": false,
+    "parent": "Start and Load"
+   },
+   {
+    "name": "The study's runner",
+    "select": "#processing-box",
+    "control": false,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "Run algorithm",
+    "select": "#run",
+    "control": true,
+    "box": false,
+    "parent": "The study's runner"
+   },
+   {
+    "name": "How the analysis works",
+    "select": "#algorithm-help",
+    "control": true,
+    "box": false,
+    "parent": "The study's runner"
+   },
+   {
+    "name": "How the analysis works' popup",
+    "select": "#algorithm-pop",
+    "control": false,
+    "box": false,
+    "parent": "The study's runner"
+   },
+   {
+    "name": "Analysis Tasks",
+    "select": "#tasks-box",
+    "control": false,
+    "box": false,
+    "parent": "Analysis"
+   },
+   {
+    "name": "The BBB tasks",
+    "select": "#bbb-tasks",
+    "control": false,
+    "box": false,
+    "parent": "Analysis Tasks"
+   },
+   {
+    "name": "Missed vessel check",
+    "select": "#bbb-area-check",
+    "control": false,
+    "box": false,
+    "parent": "Analysis Tasks"
+   },
+   {
+    "name": "No missed vessel here",
+    "select": "#bbb-area-ok",
+    "control": true,
+    "box": false,
+    "parent": "Missed vessel check"
+   },
+   {
+    "name": "BBB task tools",
+    "select": "#bbb-task-tools",
+    "control": false,
+    "box": false,
+    "parent": "Analysis Tasks"
+   },
+   {
+    "name": "BBB Back",
+    "select": "#bbb-task-back",
+    "control": true,
+    "box": false,
+    "parent": "BBB task tools"
+   },
+   {
+    "name": "BBB Skip",
+    "select": "#bbb-task-skip",
+    "control": true,
+    "box": false,
+    "parent": "BBB task tools"
+   },
+   {
+    "name": "The BBB task now",
+    "select": "#bbb-task-now",
+    "control": false,
+    "box": false,
+    "parent": "Analysis Tasks"
+   },
+   {
+    "name": "The BBB task's stage",
+    "select": "#bbb-task-stage",
+    "control": false,
+    "box": false,
+    "parent": "The BBB task now"
+   },
+   {
+    "name": "The BBB task's card",
+    "select": "#bbb-task-card",
+    "control": false,
+    "box": false,
+    "parent": "The BBB task's stage"
+   },
+   {
+    "name": "Tasks' list",
+    "select": "#gt-list",
+    "control": false,
+    "box": false,
+    "parent": "Analysis Tasks"
+   },
+   {
+    "name": "Tasks",
+    "select": "#gt-tasks",
+    "control": false,
+    "box": false,
+    "parent": "Tasks' list"
+   },
+   {
+    "name": "Saves waiting to upload",
+    "select": "#gt-waiting",
+    "control": false,
+    "box": false,
+    "parent": "Tasks"
+   },
+   {
+    "name": "Update Common Model",
+    "select": "#gt-submit",
+    "control": true,
+    "box": false,
+    "parent": "Tasks"
+   },
+   {
+    "name": "Lock the model",
+    "select": "#gt-lock",
+    "control": true,
+    "box": false,
+    "parent": "Tasks"
+   },
+   {
+    "name": "What locking means",
+    "select": "#gt-lock-help",
+    "control": true,
+    "box": false,
+    "parent": "Tasks"
+   },
+   {
+    "name": "Summary",
+    "select": "#summary-box",
+    "control": false,
+    "box": true,
+    "parent": "Left bar"
+   },
+   {
+    "name": "The BBB summary",
+    "select": "#bbb-summary",
+    "control": false,
+    "box": false,
+    "parent": "Summary"
+   },
+   {
+    "name": "Mask buttons",
+    "select": "#mask-row",
+    "control": false,
+    "box": false,
+    "parent": "Summary"
+   },
+   {
+    "name": "Define Area of Interest",
+    "select": "#mask-add",
+    "control": true,
+    "box": false,
+    "parent": "Mask buttons"
+   },
+   {
+    "name": "Clear mask",
+    "select": "#mask-clear",
+    "control": true,
+    "box": false,
+    "parent": "Mask buttons"
+   },
+   {
+    "name": "Download Summary",
+    "select": "#summary-dl",
+    "control": true,
+    "box": false,
+    "parent": "Summary"
+   },
+   {
+    "name": "Left bar gutter",
+    "select": "#gutter-left",
+    "control": false,
+    "box": false,
+    "parent": "Layout"
+   },
+   {
+    "name": "Main view",
+    "select": "#view",
+    "control": false,
+    "box": false,
+    "parent": "Layout"
+   },
+   {
+    "name": "Show",
+    "select": "#show",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Model",
+    "select": "#model",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Ruler",
+    "select": "#ruler-btn",
+    "control": true,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Reset view group",
+    "select": "#v3-tools",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Reset view to top",
+    "select": "#v3-reset",
+    "control": true,
+    "box": false,
+    "parent": "Reset view group"
+   },
+   {
+    "name": "Zoom out",
+    "select": "#zoom-out",
+    "control": true,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Zoom in",
+    "select": "#zoom-in",
+    "control": true,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Zoom",
+    "select": "#zoom-label",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Hint line",
+    "select": "#image-hint",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Hint's words",
+    "select": "#image-hint-text",
+    "control": false,
+    "box": false,
+    "parent": "Hint line"
+   },
+   {
+    "name": "Hint's Esc",
+    "select": "#image-hint-esc",
+    "control": true,
+    "box": false,
+    "parent": "Hint line"
+   },
+   {
+    "name": "Own mask warning",
+    "select": "#mask-warning",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Busy",
+    "select": "#busy",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Scan light",
+    "select": "#scan-light",
+    "control": false,
+    "box": false,
+    "parent": "Busy"
+   },
+   {
+    "name": "Busy's text",
+    "select": "#busy-text",
+    "control": false,
+    "box": false,
+    "parent": "Busy"
+   },
+   {
+    "name": "Busy's time",
+    "select": "#busy-time",
+    "control": false,
+    "box": false,
+    "parent": "Busy"
+   },
+   {
+    "name": "Image view",
+    "select": "#image-view",
+    "control": false,
+    "box": false,
+    "parent": "Main view"
+   },
+   {
+    "name": "Scroller",
+    "select": "#scroller",
+    "control": false,
+    "box": false,
+    "parent": "Image view"
+   },
+   {
+    "name": "Empty view's text",
+    "select": "#empty",
+    "control": false,
+    "box": false,
+    "parent": "Scroller"
+   },
+   {
+    "name": "The plug for the project",
+    "select": "#plug",
+    "control": false,
+    "box": false,
+    "parent": "Empty view's text"
+   },
+   {
+    "name": "Image",
+    "select": "#stage",
+    "control": false,
+    "box": false,
+    "parent": "Scroller"
+   },
+   {
+    "name": "Image's canvas",
+    "select": "#base",
+    "control": false,
+    "box": false,
+    "parent": "Image"
+   },
+   {
+    "name": "Image zoomed out",
+    "select": "#shrunk",
+    "control": false,
+    "box": false,
+    "parent": "Image"
+   },
+   {
+    "name": "3D view",
+    "select": "#v3-stage",
+    "control": false,
+    "box": false,
+    "parent": "Image view"
+   },
+   {
+    "name": "3D picture",
+    "select": "#v3-gl",
+    "control": false,
+    "box": false,
+    "parent": "3D view"
+   },
+   {
+    "name": "Drawn over the 3D view",
+    "select": "#v3-hud",
+    "control": false,
+    "box": false,
+    "parent": "3D view"
+   },
+   {
+    "name": "Edit History",
+    "select": "#edit-history",
+    "control": false,
+    "box": false,
+    "parent": "Image view"
+   },
+   {
+    "name": "Edit History's count",
+    "select": "#eh-count",
+    "control": false,
+    "box": false,
+    "parent": "Edit History"
+   },
+   {
+    "name": "Hide Edit History",
+    "select": "#eh-close",
+    "control": true,
+    "box": false,
+    "parent": "Edit History"
+   },
+   {
+    "name": "Edit History's rows",
+    "select": "#eh-list",
+    "control": false,
+    "box": false,
+    "parent": "Edit History"
+   },
+   {
+    "name": "Clear all history",
+    "select": "#eh-clear",
+    "control": true,
+    "box": false,
+    "parent": "Edit History"
+   },
+   {
+    "name": "Keys legend",
+    "select": "#keys-legend",
+    "control": false,
+    "box": false,
+    "parent": "Image view"
+   },
+   {
+    "name": "Model alone's key",
+    "select": "#alone-key",
+    "control": true,
+    "box": false,
+    "parent": "Keys legend"
+   },
+   {
+    "name": "3D or 2D's key",
+    "select": "#swap-key",
+    "control": true,
+    "box": false,
+    "parent": "Keys legend"
+   },
+   {
+    "name": "No markings' key",
+    "select": "#markings-key",
+    "control": true,
+    "box": false,
+    "parent": "Keys legend"
+   },
+   {
+    "name": "Area's key",
+    "select": "#area-key",
+    "control": true,
+    "box": false,
+    "parent": "Keys legend"
+   },
+   {
+    "name": "Panning",
+    "select": "#v3-pan",
+    "control": true,
+    "box": false,
+    "parent": "Keys legend"
+   },
+   {
+    "name": "Study Setup's note",
+    "select": "#setup-note",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Study Setup",
+    "select": "#setup",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Stage",
+    "select": "#stage-box",
+    "control": false,
+    "box": false,
+    "parent": "Study Setup"
+   },
+   {
+    "name": "Stage's title",
+    "select": "#stage-box-title",
+    "control": false,
+    "box": false,
+    "parent": "Stage"
+   },
+   {
+    "name": "The stages",
+    "select": "#stage-steps",
+    "control": false,
+    "box": false,
+    "parent": "Stage"
+   },
+   {
+    "name": "Change the stage",
+    "select": "#stage-menu > summary",
+    "control": true,
+    "box": false,
+    "parent": "Stage"
+   },
+   {
+    "name": "Promote",
+    "select": "#stage-up",
+    "control": true,
+    "box": false,
+    "parent": "Change the stage"
+   },
+   {
+    "name": "Move back",
+    "select": "#stage-back",
+    "control": true,
+    "box": false,
+    "parent": "Change the stage"
+   },
+   {
+    "name": "Stage's message",
+    "select": "#stage-msg",
+    "control": false,
+    "box": false,
+    "parent": "Stage"
+   },
+   {
+    "name": "Rail and aspect",
+    "select": "#setup-body",
+    "control": false,
+    "box": false,
+    "parent": "Study Setup"
+   },
+   {
+    "name": "Aspects rail",
+    "select": "#setup-rail",
+    "control": false,
+    "box": false,
+    "parent": "Rail and aspect"
+   },
+   {
+    "name": "Images & Models' count",
+    "select": "#rail-count",
+    "control": false,
+    "box": false,
+    "parent": "Aspects rail"
+   },
+   {
+    "name": "Rail's folders",
+    "select": "#rail-folders",
+    "control": false,
+    "box": false,
+    "parent": "Aspects rail"
+   },
+   {
+    "name": "Images and Models",
+    "select": "#images-view",
+    "control": false,
+    "box": false,
+    "parent": "Rail and aspect"
+   },
+   {
+    "name": "Images and Models column",
+    "select": "#data-col",
+    "control": false,
+    "box": false,
+    "parent": "Images and Models"
+   },
+   {
+    "name": "The images' title bar",
+    "select": "#images-top",
+    "control": false,
+    "box": false,
+    "parent": "Images and Models column"
+   },
+   {
+    "name": "How many images",
+    "select": "#images-count",
+    "control": false,
+    "box": false,
+    "parent": "The images' title bar"
+   },
+   {
+    "name": "By folder or as members see it",
+    "select": "#images-as",
+    "control": false,
+    "box": false,
+    "parent": "The images' title bar"
+   },
+   {
+    "name": "Folders' message",
+    "select": "#data-msg",
+    "control": false,
+    "box": false,
+    "parent": "Images and Models column"
+   },
+   {
+    "name": "Study index's line",
+    "select": "#data-index",
+    "control": false,
+    "box": false,
+    "parent": "Images and Models column"
+   },
+   {
+    "name": "The panes",
+    "select": "#images-panes",
+    "control": false,
+    "box": false,
+    "parent": "Images and Models column"
+   },
+   {
+    "name": "Tags pane",
+    "select": "#tags-pane",
+    "control": false,
+    "box": false,
+    "parent": "The panes"
+   },
+   {
+    "name": "The tags",
+    "select": "#tags-list",
+    "control": false,
+    "box": false,
+    "parent": "Tags pane"
+   },
+   {
+    "name": "Hidden tags' title",
+    "select": "#hidden-tags-title",
+    "control": false,
+    "box": false,
+    "parent": "Tags pane"
+   },
+   {
+    "name": "The hidden tags",
+    "select": "#hidden-tags-list",
+    "control": false,
+    "box": false,
+    "parent": "Tags pane"
+   },
+   {
+    "name": "Tags' message",
+    "select": "#tags-msg",
+    "control": false,
+    "box": false,
+    "parent": "Tags pane"
+   },
+   {
+    "name": "The list",
+    "select": "#list-pane",
+    "control": false,
+    "box": false,
+    "parent": "The panes"
+   },
+   {
+    "name": "The images' head",
+    "select": "#images-head",
+    "control": false,
+    "box": false,
+    "parent": "The list"
+   },
+   {
+    "name": "Select all",
+    "select": "#batch-select",
+    "control": false,
+    "box": false,
+    "parent": "The images' head"
+   },
+   {
+    "name": "Select all's checkbox",
+    "select": "#batch-all",
+    "control": true,
+    "box": false,
+    "parent": "Select all"
+   },
+   {
+    "name": "Which images to list",
+    "select": "#images-chips",
+    "control": false,
+    "box": false,
+    "parent": "The images' head"
+   },
+   {
+    "name": "Folders and their images",
+    "select": "#images-rows",
+    "control": false,
+    "box": false,
+    "parent": "The list"
+   },
+   {
+    "name": "A folder's heading",
+    "select": "#images-rows .folder-head",
+    "control": false,
+    "box": false,
+    "parent": "Folders and their images"
+   },
+   {
+    "name": "Update previews",
+    "select": "#images-rows .folder-head .update-previews",
+    "control": true,
+    "box": false,
+    "parent": "A folder's heading"
+   },
+   {
+    "name": "Folder's message",
+    "select": "#images-rows .folder-head .folder-msg",
+    "control": false,
+    "box": false,
+    "parent": "A folder's heading"
+   },
+   {
+    "name": "An image's card",
+    "select": "#images-rows .img-row",
+    "control": false,
+    "box": false,
+    "parent": "Folders and their images"
+   },
+   {
+    "name": "Detail pane",
+    "select": "#detail-pane",
+    "control": false,
+    "box": false,
+    "parent": "The panes"
+   },
+   {
+    "name": "Hidden from members",
+    "select": "#detail-pane .image-hidden",
+    "control": true,
+    "box": false,
+    "parent": "Detail pane"
+   },
+   {
+    "name": "Request a model",
+    "select": "#detail-pane .request-model",
+    "control": true,
+    "box": false,
+    "parent": "Detail pane"
+   },
+   {
+    "name": "Lock on the study page",
+    "select": "#detail-pane a.lock-link",
+    "control": false,
+    "box": false,
+    "parent": "Detail pane"
+   },
+   {
+    "name": "Settings page",
+    "select": "#setup-page",
+    "control": false,
+    "box": false,
+    "parent": "Rail and aspect"
+   },
+   {
+    "name": "Setup group's name",
+    "select": "#group-setup",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "About",
+    "select": "#about",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "About's title",
+    "select": "#about-title",
+    "control": false,
+    "box": false,
+    "parent": "About"
+   },
+   {
+    "name": "People & sharing",
+    "select": "#people",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "People & sharing's title",
+    "select": "#people-title",
+    "control": false,
+    "box": false,
+    "parent": "People & sharing"
+   },
+   {
+    "name": "Sharing",
+    "select": "#sharing-box",
+    "control": false,
+    "box": false,
+    "parent": "People & sharing"
+   },
+   {
+    "name": "Sharing's title",
+    "select": "#sharing-title",
+    "control": false,
+    "box": false,
+    "parent": "Sharing"
+   },
+   {
+    "name": "Check again",
+    "select": "#sharing-recheck",
+    "control": true,
+    "box": false,
+    "parent": "Sharing"
+   },
+   {
+    "name": "Sharing's state",
+    "select": "#sharing-state",
+    "control": false,
+    "box": false,
+    "parent": "Sharing"
+   },
+   {
+    "name": "Corrections",
+    "select": "#sharing-corrections",
+    "control": false,
+    "box": false,
+    "parent": "Sharing"
+   },
+   {
+    "name": "Who holds the shares",
+    "select": "#people-list",
+    "control": false,
+    "box": false,
+    "parent": "Sharing"
+   },
+   {
+    "name": "Folders & sources",
+    "select": "#sources",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Folders & sources's title",
+    "select": "#sources-title",
+    "control": false,
+    "box": false,
+    "parent": "Folders & sources"
+   },
+   {
+    "name": "Image view defaults",
+    "select": "#setup-page #image-view",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Image view defaults's title",
+    "select": "#image-view-title",
+    "control": false,
+    "box": false,
+    "parent": "Image view defaults"
+   },
+   {
+    "name": "Literature",
+    "select": "#literature",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Literature's title",
+    "select": "#literature-title",
+    "control": false,
+    "box": false,
+    "parent": "Literature"
+   },
+   {
+    "name": "The study's papers",
+    "select": "#literature-papers",
+    "control": false,
+    "box": false,
+    "parent": "Literature"
+   },
+   {
+    "name": "Summaries with no paper",
+    "select": "#literature-orphans",
+    "control": false,
+    "box": false,
+    "parent": "Literature"
+   },
+   {
+    "name": "The summaries with no paper",
+    "select": "#literature-summaries",
+    "control": false,
+    "box": false,
+    "parent": "Summaries with no paper"
+   },
+   {
+    "name": "Literature's message",
+    "select": "#literature-msg",
+    "control": false,
+    "box": false,
+    "parent": "Literature"
+   },
+   {
+    "name": "Develop group's name",
+    "select": "#group-develop",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Tagging settings",
+    "select": "#tagging",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Tagging settings's title",
+    "select": "#tagging-title",
+    "control": false,
+    "box": false,
+    "parent": "Tagging settings"
+   },
+   {
+    "name": "Analyze group's name",
+    "select": "#group-analyze",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Results",
+    "select": "#results",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Results's title",
+    "select": "#results-title",
+    "control": false,
+    "box": false,
+    "parent": "Results"
+   },
+   {
+    "name": "Results' box",
+    "select": "#results-box",
+    "control": false,
+    "box": false,
+    "parent": "Results"
+   },
+   {
+    "name": "Show results",
+    "select": "#results-show",
+    "control": true,
+    "box": false,
+    "parent": "Results' box"
+   },
+   {
+    "name": "Download the results",
+    "select": "#results-csv",
+    "control": true,
+    "box": false,
+    "parent": "Results' box"
+   },
+   {
+    "name": "The results' table",
+    "select": "#results-scroll",
+    "control": false,
+    "box": false,
+    "parent": "Results' box"
+   },
+   {
+    "name": "Results' message",
+    "select": "#results-msg",
+    "control": false,
+    "box": false,
+    "parent": "Results' box"
+   },
+   {
+    "name": "Algorithm",
+    "select": "#algorithm",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Algorithm's title",
+    "select": "#algorithm-title",
+    "control": false,
+    "box": false,
+    "parent": "Algorithm"
+   },
+   {
+    "name": "Review group's name",
+    "select": "#group-review",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Article",
+    "select": "#article",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Article's title",
+    "select": "#article-title",
+    "control": false,
+    "box": false,
+    "parent": "Article"
+   },
+   {
+    "name": "Status bar",
+    "select": "#statusbar",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Now",
+    "select": "#sb-now",
+    "control": false,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Spinner",
+    "select": "#spin",
+    "control": false,
+    "box": false,
+    "parent": "Now"
+   },
+   {
+    "name": "Status",
+    "select": "#status",
+    "control": false,
+    "box": false,
+    "parent": "Now"
+   },
+   {
+    "name": "Calls in flight",
+    "select": "#sb-calls",
+    "control": false,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Resources",
+    "select": "#sb-res",
+    "control": false,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Resources, unfolded",
+    "select": "#sb-res-items",
+    "control": false,
+    "box": false,
+    "parent": "Resources"
+   },
+   {
+    "name": "Storage",
+    "select": "#sb-disk",
+    "control": true,
+    "box": false,
+    "parent": "Resources, unfolded"
+   },
+   {
+    "name": "Memory",
+    "select": "#sb-memory",
+    "control": true,
+    "box": false,
+    "parent": "Resources, unfolded"
+   },
+   {
+    "name": "Network",
+    "select": "#sb-net",
+    "control": true,
+    "box": false,
+    "parent": "Resources, unfolded"
+   },
+   {
+    "name": "CPU",
+    "select": "#sb-cpu",
+    "control": true,
+    "box": false,
+    "parent": "Resources, unfolded"
+   },
+   {
+    "name": "Resources icon",
+    "select": "#sb-res-icon",
+    "control": true,
+    "box": false,
+    "parent": "Resources"
+   },
+   {
+    "name": "Online icon",
+    "select": "#sb-online",
+    "control": true,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Report a problem",
+    "select": "#sb-report",
+    "control": true,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Why the flicker?",
+    "select": "#why-flicker",
+    "control": true,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "Version",
+    "select": "#sb-version",
+    "control": true,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "What's new",
+    "select": "#whats-new",
+    "control": false,
+    "box": false,
+    "parent": "Status bar"
+   },
+   {
+    "name": "What's new, open",
+    "select": "#whats-new-open",
+    "control": true,
+    "box": false,
+    "parent": "What's new"
+   },
+   {
+    "name": "What's new, close",
+    "select": "#whats-new-x",
+    "control": true,
+    "box": false,
+    "parent": "What's new"
+   },
+   {
+    "name": "Tooltip",
+    "select": "#tip",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Icons",
+    "select": "#icons",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Notice",
+    "select": "#notice",
+    "control": false,
+    "box": false,
+    "parent": null
+   },
+   {
+    "name": "Notice's text",
+    "select": "#notice-text",
+    "control": false,
+    "box": false,
+    "parent": "Notice"
+   },
+   {
+    "name": "OK",
+    "select": "#notice-ok",
+    "control": true,
+    "box": false,
+    "parent": "Notice"
+   },
+   {
+    "name": "Sign out",
+    "select": "#notice-sign-out",
+    "control": true,
+    "box": false,
+    "parent": "Notice"
+   }
+  ]
+ },
+ "paths": [
+  {
+   "study": "bbb",
+   "root": "signed in",
+   "stage": "Develop",
+   "signedIn": true,
+   "maySave": false,
+   "actions": [
+    "load"
+   ],
+   "states": [
+    {
+     "label": "Start",
+     "expect": {
+      "Header": "on",
+      "Logo": "on",
+      "Study switcher": "on",
+      "Study's icon": "on",
+      "Study's name": "on",
+      "Add my Study": "gone",
+      "Article link": "gone",
+      "Dark/light switch": "on",
+      "You (the user menu)": "on",
+      "Layout": "on",
+      "Left bar": "on",
+      "Image box": "on",
+      "Unload": "gone",
+      "Download Image": "gone",
+      "Image's tags": "gone",
+      "Image's areas": "gone",
+      "Tag to add to the image": "gone",
+      "Image's tags to edit": "gone",
+      "Image's tag to add": "gone",
+      "Add the image's tag": "gone",
+      "Show damaged areas": "gone",
+      "Damaged areas' count": "gone",
+      "Mark damaged": "gone",
+      "Clear damaged": "gone",
+      "Show area of interest": "gone",
+      "Area of interest's count": "gone",
+      "Mark area of interest": "gone",
+      "Clear area of interest": "gone",
+      "Areas' hint": "gone",
+      "Channels": "gone",
+      "Channel row": "gone",
+      "Show/hide checkbox": "gone",
+      "Black and white points": "gone",
+      "Colour picker": "gone",
+      "Depth row": "gone",
+      "First slice shown": "gone",
+      "Last slice shown": "gone",
+      "Spacing between slices": "gone",
+      "Channel's Colour by depth": "gone",
+      "Colour by depth tick": "gone",
+      "File name and info": "gone",
+      "Image's name": "gone",
+      "Image's details": "gone",
+      "Load": "on",
+      "Image selector": "on",
+      "Selector's face": "on",
+      "This computer": "gone",
+      "Google Drive button": "on",
+      "Image box's foot": "gone",
+      "Load Original": "gone",
+      "File chooser": "gone",
+      "Analysis": "folded",
+      "Unload analysis": "gone",
+      "Download Analysis": "gone",
+      "The mode row": "gone",
+      "Enter Edit Mode / Back to View Mode": "gone",
+      "Edit History button": "gone",
+      "Undo a GT action": "gone",
+      "Redo a GT action": "gone",
+      "Tasks' progress": "gone",
+      "Analysis Tasks' title": "gone",
+      "Areas menu": "gone",
+      "How many areas": "gone",
+      "Minimap": "gone",
+      "Minimap's picture": "gone",
+      "Minimap's areas": "gone",
+      "Minimap's view": "gone",
+      "Tasks' bar": "gone",
+      "Tasks' counters": "gone",
+      "Start and Load": "gone",
+      "The ways to an analysis": "gone",
+      "Resume work": "gone",
+      "Load Common Model": "gone",
+      "Start New": "gone",
+      "Load from File": "gone",
+      "Analysis file chooser": "gone",
+      "Where the analysis comes from": "gone",
+      "The study's runner": "gone",
+      "Run algorithm": "gone",
+      "How the analysis works": "gone",
+      "How the analysis works' popup": "gone",
+      "Analysis Tasks": "gone",
+      "The BBB tasks": "gone",
+      "Missed vessel check": "gone",
+      "No missed vessel here": "gone",
+      "BBB task tools": "gone",
+      "BBB Back": "gone",
+      "BBB Skip": "gone",
+      "The BBB task now": "gone",
+      "The BBB task's stage": "gone",
+      "The BBB task's card": "gone",
+      "Tasks' list": "gone",
+      "Tasks": "gone",
+      "Saves waiting to upload": "gone",
+      "Update Common Model": "gone",
+      "Lock the model": "gone",
+      "What locking means": "gone",
+      "Summary": "folded",
+      "The BBB summary": "gone",
+      "Mask buttons": "gone",
+      "Define Area of Interest": "gone",
+      "Clear mask": "gone",
+      "Download Summary": "gone",
+      "Left bar gutter": "on",
+      "Main view": "on",
+      "Show": "on",
+      "Model": "on",
+      "Ruler": "off",
+      "Reset view group": "gone",
+      "Reset view to top": "gone",
+      "Zoom out": "off",
+      "Zoom in": "off",
+      "Zoom": "on",
+      "Hint line": "gone",
+      "Hint's words": "gone",
+      "Hint's Esc": "gone",
+      "Own mask warning": "gone",
+      "Busy": "gone",
+      "Scan light": "gone",
+      "Busy's text": "gone",
+      "Busy's time": "gone",
+      "Image view": "on",
+      "Scroller": "on",
+      "Empty view's text": "on",
+      "The plug for the project": "on",
+      "Image": "gone",
+      "Image's canvas": "gone",
+      "Image zoomed out": "gone",
+      "3D view": "gone",
+      "3D picture": "gone",
+      "Drawn over the 3D view": "gone",
+      "Edit History": "gone",
+      "Edit History's count": "gone",
+      "Hide Edit History": "gone",
+      "Edit History's rows": "gone",
+      "Clear all history": "gone",
+      "Keys legend": "on",
+      "Model alone's key": "gone",
+      "3D or 2D's key": "gone",
+      "No markings' key": "gone",
+      "Area's key": "gone",
+      "Panning": "gone",
+      "Study Setup's note": "gone",
+      "Study Setup": "gone",
+      "Stage": "gone",
+      "Stage's title": "gone",
+      "The stages": "gone",
+      "Change the stage": "gone",
+      "Promote": "gone",
+      "Move back": "gone",
+      "Stage's message": "gone",
+      "Rail and aspect": "gone",
+      "Aspects rail": "gone",
+      "Images & Models' count": "gone",
+      "Rail's folders": "gone",
+      "Images and Models": "gone",
+      "Images and Models column": "gone",
+      "The images' title bar": "gone",
+      "How many images": "gone",
+      "By folder or as members see it": "gone",
+      "Folders' message": "gone",
+      "Study index's line": "gone",
+      "The panes": "gone",
+      "Tags pane": "gone",
+      "The tags": "gone",
+      "Hidden tags' title": "gone",
+      "The hidden tags": "gone",
+      "Tags' message": "gone",
+      "The list": "gone",
+      "The images' head": "gone",
+      "Select all": "gone",
+      "Select all's checkbox": "gone",
+      "Which images to list": "gone",
+      "Folders and their images": "gone",
+      "A folder's heading": "gone",
+      "Update previews": "gone",
+      "Folder's message": "gone",
+      "An image's card": "gone",
+      "Detail pane": "gone",
+      "Hidden from members": "gone",
+      "Request a model": "gone",
+      "Lock on the study page": "gone",
+      "Settings page": "gone",
+      "Setup group's name": "gone",
+      "About": "gone",
+      "About's title": "gone",
+      "People & sharing": "gone",
+      "People & sharing's title": "gone",
+      "Sharing": "gone",
+      "Sharing's title": "gone",
+      "Check again": "gone",
+      "Sharing's state": "gone",
+      "Corrections": "gone",
+      "Who holds the shares": "gone",
+      "Folders & sources": "gone",
+      "Folders & sources's title": "gone",
+      "Image view defaults": "gone",
+      "Image view defaults's title": "gone",
+      "Literature": "gone",
+      "Literature's title": "gone",
+      "The study's papers": "gone",
+      "Summaries with no paper": "gone",
+      "The summaries with no paper": "gone",
+      "Literature's message": "gone",
+      "Develop group's name": "gone",
+      "Tagging settings": "gone",
+      "Tagging settings's title": "gone",
+      "Analyze group's name": "gone",
+      "Results": "gone",
+      "Results's title": "gone",
+      "Results' box": "gone",
+      "Show results": "gone",
+      "Download the results": "gone",
+      "The results' table": "gone",
+      "Results' message": "gone",
+      "Algorithm": "gone",
+      "Algorithm's title": "gone",
+      "Review group's name": "gone",
+      "Article": "gone",
+      "Article's title": "gone",
+      "Status bar": "on",
+      "Now": "on",
+      "Spinner": "gone",
+      "Status": "on",
+      "Calls in flight": "on",
+      "Resources": "on",
+      "Resources, unfolded": "on",
+      "Storage": "on",
+      "Memory": null,
+      "Network": "on",
+      "CPU": "on",
+      "Resources icon": "on",
+      "Online icon": "on",
+      "Report a problem": "on",
+      "Why the flicker?": "gone",
+      "Version": "on",
+      "What's new": "gone",
+      "What's new, open": "gone",
+      "What's new, close": "gone",
+      "Tooltip": "gone",
+      "Icons": "gone",
+      "Notice": "gone",
+      "Notice's text": "gone",
+      "OK": "gone",
+      "Sign out": "gone"
+     }
+    },
+    {
+     "label": "Load",
+     "expect": {
+      "Header": "on",
+      "Logo": "on",
+      "Study switcher": "on",
+      "Study's icon": "on",
+      "Study's name": "on",
+      "Add my Study": "gone",
+      "Article link": "gone",
+      "Dark/light switch": "on",
+      "You (the user menu)": "on",
+      "Layout": "on",
+      "Left bar": "on",
+      "Image box": "folded",
+      "Unload": "gone",
+      "Download Image": "gone",
+      "Image's tags": "gone",
+      "Image's areas": "gone",
+      "Tag to add to the image": "gone",
+      "Image's tags to edit": "gone",
+      "Image's tag to add": "gone",
+      "Add the image's tag": "gone",
+      "Show damaged areas": "gone",
+      "Damaged areas' count": "gone",
+      "Mark damaged": "gone",
+      "Clear damaged": "gone",
+      "Show area of interest": "gone",
+      "Area of interest's count": "gone",
+      "Mark area of interest": "gone",
+      "Clear area of interest": "gone",
+      "Areas' hint": "gone",
+      "Channels": "gone",
+      "Channel row": "gone",
+      "Show/hide checkbox": "gone",
+      "Black and white points": "gone",
+      "Colour picker": "gone",
+      "Depth row": "gone",
+      "First slice shown": "gone",
+      "Last slice shown": "gone",
+      "Spacing between slices": "gone",
+      "Channel's Colour by depth": "gone",
+      "Colour by depth tick": "gone",
+      "File name and info": "gone",
+      "Image's name": "gone",
+      "Image's details": "gone",
+      "Load": "gone",
+      "Image selector": "gone",
+      "Selector's face": "gone",
+      "This computer": "gone",
+      "Google Drive button": "gone",
+      "Image box's foot": "gone",
+      "Load Original": "gone",
+      "File chooser": "gone",
+      "Analysis": "on",
+      "Unload analysis": "gone",
+      "Download Analysis": "gone",
+      "The mode row": "gone",
+      "Enter Edit Mode / Back to View Mode": "gone",
+      "Edit History button": "gone",
+      "Undo a GT action": "gone",
+      "Redo a GT action": "gone",
+      "Tasks' progress": "gone",
+      "Analysis Tasks' title": "gone",
+      "Areas menu": "gone",
+      "How many areas": "gone",
+      "Minimap": "gone",
+      "Minimap's picture": "gone",
+      "Minimap's areas": "gone",
+      "Minimap's view": "gone",
+      "Tasks' bar": "gone",
+      "Tasks' counters": "gone",
+      "Start and Load": "on",
+      "The ways to an analysis": "on",
+      "Resume work": "gone",
+      "Load Common Model": "gone",
+      "Start New": "on",
+      "Load from File": "on",
+      "Analysis file chooser": "gone",
+      "Where the analysis comes from": "gone",
+      "The study's runner": "gone",
+      "Run algorithm": "gone",
+      "How the analysis works": "gone",
+      "How the analysis works' popup": "gone",
+      "Analysis Tasks": "gone",
+      "The BBB tasks": "gone",
+      "Missed vessel check": "gone",
+      "No missed vessel here": "gone",
+      "BBB task tools": "gone",
+      "BBB Back": "gone",
+      "BBB Skip": "gone",
+      "The BBB task now": "gone",
+      "The BBB task's stage": "gone",
+      "The BBB task's card": "gone",
+      "Tasks' list": "gone",
+      "Tasks": "gone",
+      "Saves waiting to upload": "gone",
+      "Update Common Model": "gone",
+      "Lock the model": "gone",
+      "What locking means": "gone",
+      "Summary": "folded",
+      "The BBB summary": "gone",
+      "Mask buttons": "gone",
+      "Define Area of Interest": "gone",
+      "Clear mask": "gone",
+      "Download Summary": "gone",
+      "Left bar gutter": "on",
+      "Main view": "on",
+      "Show": "on",
+      "Model": "on",
+      "Ruler": "on",
+      "Reset view group": "gone",
+      "Reset view to top": "gone",
+      "Zoom out": "on",
+      "Zoom in": "on",
+      "Zoom": "on",
+      "Hint line": "gone",
+      "Hint's words": "gone",
+      "Hint's Esc": "gone",
+      "Own mask warning": "gone",
+      "Busy": "gone",
+      "Scan light": "gone",
+      "Busy's text": "gone",
+      "Busy's time": "gone",
+      "Image view": "on",
+      "Scroller": "on",
+      "Empty view's text": "gone",
+      "The plug for the project": "gone",
+      "Image": "on",
+      "Image's canvas": "on",
+      "Image zoomed out": "gone",
+      "3D view": "gone",
+      "3D picture": "gone",
+      "Drawn over the 3D view": "gone",
+      "Edit History": "gone",
+      "Edit History's count": "gone",
+      "Hide Edit History": "gone",
+      "Edit History's rows": "gone",
+      "Clear all history": "gone",
+      "Keys legend": "on",
+      "Model alone's key": "gone",
+      "3D or 2D's key": "gone",
+      "No markings' key": "gone",
+      "Area's key": "gone",
+      "Panning": "gone",
+      "Study Setup's note": "gone",
+      "Study Setup": "gone",
+      "Stage": "gone",
+      "Stage's title": "gone",
+      "The stages": "gone",
+      "Change the stage": "gone",
+      "Promote": "gone",
+      "Move back": "gone",
+      "Stage's message": "gone",
+      "Rail and aspect": "gone",
+      "Aspects rail": "gone",
+      "Images & Models' count": "gone",
+      "Rail's folders": "gone",
+      "Images and Models": "gone",
+      "Images and Models column": "gone",
+      "The images' title bar": "gone",
+      "How many images": "gone",
+      "By folder or as members see it": "gone",
+      "Folders' message": "gone",
+      "Study index's line": "gone",
+      "The panes": "gone",
+      "Tags pane": "gone",
+      "The tags": "gone",
+      "Hidden tags' title": "gone",
+      "The hidden tags": "gone",
+      "Tags' message": "gone",
+      "The list": "gone",
+      "The images' head": "gone",
+      "Select all": "gone",
+      "Select all's checkbox": "gone",
+      "Which images to list": "gone",
+      "Folders and their images": "gone",
+      "A folder's heading": "gone",
+      "Update previews": "gone",
+      "Folder's message": "gone",
+      "An image's card": "gone",
+      "Detail pane": "gone",
+      "Hidden from members": "gone",
+      "Request a model": "gone",
+      "Lock on the study page": "gone",
+      "Settings page": "gone",
+      "Setup group's name": "gone",
+      "About": "gone",
+      "About's title": "gone",
+      "People & sharing": "gone",
+      "People & sharing's title": "gone",
+      "Sharing": "gone",
+      "Sharing's title": "gone",
+      "Check again": "gone",
+      "Sharing's state": "gone",
+      "Corrections": "gone",
+      "Who holds the shares": "gone",
+      "Folders & sources": "gone",
+      "Folders & sources's title": "gone",
+      "Image view defaults": "gone",
+      "Image view defaults's title": "gone",
+      "Literature": "gone",
+      "Literature's title": "gone",
+      "The study's papers": "gone",
+      "Summaries with no paper": "gone",
+      "The summaries with no paper": "gone",
+      "Literature's message": "gone",
+      "Develop group's name": "gone",
+      "Tagging settings": "gone",
+      "Tagging settings's title": "gone",
+      "Analyze group's name": "gone",
+      "Results": "gone",
+      "Results's title": "gone",
+      "Results' box": "gone",
+      "Show results": "gone",
+      "Download the results": "gone",
+      "The results' table": "gone",
+      "Results' message": "gone",
+      "Algorithm": "gone",
+      "Algorithm's title": "gone",
+      "Review group's name": "gone",
+      "Article": "gone",
+      "Article's title": "gone",
+      "Status bar": "on",
+      "Now": "on",
+      "Spinner": "gone",
+      "Status": "on",
+      "Calls in flight": "on",
+      "Resources": "on",
+      "Resources, unfolded": "on",
+      "Storage": "on",
+      "Memory": null,
+      "Network": "on",
+      "CPU": "on",
+      "Resources icon": "on",
+      "Online icon": "on",
+      "Report a problem": "on",
+      "Why the flicker?": "gone",
+      "Version": "on",
+      "What's new": "gone",
+      "What's new, open": "gone",
+      "What's new, close": "gone",
+      "Tooltip": "gone",
+      "Icons": "gone",
+      "Notice": "gone",
+      "Notice's text": "gone",
+      "OK": "gone",
+      "Sign out": "gone"
+     }
+    }
+   ]
+  }
+ ]
+}

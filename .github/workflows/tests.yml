@@ -1,20 +1,39 @@
 name: Tests
+# Every test, on Chromium, on each push to a pull request and to main (req/checks/ci-sets). The other engines run in a
+# workflow of their own, nightly (req/checks/other-engines).
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
-# a new push to a pull request supersedes the run on its previous head; every commit on main finishes its run
+# a new push to a pull request supersedes the run on its previous head; every other run finishes
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.sha }}
+  group: tests-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # bash, so a piped step fails with the command that failed in it
 defaults:
   run:
     shell: bash
 jobs:
-  # every pull request, and main once it lands
+  # the names of the runners' groups (shard.py), which every other job reads
+  groups:
+    name: Route Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      names: ${{ steps.names.outputs.names }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: dev/tools/test-image
+          persist-credentials: false
+      - id: names
+        run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
+  # every commit and tree but only the blobs git reads, sparing the session-history branches' gigabyte
   check:
+    name: Claudinite Checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -23,6 +42,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       # Claudinite's checks; the engine update keeps these steps current.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -47,23 +67,76 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: .claudinite/bin/cn check work-and-world
+  # the local pack's own Go checks' tests, built against the check SDK of the engine settings.yaml pins
+  pack-checks:
+    name: Pack check tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      # the tests build their own fixtures, so only the checks, the SDK the engine pin names and this workflow can change
+      # their result; a pull request touching none of them skips the engine and Go set-up, most of the job's time
+      - name: did the checks, the engine pin or this workflow change
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- \
+              .claudinite/local/packs/nor-finder/checks .claudinite/settings.yaml .github/workflows/tests.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "none changed: the pack's Go check tests are skipped"
+          fi
+      - if: steps.changed.outputs.run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/claudinite
+            ~/.npm/_cacache
+          key: cn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.claudinite/settings.yaml') }}
+          restore-keys: cn-${{ runner.os }}-${{ runner.arch }}-
+      - name: install the engine settings.yaml pins
+        if: steps.changed.outputs.run
+        run: npx --yes --prefer-offline @claudinite/setup@1.0.1
+      - name: write the check SDK and the pack's test module
+        if: steps.changed.outputs.run
+        env:
+          SDK: ${{ runner.temp }}/checksdk
+        working-directory: .claudinite/local/packs/nor-finder/checks
+        run: |
+          "$GITHUB_WORKSPACE/.claudinite/bin/cn" check sdk --out "$SDK"
+          { echo 'module nor-finder/checks'; grep '^go ' "$SDK/go.mod"; cat "$SDK/go.mod.stanza"; } > go.mod
+      - if: steps.changed.outputs.run
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ runner.temp }}/checksdk/go.mod
+          # the module has no dependencies to cache
+          cache: false
+      - name: go vet and go test
+        if: steps.changed.outputs.run
+        working-directory: .claudinite/local/packs/nor-finder/checks
+        run: go vet ./... && go test ./...
   image:
-    if: github.event_name != 'push'
+    name: Load tests image
     uses: ./.github/workflows/test-image.yml
     with:
       engines: chromium
     permissions:
       contents: read
       packages: write
-  # every test, on Chromium, before the pull request can merge (req/checks/ci-sets), in the test image, with no way off the
-  # machine: a third of them on each of three runners side by side
+  # every test, on Chromium (req/checks/ci-sets), in the test image, with no way off the machine: a group
+  # of them by what they cover on each runner, side by side
   shard:
-    needs: image
+    needs: [image, groups]
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
-    name: tests (${{ matrix.shard }} of 3)
+        group: ${{ fromJSON(needs.groups.outputs.names) }}
+    name: ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -73,34 +146,26 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-      - name: Run a third of the tests
+      - name: Run the group's tests
         run: sh dev/tools/test-image/run.sh "$IMAGE"
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-          SHARD: ${{ matrix.shard }}/3
-  # the one check every test passed, the three runners' together
-  tests:
-    if: always() && github.event_name != 'push'
-    needs: shard
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: test "$RESULT" = success
-        env:
-          RESULT: ${{ needs.shard.result }}
-  version-history:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
+          GROUP: ${{ matrix.group }}
+      # the timeline trace of each render-cost scenario that counted above its baseline (render_cost.py)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: Each pull request tells its change for the page's users, or that it tells none
-        run: python3 dev/tools/build/version_history.py check origin/${{ github.base_ref }}
+          name: render-traces-${{ strategy.job-index }}
+          path: .pytest_cache/render-traces
+          if-no-files-found: ignore
+      # a failed test the map would not have picked for this change, said on the run; it fails nothing (req/checks/quick-loop/guards)
+      - name: Name the failed tests the change would not have reached
+        if: failure()
+        run: python3 dev/tools/test-image/quick.py missed .pytest_cache/v/cache/lastfailed
+

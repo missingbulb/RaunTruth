@@ -1,4 +1,4 @@
-"""req/shell/image/open: the page reads and shows the image itself (web/image_open.js, under Node through
+"""req/shell/image/open: the page reads and shows the image itself (web/formats/image_open.js, under Node through
 image_open_driver.mjs). On TIFFs written by tifffile in the shapes the studies meet, its 8-bit planes and slices are
 the rule's own in numpy (numpy_view.py) to the bit, and so are its channels' names and colours and what it says of
 the file; a study's upper quantile, its black-point method and an 8-bit image kept as stored are honoured. A HEIC photo is
@@ -26,7 +26,7 @@ def opened(tmp_path, *jobs):
         j.update(planes=str(tmp_path / f'p{k}.bin'), volume=str(tmp_path / f'v{k}.bin'))
     f = tmp_path / 'jobs.json'
     f.write_text(json.dumps(jobs))
-    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(f), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(f), check=False)
     assert r.returncode == 0, r.stderr
     out = [json.loads(l) for l in r.stdout.splitlines()]
     for j, o in zip(jobs, out):

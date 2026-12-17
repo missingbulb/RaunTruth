@@ -1,7 +1,7 @@
 # Raw data — where it lives and how to get it
 
 The microscope files are **not in this repository**. They live in the owner's Google Drive;
-[`sources.json`](sources.json) names each one, and a fresh session fetches them:
+the study file's index names each one with its SHA-256, and a fresh session fetches those ground truth is on:
 
 ```
 pip install -r requirements.txt
@@ -9,14 +9,12 @@ python3 lab/fetch.py nor
 ```
 
 They land in `data/raw/images/` (git-ignored, gone with the container), each named by its SHA-256.
-Every file is checked against the SHA-256 in `sources.json`; a mismatch stops the run. The shared
+Every file is checked against the SHA-256 the study file records; a mismatch stops the run. The shared
 lab's [`lab/README.md`](../../../lab/README.md) says what else it fetches. Requirement:
 [`studies/nor/docs/requirements.md`](../docs/requirements.md) R6.
 
 **Adding data:** put it in the study root's `Data` folder on Drive, shared as **"Anyone with the link"**,
-then in Study Setup rebuild the study index, then `python3 lab/fetch.py nor --pin`, which records the study file's
-images that are new with their checksum, names and hashes only (paths matching `skip` are left out), and commit
-`sources.json`. The lab finds the study file by the environment variable `RAUNTRUTH_STUDY_NOR`.
+then in Study Setup rebuild the study index; nothing in the repo changes. The lab finds the study file by the environment variable `RAUNTRUTH_STUDY_NOR`.
 
 ## Sources
 

@@ -1,0 +1,47 @@
+{
+  "about": "The BBB Leakage study in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study.",
+  "grafts": [
+    {"under": "Summary", "tree": [
+      {"name": "The BBB summary", "select": "#bbb-summary", "req": "req/bbb/truth/summary", "unwalked": "the Summary box shows once the image carries a model, and no path runs the algorithm"}
+    ]},
+    {"under": "Analysis Tasks", "tree": [
+      {"name": "The BBB tasks", "select": "#bbb-tasks", "req": "req/bbb/truth/tasks", "unwalked": "the Analysis Tasks box shows while annotating with a model, and no path runs the algorithm"},
+      {"name": "Missed vessel check", "select": "#bbb-area-check", "req": "req/bbb/truth/tasks", "unwalked": "shows on an area's check, and no path walks to one",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "No missed vessel here", "select": "#bbb-area-ok", "control": true, "req": "req/bbb/truth/tasks"}
+        ]
+      },
+      {"name": "BBB task tools", "select": "#bbb-task-tools", "req": "req/bbb/truth/tasks", "unwalked": "shows on the open area's row, and no path runs the algorithm",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "BBB Back", "select": "#bbb-task-back", "control": true, "req": "req/bbb/truth/tasks"},
+          {"name": "BBB Skip", "select": "#bbb-task-skip", "control": true, "req": "req/bbb/truth/tasks"}
+        ]
+      },
+      {"name": "The BBB task now", "select": "#bbb-task-now", "req": "req/bbb/truth/tasks", "unwalked": "shows a fragment to decide, and no path runs the algorithm",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "The BBB task's stage", "select": "#bbb-task-stage", "req": "req/bbb/truth/tasks",
+            "children": [
+              {"name": "The BBB task's card", "select": "#bbb-task-card", "req": "req/bbb/truth/tasks"}
+            ]
+          }
+        ]
+      }
+    ]}
+  ],
+  "roots": {
+    "signed out": {"stage": "Develop", "signedIn": false},
+    "signed in": {"stage": "Develop", "signedIn": true}
+  },
+  "paths": [
+    {"root": "signed in", "actions": ["load"]}
+  ]
+}

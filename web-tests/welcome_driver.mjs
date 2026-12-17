@@ -14,10 +14,12 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
-import { pw, launch, expecting, check } from "./harness.mjs";
+import { pw, launch, expecting, check, NETWORK_GONE } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
+import { STEP, LOAD } from "./deadlines.mjs";
+import { bounded } from "./page_bound.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,17 +37,19 @@ const ada = w.user("ada@acme.example").named("Ada Lovelace");
 const askedGoogle = (page) => page.evaluate((src) => !!document.querySelector(`script[src="${src}"]`), GSI);
 
 // a visit on a device, one never welcomed unless it says; offline, the browser says so; open(): visiting again
+// (each call to the browser bounded, a hang naming the call: missingbulb/RaunTruth#1603)
 async function device({ offline = false, on = w.device().welcomed(null) } = {}) {
-  const ctx = await on.context();
+  const ctx = await bounded("a device's context", () => on.context());
   if (offline) await ctx.addInitScript(() => { window.netDown = sessionStorage.getItem("net") !== "up"; Object.defineProperty(Navigator.prototype, "onLine", { get: () => !window.netDown }); });
   // the device opens the site on this tab, heard from the start
-  (await ctx.newPage()).on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
+  const tab = await bounded("a device's newPage", () => ctx.newPage());
+  tab.on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
   // the popup and the tip are decided as the shell's module runs, before the study's title is shown
-  const page = await on.opens(undefined, { until: "title" });
+  const page = await bounded("a device's page opening to its title", () => on.opens(undefined, { until: "title" }), { page: tab, timeout: LOAD });
   const open = () => on.visits("/web/index.html", { in: page, until: "title" });
   return { ctx, page, open, on };
 }
-const popup = (page) => page.evaluate(() => { const d = document.querySelector("#welcome-dlg"); return !!d && d.open && d.matches(":modal"); });
+const popup = (page) => bounded("the popup() evaluate", () => page.evaluate(() => { const d = document.querySelector("#welcome-dlg"); return !!d && d.open && d.matches(":modal"); }), { page });
 const signedIn = (page) => page.evaluate(() => !document.querySelector("#sign-out").hidden);
 const signInTip = (page) => page.evaluate(() => {
   const t = document.querySelector('.tip-bubble[data-tip="sign-in"]'), a = document.querySelector("#user-menu summary");
@@ -92,7 +96,7 @@ try {
   check(!(await signInTip(a.page)), "and shows no tip while the choice is not remembered");
   // req/shell/dialogs/focus-kept: nothing on the page opened it, so the keyboard goes to the page's first control
   // at once, not once the popup's closing motion has ended
-  check(await orMissed(a.page.waitForFunction(() => { const f = document.activeElement; return f && f !== document.body && !f.closest("dialog"); }, null, { timeout: 300 })),
+  check(await orMissed(a.page.waitForFunction(() => { const f = document.activeElement; return f && f !== document.body && !f.closest("dialog"); }, null, { timeout: STEP })),
     "and the keyboard stays on the page, not its body");
   await a.open();
   check(await popup(a.page), "unticked, the popup comes back on the next visit");
@@ -117,7 +121,7 @@ try {
   await b.page.mouse.down();
   check(await orMissed(b.page.waitForFunction(() => window.google)), "pressing Sign in with Google loads Google's script");
   await b.page.mouse.up();
-  const g1 = await orMissed(b.page.waitForFunction(() => [...document.querySelectorAll("#guide-dlg img")].every((i) => i.complete), null, { timeout: 5000 }))
+  const g1 = await orMissed(b.page.waitForFunction(() => [...document.querySelectorAll("#guide-dlg img")].every((i) => i.complete), null, { timeout: STEP }))
     .then(() => guide(b.page));
   check(!!g1 && g1.asked === 0 && !(await signedIn(b.page)), "no one signed in here, Sign in with Google first opens the guide to Google's screens, asking Google nothing yet");
   check(!!g1 && /Advanced/.test(g1.text) && /unsafe/.test(g1.text) && /Continue/.test(g1.text) && g1.drawn.length >= 3 && g1.drawn.every(Boolean),
@@ -139,7 +143,7 @@ try {
     "signed in already, Sign in with Google goes on as the user with no guide");
   await b.open();
   await b.page.click("#welcome-anonymous");
-  check(!(await signedIn(b.page)) && await b.page.evaluate(() => localStorage.getItem("nor-google-sign-in")) === null, "there Continue anonymously signs out");
+  check(!(await signedIn(b.page)) && await b.page.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "there Continue anonymously signs out");
 
   // signed in, remembered
   await b.open();
@@ -165,31 +169,41 @@ try {
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
 
-  // offline
+  // offline: the page sends Drive nothing, and says what it could not read
   const loads = google.scriptLoads;
-  const c = await device({ offline: true });
-  check(await popup(c.page), "offline, the popup still comes");
-  const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
-  check(off.held, "Sign in with Google is held");
-  check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
-  await shot(c.page, "welcome_offline");
-  await c.page.hover("#welcome-sign-in");
-  await c.page.click("#welcome-sign-in", { force: true });
-  check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
-  await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
-  check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
-    "back online, Sign in with Google is offered again");
-  await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
-  await c.page.click("#welcome-anonymous");
-  check(!(await popup(c.page)), "and offline, Continue anonymously works");
+  await expecting(NETWORK_GONE, async () => {
+    const c = await device({ offline: true });
+    check(await popup(c.page), "offline, the popup still comes");
+    const off = await c.page.evaluate(() => ({ held: document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") === "true", note: document.querySelector("#welcome-offline"), }));
+    check(off.held, "Sign in with Google is held");
+    check(await c.page.isVisible("#welcome-offline") && /online/i.test(await c.page.textContent("#welcome-offline")), "and a line says signing in can wait until the network is back");
+    await shot(c.page, "welcome_offline");
+    await c.page.hover("#welcome-sign-in");
+    await c.page.click("#welcome-sign-in", { force: true });
+    check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await popup(c.page), "clicking it offline reaches nothing and leaves the popup up");
+    await c.page.evaluate(() => { window.netDown = false; dispatchEvent(new Event("online")); });
+    check(await c.page.isHidden("#welcome-offline") && await c.page.evaluate(() => document.querySelector("#welcome-sign-in").getAttribute("aria-disabled") !== "true"),
+      "back online, Sign in with Google is offered again");
+    await c.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await c.page.click("#welcome-anonymous");
+    check(!(await popup(c.page)), "and offline, Continue anonymously works");
+  });
 
   // signed in, not remembered, opened offline: no popup, still signed in, the changes waiting for Drive kept
-  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["nor-theme"] }).welcomed("google", { remembered: false }) });
+  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
   check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
-  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in"))?.changed?.includes("nor-theme")), "and the settings waiting for Google Drive stay waiting");
+  check(await e.page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
   await e.page.evaluate(() => { sessionStorage.setItem("net", "up"); window.netDown = false; dispatchEvent(new Event("online")); });
   await e.open();
   check(await popup(e.page), "the next visit online asks again");
+  // the network lost while it asks: Continue anonymously signs out, the menu's held Sign in keeping its offline mark in place
+  await idle(e.page);
+  await expecting(NETWORK_GONE, async () => {
+    await e.page.evaluate(() => { window.netDown = true; dispatchEvent(new Event("offline")); });
+    await e.page.click("#welcome-anonymous");
+    check(!(await popup(e.page)) && !(await signedIn(e.page)), "offline, Continue anonymously signs out and closes it");
+    await idle(e.page);
+  });
 
   // Google's window cancelled, or blocked: the popup stays, saying so; trying again signs in
   const f = await device();
@@ -260,7 +274,7 @@ try {
   // signed out there, the other tab's change starts nothing that could write the record later: a sign-in written
   // back would be written by the click itself
   await h2.click("#theme");
-  check(await h2.evaluate(() => localStorage.getItem("nor-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
+  check(await h2.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
 
   // no Google client
   w.site.withoutGoogleClient();

@@ -1,6 +1,6 @@
 ---
 name: designing-task-uis
-description: Designing or reviewing a UI built around a person doing a task, such as tagging ground truth on desktop or phone - context first, then pre-mortem, data needs and a body-level walkthrough.
+description: Designing or reviewing a UI built around a person doing a task, such as tagging ground truth on desktop or phone.
 metadata:
   body: workflow
 ---

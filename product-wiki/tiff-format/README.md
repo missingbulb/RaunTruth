@@ -1,17 +1,16 @@
 # TIFF for microscopy: structure, dialects, tooling, pitfalls
 
-This page covers technology only. The repo already records what *its own* files contain: 3i
-SlideBook → Bio-Formats → ImageJ 1.54p; 1200 × 1200 uint16 `CYX` composite; 0.17460 µm/px stored
-as `XResolution` 5.727272 with unit `micron`; LUT order not identifying the stain; no z-stack (see
-`studies/nor/data/README.md`). This page explains the formats underneath those facts and what
-else may arrive.
+This page covers technology only. A typical lab export looks like this: 3i SlideBook →
+Bio-Formats → ImageJ 1.54p; 1200 × 1200 uint16 `CYX` composite; 0.17460 µm/px stored as
+`XResolution` 5.727272 with unit `micron`; LUT order not identifying the stain; no z-stack. This
+page explains the formats underneath such facts and what else may arrive.
 
 Researched 2026-10-30. The primary sources are the specification texts and the reader and writer
 source code themselves. Claims marked **measured** were run in this session.
 
 ## Key insights
 
-- NoR Finder cannot open an LZW-compressed TIFF, the usual compressed kind; a 4 MB imagecodecs wheel fixes it (measured).
+- Pyodide's tifffile cannot open an LZW TIFF, the usual compressed kind, without imagecodecs (measured); the page decodes LZW itself.
 - ImageJ keeps the µm unit in its text description, not the TIFF tag, and may write it as `\u00B5m`, which tifffile leaves undecoded.
 - Only OME-TIFF can say which stain a channel is. ImageJ TIFF carries display colours only.
 - ImageJ files over 4 GB are not BigTIFF. They hold one directory, and most readers see only the first plane.
@@ -271,10 +270,11 @@ tifffile 2026.3.3, and 64 × 64 uint16 test TIFFs written by Pillow:
 | Adobe Deflate (8) | ok | ok |
 | PackBits (32773) | ok | ok |
 
-So NoR Finder as pinned today reads ImageJ-native (uncompressed) and Deflate files. It **rejects
+So tifffile in Pyodide, as pinned on 2026-10-30, reads ImageJ-native (uncompressed) and Deflate files. It **rejects
 an LZW TIFF**, which is what `bfconvert -compression LZW` produces and the most common choice
 when a researcher ticks "compress". Either add the imagecodecs Pyodide wheel (4 MB) or decode in
-JS with geotiff.js and pass the arrays to Python.
+JS with geotiff.js and pass the arrays to Python. The page has since taken the second route with
+its own LZW decoder (growth log, 2026-12-16).
 
 ---
 
@@ -355,9 +355,13 @@ JS with geotiff.js and pass the arrays to Python.
 - **2026-10-30** — page created. The TIFF, ImageJ and OME structure was read from the specs and
   writer source; the LZW-in-Pyodide failure and the imagecodecs fix were measured.
 
+- **2026-12-16** — corrected: the page no longer rejects LZW. It decodes LZW in its own TIFF reader and
+  hands it to tifffile, without imagecodecs (`web/formats/tiff_codecs.js` in this repo), which settles
+  the open question "vendor imagecodecs or decode in JavaScript". The tifffile measurement stands.
+  The lab-export example no longer points at one study's data notes; one study's name read as the page.
+
 ## Open questions
 
-- Should NoR Finder vendor the imagecodecs wheel, or decode TIFFs in JavaScript with geotiff.js?
 - Do the owner's Bio-Formats-to-ImageJ exports put channel names in `Labels`?
 
 ## Gaps / not verified

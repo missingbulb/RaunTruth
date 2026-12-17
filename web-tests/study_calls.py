@@ -14,18 +14,26 @@ import tempfile
 import traceback
 
 STUDIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies')
+TEST_STUDIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'studies')
 # a version asking for a service is answered natively, as the lab answers it
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lab'))
 from run import Services
+import study as lab_study
 from study import Study, drive
+import study_layout
 modules, sessions = {}, {}
+
+
+def where(i):
+    """A study's folder: the site's, or one of the tests' own."""
+    return next(os.path.join(r, i) for r in (STUDIES, TEST_STUDIES) if os.path.isdir(os.path.join(r, i)))
 
 
 def module(i):
     if i not in modules:
-        with open(os.path.join(STUDIES, i, 'study.json'), encoding='utf-8') as f:
-            py = json.load(f)['python']
-        sys.path[:0] = [os.path.join(STUDIES, i, p) for p in py['paths']]
+        d = where(i)
+        py = study_layout.read(d)['python']
+        sys.path[:0] = [os.path.join(d, p) for p in py['paths']]
         modules[i] = importlib.import_module(py['entry'])
     return modules[i]
 
@@ -69,6 +77,7 @@ def answer(m):
     ps = inspect.signature(fn).parameters.values()
     if any(p.name == 'damaged' or p.kind == p.VAR_KEYWORD for p in ps):
         args['damaged'] = m.get('damaged') or []
+    lab_study.STUDIES = os.path.dirname(where(m['id']))
     study = Study(m['id'])
     # the files its services fetch once: in the test image, already there (req/checks/ci-sets/one-image)
     if 'TEST_DOWNLOADS' in os.environ:

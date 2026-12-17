@@ -1,0 +1,38 @@
+- id: h-watershed-interactive-h-watershed
+  name: 'H-watershed: seed dynamics, intensity threshold, peak flooding'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+    - 3d
+  assumptions:
+    - bright blobs (nuclei, cells, spots) touching each other
+  source: https://github.com/mpicbg-scicomp/Interactive-H-Watershed/blob/03dd86585ecb1bd44a8bd3c96be3f924c15c4e76/src/main/java/de/mpicbg/scf/InteractiveWatershed/Interactive_HWatershed.java
+  license: BSD-3-Clause
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unstated
+      note: smoothing beforehand is advised so the dynamics reflect objects, not noise
+    - op: intensity-watershed-hmaxima
+      params:
+        h: unstated
+        threshold: unstated
+        peak_flooding_percent: unstated
+      as_written: 'the watershed tree is built once; three sliders are then applied without recomputation: seed dynamics h (maxima whose
+        height above the saddle to a higher neighbour is below h are merged), a global intensity threshold, and peak flooding - each
+        region is flooded only down to a percentage of its own peak height'
+    - op: manual-step
+      note: the user tunes the three sliders on a live preview, then exports labels
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - h is in grey levels and must be re-tuned when exposure changes
+  borrow: 'Peak flooding: cut every region at a percentage of its own maximum, giving a per-object relative threshold on top of the
+    h-maxima split'
+  hooks:
+    - candidates

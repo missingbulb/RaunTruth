@@ -1,5 +1,5 @@
 """Three-segment NoR detection: every node is a red (Nav) segment with a separate green (Caspr)
-segment on each side, and each candidate is scored by an explicit validation.
+segment on each side, and each spot is scored by an explicit validation.
 
 Validation (Ariel, 2026-09-25), all must hold:
   V1  three segments exist: one red, two green
@@ -38,7 +38,7 @@ EIGHT = np.ones((3, 3), bool)
 
 def nothing_found():
     """A finder's answer where no green segment is large enough to count: a node is measured in units of the greens
-    and made of two of them, so there is no candidate, and no unit."""
+    and made of two of them, so there is no spot, and no unit."""
     return [], dict(unit=float('nan'), n_red=0)
 
 
@@ -103,7 +103,7 @@ def segment(caspr, nav, bm, p=P):
         return nothing_found()
     unit = float(np.median(lens)); reach = p['reach_u'] * unit
     H, W = red.shape
-    cands = []
+    spots = []
     for i, sl in enumerate(ndi.find_objects(rlab), start=1):
         pad = int(math.ceil(reach)) + 2
         y0, y1 = max(0, sl[0].start - pad), min(H, sl[0].stop + pad)
@@ -147,15 +147,15 @@ def segment(caspr, nav, bm, p=P):
             c['greens'] = [segs[a][1], segs[b][1]]
             c['opp_deg'] = float(np.degrees(d))
         finish(c, F, p)
-        cands.append(c)
-    resolve_overlaps(cands, red.shape)
-    return cands, dict(unit=unit, n_red=nr)
+        spots.append(c)
+    resolve_overlaps(spots, red.shape)
+    return spots, dict(unit=unit, n_red=nr)
 
 
 # the settings the page shows first for this finder; the rest sit under Advanced
 
 
-# Checks that need two greens; each returns True when the candidate FAILS it.
+# Checks that need two greens; each returns True when the spot FAILS it.
 CHECKS = {
     'not in a line':  lambda c, p: (c['opp_deg'] < p['min_opposite']
                                     or c.get('red_off_u', 0) > p.get('max_off_u', 99)
@@ -167,7 +167,7 @@ CHECKS = {
     'not stick-like': lambda c, p: c['aspect'] < p['min_aspect'] or c.get('solid', 1) < p.get('min_solid', 0),
     'dim':            lambda c, p: c['snr'] < p['min_snr'],
 }
-# toughest judge first: ordered by how many two-green candidates each check rejects on its own
+# toughest judge first: ordered by how many two-green spots each check rejects on its own
 ORDER = ['greens unequal brightness', 'greens unequal', 'dim', 'red impure',
          'not in a line', 'not stick-like', 'green impure']
 
@@ -203,7 +203,7 @@ class FibreAngle:
 
 
 def median(b):
-    """np.median of a 1-D float array, same value, without its per-call overhead (called per candidate)."""
+    """np.median of a 1-D float array, same value, without its per-call overhead (called per spot)."""
     n = b.size; k = n // 2
     part = np.partition(b, [k - 1, k, -1] if n % 2 == 0 else [k, -1])
     if np.isnan(part[-1]):
@@ -219,7 +219,7 @@ def grow(m, r):
 
 
 def finish(c, F, p):
-    """All per-candidate measurements, then the checks. F holds the image-wide maps."""
+    """All per-spot measurements, then the checks. F holds the image-wide maps."""
     cn, rn, green, red, tg, tr, valid_ = F
     y0, x0 = c['box']; rs = c['red']; y1, x1 = y0 + rs.shape[0], x0 + rs.shape[1]
     # V4: purity on segment cores
@@ -263,10 +263,10 @@ def finish(c, F, p):
 FAINT = 'faint for its image'
 
 
-def red_floor(cands, q):
+def red_floor(spots, q):
     """R7 'not the faintest of its image': the passes whose red mean is below the q-quantile of this
     image's passes fail. The bar is the image's own, so it needs no intensity constant."""
-    ps = [c for c in cands if c['fail'] is None]
+    ps = [c for c in spots if c['fail'] is None]
     if q <= 0 or len(ps) < 2:
         return
     t = np.quantile([c['red_mean'] for c in ps], q)
@@ -275,14 +275,14 @@ def red_floor(cands, q):
             c['fail'] = FAINT
 
 
-def resolve_overlaps(cands, shape, max_shared=0.3):
-    """A pixel can belong to one NoR only. Passing candidates claim their pixels strongest first
+def resolve_overlaps(spots, shape, max_shared=0.3):
+    """A pixel can belong to one NoR only. Passing spots claim their pixels strongest first
     (by the brightness of their red, the node itself); one whose red is already claimed, or whose
     green is more than `max_shared` claimed, is a duplicate of a stronger NoR and fails with
     'shares a segment'."""
     H, W = shape
     claimed = np.zeros((H, W), bool)
-    for c in sorted([c for c in cands if c['fail'] is None], key=lambda c: -c['red_mean']):
+    for c in sorted([c for c in spots if c['fail'] is None], key=lambda c: -c['red_mean']):
         y0, x0 = c['box']; h, w = c['red'].shape; cl = claimed[y0:y0 + h, x0:x0 + w]
         if (cl & c['red']).any() or any((cl & g).sum() > max_shared * g.sum() for g in c['greens']):
             c['fail'] = 'shares a segment'; continue
@@ -327,14 +327,14 @@ def measure(c):
     c['solid'] = float(fat[py[inside], px[inside]].sum() / max(len(ts_), 1))
 
 
-# ---------------------------------------------------------------- "walk along the fibre" candidates
+# ---------------------------------------------------------------- "walk along the fibre" spots
 P2 = dict(P, touch=6, strip=1.5, bend=30, max_green_u=4, seed_smooth=0.7, seed_nms=5, angle_step=7.5, band_u=1.2, hyst=0.8)
 
 def segment_walk(caspr, nav, bm, p=P2):
     """Find a red dot, find which way its fibre runs (the direction with green on BOTH sides),
     then walk out both ways along that line: red first, then green on each side.
 
-    One candidate per red peak; the axis comes from the greens, so a paranode broken into
+    One spot per red peak; the axis comes from the greens, so a paranode broken into
     speckles by pixel noise is still found as one green segment along the line."""
     cn, rn, green, red, tg, tr = classify(caspr, nav, bm, p)
     valid_ = ~bm
@@ -358,7 +358,7 @@ def segment_walk(caspr, nav, bm, p=P2):
     ts = np.arange(1.0, reach, 0.5)
     angs = np.radians(np.arange(0, 180, p['angle_step']))
     used = np.zeros((H, W), bool)
-    cands = []
+    spots = []
     for k in order:
         cy, cx = float(sy[k]), float(sx[k])
         if used[int(cy), int(cx)]:
@@ -446,14 +446,14 @@ def segment_walk(caspr, nav, bm, p=P2):
             ang = [np.arctan2(*(np.array(np.nonzero(m)).mean(1) - (rcy, rcx))) for m in gm]
             c['opp_deg'] = float(np.degrees(abs((ang[0] - ang[1] + np.pi) % (2 * np.pi) - np.pi)))
         finish(c, F, p)
-        cands.append(c)
-    resolve_overlaps(cands, cn.shape)
-    return cands, dict(unit=unit, n_red=len(sy))
+        spots.append(c)
+    resolve_overlaps(spots, cn.shape)
+    return spots, dict(unit=unit, n_red=len(sy))
 
 
 
 
-# ---------------------------------------------------------------- "walk, land, colour in" candidates
+# ---------------------------------------------------------------- "walk, land, colour in" spots
 # Every size here is in units of the image's own green length (`unit`), never in pixels.
 P3 = dict(P, smooth_u=0.25, nms_u=1.7, strip_u=0.5, touch_u=2.0, reach_u=7.0,
           angle_step=7.5, bend=10, half=0.35, own_side=True,
@@ -508,7 +508,7 @@ def segment_fill(caspr, nav, bm, p=P3):
     angs = np.radians(np.arange(0, 180, p['angle_step']))
     bends = np.radians([0] + [b for d in range(10, p['bend'] + 1, 10) for b in (d, -d)])
     used = np.zeros((H, W), bool)
-    cands = []
+    spots = []
     for k in order:
         cy, cx = float(sy[k]), float(sx[k])
         if used[int(cy), int(cx)]:
@@ -517,13 +517,13 @@ def segment_fill(caspr, nav, bm, p=P3):
         # 2. look along the fibre: the direction whose weaker side has the most green
         best = None
         c0 = comb[int(cy), int(cx)]
-        cand_angs = angs if p['comb_window'] >= 90 else c0 + np.radians(
+        try_angs = angs if p['comb_window'] >= 90 else c0 + np.radians(
             np.arange(-p['comb_window'], p['comb_window'] + 0.1, p['angle_step']))
         # every angle and both sides in one call (same values as one call each); first best wins
-        sg_dy = np.array([[sg * np.sin(a)] for sg in (1, -1) for a in cand_angs])
-        sg_dx = np.array([[sg * np.cos(a)] for sg in (1, -1) for a in cand_angs])
+        sg_dy = np.array([[sg * np.sin(a)] for sg in (1, -1) for a in try_angs])
+        sg_dx = np.array([[sg * np.cos(a)] for sg in (1, -1) for a in try_angs])
         sides = channels.bilinear(cs_, cy + sg_dy * tt, cx + sg_dx * tt).max(1).reshape(2, -1)
-        a = cand_angs[int(np.argmax(sides.min(0)))]
+        a = try_angs[int(np.argmax(sides.min(0)))]
 
         # 3. walk out: leave the red, step onto green, keep going until green halves; land at its peak
         # the green strip and red line profiles of every walk (both sides, every bend) in one call
@@ -618,9 +618,9 @@ def segment_fill(caspr, nav, bm, p=P3):
             ang = [np.arctan2(*(np.array(np.nonzero(m)).mean(1) - (rcy, rcx))) for m in gm]
             c['opp_deg'] = float(np.degrees(abs((ang[0] - ang[1] + np.pi) % (2 * np.pi) - np.pi)))
         finish(c, F, p)
-        cands.append(c)
-    resolve_overlaps(cands, cn.shape)
-    return cands, dict(unit=unit, n_red=len(sy))
+        spots.append(c)
+    resolve_overlaps(spots, cn.shape)
+    return spots, dict(unit=unit, n_red=len(sy))
 
 
 

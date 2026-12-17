@@ -27,3 +27,17 @@
 - **Actor:** @missingbulb (owner), through the coordinating session moving the studies onto the
   contract.
 - **Model:** claude-opus-5-5
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · its examples name no study (#1604)
+- **Source:** the owner: "Claudinite local pack should be scanned if any mentiones of studies ...
+  could be considered how to be abstracted to fit all".
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

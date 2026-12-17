@@ -109,7 +109,7 @@ per-image factor.
 That factor is **read from the file's own acquisition metadata, never measured and never assumed**.
 Native microscope formats record physical pixel size — CZI, LIF, ND2 and OME-TIFF all carry it —
 so this is a field lookup, not a calibration step. *(Which Python reader to use is unverified until
-we have a real file in hand; candidates are `bioio`/`aicsimageio`, `readlif`, `czifile`. Do not
+we have a real file in hand; options are `bioio`/`aicsimageio`, `readlif`, `czifile`. Do not
 commit to one on this note's say-so.)*
 
 It is a **measurement of that input**, not a project constant: never borrowed from a neighbouring
@@ -181,23 +181,18 @@ it for their real analysis. Concretely, for us:
 
 ## R6 — Raw data lives on Drive, never in git, and is trusted only by checksum
 
-The owner's microscope files sit in Google Drive; the repository carries only
-[`studies/nor/data/sources.json`](../data/sources.json), naming each one by Drive id with its SHA-256.
-The shared lab's [`lab/fetch.py`](../../../lab/fetch.py) downloads what is missing into the git-ignored
-`data/raw/` and **refuses a file whose checksum differs from the manifest** — a scan silently
-replaced on Drive would otherwise change every downstream number with nothing in the repo
-recording why. A checksum is `null` until the first fetch pins it (`--pin`); unknown is never
-written as a placeholder value. **A fetch can be limited to a subset** (`--match GLOB` over the file's path under `data/raw/`):
-the folder is hundreds of MB, and most work needs only a few planes, so pulling everything each
-session wastes minutes and disk. (The shared lab fetches every image the manifest names; a subset is
-not offered yet.) Why Drive rather than git, LFS or a Release:
+The owner's microscope files sit in Google Drive, and the study file's index names each one by Drive id with its
+SHA-256; the repository keeps no list of them. The shared lab's [`lab/fetch.py`](../../../lab/fetch.py) downloads the
+images ground truth is on into the git-ignored `data/raw/` and **refuses a file whose checksum differs from the
+index** — a scan silently replaced on Drive would otherwise change every downstream number with nothing recording
+why. Why Drive rather than git, LFS or a Release:
 [`studies/nor/data/README.md`](../data/README.md). Test: `lab/tests/test_lab.py`.
 
 ## R7 — What counts as a NoR: the owner's validation criteria
 
 Set by the owner (2026-09-25 to 09-27) while reviewing renders; each is a named check in
 [`studies/nor/algorithm/nor3.py`](../algorithm/nor3.py) (`CHECKS`, letters A-J, plus K and N in
-[`studies/nor/algorithm/nor_rf.py`](../algorithm/nor_rf.py)), so every rejected candidate says which rule
+[`studies/nor/algorithm/nor_rf.py`](../algorithm/nor_rf.py)), so every spot filtered out says which rule
 removed it.
 
 - **Shape of the object.** A green-red-green triplet between nuclei: a short, thick stick
@@ -225,7 +220,7 @@ removed it.
   labels only. On an image whose passes are all real it costs about one real NoR in ten.
 - **Nuclei are not NoRs.** Blue (DAPI) mask: blur σ=2, above 0.45× Otsu (to catch the dim rim),
   drop blobs under 30 px, fill holes, dilate 2 px. The owner approved it on Slide5 (it covers about
-  14% of the image). Since 2026-09-27 it is applied after finding: a candidate fails when at
+  14% of the image). Since 2026-09-27 it is applied after finding: a spot fails when at
   least 80% of its red lies on the mask (N).
 
 The thresholds are the owner's or were chosen from data with the owner's consent; changing one is
@@ -246,8 +241,8 @@ recorded once: its precision and recall with the dataset SHA they were measured 
 version before. The spot-by-spot record of the versions before the shared lab is
 [`studies/nor/lab/quality_baseline.json`](../lab/quality_baseline.json). No
 test re-scores a finder on a real image; the tests run every finder on a drawn image
-(`tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
-cover it, the reference slide is scored on Claude's labels, not the owner's (`lab/STATE.md`).
+(`algorithm-tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
+cover it, the reference slide is scored on Claude's labels, not the owner's (`docs/STATE.md`).
 
 ## R10 — Ground truth is read from the GT marks of the study's study file, never kept in git
 
@@ -256,38 +251,38 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
 - **Marked on Drive, read when scored.** The page saves every annotation as an extraction in one `Extractions` folder
   and the study owner marks one per image GT in the study file (`req/shell/ground-truth/folders`). Set by the owner on
   2026-11-22: the lab reads those marks (`req/lab/gt-marks`). Scoring (the shared lab's `lab/fetch.py`, which
-  `lab/run.py` runs) reads the study file by link from the id in `RAUNTRUTH_STUDY_NOR`, lists no folder, and downloads
+  `lab/run.py` runs) reads the study file by link, found by the id in `RAUNTRUTH_STUDY_NOR` where that is set, else by listing the study's root, and downloads
   each GT mark's extraction file afresh, so a mark follows the file's latest content, in its model-only form (no
   history, tagger or creation time), then keeps it under `data/raw/truth/`, never git. It leaves out, with its reason,
   a mark whose file names another image. Official marks are never scored. The tests read only what is already on disk.
-  The scorer reads the model alone, so a candidate the tagger rejected, known before only from the file's `history`,
+  The scorer reads the model alone, so a node the tagger rejected, known before only from the file's `history`,
   is no longer known to it (an open call of the owner's, `lab/requirements.md` `req/lab/dataset-sha`).
 - **No study data in tests.** Set by the owner on 2026-11-07: no test downloads an image or ground truth, in CI
-  or anywhere; a test needing a NoR image draws one (`tests/synthetic_nor.py`).
+  or anywhere; a test needing a NoR image draws one (`algorithm-tests/synthetic_nor.py`).
 - **Images stay on Drive.** A ground-truth file names its image by SHA-256 and the study file gives the hash its Drive id; scoring downloads
   each image into `data/raw/` the first time it needs it, and checks it (R6). No image, and no Drive id, enters git.
 - **A set changed is a baseline to re-record.** A changed GT set changes the dataset SHA (R11), so
-  the metrics (R11) are measured on it again; the finders are then improved following the pack's `improve-on-ground-truth` skill, and losses
+  the metrics (R11) are measured on it again; the finders are then improved following the pack's `refitting-on-new-ground-truth` skill, and losses
   stay the owner's to accept (R9).
 - **Newer and human beats older and Claude's.** For one image the GT-marked file is the one reference;
   it wins over the lab's own labels at the same spot. (The shared lab scores each ground-truth file on its
   own and does not merge them yet; `lab/run.py --truth drive` scores on the GT marks alone.)
 - **The ground truth is right, whatever made it.** Set by the owner on 2026-11-18: the scorer reads an element's
-  state (a NoR, not a NoR, undecided) and never its origin, so an added NoR and an approved candidate score alike.
+  state (a NoR, not a NoR, undecided) and never its origin, so an added NoR and an approved node score alike.
   How an answer is scored against it is [`scoring.md`](scoring.md).
 
 ## R11 — Every finder's precision and recall are on record, as the page runs it and per filter preset
 
 Set by the owner on 2026-10-06. [`studies/nor/web/algorithm_metrics.json`](../web/algorithm_metrics.json)
 holds, for every finder the page offers, the precision and recall summed over every ground-truth image
-(R10), run the way the page runs it, at two stages kept apart: the finder's own candidates before any
+(R10), run the way the page runs it, at two stages kept apart: the finder's own spots before any
 filter, and what passes the filters after it at three filter presets (precise, balanced = the
 finder's own values, recalling). Changed by the owner on 2026-11-20: the page runs each finder with its filters off
 but "not stick-like" (the page's requirement `req/nor/find/nors-only`), and that is a version's default; the three
 presets and `unfiltered` (no filter at all) are the lab's settings beside it. The counts are soft and one-to-one ([`scoring.md`](scoring.md), switched on 2026-11-18; no number
 before that day compares with one after): a NoR found off its place or mismeasured is partly right, and an answer
 on ground the truth does not judge counts for nothing. A preset moves every filter the same share of the way towards a fixed strict or loose end
-(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `tests/test_metrics.py` fails when it
+(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `algorithm-tests/test_metrics.py` fails when it
 lacks a finder or a preset. The numbers are only as right as the labels
 behind them (R9).
 

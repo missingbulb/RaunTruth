@@ -6,7 +6,7 @@ they are traced correctly; they are noise for the network. The owner left "short
 median length of one capillary segment in cortex, about 45 µm (Ji 2021, Smith 2019;
 docs/literature/BIOLOGY-INVARIANTS.md): a lone piece shorter than one segment carries no branching to
 measure and cannot be told from a stretch of a vessel that dips in and out of the stack. Longer lone
-vessels stay. Candidates count too: a candidate island is dropped the same way.
+vessels stay. Faint vessels count too: a faint island is dropped the same way.
 """
 import evidence as ev
 import v2_scored_repair as v2
@@ -31,12 +31,12 @@ def extract(vol, um, source, z_step):
 
 
 def drop_short_islands(m):
-    """Each edge whose two ends meet nothing else, live edges of any state counted, goes when shorter than ISLAND_UM."""
+    """Each edge whose two ends meet nothing else, faint ones counted, goes when shorter than ISLAND_UM."""
     deg = v2.degrees(m, only_confirmed=False)
     nodes = v2.nodes_of(m)
     out = 0
     for e in list(m['edges']):
-        if e.get('state') == 'rejected' or e['a'] == e['b']:
+        if e['a'] == e['b']:
             continue
         if deg.get(e['a']) == 1 and deg.get(e['b']) == 1 and ev.edge_length_um(e, nodes) < ISLAND_UM:
             m['edges'].remove(e); out += 1

@@ -1,10 +1,10 @@
 {
   "about": "The shell's elements, as a tree, and what each shows in every state the paths below reach (req/checks/shell-states). An element says only how it differs from its parent: its rule is a list of cases, the first whose `when` matches the state deciding, and an element with no rule shows as its parent does. A case is `owner` (the spec says so) unless it says `tentative` (Claude's call, not approved) or `undecided` (nobody has decided: not checked). The paths below open the study `study` names, the shell's test study, with its states.json grafted in; each other study's states.json may add paths of its own, opening it. dev/tools/build/shell_states.py turns this file, and every study's states.json, into the matrix and the browser test's expectations.",
-  "study": "fixture",
+  "study": "teststudy",
   "vars": {
     "stage": [null, "Setup", "Develop", "Analyze", "Review", "Public"],
     "signedIn": [false, true],
-    "image": ["none", "local", "preview", "original"],
+    "image": ["none", "local", "original"],
     "counted": [false, true],
     "selected": ["nothing", "folder", "image"],
     "online": [true, false],
@@ -26,7 +26,8 @@
     "keepsLog": [false, true],
     "edited": [false, true],
     "runs": [false, true],
-    "declaresModel": [false, true]
+    "declaresModel": [false, true],
+    "owns": [false, true]
   },
   "roots": {
     "Develop, signed out": {"stage": "Develop", "signedIn": false},
@@ -37,10 +38,10 @@
     "Review, signed out": {"stage": "Review", "signedIn": false},
     "Review, Annotator": {"stage": "Review", "signedIn": true, "maySave": true},
     "Public, signed in": {"stage": "Public", "signedIn": true, "maySave": true},
-    "Develop, Study owner": {"stage": "Develop", "signedIn": true, "maySave": true},
-    "Setup, Study owner": {"stage": "Setup", "signedIn": true, "maySave": true},
-    "Public, Study owner": {"stage": "Public", "signedIn": true, "maySave": true},
-    "Review, Study owner": {"stage": "Review", "signedIn": true, "maySave": true}
+    "Develop, Study owner": {"stage": "Develop", "signedIn": true, "maySave": true, "owns": true},
+    "Setup, Study owner": {"stage": "Setup", "signedIn": true, "maySave": true, "owns": true},
+    "Public, Study owner": {"stage": "Public", "signedIn": true, "maySave": true, "owns": true},
+    "Review, Study owner": {"stage": "Review", "signedIn": true, "maySave": true, "owns": true}
   },
   "paths": [
     {"root": "Develop, signed out", "actions": ["load", "scratch", "count"]},
@@ -53,9 +54,9 @@
     {"root": "Review, Annotator", "actions": ["load", "count"]},
     {"root": "Public, signed in", "actions": ["load", "count"]},
     {"root": "Develop, Annotator", "actions": ["load", "offline", "online"]},
-    {"root": "Develop, Study owner", "actions": ["data", "folder", "preview", "original", "offline"]},
+    {"root": "Develop, Study owner", "actions": ["data", "folder", "image", "offline"]},
+    {"root": "Develop, Study owner", "actions": ["drive"]},
     {"root": "Develop, Study owner", "actions": ["data", "folder", "offline", "online"]},
-    {"root": "Develop, Study owner", "actions": ["data", "folder", "zpreview", "original"]},
     {"root": "Review, Study owner", "actions": ["data", "folder"]},
     {"root": "Setup, Study owner", "actions": ["data", "folder"]},
     {"root": "Public, Study owner", "actions": ["data", "folder"]},
@@ -64,6 +65,7 @@
     {"root": "Develop, Annotator", "actions": ["drive", "scratch", "count"]},
     {"root": "Develop, Study owner", "actions": ["data", "leave", "load", "data"]},
     {"root": "Develop, Annotator", "actions": ["load", "zoom"]},
+    {"root": "Develop, Annotator", "actions": ["load", "new", "count"]},
     {"root": "Develop, Annotator", "actions": ["large"]}
   ],
   "tree": [
@@ -74,6 +76,12 @@
           "children": [
             {"name": "Study's icon", "select": "#title-icon", "req": "req/shell/header", "steady": "always shown"},
             {"name": "Study's name", "select": "#title", "req": "req/shell/header", "steady": "always shown"}
+          ]
+        },
+        {"name": "Add my Study", "select": "#add-study", "control": true, "req": "req/setup/add-study",
+          "rule": [
+            {"when": {"managing": [false]}, "is": "hidden"},
+            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
           ]
         },
         {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article",
@@ -87,14 +95,14 @@
     },
     {"name": "Layout", "select": "#layout", "req": "req/shell/left-bar/width",
       "rule": [
-        {"when": {"managing": [true]}, "is": "hidden", "approval": "tentative", "about": "on Study Setup the image view shows in the image's dialog alone, which no path opens"}
+        {"when": {"managing": [true]}, "is": "hidden", "approval": "tentative", "req": "req/setup/image", "about": "Study Setup keeps the study page's layout, never shown"}
       ],
       "children": [
         {"name": "Left bar", "select": "#left", "req": "req/shell/left-bar/folding",
           "children": [
             {"name": "Image box", "select": "#image-box", "box": true, "req": "req/shell/left-bar/folding",
               "rule": [
-                {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "Study Setup keeps the study page's layout hidden"},
                 {"when": {"hasSteps": [false]}, "is": "shown"},
                 {"when": {"image": ["local", "original"]}, "is": "folded"}
               ],
@@ -104,20 +112,68 @@
                     {"when": {"image": ["none"]}, "is": "hidden"}
                   ]
                 },
+                {"name": "Download Image", "select": "#image-dl", "control": true, "req": "req/shell/image/download",
+                  "rule": [
+                    {"when": {"image": ["none"]}, "is": "hidden"}
+                  ]
+                },
                 {"name": "Image's tags", "select": "#file-tags", "req": "req/shell/image/file-info", "steady": "shows only on an image the study's index gives tags, which no image walked here has",
                   "rule": [
                     {"is": "hidden", "approval": "tentative"}
                   ]
                 },
-                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
+                {"name": "Image's areas", "select": "#areas", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
                   "rule": [
-                    {"when": {"image": ["none"]}, "is": "hidden"}
+                    {"when": {"owns": [false]}, "is": "hidden", "about": "for anyone but the study's owner while the stage lets the data change, there only on an image with areas, which no image walked here has"},
+                    {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
                   ],
                   "children": [
-                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
-                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
+                    {"name": "Tag to add to the image", "select": "#file-tags-add-row", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"},
+                        {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
+                      ],
+                      "children": [
+                        {"name": "Image's tags to edit", "select": "#areas-tags", "req": "req/shell/data/annotations"},
+                        {"name": "Image's tag to add", "select": "#file-tags-add", "control": true, "req": "req/shell/data/annotations"},
+                        {"name": "Add the image's tag", "select": "#file-tags-go", "control": true, "req": "req/shell/data/annotations"}
+                      ]
+                    },
+                    {"name": "Show damaged areas", "select": "#areas-damaged-show", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                      ]
+                    },
+                    {"name": "Damaged areas' count", "select": "#areas-damaged-count", "req": "req/shell/data/damaged"},
+                    {"name": "Mark damaged", "select": "#areas-damaged-mark", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
+                      ]
+                    },
+                    {"name": "Clear damaged", "select": "#areas-damaged-clear", "control": true, "req": "req/shell/data/damaged", "steady": "shows only once the image has a damaged area, which no path marks",
                       "rule": [
                         {"is": "hidden"}
+                      ]
+                    },
+                    {"name": "Show area of interest", "select": "#areas-interest-show", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                      ]
+                    },
+                    {"name": "Area of interest's count", "select": "#areas-interest-count", "req": "req/shell/data/area-of-interest"},
+                    {"name": "Mark area of interest", "select": "#areas-interest-mark", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
+                      ]
+                    },
+                    {"name": "Clear area of interest", "select": "#areas-interest-clear", "control": true, "req": "req/shell/data/area-of-interest", "steady": "shows only once the image has an area of interest, which no path marks",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    },
+                    {"name": "Areas' hint", "select": "#areas-hint", "req": "req/shell/data/annotations", "steady": "shows to the study's owner while a preview is open, which no path opens",
+                      "rule": [
+                        {"is": "hidden", "approval": "tentative"}
                       ]
                     }
                   ]
@@ -136,7 +192,7 @@
                     },
                     {"name": "Depth row", "select": "#channels .v3-slices", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
                       "rule": [
-                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d", "unwalked": "Study Setup keeps the study page's layout hidden"},
                         {"when": {"stack": [false]}, "is": "hidden"}
                       ],
                       "children": [
@@ -147,7 +203,7 @@
                     },
                     {"name": "Channel's Colour by depth", "select": "#channels .v3-tick", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
                       "rule": [
-                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d", "unwalked": "Study Setup keeps the study page's layout hidden"},
                         {"when": {"stack": [false]}, "is": "hidden"}
                       ],
                       "children": [
@@ -156,9 +212,22 @@
                     }
                   ]
                 },
+                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
+                  "rule": [
+                    {"when": {"image": ["none"]}, "is": "hidden"}
+                  ],
+                  "children": [
+                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
+                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    }
+                  ]
+                },
                 {"name": "Load", "select": "#load", "req": "req/shell/load/selector",
                   "rule": [
-                    {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
+                    {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"}
                   ],
                   "children": [
                     {"name": "Image selector", "select": "#image-menu", "req": "req/shell/load/selector",
@@ -174,12 +243,12 @@
                     {"name": "Google Drive button", "select": "#load-remote", "control": true, "req": "req/shell/load/selector"}
                   ]
                 },
-                {"name": "Image box's foot", "select": "#image-foot", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens", "req": "req/shell/data/preview-images",
+                {"name": "Image box's foot", "select": "#image-foot", "unwalked": "shows only while a preview is open, which no path opens", "req": "req/shell/data/preview-images", "steady": "shows only while a preview is open, which no path opens",
                   "rule": [
-                    {"when": {"image": ["none", "local", "original"]}, "is": "hidden"}
+                    {"is": "hidden"}
                   ],
                   "children": [
-                    {"name": "Load Original", "select": "#load-original", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens", "control": true, "req": "req/shell/data/preview-images"},
+                    {"name": "Load Original", "select": "#load-original", "control": true, "req": "req/shell/data/preview-images"},
                     {"name": "File chooser", "select": "#file", "control": true, "req": "req/shell/load/from", "steady": "the input behind This computer, never shown itself",
                       "rule": [
                         {"is": "hidden"}
@@ -192,7 +261,7 @@
             {"name": "Analysis", "select": "#analysis-box", "box": true, "req": "req/shell/left-bar/shells",
               "rule": [
                 {"when": {"hasSteps": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"},
                 {"when": {"image": ["none"]}, "is": "folded", "req": "req/shell/left-bar/folding"}
               ],
               "children": [
@@ -220,7 +289,7 @@
                   "children": [
                     {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
                       "rule": [
-                        {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
+                        {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"}
                       ]
                     },
                     {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
@@ -244,7 +313,8 @@
                 },
                 {"name": "Tasks' progress", "select": "#gt-strip", "req": "req/shell/ground-truth/tasks",
                   "rule": [
-                    {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"}
+                    {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"},
+                    {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "never on show with Run algorithm (owner, 2026-11-30)"}
                   ],
                   "children": [
                     {"name": "Analysis Tasks' title", "select": "#tasks-title", "req": "req/shell/ground-truth/tasks"},
@@ -256,6 +326,20 @@
                         {"name": "How many areas", "select": "#gt-areas", "control": true, "req": "req/shell/ground-truth/areas"}
                       ]
                     },
+                    {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
+                      "rule": [
+                        {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
+                      ],
+                      "children": [
+                        {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
+                        {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
+                          "rule": [
+                            {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
+                          ]
+                        },
+                        {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
+                      ]
+                    },
                     {"name": "Tasks' bar", "select": "#gt-bar", "req": "req/shell/ground-truth/tasks"},
                     {"name": "Tasks' counters", "select": "#gt-counters", "req": "req/shell/ground-truth/tasks", "approval": "tentative"}
                   ]
@@ -263,37 +347,36 @@
                 {"name": "Start and Load", "select": "#annotate-box", "req": "req/shell/annotate/choice",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "approval": "tentative", "about": "annotating from Start, it has nothing to offer or to say"}
+                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "approval": "tentative", "about": "annotating from Start, it has nothing to offer or to say"},
+                    {"when": {"annotating": [false], "counted": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "a model on view: the choices give way and no line names where it came from"}
                   ],
                   "children": [
                     {"name": "The ways to an analysis", "select": "#annotate-choices", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"annotating": [true]}, "is": "hidden"},
-                        {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"},
-                        {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
+                        {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
-                        {"name": "Continue", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Resume work", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden"},
                             {"when": {"hasDraft": [false]}, "is": "hidden"}
                           ]
                         },
-                        {"name": "Load an Analysis File", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Load Common Model", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                            {"when": {"image": ["local", "preview"]}, "is": "disabled", "approval": "tentative", "req": "req/shell/extractions/list", "about": "only an image from the store has Analysis Files there"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "unwalked": "the paths go offline only with an image from this computer open, where Load is off"},
-                            {"is": "shown", "approval": "undecided", "about": "on where the store holds an Analysis File of the image, off where it holds none, which no state says"}
+                            {"when": {"image": ["local"]}, "is": "hidden", "approval": "tentative", "req": "req/shell/annotate/choice", "about": "only an image from the store has a common model there"},
+                            {"is": "shown", "approval": "tentative", "about": "every image of the paths' store has a common model; signed out it shows unasked, the store asked at its press"}
                           ]
                         },
-                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
-                        {"name": "Open file", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
+                        {"name": "Start New", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
+                        {"name": "Load from File", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative", "about": "beside Open saved analysis, there where it is"}
                           ]
                         },
-                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Open file, never shown itself",
+                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Load from File, never shown itself",
                           "rule": [
                             {"is": "hidden"}
                           ]
@@ -303,7 +386,6 @@
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"route": ["drive"]}, "is": "shown"},
-                        {"when": {"annotating": [false], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/analysis/whose", "about": "the model on view named"},
                         {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
@@ -314,7 +396,7 @@
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
                     {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/processing/runner"},
-                    {"when": {"route": ["local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner"}
+                    {"when": {"route": ["none", "local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "shown from Start New on (owner, 2026-11-30)"}
                   ],
                   "children": [
                     {"name": "Run algorithm", "select": "#run", "control": true, "req": "req/shell/processing/runner"},
@@ -328,43 +410,34 @@
                 },
                 {"name": "Analysis Tasks", "select": "#tasks-box", "req": "req/shell/left-bar/shells",
                   "rule": [
-                    {"when": {"makesTruth": [false]}, "is": "hidden"}
+                    {"when": {"makesTruth": [false]}, "is": "hidden"},
+                    {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "never on show with Run algorithm (owner, 2026-11-30)"}
                   ],
                   "children": [
-                    {"name": "Drafts offered", "select": "#gt-offers", "req": "req/shell/ground-truth/draft-offer", "steady": "hidden while no draft of the image is on this device, no study offers an old store and the store holds no submission of the tagger's, which no path makes",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative", "about": "no draft of the image is on this device, no old store is offered, and the store holds no submission of the tagger's"}
-                      ],
-                      "children": [
-                        {"name": "Load draft", "select": "#gt-load-draft", "control": true, "req": "req/shell/ground-truth/draft-offer", "unwalked": "its parent is hidden in every path, no draft being on this device"},
-                        {"name": "Load earlier edits", "select": "#gt-load-legacy", "control": true, "req": "req/shell/ground-truth/legacy", "approval": "tentative", "unwalked": "its parent is hidden in every path, no study's old store being offered"},
-                        {"name": "Load your submission", "select": "#gt-load-submission", "control": true, "req": "req/shell/ground-truth/draft-offer", "approval": "tentative", "unwalked": "its parent is hidden in every path, the stand-in store holding no submission of the tagger's"}
-                      ]
-                    },
                     {"name": "Tasks' list", "select": "#gt-list", "req": "req/shell/ground-truth/tasks",
                       "children": [
                         {"name": "Tasks", "select": "#gt-tasks", "req": "req/shell/ground-truth/tasks",
                           "children": [
-                            {"name": "Save Draft", "select": "#gt-save-draft", "control": true, "req": "req/shell/ground-truth/save-draft",
-                              "rule": [
-                                {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
-                              ]
-                            },
                             {"name": "Saves waiting to upload", "select": "#gt-waiting", "req": "req/shell/annotate/survives", "steady": "no path leaves a save waiting",
                               "rule": [
                                 {"is": "hidden", "approval": "tentative", "about": "no path saves while the store does not answer"}
                               ]
                             },
-                            {"name": "Update Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
+                            {"name": "Update Common Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
                                 {"when": {"route": ["drive"], "edited": [false]}, "is": "disabled", "req": "req/shell/extractions/save", "about": "a model as the store has it has nothing to update there (owner, 2026-11-29)"},
                                 {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
                               ]
                             },
-                            {"name": "Actions not yet saved", "select": "#gt-unsaved", "req": "req/shell/ground-truth/save-draft", "steady": "shown, signed in or out, whenever a GT action is unsaved (decided by the owner on 2026-11-23); hidden while none is",
+                            {"name": "Lock the model", "select": "#gt-lock", "control": true, "req": "req/shell/extractions/lock", "steady": "shows to the study's owner annotating an image that has a common model, or to anyone on a locked model, which no path does",
                               "rule": [
-                                {"is": "hidden", "approval": "undecided", "about": "on while a GT action is unsaved, gone while none is, which no state says"}
+                                {"is": "hidden", "approval": "tentative", "about": "no path has the owner annotate, and no image's model is locked"}
+                              ]
+                            },
+                            {"name": "What locking means", "select": "#gt-lock-help", "control": true, "req": "req/shell/extractions/lock", "steady": "shows with Lock the model, which no path shows",
+                              "rule": [
+                                {"is": "hidden", "approval": "tentative", "about": "shows with Lock the model"}
                               ]
                             }
                           ]
@@ -378,7 +451,7 @@
             {"name": "Summary", "select": "#summary-box", "box": true, "req": "req/shell/left-bar/shells",
               "rule": [
                 {"when": {"hasSteps": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"},
                 {"when": {"image": ["none"]}, "is": "folded", "req": "req/shell/left-bar/folding"},
                 {"when": {"hasModel": [false]}, "is": "folded", "req": "req/shell/left-bar/folding"}
               ],
@@ -419,11 +492,6 @@
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
               ]
             },
-            {"name": "Minimap button", "select": "#minimap-btn", "control": true, "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-              "rule": [
-                {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands the minimap the areas of its walk"}
-              ]
-            },
             {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
               "rule": [
                 {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d"},
@@ -444,9 +512,14 @@
               ]
             },
             {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap"},
-            {"name": "Lasso hint", "select": "#lasso-hint", "req": "req/shell/summary/mask", "steady": "shows only while a mask is being lassoed, which no path does",
+            {"name": "Hint line", "select": "#image-hint", "req": "req/shell/image/screen-layers", "steady": "shows only while a gesture is under way (a lasso, a book drawn), which no path does",
+              "unwalked": "what it holds shows only with it, which no path does",
               "rule": [
                 {"is": "hidden"}
+              ],
+              "children": [
+                {"name": "Hint's words", "select": "#image-hint-text", "req": "req/shell/image/screen-layers"},
+                {"name": "Hint's Esc", "select": "#image-hint-esc", "control": true, "req": "req/shell/image/screen-layers"}
               ]
             },
             {"name": "Own mask warning", "select": "#mask-warning", "req": "req/shell/data/area-of-interest", "steady": "shows only while the summary counts a mask the viewer drew, which no path draws",
@@ -466,7 +539,7 @@
             },
             {"name": "Image view", "select": "#image-view", "req": "req/shell/image/open",
               "rule": [
-                {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
+                {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "Study Setup keeps the study page's layout hidden"}
               ],
               "children": [
                 {"name": "Scroller", "select": "#scroller", "req": "req/shell/image/minimap",
@@ -476,7 +549,7 @@
                   "children": [
                     {"name": "Empty view's text", "select": "#empty", "req": "req/shell/image/idle",
                       "rule": [
-                        {"when": {"image": ["local", "preview", "original"]}, "is": "hidden"}
+                        {"when": {"image": ["local", "original"]}, "is": "hidden"}
                       ],
                       "children": [
                         {"name": "The plug for the project", "select": "#plug", "req": "req/shell/image/idle"}
@@ -507,22 +580,6 @@
                     {"name": "Drawn over the 3D view", "select": "#v3-hud", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d"}
                   ]
                 },
-                {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
-                  ],
-                  "children": [
-                    {"name": "Hide the minimap", "select": "#minimap-hide", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Fold the minimap", "select": "#minimap-fold", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
-                      "rule": [
-                        {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
-                      ]
-                    },
-                    {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
-                  ]
-                },
                 {"name": "Edit History", "select": "#edit-history", "req": "req/shell/ground-truth/tasks", "steady": "closed until its toolbar button is pressed, which no path here does",
                   "rule": [
                     {"is": "hidden", "approval": "tentative", "about": "it opens closed, and shows once its button is pressed"}
@@ -536,24 +593,21 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
-                    {"name": "2D Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01)"}
                       ]
                     },
-                    {"name": "2D Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
-                        {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"stack": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "a stack's alone"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model, always on for a study that keeps no GT actions (owner, 2026-12-01)"}
                       ]
                     },
                     {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key", "steady": "shows only in edit mode while a walk has an area open, which the shell's test study has none of",
@@ -595,306 +649,171 @@
           "children": [
             {"name": "Stage's title", "select": "#stage-box-title", "req": "req/setup/promote"},
             {"name": "The stages", "select": "#stage-steps", "req": "req/setup/promote"},
-            {"name": "Promote", "select": "#stage-up", "control": true, "made": true, "req": "req/setup/promote",
-              "rule": [
-                {"when": {"stage": ["Public"]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+            {"name": "Change the stage", "select": "#stage-menu > summary", "control": true, "req": "req/setup/promote",
+              "children": [
+                {"name": "Promote", "select": "#stage-up", "control": true, "req": "req/setup/promote", "steady": "in the cogwheel's menu, shut until it is opened, which no path does",
+                  "rule": [{"is": "hidden", "approval": "tentative", "about": "the menu opens shut; open, it holds Promote in every stage but Public"}]
+                },
+                {"name": "Move back", "select": "#stage-back", "control": true, "req": "req/setup/promote", "steady": "in the cogwheel's menu, shut until it is opened, which no path does",
+                  "rule": [{"is": "hidden", "approval": "tentative", "about": "the menu opens shut; open, it holds Move back in every stage but Setup"}]
+                }
               ]
             },
-            {"name": "Move back", "select": "#stage-back", "control": true, "made": true, "req": "req/setup/promote",
-              "rule": [
-                {"when": {"stage": ["Setup"]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-              ]
-            },
-            {"name": "What the stage is", "select": "#stage-what", "req": "req/setup/promote"},
             {"name": "Stage's message", "select": "#stage-msg", "req": "req/setup/promote"}
           ]
         },
         {"name": "Rail and aspect", "select": "#setup-body", "req": "req/setup/aspects",
           "children": [
-            {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects"},
-            {"name": "Aspect on show", "select": "#setup-aspect", "req": "req/setup/aspects",
+            {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects",
               "children": [
-                {"name": "Data Management column", "select": "#data-col", "req": "req/shell/data/mode",
+                {"name": "Images & Models' count", "select": "#rail-count", "req": "req/setup/images-models"},
+                {"name": "Rail's folders", "select": "#rail-folders", "made": "by Study Setup, under Images & Models, one button for each folder listed", "req": "req/setup/images-models"}
+              ]
+            },
+            {"name": "Images and Models", "select": "#images-view", "req": "req/setup/images-models",
+              "children": [
+                {"name": "Images and Models column", "select": "#data-col", "req": "req/setup/images-models",
                   "rule": [
                     {"when": {"online": [false]}, "is": "held"}
                   ],
                   "children": [
-                    {"name": "Folders", "select": "#data-body", "req": "req/shell/data/mode",
+                    {"name": "The images' title bar", "select": "#images-top", "req": "req/setup/images-models",
                       "children": [
-                        {"name": "Folder tree", "select": "#data-tree", "req": "req/shell/data/mode"},
-                        {"name": "Not in the study", "select": "#data-unlisted", "req": "req/shell/data/folders", "unwalked": "shows only while the study's Data folder holds a folder no listed folder is, and the walked study lists its Data folder",
-                          "rule": [
-                            {"is": "hidden", "approval": "tentative"}
-                          ],
+                        {"name": "How many images", "select": "#images-count", "req": "req/setup/images-models"},
+                        {"name": "By folder or as members see it", "select": "#images-as", "req": "req/setup/images-models"}
+                      ]
+                    },
+                    {"name": "Folders' message", "select": "#data-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/mode",
+                      "rule": [
+                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                      ]
+                    },
+                    {"name": "Study index's line", "select": "#data-index", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/index",
+                      "rule": [
+                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                      ]
+                    },
+                    {"name": "The panes", "select": "#images-panes", "req": "req/setup/images-models",
+                      "children": [
+                        {"name": "Tags pane", "select": "#tags-pane", "req": "req/setup/tags-panel",
                           "children": [
-                            {"name": "Not in the study's title", "select": "#data-unlisted-title", "req": "req/shell/data/folders"},
-                            {"name": "The Data folder's other folders", "select": "#data-unlisted-list", "req": "req/shell/data/folders"}
-                          ]
-                        },
-                        {"name": "Add a folder", "select": "#data-add-row", "req": "req/shell/data/folders",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
-                          ],
-                          "children": [
-                            {"name": "Folder link to add", "select": "#data-add-link", "control": true, "req": "req/shell/data/folders",
+                            {"name": "The tags", "select": "#tags-list", "req": "req/setup/tags-panel"},
+                            {"name": "Hidden tags' title", "select": "#hidden-tags-title", "req": "req/shell/data/hidden-tags"},
+                            {"name": "The hidden tags", "select": "#hidden-tags-list", "req": "req/shell/data/hidden-tags"},
+                            {"name": "Tags' message", "select": "#tags-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/setup/tags-panel",
                               "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Add folder", "select": "#data-add", "control": true, "req": "req/shell/data/folders",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                                {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
                               ]
                             }
                           ]
                         },
-                        {"name": "Tree's message", "select": "#data-msg", "req": "req/shell/data/mode"},
-                        {"name": "Study index's line", "select": "#data-index", "req": "req/shell/data/index"},
-                        {"name": "Study images", "select": "#study-set", "req": "req/shell/data/hidden",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
-                          ],
+                        {"name": "The list", "select": "#list-pane", "req": "req/setup/images-models",
                           "children": [
-                            {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
-                            {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
+                            {"name": "The images' head", "select": "#images-head", "req": "req/setup/images-models",
+                              "children": [
+                                {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
+                                  "children": [
+                                    {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
+                                      "rule": [
+                                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"}
+                              ]
+                            },
+                            {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
+                              "children": [
+                                {"name": "A folder's heading", "select": "#images-rows .folder-head", "made": "by Study Setup, one for each folder the study lists, once they are read", "req": "req/setup/images-models",
+                                  "children": [
+                                    {"name": "Update previews", "select": "#images-rows .folder-head .update-previews", "made": "by Study Setup, in each folder's heading", "control": true, "req": "req/shell/data/update-previews",
+                                      "rule": [
+                                        {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                                      ]
+                                    },
+                                    {"name": "Folder's message", "select": "#images-rows .folder-head .folder-msg", "made": "by Study Setup, in each folder's heading", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/folder",
+                                      "rule": [
+                                        {"is": "hidden", "about": "empty, and so not shown, until it has something to say"}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"name": "An image's card", "select": "#images-rows .img-row", "made": "by Study Setup, one for each image the folders hold", "req": "req/setup/images-models"}
+                              ]
+                            }
+                          ]
+                        },
+                        {"name": "Detail pane", "select": "#detail-pane", "req": "req/setup/image",
+                          "children": [
+                            {"name": "Hidden from members", "select": "#detail-pane .image-hidden", "control": true, "made": "by Study Setup, for the images selected", "req": "req/setup/batch",
                               "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"},
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                               ]
                             },
-                            {"name": "Hidden tags", "select": "#study-hide-list", "req": "req/shell/data/hidden"},
-                            {"name": "Tag to hide", "select": "#study-hide-add", "control": true, "req": "req/shell/data/hidden",
+                            {"name": "Request a model", "select": "#detail-pane .request-model", "control": true, "made": "by Study Setup, for the images selected", "req": "req/setup/batch",
                               "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"},
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                               ]
                             },
-                            {"name": "Hide", "select": "#study-hide-go", "control": true, "req": "req/shell/data/hidden",
+                            {"name": "Lock on the study page", "select": "#detail-pane a.lock-link", "made": "by Study Setup, for the image chosen", "req": "req/setup/image",
                               "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}
                               ]
-                            },
-                            {"name": "How many are hidden", "select": "#study-hide-count", "req": "req/shell/data/hidden"},
-                            {"name": "Study images' message", "select": "#study-msg", "req": "req/shell/data/hidden"}
+                            }
                           ]
                         }
                       ]
                     }
                   ]
-                },
-                {"name": "Folder view", "select": "#folder-view", "req": "req/shell/data/folder",
-                  "rule": [
-                    {"when": {"selected": ["nothing"]}, "is": "hidden"},
-                    {"when": {"selected": ["image"]}, "is": "shown", "approval": "tentative", "req": "req/setup/aspects", "about": "an image chosen keeps its folder's images on show"}
-                  ],
+                }
+              ]
+            },
+            {"name": "Settings page", "select": "#setup-page", "unwalked": "shows once a settings section is chosen in the rail, which no path does", "req": "req/setup/settings-page",
+              "rule": [
+                {"is": "hidden", "about": "Study Setup opens on Images & Models; the settings page shows once its rail entry is chosen, which no path does"}
+              ],
+              "children": [
+                {"name": "Setup group's name", "select": "#group-setup", "req": "req/setup/settings-page"},
+                {"name": "About", "select": "#about", "req": "req/setup/settings",
                   "children": [
-                    {"name": "Folder's title", "select": "#folder-title", "req": "req/shell/data/folder"},
-                    {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
-                      "children": [
-                        {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
-                          "rule": [
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"}
-                      ]
-                    },
-                    {"name": "Grid or list", "select": "#folder-layout", "req": "req/shell/data/folder"},
-                    {"name": "The selection's actions", "select": "#batch-bar", "unwalked": "shows only with an image selected, which no path does", "req": "req/setup/batch",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative", "about": "shows once an image is selected, which no path does"}
-                      ],
-                      "children": [
-                        {"name": "Run analysis", "select": "#batch-run", "control": true, "req": "req/setup/batch"},
-                        {"name": "Replace models", "select": "#batch-over", "control": true, "req": "req/setup/batch"},
-                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
-                        {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"},
-                        {"name": "Mark official", "select": "#batch-official", "control": true, "req": "req/setup/batch"}
-                      ]
-                    },
-                    {"name": "The run's message", "select": "#batch-msg", "req": "req/setup/batch"},
-                    {"name": "The run's results", "select": "#batch-results", "req": "req/setup/batch", "steady": "shows only once a run has reached an image, which no path does",
-                      "rule": [
-                        {"is": "hidden"}
-                      ]
-                    },
-                    {"name": "Folder's images", "select": "#folder-items", "req": "req/shell/data/folder"}
+                    {"name": "About's title", "select": "#about-title", "req": "req/setup/settings"}
                   ]
                 },
-                {"name": "Beside the grid", "select": "#setup-side", "req": "req/setup/aspects",
+                {"name": "People & sharing", "select": "#people", "req": "req/setup/permissions",
                   "children": [
-                    {"name": "Selected Folder", "select": "#folder-box", "box": true, "req": "req/shell/data/folder",
-                      "rule": [
-                        {"when": {"selected": ["nothing"]}, "is": "hidden"},
-                        {"when": {"selected": ["image"], "online": [true]}, "is": "shown", "approval": "tentative", "req": "req/setup/aspects", "about": "an image chosen keeps its folder's sums on show"},
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/data/mode"}
-                      ],
+                    {"name": "People & sharing's title", "select": "#people-title", "req": "req/setup/permissions"},
+                    {"name": "Sharing", "select": "#sharing-box", "req": "req/setup/sharing-check",
                       "children": [
-                        {"name": "Folder's name", "select": "#folder-name", "req": "req/shell/data/folder"},
-                        {"name": "Folder's sums", "select": "#folder-summary", "req": "req/shell/data/folder"},
-                        {"name": "Update previews", "select": "#update-previews", "control": true, "req": "req/shell/data/update-previews",
+                        {"name": "Sharing's title", "select": "#sharing-title", "req": "req/setup/sharing-check"},
+                        {"name": "Check again", "select": "#sharing-recheck", "control": true, "req": "req/setup/sharing-check",
                           "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
                           ]
                         },
-                        {"name": "Folder's message", "select": "#folder-msg", "req": "req/shell/data/folder"}
-                      ]
-                    },
-                    {"name": "Selected Image", "select": "#image-panel", "box": true, "req": "req/setup/image",
-                      "rule": [
-                        {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "the box is of the image chosen"}
-                      ],
-                      "children": [
-                        {"name": "Chosen image's name", "select": "#image-panel-name", "req": "req/setup/image"},
-                        {"name": "Open image", "select": "#image-open", "control": true, "req": "req/setup/image"}
-                      ]
-                    },
-                    {"name": "Tags", "select": "#tags-box", "box": true, "req": "req/shell/data/tags",
-                      "rule": [
-                        {"when": {"selected": ["nothing"]}, "is": "hidden", "approval": "tentative", "about": "the box edits the folder or image chosen"},
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "What the tags are of", "select": "#tags-for", "req": "req/shell/data/tags"},
-                        {"name": "Tags' list", "select": "#tags-list", "req": "req/shell/data/tags"},
-                        {"name": "Tag to add", "select": "#tags-add", "control": true, "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Add tag", "select": "#tags-add-go", "control": true, "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Description", "select": "#tags-desc-row", "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"selected": ["folder"]}, "is": "hidden", "approval": "tentative", "about": "a folder has tags, an image a description too"}
-                          ],
-                          "children": [
-                            {"name": "Description's text", "select": "#tags-desc", "control": true, "req": "req/shell/data/tags",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            }
-                          ]
-                        },
-                        {"name": "Tags' message", "select": "#tags-msg", "req": "req/shell/data/tags"}
-                      ]
-                    },
-                    {"name": "Extractions", "select": "#marks-box", "box": true, "req": "req/setup/marks",
-                      "rule": [
-                        {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "the box lists the extractions of the image chosen"},
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "What the extractions are of", "select": "#marks-for", "req": "req/setup/marks"},
-                        {"name": "Extractions' list", "select": "#marks-list", "req": "req/setup/marks"},
-                        {"name": "Extractions' message", "select": "#marks-msg", "req": "req/setup/marks"}
-                      ]
-                    },
-                    {"name": "Nothing chosen", "select": "#side-hint", "req": "req/setup/aspects", "rule": [{"when": {"selected": ["folder", "image"]}, "is": "hidden", "approval": "tentative", "about": "it asks for a choice"}]}
-                  ]
-                },
-                {"name": "Ground Truth aspect", "select": "#truth-panel", "unwalked": "its aspect of Study Setup is one no path chooses", "req": "req/setup/aspects",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
-                  "children": [
-                    {"name": "Set up extractions", "select": "#gt-setup", "control": true, "req": "req/shell/ground-truth/setup", "steady": "shows only while the study file names no extractions folder, never in the fixture, which is set up",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Extractions box", "select": "#gt-box", "req": "req/shell/ground-truth/summary",
-                      "rule": [
-                        {"when": {"stage": [null]}, "is": "hidden", "approval": "tentative", "unwalked": "a study with no stage, the Image Viewer, has no Study Setup walked"}
-                      ],
-                      "children": [
-                        {"name": "Extractions box's title", "select": "#gt-box-title", "req": "req/shell/ground-truth/summary"},
-                        {"name": "Where annotations are saved", "select": "#gt-mode", "req": "req/shell/ground-truth/summary"},
-                        {"name": "Extraction counts", "select": "#gt-counts", "req": "req/shell/ground-truth/summary"}
-                      ]
-                    },
-                    {"name": "Newer Analysis Files", "select": "#newer-box", "req": "req/setup/promote",
-                      "children": [
-                        {"name": "Newer Analysis Files' title", "select": "#newer-title", "req": "req/setup/promote"},
-                        {"name": "Find newer extractions", "select": "#stage-find", "control": true, "req": "req/setup/promote",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Newer than their GT", "select": "#stage-newer-box", "req": "req/setup/promote", "unwalked": "shows only after the Find images with newer extractions press, and the walked study never presses it",
-                          "rule": [
-                            {"is": "hidden", "approval": "tentative"}
-                          ],
-                          "children": [
-                            {"name": "Newer's title", "select": "#stage-newer-title", "req": "req/setup/promote"},
-                            {"name": "The images", "select": "#stage-newer", "req": "req/setup/promote"},
-                            {"name": "No newer extraction", "select": "#stage-newer-none", "req": "req/setup/promote"}
-                          ]
-                        }
+                        {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
+                        {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
+                        {"name": "Who holds the shares", "select": "#people-list", "req": "req/setup/permissions"}
                       ]
                     }
                   ]
                 },
-                {"name": "Sharing", "select": "#sharing-box", "unwalked": "its aspect of Study Setup is one no path chooses", "req": "req/setup/sharing-check",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                {"name": "Folders & sources", "select": "#sources", "req": "req/setup/sources",
                   "children": [
-                    {"name": "Sharing's title", "select": "#sharing-title", "req": "req/setup/sharing-check"},
-                    {"name": "Check again", "select": "#sharing-recheck", "control": true, "req": "req/setup/sharing-check",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
-                    {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
-                    {"name": "People's title", "select": "#people-title", "req": "req/setup/people"},
-                    {"name": "People", "select": "#people-list", "req": "req/setup/people"}
+                    {"name": "Folders & sources's title", "select": "#sources-title", "req": "req/setup/sources"}
                   ]
                 },
-                {"name": "Results", "select": "#results-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/results",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                {"name": "Image view defaults", "select": "#setup-page #image-view", "req": "req/setup/settings/view-defaults",
                   "children": [
-                    {"name": "Show results", "select": "#results-show", "control": true, "req": "req/setup/results",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Download the results", "select": "#results-csv", "control": true, "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "The results' table", "select": "#results-scroll", "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"},
-                    {"name": "Run and not marked official", "select": "#results-pending", "req": "req/setup/batch", "steady": "shows only once a run has reached an image, which no path does",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "Back to the images", "select": "#results-to-images", "control": true, "req": "req/setup/batch"}
-                      ]
-                    }
+                    {"name": "Image view defaults's title", "select": "#image-view-title", "req": "req/setup/settings/view-defaults"}
                   ]
                 },
-                {"name": "Literature", "select": "#literature-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/literature",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
+                {"name": "Literature", "select": "#literature", "req": "req/setup/literature",
                   "children": [
+                    {"name": "Literature's title", "select": "#literature-title", "req": "req/setup/literature"},
                     {"name": "The study's papers", "select": "#literature-papers", "req": "req/setup/literature"},
                     {"name": "Summaries with no paper", "select": "#literature-orphans", "req": "req/setup/literature", "steady": "shows only once the folder is listed, which no path does",
                       "rule": [
@@ -906,55 +825,50 @@
                     },
                     {"name": "Literature's message", "select": "#literature-msg", "req": "req/setup/literature"}
                   ]
+                },
+                {"name": "Develop group's name", "select": "#group-develop", "req": "req/setup/settings-page"},
+                {"name": "Tagging settings", "select": "#tagging", "req": "req/setup/settings/tagging",
+                  "children": [
+                    {"name": "Tagging settings's title", "select": "#tagging-title", "req": "req/setup/settings/tagging"}
+                  ]
+                },
+                {"name": "Analyze group's name", "select": "#group-analyze", "req": "req/setup/settings-page"},
+                {"name": "Results", "select": "#results", "req": "req/setup/results",
+                  "children": [
+                    {"name": "Results's title", "select": "#results-title", "req": "req/setup/results"},
+                    {"name": "Results' box", "select": "#results-box", "req": "req/setup/results",
+                      "children": [
+                        {"name": "Show results", "select": "#results-show", "control": true, "req": "req/setup/results",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                          ]
+                        },
+                        {"name": "Download the results", "select": "#results-csv", "control": true, "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        },
+                        {"name": "The results' table", "select": "#results-scroll", "req": "req/setup/results", "steady": "shows only once the results are shown, which no path presses",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        },
+                        {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"}
+                      ]
+                    }
+                  ]
+                },
+                {"name": "Algorithm", "select": "#algorithm", "req": "req/setup/algorithm",
+                  "children": [
+                    {"name": "Algorithm's title", "select": "#algorithm-title", "req": "req/setup/algorithm"}
+                  ]
+                },
+                {"name": "Review group's name", "select": "#group-review", "req": "req/setup/settings-page"},
+                {"name": "Article", "select": "#article", "req": "req/shell/study/article",
+                  "children": [
+                    {"name": "Article's title", "select": "#article-title", "req": "req/shell/study/article"}
+                  ]
                 }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {"name": "Image's dialog", "select": "#image-dlg", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens", "req": "req/setup/image",
-      "rule": [
-        {"is": "hidden", "approval": "tentative", "about": "opened by Open image…, which no path presses"}
-      ],
-      "children": [
-        {"name": "Load Original in the dialog", "select": "#image-original", "control": true, "req": "req/setup/image", "steady": "shows while a preview is on show in the dialog, which no path opens",
-          "rule": [
-            {"is": "hidden", "approval": "tentative"}
-          ]
-        },
-        {"name": "Image's areas", "select": "#areas", "req": "req/shell/data/damaged",
-          "rule": [
-            {"when": {"selected": ["folder"]}, "is": "hidden", "approval": "tentative", "about": "areas are an image's"}
-          ],
-          "children": [
-            {"name": "Damaged areas' count", "select": "#areas-damaged-count", "req": "req/shell/data/damaged"},
-            {"name": "Mark damaged", "select": "#areas-damaged-mark", "control": true, "req": "req/shell/data/damaged",
-              "rule": [
-                {"when": {"image": ["preview"]}, "is": "disabled", "approval": "tentative", "about": "areas are marked on the image itself"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-              ]
-            },
-            {"name": "Clear damaged", "select": "#areas-damaged-clear", "control": true, "req": "req/shell/data/damaged", "steady": "shows only once the image has a damaged area, which no path marks",
-              "rule": [
-                {"is": "hidden"}
-              ]
-            },
-            {"name": "Area of interest's count", "select": "#areas-interest-count", "req": "req/shell/data/area-of-interest"},
-            {"name": "Mark area of interest", "select": "#areas-interest-mark", "control": true, "req": "req/shell/data/area-of-interest",
-              "rule": [
-                {"when": {"image": ["preview"]}, "is": "disabled", "approval": "tentative", "about": "areas are marked on the image itself"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-              ]
-            },
-            {"name": "Clear area of interest", "select": "#areas-interest-clear", "control": true, "req": "req/shell/data/area-of-interest", "steady": "shows only once the image has an area of interest, which no path marks",
-              "rule": [
-                {"is": "hidden"}
-              ]
-            },
-            {"name": "Areas' hint", "select": "#areas-hint", "req": "req/shell/data/damaged",
-              "rule": [
-                {"when": {"image": ["original"]}, "is": "hidden", "approval": "tentative", "about": "the hint asks for the image itself, which is open"}
               ]
             }
           ]
@@ -974,27 +888,35 @@
           ]
         },
         {"name": "Calls in flight", "select": "#sb-calls", "req": "req/shell/status-bar/calls", "steady": "always there, empty while no call is in flight"},
-        {"name": "Resources", "select": "#sb-res", "req": "req/shell/status-bar/resources", "steady": "always shown",
+        {"name": "Resources", "select": "#sb-res", "req": "req/shell/status-bar/resources",
+          "rule": [
+            {"when": {"managing": [true]}, "is": "hidden", "req": "req/setup/page", "about": "Study Setup has no resources, set by the owner on 2026-12-08"}
+          ],
           "children": [
-            {"name": "Resources, unfolded", "select": "#sb-res-items", "req": "req/shell/status-bar/resources", "steady": "always shown",
+            {"name": "Resources, unfolded", "select": "#sb-res-items", "req": "req/shell/status-bar/resources",
               "children": [
-                {"name": "Storage", "select": "#sb-disk", "control": true, "req": "req/shell/status-bar/disk", "steady": "always shown"},
+                {"name": "Storage", "select": "#sb-disk", "control": true, "req": "req/shell/status-bar/disk"},
                 {"name": "Memory", "select": "#sb-memory", "control": true, "req": "req/shell/status-bar/memory", "steady": "hidden until Python has reported a figure, decided by the owner on 2026-11-23 (unknown is hidden, never 0 MB)",
                   "rule": [
                     {"is": "shown", "approval": "undecided", "about": "on once Python has reported a figure, gone before it has (a page offline or signed out may not have started it), which no state says"}
                   ]
                 },
-                {"name": "Network", "select": "#sb-net", "control": true, "req": "req/shell/status-bar/network", "steady": "always shown"},
-                {"name": "CPU", "select": "#sb-cpu", "control": true, "req": "req/shell/status-bar/cpu", "steady": "always shown"}
+                {"name": "Network", "select": "#sb-net", "control": true, "req": "req/shell/status-bar/network"},
+                {"name": "CPU", "select": "#sb-cpu", "control": true, "req": "req/shell/status-bar/cpu"}
               ]
             },
-            {"name": "Resources icon", "select": "#sb-res-icon", "control": true, "req": "req/shell/status-bar/resources", "steady": "always shown"}
+            {"name": "Resources icon", "select": "#sb-res-icon", "control": true, "req": "req/shell/status-bar/resources"}
           ]
         },
         {"name": "Online icon", "select": "#sb-online", "control": true, "req": "req/shell/status-bar/online", "steady": "always shown, its icon what the connection is"},
         {"name": "Report a problem", "select": "#sb-report", "control": true, "req": "req/shell/report/bug",
           "rule": [
             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+          ]
+        },
+        {"name": "Why the flicker?", "select": "#why-flicker", "control": true, "req": "req/shell/account/flicker", "unwalked": "slides open only for three seconds after Google's window renewed the sign-in",
+          "rule": [
+            {"is": "hidden"}
           ]
         },
         {"name": "Version", "select": "#sb-version", "control": true, "req": "req/shell/version-history", "steady": "always shown"},

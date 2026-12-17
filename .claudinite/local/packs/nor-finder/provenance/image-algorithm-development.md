@@ -88,3 +88,48 @@
 - **Reason:** whether a foreign label convention fits is the owner's call, and a picture settles it
   before any work.
 - **Actor:** @missingbulb (owner), asking for growth from the sessions since the last growth run.
+
+## 2026-12-07 · reworded · hands off to borrowing-published-pipelines
+- **Reason:** the recipe book of published pipelines joined the family; this skill now points to it
+  where a first version is born, a route is chosen or the pool grows.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-08 · reworded · the exit gains the closing visual review (#1332)
+- **Reason:** carries the method of `visual-version-review`: the whole-image old-and-new diff, the
+  numbered close-ups and a verdict per site.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1332
+
+## 2026-12-09 · reworded · the step that ends an iteration gains the development-history entry, in a section of its own with the five counts' definitions (#1370)
+- **Reason:** the owner's #1370 design: the history file is the record of how each version was made, written with it; a repo check holds the file's shape.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-10 · reworded · a deduction card before the first questions
+- **Source:** the owner asked that a new study's first run ask up front what the analysis must
+  produce, only where the brief does not say.
+- **Reason:** microglia's per-cell volume was asked of one 2D plane and vascular's z-step sat as an
+  open question for weeks; the six questions assumed the deliverable was known. a crop that
+  recomputes image-wide statistics runs a different algorithm (vascular L30); points to
+  screening-many-variants.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Retire when:** a new study's first requirements arrive as a structured intake form that carries
+  these rows.
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · its examples name no study (#1604)
+- **Source:** the owner: "Claudinite local pack should be scanned if any mentiones of studies ...
+  could be considered how to be abstracted to fit all".
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

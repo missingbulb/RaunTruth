@@ -1,0 +1,302 @@
+// Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what a study's stage needs of its sharing in the store, the
+// corrections that make it so, and who holds which of the three levels. The rules and the reading of the levels are plain
+// functions of what the store lists (permissions); the panel draws them and changes one item's sharing only when the owner
+// presses that correction's Fix and confirms.
+"use strict";
+import { CONNECTION } from "../base/connection.js";
+import { work } from "../base/pending.js";
+import { el } from "../base/dom.js";
+import { STAGES, NAME, stageOf } from "../shell/stages.js";
+import { redraw } from "../base/redrawn.js";
+/** @import { Stage } from "../shell/stages.js" */
+/** @import { Permission, StoreError } from "../storage/drive.js" */
+/** @import { store } from "../storage/storage.js" */
+/** @import { Lent, SetupStudy } from "./setup_parts.js" */
+
+/**
+ * An item whose sharing the stage rules: the root, a data folder, the settings file or the index file; data true on a root that is
+ * itself a listed data folder; perms what the store lists on it, null where it could not be read
+ * @typedef {"root" | "data" | "file" | "index"} ItemKind
+ */
+/** @typedef {{ kind: ItemKind, id: string, label: string, name?: string, data?: boolean, perms: Permission[] | null }} SharedItem */
+/**
+ * What the store says of changing sharing there
+ * @typedef {typeof store.sharing} StoreSharing
+ */
+/**
+ * How a correction is made: by the site, or asked of a person
+ * @typedef {"share" | "unshare" | "ask"} How
+ */
+/**
+ * A correction the stage asks: then the item whose link goes with this one's
+ * @typedef {{ key: string, kind: ItemKind, id: string, label: string, link: string, how: How, change: string, why: string, picture: keyof StoreSharing["pictures"] | null, permission?: string, edit?: boolean, then?: SharedItem | null }} Correction
+ */
+/**
+ * A person named on the root or the data folders, and which levels they hold
+ * @typedef {{ email: string, name: string | null, sees: boolean, hands: { of: number, holds: number } | null, manages: boolean }} Holder
+ */
+
+export { STAGES, stageOf };
+
+// per stage: how the root is shared, and whether people annotate (someone but the link must write each data folder). Before Review the
+// root is for named people; from Review on the study opens by its address. In every stage the items below are readable by link
+/** @type {Record<Stage, { root: "named" | "link", annotating: boolean }>} */
+export const RULES = {
+  Setup: { root: "named", annotating: true },
+  Develop: { root: "named", annotating: true },
+  Analyze: { root: "named", annotating: true },
+  Review: { root: "link", annotating: false },
+  Public: { root: "link", annotating: false },
+};
+const BY_LINK = ["data", "file", "index"];
+/** @type {Partial<Record<ItemKind, "file">>} */
+const LINK_KIND = { index: "file" };
+const WRITES = ["owner", "organizer", "fileOrganizer", "writer"];
+const PERSON = ["user", "group"];
+const isData = (/** @type {SharedItem} */ it) => it.kind === "data" || it.data;
+
+const WHY = {
+  named: `Before ${NAME.Review} the root is for the study's named people: anyone with a link could open its files.`,
+  link: `From ${NAME.Review} on the study opens by its address, so its root is shared by link.`,
+  linked: "Visitors and the lab read it with no sign-in, so it is shared by link.",
+  writer: "In this stage people hand in models: someone besides the link must be able to add files to this folder.",
+  linkEdit: "Anyone with the link may edit it, which no stage allows; a link that only reads is offered once this is off.",
+  unread: "This account may not read its sharing from here, so the page cannot check it.",
+};
+
+// The corrections the stage's rules ask of items [{kind: root | data | file | index, id, label, perms, data}], data true on a root that
+// is itself a listed data folder, perms what the store lists on the item ([{id, type, role, emailAddress}]) or null where it could not be read. Each is {key, kind, id, label, link,
+// change, why, how: "share" | "unshare" | "ask", permission, picture}; "ask" ones the site cannot make. An item absent from items has none.
+/**
+ * @param {Stage} stage
+ * @param {readonly SharedItem[]} items
+ * @param {Pick<StoreSharing, "link" | "check">} sharing
+ * @returns {Correction[]}
+ */
+export function corrections(stage, items, sharing) {
+  const rule = RULES[stage] || RULES.Develop, /** @type {Correction[]} */ out = [];
+  for (const it of items) {
+    const at = { kind: it.kind, id: it.id, label: it.label, link: sharing.link(/** @type {"file" | "folder"} */ (LINK_KIND[it.kind] || it.kind), it.id) };
+    /** @param {How} how @param {string} change @param {string} why @param {Correction["picture"]} picture @param {string} [permission] */
+    const add = (how, change, why, picture, permission) => out.push({ key: `${it.kind}:${it.id}:${how}`, ...at, how, change, why, picture, permission });
+    if (!it.perms) { add("ask", sharing.check, WHY.unread, null); continue; }
+    const anyone = it.perms.find((p) => p.type === "anyone");
+    if (it.kind === "root") {
+      if (rule.root === "named" && anyone) add("unshare", "Make it shared with named people only", WHY.named, "named", anyone.id);
+      if (rule.root === "link" && !anyone) add("share", "Share the root by link", WHY.link, "link");
+    } else if (BY_LINK.includes(it.kind) && !anyone) add("share", "Share it by link", WHY.linked, "link");
+    const wide = it.perms.find((p) => p.type === "anyone" && WRITES.includes(p.role));
+    if (wide && !(it.kind === "root" && rule.root === "named")) { add("unshare", "Take off the link's edit access", WHY.linkEdit, "named", wide.id); out[out.length - 1].edit = true; }
+    if (isData(it) && rule.annotating && !it.perms.some((p) => p.type !== "anyone" && WRITES.includes(p.role))) {
+      add("ask", "Share it with someone who may edit it", WHY.writer, "editor");
+    }
+  }
+  return out;
+}
+
+// Who holds which of the three levels (req/shell/data/roles), from the root's and the data folders' items: {members: [{email, name,
+// sees, hands, manages}], link}. sees: reads the root; hands: null, or {of, holds}, the data folders there are and the ones the person
+// is known to write (a folder whose sharing was not read is one of them and held by no one); manages: writes the root; link whether the
+// root is shared by link
+/**
+ * @param {readonly SharedItem[]} items
+ * @returns {{ members: Holder[], link: boolean }}
+ */
+export function holders(items) {
+  /** @type {Map<string, { email: string, name: string | null, sees: boolean, wrote: number, manages: boolean }>} */
+  const found = new Map(), root = items.find((i) => i.kind === "root"), data = items.filter(isData);
+  /** @param {Permission} p */
+  const person = (p) => {
+    if (!PERSON.includes(p.type) || !p.emailAddress) return null;
+    if (!found.has(p.emailAddress)) found.set(p.emailAddress, { email: p.emailAddress, name: p.name || null, sees: false, wrote: 0, manages: false });
+    return found.get(p.emailAddress);
+  };
+  for (const p of root?.perms || []) { const m = person(p); if (m) { m.sees = true; m.manages = WRITES.includes(p.role); } }
+  for (const it of data) for (const p of it.perms || []) { const m = person(p); if (m && WRITES.includes(p.role)) m.wrote++; }
+  return { members: [...found.values()].map((m) => ({ email: m.email, name: m.name, sees: m.sees, hands: m.wrote ? { of: data.length, holds: m.wrote } : null, manages: m.manages }))
+    .filter((m) => m.sees || m.hands || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
+}
+
+// c.then: the item whose link went with this one's, which the same Confirm then shares by link itself
+/** @type {Record<"share" | "unshare" | "plain", (c: Correction) => string>} */
+const CONFIRM = {
+  share: (c) => `${c.label} will be shared with anyone with the link, to view.`,
+  unshare: (c) => (c.then ? CONFIRM.plain(c) + ` ${c.then.label} is read with no sign-in, so it will then be shared by link itself.` : CONFIRM.plain(c)),
+  plain: (c) => c.edit ? `Anyone with the link will no longer edit ${c.label.toLowerCase()}; the people named on it keep their access.` : `Anyone with the link will no longer open ${c.label.toLowerCase()}; the people named on it keep their access.`,
+};
+
+// ctx: what the shell lends it, named below where it is used
+/** @param {Lent} ctx */
+export function sharingPanel(ctx) {
+  const { $, remote, account, place, calls } = ctx;
+  const sd = remote.writer(account);
+  const box = $("#sharing-box"), root = document.documentElement;
+  // manifest and who: the study and account last mounted; last: what the check found; confirming: the key of the correction whose Fix awaits its
+  // confirmation; refused: the keys the store refused the change of, which then show no Fix
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {string | null} */ who = null, epoch = 0, shownOn = false,
+    /** @type {{ stage: Stage, items: SharedItem[] } | null} */ last = null, /** @type {string | null} */ confirming = null, /** @type {Set<string>} */ refused = new Set();
+  const offline = () => root.classList.contains("offline");
+  /** @param {string} text @param {boolean} [err] */
+  const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
+
+  // fresh: past what the storage layer keeps, for a press asking what the store says now (req/shell/drive/storage); else from the
+  // read of the root the page's open made (req/setup/open-reads)
+  /** @param {boolean} fresh */
+  async function read(fresh) {
+    const s = await place.settings({ fresh });
+    const top = place.root();
+    if (!top || !s) return null;
+    const folders = (s.folders || []).filter((id) => id !== top), reads = fresh ? remote.fresh : remote;
+    // each item's sharing asked beside the folders' names, which only label them
+    const ids = [top, ...folders, ...(s.file ? [s.file] : []), ...(s.indexFile ? [s.indexFile] : [])];
+    const [names, perms] = await Promise.all([reads.names(folders).catch(() => folders.map(() => null)),
+      Promise.all(ids.map((id) => reads.permissions(id).catch((e) => e)))]);
+    const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
+      ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
+      ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
+      ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])]);
+    const items = spec.map((it, k) => {
+      const p = perms[k];
+      if (p instanceof Error) { console.warn(`${it.label}'s sharing was not read:`, p); return { ...it, perms: null }; }
+      return { ...it, perms: p };
+    });
+    return { stage: stageOf(s, manifest), items };
+  }
+
+  // the study's sharing read and drawn, afresh unless fresh is false; the one place the page asks the store about sharing
+  function check(fresh = true) {
+    if (offline() || !manifest) return Promise.resolve();
+    const of = ++epoch;
+    box.dataset.state = "checking"; /** @type {HTMLButtonElement} */ ($("#sharing-recheck")).disabled = true; say("Checking the study's sharing…");
+    return work.during((async () => {
+      let got = null;
+      try { got = await calls.during("store", "the study's sharing", () => read(fresh)); } catch (e) { if (of === epoch) say(/** @type {Error} */ (e).message || String(e), true); }
+      if (of !== epoch) return;
+      last = got;
+      draw();
+      box.dataset.state = "done"; box.dataset.checks = String(+/** @type {string} */ (box.dataset.checks) + 1); /** @type {HTMLButtonElement} */ ($("#sharing-recheck")).disabled = false;
+    })(), "the study's sharing checked");
+  }
+
+  const MARK = "\u2713";
+  /** @param {Holder} m @param {"sees" | "hands" | "manages"} key */
+  const level = (m, key) => {
+    const v = m[key];
+    const text = !v ? "" : v === true || v.holds === v.of ? MARK : `${v.holds} of ${v.of}`;
+    return el("td", { "data-level": key }, text && el("span", { className: "holds", textContent: text }));
+  };
+
+  function draw() {
+    const list = $("#sharing-corrections"), folks = $("#people-list");
+    if (!last) { list.replaceChildren(); folks.replaceChildren(); return; }
+    $("#sharing-title").textContent = `Sharing (${NAME[last.stage]})`;
+    const fixes = corrections(last.stage, last.items, remote.sharing);
+    say(fixes.length ? `${fixes.length} thing${fixes.length === 1 ? "" : "s"} to change for this stage:` : "Sharing is as this stage needs.");
+    const shownHow = new Set([...list.querySelectorAll("details.sharing-how[open]")].map((d) => /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key));
+    redraw(list, ...fixes.map(card));
+    for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (list.querySelectorAll("details.sharing-how"))) d.open = shownHow.has(/** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key) || /** @type {HTMLElement} */ (d.closest("[data-key]")).dataset.key === confirming;
+    const { members, link } = holders(last.items);
+    const places = last.items.filter((i) => i.kind === "root" || i.kind === "data");
+    folks.setAttribute("aria-label", "Permissions");
+    redraw(folks, .../** @type {HTMLLIElement[]} */ ([
+      members.length ? el("li", { className: "people-table" }, el("table", { id: "people-table" },
+        el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Hands in models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
+        el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),
+          level(m, "sees"), level(m, "hands"), level(m, "manages")))))) : null,
+      link ? el("li", { className: "people-link", textContent: "Anyone with the link reads the root." }) : null,
+      members.length || link ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
+      el("li", { className: "people-where" }, ...places.flatMap((i) =>
+        [el("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", textContent: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean)));
+  }
+
+  // the settings file, where taking the link off the root is what the correction asks: its own link is then made in the same press
+  /** @param {Correction} c */
+  const follows = (c) => (c.kind === "root" && c.how === "unshare" && !c.edit ? last?.items.find((i) => i.kind === "file") || null : null);
+  /** @param {Correction} c */
+  function card(c) {
+    c.then = follows(c);
+    const [src, alt] = remote.sharing.pictures[/** @type {keyof StoreSharing["pictures"]} */ (c.picture)] || [];
+    const fixable = c.how !== "ask" && !refused.has(c.key), asking = confirming === c.key;
+    const where = () => el("a", { className: "sharing-where", href: c.link, target: "_blank", rel: "noopener", textContent: remote.sharing.open });
+    const line = el("summary", { className: "sharing-line" }, el("strong", { className: "sharing-item", textContent: c.label }), el("span", { className: "sharing-change", textContent: c.change }));
+    const body = el("div", { className: "sharing-body" });
+    // the card's control, beside the line that unfolds it and never in it: a control in a summary is one inside another
+    let beside = null;
+    if (asking) {
+      const actions = el("div", { className: "sharing-actions sharing-confirm" }, el("p", { textContent: CONFIRM[/** @type {"share" | "unshare"} */ (c.how)](c) }),
+        el("button", { className: "sharing-confirm-go primary", type: "button", "data-needs-network": "", textContent: "Confirm" }),
+        el("button", { className: "sharing-confirm-cancel", type: "button", textContent: "Cancel" }));
+      /** @type {HTMLButtonElement} */ (actions.querySelector(".sharing-confirm-go")).onclick = () => fix(c);
+      /** @type {HTMLButtonElement} */ (actions.querySelector(".sharing-confirm-cancel")).onclick = () => { confirming = null; draw(); focusOn(c.key, ".sharing-fix"); };
+      body.append(actions);
+    } else if (fixable) {
+      const fixButton = el("button", { className: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, textContent: "Fix" });
+      fixButton.onclick = () => { confirming = c.key; draw(); focusOn(c.key, ".sharing-confirm-go"); };
+      beside = fixButton;
+    } else if (!fixable) beside = where();
+    body.append(.../** @type {Node[]} */ ([el("p", { className: "hint sharing-why", textContent: c.why }),
+      refused.has(c.key) && el("p", { className: "hint sharing-refused", textContent: remote.sharing.refused }),
+      fixable && where(),
+      src && el("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean)));
+    return el("li", { className: "sharing-correction", "data-key": c.key }, el("details", { className: "sharing-how" }, line, body), beside);
+  }
+  // the control of a correction, focused again once the list is drawn afresh
+  const focusOn = (/** @type {string} */ key, /** @type {string} */ cls) => $(`#sharing-corrections [data-key="${CSS.escape(key)}"] ${cls}`)?.focus();
+
+  // the one change of sharing the page makes, once the owner confirmed it; the store refusing it takes the Fix off that correction
+  /** @param {Correction} c */
+  async function fix(c) {
+    confirming = null;
+    try {
+      await work.during(calls.saving("store", "Changed the sharing, as the correction said.", async () => {
+        await (c.how === "share" ? sd.share(c.id) : sd.unshare(c.id, /** @type {string} */ (c.permission)));
+        // the item that was read through this one's link gets its own, where it has none; refused, the first change stands and the
+        // check that follows shows its correction
+        if (!c.then) return;
+        try {
+          const perms = await remote.fresh.permissions(c.then.id);
+          if (!perms.some((p) => p.type === "anyone")) await sd.share(c.then.id);
+        } catch (e) { console.warn(`${c.then.label} was not shared by link:`, e); }
+      }), "an item's sharing changed");
+    } catch (e) {
+      if (/** @type {StoreError} */ (e).status === 403 || /** @type {StoreError} */ (e).status === 404) refused.add(c.key);
+      else { draw(); say(/** @type {StoreError} */ (e).message || String(e), true); return; }
+    }
+    return check();
+  }
+
+  $("#sharing-recheck").onclick = async () => {
+    await check();
+    if (!last) return;
+    const n = corrections(last.stage, last.items, remote.sharing).length;
+    ctx.status(n ? `Checked the study's sharing: ${n} thing${n === 1 ? "" : "s"} to change.` : "Checked the study's sharing: it is as this stage needs.");
+  };
+  addEventListener(CONNECTION, (e) => { if (e.detail.online && shownOn && !last) check(); });
+
+  return {
+    opened() {},
+    // a study comes in (or the user signs in or out): the sharing read for it afresh once Study Setup shows
+    /** @param {SetupStudy} m */
+    mount(m) {
+      if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
+      epoch++; manifest = m; who = account.email(); shownOn = false; last = null; confirming = null; refused = new Set();
+      box.dataset.state = "checking"; box.dataset.checks = "0"; draw();
+    },
+    signedIn() { if (manifest && account.email() !== who) this.mount(manifest); },
+    // Study Setup's page opened for someone the store lets write the root, or not: the sharing is checked on opening, from the
+    // open's own read of the root
+    /** @param {boolean} on */
+    open(on) { const was = shownOn; shownOn = !!on; if (on && !was) check(false); },
+    // what the check on opening reads, asked before it and drawn by it: the root's sharing at once, the rest once allowed
+    // settles true (req/setup/open-reads)
+    /** @param {Promise<boolean>} allowed */
+    async ahead(allowed) {
+      const top = place.root();
+      if (!top || offline()) return;
+      await Promise.all([remote.permissions(top).catch(() => null), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
+    },
+    // the stage changed, by a promotion or a move back: the sharing is checked again
+    recheck: () => (shownOn ? check() : Promise.resolve()),
+    get on() { return false; },
+  };
+}

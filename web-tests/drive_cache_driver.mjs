@@ -39,7 +39,7 @@ const downloads = () => kinds().filter((c) => c === "download").length;
 // opens a.png from the Drive dialog, or from the recents, and waits until the page holds it
 const fromDialog = async (p = page) => {
   await pressDrive(p);
-  if (await p.inputValue("#remote-link") !== FOLDER) { await p.fill("#remote-link", FOLDER); await p.click("#remote-go"); }
+  if (await p.inputValue("#viewer-link") !== FOLDER) { await p.fill("#viewer-link", FOLDER); await p.click("#viewer-go"); }
   await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await p.evaluate(() => { st.fileName = ""; st.sha = ""; });
   await p.dblclick("#remote-list .item");
@@ -48,8 +48,8 @@ const fromDialog = async (p = page) => {
 const fromLink = async () => {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
-  await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-  await page.click("#remote-go");
+  await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
+  await page.click("#viewer-go");
   check(await page.evaluate(() => st.fileName === "a.png"), "a.png opens from its link");
 };
 const fromRecents = async () => {
@@ -59,18 +59,24 @@ const fromRecents = async () => {
 };
 // the SHA-256 of the copy kept on this device
 const keptSha = () => page.evaluate(async () => {
-  const c = await caches.open("nor-images-v1"), [q] = await c.keys();
+  const c = await caches.open("rauntruth-images-v1"), [q] = await c.keys();
   if (!q) return null;
   const b = await (await c.match(q)).arrayBuffer();
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 });
 // the open gone as far as it goes with no Python: its SHA-256 taken, the image queued for Python
+// a visit reads Drive once (req/shell/drive/storage), so a change made there is seen on the next
+const nextVisit = async () => {
+  await idle(page);
+  await page.reload(); // visits again on purpose (a reload is the subject): the next visit is where a change on Drive shows
+  await page.waitForFunction(() => window.$ && !!$("#title").textContent);
+};
 const settle = (p = page) => p.waitForFunction(() => !!st.sha);
 const tip = (p = page) => p.evaluate(() => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
 
 try {
   await fromDialog();
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
+  await until(page, async () => (await (await caches.open("rauntruth-images-v1")).keys()).length === 1);
   check(downloads() === 1 && (await tip()) === null, "a first open downloads the image, and shows no tip");
 
   // ---- req/shell/drive/kept-images ----
@@ -91,14 +97,18 @@ try {
   check(calls.length === 0, `from the recents, it opens from this device with no call to Drive: ${kinds()}`);
   calls.length = 0;
   await fromLink(); await settle();
-  check(downloads() === 0 && kinds().join() === "list,details", `by its link, the file's details give its SHA-256, and it opens from this device: ${kinds()}`);
+  // the dialog's one batch request searching the folder for its models apart (req/shell/drive/dialog)
+  const asked = calls.filter((c) => c.kind !== "batch" && !c.batched).map((c) => c.kind);
+  check(downloads() === 0 && asked.join() === "details" && calls.filter((c) => c.kind === "batch").length <= 1,
+    `by its link, the file's details give its SHA-256 (its folder already listed this visit), and it opens from this device: ${kinds()}`);
 
   // the file changes on Drive
   FILE.bytes = Buffer.concat([PNG.bytes, Buffer.from([0])]);
+  await nextVisit();
   calls.length = 0;
   await fromDialog();
   await until(page, async (want) => {
-    const c = await caches.open("nor-images-v1"), [q] = await c.keys(), b = await (await c.match(q)).arrayBuffer();
+    const c = await caches.open("rauntruth-images-v1"), [q] = await c.keys(), b = await (await c.match(q)).arrayBuffer();
     return b.byteLength === want;
   }, FILE.bytes.length);
   check(downloads() === 1, `changed on Drive, it is downloaded again: ${kinds()}`);
@@ -108,20 +118,22 @@ try {
   check(downloads() === 0, "after which it opens from this device again");
 
   // Drive gives no SHA-256, or cannot be asked: downloaded
-  await idle(page);
-  drive.checksums = false; calls.length = 0;
+  drive.checksums = false;
+  await nextVisit();
+  calls.length = 0;
   await fromDialog(); await settle();
   check(downloads() === 1, `with no SHA-256 in the listing, it is downloaded: ${kinds()}`);
   calls.length = 0;
   await fromLink(); await settle();
   check(downloads() === 1, `with no SHA-256 in the file's details, it is downloaded: ${kinds()}`);
   // a link's details also name the file, so with them unreachable nothing opens: the dialog shows the error
-  await idle(page);
-  drive.checksums = true; drive.outage = "details"; calls.length = 0;
+  drive.checksums = true; drive.outage = "details";
+  await nextVisit();
+  calls.length = 0;
   await expecting(/ERR_FAILED/, async () => {
     await pressDrive(page);
-    await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-    await page.click("#remote-go");
+    await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
+    await page.click("#viewer-go");
   });
   check(await page.evaluate(() => !st.fileName && $("#remote-msg").classList.contains("err")), `with the file's details unreachable, the kept copy does not open, and the dialog shows the error: "${await page.textContent("#remote-msg")}"`);
   await page.click("#remote-dlg button[value=close]");
@@ -135,16 +147,16 @@ try {
 
   // ---- req/shell/load/recents-tip ----
   // opening the recents above closed the tip for good; start again
-  check((await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")) || [])).includes("recent-files"), "opening the recents has closed the tip for good");
-  await page.evaluate(() => localStorage.removeItem("nor-tips-closed"));
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")) || [])).includes("recent-files"), "opening the recents has closed the tip for good");
+  await page.evaluate(() => localStorage.removeItem("rauntruth-tips-closed"));
   await fromDialog(); await settle();
   await page.click(".tip-bubble[data-tip] .x");
-  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")))).includes("recent-files"), "the tip's × closes it, and its id is kept");
+  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")))).includes("recent-files"), "the tip's × closes it, and its id is kept");
   await fromDialog(); await settle();
   check((await tip()) === null, "a closed tip does not show again");
   {
     calls.length = 0;
-    const seeded = await open({ "nor-tips-closed": JSON.stringify(["recent-files"]) });
+    const seeded = await open({ "rauntruth-tips-closed": JSON.stringify(["recent-files"]) });
     await fromDialog(seeded.page); await settle(seeded.page);
     await fromDialog(seeded.page); await settle(seeded.page);
     check(downloads() === 1 && (await tip(seeded.page)) === null, "a page opened with the tip closed opens a kept image with no tip");
@@ -152,14 +164,14 @@ try {
   }
 
   // opening the selector closes it too
-  await page.evaluate(() => localStorage.removeItem("nor-tips-closed"));
+  await page.evaluate(() => localStorage.removeItem("rauntruth-tips-closed"));
   await fromDialog(); await settle();
   check((await tip()) === "recent-files", "with the closed tips cleared, it shows again");
   await pickRecent(page, null); await page.click("#image-pick");
-  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")) || [])).includes("recent-files"), "opening the selector closes it for good");
+  check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("rauntruth-tips-closed")) || [])).includes("recent-files"), "opening the selector closes it for good");
 
   await page.click("#user-menu summary"); await page.click("#open-settings");
-  check(await page.evaluate(() => $("#settings-dlg").open) && !!(await page.$('#settings-dlg input[name="nor-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
+  check(await page.evaluate(() => $("#settings-dlg").open) && !!(await page.$('#settings-dlg input[name="rauntruth-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
 } finally {
   await device.close(); await browser.close(); server.close();
 }

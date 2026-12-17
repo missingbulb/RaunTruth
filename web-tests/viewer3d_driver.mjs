@@ -1,9 +1,9 @@
-// Drives the 3D viewer (web/viewer3d.js) in headless Chromium, in the vascular study (viewer image3d), on a drawn
+// Drives the 3D viewer (web/study/image/viewer3d.js) in headless Chromium, in TestStudy drawing in 3D, on a drawn
 // stack the page reads itself: two channels, the first a bright tube climbing through depth and a
 // second one level across it, the second a blob. Checks req/shell/viewer-3d: a stack opens on the 3D view, which draws it; the
 // channel rows drive it (hiding a channel or raising its black point darkens it); the toolbar's right holds Look from's
 // four buttons in a row beside Zoom, and the image box a row for the slices shown and their spacing and, per channel, Colour by depth; Side turns the view; a sideways scroll turns the picture about the line of sight; a drag turns on past
-// looking straight across; the Panning label, at the bottom left with a faded "shift" beside it, toggles panning, shift holds it on, and it is stored nowhere; the depth slab hides slices; the spacing's tooltip says where it came from; no 2D/3D switch
+// looking straight across; the Panning tile, a small icon at the bottom left with "shift" in its corner, a hand while on and an orbit while off, toggles panning, shift holds it on, and it is stored nowhere; the depth slab hides slices; the spacing's tooltip says where it came from; no 2D/3D switch
 // anywhere. And req/shell/image-viewer: the Image Viewer
 // opens a stack in 3D and a flat image (a .png here) in 2D, and keeps its Image box open once either has loaded.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -52,8 +52,15 @@ const browser = await launch(pw), w = world(browser, origin);
 // the deploy with a Google key, the page offering no sign-in
 w.site.withoutGoogleClient();
 // the drawn stack's levels shown as drawn, so a check can name the colour a voxel gives
-w.studies.edit("vascular", (m) => ({ ...m, view: { ...m.view, stretch: false } }));
-const device = w.device().with(SOFTWARE_3D);
+// TestStudy reading the drawn stack's two channels, the first coloured by depth in 3D, as a study of vessels might, and
+// drawing each channel's brightest along a ray with its black point read off the flattened image
+w.studies.edit("teststudy", (m) => ({ ...m,
+  channels: [{ name: "CD31", colour: "#ff0000", shown: true, depth: true, about: "the vessels" }, { name: "DAPI", colour: "#0000ff", shown: false, about: "the nuclei" }],
+  view: { render: "brightest", upper: 0.999, blackPoint: "flattened", stretch: false } }));
+// the z-step the owner set in TestStudy's Study Setup (req/setup/z-step), for stacks whose file records none
+w.studyFolder("teststudy").saysStudy({ spacing: { um: 1, by: "the owner" } });
+// TestStudy drawing in 3D, as a study whose layers do
+const device = w.device().with(SOFTWARE_3D).drawsTestStudyIn3d();
 let page;
 
 // the 3D view's picture as it is now: mean red, green and blue (0-255), and how many pixels are lit
@@ -79,7 +86,7 @@ const level = async (k, which, v) => page.evaluate(([k, which, v]) => {
 }, [k, which, v]);
 
 try {
-  page = await device.opens("vascular");
+  page = await device.opens("teststudy");
   // the 3D view needs WebGL2, which a headless browser may lack: then only the rest is checked
   const gl3d = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl3d) {
@@ -89,7 +96,7 @@ try {
       const r = $(".toolbar #v3-reset"), zoom = $("#zoom-out").parentElement;
       const z = zoom.getBoundingClientRect(), g = r?.getBoundingClientRect();
       return {
-        title: r?.title, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: r?.textContent.trim(),
+        title: r?.dataset.help, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: [...(r?.childNodes || [])].filter((n) => !n.matches?.("kbd.key-on")).map((n) => n.textContent).join("").trim(),
         menu: !!document.querySelector("#v3-look, #v3-look-menu, [data-look]"),
         beside: !!g && g.right <= z.left && z.left - g.right < 24 && Math.abs((g.top + g.bottom) / 2 - (z.top + z.bottom) / 2) < 4,
         gone: ["#v3-render-btn", "#v3-depth", "#vm-depth", "#v3-slices-btn"].filter((s) => document.querySelector(s)),
@@ -263,6 +270,13 @@ try {
     const dragged = await rot();
     await page.click("#v3-reset");
     check(dragged !== topRot && await rot() === topRot, "after a drag, Reset view to top puts the view back to looking straight down");
+    // the key R presses it, and the button carries its key
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] - 40, at[1] + 50, { steps: 5 }); await page.mouse.up();
+    const draggedAgain = await rot();
+    await page.keyboard.press("r");
+    const rKey = await page.evaluate(() => ({ kbd: $("#v3-reset > kbd.key-on")?.textContent, shortcut: $("#v3-reset").getAttribute("aria-keyshortcuts") }));
+    check(draggedAgain !== topRot && await rot() === topRot && rKey.kbd === "R" && rKey.shortcut === "R",
+      `the key R resets the view to top as the button does, the button carrying its key: ${JSON.stringify(rKey)}`);
     // and the zoom back to the stack's as it loaded, from zoomed in or out
     const loadedZoom = await page.textContent("#zoom-label");
     const glAt = await page.locator("#v3-gl").boundingBox();
@@ -290,15 +304,18 @@ try {
       `dragging down by half a turn turns on past looking straight across, to the stack from beneath: ${top.lit} → ${under.lit} lit pixels`);
     await page.click("#v3-reset");
 
-    // the Panning label: always at the bottom of the view, blue outlined while on, grey while off; a click toggles it,
-    // shift holds it on until let go, back to what the label holds; and nothing of it is stored
+    // Panning: a small icon tile at the bottom of the view, smaller than a view's, a hand while a drag pans and an orbit
+    // while it turns, rimmed blue while on; its "shift" in the icon's top right corner; a click toggles it, shift holds
+    // it on until let go, back to what the tile holds; and nothing of it is stored
     // (the action log, which records the clicks for a problem report, aside)
-    const stored = () => page.evaluate(() => { const l = { ...localStorage }; delete l["nor-actions"]; return JSON.stringify([l, { ...sessionStorage }]); });
+    const stored = () => page.evaluate(() => { const l = { ...localStorage }; delete l["rauntruth-actions"]; return JSON.stringify([l, { ...sessionStorage }]); });
     const before = await stored();
     const label = () => page.evaluate(() => {
-      const b = $("#v3-pan"), v = $("#v3-stage").getBoundingClientRect(), r = b?.getBoundingClientRect();
-      return b && { text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor, tip: b.title,
-        shown: b.checkVisibility(), corner: r.bottom <= v.bottom && v.bottom - r.bottom < 24 && r.left >= v.left && r.left - v.left < 24 };
+      const b = $("#v3-pan"), t = b?.querySelector(".key-thumb"), v = $("#v3-stage").getBoundingClientRect(), r = t?.getBoundingClientRect();
+      return b && t && { name: b.getAttribute("aria-label"), text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", icon: t.firstElementChild?.dataset.icon,
+        rim: getComputedStyle(t).borderTopColor, size: Math.round(r.width), tip: b.dataset.help, shown: b.checkVisibility(),
+        corner: (() => { const l = $("#keys-legend").getBoundingClientRect();
+          return l.bottom <= v.bottom && v.bottom - l.bottom < 24 && r.left >= v.left && r.left - v.left < 24; })() };
     });
     const drag = async () => {
       const at = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return JSON.stringify([S.rot, S.pivot]); });
@@ -308,29 +325,29 @@ try {
       return { turned: JSON.stringify(rot0) !== JSON.stringify(rot1), panned: JSON.stringify(piv0) !== JSON.stringify(piv1) };
     };
     const off = await label();
-    check(off && off.text === "Panning" && off.shown && off.corner && !off.on && /press shift to pan/i.test(off.tip),
-      `a Panning label shows at the 3D view's bottom left, off, its tooltip saying to press Shift: ${JSON.stringify(off)}`);
+    check(off && off.name === "Panning" && !off.text && off.shown && off.corner && !off.on && off.icon === "turn" && off.size <= 30 && /press shift to pan/i.test(off.tip),
+      `a small Panning tile with no words shows at the 3D view's bottom left, off, an orbit icon, its tooltip saying to press Shift: ${JSON.stringify(off)}`);
     const key = await page.evaluate(() => {
-      const b = $("#v3-pan").getBoundingClientRect(), k = $("#v3-pan").nextElementSibling, r = k?.getBoundingClientRect();
-      return k && { text: k.textContent.trim(), shown: k.checkVisibility(), color: getComputedStyle(k).color, opacity: getComputedStyle(k).opacity,
-        beside: r.left >= b.right && r.left - b.right < 16 && Math.abs((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2) < 4 };
+      const t = $("#v3-pan .key-thumb").getBoundingClientRect(), k = $("#v3-pan").nextElementSibling, r = k?.getBoundingClientRect();
+      return k && { text: k.textContent.trim(), shown: k.checkVisibility(),
+        corner: r.left > t.left + t.width / 2 && r.top < t.top + t.height / 2 && r.bottom > t.top && r.left < t.right };
     });
-    check(key && key.text === "shift" && key.shown && key.beside && (Number(key.opacity) < 1 || /^rgba\(.*, 0?\.\d+\)$/.test(key.color)),
-      `a faded grey "shift" sits right beside the Panning label: ${JSON.stringify(key)}`);
+    check(key && key.text === "shift" && key.shown && key.corner, `"shift" sits in the Panning icon's top right corner: ${JSON.stringify(key)}`);
     const d0 = await drag();
     check(d0.turned && !d0.panned, `with panning off a drag turns the view: ${JSON.stringify(d0)}`);
     await page.click("#v3-pan");
     const on = await label();
-    check(on.on && on.fill !== off.fill && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(on.fill), `clicking the label turns panning on, filled blue: ${off.fill} → ${on.fill}`);
+    check(on.on && on.icon === "pan" && on.rim !== off.rim && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(on.rim),
+      `clicking the tile turns panning on, a hand rimmed blue: ${JSON.stringify([off.icon, off.rim])} → ${JSON.stringify([on.icon, on.rim])}`);
     const d1 = await drag();
     check(d1.panned && !d1.turned, `with panning on a drag pans: ${JSON.stringify(d1)}`);
     await page.keyboard.down("Shift"); await page.keyboard.up("Shift");
     check((await label()).on, "pressing and letting go of shift leaves panning on when it was on");
     await page.click("#v3-pan");
-    check(!(await label()).on, "clicking the label again turns panning off");
+    check(!(await label()).on && (await label()).icon === "turn", "clicking the tile again turns panning off, the orbit back");
     await page.keyboard.down("Shift");
     const held = await label(), d2 = await drag();
-    check(held.on && d2.panned && !d2.turned, `holding shift turns panning on: ${JSON.stringify({ on: held.on, ...d2 })}`);
+    check(held.on && held.icon === "pan" && d2.panned && !d2.turned, `holding shift turns panning on: ${JSON.stringify({ on: held.on, ...d2 })}`);
     await page.keyboard.up("Shift");
     const let_ = await label(), d3 = await drag();
     check(!let_.on && d3.turned && !d3.panned, `letting go of shift returns panning to off: ${JSON.stringify({ on: let_.on, ...d3 })}`);
@@ -339,10 +356,10 @@ try {
 
     await page.evaluate(() => { const s = $("#v3-z1"); s.value = 0; s.dispatchEvent(new Event("input", { bubbles: true })); });
     const slab = await picture();
-    check(slab.sum < top.sum * 0.6, `showing only the first slice hides the rest: brightness ${top.sum.toFixed(1)} → ${slab.sum.toFixed(1)}`);
+    check(slab.lit < top.lit * 0.6, `showing only the first slice hides the rest: ${top.lit} → ${slab.lit} lit pixels`);
 
     // req/shell/viewer-3d: who stated the spacing is the spacing's tooltip, and no text sits over the 3D view
-    const said = await page.evaluate(() => ({ tip: $("#v3-zs").title, over: [...$("#v3-stage").querySelectorAll("p")].filter((e) => e.checkVisibility() && e.textContent.trim()).map((e) => e.textContent) }));
+    const said = await page.evaluate(() => ({ tip: $("#v3-zs").dataset.help, over: [...$("#v3-stage").querySelectorAll("p")].filter((e) => e.checkVisibility() && e.textContent.trim()).map((e) => e.textContent) }));
     check(/owner/i.test(said.tip) && !said.over.length, `the spacing's tooltip says who stated it, and no text is over the view: ${JSON.stringify(said)}`);
     // req/shell/viewer-3d: the spacing reads with its unit, "1 µm", and steps up and down from the keys and its arrows
     const zs = () => page.evaluate(() => $("#v3-zs").value);
@@ -377,15 +394,121 @@ try {
     const stack = await loaded("stack.tif");
     check(stack.in3d && !stack.flat, `the Image Viewer opens a stack in 3D: ${JSON.stringify(stack)}`);
     check(stack.open, "the Image Viewer keeps its Image box open once a stack has loaded");
+
+    // req/shell/image/views-2d: 3 held shows the stack in the 2D viewer, its flattened planes in colour; letting go puts
+    // the 3D view back as it was
+    const turned = await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(0.6, 0.3); t.redraw(); return JSON.stringify(t.S.rot); });
+    const where = () => page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), rot: JSON.stringify(window.shellForTests.viewer.three.S.rot) }));
+    await page.keyboard.down("Digit3"); await frames(page);
+    const held = await where();
+    check(!held.in3d && held.flat, `3 held shows the stack in the 2D viewer: ${JSON.stringify(held)}`);
+    await page.keyboard.up("Digit3"); await viewDrawn(page);
+    const back = await where();
+    check(back.in3d && !back.flat && back.rot === turned, `letting 3 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+
+    // req/shell/image/views-2d (2026-12-09): the 2D view flattens only the slices the 3D view's Slices range shows. The
+    // climbing tube's deep end, at slice 9, and its shallow start, at slice 1, read in the 2D picture, its brightest colour
+    const deep = [80, Math.round(10 + (80 / (W - 1)) * 60)], shallow = [10, Math.round(10 + (10 / (W - 1)) * 60)];
+    const flatAt = async () => {
+      await page.keyboard.down("Digit3"); await frames(page);
+      const red = await page.evaluate(([d, s]) => {
+        const b = $("#base"), px = testCopy(b).getImageData(0, 0, b.width, b.height).data;
+        return [d, s].map(([x, y]) => Math.max(...px.slice((y * b.width + x) * 4, (y * b.width + x) * 4 + 3)));
+      }, [deep, shallow]);
+      await page.keyboard.up("Digit3"); await viewDrawn(page);
+      return { deep: red[0], shallow: red[1] };
+    };
+    const range = (z1) => page.evaluate((z1) => { const s = $("#v3-z1"); s.value = z1; s.dispatchEvent(new Event("input", { bubbles: true })); }, z1);
+    await range(3);
+    const narrowed = await flatAt();
+    await page.dblclick("#channels .v3-slices .levels");
+    const whole = await flatAt();
+    check(narrowed.deep < 40 && narrowed.shallow > 100 && whole.deep > 100 && whole.shallow > 100,
+      `with the Slices range at 1-4 the 2D view hides the tube's deep end and keeps its start; the whole range shows both: ${JSON.stringify({ narrowed, whole })}`);
+    // the space round the stack is the page's own background, as round the 2D viewer's image: the 3D view's canvas
+    // leaves its corner clear over the stage's background, which is the 2D viewer's
+    const ground = await page.evaluate(() => {
+      const gl = $("#v3-gl"), c = document.createElement("canvas"); c.width = gl.width; c.height = gl.height;
+      const g = c.getContext("2d"); g.drawImage(gl, 0, 0);
+      return { corner: g.getImageData(1, 1, 1, 1).data[3], stage: getComputedStyle($("#v3-stage")).backgroundColor,
+        flat: getComputedStyle($("#scroller")).backgroundColor };
+    });
+    check(ground.corner === 0 && ground.stage === ground.flat, `the 3D view's background is the 2D viewer's: ${JSON.stringify(ground)}`);
+
+
+    // req/shell/image/views-2d (2026-12-08): the two viewers look at one place. Where two image points sit on the view
+    // on show, from its middle, in CSS px
+    const marks = () => page.evaluate(() => {
+      const t = window.shellForTests.viewer.three, pts = [[30, 24], [62, 50]];
+      if ($("#v3-stage").checkVisibility()) {
+        const r = $("#v3-gl").getBoundingClientRect();
+        return pts.map(([x, y]) => { const s = t.toScreen(x, y); return [s[0] - r.width / 2, s[1] - r.height / 2]; });
+      }
+      const sc = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(), k = b.width / window.shellForTests.page.get("image").W;
+      return pts.map(([x, y]) => [b.left + x * k - sc.left - sc.width / 2, b.top + y * k - sc.top - sc.height / 2]);
+    });
+    const near = (a, b, px = 1.5) => a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) <= px);
+    const state3d = () => page.evaluate(() => { const { rot, pivot, dist, clip } = window.shellForTests.viewer.three.S; return JSON.stringify({ rot, pivot, dist, clip }); });
+    // straight down, zoomed in till the image overfills the view (so the 2D view can scroll to any place asked), and off
+    // the middle towards the image's top left
+    await page.evaluate(([W, H]) => {
+      const t = window.shellForTests.viewer.three, S = t.S, [hx, hy] = t.half, r = $("#v3-gl").getBoundingClientRect();
+      Object.assign(S, { rot: t.facing(0, 0), pivot: [0, 0, 0], dist: t.FIT_DIST, clip: null });
+      const a = t.toScreen(0, 0), b = t.toScreen(10, 0), perPx = (b[0] - a[0]) / 10, want = Math.min(15, 1.4 * Math.max(r.width / W, r.height / H));
+      Object.assign(S, { dist: t.FIT_DIST * perPx / want, pivot: [hx * (2 * 40 / W - 1), hy * (1 - 2 * 34 / H), 0] });
+      t.redraw();
+    }, [W, H]);
+    await viewDrawn(page);
+    const above = await marks(), aboveState = await state3d();
+    await page.keyboard.down("Digit3"); await frames(page); await frames(page);
+    const flatMarks = await marks();
+    check(near(flatMarks, above), `3 held shows the 2D view on the same place at the same scale as the 3D view from above: ${JSON.stringify({ flatMarks, above })}`);
+    await page.keyboard.up("Digit3"); await viewDrawn(page);
+    check(await state3d() === aboveState, "and letting 3 go with the 2D view unmoved puts the 3D view back exactly");
+
+    // tilted, the 2D view's middle is the image point the 3D view turns about
+    await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(1.2, 0.4); t.redraw(); });
+    await viewDrawn(page);
+    const tiltedState = await state3d();
+    await page.keyboard.down("Digit3"); await frames(page); await frames(page);
+    const mid = await page.evaluate(() => {
+      const sc = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(), k = b.width / window.shellForTests.page.get("image").W;
+      return [(sc.left + sc.width / 2 - b.left) / k, (sc.top + sc.height / 2 - b.top) / k];
+    });
+    check(Math.abs(mid[0] - 40) < 0.5 && Math.abs(mid[1] - 34) < 0.5, `a tilted 3D view's turning point is the 2D view's middle: ${mid}`);
+    // moved in 2D, the 3D view comes back straight down on what the 2D view showed
+    await page.evaluate(() => $("#scroller").scrollBy(-60, -40));
+    await frames(page);
+    const moved = await marks();
+    await page.keyboard.up("Digit3"); await viewDrawn(page);
+    const after = await marks(), down = await page.evaluate(() => { const t = window.shellForTests.viewer.three; return JSON.stringify(t.S.rot) === JSON.stringify(t.facing(0, 0)); });
+    check(down && near(after, moved) && await state3d() !== tiltedState, `letting 3 go after a pan in 2D shows the panned place straight down: ${JSON.stringify({ down, after, moved })}`);
   }
   const png = await loaded("flat.png");
   check(!png.in3d && png.flat, `the Image Viewer opens a flat image in 2D: ${JSON.stringify(png)}`);
   check(!(await page.$("#channels .v3-slices")), "a flat image has no slices' row");
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
-  await device.visits("/web/fixture", { in: page, until: "none" });
-  await page.waitForFunction(() => window.$ && $("#title").textContent === "Fixture");
-  check(!(await page.$("#v3-switch")), "a 2D study has no 2D/3D switch");
+  // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
+  // 3 switches any stack, one with no model yet as well: TestStudy as it is, drawing in 2D alone
+  if (gl3d) {
+    const flat = w.device().with(SOFTWARE_3D);
+    const was = page;
+    page = await flat.opens("teststudy");
+    await page.setInputFiles("#file", { name: "stack.tif", mimeType: "image/tiff", buffer: STACK.bytes });
+    await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack.tif", null, { timeout: STEP }));
+    await frames(page);
+    const inFlat = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!inFlat.in3d && inFlat.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inFlat)}`);
+    await page.keyboard.down("Digit3"); await frames(page);
+    const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
+    check(held.in3d && !held.flat && held.key, `and with no model yet, 3 has its tile and shows the stack in 3D while held: ${JSON.stringify(held)}`);
+    await page.keyboard.up("Digit3"); await frames(page);
+    const back = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!back.in3d && back.flat, `and let go, back in 2D: ${JSON.stringify(back)}`);
+    await page.context().close();
+    page = was;
+  }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read
   const bare = w.device(), noGl = await bare.context();
@@ -394,7 +517,7 @@ try {
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
   });
   noGl.on("weberror", (e) => check(false, "page error, no WebGL2: " + e.error().message));
-  const p2 = await bare.opens("vascular");
+  const p2 = await bare.drawsTestStudyIn3d().opens("teststudy");
   await openFromDrive(p2, STACK);
   check(await p2.evaluate(() => !!window.shellForTests.page.get("image")), "the stack opens");
   const seen = await p2.evaluate(() => ({ shape: window.shellForTests.viewer.three?.meta?.shape || null, flat: !$("#stage").hidden, switch: !!$("#v3-switch") }));

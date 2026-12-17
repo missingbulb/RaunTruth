@@ -1,0 +1,276 @@
+- id: clij2-docs-segmentation-3d
+  name: 3D nuclei segmentation on GPU
+  problem_class: nuclei-segmentation
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - anisotropic stack with depth decay
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/image_segmentation_3d.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+    - op: depth-attenuation-correction
+      note: equalise mean intensity of slices to a reference slice
+    - op: white-tophat
+      params:
+        r: unscaled
+      as_written: box radius 5
+    - op: voronoi-otsu-labeling
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 3, outline sigma 1
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - top-hat radius below nucleus radius erodes nuclei
+  borrow: 'Same chain as the Python notebook: geometry, depth, background, then one labeling call'
+  hooks:
+    - pre
+    - candidates
+- id: clij2-docs-spots-dog-maxima
+  name: 'Spot detection: DoG then box maxima'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - blobs of known size
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/spot_detection.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: dog-bandpass
+      as_written: sigmas 15 and 20 px on the blobs sample
+    - op: peak-local-max
+      as_written: box radius 1
+  unit: unknown
+  outputs:
+    - centroids
+  failure_modes:
+    - maxima on raw noise without the DoG
+  borrow: 'Maxima on the raw image versus on a DoG: the band-pass decides which maxima exist'
+  hooks:
+    - map
+    - candidates
+- id: clij2-docs-tribolium-cell-count
+  name: Count cells in a Tribolium embryo and tile it into pseudo-cells
+  problem_class: object-counting
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - nuclei-marked embryo
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/tribolium_morphometry.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, 3D
+    - op: peak-local-max
+      as_written: box radius 2
+    - op: threshold-fixed
+      'on': blurred
+      as_written: '> 300 grey levels'
+    - op: mask-logic
+      note: maxima AND threshold
+    - op: connected-components-label
+      out: spots
+      note: one label per maximum
+    - op: expand-labels-voronoi
+      as_written: 10 alternating box/diamond dilations that only write into empty voxels
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: 4 erosions of the union mask
+      note: trim the outer hull back
+    - op: neighbour-graph-statistic
+      note: touch matrix, distances between touching centroids
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - graph
+    - distances
+  failure_modes:
+    - fixed threshold
+  borrow: Grow point seeds by dilations that never overwrite a label to get touching pseudo-cells, then erode the hull
+  hooks:
+    - candidates
+    - post
+    - stats
+- id: clij2-docs-superpixel-embryo-mask
+  name: Pick the embryo out of an over-segmentation by neighbour size filtering
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - label image with many small background superpixels and large tissue ones
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/superpixel_segmentation.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: measure-object-shape
+      note: pixel count per label
+    - op: neighbour-graph-statistic
+      note: minimum pixel count among touching neighbours
+    - op: regionprops-descriptor-gate
+      as_written: keep labels whose neighbourhood minimum is >= 4000 px
+  unit: unknown
+  outputs:
+    - labels
+    - mask
+  failure_modes:
+    - tissue cells next to background are dropped
+  borrow: 'A minimum filter on the label adjacency graph: an object is kept only if all its neighbours are also large'
+  hooks:
+    - verify
+- id: clij2-docs-granules-per-nucleus
+  name: Count granules per nucleus by overlap and by proximity
+  problem_class: object-counting
+  also:
+    - colocalisation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - nuclei and granule channels
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/count_overlap_between_channels.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: threshold-otsu
+      'on': nuclei
+    - op: connected-components-label
+      out: nuclei
+    - op: threshold-otsu
+      'on': granules
+    - op: connected-components-label
+      out: granules
+    - op: relate-parent-child
+      note: overlap count per nucleus
+    - op: cross-type-nn-colocalization
+      as_written: granule centroids within 120 px
+      note: proximity count per nucleus
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: extend granules by 20 px
+      note: 'third variant: overlap after extension'
+  unit: unknown
+  outputs:
+    - count
+  failure_modes:
+    - a granule between two nuclei is counted for both under proximity
+  borrow: 'Three assignment rules side by side: overlap, centroid proximity, overlap after dilation'
+  hooks:
+    - stats
+- id: clij2-docs-cylinder-projection-count
+  name: Unwrap a Drosophila embryo and count nuclei on the surface
+  problem_class: focus-projection
+  also:
+    - object-counting
+  modality:
+    - light-sheet
+    - 3d
+    - time-lapse
+  assumptions:
+    - ellipsoidal embryo aligned with an image axis, nuclei at the surface
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/drosophila_max_cylinder_projection.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: dog-bandpass
+      as_written: sigmas 2 and 6 px in x, y; none in z
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: negative values clamped
+    - op: anisotropic-z-resample
+    - op: cylinder-unwrap-projection
+      as_written: 360 radial reslices at 1 degree, maximum along the radius
+    - op: h-maxima
+      as_written: ImageJ Find Maxima, noise 5
+  unit: unknown
+  outputs:
+    - count
+    - image
+    - centroids
+  failure_modes:
+    - poles are stretched
+  borrow: Radial reslice + max projection turns a curved surface layer into a flat image for 2D counting
+  hooks:
+    - pre
+    - candidates
+- id: clij2-docs-hmin-watershed-blobs
+  name: H-minima watershed on blurred inverted intensity
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - touching blobs
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/morpholibj_classic_watershed.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: invert-intensity
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 4 px
+    - op: threshold-otsu
+      'on': raw
+      out: mask
+    - op: sitk-morphological-watershed-level
+      as_written: MorphoLibJ classic watershed inside the mask, h-min 1
+      note: 'unseeded: basins of the inverted blurred image'
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - h too small over-segments
+  borrow: Intensity-landscape watershed (not distance-based) restricted to an Otsu mask
+  hooks:
+    - post
+- id: clij2-docs-local-neighbour-intensity
+  name: Mean intensity of touching neighbours
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - objects tile after Voronoi partition
+  source: https://github.com/clij/clij2-docs/blob/7ac797bf22431e0ecb49b3a1416a07606c1c9c16/src/main/macro/mean_of_touching_neighbors.ijm
+  license: BSD-3-Clause
+  language: clij
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: expand-labels-voronoi
+      note: Voronoi diagram of the mask, lines inverted and labelled, then grown by 2 px to touch
+    - op: measure-object-intensity
+    - op: neighbour-graph-statistic
+      note: mean, min and max intensity over touching neighbours, as parametric maps
+  unit: unknown
+  outputs:
+    - intensities
+    - graph
+  failure_modes:
+    - Voronoi cells are not the objects
+  borrow: Smooth a per-object measurement over the adjacency graph rather than over pixels
+  hooks:
+    - stats

@@ -1,7 +1,7 @@
 // The Data Management drivers' Drive and the page that reaches it: on the Drive fake, the folder ROOT (the files of a
 // directory on disk, and its subdirectories as subfolders) shared with anyone with the link, read by the site's key and
-// the signed-in user's token alike; the site approved for ROOT alone, and for the folders and files the page makes; the
-// fixture study given ROOT as its root; a stand-in worker answering ANSWERS
+// the signed-in user's token alike; the site approved for ROOT alone, and for the folders and files the page makes;
+// TestStudy given ROOT as its root; a stand-in worker answering ANSWERS
 // (tests/test_study_runs.py), which keeps the last file it was handed as self.lastOpen (the page reads and shows
 // images itself), and answers the calls of a study ANSWERS' live names from that study's own Python (study_calls.py). Exits 2 when it cannot run.
 import { EARLY } from "./early_messages.mjs";
@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { serveSite } from "./site_server.mjs";
 import { mustHold } from "./checks.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
@@ -21,12 +22,14 @@ import { studies as studiesOf } from "./fakes/studies.mjs";
 // uploaded(file): each file the page creates or replaces, {name, bytes}; editHistory: its pages open with the Edit History window
 // shown; members: emails Drive's sharing lets read ROOT
 // (and what it holds, until a folder has readers of its own), which then no longer shares it with anyone with the link
-// rooted: see inList below; pageError(e): what a page's uncaught error does, in place of ending the run
-export async function standIn({ answers, studies, rootDir, uploaded = () => {}, gt = true, members, rooted: inList = false, pageError, editHistory = false }) {
+// rooted: see inList below; pageError(e): what a page's uncaught error does, in place of ending the run; runs: what a
+// study's run answers, by its id, for a study whose Python the test stands in for with an answer of its own
+export async function standIn({ answers, studies, rootDir, uploaded = () => {}, gt = true, members, rooted: inList = false, pageError, editHistory = false, runs = {} }) {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const EMAIL = "tester@example.com";
   const STAND_IN = `
   const A = await (await fetch("answers.json")).json();
+  const RUNS = ${JSON.stringify(runs)};
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   let id = new URL(self.location.href).searchParams.get("study");
   postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
@@ -44,6 +47,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
       const b = r.bytes == null ? null : bytes(r.bytes);
       postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
     } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
+    else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
     else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
   };`;
   // the studies' own Python, for the live studies' calls: one request a line, answered in turn
@@ -89,16 +93,21 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   add(rootDir, root);
   if (members) root.readableBy(...members);
   const SUB = FILES.find((f) => f.folder && f.parent === ROOT)?.id ?? null;
-  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it, naming the extractions folder kept outside ROOT,
-  // which Drive's sharing lets anyone signed in write to (req/shell/data/roles)
-  const GT = {};
+  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
   if (gt) {
-    GT.extractions = w.folder("Extractions", { in: "elsewhere", id: "dmextractions0000000001" }).writableByAnyone().id;
-    root.saysStudy({ data: null, extractions: GT.extractions }, { id: "dmsettings00000000001" });
+    root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
+    // and its index of the images ROOT and its subfolders hold, as Study Setup builds it (req/shell/data/index)
+    const images = FILES.filter((f) => f.folder && f.parent === ROOT).flatMap((f) => folderImages(FILES, f.id, f.name));
+    const all = [...folderImages(FILES, ROOT, "Study folder one"), ...images];
+    if (all.length) root.indexes(all);
   }
   const settings = root.studyFile();
-  // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
-  const studyFile = (changes) => root.saysStudy(changes);
+  // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept;
+  // an index or tags given go to the index file it names
+  const studyFile = ({ index, tags, ...changes }) => {
+    if (index || tags) root.holdsIndex(index, tags);
+    return root.saysStudy(changes);
+  };
   // the folders Drive lets the user only view
   const viewOnly = drive.viewOnly;
   // the folders shared with the signed-in user alone, not "Anyone with the link": the site's key reads neither them nor what they hold
@@ -110,44 +119,48 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // for, and the files replaced keeping the version they replace forever
   const sharedOut = drive.shared, writes = drive.writes, thumbs = drive.thumbs, keptForever = drive.keptForever;
 
-  // the deploy with a Google key and client; the fixture study, and every other study with a root, given ROOT as its
+  // the deploy with a Google key and client; TestStudy, and every other study with a root, given ROOT as its
   // root, and the list of studies the test's own
   w.site.withGoogle();
   for (const id of fs.readdirSync(path.join(repo, "studies"))) {
     const json = path.join(repo, "studies", id, "study.json");
     if (fs.existsSync(json) && JSON.parse(fs.readFileSync(json, "utf8")).root) w.studies.rootedAt(id, ROOT);
   }
-  w.studies.rootedAt("fixture", ROOT);
+  w.studies.rootedAt("teststudy", ROOT);
   if (studies) w.studies.editList(() => JSON.parse(fs.readFileSync(studies, "utf8")));
   // inList: the list of studies names ROOT as each rooted study's root, so that Drive's sharing of it decides who is a member (shell/study/members)
-  // (the fixture, which the build leaves out of the list as unlisted, is put in it rooted)
-  if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "fixture") ? [] : [{ id: "fixture", title: "Fixture", stage: "Develop", root: ROOT }])] : list));
+  // (TestStudy, which the site never publishes, is put in it rooted)
+  if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root || m.id === "teststudy" ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "teststudy") ? [] : [{ id: "teststudy", title: "TestStudy", stage: "Develop", root: ROOT }])] : list));
 
   const close = async () => { await browser.close(); server.close(); py?.kill(); };
   const done = async (code) => { await close(); process.exit(code); };
   // a page or a check gone wrong ends the run
 
   // scopes: what the signed-in user's token may do, in place of all the site asks; email: who is signed in, in place
-  // of the study's study manager; seed: browser keys kept before the page opens, over the sign-in and the welcome
-  // popup's answer; id: the study opened, the fixture unless named; study: what its study.json says otherwise for this
+  // of the study's study manager; cached: Cache Storage entries kept before the page opens, [{cache, url, bytes, headers}],
+  // the page's window.worldCached settling once they are; seed: browser keys kept before the page opens, over the sign-in and the welcome
+  // popup's answer; id: the study opened, TestStudy unless named; study: what its study.json says otherwise for this
   // page (its stage, say); scale: the screen's pixels per CSS pixel; prepare(ctx): routes of a driver's own, taking
   // precedence over these; keepSettings: the settings an earlier visit saved to Drive, kept; viewport: the window's
   // size; name: the signed-in user's; until: when their token runs out, in place of an hour on; learned: what the
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
-  // popup not yet answered, as on a first visit; setup: the study's Study Setup page, not the study; at: an address
+  // popup not yet answered, as on a first visit; directory: the study list's settings files read before (world.mjs's
+// keepsStudyDirectory), true for none known; setup: the study's Study Setup page, not the study; at: an address
   // opened in place of the study's own, its caller waiting for what it shows
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
-  async function open(signedIn, { scopes, email, seed = {}, id = "fixture", study, prepare, scale = 1, keepSettings = false,
-    viewport, name = "Tester", until, learned, welcome = false, setup = false, at } = {}) {
+  async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
+    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
+    for (const { cache, ...entry } of cached) device.keepsCached(cache, [entry]);
     if (editHistory) device.withEditHistoryShown();
+    if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
-    if (signedIn && !("nor-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
+    if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
-    device.welcomed(welcome || "nor-welcome" in seed ? null : signedIn ? "google" : "anonymous");
+    device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));
     if (prepare) await prepare(ctx);
@@ -172,5 +185,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, GT, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }

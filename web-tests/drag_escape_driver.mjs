@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks that Escape pressed in the middle of the shell's drags cancels
 // each: the ruler, the image's pan and the left bar's width all go back to where the press found
 // them, the Escape reaches nothing else on the page, and letting go afterwards does nothing.
@@ -18,7 +18,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture, heap: 0, files: 0 });
+postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -32,14 +32,14 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const device = w.device();
 // every Escape the page itself hears, after the drag's own wrapper has had its say
 await (await device.context()).addInitScript(() => {
   window.heardEscape = 0;
   addEventListener("keydown", (e) => { if (e.key === "Escape") heardEscape++; });
 });
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 await page.setInputFiles("#file", image);
 await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 

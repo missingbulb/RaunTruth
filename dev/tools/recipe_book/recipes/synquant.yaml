@@ -1,0 +1,56 @@
+- id: synquant-order-statistic-puncta
+  name: Puncta detection by component tree with order-statistic significance
+  problem_class: spot-detection
+  also:
+    - synapse-puncta-pairing
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - puncta are brighter than their immediate surround, on neurites of varying brightness
+    - noise variance depends on intensity (photon noise)
+  source: https://github.com/yu-lab-vt/SynQuant/blob/ead065cfd7d1a0e761b1188cdbdb48d08d5f353f/src/main/java/SynQuantVid_.java
+  paper: https://doi.org/10.1093/bioinformatics/btz760
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: anscombe-vst
+      as_written: noise model estimated from the image and variance stabilised so one noise SD holds at all intensities
+    - op: max-tree-attribute
+      params:
+        criterion: z-score vs neighbourhood
+      as_written: every connected region at every threshold level is a candidate; each is scored by the difference between its pixels
+        and its surrounding ring, corrected by order statistics for having been selected by thresholding
+      note: 'the correction is the point: a region picked because it is bright is biased bright'
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+        min_fill: 0.5
+        max_aspect: 4
+      as_written: 'defaults: size 10 to 200 px, fill of the bounding box at least 0.5, width-to-height ratio at most 4'
+    - op: detection-table-filter
+      params:
+        z_score: 10
+      as_written: regions above the z-score threshold (default 10) kept; of nested regions the most significant wins
+    - op: cross-type-nn-colocalization
+      as_written: 'optional second channel: synapse = pre and post puncta overlapping within an extended distance; optional neurite
+        tracing gives puncta per length'
+  unit: unknown
+  outputs:
+    - mask
+    - count
+    - centroids
+    - areas
+  failure_modes:
+    - size limits are in pixels and must follow magnification
+    - very dense puncta leave no clean surround to test against
+  borrow: 'Score each candidate region against its own surrounding ring and correct the test for selection bias with order statistics:
+    a per-region significance instead of any intensity threshold'
+  hooks:
+    - candidates
+    - verify

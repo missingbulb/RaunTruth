@@ -15,7 +15,9 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `created` and `base`, any `tagger` or `email` key and the image's Drive id, and keeps the rest; the lab scores that
   form too, so what it scores is what the freeze commits. Two GT files differing only in what the form drops give the
   same dataset SHA; a changed label gives another. Decided by the owner on 2026-11-26 (issue 1100): a scorer compares the model with the results alone, so the form
-  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Test: `lab/tests/test_lab.py`.
+  carries nothing read from the history (the rejected items it kept from 2026-11-23 are gone). Since 2026-12-08 the page writes
+  a file as the shell's envelope (`req/shell/extractions/file`): the form of one is its `model` with its `image` beside it, as
+  `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
 
 - `req/lab/freeze` One lab command commits the study's GT, model-only, to `studies/<id>/gt/<freeze date>/` and writes the official scores with their stamp.
@@ -23,8 +25,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22 (WP8 of `dev/requirements/study-stages-spec.md`). `python3 lab/freeze.py <study>` is the second of the three
   steps of entering Review (Study Setup's Freeze, this, then the sharing check) and refuses unless the study file's stage is Review. It
-  writes each GT mark's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
-  GT mark and none for official marks or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
+  writes each locked model's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
+  locked model and none for the marks of before or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
   that still holds an email address stops the freeze, nothing written). The scores are measured on those committed files alone and written to
   the study's metrics file, whose every version carries a stamp `{version, dataset_sha256, frozen, commit}` (the page shows it from Review
   on, `req/shell/processing/stamp`); the metrics record, for each image, the algorithm and code version the GT file's history began with, since
@@ -33,8 +35,20 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   the files, stamps, and commits the metrics. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-marks` The lab scores against GT marks only, reading each marked file's latest content.
+- `req/lab/gt-marks` The lab scores against the models the study's owner locked only, reading each locked file's latest content.
   <details>
+
+  Changed by the owner on 2026-12-15 (`req/shell/extractions/lock`): a lock promises the content the owner saw. A lock
+  that records the model file's SHA-256 (`sha256`) is scored only while the file's content still has that SHA-256;
+  otherwise it is left out with the reason that the model changed since it was locked. A lock with no `sha256`, as every
+  lock before this change, follows its file's latest content as before. Test: `lab/tests/test_lab.py`.
+
+  Changed by the owner on 2026-12-07 (issue 1320): GT and official marks merge into the owner's lock on an image's model
+  (`req/shell/extractions/lock`), and the ground truth is the locked models alone. The GT and official marks of before are
+  ignored: scoring starts afresh from what the owner locks.
+
+  Changed by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
+  published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`).
 
   Set by the owner on 2026-11-22. For each image the study file's marks give a GT mark, the lab downloads the
   extraction file the mark names afresh on each run, so an author's later edit counts at once and changes the dataset
@@ -43,13 +57,54 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-tasks-done` The lab scores only ground truth with every tagging task done, and says why it leaves one out.
+- `req/lab/gt-tasks-done` The lab scores a file of the study's own `lab/truth/` only with every tagging task done, and says why it leaves one out; a locked model it scores whatever its tasks.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/lab/gt-marks`): the owner's lock says a model is right to use, so a locked
+  model is scored with tasks undone; the check stays for the study's own `lab/truth/` files, which nobody locks.
+
+  Changed on 2026-12-08 (the model's file, phase 3): a model holds no verdict and no check, so the tasks done are read
+  from the file's history. The lab reads the history's `approve`, `unapprove`, `checked` and `unchecked` lines, from the
+  last base on (`lab/model_file.py`, `work`), and hands them to a study whose module asks for them (`undone(doc, work)`)
+  beside the model alone; the scorer never sees them. A file with no history has no task done.
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the GT marks
-  and from the study's own `lab/truth/` alike, and prints the task. Test: `lab/tests/test_lab.py`.
+  (its `undone`); the lab leaves such a file out and prints the task. Test:
+  `lab/tests/test_lab.py`.
+  </details>
+
+- `req/lab/null-mutants` A mutation sweep runs, in every slot, at least as many null mutants as the slot has real mutants and never fewer than 20, and flags a mutant only above the most its slot's nulls reached.
+  <details>
+
+  Set by the owner on 2026-12-10. A null mutant changes the image, or hands the verify stage a map, with no idea behind
+  it (a random blur under a random illumination field; a random map), as strongly as a real trick does. What the best of
+  them rescues or rejects is what luck alone does in that slot. The more real mutants a slot holds, the more of them
+  beat a fixed number of nulls by luck, so the nulls grow with the slot: with as many nulls as real mutants, about one
+  real mutant per slot clears the bar by chance. The sweep prints and records how many nulls each slot ran. Test:
+  `lab/tests/test_mutate.py`.
+  </details>
+
+- `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.
+  <details>
+
+  Set by the owner on 2026-12-06, when the studies' image lists were dropped: a pair's scores are an artifact of
+  scoring the algorithm, so they sit in the metrics file under each version's `truths`, keyed by the ground truth's
+  SHA-256, with its `tp`, `fp`, `fn`, `precision` and `recall`. Test: `lab/tests/test_lab.py`.
+  </details>
+
+- `req/lab/screen` `lab/screen.py` screens a study's variants on crops and scores in full only those the crops do not rule out, at a margin proven on that study's own variants.
+  <details>
+
+  Set by the owner on 2026-12-10, from the seeded-crop experiment in the screening-many-variants skill. A crop is one
+  of the boxes a ground-truth file marks (the study's `boxes`) or a random core, run with a halo of context around it
+  and scored only inside the core. The image-wide intermediates a study offers (`seeds`) are computed on the whole
+  image, under the variant's own settings, and cut to the crop, so a crop sees the statistics the whole image gives.
+  Each ground-truth file's crop counts are weighted so the incumbent's add up to as many items as its full ones, so
+  every file counts on the crops as it does in full. `prove` scores at least 20 variants both ways and picks the smallest margin that drops no
+  variant whose full F1 ties or beats the incumbent's (within .005); `run` refuses without a proof made on the study's
+  current code, drops a variant whose crop F1 falls below the incumbent's by more than the margin, scores the rest in
+  full, and says how many it ran each way. Test: `lab/tests/test_screen.py`.
   </details>
 
 - `req/lab/stage` The lab prints the study's stage from the study file, and unattended tasks stop on Review or Public.
@@ -57,15 +112,37 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22. The stage is read from the study file only: a study file that names none is
   `unknown`, never a default stage. `lab/stage.py` prints it; `lab/fetch.py` and `lab/run.py` print it as they start.
-  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so, and the NoR
-  mutation-sweep task ends its run clean with the same message, nothing changed. Test: `lab/tests/test_lab.py`.
+  In Review and Public the study is frozen: `lab/run.py --write` exits with a message saying so. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/study-file` The lab reads a study's study file by link, from the id in `RAUNTRUTH_STUDY_<STUDY>`, and lists no Drive folder.
+- `req/lab/state` Every study with an algorithm says where it stands in its `docs/STATE.md`, the file a session reads first.
   <details>
 
-  Set by the owner on 2026-11-22. The id comes only from that environment variable (the study's id upper-cased), never
-  from the repo and never into any output; without it the lab exits 2 with a message naming the variable. The lab
-  downloads the files the study file names (each image by the id its index gives its hash, each GT mark's file), and
-  `studies/<id>/data/sources.json` keeps image names and hashes only, no Drive id. Test: `lab/tests/test_lab.py`.
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1604): the studies had kept it under `lab/`, under `docs/`
+  or as `STATUS.md`, and some had none. It names the default version, the ground truth and what is next; the stage
+  the owner last gave is recorded there too (the study-stages map). Test: `lab/tests/test_lab.py`.
+  </details>
+
+- `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.
+  <details>
+
+  Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The release no longer holds a secret for each study's
+  settings file (`req/shell/study/directory`), so where `RAUNTRUTH_STUDY_<STUDY>` is unset the lab finds the settings file
+  by listing the study's root, the one its `study.json` names, by link, with its own Drive transport, taking the file of
+  that name that is not a folder. A study with no root, a root that cannot be listed or one with no such file leaves the
+  lab as it was: exit 2 naming the variable. The variable stays as an override, which wins where it is set (the cloud
+  environment of a Claude Code session sets it). Test: `lab/tests/test_lab.py`.
+
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The images index is a file of its
+  own (`req/shell/data/index`): the lab reads the settings file by the id the variable gives, then the index file by
+  the id the settings file names, both by link, and still lists no folder. Nothing it reads after the settings file
+  waits on another read's contents (`req/shell/study/reads`). An index or tags held in the settings file
+  itself are not read (set by the owner on 2026-12-13, no study's file holding them since). A locked model is read by the id its lock names, wherever in Drive the file
+  now sits (`req/shell/extractions/layout`).
+
+  Set by the owner on 2026-11-22. The id comes from that environment variable (the study's id upper-cased) or the root's listing, never
+  from the repo and never into any output; with neither the lab exits 2 with a message naming the variable. The lab
+  downloads the files the study file names (each locked model's file, and each image a lock is on by the id its index gives
+  it, checked against the SHA-256 the index records), and the repo keeps no list of a study's images. Test:
+  `lab/tests/test_lab.py`.
   </details>

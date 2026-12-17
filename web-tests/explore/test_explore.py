@@ -1,6 +1,7 @@
 """The explorer (explore.mjs) on the tests' fakes: a short seeded walk completes and writes its report; the same seed
 walks the same steps, and a replay of a run takes them again; and a fault planted in the page is found, a control
 that throws and a Drive write nobody asked for, each with the step a replay starts from."""
+import hashlib
 import json
 import os
 import re
@@ -16,6 +17,21 @@ from drivers import run_driver
 WALK_SECONDS = 300
 
 
+@pytest.fixture(scope='session', autouse=True)
+def worlds_prepared_once(tmp_path_factory):
+    """Every walk of this run takes what prepare.py made for its world's Drive tree from one folder of the run's own
+    temporary directory, the workers of a run sharing it: made anew each run, so nothing a change touched outlives it."""
+    base = tmp_path_factory.getbasetemp()
+    folder = (base.parent if os.environ.get('PYTEST_XDIST_WORKER') else base) / 'explore-prepared'
+    before = os.environ.get('EXPLORE_PREPARED')
+    os.environ['EXPLORE_PREPARED'] = str(folder)
+    yield folder
+    if before is None:
+        del os.environ['EXPLORE_PREPARED']
+    else:
+        os.environ['EXPLORE_PREPARED'] = before
+
+
 def explore(out, *args):
     r = run_driver(os.path.join(HERE, 'explore.mjs'), '--out', str(out), '--quiet', *args, timeout=WALK_SECONDS, check=False)
     if r.returncode == 2:
@@ -29,7 +45,7 @@ def walked(run):
     return [{k: v for k, v in s['action'].items() if k != 'said'} for s in run['steps']]
 
 
-def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path):
+def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path, worlds_prepared_once):
     first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '7', '--steps', '12')
     assert len(first['steps']) == 12
     assert os.path.exists(tmp_path / 'one' / 'summary.md') and os.path.exists(tmp_path / 'one' / first['finalShot'])
@@ -41,6 +57,13 @@ def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path):
     assert walked(other) != walked(first)
     replayed = explore(tmp_path / 'four', '--replay', str(tmp_path / 'one' / 'steps.json'))
     assert walked(replayed) == walked(first)
+    # the four walks took the run's one making of their world's Drive tree, and none made a world of its own
+    import sys
+    sys.path.insert(0, HERE)
+    import prepare
+    tree = hashlib.sha256(json.dumps(prepare.drive_tree(os.path.join(HERE, 'worlds', 'visitor.json')), sort_keys=True).encode()).hexdigest()[:16]
+    assert os.path.exists(worlds_prepared_once / tree / 'prepared.json')
+    assert not [n for n in ('one', 'two', 'three', 'four') if os.path.exists(tmp_path / n / 'world')]
 
 
 def test_a_control_that_throws_is_found(tmp_path):
@@ -101,14 +124,59 @@ def replayed(tmp_path, world, steps):
     return explore(tmp_path / 'run', '--replay', str(tmp_path / 'plan.json'))
 
 
+
+def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
+    # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(2)', 'text': 'People & sharing'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+    assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
+    assert not run['findings'], run['findings']
+
 def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path):
-    # offline, the vascular study's file cannot be fetched: the address names it, the page still shows the study before
+    # offline, a study's file not kept cannot be fetched: the address names it, the page still shows the study before
     run = replayed(tmp_path, 'offline-tagger', [
         {'kind': 'event', 'event': 'offline'},
         {'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
-        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Vascular Measurements Develop'}])
+        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Acme Counter Tag & Optimize'}])
     assert run['steps'][2]['vars']['online'] is False
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
+
+
+def test_a_walk_left_off_the_app_while_offline_comes_back_online_before_it_returns(tmp_path):
+    # a reload with the network gone leaves the browser's error page: a person there goes online again, then back to
+    # the app, as the walk drawing from what it offers does; returning while still offline fails at every step
+    # long: a walk boots its world and its page, as every case of this file does, which no smaller world shortens
+    script = """
+    import { walk } from './explore.mjs';
+    import { choose, seeded } from './actions.mjs';
+    import fs from 'node:fs';
+    const [worldPath, out] = process.argv.slice(1);
+    const world = { name: 'visitor', ...JSON.parse(fs.readFileSync(worldPath, 'utf8')) };
+    const plan = [{ kind: 'event', event: 'offline' }, { kind: 'event', event: 'reload' }];
+    const rnd = seeded(1), away = [];
+    const driver = {
+      opened: async () => {}, around: (go) => go(), done: async () => {},
+      next: async ({ i, before, offered }) => {
+        if (i < plan.length) return plan[i];
+        if (before.app || i > 4) return null;
+        away.push(offered.map((o) => o.action.event || o.action.key || o.action.press));
+        return choose(offered, rnd);
+      },
+    };
+    const run = await walk({ world, worldPath, seed: 1, budget: 6, focus: [], plants: [], out, driver });
+    console.log(JSON.stringify({ away, steps: run.steps.map((s) => ({ event: s.action.event, error: s.error })) }));
+    """
+    r = run_driver(None, os.path.join(HERE, 'worlds', 'visitor.json'), str(tmp_path), node_args=['--input-type=module', '-e', script],
+                   cwd=HERE, timeout=WALK_SECONDS, check=False)
+    if r.returncode == 2:
+        pytest.skip(r.stderr.strip())
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = json.loads(r.stdout.strip().split('\n')[-1])
+    assert said['steps'][1]['error'], 'the reload offline did not fail, so the walk never left the app and the case proves nothing'
+    assert said['away'] == [['online'], ['returnToApp']], said
+    assert [s['event'] for s in said['steps'][2:]] == ['online', 'returnToApp'] and not said['steps'][3]['error'], said
 
 
 def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
@@ -123,25 +191,55 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
       bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'key' }),
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: false }, []), { kind: 'click' }),
       bookkeeping(effects, st({ signedIn: false }, []), st({ signedIn: true }, []), { kind: 'click' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#model']), st({ signedIn: false }, []), { kind: 'canvas' }),
+      bookkeeping(effects, st({ signedIn: false }, ['#study-menu']), st({ signedIn: false }, []), { kind: 'drag' }),
     ];
     console.log(JSON.stringify(out));
     """
     r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
     assert r.returncode == 0, r.stderr
-    closes, opens, pressed, nothing, signed = json.loads(r.stdout)
+    closes, opens, pressed, nothing, signed, image_clicked, image_dragged = json.loads(r.stdout)
     assert closes == ['open'] and opens == [] and pressed == [] and nothing == []
-    assert 'settings' in signed and 'signin' in signed and 'storage.nor-google-sign-in' in signed
+    # a press on the image is a press away from the menu as much as a click is
+    assert image_clicked == ['open'] and image_dragged == ['open']
+    assert 'settings' in signed and 'signin' in signed and 'storage.rauntruth-google-sign-in' in signed
 
 
 def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp_path):
     run = replayed(tmp_path, 'annotator', [
         {'kind': 'click', 'key': '#load-remote', 'text': ''},
-        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(4)', 'text': 'wide scan.png 3.4 MB'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': 'Lab images (3)'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(3)', 'text': 'wide scan.png 3.4 MB'},
         {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
         {'kind': 'click', 'key': '#image-box > div:nth-of-type(1) > h2', 'text': 'wide scan.png'},
         {'kind': 'click', 'key': '#file-name', 'text': 'Details'}])
-    assert run['steps'][4]['vars']['image'] == 'original', run['steps']
+    assert run['steps'][5]['vars']['image'] == 'original', run['steps']
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
+
+
+def test_why_the_flicker_just_after_google_renewed_the_sign_in_is_not_found_wrong(tmp_path):
+    # the token has run out: the click signs back in through Google's window, a renewal, and the button slides open
+    run = replayed(tmp_path, 'expired-token', [
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'},
+        {'kind': 'key', 'press': '0'}])
+    assert '#why-flicker' in run['steps'][0]['change']['controls']['added'], 'no renewal showed the button, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates' and 'flicker' in f['sig']], run['findings']
+
+
+def test_an_element_a_renewal_shows_is_allowed_on_only_for_its_while():
+    script = """
+    import { shownByRenewal } from './oracles.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const [r] = effects.shellStates.renewed;
+    console.log(JSON.stringify([shownByRenewal(effects, r.select, 0), shownByRenewal(effects, r.select, r.for),
+      shownByRenewal(effects, r.select, r.for + 1), shownByRenewal(effects, r.select, null), shownByRenewal(effects, '#acme-other', 0)]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    at_once, on_its_end, past_it, never_renewed, another = json.loads(r.stdout)
+    assert at_once and on_its_end
+    assert not past_it and not never_renewed and not another
 
 
 def test_undo_is_held_to_put_back_only_a_step_that_made_history():
@@ -162,6 +260,19 @@ def test_undo_is_held_to_put_back_only_a_step_that_made_history():
     assert view_toggle == 0 and history_made == 1
 
 
+def test_a_study_read_again_offline_with_no_copy_of_the_site_is_not_held_to_its_shell_states(tmp_path):
+    # Start New, offline, mounts the study again, which reads its file again: the walk's device keeps no copy of the site
+    # (no service worker), so the read fails and the study, its title still on show, does not come back in
+    run = replayed(tmp_path, 'owner', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': 'mouse01_slice02.png'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'event', 'event': 'offline'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'}])
+    assert any('study.json' in m['line'] for m in run['steps'][4]['heard']), 'the study was not read again offline, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
+
+
 def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     # the owner stops sharing the study's folder while the dialog that lists it is open: Drive answers the page's next read
     # of the folder 404, which Chromium logs and the page tells the person of
@@ -174,6 +285,48 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'the world refused nothing, so the case proves nothing'
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
+
+
+def test_a_file_removed_elsewhere_is_a_persons_never_one_the_site_made(tmp_path):
+    # each removal takes the first file the event may take, so the removals together take every one of them
+    # long: a world booted and a step settled per file, as every walk of this file's is, are the case itself
+    run =replayed(tmp_path, 'owner-setup', [{'kind': 'event', 'event': 'driveRemoved', 'n': 0}] * 25)
+    removed = [s['action']['said'] for s in run['steps'] if 'said' in s['action']]
+    assert len(removed) >= 5, removed
+    assert not [n for n in removed if re.match(r'rauntruth-', n, re.I)], removed
+
+
+def test_opening_a_file_removed_elsewhere_after_it_was_listed_is_not_found_wrong(tmp_path):
+    # the dialog lists the folder, a person removes the file it lists first elsewhere, and the page asks Drive for it
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'event', 'event': 'driveRemoved', 'n': 0},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'}])
+    assert any('404' in m['line'] for s in run['steps'][2:] for m in s['heard']), 'Drive refused nothing, so the case proves nothing'
+    assert not [f for f in run['findings'] if 'Not Found' in f['sig']], run['findings']
+
+
+def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
+    # a person Drive refuses the study's folder, refused as the page boots: Chromium logs each 404 before any step,
+    # which the walk allows, and a walk that found nothing exits 0
+    r = run_driver(os.path.join(HERE, 'explore.mjs'), '--out', str(tmp_path), '--quiet', '--world', 'stranger', '--seed', '50',
+                   '--steps', '2', timeout=WALK_SECONDS, check=False)
+    with open(os.path.join(tmp_path, 'steps.json'), encoding='utf-8') as f:
+        run = json.load(f)
+    assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'Drive refused nothing, so the case proves nothing'
+    assert not run['findings'] and r.returncode == 0, r.stdout + r.stderr
+
+
+def test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong(tmp_path):
+    # the owner stops sharing the study's folder with this member, and the page, opened again, says the account cannot see it
+    run = replayed(tmp_path, 'member', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'event', 'event': 'accessRemoved'},
+        {'kind': 'event', 'event': 'reload'},
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'}])
+    assert any('cannot see this' in m['line'] for s in run['steps'] for m in s['heard']), 'the page said nothing of the refusal, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 SESSION = os.path.join(HERE, 'session.mjs')
 
@@ -266,3 +419,106 @@ def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+
+
+def a_world(at, names):
+    at.write_text(json.dumps({'drive': {'tree': [{'name': n, 'sample': 'png'} for n in names]}}), encoding='utf-8')
+    return str(at)
+
+
+def test_a_world_kept_is_prepared_once_and_one_of_another_tree_apart(tmp_path):
+    import sys
+    sys.path.insert(0, HERE)
+    import prepare
+    kept = tmp_path / 'kept'
+    first = prepare.kept(a_world(tmp_path / 'acme.json', ['slide.png']), str(kept))
+    assert sorted(os.listdir(first['rootDir'])) == ['slide.png'] and os.path.exists(first['answers'])
+    # not made again: what the first making drew, taken away, stays away
+    os.remove(first['files']['photo'])
+    again = prepare.kept(a_world(tmp_path / 'acme again.json', ['slide.png']), str(kept))
+    assert again == first and not os.path.exists(first['files']['photo'])
+    # a world of another tree is made on its own, the first one's left as it was
+    other = prepare.kept(a_world(tmp_path / 'other.json', ['slide.png', 'scan.png']), str(kept))
+    assert sorted(os.listdir(other['rootDir'])) == ['scan.png', 'slide.png'] and os.path.exists(other['files']['photo'])
+    assert sorted(os.listdir(first['rootDir'])) == ['slide.png']
+
+
+def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github(tmp_path):
+    # Sources reads the model's format from the public repo, which holds every study's schema
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
+
+
+def shell_findings(run, name):
+    return [f for f in run['findings'] if f['oracle'] == 'shellStates' and f['what'].startswith(name + ' (')]
+
+
+# the Image Viewer, a study that opens images from the computer as well as from Drive
+TO_THE_VIEWER = [{'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
+                 {'kind': 'click', 'key': '#study-list > a', 'text': 'Image Viewer'}]
+
+
+def test_a_stack_flipped_to_2d_is_still_a_stack_whose_key_flips_it_back(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-main', 'text': '', 'file': 'stack'},
+        {'kind': 'click', 'key': '#swap-key', 'text': '2D'}])
+    loaded, flipped = run['steps'][2]['vars'], run['steps'][3]['vars']
+    assert loaded['stack'], 'no stack opened, so the case proves nothing'
+    assert flipped['stack'] and not flipped.get('shows3d'), flipped
+    assert not shell_findings(run, "3D or 2D's key"), run['findings']
+
+
+def test_edit_history_opened_by_its_own_button_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'},
+        {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
+    assert run['steps'][4]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
+    assert not shell_findings(run, 'Edit History'), run['findings']
+
+
+def test_a_2d_image_under_its_marks_is_offered_to_click_and_drag(tmp_path):
+    run = replayed(tmp_path, 'visitor', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
+        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
+        {'kind': 'canvas', 'key': '#base', 'text': '', 'at': [0.4, 0.6]},
+        {'kind': 'drag', 'key': '#base', 'text': '', 'at': [0.3, 0.3], 'to': [0.7, 0.6]}])
+    shown = run['steps'][3]['vars']
+    assert shown['image'] != 'none' and not shown.get('shows3d'), 'no 2D image open, so the case proves nothing'
+    for s in run['steps'][3:]:
+        assert '#base' in s['offered'] and not s['error'], (s['offered'], s['error'])
+
+
+def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_showing(tmp_path):
+    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive', 'family': 'load'}])
+    assert run['steps'][2]['shell']['checked'], 'the rules checked nothing in the Image Viewer, so the case proves nothing'
+    assert not shell_findings(run, "Image Viewer's link row"), run['findings']
+
+
+def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import { family } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const odd = (action, categories) => ORACLES.unexpectedChange({ family: family(effects, action, { text: action.text }), action,
+      change: { categories }, always: effects.always }).map((f) => f.sig);
+    console.log(JSON.stringify([
+      odd({ kind: 'key', press: 'Enter' }, ['dialog', 'html.gtLookup', 'storage.rauntruth-drive-recent', 'url']),
+      odd({ kind: 'click', key: '#image-dl', text: 'Download Image' }, ['download', 'storage.rauntruth-actions']),
+      odd({ kind: 'event', event: 'online' }, ['class.offline', 'dialog', 'popup', 'signin']),
+      odd({ kind: 'click', key: '#history-btn', text: 'Edit History' }, ['download']),
+      odd({ kind: 'click', key: '#sign-in-again-out', text: 'Log Out' }, ['html.mode', 'html.gtLookup', 'html.frozen', 'html.stage', 'url']),
+      odd({ kind: 'click', key: '#guide-go', text: "Open Google's window" }, ['dialog', 'popup', 'signin', 'storage.rauntruth-actions']),
+    ]));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
+    assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
+    assert elsewhere == ['unexplained a control download'], elsewhere

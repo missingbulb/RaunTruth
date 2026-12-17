@@ -1,0 +1,3 @@
+# Files outside a study's own folder and pack that still name a study (the studies-stay-home check), allowed while
+# they are made study-agnostic. Entries are only ever removed: a file that no longer names a study fails the check.
+# Adding one needs the owner's word.

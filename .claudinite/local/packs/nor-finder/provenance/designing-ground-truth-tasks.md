@@ -84,3 +84,33 @@
 - **Reason:** the skill and its rule prescribed the cut-out for every study; both studies dropped
   it, so a new study would have re-added it.
 - **Actor:** @missingbulb (owner).
+
+## 2026-11-30 · reworded · an areas-walked study lists the open area alone
+- **Source:** the owner, on NoR's two whole-image tasks: "Per area, for any study that chooses to
+  use the areas tagging pattern. NoR should participate. Shelves does not.", then "Open area only".
+- **Reason:** the rows counted whole-image kinds while the walk went area by area; a row per area
+  would list 100 at NoR's grid.
+- **Actor:** @missingbulb (owner).
+- **Retire when:** no study walks its ground truth by areas, or the owner wants every area listed.
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279
+
+## 2026-12-16 · trigger-changed · the description cut to its trigger
+- **Reason:** past skill-description-length's 30 words; the method stays in the body.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the description, unchanged as the carrier.
+
+## 2026-12-16 · reworded · its examples name no study (#1604)
+- **Source:** the owner: "Claudinite local pack should be scanned if any mentiones of studies ...
+  could be considered how to be abstracted to fit all".
+- **Reason:** a study is removable only if nothing outside its folder names it; the commands now
+  take `<study>` and `<version>`, and a measured figure is credited to one study. the shell's
+  ground-truth section is named in words, a wildcard tag failing the tag census.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1604

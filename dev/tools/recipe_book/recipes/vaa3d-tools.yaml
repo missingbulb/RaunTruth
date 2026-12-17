@@ -1,0 +1,61 @@
+# Vaa3D plugins - APP2 (Xiao and Peng 2013), sparse checkout of neurontracing_vn2, read at 475e4ca.
+- id: vaa3d-tools-app2-all-path-pruning
+  name: APP2 - fast-marching tree over all foreground from a seed, then hierarchical pruning
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+  modality:
+    - confocal
+    - two-photon
+    - fluorescence-widefield
+    - brightfield
+    - 3d
+  assumptions:
+    - one connected bright structure and a seed (soma marker); background below a global level
+  source: https://github.com/Vaa3D/vaa3d_tools/blob/475e4ca92d4e51de10f1c05d80cef6615432c087/released_plugins/v3d_plugins/neurontracing_vn2/app2_connector.cpp
+  paper: https://doi.org/10.1093/bioinformatics/btt170
+  license: MIT
+  language: cpp
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+      note: optional down-sampling so the long side fits 256 voxels; brightfield input is inverted first
+    - op: threshold-mean-plus-k-sd
+      out: bkg
+      params:
+        k: 0.5
+      as_written: automatic background level = mean + 0.5 x SD (default manual level 10; never above seed intensity - 10)
+    - op: gray-weighted-distance-transform
+      out: gsdt
+      note: optional (off by default because of artefacts); computed by fast marching, slice-wise for anisotropic stacks
+    - op: fast-marching
+      out: tree
+      params:
+        connectivity: 2
+      as_written: tree from the seed over all voxels above background, neighbourhood type 2, speed from intensity or from the grey-weighted
+        distance; optional acceptance of one-voxel breaks (off)
+    - op: hierarchical-branch-pruning
+      'on': tree
+      params:
+        length_thresh: 5
+        sr_ratio: 0.33
+      as_written: segments ordered long-first; one is kept when its uncovered part is long enough (length threshold 5) and its signal-to-redundancy
+        ratio exceeds 3/9
+    - op: radius-by-outward-search
+      as_written: node radius = smallest sphere (or in-plane disc for anisotropic data, the default) in which background voxels exceed
+        0.01 percent
+    - op: spline-smooth-centreline
+      note: optional resampling and curve smoothing of the kept segments
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+  failure_modes:
+    - a single global background level; bright neighbouring cells are swallowed into the tree
+    - radii come from the thresholded image and inflate with blur
+  borrow: Over-reconstruct first (shortest-path tree to every foreground voxel), then prune long-segment-first by sphere coverage -
+    pruning sees the whole tree, tracing never has to decide locally.
+  hooks:
+    - candidates
+    - post

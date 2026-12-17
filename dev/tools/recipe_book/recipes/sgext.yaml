@@ -1,0 +1,86 @@
+# SGEXT (Hernandez-Cerdan), sparse checkout of root and cpp-scripts, read at 745a99e.
+- id: sgext-thin-graph-analysis
+  name: SGEXT - distance-ordered thinning, spatial graph, node merging, edge statistics
+  problem_class: filament-network
+  also:
+    - vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - a 3-D binary image of a fibre or pore network; made isotropic and hole-filled first
+  source: https://github.com/phcerdan/SGEXT/blob/745a99e416dea9792782a70b667a7f570d98d915/cpp-scripts/analyze_graph.cpp
+  paper: https://doi.org/10.1016/j.softx.2021.100712
+  license: GPL-3.0
+  language: cpp
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+      note: make isotropic
+    - op: binary-fill-holes
+    - op: distance-transform
+      out: dmap
+    - op: skeletonize-3d
+      as_written: thinning variants named 1isthmus, isthmus, end and ulti; the removal order can follow the distance map (largest first),
+        be random or first-found; an optional persistence value drops short-lived branches during thinning
+    - op: graph-reduce-chains
+      as_written: degree-2 voxels become points stored on the edge
+    - op: junction-cluster-merge
+      as_written: 'optional: drop the extra edges that voxel connectivity creates at junctions; merge three or four mutually connected
+        nodes into one; merge two adjacent degree-3 nodes joined by a point-free edge'
+    - op: segment-length-tortuosity
+      params:
+        ignore_shorter_than: 0
+      as_written: degree, end-to-end and contour distances, angles between adjacent edges and their cosines; edges to end nodes and
+        edges below a length can be left out of the statistics; parallel edges are reported
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - orientation
+    - branch-counts
+  failure_modes:
+    - node merging options are off by default, so a raw run over-counts junctions
+  borrow: Thin in distance-map order with a persistence threshold so spurs never form, and exclude edges that touch an end node from
+    the length and angle statistics instead of pruning them from the graph.
+  hooks:
+    - map
+    - post
+    - stats
+- id: sgext-merge-low-high-info-graphs
+  name: SGEXT - merge a conservative graph with a permissive one
+  problem_class: filament-network
+  also:
+    - vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - the same volume segmented twice, strict (few, sure edges) and loose (more signal, more noise)
+  source: https://github.com/phcerdan/SGEXT/blob/745a99e416dea9792782a70b667a7f570d98d915/cpp-scripts/merge_low_high_info_graphs.cpp
+  paper: https://doi.org/10.1016/j.softx.2021.100712
+  license: GPL-3.0
+  language: cpp
+  verified: code
+  steps:
+    - op: skeleton-graph-skan
+      out: low
+      note: graph of the strict segmentation
+    - op: skeleton-graph-skan
+      out: high
+      note: graph of the loose segmentation
+    - op: two-graph-merge
+      'on':
+        - low
+        - high
+      params:
+        radius: 4
+      as_written: the strict graph is extended with the parts of the loose graph it meets within a search radius (default 4); optionally
+        loose components that touch the extended graph at zero or one point are added back as peninsulas
+  unit: unknown
+  outputs:
+    - graph
+  failure_modes:
+    - the radius is in graph coordinate units
+  borrow: 'Hysteresis on graphs: trace at a strict and a loose threshold, keep the strict graph, and accept loose-graph branches only
+    where they attach to it.'
+  hooks:
+    - post

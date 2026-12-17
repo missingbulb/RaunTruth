@@ -2,25 +2,29 @@
 // and who Drive's sharing lets read and write it, who is signed in and as what, the window, the world events' weights,
 // and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder)
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
-// person beyond the page: the network going and coming, the token running out, Drive changed elsewhere.
+// person beyond the page: the network going and coming, the token running out, Drive changed elsewhere, Google's picker
+// picked or closed.
 // world.page: "setup" opens the study's Study Setup page, in place of the study's own.
 //   const w = await boot(world, prepared, { plants, pageError });
 //   w.page, w.ctx, w.drive, w.google, w.events[name].run(arg), w.close()
 // plants: faults planted on purpose, for the explorer's own test: "throw:<selector>", a control that throws when
 // clicked; "write:<n>", the page writing a file to the study's folder on its own at the person's nth click;
 // "style:<css>", a stylesheet of the test's own added to the page. motions: the page's motions recorded (page_motions.mjs, and those its script starts).
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIn } from "../stand_in_drive.mjs";
 import { cdnFile } from "../fakes/cdn.mjs";
+import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
+import { studyDirs } from "../repo_file.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
 // copy of: answered with an empty file of its kind, as the page keeping it offline reads nothing of it
 const offlineFiles = () => fs.readdirSync(STUDIES).flatMap((id) => {
-  try { return JSON.parse(fs.readFileSync(path.join(STUDIES, id, "study.json"), "utf8")).web?.offline || []; } catch { return []; }
+  try { return JSON.parse(fs.readFileSync(path.join(STUDIES, id, "study.json"), "utf8")).offline || []; } catch { return []; }
 });
 
 const PLANT = ([plants, root]) => {
@@ -32,7 +36,7 @@ const PLANT = ([plants, root]) => {
       let clicks = 0;
       document.addEventListener("click", (e) => {
         if (!e.isTrusted || ++clicks !== Number(arg)) return;
-        const token = JSON.parse(localStorage.getItem("nor-google-sign-in") || "null")?.token, b = "planted";
+        const token = JSON.parse(localStorage.getItem("rauntruth-google-sign-in") || "null")?.token, b = "planted";
         const body = `--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: "planted.txt", parents: [root] })}\r\n--${b}\r\nContent-Type: text/plain\r\n\r\nplanted\r\n--${b}--`;
         fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", { method: "POST", body,
           headers: { authorization: "Bearer " + token, "content-type": `multipart/related; boundary=${b}` } });
@@ -57,12 +61,36 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const s = await standIn({ answers: prepared.answers, studies: prepared.studies, rootDir: prepared.rootDir, gt: d.gt !== false,
     members: d.access === "private" ? d.members || [] : undefined, pageError });
   const { drive, google, w, root } = s;
+  // the public repo holds every study's model schema, the tests' own studies' too
+  for (const { id, dir } of studyDirs(path.join(STUDIES, ".."))) {
+    const file = path.join(dir, "model.schema.json");
+    if (fs.existsSync(file)) w.github.serves(id, { schema: fs.readFileSync(file, "utf8") });
+  }
   root.writableOnlyBy(...(d.writers || []));
+  // folders: the study file's listed data folders, by their names in the root, and the index of the images they hold
+  // that the study accepts, as Study Setup writes it; taggers: who Drive lets write them besides the writers, which
+  // lets them hand in models (req/shell/data/roles)
+  const listed = (d.folders || []).map((n) => drive.files.find((f) => f.folder && f.parent === s.ROOT && f.name === n));
+  if (listed.length) {
+    const { dir } = studyDirs(path.join(STUDIES, "..")).find((x) => x.id === world.study);
+    const accept = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")).files.accept.split(",").map((e) => e.trim().toLowerCase());
+    const images = [], walk = (folder, at) => {
+      const held = drive.files.filter((g) => g.parent === folder.id);
+      for (const f of held) if (!f.folder && accept.some((e) => f.name.toLowerCase().endsWith(e))) images.push({ id: f.id, name: f.name, folder: folder.id,
+        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: null });
+      for (const f of held) if (f.folder) walk(f, [...at, f.name]);
+    };
+    for (const f of listed) walk(f, [f.name]);
+    root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
+  }
+  for (const f of listed) w.of(f).writableBy(...(d.writers || []), ...(d.taggers || []));
   // what the walk's person saves is saved now, so that the page's "saved today" is the persona's today
   drive.clockAt(Date.now());
-  if (d.gt !== false && d.extractionsWriters) w.of(s.GT.extractions).writableOnlyBy(...d.extractionsWriters);
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
   for (const f of drive.files) if (/^rauntruth-/.test(f.name)) f.mine = true;
+  // madeBy: whose page made the study's files, where it was another manager's: the page must ask Google's picker to save
+  // over them (req/shell/data/drive-access)
+  if (d.madeBy) root.filesMadeBy(d.madeBy);
   const account = world.user || world.signIn?.account;
   if (account) w.user(account.email).named(account.name);
   google.answer = world.signIn?.answer || "grant";
@@ -79,13 +107,18 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const png = fs.readFileSync(prepared.files.png);
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
-  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
-  // each event: when it can happen, and what it does, given a number drawn for it
+  // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
+  const removed = new Set();
+  // whether the world has taken the network away: off the app, on the browser's own error page, the page cannot say
+  let cut = false;
+  // each event: when it can happen, given the vars the page shows and the whole look, and what it does, given a number
+  // drawn for it; away: one a person does off the app, where nothing else is offered
   const events = {
-    offline: { when: (v) => v.online !== false, run: () => ctx.setOffline(true) },
-    online: { when: (v) => v.online === false, run: () => ctx.setOffline(false) },
+    offline: { when: (v) => v.online !== false && !cut, run: () => { cut = true; return ctx.setOffline(true); } },
+    online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
     reload: { when: (v) => v.online !== false, run: () => page.reload() }, // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
@@ -94,13 +127,15 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       await page.goBack();
       if (!page.url().startsWith(s.origin)) { await page.goForward(); return "no page before"; }
     } },
-    // the app opened again, where a step left it for a page that is not the app: the walk's own, never drawn at random
-    returnToApp: { when: () => false, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
+    // the app opened again, where a step left it for a page that is not the app, once the network is there to open it
+    returnToApp: { away: true, when: (v, now) => !now.app && !cut, run: () => page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + world.study) },
     // Google ends the token before the page's own record of it says
     expireToken: { when: () => google.tokens.size > 0, run: () => { for (const t of google.tokens.values()) t.until = Date.now() - 1; } },
     signedOutElsewhere: { when: () => google.tokens.size > 0, run: () => google.revokeAll() },
     // what Google's window answers the next time the page asks it
     googleAnswers: { when: () => true, run: (n) => { google.answer = ["grant", "deny", "closed", "blocked"][n % 4]; return google.answer; } },
+    // what the person does the next time the page opens Google's picker: picks the files it shows, or closes it
+    pickerAnswers: { when: () => !!d.madeBy, run: (n) => { const p = googlePicker(ctx); if (n % 2) { p.closes(); return "closes"; } p.picks(); return "picks"; } },
     driveAdded: { when: () => folders().length > 0, run: (n) => {
       const f = folders()[n % folders().length];
       w.of(f).holds({ name: `scan ${++made} added elsewhere.png`, bytes: png });
@@ -109,6 +144,7 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     driveRemoved: { when: () => theirs().length > 0, run: (n) => {
       const f = theirs()[n % theirs().length];
       w.removeFile(f);
+      removed.add(f.id);
       return f.name;
     } },
     driveRenamed: { when: () => theirs().length > 0, run: (n) => {
@@ -120,9 +156,9 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     accessRemoved: { when: () => !!world.user && (drive.readers.get(s.ROOT)?.has(world.user.email) || !!drive.writers.get(s.ROOT)?.has(world.user.email)),
       run: () => { root.unsharedWith(world.user.email); } },
     switchStudy: { when: (v) => v.online !== false, run: (n) => {
-      const to = world.switchTo || ["viewer", "nor", world.study];
+      const to = world.switchTo || ["viewer", world.study];
       return page.goto(s.origin + (world.page === "setup" ? "/web/setup?study=" : "/web/") + to[n % to.length]).then(() => to[n % to.length]);
     } },
   };
-  return { page, ctx, drive, google, events, origin: s.origin, ROOT: s.ROOT, close: s.close };
+  return { page, ctx, drive, google, events, removed, origin: s.origin, ROOT: s.ROOT, close: s.close };
 }

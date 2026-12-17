@@ -1,0 +1,6 @@
+@layer studies {
+/* the widths view only shows: a click on it goes to the vessels beneath */
+#overlay g[data-layer="vessel-widths"] { pointer-events: none; }
+#mcv { cursor: grab; touch-action: none; }
+#mcv.over-point { cursor: move; }
+}

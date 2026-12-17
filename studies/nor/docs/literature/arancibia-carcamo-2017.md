@@ -80,7 +80,7 @@ Stated values, measured at 52.7 nm/px (mean ± s.e.m.):
   diameter at the paranode (p = 0.89, p = 0.98); EM slope not different from zero (p = 0.46). If our
   lengths correlate with the measured width or blob size, suspect a segmentation artefact.
 - **Summed Na<sub>v</sub>1.6 over a node is linearly correlated with node length**
-  (p = 1.2 × 10⁻¹⁵), with large scatter. A candidate far off that line is worth a second look; it
+  (p = 1.2 × 10⁻¹⁵), with large scatter. A NoR far off that line is worth a second look; it
   is a validation signal, not a rule.
 - Lengths vary much less along one axon than between axons.
 

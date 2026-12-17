@@ -16,3 +16,27 @@
   a pull request (#974) found it past.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279
+
+## 2026-12-08 · scope-changed · the page's files moved into web/shared/, web/study/ and web/study-management/ (#1320 step 3)
+- **Reason:** the paths it names followed the move; earlier entries name the new paths too, since a
+  deleted path fails reference-integrity.
+- **Actor:** @missingbulb (owner), in #1320's plan.
+- **Mechanism:** unchanged; only the paths it names moved.
+
+## 2026-12-13 · scope-changed · web/shared/ split into base/, formats/, storage/, models/ and shell/
+- **Reason:** the files the check names or exempts moved with the split; the paths follow them.
+- **Mechanism:** unchanged, the paths repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5
+
+## 2026-12-13 · scope-changed · the page's stylesheet split into layered files
+- **Reason:** the animations-off rules the fix names moved into the base stylesheet's motion layer; the fix names it.
+- **Mechanism:** unchanged, the fix's path repointed.
+- **Actor:** @missingbulb (owner), in the web/ restructure plan.
+- **Model:** claude-opus-5-5

@@ -1,0 +1,38 @@
+- id: bioimagebook-dog-macro
+  name: Difference of Gaussians as a macro
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - small bright structures on a varying background
+  source: https://github.com/bioimagebook/bioimagebook.github.io/blob/4d057dc061262689ba8b46734600fb39a1fbe6ea/chapters/appendices/macros/macro_dog.md
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: rescale-intensity
+      note: convert to 32-bit first so the subtraction keeps negatives
+    - op: gaussian-denoise
+      out: narrow
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px on a duplicate
+    - op: gaussian-denoise
+      'on': original
+      out: wide
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: narrow minus wide = dog-bandpass built by hand
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - on integer images the subtraction clips at zero
+  borrow: 'Convert to float before a band-pass: the negative lobe matters for later thresholds'
+  hooks:
+    - pre

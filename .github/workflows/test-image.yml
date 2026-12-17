@@ -9,6 +9,10 @@ on:
       engines:
         type: string
         required: true
+      # the commit to build from, where it is not the one the run is on
+      ref:
+        type: string
+        default: ''
     outputs:
       image:
         value: ${{ jobs.image.outputs.image }}
@@ -18,6 +22,8 @@ defaults:
     shell: bash
 jobs:
   image:
+    # under the caller's name for the job, the engines it loads
+    name: ${{ inputs.engines }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -28,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - id: tag
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/tests:$(python3 dev/tools/test-image/inputs.py --tag)" >> "$GITHUB_OUTPUT"

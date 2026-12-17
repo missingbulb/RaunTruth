@@ -19,7 +19,7 @@ FINDERS = {
     'walk': (nor3.segment_walk, nor3.P2),
     'blobs': (nor3.segment, nor3.P),
 }
-# the finders whose result the filters reproduce exactly, since they judge each candidate on its own; rf chooses
+# the finders whose result the filters reproduce exactly, since they judge each spot on its own; rf chooses
 # between alternative greens using the checks
 EXACT_REFILTER = {'tl', 'fill', 'walk', 'blobs'}
 # finders that take the blue mask themselves and apply it only after finding; every other finder sees no mask, so

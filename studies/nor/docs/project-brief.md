@@ -60,7 +60,7 @@ red only by Na<sub>v</sub>1.6, with no bleed. The two channels are cleanly separ
 example.*
 
 *Overview Figure 4 — a full-field image (corpus callosum) of the kind used as input. This is the
-regime the MVP must survive: **hundreds of candidate blobs, densely packed, many axons crossing**,
+regime the MVP must survive: **hundreds of blobs, densely packed, many axons crossing**,
 and a non-uniform background (note the brighter blur across the top of the field). It carries no
 scale bar.*
 

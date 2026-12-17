@@ -1,6 +1,6 @@
-"""req/shell/load/from, req/shell/load/selector, req/shell/drive/offline-listing: each study loads from one place; a
-study loading from Google Drive picks its image in the Image box's top line; and the Drive dialog keeps the folders it
-lists, opening offline on them (image_line_driver.mjs, in headless Chromium)."""
+"""req/shell/load/from, req/shell/load/selector, req/shell/drive/dialog: each study loads from one place; a study loading
+from Google Drive picks its image in the Image box's top line; and the Open Image dialog keeps the study's index, listing
+from it offline (image_line_driver.mjs, in headless Chromium)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest
 

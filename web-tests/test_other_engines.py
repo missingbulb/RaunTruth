@@ -2,6 +2,7 @@
 supports (web/browsers.json); for any other its failures are reported and the night stays green."""
 import importlib.util
 import os
+import re
 
 import pytest
 
@@ -40,18 +41,63 @@ def test_a_run_that_could_not_collect_or_finish_its_tests_fails_whatever_the_eng
         assert other_engines.verdict('firefox', code, CHROMIUM_ONLY) == code
 
 
-def test_the_run_leaves_out_only_what_chromium_alone_can_measure():
-    """A test marked chromium_only (it needs what only Playwright's Chromium offers) is left out; the rest of the
-    memory test's module, and every other full test, is run."""
+MARKED = """import pytest
+pytestmark = pytest.mark.full
+@pytest.mark.chromium_only
+def test_measured_by_chromium_alone(): pass
+def test_any_other(): pass
+"""
+
+
+def collected_by_the_run(tmp_path):
+    import subprocess
+    import sys
+    (tmp_path / 'test_marked.py').write_text(MARKED)
+    out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
+                          'test_marked.py'], cwd=tmp_path, capture_output=True, text=True).stdout
+    return [line for line in out.splitlines() if '::' in line]
+
+
+def test_the_run_leaves_out_only_what_chromium_alone_can_measure(tmp_path):
+    """A test marked chromium_only (it needs what only Playwright's Chromium offers) is left out; the rest of its
+    module, and every other full test, is run."""
+    collected = collected_by_the_run(tmp_path)
+    assert not any('test_measured_by_chromium_alone' in line for line in collected), collected
+    assert any('test_any_other' in line for line in collected), collected
+
+
+def test_a_runner_given_a_group_runs_that_group_alone():
+    """GROUP names one of the groups the Chromium runners split the set by (shard.py); the engine's runner given one
+    collects that group's tests and no other's, so an engine's night is split across runners as Chromium's is."""
     import subprocess
     import sys
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    out = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider', *other_engines.SELECTED,
-                          'studies/nor/tests/test_memory.py', 'web-tests/test_offline_page.py', 'web-tests/test_ruler_page.py'],
-                         cwd=root, capture_output=True, text=True, timeout=120).stdout
-    collected = [line for line in out.splitlines() if '::' in line]
-    assert len(collected) >= 2, out
-    assert not any('test_page_holds_no_more_after_repeats' in line for line in collected), collected
-    assert not any('test_offline_page.py' in line for line in collected), collected
-    assert any('test_ruler_page.py' in line for line in collected), collected
+    sys.path.insert(0, os.path.join(root, 'dev', 'tools', 'test-image'))
+    import shard
+    gs = shard.groups()
+    args, env = other_engines.command('firefox')
+    out = subprocess.run([*args, '--collect-only', '-q', '-p', 'no:cacheprovider', '-n', '0'], cwd=root, env={**env, 'GROUP': gs[0]['name']},
+                         capture_output=True, text=True).stdout
+    # the run is already quiet, so each file is said with how many of its tests were collected
+    files = dict(line.rsplit(': ', 1) for line in out.splitlines() if re.fullmatch(r'\S+\.py: \d+', line))
+    assert sum(int(n) for n in files.values()) >= 20, out[-2000:]
+    assert {shard.group_of(f, gs) for f in files} == {gs[0]['name']}, sorted(f for f in files if shard.group_of(f, gs) != gs[0]['name'])
 
+
+
+def run(conclusion, id=1):
+    return {'id': id, 'conclusion': conclusion, 'html_url': f'https://github.com/o/r/actions/runs/{id}', 'head_sha': 'abc'}
+
+
+def test_the_last_run_is_the_newest_finished_one():
+    assert other_engines.last_run([run('failure', 2), run('success', 1)])['id'] == 2
+    assert other_engines.last_run([]) is None
+
+
+def test_the_task_has_work_only_where_the_last_run_failed():
+    """The daily fixing task hands off to an agent where the last finished run failed, and does nothing where it
+    passed or none has finished; a cancelled or timed-out run is a failure to look at too."""
+    assert not other_engines.needs_fixing(None)
+    assert not other_engines.needs_fixing(run('success'))
+    for c in ('failure', 'cancelled', 'timed_out'):
+        assert other_engines.needs_fixing(run(c))

@@ -1,0 +1,21 @@
+[
+ {
+  "key": "v1",
+  "default": true,
+  "title": "3D compartments",
+  "icon": "🧊",
+  "about": "- Find the CD31 wall in 3D: CD31 over its plane's background, kept where it joins a strong wall\n- Fill each plane's lumens no wider than a vessel: the vascular compartment\n- Mark IgG standing well above its plane's background\n- Measure IgG inside the vascular compartment and outside it, voxel by voxel\n- List every 3D piece of the CD31 wall for review, the small ones noted as small; none is removed"
+ },
+ {
+  "key": "v2",
+  "title": "3D, IgG bleed removed",
+  "icon": "🧽",
+  "about": "- Measure how much of the IgG shows through into the CD31 channel, and take it out\n- Then run the 3D compartments algorithm"
+ },
+ {
+  "key": "mip",
+  "title": "Fiji protocol, 2D",
+  "icon": "📐",
+  "about": "- Flatten the stack: each pixel the brightest of its planes\n- The lab's Fiji protocol on the flattened image: CD31 thresholded, small specks removed, lumens filled\n- IgG inside the vessel mask against outside it, in the flat image\n  - inside means vessel-associated, not proven inside the vessel"
+ }
+]

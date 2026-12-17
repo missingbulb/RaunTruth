@@ -24,7 +24,7 @@ func init() {
 }
 
 var (
-	visitFiles   = regexp.MustCompile(`^(web-tests|studies/[^/]+/tests)/.*\.m?js$`)
+	visitFiles   = regexp.MustCompile(`^(web-tests|studies/[^/]+/(web|algorithm)-tests)/.*\.m?js$`)
 	visitReload  = regexp.MustCompile(`\.reload\(`)
 	visitNewPage = regexp.MustCompile(`([\w.]+(?:\(\))?)\.newPage\(`)
 	visitAssign  = regexp.MustCompile(`^\s*(?:(?:const|let|var)\s+)?(\w+)\s*=\s*(?:await\s+)?\S`)

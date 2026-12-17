@@ -1,0 +1,196 @@
+- id: mcib3d-plugins-spot-segmentation-3d
+  name: '3D spot segmentation: seeds from 3D maxima, per-seed local threshold, growing'
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - spots of varying brightness on uneven background, so no global threshold fits all
+    - spots roughly blob-like in 3D
+  source: https://github.com/mcib3d/mcib3d-plugins/blob/9124e081db71502fb877492b469173b655c799b0/src/main/java/mcib_plugins/SeedSpots_Plus.java
+  paper: https://doi.org/10.1093/bioinformatics/btt276
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: peak-local-max
+      params:
+        radius: unstated
+        seeds_threshold: unstated
+      as_written: seeds = 3D local maxima above a seed threshold (automatic within a radius, or a supplied seed image)
+    - op: seeded-local-threshold-growing
+      params:
+        method: unstated
+      as_written: 'per seed a local threshold by one of: a constant; local mean in three concentric radii (threshold = weighted mix
+        of the spot-shell mean and the background-shell mean); or a Gaussian fitted to the radial profile up to a maximum radius, threshold
+        at a multiple of its SD; voxels connected to the seed above it are taken, by a classical, maximum or block rule'
+    - op: marker-watershed-distance
+      as_written: optional watershed so spots growing from neighbouring seeds do not merge
+    - op: regionprops-descriptor-gate
+      params:
+        volume_min: unscaled
+        volume_max: unscaled
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - volumes
+  failure_modes:
+    - seeds on noise grow into noise objects unless the seed threshold is right
+    - radii for the local mean must bracket the true spot size
+  borrow: Give every seed its own threshold from its own radial neighbourhood (inner shell versus outer shell mean, or a Gaussian fit
+    of the radial profile) - a local threshold defined per object, not per pixel
+  hooks:
+    - candidates
+    - verify
+- id: mcib3d-plugins-iterative-thresholding-3d
+  name: '3D iterative thresholding: best threshold per object'
+  problem_class: nuclei-segmentation
+  also:
+    - spot-detection
+  modality:
+    - confocal
+    - light-sheet
+    - 3d
+  assumptions:
+    - objects of different brightness (nuclei in thick tissue); each has some threshold at which it is well formed
+    - object volume range known
+  source: https://github.com/mcib3d/mcib3d-plugins/blob/9124e081db71502fb877492b469173b655c799b0/src/main/java/mcib_plugins/Track_Threshold.java
+  paper: https://doi.org/10.1093/bioinformatics/btt276
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: multi-threshold-best-object
+      params:
+        volume_min: unscaled
+        volume_max: unscaled
+        criterion: unstated
+        step_method: unstated
+      as_written: thresholds tested by fixed step, k-means of the histogram or equal-volume steps, optionally starting at the mean;
+        objects in the volume range are tracked across thresholds; per lineage the level with the best criterion (elongation, compactness,
+        volume, MSER-like stability or edge strength) is kept; a minimum contrast in levels is required
+    - op: median-filter
+      as_written: optional filtering first
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - volumes
+  failure_modes:
+    - slow on large stacks
+    - a criterion like compactness prefers over-eroded blobs when noise is high
+  borrow: Do not pick a threshold - try them all, follow each object through the levels and keep the level where that object looks most
+    like an object
+  hooks:
+    - candidates
+- id: mcib3d-plugins-nuclei-zones-threshold
+  name: 'Nuclei in 3D: watershed zones, then an auto threshold inside each zone'
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - one nucleus per zone; nuclei differ in brightness across the field
+  source: https://github.com/mcib3d/mcib3d-plugins/blob/9124e081db71502fb877492b469173b655c799b0/src/main/java/mcib_plugins/segmentation/SegNuclei.java
+  paper: https://doi.org/10.1093/bioinformatics/btt276
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: max-intensity-projection
+      as_written: maximum z-projection of the stack
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: projection thresholded with the chosen auto method or a manual value
+    - op: marker-watershed-distance
+      as_written: optional 2D distance-map watershed to separate touching nuclei in the projection
+    - op: analyze-particles
+      out: zones
+      as_written: each 2D particle becomes a zone extended through all slices
+    - op: roi-manager-loop
+      as_written: each zone cropped in 3D and processed in parallel
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: histogram of the raw voxels inside the zone only, auto-threshold method chosen by the user, or a manual value
+      note: the threshold is local to the nucleus
+    - op: binary-fill-holes
+      as_written: per slice
+    - op: connected-components-label
+      as_written: thresholded zones merged back into one 3D label image
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - volumes
+  failure_modes:
+    - a zone holding two nuclei gets one threshold and may merge them
+  borrow: 'Partition first on the projection, threshold second in 3D: an automatic global method becomes a per-object threshold when
+    its histogram is restricted to that object''s own zone'
+  hooks:
+    - candidates
+    - post
+- id: mcib3d-plugins-watershed-split-3d
+  name: Split merged 3D objects by watershed on the distance map
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - a binary 3D mask in which convex objects touch
+  source: https://github.com/mcib3d/mcib3d-plugins/blob/9124e081db71502fb877492b469173b655c799b0/src/main/java/mcib_plugins/Watershed_Split3D.java
+  paper: https://doi.org/10.1093/bioinformatics/btt276
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: distance-transform
+      as_written: 3D Euclidean distance map of the mask
+    - op: peak-local-max
+      params:
+        radius: unstated
+      as_written: seeds = local maxima of the distance map within a radius, or a supplied seed image
+    - op: marker-watershed-distance
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - radius smaller than the objects over-splits; elongated objects get several seeds
+  borrow: The seed-search radius on the distance map is the single size parameter of a 3D split
+  hooks:
+    - post
+- id: mcib3d-plugins-seeded-watershed-3d
+  name: 3D seeded watershed on intensity with seed and voxel thresholds
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - bright objects with dimmer borders between them
+  source: https://github.com/mcib3d/mcib3d-plugins/blob/9124e081db71502fb877492b469173b655c799b0/src/main/java/mcib_plugins/Watershed_3D.java
+  paper: https://doi.org/10.1093/bioinformatics/btt276
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: peak-local-max
+      params:
+        radius: unstated
+        threshold: unstated
+      as_written: automatic seeds = local maxima within a radius above the seed threshold
+    - op: intensity-watershed-hmaxima
+      params:
+        image_threshold: unstated
+      as_written: flooding from the seeds in decreasing intensity, restricted to voxels above an image threshold
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - 'every seed makes an object: noise maxima above the seed threshold over-segment'
+  borrow: 'Two thresholds, two roles: a high one admits seeds, a low one bounds how far objects may flood'
+  hooks:
+    - candidates

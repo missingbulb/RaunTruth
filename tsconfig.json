@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
+    "skipLibCheck": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "incremental": true,
+    "outDir": ".pytest_cache/types/page",
+    "tsBuildInfoFile": ".pytest_cache/types/page.tsbuildinfo"
+  },
+  "include": [
+    "web/**/*.js",
+    "web/**/*.d.ts",
+    "studies/*/web/**/*.js",
+    "studies/*/web/**/*.d.ts"
+  ],
+  "exclude": [
+    "web/worker.js",
+    "web/sw.js",
+    "web/vendor"
+  ]
+}

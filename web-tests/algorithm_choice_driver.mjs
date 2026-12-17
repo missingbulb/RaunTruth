@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py) and counting one pixel more for the "from" algorithm, and checks the study's algorithm
 // (req/shell/processing/algorithms, req/shell/analysis/start): Start runs the one the study's list marks default, whatever
 // its place in the list, with no dialog and no list of algorithms on the page; a (?) beside Run algorithm, shown while the
@@ -16,6 +16,7 @@ import path from "node:path";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { studyDir } from "./repo_file.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +24,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: { ...A.count, count: A.count.count + (m.args.algorithm === "from" ? 1 : 0) }, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -38,25 +39,32 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
-const own = (rel) => JSON.parse(fs.readFileSync(path.join(repo, "studies", "fixture", rel), "utf8"));
+w.studies.fromThisComputer("teststudy");
+const own = (rel) => JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), rel), "utf8"));
 const LIST = own("web/algorithms.json"), [first, second] = LIST, listed = own("web/algorithm_metrics.json"), SCORING = listed.scoring;
-if (first.default !== true || LIST.length < 2) { console.error("the fixture's list must mark its first of several algorithms default for this driver"); await done(2); }
+if (first.default !== true || LIST.length < 2) { console.error("TestStudy's list must mark its first of several algorithms default for this driver"); await done(2); }
 
 // the page of a device with the image open, no analysis yet; and Start pressed: the analysis run
 const loaded = async (device) => {
-  const page = await device.opens("fixture");
+  const page = await device.opens("teststudy");
   await page.setInputFiles("#file", image);
   await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#run")?.disabled === false);
   return page;
 };
-const run = async (page) => {
-  await fromScratch(page, "#run", { edit: false });
+const run = async (page, started = false) => {
+  if (started) {
+    await page.click("#run");
+    await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent) && !document.querySelector("#busy").checkVisibility());
+    await page.click("#edit-mode");
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
+  } else await fromScratch(page, "#run", { edit: false });
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent));
   return page;
 };
 // the (?) beside Run algorithm opened, its popup's description first and how the study scores after it
-const help = async (page) => { await page.click("#algorithm-help"); await page.waitForFunction(() => document.querySelector("#algorithm-pop").matches(":popover-open")); };
+const help = async (page) => {
+  if (!(await page.evaluate(() => document.querySelector("#algorithm-help").checkVisibility()))) await fromScratch(page, "#run", { run: false });
+  await page.click("#algorithm-help"); await page.waitForFunction(() => document.querySelector("#algorithm-pop").matches(":popover-open")); };
 const seen = (page) => page.evaluate(() => {
   const q = document.querySelector("#algorithm-help"), pop = document.querySelector("#algorithm-pop"), note = document.querySelector("#algorithm-note");
   return { shown: !!q?.checkVisibility(), open: pop.matches(":popover-open"), beside: q?.previousElementSibling === document.querySelector("#run"), label: q?.getAttribute("aria-label"),
@@ -68,8 +76,11 @@ const seen = (page) => page.evaluate(() => {
 
 let page = await loaded(w.device().signedInAs(w.tagger()));
 let s = await seen(page);
+mustHold(!s.shown && await page.evaluate(() => !document.querySelector("#run").checkVisibility()), "before Start New there is no Run algorithm and no (?)", s);
+await fromScratch(page, "#run", { run: false });
+s = await seen(page);
 mustHold(s.shown && s.beside && !s.open && s.label === "How the analysis works" && !s.folds && await page.evaluate(() => document.querySelector("#run").checkVisibility()),
-  "with no model on the image, Run algorithm shows, a (?) beside it, How the analysis works, and no fold", s);
+  "after Start New, with no model on the image, Run algorithm shows, a (?) beside it, How the analysis works, and no fold", s);
 await help(page);
 s = await seen(page);
 mustHold(s.open && s.items.join("|") === "Count every pixel brighter than the threshold|none equal to it", "opened, it gives the algorithm's steps as a nested list", s);
@@ -84,7 +95,7 @@ const q = await scoring();
 mustHold(q.shown && s.order.join() === "algorithm-note,scoring-part" && q.heading === "How precision and recall are scored" && q.items.join("|") === SCORING.split("\n").map((l) => l.replace(/^- /, "")).join("|"),
   "after the description, the popup says how precision and recall are scored, as the study's outline", { q, order: s.order });
 await page.keyboard.press("Escape");
-await run(page);
+await run(page, true);
 s = await seen(page);
 const once = s.result;
 mustHold(!s.dialog && once.includes(first.title), "Start opens no dialog and runs the algorithm the study's list marks default", s);
@@ -97,25 +108,27 @@ await page.context().close();
 
 // the default is the one the list marks, not the first: the same list with its second marked
 const other = w.device().signedInAs(w.tagger());
-await defaultIs(await other.context(), "fixture", second.key);
+await defaultIs(await other.context(), "teststudy", second.key);
 page = await loaded(other);
 await help(page);
 s = await seen(page);
 mustHold(s.items.length === 1 && !s.bold, "how it works is its own, with no precision and recall it never had", s);
 await page.keyboard.press("Escape");
-await run(page);
+await run(page, true);
 s = await seen(page);
 mustHold(parseInt(s.result) === parseInt(once) + 1 && s.result.includes(second.title), "a list marking its second algorithm default has the page run that one", [once, s.result]);
 await other.close();
 
 // a list that marks none: nothing runs, and the page says whose error it is
 const none = w.device().signedInAs(w.tagger());
-(await none.context()).route("**/studies/fixture/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
-page = await none.opens("fixture");
+(await none.context()).route("**/studies/teststudy/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
+// the page says the list is wrong as it loads, so it never rests at Ready
+page = await none.opens("teststudy", { until: "title" });
 await page.setInputFiles("#file", image);
-await page.click("#annotate-scratch");
-mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/pixels/.test(document.querySelector("#fx-result")?.textContent || "") && !document.documentElement.hasAttribute("data-annotating")),
-  "a list marking no algorithm default: Start runs nothing and the status line says the study names no default", await page.textContent("#status"));
+await fromScratch(page, "#run", { run: false });
+await page.click("#run");
+mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/above the threshold/.test(document.querySelector("#fx-result")?.textContent || "")),
+  "a list marking no algorithm default: Run algorithm runs nothing and the status line says the study names no default", await page.textContent("#status"));
 await none.close();
 
 // a study from Review on: its metrics carry a stamp for each version, and the fold shows the default's (req/shell/processing/stamp)

@@ -1,0 +1,230 @@
+# VesselExpress (Spangenberg et al. 2023) - light-sheet vessel volumes to graph statistics, read at 9da4fa0.
+- id: vesselexpress-segmentation-3d
+  name: VesselExpress 3-D vessel mask (intensity core OR two single-scale vesselness cores)
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - bright filled vessels on dark in an isotropic-ish volume
+    - two vessel calibres dominate, so two fixed vesselness scales are enough
+  source: https://github.com/RUB-Bioinf/VesselExpress/blob/9da4fa0d706ddbcdf8218d3bd41ccb8ce5c7a5bf/VesselExpress/workflow/scripts/segmentation3D.py
+  paper: https://doi.org/10.1038/s42003-023-04538-2
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: perona-malik
+      out: smooth
+      params:
+        iterations: source-default
+      note: edge-preserving smoothing helper of aics-segmentation; optional
+    - op: threshold-mean-plus-k-sd
+      'on': smooth
+      out: core
+      params:
+        k: 3.0
+      note: catches thick bright vessels that a small-sigma vesselness leaves hollow; k=0 switches it off
+    - op: sitk-objectness
+      'on': smooth
+      out: v1
+      params:
+        sigma: unscaled
+        gamma: 5
+      as_written: sigma 1 voxel, line objects, scale-normalised Hessian
+    - op: triangle-threshold
+      'on': v1
+      out: seg1
+    - op: sitk-objectness
+      'on': smooth
+      out: v2
+      params:
+        sigma: unscaled
+        gamma: 5
+      as_written: sigma 2 voxels
+    - op: li-cross-entropy-threshold
+      'on': v2
+      out: seg2
+    - op: mask-logic
+      out: seg
+      note: logical OR of core, seg1 and seg2
+    - op: binary-close
+      params:
+        size: unscaled
+      as_written: cube of side 5 voxels
+    - op: binary-thin
+      params:
+        min_thickness: unscaled
+        thin: unscaled
+      as_written: topology-preserving thinning by 1 voxel where thickness exceeds 1
+      note: takes back the swelling vesselness thresholds add
+    - op: area-opening
+      params:
+        min_size: unscaled
+      as_written: objects under 100 voxels removed
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - in chunked mode each block gets its own threshold and the mean of the middle 98 percent is used; sparse blocks drag it
+    - sigma is in voxels, so anisotropic stacks need resampling first
+    - the 5-voxel closing fuses capillaries closer than 5 voxels
+  borrow: OR an intensity core (mean + k*std) with two single-scale vesselness masks, each cut by its own histogram method (triangle
+    for the fine scale, Li for the coarse), then thin the union by one voxel.
+  hooks:
+    - map
+    - candidates
+    - post
+- id: vesselexpress-segmentation-2d
+  name: VesselExpress 2-D vessel mask (CLAHE, Frangi, local threshold)
+  problem_class: vessel-network
+  modality:
+    - fluorescence-widefield
+    - brightfield
+    - 2d
+  assumptions:
+    - bright ridges on dark in a single plane or projection
+  source: https://github.com/RUB-Bioinf/VesselExpress/blob/9da4fa0d706ddbcdf8218d3bd41ccb8ce5c7a5bf/VesselExpress/workflow/scripts/segmentation2D.py
+  paper: https://doi.org/10.1038/s42003-023-04538-2
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: clahe
+      params:
+        clip: source-default
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 80 px, optional
+    - op: tv-chambolle
+      params:
+        weight: 0.1
+      note: optional
+    - op: frangi-vesselness
+      params:
+        sigma_min: unscaled
+        sigma_max: unscaled
+        alpha: 0.5
+        beta: 0.5
+        gamma: 15
+      as_written: bright ridges; script defaults sigma 1 to 10 step 2 px, shipped config uses 0.01 to 1 step 0.01 with gamma 100
+    - op: threshold-local-gaussian
+      params:
+        block: unscaled
+      as_written: block 137 px by default; block 0 switches to a global Li threshold, a non-zero value to a fixed one
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: disc radius 3 px
+    - op: area-opening
+      params:
+        min_size: unscaled
+      as_written: 5 px
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - a local threshold on a vesselness map lights up noise in vessel-free blocks
+    - CLAHE first amplifies background texture into ridges
+  borrow: Threshold the vesselness map locally (large block) instead of globally, then close with a disc ~ vessel radius.
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: vesselexpress-graph-analysis
+  name: VesselExpress skeleton graph, two-stage spur pruning and per-segment statistics
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - confocal
+    - 3d
+  assumptions:
+    - a binary vessel volume with known voxel size
+  source: https://github.com/RUB-Bioinf/VesselExpress/blob/9da4fa0d706ddbcdf8218d3bd41ccb8ce5c7a5bf/VesselExpress/modules/filament.py
+  paper: https://doi.org/10.1038/s42003-023-04538-2
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: skeletonize-3d
+      'on': mask
+      out: skel
+      note: Lee thinning
+    - op: distance-transform
+      'on': mask
+      out: radius
+      note: computed with the voxel spacing, so radii are physical
+    - op: skeleton-graph-skan
+      'on': skel
+      out: graph
+      note: voxel graph in networkx; nodes of degree 1 are ends, over 2 are branch points
+    - op: skeleton-spur-pruning
+      params:
+        scale: 1.5
+      as_written: an end branch goes when its length <= 1.5 x the radius at its branch point (Montero and Lang rule)
+    - op: spline-smooth-centreline
+      params:
+        degree: 3
+      note: 'optional: each segment resampled on a cubic B-spline before its length is taken'
+    - op: segment-length-tortuosity
+      as_written: length = sum of physical steps; straightness = end-to-end / length
+    - op: medial-axis-caliber
+      as_written: diameter = 2 x mean radius over the segment voxels; volume = sum of pi r^2 x step
+    - op: skeleton-spur-pruning
+      params:
+        diameter_scale: 2
+        length_limit: unscaled
+      as_written: 'second pass: end segments shorter than 2 x their own diameter, and any segment of length <= 3 units, removed; nodes
+        re-typed and statistics recomputed'
+    - op: branch-angle
+      params:
+        fraction: 0.25
+      note: angle between a segment and its parent, vectors taken a quarter of the way along each
+    - op: network-summary-metrics
+      as_written: 'per filament and per image: segments, branch points, terminal points, total length, mean diameter, volume, z-angle'
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+    - branch-counts
+    - volumes
+    - orientation
+  failure_modes:
+    - end points on the image border are counted as terminals unless the border option is on
+    - mean-EDT diameter underestimates flattened (elliptic) vessels
+  borrow: 'Prune spurs twice: first by length <= 1.5 x radius at the branch point on the raw voxel graph, then by length < 2 x own diameter
+    after segment statistics exist.'
+  hooks:
+    - post
+    - stats
+- id: vesselexpress-franginet
+  name: VesselExpress FrangiNet segmentation route
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - a trained checkpoint exists for the tissue
+  source: https://github.com/RUB-Bioinf/VesselExpress/blob/9da4fa0d706ddbcdf8218d3bd41ccb8ce5c7a5bf/VesselExpress/workflow/scripts/franginet.py
+  paper: https://doi.org/10.1038/s42003-023-04538-2
+  license: GPL-3.0
+  language: python
+  verified: docs
+  steps:
+    - op: learned-model
+      params:
+        model: FrangiNet-guided
+      note: a Frangi filter with learned scales and a guided-filter head, run on cubes
+    - op: skeletonize-3d
+    - op: skeleton-graph-skan
+  unit: unknown
+  outputs:
+    - mask
+    - graph
+  failure_modes:
+    - needs retraining per tissue and stain
+  borrow: A vesselness filter whose sigmas and alpha/beta/gamma are fitted from a few labelled cubes rather than hand-set.
+  hooks:
+    - map

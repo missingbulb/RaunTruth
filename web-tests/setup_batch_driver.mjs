@@ -1,182 +1,170 @@
-// Drives req/setup/batch in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
-// (three images) and the stand-in worker answering from ANSWERS: the owner on Study Setup selects images of a folder and acts on the
-// selection. Run analysis gives each an Analysis File at the default algorithm's version and the image's model where it has none,
-// leaving one there alone unless Replace models is ticked; a rerun writes none, a token run out holds the run until the next click,
-// and Mark official marks each image the run reached, Undo taking the marks off; Hide tags them hidden and Request GT marks each as
-// needing ground truth.
+// Drives req/setup/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs: two folders, four images and
+// two, one locked. The owner on Study Setup's Images & Models selects cards as a file list does - a click alone, Ctrl to toggle, Shift for a
+// range, a checkbox, a folder's checkbox, Select all - and acts on the selection from the detail pane: Hidden from members and Request a model.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
-import fs from "node:fs";
-import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
-import { expecting } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
-import { readHistory } from "../web/truth_actions.js";
+import { image } from "./images.mjs";
+import { card, pickOf, head } from "./setup_images_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-// armed: the first run file Drive takes is the last the token lasts for: before Drive's next listing is answered the clock is put on
-// and Google's window cannot open without a click to renew it
-let armed = false, expiring = false, page = null;
-const { w, drive, google, ROOT, FILES, GT, open, check, done } = await standIn({ answers, studies, rootDir,
-  uploaded: (f) => { if (armed && /\.above__/.test(f.name)) { armed = false; expiring = true; } } });
-drive.hold = async (call) => {
-  if (!expiring || call.kind !== "list") return;
-  expiring = false;
-  google.answer = "blocked";
-  await page.evaluate(() => { window.skew = 2 * 3600 * 1000; });
+const { root, FILES, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
+const A = root.folder("Slides"), B = root.folder("Fields");
+const NAMES = { A: ["a1.png", "a2.png", "a3.png", "a4.png"], B: ["b1.png", "b2.png"] };
+const pics = {}, rec = {};
+let seed = 1;
+for (const [k, f] of [["A", A], ["B", B]]) for (const n of NAMES[k]) { pics[n] = image.png(n, { width: 80, height: 60, seed: seed++ }); rec[n] = f.holds(pics[n]); }
+const locked = A.holds({ name: "a2_model.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name: "a2.png" }, model: { labels: [], marks: [], checked: false, size: [80, 60] }, history: [], snapshots: {} })) });
+root.indexes(Object.entries(rec).map(([n, r]) => ({ id: r.id, name: n, folder: r.parent, path: [r.parent === A.id ? "Slides" : "Fields"], size: pics[n].bytes.length, sha: sha(pics[n]), modified: r.modified })),
+  { folders: [{ id: A.id, name: "Slides" }, { id: B.id, name: "Fields" }] });
+root.saysStudy({ folders: [A.id, B.id], marks: { [sha(pics["a2.png"])]: { locked: { file: locked.id, by: EMAIL } } } });
+
+const study = () => {
+  const settings = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "rauntruth-study.json").bytes.toString());
+  const held = FILES.find((f) => f.id === settings.index_file);
+  return held ? { ...settings, tags: JSON.parse(held.bytes.toString()).tags, index: JSON.parse(held.bytes.toString()) } : settings;
 };
-
-const names = fs.readdirSync(rootDir).filter((n) => n.endsWith(".png")).sort();
-const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
-// the run records, in the Runs folder of the Analysis folder (req/shell/extractions/layout), and an image's model beside it
-const runsFolder = () => FILES.find((f) => f.folder && f.name === "Runs" && f.parent === GT.extractions);
-const runFiles = () => FILES.filter((f) => !f.folder && !!runsFolder() && f.parent === runsFolder().id);
-const subOf = (n) => `${n.replace(/\.[^.]*$/, "")}__${shaOf(n).slice(0, 8)}`;
-const runOf = (n) => runFiles().find((f) => f.name.startsWith(subOf(n) + "."));
-const modelOf = (n) => FILES.find((f) => f.parent === GT.extractions && f.name === `${subOf(n)}.json`);
-const study = () => JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json").bytes.toString());
-const said = (p) => p.evaluate(() => document.querySelector("#batch-msg").textContent);
-const finished = async (p, re) => check(await p.evaluate((s) => new RegExp(s).test(document.querySelector("#batch-msg").textContent) && !document.querySelector("#batch-run").textContent.startsWith("Stop"), re.source),
-  `the run ends saying ${re}`, { said: await said(p), run: await p.evaluate(() => document.querySelector("#batch-run").outerHTML + document.querySelector("#batch-bar").hidden) });
-const clock = (ctx) => ctx.addInitScript(() => { const now = Date.now.bind(Date); window.skew = 0; Date.now = () => now() + window.skew; });
-const folder = async (p) => {
-  await p.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
-  await p.click("#data-tree .tree-folder .name");
-  await check(await p.evaluate(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent)), "the folder's three images listed");
+// what the selection shows: the cards selected and their checkboxes, the detail pane's heading, Select all, the folders' checkboxes
+const shown = (p) => p.evaluate(() => {
+  const name = (c) => c.querySelector(".label .name").textContent;
+  const cards = [...document.querySelectorAll("#images-rows .img-row")];
+  const box = (b) => (b.indeterminate ? "some" : b.checked ? "all" : "none");
+  return { selected: cards.filter((c) => c.getAttribute("aria-selected") === "true").map(name), ticked: cards.filter((c) => c.querySelector(".pick")?.checked).map(name),
+    pane: document.querySelector("#detail-pane .detail-name, #detail-pane .detail-none")?.textContent ?? null, bar: !!document.querySelector("#batch-bar"), all: box(document.querySelector("#batch-all")),
+    folders: Object.fromEntries([...document.querySelectorAll("#images-rows .folder-head")].map((h) => [h.dataset.id, box(h.querySelector(".pick-folder"))])) };
+});
+const is = async (p, names, what) => {
+  const s = await shown(p), want = [...names].sort().join(), pane = !names.length ? "No image selected" : names.length === 1 ? names[0] : `${names.length} images`;
+  await check([...s.selected].sort().join() === want && [...s.ticked].sort().join() === want && s.pane === pane && !s.bar, what, s);
+  return s;
 };
-const pick = (n) => `#folder-items .cell:has(.name:text-is("${n}")) .pick`;
-const selected = async (p, n) => check((await p.textContent("#batch-for")).startsWith(`${n} of 3 selected`), `${n} of 3 selected`, await p.textContent("#batch-for"));
-const status = (p) => p.textContent("#status");
+const click = (p, name, modifiers = []) => p.click(`${card(name)} .label .name`, { modifiers });
+// Esc in the list lets the selection go
+const clear = async (p) => { await p.focus(`#images-rows .img-row[aria-selected="true"], #images-rows .img-row`); await p.keyboard.press("Escape"); };
+const actions = (p) => p.evaluate(() => [...document.querySelectorAll("#detail-pane .detail-acts > *")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
 
-// the folder chosen: a checkbox on each image, nothing selected, no bar of actions, no algorithm to choose, no aspect of its own
-page = await open(true, { setup: true, prepare: clock });
-await folder(page);
-const first = await page.evaluate(() => ({ picks: document.querySelectorAll("#folder-items .cell .pick").length, bar: document.querySelector("#batch-bar").hidden,
-  algorithm: !!document.querySelector("#batch-algorithm"), rail: !!document.querySelector('#setup-rail [data-aspect="batch"]'), says: document.querySelector("#batch-for").textContent }));
-await check(first.picks === 3 && first.bar && !first.algorithm && !first.rail && /^0 of 3 selected/.test(first.says),
-  "the folder's images each have a checkbox, none selected, no actions yet, no algorithm to choose and no aspect of its own", first);
-
-// one image selected and run: its Analysis File alone, at the study's default algorithm, its result listed from the run
-await page.click(pick("img2.png"));
-await selected(page, 1);
-await check(!(await page.evaluate(() => document.querySelector("#batch-bar").hidden)), "a selection shows the actions");
-await page.click("#batch-run");
-await finished(page, /^Done: 1 image run\./);
-await check(runFiles().length === 1 && runFiles()[0].name.startsWith("img2__"), "one image selected, one run record, in the Runs folder: that image's", FILES.map((f) => f.name));
-await check(!!modelOf("img2.png") && Buffer.compare(modelOf("img2.png").bytes, runFiles()[0].bytes) === 0, "and the image, which had no model, has the run's as its model", FILES.map((f) => f.name));
-const listed = await page.evaluate(() => [...document.querySelectorAll("#batch-results li")].map((l) => l.textContent));
-await check(listed.length === 1 && /^img2\.png/.test(listed[0]) && /Pixels counted: \d+/.test(listed[0]), "the run's result is listed for the image, the study's measure read from the run", listed);
-await check(/Mark it official to see it in Results/.test(await said(page)), "and the bar says to mark it official to see it in Results", await said(page));
-// the page done with what the run set off, so that what Results asks is told apart from it
+const page = await open(true, { setup: true });
+await page.setViewportSize({ width: 1400, height: 900 });
+await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 6);
 await idle(page);
-const asked = drive.calls.length;
+await is(page, [], "nothing selected at first: every card has a checkbox, and there is no bar at the list's foot");
 
-// Results, before any mark: what was run and not marked, and the way back to it
-await page.click('#setup-rail [data-aspect="results"]');
-const pending = await page.evaluate(() => ({ text: document.querySelector("#results-pending").textContent, hidden: document.querySelector("#results-pending").hidden }));
-await check(!pending.hidden && /^1 image was run but not marked official/.test(pending.text), "Results says how many images were run but not marked official", pending);
-await check(drive.calls.length === asked, "... from what the page knows, asking the store nothing", drive.calls.slice(asked));
-await page.click("#results-to-images");
-await check(await page.evaluate(() => document.querySelector("#setup-aspect").dataset.aspect === "images" && !document.querySelector("#batch-bar").hidden), "and its link goes back to the images, the selection as it was");
+// a plain click selects that card alone
+await click(page, "a2.png");
+await is(page, ["a2.png"], "a click selects the card: aria-selected, its checkbox ticked, the detail pane shows it");
+await check(JSON.stringify(await actions(page)) === JSON.stringify(["Hidden from members", "Request a model"]), "the detail pane offers Hidden from members and Request a model", await actions(page));
+await click(page, "a3.png");
+await is(page, ["a3.png"], "a click on another card selects it alone");
 
-// the three selected and run: an Analysis File each, named for the default algorithm and the version; the one done is skipped;
-// img1, not migrated yet, whose model someone made by hand in its subfolder of before, keeps it
-const byHand = w.of(GT.extractions).folder(subOf("img1.png"), { bySite: true }).holds({ name: "model.json", bytes: Buffer.from('{"by":"hand"}') }, { bySite: true });
+// Ctrl-click adds, and again removes
+await click(page, "a1.png", ["Control"]);
+await is(page, ["a1.png", "a3.png"], "a Ctrl-click adds a card to the selection");
+await click(page, "a1.png", ["Control"]);
+await is(page, ["a3.png"], "a Ctrl-click again takes it off");
+
+// Shift-click: a range from the card clicked before
+await click(page, "a1.png");
+await click(page, "a4.png", ["Shift"]);
+await is(page, ["a1.png", "a2.png", "a3.png", "a4.png"], "a click on the 1st then a Shift-click on the 4th selects all four");
+await check((await shown(page)).folders[A.id] === "all" && (await shown(page)).folders[B.id] === "none", "the first folder's checkbox checked, the second's not", (await shown(page)).folders);
+await click(page, "a3.png");
+await click(page, "b1.png", ["Shift"]);
+await is(page, ["a3.png", "a4.png", "b1.png"], "a Shift-click across a folder's heading selects the cards between, the heading skipped");
+const across = await shown(page);
+await check(across.folders[A.id] === "some" && across.folders[B.id] === "some" && across.all === "some", "each folder's checkbox and Select all show a part selected", across);
+
+// a checkbox toggles its card without clearing the others
+await page.click(pickOf("b2.png"));
+await is(page, ["a3.png", "a4.png", "b1.png", "b2.png"], "a card's checkbox adds it, the others kept");
+await check((await shown(page)).folders[B.id] === "all", "with both its images selected the second folder's checkbox is checked", (await shown(page)).folders);
+await page.click(pickOf("a3.png"));
+await is(page, ["a4.png", "b1.png", "b2.png"], "a card's checkbox again takes it off, the others kept");
+
+// a folder's checkbox: every image of it, then none
+await page.click(`${head(A.id)} .pick-folder`);
+await is(page, ["a1.png", "a2.png", "a3.png", "a4.png", "b1.png", "b2.png"], "a folder's checkbox selects its images, the others kept");
+await page.click(`${head(B.id)} .pick-folder`);
+await is(page, ["a1.png", "a2.png", "a3.png", "a4.png"], "a checked folder's checkbox lets its images go");
+await check((await shown(page)).folders[B.id] === "none", "and is unchecked", (await shown(page)).folders);
+
+// a Shift-click on a checkbox after a folder's checkbox keeps what the folder's checkbox selected
+await clear(page);
+await page.click(`${head(B.id)} .pick-folder`);
+await page.click(pickOf("a3.png"), { modifiers: ["Shift"] });
+await is(page, ["a3.png", "b1.png", "b2.png"], "a Shift-click on a checkbox after a folder's checkbox adds that card, the folder's images kept");
+await page.click(pickOf("a1.png"), { modifiers: ["Shift"] });
+await is(page, ["a1.png", "a2.png", "a3.png", "b1.png", "b2.png"], "and a Shift-click on another runs the range from it, the folder's images kept");
+
+// Select all follows the chip: the images listed
+await clear(page);
+await is(page, [], "Esc lets the selection go");
+await page.click('#images-chips [data-chip="locked"]');
 await page.click("#batch-all");
-await selected(page, 3);
-await check(await page.evaluate(() => [...document.querySelectorAll("#folder-items .pick")].every((b) => b.checked)), "Select all selects them, their checkboxes ticked");
-await page.click("#batch-run");
-await finished(page, /^Done/);
-const made = runFiles();
-await check(made.length === 3, "the run wrote three Analysis Files", made.map((f) => f.name));
-await check(names.every((n) => made.some((f) => f.name === `${subOf(n)}.above__standin0.json`)), "each is named for its image, the study's default algorithm and the version", made.map((f) => f.name));
-await check(FILES.filter((f) => f.folder && f.name === "Runs").length === 1 && runsFolder().parent === GT.extractions, "all in the one Runs folder of the Analysis folder", made.map((f) => f.parent));
-const read = (n) => JSON.parse(runOf(n).bytes.toString());
-const doc = read(names[0]), logged = await readHistory(doc.history);
-await check(doc.image.sha256 === shaOf(names[0]) && doc.tagger === undefined && logged.some((a) => a.type === "run" && a.algorithm.key === "above") && logged.every((a) => a.by === undefined),
-  "a file holds the image's SHA, the run as the log keeps it and no person's name, in its history neither", { image: doc.image, tagger: doc.tagger, actions: logged.map((a) => [a.type, a.by]) });
-await check(/^Done: 2 images run, 1 image already had it/.test(await said(page)), "the bar says how many ran and how many it skipped", await said(page));
-const rows = await page.evaluate(() => [...document.querySelectorAll("#batch-results li")].map((l) => l.textContent));
-await check(rows.length === 3 && rows.filter((r) => /already had one/.test(r)).length === 1 && rows.filter((r) => /Pixels counted: \d+/.test(r)).length === 2,
-  "each image the run reached is listed: its result, or that it already had one", rows);
-await check(byHand.bytes.toString() === '{"by":"hand"}' && !!modelOf("img3.png") && rows.filter((r) => /^img1\.png .*· its model kept$/.test(r)).length === 1,
-  "the model made by hand is left alone, and its row says so; the image with none gets the run's", rows);
-
-// again: every image already has one at that version, so nothing is written
-const wrote = drive.writes.length;
-await page.click("#batch-run");
-await finished(page, /^Done: 0 images run, 3 images already had it/);
-await check(drive.writes.length === wrote, "a rerun writes nothing: the images done are skipped", drive.writes.slice(wrote));
-
-// Mark official: each image the run reached, in one write; then Undo takes the marks off, in one
-const before = drive.writes.length;
-await page.click("#batch-official");
-await check(/^Marked 3 images official/.test(await said(page)), "Mark official says it marked the three", await said(page));
-const official = () => Object.fromEntries(Object.entries(study().marks || {}).map(([sha, m]) => [sha, m.official?.file]));
-await check(names.every((n) => official()[shaOf(n)] === runOf(n).id),
-  "each image's official mark names its run's file", official());
-await check(names.every((n) => study().marks[shaOf(n)].official.by === null), "a run's mark names no author", study().marks);
-await check(drive.writes.length === before + 1, "... in one write", drive.writes.slice(before));
-await check(/^Marked 3 images official in the study\./.test(await status(page)), "and the status line says so", await status(page));
-await check((await page.textContent("#batch-official")) === "Official ✓ · Undo", "the button then offers to undo it", await page.textContent("#batch-official"));
-await page.click("#batch-official");
-await check(await page.textContent("#batch-official") === "Mark official" && names.every((n) => !official()[shaOf(n)]) && drive.writes.length === before + 2, "Undo takes the three marks off, in one write", { marks: official(), writes: drive.writes.slice(before) });
-// Replace models ticked: img1's model is the run's, read from the run's own file, nothing run again
-await check(await page.evaluate(() => !document.querySelector("#batch-over").checked), "Replace models is off until the owner ticks it");
+await is(page, ["a2.png"], "with the Locked chip on, Select all selects the one image listed");
+await page.click('#images-chips [data-chip="all"]');
+await is(page, ["a2.png"], "the selection survives the chip's change");
+await check((await shown(page)).all === "some", "Select all shows a part of the images listed selected", await shown(page));
 await page.click("#batch-all");
-await page.click(pick("img1.png"));
-await page.check("#batch-over");
-const over = drive.writes.length;
-await page.click("#batch-run");
-await finished(page, /^Done: 0 images run, 1 image already had it/);
-await check(JSON.stringify(drive.writes.slice(over)) === JSON.stringify([["create", `${subOf("img1.png")}.json`]]) && Buffer.compare(modelOf("img1.png").bytes, runOf("img1.png").bytes) === 0
-  && byHand.bytes.toString() === '{"by":"hand"}', "ticked, the run writes img1's model in the Analysis folder, from its run's file, leaving the file of before alone and writing nothing else", drive.writes.slice(over));
-await page.context().close();
-
-// the token runs out after the first: the run is held, the next click goes on with the other two
-for (const f of runFiles()) FILES.splice(FILES.indexOf(f), 1);
-armed = true;
-page = await open(true, { setup: true, prepare: clock });
-await folder(page);
-await expecting(/sign-in has run out|popup_failed_to_open/, async () => {
-  await page.click("#batch-all");
-  await page.click("#batch-run");
-  await finished(page, /sign-in ran out/);
-  await check(runFiles().length === 1 && /held \(1 image run\)/.test(await said(page)), "with the token run out after one image, the run holds with one file written", { files: runFiles().length, said: await said(page) });
-  await check(await page.evaluate(() => document.querySelector("#batch-run").textContent === "Run analysis" && !document.querySelector("#batch-run").disabled), "and Run analysis is there for the next click");
-  google.answer = "grant";
-  await page.evaluate(() => { window.skew = 0; });
-  await page.click("#batch-run");
-  await finished(page, /^Done/);
-  await check(runFiles().length === 3 && /2 images run, 1 image already had it/.test(await said(page)), "the next click goes on: the other two follow, the first is not run again", { files: runFiles().length, said: await said(page) });
-}, { maybe: true });
-
-// Select all again unselects
+await is(page, ["a1.png", "a2.png", "a3.png", "a4.png", "b1.png", "b2.png"], "Select all selects every image listed");
 await page.click("#batch-all");
-await selected(page, 0);
-await check(await page.evaluate(() => [...document.querySelectorAll("#folder-items .pick")].every((b) => !b.checked)), "Select all again unselects every image");
+await is(page, [], "Select all again lets them go");
 
-// Request GT: each selected image marked as needing ground truth, a file each in the Analysis folder
-const markers = () => FILES.filter((f) => f.parent === GT.extractions && /\.needs_gt$/.test(f.name)).map((f) => f.name).sort();
-await page.click(pick("img1.png")); await page.click(pick("img3.png"));
-await selected(page, 2);
-await page.click("#batch-gt");
-await check(/^Requested ground truth for 2 images\./.test(await status(page)) && markers().length === 2 && markers().every((m) => /^img[13]__/.test(m)), "Request GT marks each selected image as needing ground truth", markers());
-await check(await page.evaluate(() => document.querySelectorAll('#folder-items .mark-gt[aria-pressed="true"]').length === 2), "two images' buttons pressed");
-const requested = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].map((c) => `${c.querySelector(".name").textContent}: ${c.querySelector(".mark-gt").textContent}`));
-await check(requested.join("|") === "img1.png: GT requested|img2.png: Request GT|img3.png: GT requested", "their buttons read GT requested, the other's Request GT", requested);
+// a filter takes what it no longer lists out of the selection: what the bar counts is what is listed, and what is acted on
+await page.click("#batch-all");
+await page.click('#images-chips [data-chip="none"]');
+await is(page, ["a1.png", "a3.png", "a4.png", "b1.png", "b2.png"], "the No model chip on, the locked image leaves the selection with the list");
+await page.click('#images-chips [data-chip="all"]');
+await is(page, ["a1.png", "a3.png", "a4.png", "b1.png", "b2.png"], "and the chip back on All, it is not selected again");
+await page.click('#images-chips [data-chip="locked"]');
+await is(page, [], "the Locked chip on, none of the selected images is listed and nothing stays selected");
+await page.click('#images-chips [data-chip="all"]');
+await page.click("#batch-all");
+await page.click('#images-chips [data-chip="locked"]');
+await is(page, ["a2.png"], "every image selected, the Locked chip on: the detail pane shows the one image listed");
+await page.click('#images-chips [data-chip="all"]');
+await clear(page);
 
-// Hide: each selected image tagged hidden, and hidden a tag that hides
-await selected(page, 0);
-await page.click(pick("img2.png"));
-await selected(page, 1);
-await page.click("#batch-hide");
-await check(/^Hid 1 image from the study\./.test(await status(page)), "Hide says it hid the image", await status(page));
-const kept = study(), img2 = FILES.find((f) => f.name === "img2.png").id;
-await check((kept.hide || []).includes("hidden") && (kept.tags?.images?.[img2]?.tags || []).includes("hidden") && Object.keys(kept.tags?.images || {}).length === 1,
-  "Hide tags the selected image hidden, and hidden becomes a tag that hides", { hide: kept.hide, tags: kept.tags });
-await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell .pick").length === 3 && document.querySelector("#batch-for").textContent.startsWith("0 of 3 selected")), "the folder is drawn again after the write, nothing selected");
-const cellTags = await page.evaluate(() => document.querySelector("#folder-items .cell:nth-of-type(2) .tags").textContent);
-await check(/hidden/.test(cellTags), "its cell shows the tag, once the folder is drawn again", cellTags);
+// the selection survives a rail folder's click, and the bar shows inside the window with the list at its end
+await click(page, "a1.png"); await click(page, "b2.png", ["Control"]);
+await page.click(`#rail-folders [data-folder="${B.id}"]`);
+await idle(page);
+await is(page, ["a1.png", "b2.png"], "a folder of the rail chosen scrolls to it and keeps the selection");
+// Request a model: a locked image in the selection holds it back; without it, each entry flagged in one write
+const request = '#detail-pane .request-model';
+await check(await page.evaluate((sel) => !document.querySelector(sel).disabled, request), "Request a model offered with no locked image selected");
+await click(page, "a2.png", ["Control"]);
+await check(await page.evaluate((sel) => document.querySelector(sel).disabled, request), "a locked image selected holds Request a model back");
+await click(page, "a2.png", ["Control"]);
+await page.click(request);
+await idle(page);
+const entries = Object.fromEntries((study().index.images || []).map((e) => [e.name, e]));
+await check(entries["a1.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a3.png"]?.requested, "Request a model flags each selected image's index entry", entries);
+await is(page, ["a1.png", "b2.png"], "the selection kept once the write is done");
+
+// Hidden from members: a property of each selected image, no tag and no hide rule
+const hiddenBox = "#detail-pane .image-hidden";
+const boxState = (p) => p.evaluate((sel) => { const b = document.querySelector(sel); return b.indeterminate ? "some" : b.checked ? "all" : "none"; }, hiddenBox);
+await check(await boxState(page) === "none", "with no selected image hidden the box is clear");
+await click(page, "a3.png");
+await page.check(hiddenBox);
+await idle(page);
+let kept = study();
+await check(kept.tags?.images?.[rec["a3.png"].id]?.hidden === true && !(kept.hide || []).length && !(kept.tags?.images?.[rec["a3.png"].id]?.tags || []).length,
+  "Hidden from members marks the image hidden in its record, with no tag and no hide rule", { hide: kept.hide, tags: kept.tags });
+await check(kept.index.images.find((e) => e.name === "a3.png")?.hidden === true && !kept.index.images.find((e) => e.name === "a1.png")?.hidden, "and its index entry hidden, the others not", kept.index.images);
+await check(/^Hid 1 image from members\./.test(await page.textContent("#status")), "it says it hid the image", await page.textContent("#status"));
+await check(await page.evaluate((n) => document.querySelector(`#images-rows .img-row[data-id="${n}"]`).dataset.hidden === "true", rec["a3.png"].id), "and its card shows it hidden");
+await click(page, "a1.png", ["Control"]);
+await check(await boxState(page) === "some", "one hidden and one not selected: the box shows a part");
+await page.check(hiddenBox);
+await idle(page);
+kept = study();
+await check(kept.tags.images[rec["a1.png"].id]?.hidden === true && kept.tags.images[rec["a3.png"].id]?.hidden === true, "checked, it hides them both", kept.tags);
+await page.uncheck(hiddenBox);
+await idle(page);
+kept = study();
+await check(!kept.tags.images[rec["a1.png"].id] && !kept.tags.images[rec["a3.png"].id] && !kept.index.images.some((e) => e.hidden), "cleared, neither is hidden, and their records go with nothing left in them", kept.tags);
 await done(0);

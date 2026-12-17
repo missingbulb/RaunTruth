@@ -7,9 +7,12 @@
 //   google.withhold = [scope];                                 scopes Google leaves out of the token, their boxes unticked
 //   google.nextToken = "renewed-token";                        the token it grants next, a fresh one if unset
 //   google.hold = (write) => promise;                          a write to the app folder answered once it settles
+//   google.holdRead = (read) => promise;                       a read of the app folder answered once it settles: read
+//     {find: true} the lookup of the settings file by its name, {find: false} the file's own body; its token, the
+//     asking device's
 //   google.holdAccount = () => promise;                        the account's details answered once it settles
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
-//     record of a sign-in (its nor-google-sign-in key) to seed
+//     record of a sign-in (its rauntruth-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
 //     call), and the app folders' files ({id, owner, name, parents, body}, a test may change one's body)
 //   google.next()                                              resolves at the page's next call to Google's APIs, or
@@ -19,6 +22,10 @@
 //   google.savedSettings(email, { key: "value" });            the settings file the user's app folder holds, as
 //     another device left it; null: none
 //   google.revokeAll();                                        every token so far refused from now on
+//   google.pages = null | n;                                   the app folder's listing answered in pages, as the Drive
+//     fake's pages knob says
+import { paged } from "./google_drive.mjs";
+
 const GSI = "https://accounts.google.com/gsi/client";
 const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
 const APP = "appDataFolder";
@@ -62,24 +69,32 @@ export function parts(body, contentType) {
 }
 
 // the script the page loads: initTokenClient's client asks this fake what Google's window answers, and keeps in the
-// page, as window.tokenClient, what it was made with and asked
+// page, as window.tokenClient, what it was made with and asked. Its window opens as Google's script opens it, within
+// the call, through window.open, named and sized as Google's and centred on the screen, and closes once it answered
 const SCRIPT = `(() => {
   const g = (window.google ||= {});
+  let n = 0;
+  const features = () => {
+    const w = Math.min(500, screen.width - 40), h = Math.min(550, screen.height - 40);
+    return ["toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,resizable=no,copyhistory=no",
+      "width=" + w, "height=" + h, "top=" + (screen.height / 2 - h / 2), "left=" + (screen.width / 2 - w / 2)].join();
+  };
   g.accounts = { oauth2: { initTokenClient(o) {
     window.tokenClient = { client: o.client_id, scope: o.scope, asked: [] };
     return { requestAccessToken(opts) {
       window.tokenClient.asked.push(opts || {});
+      const win = window.open("about:blank", "g_auth_token_window_" + ++n, features());
       window.__fakeSignIn({ client: o.client_id, scope: (opts && opts.scope) || o.scope, prompt: opts && opts.prompt, login_hint: opts && opts.login_hint })
-        .then((a) => a.error_type ? o.error_callback && o.error_callback({ type: a.error_type }) : o.callback(a));
+        .then((a) => { win?.close(); return a.error_type ? o.error_callback && o.error_callback({ type: a.error_type }) : o.callback(a); });
     } };
   } } };
 })();`;
 
 function makeSignIn() {
-  let n = 0;
+  let n = 0, files = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
+    answer: "grant", pages: null, answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdRead: () => null, holdAccount: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
@@ -89,6 +104,8 @@ function makeSignIn() {
     landed() { for (const ok of google.waiting.splice(0)) ok(null); },
     tokens: new Map(),
     issue: () => `fake-token-${++n}`,
+    // a new file's id, never one a file had before, as Drive never gives a deleted file's id again
+    fileId: () => `appdatafile${String(++files).padStart(8, "0")}`,
     signedIn({ email = google.account.email, name = google.account.name, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
       google.tokens.set(token, { email, scopes, until });
       return { user: { name, email, picture: null }, token, until, scopes };
@@ -97,9 +114,10 @@ function makeSignIn() {
     answersAs({ email, name = email, picture = null }) { google.account = { ...google.account, sub: `sub-${email}`, email, name, picture }; },
     savedSettings(email, record) {
       const kept = google.settings.find((f) => f.owner === email);
-      if (record === null) { if (kept) google.settings.splice(google.settings.indexOf(kept), 1); return; }
+      // none: every one, where two devices each made one at once
+      if (record === null) { for (let k = google.settings.length - 1; k >= 0; k--) if (google.settings[k].owner === email) google.settings.splice(k, 1); return; }
       if (kept) { kept.body = JSON.stringify(record); return; }
-      google.settings.push({ id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
+      google.settings.push({ id: google.fileId(), owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
     },
   };
   return google;
@@ -118,7 +136,8 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     if (errors[google.answer]) return errors[google.answer];
     const token = google.nextToken || google.issue();
     const scope = (ask.scope || "").split(" ").filter((s) => !google.withhold.includes(s)).join(" ");
-    google.tokens.set(token, { email: google.account.email, scopes: scope, until: anHourOn() });
+    // a renewal names its account, and Google gives the token to that account, signed in in this browser
+    google.tokens.set(token, { email: ask.login_hint || google.account.email, scopes: scope, until: anHourOn() });
     return { access_token: token, expires_in: 3599, scope };
   });
   outside.route(GSI, (route) => { google.scriptLoads++; return route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }); });
@@ -142,13 +161,14 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     google.heard(`${method} ${req.url()}`);
     if (!who) return json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
     if (method === "POST" || method === "PATCH") await google.hold({ method });
+    if (method === "GET") await google.holdRead({ find: !id, token: bearer(req) });
     if (!id && method === "GET") {
       const name = (u.searchParams.get("q") || "").match(/name\s*=\s*'([^']+)'/)?.[1];
-      return json(route, 200, { files: google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })) });
+      return json(route, 200, paged(google.settings.filter((f) => f.owner === who.email && (!name || f.name === name)).map((f) => ({ id: f.id, name: f.name })), req.url(), google.pages));
     }
     if (method === "POST") {
       const { metadata, bytes } = multipart(req);
-      const f = { id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
+      const f = { id: google.fileId(), owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
       google.settings.push(f);
       google.landed();
       return json(route, 200, { id: f.id });

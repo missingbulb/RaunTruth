@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BBB Leakage model",
+  "description": "One CD31 + IgG + DAPI z-stack's vessels and the IgG measured inside and outside them: each fragment of the CD31 mask (a 3D connected part, which a person judges vessel or not), the vessels a person added where the algorithm missed one, and the stack's numbers. What a person approved and the areas they checked are the history's, not the model's. An algorithm's output, a ground truth and an analysis are all models of this one format. Places and boxes are in the stack's voxels: x and y in pixels, z in planes.",
+  "type": "object",
+  "required": ["format", "fragments"],
+  "properties": {
+    "format": { "const": "bbb-model/2" },
+    "um": {
+      "description": "The stack's pixel size in µm, as its file records it; null where it records none.",
+      "type": ["number", "null"]
+    },
+    "fragments": {
+      "description": "The CD31 mask's 3D connected parts; none is removed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["x", "y", "vessel"],
+        "properties": {
+          "id": { "description": "f1, f2, … as the algorithm lists them.", "type": ["string", "integer"] },
+          "x": { "description": "Its centre, across.", "type": "number" },
+          "y": { "description": "Its centre, down.", "type": "number" },
+          "z": { "description": "Its centre's plane.", "type": "number" },
+          "box": { "description": "Its box [x0, y0, z0, x1, y1, z1], the ends not in it.", "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "integer" } },
+          "voxels": { "description": "How many voxels it holds.", "type": "integer", "minimum": 0 },
+          "vessel": { "description": "Whether it is part of a vessel: the algorithm's answer, or a person's no.", "type": "boolean" }
+        }
+      }
+    },
+    "added": {
+      "description": "Vessels a person added where the algorithm found none, each a point on it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["x", "y"],
+        "properties": {
+          "id": { "description": "u1, u2, … in the order added.", "type": ["string", "integer"] },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "z": { "type": "number" }
+        }
+      }
+    },
+    "metrics": {
+      "description": "The stack's numbers as the algorithm measured them (bbb.py, metrics.py): primary (IgG-positive volume fraction and mean IgG, inside and outside), secondary, each compartment with its denominators, and the QC flags. A value it could not give is null, beside a flag.",
+      "type": ["object", "null"]
+    }
+  },
+  "examples": [
+    {
+      "format": "bbb-model/2",
+      "um": 0.1746,
+      "fragments": [
+        { "id": "f1", "x": 120.5, "y": 88.2, "z": 14.1, "box": [100, 70, 6, 140, 110, 22], "voxels": 5120, "vessel": true },
+        { "id": "f2", "x": 300, "y": 412, "z": 3, "box": [298, 410, 2, 302, 414, 4], "voxels": 9, "vessel": false }
+      ],
+      "added": [{ "id": "u1", "x": 640, "y": 210 }],
+      "metrics": null
+    }
+  ]
+}

@@ -17,7 +17,7 @@ read for a title matcher; matching the titles is not part of it.
   areas (`req/shell/data/damaged`) are filled from the pixels around them, so neither the finders, the text finder
   nor the readers see what was there. A box may still be drawn over a damaged area, as one may run off the photo's
   edge. The scorer leaves out the ground truth's books and the answer's books whose box centre lies in a damaged
-  area. Test: `studies/shelves/tests/test_shelves_damaged.py`.
+  area. Test: `studies/shelves/algorithm-tests/test_shelves_damaged.py`.
   </details>
 
 - `req/shelves/books/find` Find books boxes every book on the photo and reads its title, in one go: four corners, spine or cover, standing or lying.
@@ -56,10 +56,10 @@ read for a title matcher; matching the titles is not part of it.
   2026-11-18 (#1011), the algorithm is both the boxing and the reading of the titles: Find books is one run of the
   study's algorithm (`algorithm/`, its one entry point the page and the lab both run), which boxes the books and
   reads each one's title (`req/shelves/read/readers`), and its answer holds both; the page answers the engines the run
-  asks for with its own (`web/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
+  asks for with its own (`web/services/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
   2026-11-10, Find books finds the same books in a photo the camera took turned, in one taken with one side of the
-  shelf nearer than the other, and in one where shade cuts across the books. Test: `studies/shelves/tests/test_books.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  shelf nearer than the other, and in one where shade cuts across the books. Test: `studies/shelves/algorithm-tests/test_books.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/open` Load takes any single 2D photo: JPEG, PNG, WebP, BMP, a one-page TIFF or HEIC.
@@ -69,13 +69,17 @@ read for a title matcher; matching the titles is not part of it.
   orientation); a grey or 16-bit image is shown grey. Set by the owner on 2026-11-10, a phone's HEIC photo is
   listed and opened too: the shell decodes it for the view (`req/shell/image/open`), and the study's Python reads
   the file itself, through Pillow's HEIF plugin, never what the view decoded (`req/shell/python/file-bytes`). Test:
-  `studies/shelves/tests/test_books.py`, `web-tests/test_image_open.py`.
+  `studies/shelves/algorithm-tests/test_books.py`, `web-tests/test_image_open.py`.
+
+  Set by the owner on 2026-11-10 (`req/shell/channels/rows`, `req/shell/image/toolbar`): its photos are the camera's
+  colours, nothing to unmix, so it shows no channel rows, and they have no scale, so it hides the ruler; its
+  `study.json`'s `view.hide` names both. Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
   <details>
 
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model layer draws each
+  Set by the owner on 2026-11-29 ([the analysis-modes design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes), §3): the model view layer draws each
   book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
   mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
   high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
@@ -85,7 +89,7 @@ read for a title matcher; matching the titles is not part of it.
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
   than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
   (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
-  `studies/shelves/tests/test_book_text.py`, `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/versions` Find books runs the study's default finder, text-guided (R9); precise (R8) and edge-only (R5) stay in its list for a batch run and the lab.
@@ -95,7 +99,7 @@ read for a title matcher; matching the titles is not part of it.
   one the study's list marks default, and how it works and scores is in the Analysis box's fold; the other finders are
   run where the list's default names them, and by a batch on Study Setup. What follows is how they were offered before.
 
-  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as NoR's and Vascular's are, in
+  Set by the owner on 2026-11-13: the finder's versions are offered side by side, as any study's may be, in
   the shell's list (`req/shell/processing/algorithms`), today's first under a name of its own and beside it an
   earlier one that behaves differently enough to be worth choosing. Text-guided is R9, the finder as it stands
   (`algorithm/books.py`), recall first. Set by the owner on 2026-11-15, once R9 had replaced it, precise is R8 as it was
@@ -107,7 +111,7 @@ read for a title matcher; matching the titles is not part of it.
   Set by the owner on 2026-11-18, the score of record is the lab's native run (Tesseract 5.3, ONNX Runtime), not the
   page's (tesseract.js), whose readings differ slightly; and the score holds both results: each book is half its box
   and half its title, a spare box costs only the share of it that adds no new cover of a book, and text read on a
-  book the ground truth gives no title costs nothing (`algorithm/score.py`, its outline the (?) beside the list).
+  book the ground truth gives no title costs nothing (`scorer.py`, its outline the (?) beside the list).
   Every version is measured again under it; no number from the earlier box-only score is carried. Set by the owner
   on 2026-11-19 (#899), the title half is a field half: each field's text is compared with the same field's in the
   truth, by letter pairs and weighted by its letters, and text read in another field than the truth's keeps 0.9 of
@@ -116,8 +120,8 @@ read for a title matcher; matching the titles is not part of it.
   ground-truth file from before the fields reads its text as the title, its one box having held the whole spine, so
   text read in any field counts against it. Every version is measured again under
   this score. Test:
-  `studies/shelves/tests/test_versions.py`, `studies/shelves/tests/test_score.py`,
-  `studies/shelves/tests/test_shelves_page.py`, `studies/shelves/tests/test_find_bridge.py`.
+  `studies/shelves/algorithm-tests/test_versions.py`, `studies/shelves/algorithm-tests/test_score.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/shelves/algorithm-tests/test_find_bridge.py`.
   </details>
 
 - `req/shelves/matcher/export` Download for the matcher writes each book's text, view, corners and how sure the reading is.
@@ -129,7 +133,7 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shelves/read/fields`), the reader's confidence (0 to 1,
   null when it was not read) and the reader's name, and its corners: every book of the photo, since the study takes no
   summary mask (`req/shelves/summary`). Test:
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/read/fields` The algorithm reads a spine into fields: title, author and publisher, and a volume and a library mark where it carries them.
@@ -153,8 +157,8 @@ read for a title matcher; matching the titles is not part of it.
   the matcher. The routes and what they cost: `docs/fields/EXTRACTION.md`. Set by the owner on 2026-11-20 (#1059):
   the text the tagger's readers read (Read titles, a book read again while tagged) is read into fields in the page,
   on its text alone, exactly as the algorithm reads a block whose place is unknown, asking Python for nothing. Test:
-  `studies/shelves/tests/test_reading.py`, `studies/shelves/tests/test_fields_page.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/algorithm-tests/test_reading.py`, `studies/shelves/web-tests/test_fields_page.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/read/readers` The algorithm reads each book's title in the same run; a book is read again while tagged with the algorithm's own reader, in Hebrew and English.
@@ -176,7 +180,7 @@ read for a title matcher; matching the titles is not part of it.
   reading of the titles is part of the algorithm: Find books reads every book it boxed in the same run, with the
   algorithm's reader (lines: PaddleOCR's text finder, then Tesseract on each line; `algorithm/reading.py`), whatever
   reader is chosen. The reader choice, Read titles and the re-reading of a book while it is tagged are the page's own
-  tools for making ground truth (`web/reading.js`), like the boxes' handles: not the algorithm, and free to use other
+  tools for making ground truth (`web/services/reading.js`), like the boxes' handles: not the algorithm, and free to use other
   engines. Set by the owner on 2026-11-10, a dictionary sets each reading's Hebrew words right: a word of three
   letters or more that is not in it, nor is once a prefix letter or two (ו, ה, ב, כ, ל, מ, ש) is taken off, becomes the most
   frequent word in it that differs by one letter for a letter print makes look alike (ב כ נ, ד ר ך, ה ח ת, ו ז ן י,
@@ -185,8 +189,8 @@ read for a title matcher; matching the titles is not part of it.
   word fits is parted into the likeliest listed words, of three letters or more each. The words are FrequencyWords'
   subtitle list, fetched from jsDelivr at a pinned commit on Find books' first run and kept offline with the study's
   Python, then, the owner's choice of 2026-11-10, the names of Hebrew Wikipedia's article titles (authors, book
-  titles, publishers), the site's own file, made by the lab from one dated dump. Test: `studies/shelves/tests/test_reading.py`, `studies/shelves/tests/test_spelling.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  titles, publishers), the site's own file, made by the lab from one dated dump. Test: `studies/shelves/algorithm-tests/test_reading.py`, `studies/shelves/algorithm-tests/test_spelling.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the whole photo.
@@ -199,7 +203,32 @@ read for a title matcher; matching the titles is not part of it.
   counts, how many of them spines and how many covers, above the list of their texts. A book counts when any part of
   its box lies inside the shell's summary mask (`req/shell/summary/mask`), every book with no mask. The shell's
   Download Summary saves the three counts and a row per book, its number, view and text
-  (`req/shell/summary/download`). Test: `studies/shelves/tests/test_shelves_page.py`.
+  (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Decided by the owner on 2026-11-23 (`req/setup/results`): the results measure it declares, books, counts what each
+  extraction's document holds and is not the study's final number.
+  </details>
+
+- `req/shelves/summary/sure` A row's hover help says how sure the reading is only while annotating, of a book not yet approved.
+  <details>
+
+  Set by the owner with the model hints ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)). The reader's confidence in a
+  book, 0 to 1, is not part of the model: a run gives it beside the model, as the book's hint (`probability`), and a
+  file holds none. A row's hover help says the book's view, and while annotating, for a book not yet approved, how sure
+  its reading is (`spine, 90% sure`); a viewer, or an approved book, sees the view alone. Tests:
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/shelves/web-tests/test_gt_actions.py`.
+  </details>
+
+- `req/shelves/truth/corner-preview` While a book's corner is dragged its outline and its card's picture follow; its text is read again on drop.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313), with the shell's drag preview
+  (`req/shell/study/drag-preview`): the book shows as the drop would leave it, its outline, its handles and its
+  picture in the task following the pointer, while the Summary and the task's count wait for the drop, which is one
+  GT action and the reading after it another. The picture is the dragged book's own, so it follows rather than
+  settling on drop. A reading of another book that lands while a corner is dragged waits for the drop, or for the drag
+  let go, so the drag goes on as it was. Test: `studies/shelves/web-tests/test_shelves_page.py`,
+  `studies/shelves/web-tests/test_shelves_render_cost_page.py` (its `drag` scenario).
   </details>
 
 - `req/shelves/truth/fields` A book's text is set field by field: Title and Author always, Publisher, Volume and Library mark when used.
@@ -215,16 +244,25 @@ read for a title matcher; matching the titles is not part of it.
   Alt+↑ (`req/shelves/truth/keys`) do the same or move only the selected text. Leaving a box commits its text as
   one action, Right carries the boxes not yet committed, and approves every field as it stands. The file keeps,
   per book, `fields` (only the fields that hold text), `text` (every field joined, as before) and `regions` (the
-  reader's outlines, as shares of the straightened book at its first turn), and for a found book what the reader
+  reader's outlines, as shares of the straightened book as its text reads), and for a found book what the reader
   proposed for each field. A file from before the fields reads its text as the title. The reasoning behind the
-  panel: `docs/fields/GT-UI.md`. Test: `studies/shelves/tests/test_gt_actions.mjs`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  panel: `docs/fields/GT-UI.md`. Test: `studies/shelves/web-tests/test_gt_actions.mjs`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
+  </details>
+
+- `req/shelves/truth/final` A model is Final once it holds at least one book, every book right and none missed.
+  <details>
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
+  §4), the study's rule for `req/shell/ground-truth/final`: at least one book, every book right (a wrong one is taken
+  out), and None missed. Test: `studies/shelves/web-tests/test_gt_actions.py`.
   </details>
 
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.
   <details>
 
-  Set by the owner on 2026-11-15, as for NoR's and Vascular Measurements' tasks, but with keys the title's text box
+  Set by the owner on 2026-11-15, as for other studies' tasks, but with keys the title's text box
   leaves free, since letters there are typing: Enter, in the title or anywhere in the task, is Right with the title
   typed, the same as the button, and moves on. A title still exactly as the reader read it is never approved by one
   key: the first Enter says "Left as read: Enter again if it is exactly right" under it, and a second Enter approves.
@@ -236,7 +274,7 @@ read for a title matcher; matching the titles is not part of it.
   bottom left while a book is open, the study listening to no key itself. Set by the owner on 2026-11-19 (#899),
   with the book's fields (`req/shelves/truth/fields`): Alt+↓ and Alt+↑ in a field swap it with the field below or
   above, or move only the text selected in it there; Tab moves between the fields; and the second Enter is asked
-  while the title and the author are both exactly as read. Test: `studies/shelves/tests/test_shelves_page.py`.
+  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/menu` In edit mode, right-clicking a book offers its edits, each the GT action its task's control makes: Edit text, Approve this book, Swap title and author, Flip upside down, Delete this book.
@@ -252,14 +290,14 @@ read for a title matcher; matching the titles is not part of it.
   moving under it commits it. **Tentative**: a double-click on a book in edit mode opens its text the same way, so that
   the text drawn over it (`req/shelves/books/text`) reads as editable where it stands. In view mode the menu offers none
   of them, and a double-click opens nothing. Each is one GT action, one row of Edit History. Test:
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/task` One ground-truth task: each book in turn, in the order they stand, has its corners, turn and title set right, and the missed books are added.
   <details>
 
-  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as
-  NoR's finding and measuring are. Someone annotating finds and reads the books, then works down
+  Set by the owner on 2026-11-04: boxing and reading are made into ground truth together, as a
+  study may make finding and measuring one task. Someone annotating finds and reads the books, then works down
   the Analysis Tasks box: Books ("12/40 Books"), one book at a time, its straightened picture across
   the box, Flip and Turn 90° beside Hebrew, English and Both, its title in a text box filled with what the
   reader read, and Right or Not a book under it, with Back and Skip on its row; its corners drag on the photo,
@@ -275,15 +313,15 @@ read for a title matcher; matching the titles is not part of it.
     reading of the same book replaces one still under way. Set by the owner on 2026-11-20 (#1059): the book is
     straightened for its reading in the page, from the photo's pixels as the shell decoded them, the same
     straightening as the finder's (`books.straighten`, within a level per channel), asking Python for nothing
-    (`req/shell/python/file-bytes`). Test: `studies/shelves/tests/test_shelves_page.py`,
-    `studies/shelves/tests/test_straighten.py`.
+    (`req/shell/python/file-bytes`). Test: `studies/shelves/web-tests/test_shelves_page.py`,
+    `studies/shelves/web-tests/test_straighten.py`.
   - A corner may be dragged past the photo's edge, for a book the camera cut off, so that every book keeps four
     corners; the picture is black where the box leaves the photo.
   - The picture is shown upright at the turn the reader read it at, and Flip (half a turn) and Turn 90° set it
     right; the book is then read again at that turn alone. Hebrew, English and Both say which language the title
     is in, Both at first, and read it again in that language alone (PP-OCR reads English whatever is chosen). The
-    file keeps the turn (quarter turns clockwise from the picture's first corner at its top left), not the
-    language.
+    file keeps no turn and no language: the order of the book's corners says the turn, the first being the one at the
+    text's top left (the owner, 2026-12-08).
   - The task asks no spine or cover: the box's shape and the finder's search already tell them apart, and
     nothing reads the label; the matcher's file keeps the finder's own (`req/shelves/matcher/export`).
   - Right-clicking the photo opens the shell's menu (`req/shell/image/menu`): off every book, Add a book here, which boxes an upright book centred
@@ -309,10 +347,24 @@ read for a title matcher; matching the titles is not part of it.
   - A book not yet approved opens with its title's text box focused and all its text selected, to retype.
   - Flip alone turns the picture: no Turn 90°, and no language choice, the title's language being plain from what is
     typed; a book read again is read in Hebrew and English.
-  - Removed by the owner on 2026-11-29: approved books are no longer cut out of the photo while tagging; each book's text on
-    its backing (`req/shelves/books/text`) keeps it legible.
-  - Each book has an id, kept in the model and in the file and never shown; a book the tagger adds has an id of its
-    own kind, so that finding again never gives two books one id. The tagger's work is the shell's GT actions
+  - Removed by the owner on 2026-11-29 (`req/shell/ground-truth/tagging`): approved books are no longer cut out of the
+    photo while tagging; each book's text on its backing (`req/shelves/books/text`) keeps it legible enough.
+  - The model's file since 2026-12-08 (`shelves/2`, the owner's calls in
+    [the model-format design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-format)): the books in the model's own order, the finder's and then each
+    added one where it was added, none moved when another goes; each its `id`, its four
+    `corners` to a tenth of a pixel, clockwise from the one at the top left of its text as it reads, and its text: `fields` where the text is set field by field, `text`
+    where it is the spine's text whole, never both. The photo's size is the file's `image.size`. Nothing of the
+    tagger's work is in it: Right is the shell's `approve` of the book's id, the typed fields going with it, and None
+    missed the shell's `checked` of the whole photo for `missed`; the reader's name is the run's. The file has
+    no `turn`: Flip lists the corners from the opposite one, a region is a share of the book as it reads, and the
+    finder's and the reader's output say a book the same way. A file of before
+    (`shelves-model/1`, and those before the schema), which says a `turn` beside corners listed from the photo's top
+    left, is refused since 2026-12-13, by the owner, every stored file being of now.
+  - Each book has an id, a whole number kept in the model and in the file and never shown, never given to another
+    book and never changed: one more than the largest the model has had, so the finder's books are 1, 2, … and
+    a book the tagger adds comes after them; where one was added on the photo alone before the finder answered, the
+    finder's books are numbered after it. A file or a log of before named them `b3` and `u2`; neither is read since
+    2026-12-13. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels
     it), Flip, a title committed (another book opened or the field left: one action, not one a key), Right, Not a
     book or Delete this book, a book added, None missed, and each answer of the reader landing on a book, which
@@ -321,13 +373,10 @@ read for a title matcher; matching the titles is not part of it.
     the title back together. A book may be added before Find books has run: the log then starts from the photo
     alone, with no book, and the books added are carried over when Find books runs. Save Draft keeps them and
     Load draft brings them back (`req/shell/ground-truth/save-draft`, `req/shell/ground-truth/draft-offer`); a draft
-    kept before Edit History is offered once (`req/shell/ground-truth/legacy`).
-    A run after stored ground truth (`req/shell/ground-truth/history-carry`) carries it onto the new books: a verdict, a
-    typed title, a turn and moved corners go to the book with the same id (a book moved since is found by the corners the
-    finder proposed for it), the books added and None missed stand as they were, and a book the tagger had worked on that
-    the run does not find is left out and counted on the status line. The file keeps `next`, the ids the finder's books and
+    kept before Edit History is deleted (`req/shell/ground-truth/old-stores`).
+    The file keeps `next`, the ids the finder's books and
     the added ones are given next, so an id given up is not given again after the file is read.
-    Test: `studies/shelves/tests/test_gt_actions.mjs`.
+    Test: `studies/shelves/web-tests/test_gt_actions.mjs`.
   - The file lists every book with its id and its verdict (right, or none while it is not decided), in the walk's
     order; the readers and the lab take the books marked right.
 
@@ -335,11 +384,20 @@ read for a title matcher; matching the titles is not part of it.
   book, take a box off the photo and out of the walk, found or added alike; nothing is left faint on the photo,
   and Back no longer brings it back.
 
-  Changed on 2026-11-17 with the GT action log (`docs/future-directions/edit-log/README.md`), replacing what is above
+  Changed on 2026-11-17 with the GT action log ([the edit-log design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/edit-log)), replacing what is above
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
-  Test: `studies/shelves/tests/test_shelves_page.py`.
+  Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Set by the owner on 2026-11-29 (`req/shell/analysis/modes`): an analysis Start began counts as a model on view from
+  Start on, so its photo can be edited before Find books answers; a press of Enter Edit Mode or Back to View Mode asks
+  Python nothing and keeps the study as it is. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+
+  Set by the owner on 2026-11-29 ([the analysis-modes
+  design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
+  §1, phase B), its layers (`req/shell/image/layers`): the book outlines are model, the current book's corner dots and
+  the book being drawn edit.
   </details>
 
 - `req/shelves/visibility` The study is shown to its owner's account alone.

@@ -15,7 +15,7 @@ from drivers import run_driver
 
 
 def run(case):
-    r = run_driver(os.path.join(HERE, 'harness_driver.mjs'), case, timeout=60, check=False)
+    r = run_driver(os.path.join(HERE, 'harness_driver.mjs'), case, check=False)
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())
     return r
@@ -38,7 +38,7 @@ def test_a_check_the_rest_needs_ends_the_run_where_it_fails():
 
 def test_a_failed_check_fails_a_run_of_plain_code_too():
     code = f'import {{ check }} from {json.dumps("file://" + os.path.join(HERE, "checks.mjs"))}; check(false, "plain"); process.exitCode = 0;'
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=30, check=False)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code], check=False)
     assert r.returncode == 1 and 'FAILED: plain' in r.stderr, r.stdout + r.stderr
 
 
@@ -54,10 +54,11 @@ def test_a_declared_warning_of_work_the_case_left_under_way_is_expected_too():
 
 
 def test_a_run_stopped_at_its_bound_says_how_far_it_got_and_what_the_page_did():
+    bound = 15  # the browser's launch and a page's load, with room on a runner busy with software-drawn 3D: Firefox there took over 5 s
     with pytest.raises(pytest.fail.Exception) as stopped:
-        run_driver(os.path.join(HERE, 'harness_driver.mjs'), 'hangs', timeout=15)
+        run_driver(os.path.join(HERE, 'harness_driver.mjs'), 'hangs', timeout=bound)
     said = str(stopped.value)
-    assert 'still running after 15 s' in said and 'ok: a step before the hang' in said, said
+    assert f'still running after {bound} s' in said and 'ok: a step before the hang' in said, said
     assert 'a step the page took' in said.partition('before the run ended')[2], said
 
 
@@ -77,6 +78,17 @@ def test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_cal
     r = run('uncounted')
     assert r.returncode == 1 and 'GET https://www.googleapis.com/drive/v3/files?q=slow' in r.stderr, r.stdout + r.stderr
     r = run('countedcall')
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_idle_across_a_new_document_whose_shell_is_not_yet_there_waits_for_it():
+    """missingbulb/RaunTruth#1467"""
+    r = run('newdocument')
+    assert r.returncode == 0 and 'settled on started 7' in r.stdout, r.stdout + r.stderr
+
+
+def test_a_warning_of_what_the_page_cut_by_reloading_itself_is_its_leaving():
+    r = run('leftbyitself')
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -149,9 +161,21 @@ def test_a_tests_own_route_answering_a_fakes_address_fails_the_run():
     assert r.returncode == 1 and 'a test answered what a fake answers' in r.stdout, r.stdout + r.stderr
 
 
+def test_a_body_the_page_posts_reaches_the_tests_own_answer():
+    r = run('posted')
+    assert r.returncode == 0 and "the page's body" in r.stdout, r.stdout + r.stderr
+
+
 def test_jsdelivr_answers_from_the_installed_libraries():
     r = run('cdn')
     assert r.returncode == 0 and 'served 1.19.8' in r.stdout, r.stdout + r.stderr
+
+
+def test_pythons_heavy_files_come_empty_unless_the_case_keeps_python():
+    r = run('python')
+    assert r.returncode == 0, r.stdout + r.stderr
+    seen = json.loads(r.stdout.split('python ', 1)[1])
+    assert seen == {'plain': [False, False, False, True], 'keeping': [True, True, True, True]}, seen
 
 
 def test_a_setup_reading_storage_runs_on_the_site_alone():
@@ -184,8 +208,22 @@ let n = 0, ring, next = new Promise((ok) => {{ ring = ok; }});
 const happen = () => {{ n++; ring(); next = new Promise((ok) => {{ ring = ok; }}); }};
 let first = true;
 const t0 = Date.now();
-const got = await untilHeard(async () => {{ const seen = n; if (first) {{ first = false; await Promise.resolve(); happen(); }} return seen > 0; }}, () => next, {{ timeout: 3000 }});
+const got = await untilHeard(async () => {{ const seen = n; if (first) {{ first = false; await Promise.resolve(); happen(); }} return seen > 0; }}, () => next);
 console.log(JSON.stringify({{ got, ms: Date.now() - t0 }}));'''
-    r = run_driver(None, node_args=['--input-type=module', '-e', code], timeout=30)
+    r = run_driver(None, node_args=['--input-type=module', '-e', code])
     said = json.loads(r.stdout.strip().splitlines()[-1])
     assert said['got'] and said['ms'] < 1000, said
+
+
+def test_a_call_to_the_browser_that_never_answers_trips_its_bound_saying_where_the_page_stood():
+    r = run('boundtrips')
+    said = r.stdout + r.stderr
+    assert 'the popup() evaluate gave no answer in 300 ms' in r.stdout, said
+    assert 'readyState: complete' in r.stdout and 'the text the page shows' in r.stdout and 'a save on its way' in r.stdout, said
+    assert "the device's newPage gave no answer in 300 ms" in r.stdout, said
+
+
+def test_a_bound_on_a_page_that_answers_nothing_says_so_and_ends():
+    r = run('boundstuck')
+    said = r.stdout + r.stderr
+    assert 'an evaluate on a stuck page gave no answer in 300 ms' in r.stdout and 'the page answered nothing' in r.stdout, said
