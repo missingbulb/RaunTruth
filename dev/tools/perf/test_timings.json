@@ -81,6 +81,168 @@
     "driver steps": 286.7,
     "python": 562.0
    }
+  },
+  {
+   "date": "2026-12-17",
+   "commit": "aac3f87c",
+   "what": "main, the comparison for the next row; local container, 4 cores, 8 workers (a different machine from the row above)",
+   "wall": 613.0,
+   "tests": 1948,
+   "seconds": 4594.9,
+   "groups": {
+    "shell page": {
+     "tests": 112,
+     "quick": 4,
+     "seconds": 1798.5,
+     "median": 12.1,
+     "slowest": 93.0
+    },
+    "cross-study walks": {
+     "tests": 22,
+     "quick": 0,
+     "seconds": 756.6,
+     "median": 36.6,
+     "slowest": 99.4
+    },
+    "study page": {
+     "tests": 22,
+     "quick": 4,
+     "seconds": 451.2,
+     "median": 18.35,
+     "slowest": 48.0
+    },
+    "render-cost": {
+     "tests": 6,
+     "quick": 0,
+     "seconds": 337.3,
+     "median": 45.0,
+     "slowest": 116.2
+    },
+    "study non-page": {
+     "tests": 409,
+     "quick": 267,
+     "seconds": 493.0,
+     "median": 0.0,
+     "slowest": 64.3
+    },
+    "web-tests non-page": {
+     "tests": 529,
+     "quick": 400,
+     "seconds": 302.9,
+     "median": 0.0,
+     "slowest": 26.0
+    },
+    "explorer": {
+     "tests": 30,
+     "quick": 5,
+     "seconds": 284.7,
+     "median": 7.8,
+     "slowest": 55.7
+    },
+    "tooling": {
+     "tests": 818,
+     "quick": 727,
+     "seconds": 170.7,
+     "median": 0.0,
+     "slowest": 20.6
+    }
+   },
+   "kinds": {
+    "start": 240.3,
+    "load": 682.3,
+    "actions": 574.7,
+    "page calls": 708.5,
+    "page work": 606.5,
+    "debounce": 17.8,
+    "sleep": 5.1,
+    "poll": 2.9,
+    "unavoidable": 0.0,
+    "frames": 199.7,
+    "page waits": 687.6,
+    "driver steps": 366.6,
+    "python": 800.7
+   }
+  },
+  {
+   "date": "2026-12-17",
+   "commit": "1c0c8eb6",
+   "what": "#1646: idle() one call into the page, Animation.enable dropped from motion pacing, render-cost collecting only for leak counts; same machine as the row above",
+   "wall": 533.0,
+   "tests": 1948,
+   "seconds": 3999.7,
+   "groups": {
+    "shell page": {
+     "tests": 112,
+     "quick": 4,
+     "seconds": 1554.1,
+     "median": 10.1,
+     "slowest": 85.1
+    },
+    "cross-study walks": {
+     "tests": 22,
+     "quick": 0,
+     "seconds": 680.8,
+     "median": 32.0,
+     "slowest": 76.7
+    },
+    "study page": {
+     "tests": 22,
+     "quick": 1,
+     "seconds": 417.4,
+     "median": 20.75,
+     "slowest": 49.4
+    },
+    "render-cost": {
+     "tests": 6,
+     "quick": 0,
+     "seconds": 239.2,
+     "median": 33.05,
+     "slowest": 80.5
+    },
+    "study non-page": {
+     "tests": 409,
+     "quick": 270,
+     "seconds": 430.4,
+     "median": 0.0,
+     "slowest": 57.5
+    },
+    "web-tests non-page": {
+     "tests": 529,
+     "quick": 398,
+     "seconds": 303.6,
+     "median": 0.0,
+     "slowest": 41.3
+    },
+    "explorer": {
+     "tests": 30,
+     "quick": 5,
+     "seconds": 240.5,
+     "median": 6.5,
+     "slowest": 46.1
+    },
+    "tooling": {
+     "tests": 818,
+     "quick": 725,
+     "seconds": 133.7,
+     "median": 0.0,
+     "slowest": 7.8
+    }
+   },
+   "kinds": {
+    "start": 222.5,
+    "load": 612.4,
+    "actions": 538.7,
+    "page calls": 534.2,
+    "page work": 559.1,
+    "debounce": 15.8,
+    "sleep": 5.0,
+    "poll": 2.9,
+    "unavoidable": 0.0,
+    "frames": 170.0,
+    "page waits": 458.3,
+    "driver steps": 390.1,
+    "python": 704.7
+   }
   }
  ]
 }
