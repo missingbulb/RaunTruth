@@ -218,6 +218,8 @@ try {
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
   await b.page.waitForSelector("#guide-dlg[open]");
+  const look = await b.page.evaluate(() => ({ steps: $("#guide-steps").children.length, brief: $("#guide-dlg").classList.contains("brief"), marker: getComputedStyle($("#guide-steps li")).listStyleType }));
+  check(look.steps > 1 && !look.brief && look.marker === "decimal", "the sign-in's guide, several steps with their screenshots, stays wide and numbered", look);
   await unsettled(b.page).click("#guide-go");
   await details.asked;
   const reading = await b.page.evaluate(() => [...shellForTests.work.doing]);

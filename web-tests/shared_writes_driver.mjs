@@ -50,9 +50,12 @@ const opened = async (page) => {
   await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", path.basename(image));
   await idle(page);
 };
-// the guide to Google's picker gone through, where the save opens it
+// a guide of one step reads as an ordinary dialog: no wider than the page's small dialogs (460px), its step not numbered
 const throughGuide = async (page) => {
   await page.waitForFunction(() => $("#guide-dlg").open);
+  const look = await page.evaluate(() => ({ width: $("#guide-dlg").getBoundingClientRect().width,
+    steps: $("#guide-steps").children.length, marker: getComputedStyle($("#guide-steps li")).listStyleType }));
+  await check(look.steps === 1 && look.width <= 460 && look.marker === "none", "the picker's guide, one step, is a small dialog with no number", look);
   await page.click("#guide-go");
 };
 const upload = async (page, guided = false) => {
