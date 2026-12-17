@@ -118,19 +118,23 @@ def test_the_settings_keys_are_read_each_null_where_the_file_holds_none(out):
     """req/shell/study/settings"""
     k = out['keys']
     assert k['held'] == {'title': 'A study', 'description': None, 'article': 'https://example.org/a', 'channels': [{'name': 'DAPI'}],
-                         'truth': {'areas': 3, 'ring': None}, 'measures': {'count': 'Cells'}}
+                         'truth': {'areas': 3, 'ring': None}, 'measures': {'count': 'Cells'}, 'areasBy': 'taggers'}
     assert k['absent'] == {'title': None, 'description': None, 'article': None, 'channels': None,
-                           'truth': {'areas': None, 'ring': None}, 'measures': None}
+                           'truth': {'areas': None, 'ring': None}, 'measures': None, 'areasBy': None}
+    # who marks the areas is one of the two values the file may hold, and none for any other
+    assert k['areasBy'] == {'owner': 'owner', 'taggers': 'taggers', 'other': None}
 
 
 def test_a_fallback_is_returned_causes_no_write_and_is_folded_into_the_next_ordinary_write_once(out):
     """req/shell/study/settings"""
     f = out['fallback']
-    assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None} and f['readWrites'] == 0
-    assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1}
+    assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None, 'areasBy': 'owner'} and f['readWrites'] == 0
+    assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1, 'areasBy': 'owner'}
     assert f['again'] is True
     # a stage the file holds is its own, whatever the fallback says
     assert f['ownStage'] == 'Analyze'
+    # and so is who marks the areas: a file saying taggers is never overwritten by the fallback's owner
+    assert f['ownAreasBy'] == {'read': 'taggers', 'written': 'taggers'}
 
 
 def test_every_read_after_the_settings_file_goes_out_at_once(out):

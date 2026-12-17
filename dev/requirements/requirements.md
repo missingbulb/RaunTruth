@@ -552,8 +552,17 @@ nobody has decided: what the page does there is not a requirement yet.
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
   </details>
 
-- `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
+- `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; its tags are edited there by the study's owner, its areas by whoever the study lets mark them, and an image with neither adds nothing for anyone else.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Add Area and the bin show to those the store lets
+  write the study's root, as below, and, where the study's setting says taggers mark the areas (`areas_by` is `taggers`,
+  `req/shell/study/settings`), also to anyone who may save to its data folders (`req/shell/data/roles`). The stage's freeze
+  holds for both: in a stage that freezes the study's data no one sees them. The tags stay the owner's: a tagger never sees the
+  tag field. Drive still decides what a save may do, so a tagger whom Drive does not let write the image's folder is told
+  Drive's refusal on the status line, as a model's save is. An image whose name another in its folder shares shows Add Area
+  disabled, its hover help saying "Another image in this folder has this name. Rename one in Drive so each can have its own
+  areas." (approved by the owner on 2026-12-17). Test: `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-17. An area marked or removed is written to the image's areas file
   (`req/shell/data/areas-file`), no longer to the study file's tags or the index: read afresh, changed and written back,
@@ -921,6 +930,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/roles` A study names its Drive root; Drive's own sharing decides who sees it, who hands in work and who manages it.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Where the study's setting says so (`areas_by` is
+  `taggers`, `req/shell/study/settings`), handing in work includes marking and removing an image's damaged areas and area of
+  interest (`req/shell/data/annotations`, `req/shell/data/areas-file`); otherwise those stay with who manages the study. Test:
+  `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). There are three levels, each Drive's
   sharing alone: seeing the study is reading its root; handing in work is writing its data folders, every listed
@@ -3896,6 +3910,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/settings` What a study's owner changes lives in the study's settings file on Drive, set on Study Setup; `study.json` holds only what is tied to the code.
   <details>
 
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). The settings file also holds who marks an
+  image's areas, `areas_by`: `owner` for those who manage the study alone, `taggers` for anyone who may save to its data
+  folders too (`req/shell/data/annotations`); any other value is none. Where the file holds none the page goes on with
+  `owner`, what every study did before, and the next ordinary write of the file writes it; no write is made to fill it in, and
+  a file saying `taggers` is never overwritten by it. Test: `web-tests/test_study_root.py`.
+
   Changed by the owner on 2026-12-15. The label of each result measure is dropped: Results titles a measure by its
   own title from `study.json` (`req/setup/results`), Study Setup sets no label, and a `measures` key a settings file
   still holds is kept as it is and read by nothing, so no fallback label is written into it. What follows is the requirement before it, kept for the record.
@@ -4895,8 +4915,16 @@ nobody has decided: what the page does there is not a requirement yet.
   the number; no row names where models live, which Sources says. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/tagging` Tagging settings holds the areas per image and the ring colour, each with hover help, and a preview showing both.
+- `req/setup/settings/tagging` Tagging settings holds the areas per image, the ring colour and who marks an image's areas, each with hover help, and a preview showing the first two.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). The section also holds a checkbox, "Taggers mark
+  damaged areas and areas of interest", with its `(?)`: "Ticked, anyone who may save to the study's data folders adds and
+  removes an image's damaged areas and area of interest. Unticked, only those who manage the study do." It is the settings
+  file's `areas_by` (`req/shell/study/settings`): ticked writes `taggers`, unticked `owner`, in one write that keeps every other
+  key, the status line then saying "Saved who marks the areas to the study."; where the file says none it shows unticked and
+  nothing is written. It cannot be changed in a stage that freezes the study's data. Test:
+  `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_page.py`.
 
   Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
 
