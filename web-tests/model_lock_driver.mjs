@@ -126,6 +126,20 @@ await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async ()
 kept = await stays();
 await check(kept.locked && kept.pressed === "true" && /lock was not changed/.test(kept.said), "unlocked as the network goes, the lock stays and the status says it was not changed", kept);
 await page.context().setOffline(false);
+// unlocked, and signed out in another tab while the write is under way: the lock stays, and the status says it was not changed
+const unlocking = held();
+drive.hold = () => unlocking.hold();
+await expecting(/401|webmanifest|sign/i, async () => {
+  await covering(page, "tagger.lock", "copy", "signed-out", async () => {
+    await unsettled(page).click("#gt-lock");
+    await unlocking.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    drive.hold = () => null; unlocking.release();
+    await idle(page);
+  });
+}, { maybe: true });
+kept = await stays();
+await check(kept.locked && kept.pressed === "true" && /lock was not changed: .*sign/i.test(kept.said), "unlocked as the sign-in goes elsewhere, the lock stays and the status says it was not changed for want of a sign-in", kept);
 await page.context().close();
 
 // someone else, the model locked: the lock shown closed and disabled, Load Common Model's badge showing it

@@ -30,7 +30,8 @@
 //   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
 //   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
 //     work the test holds back
-//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's
+//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's; signedOutElsewhere(page,
+//     { cutting: true }) under work the test holds back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
@@ -466,9 +467,10 @@ export function world(browser, origin) {
         // the test holds back (held.mjs), which then meets the network gone
         async goesOffline(page, { cutting = false } = {}) { if (!cutting) await atRest(); await page.context().setOffline(true, { cutting }); },
         async backOnline(page) { await page.context().setOffline(false); },
-        // signed out of Google in another tab of the site's: that tab forgets the sign-in, and Google refuses its tokens
-        async signedOutElsewhere(page) {
-          await atRest();
+        // signed out of Google in another tab of the site's: that tab forgets the sign-in, and Google refuses its tokens. cutting:
+        // under work the test holds back (held.mjs), which then meets the sign-in gone
+        async signedOutElsewhere(page, { cutting = false } = {}) {
+          if (!cutting) await atRest();
           google.revokeAll();
           const other = await page.context().newPage(); // visits again on purpose (another tab is the subject): the sign-out another tab makes is the change
           await other.goto(origin + "/app.webmanifest");

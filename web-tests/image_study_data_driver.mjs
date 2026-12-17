@@ -260,6 +260,20 @@ await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async ()
 gone = await lost("lost-two");
 check(!gone.kept && !gone.shown && /offline|internet/i.test(gone.said), "a tag added offline is not saved, is taken off again, and the status says so", gone);
 await page.context().setOffline(false);
+// a tag added, and signed out in another tab while its save is under way: not saved, and taken off the image again
+const signing = held();
+w.drive.hold = () => signing.hold();
+await expecting(/401|webmanifest|sign/i, async () => {
+  await covering(page, "images.save", "copy", "signed-out", async () => {
+    await page.fill("#file-tags-add", "Lost three"); await unsettled(page).click("#file-tags-go");
+    await signing.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    w.drive.hold = () => null; signing.release();
+    await idle(page);
+  });
+}, { maybe: true });
+gone = await lost("lost-three");
+check(!gone.kept && !gone.shown && /sign/i.test(gone.said), "a tag added as the sign-in goes elsewhere is not saved, is taken off again, and the status says it needs a sign-in", gone);
 await page.context().close();
 
 // a stage that freezes the study's data: the owner sees what the image carries and edits none of it
