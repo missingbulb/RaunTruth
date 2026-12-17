@@ -64,7 +64,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a page in a browser saying it is `ua` (the engine's own when null), with one image from Drive among the recents;
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
-  const device = w.device().with(ua ? { userAgent: ua } : {})
+  const device = w.device().keepsItsLog().with(ua ? { userAgent: ua } : {})
     .keeps({ "rauntruth-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
@@ -253,7 +253,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
 
 // ---- Study Setup: its report says it came from there, and names the study it shows ----
 {
-  const device = w.device().with({ userAgent: UA.chrome });
+  const device = w.device().keepsItsLog().with({ userAgent: UA.chrome });
   const ctx = await device.context();
   await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
   const page = await device.opensSetup("teststudy", { until: "none" });

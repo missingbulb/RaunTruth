@@ -12,7 +12,7 @@ import { world } from "./world.mjs";
 
 const { origin, server } = await serveSite({ "/web/blank.html": "<!doctype html><meta charset=utf-8><title>blank</title>" });
 const browser = await launch(pw), w = world(browser, origin);
-const page = await w.device().visits("/web/blank.html", { until: "none" });
+const page = await w.device().keepsItsLog().visits("/web/blank.html", { until: "none" });
 let failed = false;
 const holds = (ok, what, got) => { failed ||= !ok; check(ok, what, got); };
 
@@ -117,6 +117,17 @@ try {
     const q = new URL(url).searchParams;
     out.url = { length: url.length, budget: URL_BUDGET, cut: /Cut to fit/.test(q.get("actions")), error: (q.get("errors") || "").slice(0, 40), lines: (q.get("actions") || "").split("\n").length };
     out.short = problemUrl({ repo: "o/r", browser: { text: "Chrome", supported: true }, state: [], actions: ["a", "b"], errors: [] }).includes("Cut+to+fit");
+
+    // ---- the log's write: the page's work while under way, never new work begun, so a rest it falls in goes on ----
+    const { actionLog } = await import(`${location.origin}/web/base/action_log.js`);
+    const { work } = await import(`${location.origin}/web/base/pending.js`);
+    const pageLog = actionLog({ page: "study" });
+    await pageLog.ready;
+    const begun = work.started;
+    pageLog.add("report.open");
+    out.write = { pending: work.pending, doing: work.doing };
+    await pageLog.flush();
+    out.write = { ...out.write, after: work.pending, begun: work.started - begun };
     return { out, BUDGET, MAX_ERRORS };
   });
   const { out, BUDGET, MAX_ERRORS } = got;
@@ -141,6 +152,23 @@ try {
   holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);
   holds(!out.short, "an address within its budget is not cut");
   holds(out.quick.length === 1 && /Opened the study quick$/.test(out.quick[0]), "a visit's own lines, written before its start ends, are never an earlier visit's", out.quick);
+  holds(out.write.pending === 1 && out.write.after === 0 && out.write.begun === 0,
+    "the log's write is the page's work until it is written, and no work begun: a rest it falls in is not started over", out.write);
+  // ---- a device not keeping its log, as every other page test's: the log works, in the page's memory alone ----
+  const memory = await w.device().visits("/web/blank.html", { until: "none" });
+  const fake = await memory.evaluate(async () => {
+    const { clientLog, dbName } = await import(`${location.origin}/web/base/client_log.js`);
+    const codes = { "study.open": "Opened the study {v}" };
+    const log = clientLog({ page: "study", codes });
+    await log.ready;
+    log.add("study.open", "inmemory");
+    await log.flush();
+    const again = clientLog({ page: "study", codes });
+    await again.ready;
+    return { lines: log.lines(4), again: again.lines(4), kept: (await indexedDB.databases()).map((d) => d.name).filter((n) => n === dbName("study")) };
+  });
+  holds(fake.lines.length === 1 && /Opened the study inmemory$/.test(fake.lines[0]) && fake.again.some((l) => /inmemory$/.test(l)) && !fake.kept.length,
+    "a page test's log is kept in the page's memory: it reads back what it wrote, and the browser's storage holds none of it", fake);
 } catch (e) {
   console.error(e); failed = true;
 }
