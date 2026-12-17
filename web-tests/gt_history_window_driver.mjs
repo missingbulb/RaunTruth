@@ -57,15 +57,19 @@ await page.click("#history-btn");
 await check(await page.isVisible("#edit-history"), "pressed, the window shows");
 const geo = async () => {
   const [w, v, t, vars] = [await box(page, "#edit-history"), await box(page, "#image-view"), await box(page, "#edit-tools"), await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return parseFloat(c.getPropertyValue("--mm-width")); })];
-  return { right: v.r - w.r, bottom: v.b - t.b, above: t.t - w.b, w: w.w, h: w.h, expectW: vars * 1.4, expectH: Math.min((vars + 24) * 2.5, v.b - v.t - 24 - (t.b - w.b)) };
+  return { right: v.r - w.r, bottom: v.b - w.b, joined: t.r === w.r && t.b === w.b, w: w.w, h: w.h, expectW: vars * 1.4, expectH: Math.min((vars + 24) * 2.5, v.b - v.t - 24) };
 };
 await atRest(page, "#edit-history");
 let g = await geo();
-await check(g.right === 12 && g.bottom === 12 && g.above === 8 && Math.abs(g.w - g.expectW) < 0.5 && Math.abs(g.h - g.expectH) < 0.5 && g.h === 560, "it floats at the image's bottom right, 12 px in, just above its bar, 1.4 times the minimap's width and 2.5 times its height", g);
+await check(g.right === 12 && g.bottom === 12 && g.joined && Math.abs(g.w - g.expectW) < 0.5 && Math.abs(g.h - g.expectH) < 0.5 && g.h === 560, "it floats at the image's bottom right, 12 px in, grown out of its bar at that corner, 1.4 times the minimap's width and 2.5 times its height", g);
+// Clear all history shares the bar's row, left of Undo, and no line of hint stands above it
+const row = await page.evaluate(() => { const c = $("#eh-clear").getBoundingClientRect(), t = $("#edit-tools").getBoundingClientRect(), u = $("#gt-undo").getBoundingClientRect();
+  return { mid: Math.round((c.top + c.bottom) / 2 - (t.top + t.bottom) / 2), left: c.right <= u.left, words: $(".eh-foot").textContent.trim() }; });
+await check(Math.abs(row.mid) <= 1 && row.left && row.words === "Clear all history…", "Clear all history sits on the bar's row, left of Undo, alone in the window's foot", row);
 await page.setViewportSize({ width: 1400, height: 520 });
 await settle(page);
 g = await geo();
-await check(g.h < 560 && Math.abs(g.h - g.expectH) < 0.5 && g.bottom === 12 && g.above === 8, "in a shorter view it is never taller than the view less its margins and its bar", g);
+await check(g.h < 560 && Math.abs(g.h - g.expectH) < 0.5 && g.bottom === 12 && g.joined, "in a shorter view it is never taller than the view less its margins", g);
 await page.setViewportSize({ width: 1400, height: 900 });
 
 // its rows: the count, newest on top, the current one dotted, what was undone above it until a new action
@@ -216,7 +220,7 @@ const place = await page.evaluate(() => ({ bar: $("#history-btn").parentElement 
   tool: $("#history-btn").classList.contains("tool"), icon: !!$("#history-btn svg") && !$("#history-btn").textContent.replace(/[123\s]/g, ""),
   afterRedo: !!($("#gt-redo").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
 await check(place.bar && place.tool && place.icon && place.afterRedo && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
-  "Edit History's switch is an icon button in the bar under its window, after Redo, pressed while the window shows; there is no checkbox for it", place);
+  "Edit History's switch is an icon button in the bar its window grows out of, after Redo, pressed while the window shows; there is no checkbox for it", place);
 const kept = await page.evaluate(() => [sessionStorage.getItem("rauntruth-gt-history"), localStorage.getItem("rauntruth-gt-history")]);
 await check(kept[0] === "on" && kept[1] === null, "the choice is kept for the visit, in the tab's storage, and not on the device", kept);
 await page.reload(); // visits again on purpose (a reload is the subject): the choice is the visit's, kept by the tab across a reload

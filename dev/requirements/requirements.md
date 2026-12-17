@@ -977,7 +977,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Safari, the dimmed backdrop behind a closing dialog, which those browsers draw only while the dialog is open (left so
   by the owner on 2026-11-28). The line
   saying the study's stage keeps its place from the start, so nothing below it is pushed.
-  Edit History draws in toward its button as it hides. Grid and List change by one fading into the other. The
+  Edit History shrinks back into its bar as it hides. Grid and List change by one fading into the other. The
   button of the step to do
   shines three times and then rests, still the primary. With animations off or reduced motion asked for each of these
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
@@ -1688,9 +1688,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-17, choosing between mock-ups after neither the image's toolbar nor the Analysis box
   read as their place: Undo, Redo and Edit History's switch are one small bar floating over the image at its bottom
-  right, in that order, the switch set apart by a divider, its buttons icons alone; the Edit History window opens
-  directly above the bar, their right edges in line, and draws in toward the bar as it hides. The bar is there while
-  any of its buttons is. Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  right, in that order, the switch set apart by a divider, its buttons icons alone; the bar is there while any of its
+  buttons is. Corrected by the owner the same day, as the avatar's menu opens around the avatar: the switch expands
+  the bar into the Edit History window and collapses it back. The bar stays where it is, as the window's bottom-right
+  corner, and the window grows out of it up and to the left and shrinks back into it, animated where animations are
+  on; the window's ✕ collapses it too. Its foot is the bar's row: Clear all history… at its left, and no hint line
+  (the switch's tooltip says a row is clicked to go back to it). Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
   mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:

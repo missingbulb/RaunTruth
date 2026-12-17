@@ -10,7 +10,7 @@ import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import { record, begun, moved } from "./page_motions.mjs";
+import { record, begun, moved, played, ran, atRest } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -200,14 +200,32 @@ await mustHold(split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.te
 const spill = await page.evaluate(() => { const box = document.querySelector("#image-view").getBoundingClientRect();
   return [...document.querySelectorAll("#edit-tools > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });
 await mustHold(spill.length >= 3 && spill.every((b) => !b.over && !b.key), "the edit bar's buttons hold their icon alone, nothing past their edge", spill);
-// the Edit History window shows over its bar, right-aligned with it
-const wasShut = await page.isHidden("#edit-history");
-if (wasShut) await page.click("#history-btn");
+// the Edit History window is its bar grown: the bar stays where it was, and the window's bottom-right corner is the bar's
+const barAt = () => page.evaluate(() => { const r = document.querySelector("#edit-tools").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); });
+if (!(await page.isHidden("#edit-history"))) { await page.click("#history-btn"); await page.waitForFunction(() => !document.querySelector("#edit-history").checkVisibility()); }
+const shut = await barAt();
+let n = await played(page);
+await page.click("#history-btn");
+const grew = await ran(page, n, [{ name: "clip-path" }]);
 await page.waitForFunction(() => document.querySelector("#edit-history").checkVisibility());
+await atRest(page, "#edit-history");
+await mustHold(!grew.missing && await page.evaluate(() => (/^inset\((.*)\)$/.exec(getComputedStyle(document.querySelector("#edit-history")).clipPath)?.[1].split(" ").every((x) => parseFloat(x) <= 0))),
+  "Edit History's growing out of its bar is a motion that starts and ends with the whole window shown", grew);
 const stacked = await page.evaluate(() => { const w = document.querySelector("#edit-history").getBoundingClientRect(), t = document.querySelector("#edit-tools").getBoundingClientRect();
-  return { gap: Math.round(t.top - w.bottom), right: Math.round(t.right - w.right) }; });
-if (wasShut) { await page.click("#history-btn"); await page.waitForFunction(() => !document.querySelector("#edit-history").checkVisibility()); }
-await mustHold(stacked.gap >= 0 && stacked.gap <= 12 && Math.abs(stacked.right) <= 1, "the Edit History window opens just above its bar, their right edges in line", stacked);
+  return { bottom: Math.round(t.bottom - w.bottom), right: Math.round(t.right - w.right), above: Math.round(t.top - w.top) }; });
+const open = await barAt();
+await mustHold(stacked.bottom === 0 && stacked.right === 0 && stacked.above > 100 && open.join() === shut.join(),
+  "pressed, Edit History grows out of its bar: the bar stays put, at the window's bottom-right corner", { stacked, shut, open });
+// pressed again, it shrinks back into the bar, which is left where it was
+n = await played(page);
+await page.click("#history-btn");
+const shrank = await ran(page, n, [{ name: "clip-path" }]);
+await atRest(page, "#edit-history");
+await mustHold(!shrank.missing && await page.isHidden("#edit-history") && (await barAt()).join() === shut.join(),
+  "pressed again, Edit History shrinks back into its bar, which stays put", { shrank, bar: await barAt() });
+await page.click("#history-btn");
+await page.waitForFunction(() => document.querySelector("#edit-history").checkVisibility());
+await atRest(page, "#edit-history");
 await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
   { analysis: await beside(1), summary: await beside(2) });
 // the header's controls sit at its far edge, the title at its near one (row-indicators-edges)

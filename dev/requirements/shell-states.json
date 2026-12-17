@@ -574,7 +574,7 @@
                     {"name": "Clear all history", "select": "#eh-clear", "control": true, "req": "req/shell/ground-truth/clear", "steady": "under a window no path opens", "rule": [{"is": "shown", "unwalked": "the window is closed until its button is pressed, which no path does"}]}
                   ]
                 },
-                {"name": "Edit bar", "select": "#edit-tools", "req": "req/shell/ground-truth/history", "about": "Undo, Redo and Edit History's button, at the image's bottom right under the Edit History window; there while any of its buttons is",
+                {"name": "Edit bar", "select": "#edit-tools", "req": "req/shell/ground-truth/history", "about": "Undo, Redo and Edit History's button, at the image's bottom right, the Edit History window expanding out of it; there while any of its buttons is",
                   "rule": [
                     {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
                   ],

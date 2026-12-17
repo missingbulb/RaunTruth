@@ -43,20 +43,29 @@
 .gt-access { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--line); font-size: var(--fs-6); color: var(--dim); }
 .gt-access[data-access="signedout"], .gt-access[data-access="nosave"], .gt-access[data-access="view"], .gt-access[data-access="unpermitted"], .gt-access[data-access="unset"], .gt-access[data-access="offline"], .gt-access[data-access="failed"] { border-left-color: var(--warn); color: var(--text); }
 .gt-access .gt-say { flex: 1 1 100%; }
-/* Edit History draws in toward its button in the edit bar, under its right end */
-#edit-history { transform-origin: calc(100% - 20px) calc(100% + 24px); transition: opacity var(--fold), transform var(--fold), display var(--fold) allow-discrete; }
-#edit-history[hidden] { opacity: 0; transform: scale(.2); }
-@starting-style { #edit-history:not([hidden]) { opacity: 0; transform: scale(.2); } }
+/* Edit History is its bar grown (req/shell/ground-truth/history): the window's bottom-right corner is the bar's, which
+   stays put over it, and it opens and closes as a clip between the bar's outline and the whole window, its shadow
+   included */
+/* the bar's size: three 32px buttons, the divider, the gaps, its padding and border */
+#edit-history, #edit-tools { --eh-bar-w: 117px; --eh-bar-h: 40px; }
+#edit-history { margin-bottom: calc(-8px - var(--eh-bar-h));
+  clip-path: inset(-16px); transition: clip-path var(--fold), display var(--fold) allow-discrete; }
+#edit-history[hidden] { clip-path: inset(calc(100% - var(--eh-bar-h)) 0 0 calc(100% - var(--eh-bar-w)) round var(--r-ctl)); }
+@starting-style { #edit-history:not([hidden]) { clip-path: inset(calc(100% - var(--eh-bar-h)) 0 0 calc(100% - var(--eh-bar-w)) round var(--r-ctl)); } }
+/* the window's foot is the bar's row: Clear all history at its left, the bar at its right */
+#edit-history .eh-foot { height: calc(var(--eh-bar-h) - 2px); box-sizing: border-box; padding: 0 var(--eh-bar-w) 0 8px; }
 /* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
 #edit-mode.on { border-color: var(--accent); color: var(--accent); }
 /* the Analysis box's mode button (req/shell/analysis/modes), across the box under its header */
 #mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
 #mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
 #edit-mode { flex: 1 0 auto; white-space: nowrap; }
-/* Undo, Redo and Edit History, a bar at the image's bottom right under the Edit History window (req/shell/ground-truth/history),
-   there while any of its buttons is */
-#edit-tools { display: flex; align-items: center; gap: 2px; padding: 3px; flex: none; border: 1px solid var(--line); border-radius: var(--r-ctl);
-  background: var(--panel); box-shadow: 0 2px 8px var(--shadow-strong); }
+/* Undo, Redo and Edit History, a bar at the image's bottom right that Edit History grows out of (req/shell/ground-truth/history),
+   there while any of its buttons is; its frame is the window's while that is open */
+#edit-tools { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 3px; flex: none; box-sizing: border-box;
+  width: var(--eh-bar-w); height: var(--eh-bar-h); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 2px 8px var(--shadow-strong);
+  transition: border-color var(--fold), box-shadow var(--fold), background-color var(--fold); }
+#edit-history:not([hidden]) + #edit-tools { border-color: transparent; box-shadow: none; background-color: transparent; }
 #edit-tools:not(:has(> .tool:not([hidden]))) { display: none; }
 #edit-tools > .tool { width: 32px; height: 32px; }
 #edit-tools > .tool:not([aria-pressed="true"]) { border-color: transparent; }
