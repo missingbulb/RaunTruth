@@ -72,8 +72,8 @@ async function changedAt(pred, act, change) {
 const names = held();
 drive.hold = (call) => (call.batched && call.fields === "name" ? (drive.hold = () => names.hold(), names.hold()) : null);
 const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["drive"], accept: ".png,.tif" } } });
+await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
-  await names.asked;
   await page.context().setOffline(true, { cutting: true });
   letGo = () => { drive.hold = () => null; names.release(); };
   await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 17);
@@ -294,6 +294,13 @@ const loadHeld = async (at) => {
   return async () => h.release();
 };
 const listsOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
+// the change made on the held call, which then goes on; the network cut under it
+const meets = (goOn, change) => async () => { change(); await goOn(); await idle(page); };
+const cutHeld = async (goOn) => {
+  letGo = goOn;
+  await page.context().setOffline(true, { cutting: true });
+  await until(page, () => window.shellForTests.work.pending === 0);
+};
 const reads = (file) => (c) => c.kind === "download" && c.id === file.id;
 const created = upload;
 let m = await modelled(s7);
@@ -311,15 +318,15 @@ await expecting(SAYS, () => covering(page, "data.catch-up-files", "copy", "offli
 }), { maybe: true });
 await online();
 m = await modelled(s1);
-goOn = await loadHeld(listsOf(s1));
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.model", "id", "deleted", async () => {
-  await changedAt(reads(m), goOn, () => w.removeFile(m));
+  await meets(goOn, () => w.removeFile(m))();
   await check((await folderSays(s1)).err, "a model deleted in Drive as it is read: the folder says it could not be read", await folderSays(s1));
 }), { maybe: true });
 m = await modelled(s1);
-goOn = await loadHeld(listsOf(s1));
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.model", "id", "offline", async () => {
-  await cutAt(reads(m), goOn);
+  await cutHeld(goOn);
   await check((await folderSays(s1)).err, "offline as a model is read: the folder says so", await folderSays(s1));
 }), { maybe: true });
 await online();
@@ -344,23 +351,23 @@ await expecting(SAYS, () => covering(page, "data.summary-create", "id", "offline
 }), { maybe: true });
 await online();
 m = await modelled(s5);
-goOn = await loadHeld(listsOf(s5));
+goOn = await loadHeld(asksOurs(s5Summary));
 await expecting(SAYS, () => covering(page, "data.summary-ours", "verdict", "offline", async () => {
-  await cutAt(asksOurs(s5Summary), goOn);
+  await cutHeld(goOn);
   await check((await folderSays(s5)).err, "offline as the page asks whether it made the model summary: the folder says so", await folderSays(s5));
 }), { maybe: true });
 await online();
 m = await modelled(s2);
-goOn = await loadHeld(reads(m));
+goOn = await loadHeld(replaces(s2Summary));
 await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "trashed", async () => {
-  await changedAt(replaces(s2Summary), goOn, () => w.trashFile(s2Summary));
+  await meets(goOn, () => w.trashFile(s2Summary))();
   await check((await folderSays(s2)).err, "the model summary put in Drive's bin: the folder says it was not saved", await folderSays(s2));
 }), { maybe: true });
 w.restoreFile(s2Summary);
 m = await modelled(s2);
-goOn = await loadHeld(reads(m));
+goOn = await loadHeld(replaces(s2Summary));
 await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "offline", async () => {
-  await cutAt(replaces(s2Summary), goOn);
+  await cutHeld(goOn);
   await check((await folderSays(s2)).err, "offline as the model summary is saved: the folder says so", await folderSays(s2));
 }), { maybe: true });
 await online();
