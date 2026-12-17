@@ -1,5 +1,7 @@
 # Video 1 — "A study, start to publication" (the walkthrough)
 
+**Published:** [on YouTube](https://www.youtube.com/watch?v=C3OCNBpMqw0).
+
 **Job:** show a lab what running a study in RaunTruth is like, for the two people it takes: the study's **owner**
 (the PI or lab manager, in Study Setup) and a **tagger** (the student who corrects the models, on the study's page).
 By its end a viewer knows which page is theirs, what each stage asks of them, and how a request from one reaches

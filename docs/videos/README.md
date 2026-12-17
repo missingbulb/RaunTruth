@@ -8,7 +8,7 @@ linked from here once published.
 | Video | For | Job | State |
 |---|---|---|---|
 | [Teach it one image at a time](2-the-loop.md) | PIs and lab managers meeting RaunTruth | the pitch: today's pain against the annotate-and-improve loop | made, in the playful cut, on another platform |
-| [A study, start to publication](1-full-workflow.md) | the researcher who will run a study | every action, Setup to Public | storyboarded on the redesigned Study Setup (owner and tagger), with the vascular study; screenshots captured, final edit on another platform |
+| [A study, start to publication](1-full-workflow.md) | the researcher who will run a study | every action, Setup to Public | [published on YouTube](https://www.youtube.com/watch?v=C3OCNBpMqw0), made from the storyboard on the redesigned Study Setup (owner and tagger), with the vascular study |
 
 ## How a scene is built
 
