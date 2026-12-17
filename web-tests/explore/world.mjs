@@ -125,8 +125,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
-    reload: { when: (v) => v.online !== false, run: async () => { // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
-      try { await page.reload(); } catch (e) {
+    reload: { when: (v) => v.online !== false, run: async () => {
+      try { await page.reload(); } catch (e) { // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
         // a reload the browser refused leaves the app's old page standing in Playwright's WebKit, where a person's browser shows its error page
         if (await page.evaluate(() => !!window.shellForTests).catch(() => false)) await page.goto("about:blank").catch(() => {});
         throw e;
