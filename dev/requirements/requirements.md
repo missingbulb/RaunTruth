@@ -1885,8 +1885,11 @@ nobody has decided: what the page does there is not a requirement yet.
   only a local edit, with no icons; its tooltip says which ("Local edit, only on this device", "In the Common Model"),
   then who made it. The Common Model's edits fold into one row, folded at first, "Common Model · N edits", its chevron
   unfolding them and a click on it, Go back, returning to the last of them: users care most for their own edits. The
-  algorithm's runs, the image's opening and a base stand apart, untoned, each in its own row. The Common Model is the
-  one this device last loaded or updated, kept with the draft; nothing more is fetched to mark the rows. Tests:
+  algorithm's runs, the image's opening and a base stand apart, each in its own row. The Common Model is the
+  one this device last loaded or updated, kept with the draft; nothing more is fetched to mark the rows. Corrected by
+  the owner the same day: what lies under the Common Model is in it too, so the run and the image's opening under it are
+  blue; the times are one column, a fold's chevron in the column of the current row's dot, and only the edits unfolded
+  from the Common Model's row indented, a little. Tests:
   `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_history_page.py`.
   </details>
 

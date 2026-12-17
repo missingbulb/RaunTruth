@@ -98,7 +98,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
         row.what = text(a, 1);
       }
       if (i < dead) { row.go = null; if (a.type !== "open") row.title = "earlier history, not replayable in this version"; }
-      if (isUser(a)) row.tone = i < common ? "shared" : "local";
+      if (i < common) row.tone = "shared"; else if (isUser(a)) row.tone = "local";
       return Object.assign(row, extra);
     };
     // the actions in force that fold: consecutive, of one type, taken whole by the current run's replay
@@ -171,8 +171,9 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
     if (r.tone) when.classList.add(r.tone);
     const help = r.tone === "local" ? ["Local edit, only on this device", by] : r.tone === "shared" ? ["In the Common Model", by] : [by];
     if (help.some(Boolean)) when.dataset.help = help.filter(Boolean).join(", ");
-    const parts = [dot];
-    if (r.group) {
+    const parts = [];
+    if (!r.group) parts.push(dot);
+    else {
       const chev = document.createElement("button");
       chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));
       chev.setAttribute("aria-label", r.open ? "Fold these actions" : "Unfold these actions"); chev.textContent = r.open ? "▾" : "▸";

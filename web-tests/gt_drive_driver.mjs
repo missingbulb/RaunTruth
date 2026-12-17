@@ -132,7 +132,8 @@ const listed = () => page.evaluate(() => {
     const when = li.querySelector(".when"), what = li.querySelector(".what");
     return { cls: li.className, what: what?.textContent.trim(), text: li.textContent, local: !!when?.classList.contains("local"), shared: !!when?.classList.contains("shared"),
       blue: !!when && getComputedStyle(when).color === paint(css("--accent")), orange: !!when && getComputedStyle(when).color === paint(css("--orange")),
-      help: when?.dataset.help ?? "", left: !!when && !!what && when.getBoundingClientRect().right <= what.getBoundingClientRect().left };
+      help: when?.dataset.help ?? "", left: !!when && !!what && when.getBoundingClientRect().right <= what.getBoundingClientRect().left,
+      x: when?.getBoundingClientRect().left, lead: li.firstElementChild?.getBoundingClientRect().left, chev: !!li.querySelector(".eh-fold"), member: li.classList.contains("member") };
   });
 });
 let rowsNow = await listed();
@@ -140,14 +141,19 @@ const group = rowsNow.find((r) => /\bshared\b/.test(r.cls));
 const mine = rowsNow.filter((r) => r.local);
 await check(!!group && group.what === `Common Model · ${sharedEdits} edit${sharedEdits === 1 ? "" : "s"}` && group.blue && /Go back/.test(group.text)
   && mine.length === 1 && mine[0].orange && /^Local edit/.test(mine[0].help) && rowsNow.every((r) => !r.what || r.left)
-  && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && !r.local && !r.shared),
-  "Edit History folds what the Common Model holds into one blue-timed row, the edit since is orange and called a local edit, each row's time on its left, and the run stands apart", rowsNow);
+  && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && r.shared && r.blue) && rowsNow.some((r) => r.what === "Image opened" && r.shared && r.blue),
+  "Edit History folds the Common Model's edits into one blue-timed row, the run and the image's opening under it blue too, the edit since orange and called a local edit, each row's time on its left", rowsNow);
+// the times are one column, the fold's chevron in the column of the dot (owner, 2026-12-17)
+const timed = rowsNow.filter((r) => r.x !== undefined);
+await check(timed.length >= 4 && timed.every((r) => r.x === timed[0].x && r.lead === timed[0].lead) && rowsNow.some((r) => r.chev),
+  "every row's time starts in one column, the chevron where the other rows have their dot", timed);
 await check(await page.evaluate(() => !document.querySelector("#eh-clear")), "there is no Clear all history");
 // unfolded, the Common Model's edits each show, their times blue
 await page.click("#eh-list > li.shared .eh-fold");
 rowsNow = await listed();
-const members = rowsNow.filter((r) => r.shared && !/\bshared\b/.test(r.cls));
-await check(members.length === sharedEdits && members.every((r) => r.blue && /^In the Common Model/.test(r.help)), "unfolded, each of the Common Model's edits shows, its time blue", rowsNow);
+const members = rowsNow.filter((r) => r.member), column = rowsNow.find((r) => !r.member && r.x !== undefined)?.x ?? NaN;
+await check(members.length === sharedEdits && members.every((r) => r.blue && /^In the Common Model/.test(r.help) && r.x > column && r.x <= column + 16),
+  "unfolded, each of the Common Model's edits shows, its time blue and indented a little", { column, rowsNow });
 await page.click("#eh-list > li.shared .eh-fold");
 // a click on the folded row goes back to the Common Model: the edit since is undone, struck, and can be redone
 await page.click("#eh-list > li.shared .what");

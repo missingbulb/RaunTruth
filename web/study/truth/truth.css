@@ -11,7 +11,7 @@
 #eh-list li:first-child { border-top: 0; }
 #eh-list li.go { cursor: pointer; }
 #eh-list li.go:hover { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-#eh-list .dot { width: 8px; flex: none; color: var(--accent); }
+#eh-list .dot { width: 12px; flex: none; color: var(--accent); }
 #eh-list .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #eh-list .when { flex: none; color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
 #eh-list .when.shared { color: var(--accent); }
@@ -22,11 +22,11 @@
 #eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: var(--z-over); box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
 #eh-list li.floor:not(.here), #eh-list li.dead { color: var(--dim); }
 #eh-list li.dead .what { color: var(--dim); opacity: .7; }
-#eh-list li.member { padding-left: 22px; }
+#eh-list li.member { padding-left: 18px; }
 #eh-list li.mark { color: var(--dim); font-size: var(--fs-4); background: var(--bg); }
 #eh-list li.day { height: 22px; font-size: var(--fs-4); color: var(--dim); background: var(--bg); }
 #eh-list li.spacer { padding: 0; border: 0; }
-#eh-list .eh-fold { width: 14px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: var(--dim); font-size: var(--fs-4); cursor: pointer; }
+#eh-list .eh-fold { width: 12px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: var(--dim); font-size: var(--fs-4); cursor: pointer; }
 .eh-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-top: 1px solid var(--line); font-size: var(--fs-4); color: var(--dim); }
 .v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: var(--z-over); }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
