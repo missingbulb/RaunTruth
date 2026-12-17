@@ -284,7 +284,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
   if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
   const { items, file, doc } = await readHead(reader, root, fresh);
   reader = past(reader, fresh);
-  const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
+  let indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   /** @template T @param {() => Promise<T>} run @returns {Promise<T | null>} */
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
@@ -293,7 +293,13 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
   const limit = limiter(AT_ONCE);
   /** @type {[ImagesDoc | null, Record<string, ArrayBuffer | null> | null, Record<string, unknown> | null]} */
   const [held, previewData, summaryData] = await Promise.all([
-    indexFile ? limit(() => parsed(reader, indexFile)) : null,
+    indexFile ? limit(async () => {
+      try { return JSON.parse(await reader.text(/** @type {string} */ (indexFile))); } catch (e) {
+        // an index file deleted behind the page is forgotten, so the next ordinary write makes it again (req/shell/data/index)
+        if (refusalOf(e).kind === "missing") indexFile = null;
+        return null;
+      }
+    }) : null,
     previews ? Promise.all(Object.entries(previewFiles).map(async ([folder, id]) => [folder, await limit(() => attempt(() => reader.bytes(id)))])).then(Object.fromEntries) : null,
     summaries ? Promise.all(Object.entries(summaryFiles).map(async ([folder, id]) => [folder, await limit(() => parsed(reader, id))])).then(Object.fromEntries) : null,
   ]);
