@@ -34,13 +34,13 @@ Silent cases, each with the owner's decision:
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | unknown | verdict x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | missing |  | cannot arise |
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | denied |  | cannot arise |
-| `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | **none** |
-| `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | **none** |
+| `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/data_cells_driver.mjs |
+| `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.ahead` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | denied |  | cannot arise |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | unknown | id x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | missing |  | cannot arise |
 | `data.folder-names` | `web/study-management/data_mode.js` | names (read) | id, sign-in | denied |  | cannot arise |
-| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | **none** |
+| `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | missing | copy x deleted, copy x trashed | web-tests/data_cells_driver.mjs |
 | `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | changed | copy x renamed, copy x edited | web-tests/data_cells_driver.mjs |
 | `data.index` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | unknown | copy x offline | web-tests/data_cells_driver.mjs |
@@ -51,7 +51,7 @@ Silent cases, each with the owner's decision:
 | `data.model` | `web/study-management/data_mode.js` | file (read) | id, sign-in | unknown | id x offline, id x throttled, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.model` | `web/study-management/data_mode.js` | file (read) | id, sign-in | denied |  | cannot arise |
 | `data.name-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | missing | copy x deleted, copy x trashed | kept away: a save makes the study's settings file anew where it is gone |
-| `data.name-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | denied | copy x signed-out | **none** |
+| `data.name-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | denied | copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.name-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | changed | copy x renamed, copy x edited | web-tests/data_cells_driver.mjs |
 | `data.name-files` | `web/study-management/data_mode.js` | setStudy (write) | copy | unknown | copy x offline | web-tests/data_cells_driver.mjs |
 | `data.preview-image` | `web/study-management/data_mode.js` | file (read) | id, sign-in | missing | id x deleted, id x unshared | web-tests/data_cells_driver.mjs |
@@ -60,29 +60,29 @@ Silent cases, each with the owner's decision:
 | `data.previews-create` | `web/study-management/data_mode.js` | create (write) | id | missing | id x deleted, id x trashed | web-tests/data_cells_driver.mjs |
 | `data.previews-create` | `web/study-management/data_mode.js` | create (write) | id | denied | id x unshared, id x signed-out | web-tests/data_cells_driver.mjs |
 | `data.previews-create` | `web/study-management/data_mode.js` | create (write) | id | unknown | id x offline | web-tests/data_cells_driver.mjs |
-| `data.previews-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | denied | verdict x signed-out | **none** |
+| `data.previews-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | denied | verdict x signed-out | web-tests/data_cells_driver.mjs |
 | `data.previews-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | unknown | verdict x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.previews-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | missing |  | cannot arise |
 | `data.previews-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | missing | id x deleted, id x trashed, copy x deleted, copy x trashed | web-tests/data_cells_driver.mjs |
-| `data.previews-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | denied | id x signed-out, copy x signed-out | **none** |
+| `data.previews-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | denied | id x signed-out, copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.previews-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | unknown | id x offline, copy x offline | web-tests/data_cells_driver.mjs |
 | `data.relist` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | web-tests/data_cells_driver.mjs |
 | `data.relist` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | unknown | listing x offline, id x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.relist` | `web/study-management/data_mode.js` | all (read) | listing, id, sign-in | denied |  | cannot arise |
 | `data.request` | `web/study-management/data_mode.js` | writeRequested (write) | copy | missing | copy x deleted, copy x trashed | web-tests/data_cells_driver.mjs |
-| `data.request` | `web/study-management/data_mode.js` | writeRequested (write) | copy | denied | copy x signed-out | **none** |
+| `data.request` | `web/study-management/data_mode.js` | writeRequested (write) | copy | denied | copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.request` | `web/study-management/data_mode.js` | writeRequested (write) | copy | changed | copy x renamed, copy x edited | web-tests/data_cells_driver.mjs |
 | `data.request` | `web/study-management/data_mode.js` | writeRequested (write) | copy | unknown | copy x offline | web-tests/data_cells_driver.mjs |
 | `data.summary-create` | `web/study-management/data_mode.js` | create (write) | id | missing | id x deleted, id x trashed | web-tests/data_cells_driver.mjs |
 | `data.summary-create` | `web/study-management/data_mode.js` | create (write) | id | denied | id x unshared, id x signed-out | web-tests/data_cells_driver.mjs |
 | `data.summary-create` | `web/study-management/data_mode.js` | create (write) | id | unknown | id x offline | web-tests/data_cells_driver.mjs |
-| `data.summary-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | denied | verdict x signed-out | **none** |
+| `data.summary-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | denied | verdict x signed-out | web-tests/data_cells_driver.mjs |
 | `data.summary-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | unknown | verdict x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.summary-ours` | `web/study-management/data_mode.js` | ours (read) | verdict, sign-in | missing |  | cannot arise |
 | `data.summary-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | missing | id x deleted, id x trashed, copy x deleted, copy x trashed | web-tests/data_cells_driver.mjs |
-| `data.summary-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | denied | id x signed-out, copy x signed-out | **none** |
+| `data.summary-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | denied | id x signed-out, copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.summary-replace` | `web/study-management/data_mode.js` | replace (write) | id, copy | unknown | id x offline, copy x offline | web-tests/data_cells_driver.mjs |
-| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | **none** |
+| `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | denied(signed-out) | copy x signed-out | web-tests/data_cells_driver.mjs |
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | missing | copy x deleted, copy x trashed | web-tests/data_cells_driver.mjs |
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | changed | copy x renamed, copy x edited | web-tests/data_cells_driver.mjs |
 | `data.tags` | `web/study-management/data_mode.js` | writeStudyData (write) | copy | unknown | copy x offline | web-tests/data_cells_driver.mjs |
