@@ -121,7 +121,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
   and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
   button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
-  it would have with a live token, making the same requests: an address naming an image and its model opens the
+  it would have with a live token, making the same requests (a request Google refused for a run-out sign-in, read or
+  write, the page's own settings file's included, waits the same way and is sent once more: approved by the owner on
+  2026-12-16, `req/shell/drive/outcomes`): an address naming an image and its model opens the
   study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
   overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
   (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
@@ -946,6 +948,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the owner accepts: Drive's bin keeps a deleted file for 30 days. Opening a study asks Drive whether the signed-in user may write the root and each listed
   folder, the folders in one batched request (approved by the owner, 2026-12-09); Update Common Model is offered for an image where Drive lets them
   write that image's folder. There is no Analysis folder to write. Test: `web-tests/test_study_root.py`, `web-tests/test_gt_drive_page.py`.
+  Where Drive did not answer whether the user may write (offline, throttled, a failure), the page says it could not
+  check and offers nothing either way, never "may not" (`req/shell/drive/outcomes`, set by the owner on 2026-12-16).
 
   Set by the owner on 2026-11-02; moved to the study's root on 2026-11-07. A study's `root` is a link to its
   Google Drive root folder, the only folder the repo names; who may read it is Drive's sharing of it, members only
@@ -1199,6 +1203,27 @@ nobody has decided: what the page does there is not a requirement yet.
   Auto-save images is on. Test: `web-tests/test_storage_page.py`, `web-tests/test_drive_cache_page.py`.
   </details>
 
+- `req/shell/drive/outcomes` Every answer of the storage layer is one of a few outcomes, and every caller says what the page does for each one it can meet.
+  <details>
+
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`). Drive, the sign-in or the
+  network may change behind the page between two of its requests; the layer turns whatever the store answers into one
+  of five outcomes, never an HTTP status: `ok` with what was asked; `missing`, the item is not there for this account
+  (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
+  account may not do that, with why (only a view, the sign-in's box unticked, not picked in Google's window, a file
+  this page did not make, signed out); `changed`, a save that found the file changed since the page read it; and
+  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no. Each
+  read or write answers only the outcomes it can meet, and a caller reaches the answer only by saying what it does for
+  each of them, which the type check holds it to (`req/checks/types`). What no caller decides alone is the layer's:
+  a run-out sign-in waits for the user to sign back in (`req/shell/account/sign-in-again`) and the request is then sent
+  once more, a request the network drops ends at once, throttling is kept and counted once for every caller, and every
+  page of a listing is read. A file in Drive's bin is `missing` where its details are read or it is listed, and to a save into it or into a binned
+  folder, which reads the bin from Drive's answer to the save. A study's
+  settings or model file the page holds the id of, whose name the page's lookup no longer finds (renamed in Drive), is
+  asked for by that id once and met as `changed`, never written again beside it. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_store_matrix.py`.
+  </details>
+
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
   <details>
 
@@ -1257,7 +1282,6 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-12-15). Offline, no click asks Google: its window could show only the
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
-
 
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
@@ -3346,7 +3370,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is in flight: the server's small logo, turning, and "Loading from Google Drive: <what>" ("Saving to …" for a write; the bare
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
-  the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
+  the next call to that server or six seconds on; one Drive refused (the file gone, or not this account's) was answered, says no
+  failure there, and the page says what the refusal means where it was asked (`req/shell/drive/outcomes`). The helper also gives a call a place on the page (`req/setup/loading`). It adds no
   call and changes none's time: it only watches. Set by the owner on 2026-12-10: Drive's logo turns only for a request that
   goes out to Drive; a read the storage layer answers from memory or this device shows no call (`req/shell/drive/storage`). The account's settings kept in Drive, the list of studies, the version history and
   the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the
@@ -5418,6 +5443,30 @@ starting the longest of its tests first on two workers per core (set by the owne
   Study Setup's stage, hide rule and tag saves are each followed by no read of what they wrote, but for the reads
   `web-tests/own_write_reads_allowed.json` lists with their reasons, an entry that allows nothing failing too.
   Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
+  </details>
+
+- `req/checks/store-matrix` Every place the page asks the storage layer something has a test for each outcome it can meet after a change behind its back, or the owner's word that the case is not supported.
+  <details>
+
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`), from their picture of an
+  action, a change in the world behind it, and a second action meeting that change at its door. What the first action
+  matters for is what it left the page holding: an id, a copy of a file's contents, a verdict (who may write), a
+  listing, or the sign-in. One table, `web-tests/store_matrix.json`, says for each held thing and each change behind
+  the page (deleted or binned, renamed or moved, edited elsewhere, sharing changed, sign-in run out or signed out
+  elsewhere, offline) which outcome the next request meets (`req/shell/drive/outcomes`), that the layer absorbs it,
+  that it cannot happen, or that it reaches no request at all; each such silent case carries the owner's decision.
+  Every place in the page's code that settles a store answer (`settle("<site>", …)`) is found from the code itself,
+  with the outcomes it handles and what it holds (by its operation, or a `// holds:` line above it), and a census fails
+  while any of its outcomes past `ok` has neither a test that drives the chain (something held, the change, the
+  place's request) and shows that place's handler ran, nor an `unsupported` test, nor a `// kept away: <outcome>: <why>`
+  line above it saying why the page never meets it there. An outcome no change of the table gives for what the place
+  holds is no cell: its handler is there for the type alone, and the census lists it apart as one that cannot arise. Set
+  by the owner on 2026-12-17: for a read, a sign-in that lost its access is absorbed, as the page asks for the sign-in
+  again before it reads. A contract test under Node plays
+  every operation of the layer against every change on the Drive fake and checks the outcome the table names. The
+  cells together stay under a time budget, `web-tests/store_matrix_budget.json`. `dev/requirements/store-matrix.GENERATED.md`
+  shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
+  `web-tests/test_store_contract.py`.
   </details>
 
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.

@@ -10,7 +10,7 @@
 // image's areas as last read or written, kept on this device), mask (the summary's mask, which draws the areas), calls, work,
 // status, log, ask(text) (whether the user agrees).
 "use strict";
-import { writeImage } from "../../storage/study_root.js";
+import { fileWriter, writeImage } from "../../storage/study_root.js";
 import { readAreas, saveAreas, outlinesOf, withArea, without } from "./image_areas.js";
 import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
@@ -163,7 +163,15 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   const save = work.counting("the image's study data saved", async (/** @type {RecordChange} */ { id, change, entry, show, undo, line, said }) => {
     show();
     try {
-      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }));
+      // a refusal fails the save, as said below and on the status bar
+      // kept away: missing: a save makes the study's settings file anew where it is gone
+      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: /** @type {string} */ (place.root()), id, own: change, entry }).settle("images.save", {
+        ok: () => {},
+        missing: ({ error }) => { throw error; },
+        denied: ({ error }) => { throw error; },
+        changed: ({ error }) => { throw error; },
+        unknown: ({ error }) => { throw error; },
+      }));
       place.forgetIndex();
     } catch (e) {
       if (of === id) undo();
@@ -200,7 +208,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     setAreas(next);
     const run = work.counting("the image's areas saved", async () => {
       try {
-        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: fileWriter(sd), folder: /** @type {string} */ (where.folder),
           image: { name: where.name, sha256: where.sha }, names: where.names, change }));
         if ("refused" in r) throw new Error(REPEATED(remote.short));
         const now = outlines(r.doc);

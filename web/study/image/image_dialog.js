@@ -25,6 +25,7 @@ import { imageCards } from "../../shell/image_cards.js";
 /** @import { esc } from "../../base/text.js" */
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../../storage/drive.js" */
+/** @import { StoreImage } from "../../storage/storage.js" */
 /** @import { Previews, PreviewEntry } from "../../storage/previews.js" */
 /** @import { TaggedImage } from "../../formats/tags.js" */
 /** @import { CardFile } from "../../shell/image_cards.js" */
@@ -152,6 +153,8 @@ export function imageDialog(shell) {
     const /** @type {Set<string>} */ chipsOn = new Set();
     // the listing made last filtered again through the chips on, in place: null while none is listed
     let /** @type {(() => void) | null} */ refilter = null;
+    // the images the store said are gone while the study is on show, listed no more
+    const /** @type {Set<string>} */ gone = new Set();
     // a chip kept from one filtering to the next, so the one clicked keeps the keyboard (req/shell/kept-lists)
     /** @type {(chip: Chip) => HTMLButtonElement} */
     const makeChip = ({ key: t, on }) => {
@@ -170,7 +173,7 @@ export function imageDialog(shell) {
     const asStarted = asLoaded(["#remote-chips", "#remote-list", "#remote-msg", "#remote-open"].map((s) => $(s)), holdOwns);
     // the study leaving: what the dialog was listing goes with it
     remoteLeft = () => {
-      groupsSeen?.disconnect(); thumbs.stop(); chosen = null; listing++; chipsOn.clear(); refilter = null; chipList.set([]); asStarted();
+      groupsSeen?.disconnect(); thumbs.stop(); chosen = null; listing++; chipsOn.clear(); gone.clear(); refilter = null; chipList.set([]); asStarted();
       browser()?.browserLeft?.(); $("#remote-dlg").classList.remove("own-browser");
     };
     // path: the folders the image is in; sha: its SHA-256 as the listing gave it (null when the store gave none), undefined when
@@ -191,6 +194,14 @@ export function imageDialog(shell) {
       /** @param {number} n */
       const mb = (n) => (n / 1048576).toFixed(1);
       let /** @type {PeekPush | undefined} */ push, /** @type {string | undefined} */ what;
+      // the open given up: the dialog back, what the download had painted gone (the image open before, or none), and why said
+      /** @param {string} [why] @returns {StoreImage | null} */
+      const failed = (why) => {
+        busy(false); if (!/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) /** @type {HTMLDialogElement} */ ($("#remote-dlg")).showModal();
+        if (push) page.get("image") ? showImage() : /** @type {{ clear(): void }} */ (shell.view).clear();
+        if (why === undefined) { msg(""); holdRemote(); } else msg(why, true);
+        return null;
+      };
       try {
         // the copy kept here where the storage layer finds it current, else downloaded (req/shell/drive/kept-images)
         const f = await remote.image(id, name, { sha, trusted: recent, path, onStart: (n) => {
@@ -198,7 +209,15 @@ export function imageDialog(shell) {
         }, onChunk: (buf, got, total) => {
           /** @type {PeekPush} */ (push)(buf, got);
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
-        } });
+        } }).settle("images.open", {
+          ok: ({ value }) => value,
+          // gone from the store: its row goes from the list
+          missing: () => { gone.add(id); if (refilter) refilter(); else cards.filter((c) => !gone.has(c.id)); if (chosen?.id === id) choose(null); return failed(`${name || "This image"} is no longer in ${remote.label}.`); },
+          denied: ({ message }) => failed(message),
+          // throttled, the store's wait is begun: the dialog shows it
+          unknown: ({ why, message }) => failed(why === "throttled" ? undefined : why === "offline" || shell.offlineCopy.offline() ? UNREACHED : message),
+        });
+        if (!f) return;
         if (f.folder) { msg(""); return browser()?.browserOpened?.(f); }
         if (f.kept) {
           /** @type {HTMLDialogElement} */ ($("#remote-dlg")).close(); msg("");
@@ -209,11 +228,7 @@ export function imageDialog(shell) {
         remember(id, f.name, path); picture(id, f.name, f.bytes);
         return openBytes(f.name, f.bytes, remote.source(id));
       } catch (err) {
-        busy(false); if (!/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open) /** @type {HTMLDialogElement} */ ($("#remote-dlg")).showModal();
-        // what the download had painted goes: the image open before, or none
-        if (push) page.get("image") ? showImage() : /** @type {{ clear(): void }} */ (shell.view).clear();
-        if (/** @type {StoreError} */ (err).throttled) { msg(""); return throttle(); }
-        msg(err instanceof TypeError || shell.offlineCopy.offline() ? UNREACHED : /** @type {StoreError} */ (err).message || String(err), true);
+        failed(/** @type {Error} */ (err).message || String(err));
       }
     });
     /** @type {(f: DialogFile | null, b?: HTMLElement) => void} */
@@ -318,7 +333,7 @@ export function imageDialog(shell) {
       refilter = () => {
         drawChips(all);
         const on = [...chipsOn];
-        const passing = cards.filter((f) => passes(f.tags || [], on));
+        const passing = cards.filter((f) => !gone.has(f.id) && passes(f.tags || [], on));
         msg(all.length ? (passing.length ? "" : "No image carries these tags.") : "No images in the study's index.");
         if (chosen && !passes(chosen.tags || [], on)) choose(null);
         thumbs.later();
@@ -335,16 +350,23 @@ export function imageDialog(shell) {
       for (const f of items) { const dir = f.dir || folder; if (!f.folder && dir) byDir.set(dir, [...(byDir.get(dir) || []), f]); }
       const asks = [...byDir].flatMap(([dir, fs]) => Array.from({ length: Math.ceil(fs.length / NAMES) }, (_, k) => ({ dir, fs: fs.slice(k * NAMES, (k + 1) * NAMES) })));
       if (!asks.length) return null;
-      try {
-        const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)), out = new Map();
-        asks.forEach((a, k) => {
-          const answer = answers[k];
-          if (answer?.status !== 200) return;
-          const found = new Map(remote.namedEntries(answer.body?.files ?? [], a.fs.map((f) => modelName(f.name))).filter((e) => !e.folder).map((e) => [e.name, e]));
-          for (const f of a.fs) { const e = found.get(modelName(f.name)); if (e) out.set(f.id, { modified: e.modified, by: e.by }); }
-        });
-        return out;
-      } catch (e) { console.warn("models not listed:", e); return null; }
+      /** @param {unknown} e */
+      const unlisted = (e) => { console.warn("models not listed:", e); return null; };
+      const answers = await remote.batched(asks.map((a) => `files?${remote.namedQuery(a.dir, a.fs.map((f) => modelName(f.name)))}`)).settle("images.models", {
+        ok: ({ value }) => value,
+        missing: ({ error }) => unlisted(error),
+        denied: ({ error }) => unlisted(error),
+        unknown: ({ error }) => unlisted(error),
+      });
+      if (!answers) return null;
+      const out = new Map();
+      asks.forEach((a, k) => {
+        const answer = answers[k];
+        if (answer?.status !== 200) return;
+        const found = new Map(remote.namedEntries(answer.body?.files ?? [], a.fs.map((f) => modelName(f.name))).filter((e) => !e.folder).map((e) => [e.name, e]));
+        for (const f of a.fs) { const e = found.get(modelName(f.name)); if (e) out.set(f.id, { modified: e.modified, by: e.by }); }
+      });
+      return out;
     };
     // each image's model and its lock as one icon, its tooltip saying who last edited it and when, and a row whose ground
     // truth is wanted marked to draw the eye (req/shell/drive/dialog)

@@ -106,7 +106,7 @@ const fileIn = (remote, answer) => (answer?.status === 200 ? remote.namedEntries
 // listing calls, in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
 // file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
-/** @typedef {Awaited<ReturnType<typeof store.batched>>[number]} BatchAnswer */
+/** @typedef {import("../storage/drive.js").BatchAnswer | null} BatchAnswer */
 /** @typedef {{ remote: Pick<typeof store, "namedEntries" | "file">, studies: RootedStudy[], answers: (BatchAnswer | null | undefined)[], copy: Directory, signedIn: boolean }} DirectoryReading */
 /**
  * @param {DirectoryReading} reading
@@ -116,18 +116,22 @@ export async function refreshed({ remote, studies, answers, copy, signedIn }) {
   const out = { ...copy };
   await Promise.all(studies.map(async (s, k) => {
     const id = fileIn(remote, answers[k]);
-    /** @type {StudyValues} */
-    let values;
-    try {
-      if (id === undefined) throw Object.assign(new Error(`its root could not be listed (${answers[k]?.status ?? "no answer"})`), { noAccess: /** @type {(number | undefined)[]} */ ([403, 404]).includes(answers[k]?.status) });
-      if (id === null) values = {};
-      else values = valuesOf(JSON.parse(new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes)));
-    } catch (e) {
-      if (!/** @type {Error & { noAccess?: boolean }} */ (e).noAccess) console.warn(`study ${s.id}: its settings file was not read for the study list:`, e);
-      out[s.id] = { ...out[s.id], signedIn };
-      return;
+    /** @param {unknown} e */
+    const unread = (e) => console.warn(`study ${s.id}: its settings file was not read for the study list:`, e);
+    /** @type {StudyValues | null} */
+    let values = null;
+    if (id === undefined) {
+      if (!/** @type {(number | undefined)[]} */ ([403, 404]).includes(answers[k]?.status)) unread(new Error(`its root could not be listed (${answers[k]?.status ?? "no answer"})`));
+    } else if (id === null) values = {};
+    else {
+      values = await remote.file(id, SETTINGS).settle("directory.settings", {
+        ok: (o) => { try { return valuesOf(JSON.parse(new TextDecoder().decode(o.value.bytes))); } catch (e) { unread(e); return null; } },
+        missing: () => /** @type {StudyValues | null} */ (null),
+        denied: () => null,
+        unknown: (o) => { unread(o.error); return null; },
+      });
     }
-    out[s.id] = { ...values, signedIn };
+    out[s.id] = values ? { ...values, signedIn } : { ...out[s.id], signedIn };
   }));
   return out;
 }

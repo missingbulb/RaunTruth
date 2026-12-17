@@ -19,6 +19,9 @@ import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import fs from "node:fs";
+import { covering } from "./store_cells.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, ROOT, EMAIL, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
@@ -286,6 +289,44 @@ b = await box(page);
 check(b.damaged.mark && !b.damaged.markable && !b.interest.markable
   && b.damaged.markHelp === "Another image in this folder has this name. Rename one in Drive so each can have its own areas." && b.interest.markHelp === b.damaged.markHelp,
   "an image whose name another in its folder shares shows Add Area disabled, its help saying to rename one", b);
+await opened(page, "acme.png");
+// req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
+// taken off the image again
+const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
+const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status") });
+const name = settings.name;
+await covering(page, "images.save", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await addTag("Lost one"); });
+let gone = await lost("lost-one");
+check(!gone.kept && !gone.shown && /renamed or moved/.test(gone.said), "a tag added once the study file is renamed elsewhere is not saved, is taken off again, and the status says why", gone);
+w.renameFile(settings, name);
+const saving = held();
+w.drive.hold = () => saving.hold();
+await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async () => {
+  await covering(page, "images.save", "copy", "offline", async () => {
+    await page.fill("#file-tags-add", "Lost two"); await unsettled(page).click("#file-tags-go");
+    await saving.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  w.drive.hold = () => null; saving.release();
+}, { maybe: true });
+gone = await lost("lost-two");
+check(!gone.kept && !gone.shown && /offline|internet/i.test(gone.said), "a tag added offline is not saved, is taken off again, and the status says so", gone);
+await page.context().setOffline(false);
+// a tag added, and signed out in another tab while its save is under way: not saved, and taken off the image again
+const signing = held();
+w.drive.hold = () => signing.hold();
+await expecting(/401|webmanifest|sign/i, async () => {
+  await covering(page, "images.save", "copy", "signed-out", async () => {
+    await page.fill("#file-tags-add", "Lost three"); await unsettled(page).click("#file-tags-go");
+    await signing.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    w.drive.hold = () => null; signing.release();
+    await idle(page);
+  });
+}, { maybe: true });
+gone = await lost("lost-three");
+check(!gone.kept && !gone.shown && /sign/i.test(gone.said), "a tag added as the sign-in goes elsewhere is not saved, is taken off again, and the status says it needs a sign-in", gone);
 await page.context().close();
 
 // a tagger, where the study's owner marks the areas: what anyone sees, the rows with their eyes and counts, no Add Area, bin or tag field

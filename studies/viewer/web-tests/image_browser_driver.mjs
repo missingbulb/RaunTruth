@@ -6,7 +6,8 @@
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/viewer/web-tests/image_browser_driver.mjs
 import { pressDrive } from "../../../web-tests/drive_open.mjs";
-import { pw, launch, check } from "../../../web-tests/harness.mjs";
+import { pw, launch, check, expecting } from "../../../web-tests/harness.mjs";
+import { covering } from "../../../web-tests/store_cells.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
@@ -101,5 +102,55 @@ await orMissed(page.waitForFunction(() => !!document.querySelector("#viewer-link
 await idle(page);
 await check(await page.isVisible("#viewer-link") && !(await page.textContent("#remote-msg")).trim(),
   "Drive pressed before the viewer's browser came: once it comes the dialog is the browser's, with no word of a study folder", await page.textContent("#remote-msg"));
+
+// The store matrix's cells of the browser (req/checks/store-matrix): Top / Mid / Low, each change made behind the page while it
+// rests, or the network cut under a request held for it, and the browser's next request meeting it
+const top = w.folder("Top").public(), mid = top.folder("Mid").public(), low = mid.folder("Low").public(), gone = top.folder("Gone").public();
+low.holds(image.png("low.png"));
+page = await w.device().signedInAs(ada).opens(undefined, { until: "title" });
+await pressDrive(page);
+await page.fill("#viewer-link", `https://drive.google.com/drive/folders/${mid.id}`); await page.click("#viewer-go");
+await listing(page, ["/Low"]);
+const said = () => page.textContent("#remote-msg");
+// the calls that match held from act() on, the network cut once the first is asked, then what the page shows awaited; returns
+// what lets them go and the network back
+const cutUnder = async (match, act) => {
+  const h = held();
+  w.drive.hold = (c) => (match(c) ? h.hold() : null);
+  await act();
+  await h.asked;
+  await page.context().setOffline(true, { cutting: true });
+  await idle(page);
+  return async () => { w.drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+};
+let back;
+await expecting(/offline|disconnected/i, async () => {
+  await covering(page, "viewer.listing", "listing", "offline", async () => {
+    back = await cutUnder((c) => c.kind === "list" && c.parent === low.id, () => unsettled(page).dblclick('#remote-list .item.folder:has(.name:text-is("Low"))'));
+    await check(!(await rows(page)).includes("low.png"), "the network gone as a folder is listed: nothing of it is listed", await rows(page));
+  });
+  await back();
+  await listing(page, ["low.png"]);
+  await page.click("#viewer-up");
+  await listing(page, ["/Low"]);
+  await covering(page, "viewer.up", "id", "offline", async () => {
+    back = await cutUnder((c) => c.kind === "details" && c.id === mid.id, () => unsettled(page).click("#viewer-up"));
+    await check(!(await trail(page)).includes("Folder / Folder"), "the network gone as Up asks for the folder above: the trail stays", await trail(page));
+  });
+  await back();
+}, { maybe: true });
+await listing(page, ["/Low"]);
+await expecting(/404/, async () => {
+  w.removeFile(mid.record);
+  await covering(page, "viewer.up", "id", "deleted", async () => {
+    await page.click("#viewer-up");
+    await check((await said()).trim() && JSON.stringify(await rows(page)) === '["/Low"]', "the folder deleted elsewhere: Up says so, and its listing stays", { said: await said(), rows: await rows(page) });
+  });
+  w.removeFile(gone.record);
+  await covering(page, "viewer.listing", "id", "deleted", async () => {
+    await page.fill("#viewer-link", `https://drive.google.com/drive/folders/${gone.id}`); await page.click("#viewer-go");
+    await check((await said()).trim() && !(await rows(page)).length, "a pasted link to a folder deleted elsewhere: the browser says so, and lists nothing", { said: await said(), rows: await rows(page) });
+  });
+});
 
 await browser.close(); server.close();

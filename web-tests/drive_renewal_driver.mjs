@@ -56,7 +56,7 @@ async function session(left) {
     addEventListener("DOMContentLoaded", () => {
       const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
       b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
-      b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png")).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
+      b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
       document.body.append(b);
     });
   }, PRIVATE);
@@ -161,7 +161,7 @@ async function click(page) {
   const { ctx, page, reads } = await session(-3600e3);
   // a read once the user activation a test's evaluate itself carries (5 s) is over: no click behind it
   await page.evaluate((id) => { window.late = new Promise((ok) => setTimeout(ok, 5500)) // waits on purpose (user activation): the browser's 5 s user activation lapses, which no clock moves
-    .then(() => import(location.origin + "/web/storage/drive.js")).then(({ remote }) => remote.list(id, ".png")).then((l) => l.map((f) => f.name).join(), (e) => e.message); }, PRIVATE);
+    .then(() => import(location.origin + "/web/storage/drive.js")).then(({ remote }) => remote.list(id, ".png").orThrow()).then((l) => l.map((f) => f.name).join(), (e) => e.message); }, PRIVATE);
   await page.waitForFunction(() => $("#sign-in-again-dlg").open, null, { timeout: LOAD });
   const asked = page.asked().length;
   check(asked === 0 && reads().length === 0, "a read with no click behind it opens nothing and waits for the user to sign back in, the page asking", { asked, reads: reads() });

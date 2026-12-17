@@ -120,7 +120,6 @@ export function loadBox(shell) {
     $("#image-pick").classList.toggle("dim", !name);
     $("#image-pick").classList.toggle("primary", !im && listed); $("#load-remote").classList.toggle("primary", !im && !listed && !fromLocal());
     $("#load-main").classList.toggle("primary", !remoteOn || (!im && !listed));
-    $("#load-original").hidden = im?.source?.kind !== "preview";
   }
   page.watch(["image", "opening"], imageBox);
 

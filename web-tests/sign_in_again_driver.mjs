@@ -136,7 +136,7 @@ await page.context().close();
 const reader = (ctx) => ctx.addInitScript((folder) => addEventListener("DOMContentLoaded", () => {
   const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
   b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999";
-  b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png")).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
+  b.onclick = () => import(location.origin + "/web/storage/drive.js").then(({ remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.length), (e) => (b.dataset.got = "error: " + e.message));
   document.body.append(b);
 }), DATA);
 page = await open(true, { setup: true, prepare: async (ctx) => { await watching(ctx); await reader(ctx); await ctx.clock.install(); } });

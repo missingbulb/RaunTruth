@@ -8,7 +8,10 @@
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_dialog_driver.mjs
 import { pressDrive } from "./drive_open.mjs";
-import { pw, launch, check } from "./harness.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
@@ -122,6 +125,54 @@ await check(JSON.stringify(left.rows) === '["a.tif","b.tif","c.tif","d.tif"]' &&
 root.indexes([...three, entry(d, ["group:sick"])]);
 await close();
 
+// req/shell/drive/outcomes: an image listed, then changed in Drive behind the dialog, and opened from it
+const listed = async () => { await opened(); await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item[data-id]").length === 4, null, { timeout: STEP })); };
+const pick = (name) => page.click(`#remote-list .item[data-id] >> text="${name}"`);
+const said = () => page.evaluate(() => ({ msg: document.querySelector("#remote-msg").textContent, open: document.querySelector("#remote-dlg").open,
+  rows: [...document.querySelectorAll("#remote-list .item")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".name").textContent),
+  failed: [...document.querySelectorAll(".net-call.failed")].map((c) => c.textContent) }));
+await listed();
+await expecting(/404/, () => covering(page, "images.open", "id", "deleted", async () => {
+  w.removeFile(d);
+  await pick("d.tif"); await page.click("#remote-open"); await idle(page);
+}));
+const goneSaid = await said();
+await check(/d\.tif is no longer in Google Drive/.test(goneSaid.msg) && goneSaid.open && JSON.stringify(goneSaid.rows) === '["a.tif","b.tif","c.tif"]' && !goneSaid.failed.length,
+  "an image deleted from Drive since it was listed is said to be gone, and its row leaves the list; Drive answered, so the status bar says no failure", goneSaid);
+await close();
+// the models' search under way as the network goes: the rows are listed with no model marks
+const search = held();
+w.drive.hold = (call) => (call.kind === "batch" ? search.hold() : null);
+await expecting(/models not listed|ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
+  await covering(page, "images.models", "listing", "offline", async () => {
+    await pressDrive(unsettled(page));
+    await search.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  w.drive.hold = () => null; search.release();
+}, { maybe: false });
+const unmarked = await page.evaluate(() => document.querySelectorAll('#remote-list .item .model[data-state="model"]').length);
+await check(unmarked === 0, "the models not found offline, no row says it has one", unmarked);
+await device.backOnline(page);
+await close();
+// the network gone while an image downloads from the list
+await listed();
+const download = held();
+w.drive.hold = (call) => (call.kind === "download" && call.id === a.id ? download.hold() : null);
+await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/, async () => {
+  await covering(page, "images.open", "id", "offline", async () => {
+    await pick("a.tif"); await unsettled(page).click("#remote-open");
+    await download.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  w.drive.hold = () => null; download.release();
+}, { maybe: true });
+const unreached = { ...(await said()), image: await page.evaluate(() => window.st.fileName || null), busy: await page.evaluate(() => !document.querySelector("#busy").hidden) };
+await check(unreached.open && unreached.image === null && !unreached.busy, "the network gone under a download, no image opens and the dialog is open again", unreached);
+await device.backOnline(page);
+await close();
 // a settings file of before naming a grouping tag: nothing groups by it, the list one flat list by name with no head
 root.saysStudy({ group: "group" });
 await device.visits("/web/teststudy", { in: page, until: "title" });

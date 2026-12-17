@@ -34,7 +34,7 @@ import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading
 /** @import { MadePreview } from "./previews_writer.js" */
 /** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
-/** @import { StoreItem, Access, StoreError } from "../storage/drive.js" */
+/** @import { StoreItem, Access } from "../storage/drive.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
 
 /**
@@ -195,7 +195,14 @@ export function dataMode(ctx) {
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];
       look = { hide: s?.hide || [], spacing: s?.spacing || null };
-      if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
+      /** @param {unknown} error @returns {StudyTags & { unread: true }} */
+      const unreadTags = (error) => { console.warn("the tags file was not read:", error); return { images: {}, folders: {}, unread: true }; };
+      // holds: listing, id, sign-in
+      // kept away: missing: the tags come from the study this load has just read, kept for the visit
+      // kept away: unknown: the tags come from the study this load has just read, kept for the visit
+      if (top) tagsDoc = await readTags(reader, top).settle("data.tags-read", {
+        ok: ({ value }) => value,
+        missing: ({ error }) => unreadTags(error), denied: ({ error }) => unreadTags(error), unknown: ({ error }) => unreadTags(error) });
       if (of !== epoch) return;
       marks = s?.marks || {};
       indexed = shasOf(s?.index); requestedIds = askedOf(s?.index);
@@ -207,8 +214,10 @@ export function dataMode(ctx) {
       const listing = new Map(), limit = limiter(AT_ONCE);
       /** @param {string} id @param {boolean} [walked] */
       const ask = (id, walked = false) => {
-        if (!listing.has(id) && (walked || listing.size < MAX_FOLDERS)) listing.set(id, limit(() => remote.all(id, { pictures: true }))
-          .then((all) => ({ all }), (e) => ({ all: [], error: /** @type {Error} */ (e).message || String(e) })));
+        // holds: listing, id, sign-in
+        if (!listing.has(id) && (walked || listing.size < MAX_FOLDERS)) listing.set(id, limit(() => remote.all(id, { pictures: true }).settle("data.listing", {
+          ok: ({ value }) => ({ all: /** @type {FolderFile[]} */ (value) }),
+          missing: ({ message }) => ({ all: [], error: message }), denied: ({ message }) => ({ all: [], error: message }), unknown: ({ message }) => ({ all: [], error: message }) })));
         return listing.get(id);
       };
       const held = new Map((s?.index?.images || []).map((i) => [i.id, i]));
@@ -244,7 +253,12 @@ export function dataMode(ctx) {
       cellsensPairs();
       // a study folder's own name, which its listing does not give
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
-      try { (await remote.names(unnamed)).forEach((r, k) => { if (r) folderNames.set(unnamed[k], r); }); } catch (e) { console.warn("the folders' names were not read:", e); }
+      /** @param {unknown} error */
+      const unnamedStill = (error) => console.warn("the folders' names were not read:", error);
+      // holds: id, sign-in
+      await remote.names(unnamed).settle("data.folder-names", {
+        ok: ({ value }) => value.forEach((r, k) => { if (r) folderNames.set(unnamed[k], r); }),
+        missing: ({ error }) => unnamedStill(error), denied: ({ error }) => unnamedStill(error), unknown: ({ error }) => unnamedStill(error) });
       for (const id of roots) if (nodes.has(id) && folderNames.has(id)) /** @type {FolderNode} */ (nodes.get(id)).name = /** @type {string} */ (folderNames.get(id));
       await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n, false, limit).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
       if (of !== epoch) return;
@@ -288,11 +302,15 @@ export function dataMode(ctx) {
   // every folder's access, in one request
   async function checkAccess() {
     const all = [...nodes.values()];
-    /** @type {Access[]} */
-    let got, why = "";
-    try { got = await sd.accessOf(all.map((n) => n.id)); } catch (e) { console.warn("access not read:", e); got = []; why = /** @type {Error} */ (e).message || String(e); }
-    const unread = offline() ? "offline" : "failed";
-    all.forEach((n, k) => { n.access = got[k] || unread; n.unread = got[k] ? undefined : why; });
+    let why = "";
+    /** @param {unknown} error @param {string} message @returns {Access[]} */
+    const unread = (error, message) => { console.warn("access not read:", error); why = message; return []; };
+    // holds: verdict, sign-in
+    const got = await sd.accessOf(all.map((n) => n.id)).settle("data.access", {
+      ok: ({ value }) => value,
+      missing: ({ error, message }) => unread(error, message), denied: ({ error, message }) => unread(error, message), unknown: ({ error, message }) => unread(error, message) });
+    const notRead = offline() ? "offline" : "failed";
+    all.forEach((n, k) => { n.access = got[k] || notRead; n.unread = got[k] ? undefined : why; });
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
@@ -375,7 +393,10 @@ export function dataMode(ctx) {
     const hide = look.hide, rules = hide.length ? { tags: (/** @type {StudyTags} */ t) => rulesEnded(t, hide), look: () => ({ hide: [] }) } : {};
     if (rules.look) { tagsDoc = rulesEnded(tagsDoc, hide); look = { ...look, hide: [] }; draw(); }
     try {
-      const done = await writeStudyData({ reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look });
+      const done = await writeStudyData({ reader, writer, root: top, ...rules, index: (t, l) => (ix = indexOf(t, l)), by: account.email(), checked: !rules.look }).settle("data.index", {
+        ok: ({ value }) => /** @type {Written} */ (value),
+        denied: ({ why, error }) => { if (why === "not-ours") return /** @type {Written} */ ("not ours"); throw error; },
+        missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       if (of === epoch) indexSaid(done, ix ?? indexOf());
     } catch (e) { if (of === epoch) say("Study index: not written: " + (/** @type {Error} */ (e).message || e), true); }
   }
@@ -424,9 +445,10 @@ export function dataMode(ctx) {
     let /** @type {BuiltIndex | null} */ ix = null, /** @type {Written} */ done;
     try {
       done = await calls.saving("store", line, async () => {
-        const r = await writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l) => (ix = indexOf(t, l)), by: account.email() });
-        if (r === "not ours") throw new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`);
-        return r;
+        return writeStudyData({ reader, writer, root: top, tags: edit, index: why ? undefined : (t, l) => (ix = indexOf(t, l)), by: account.email() }).settle("data.tags", {
+          ok: ({ value }) => /** @type {Written} */ (value),
+          denied: ({ why, error }) => { throw why === "not-ours" ? new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`) : error; },
+          missing: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       });
     } catch (e) {
       tagsDoc = was; draw();
@@ -704,7 +726,11 @@ export function dataMode(ctx) {
     const top = place.root(), ask = ids.filter((id) => !rowsById.get(id)?.locked);
     if (!top || offline() || !editable() || !ask.length) return null;
     const line = `Asked for a model of ${images(ask.length)}.`;
-    try { await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask })); } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
+    try {
+      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask }).settle("data.request", {
+        ok: () => undefined,
+        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
+    } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
     requestedIds = new Set([...requestedIds, ...ask]);
     draw();
     return null;
@@ -725,12 +751,16 @@ export function dataMode(ctx) {
           const filed = await updateSummary(n, wanted, (t, err) => { if (err) say(n.id, t, true); }, { quiet: true });
           if (!filed || of !== epoch) return;
           const held = await place.settings();
-          if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} });
+          if (filed.created && held?.summaryFiles?.[n.id] !== filed.id) {
+            // kept away: missing: a save makes the study's settings file anew where it is gone
+            await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.catch-up-files", {
+              ok: () => undefined,
+              missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+          }
           if (of !== epoch) return;
           summaries.set(n.id, filed.entries);
           draw();
         } catch (e) {
-          if (/** @type {StoreError} */ (e).throttled) ctx.throttle();
           if (of === epoch) say(n.id, `The models saved since were not read: ${/** @type {Error} */ (e).message || String(e)}`, true);
         }
       })());
@@ -741,7 +771,11 @@ export function dataMode(ctx) {
   /** @param {FolderNode} n */
   async function relist(n) {
     const was = new Map(n.files.map((f) => [f.id, f]));
-    n.files = (await remote.all(n.id, { pictures: true })).filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
+    // holds: listing, id, sign-in
+    const all = /** @type {FolderFile[]} */ (await remote.all(n.id, { pictures: true }).settle("data.relist", {
+      ok: ({ value }) => value,
+      missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
+    n.files = all.filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: /** @type {FolderFile} */ (was.get(f.id)).ets, size: /** @type {FolderFile} */ (was.get(f.id)).size } : f));
   }
   // Update previews: the previews of the images with none up to date, and the model summary brought up to date with the models saved since
   // (req/shell/data/update-previews, req/shell/extractions/summary)
@@ -758,7 +792,11 @@ export function dataMode(ctx) {
         await relist(n);
         const f = await previewsFile(n, true);
         if (f === undefined) return tell(`The study's previews could not be read from ${remote.label}. Try again.`, true);
-        if (f && !(await sd.ours(f.id))) return tell(`This folder's previews file, ${f.name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
+        // holds: verdict, sign-in
+        const ours = !f || await sd.ours(f.id).settle("data.previews-ours", {
+          ok: ({ value }) => value,
+          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+        if (!ours) return tell(`This folder's previews file, ${/** @type {{ name: string }} */ (f).name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
         const pv = f ? await ctx.folderPreviews(n, f) : null, all = (await catching.get(n.id), states(n, pv)), /** @type {{ entry: PreviewEntry, pages: PreviewPage[] }[]} */ kept = [], /** @type {(MadePreview & { name: string, sha256: string })[]} */ made = [];
         const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
         let named = /** @type {{ id: string, sha: string | null } | null} */ (null);
@@ -766,14 +804,27 @@ export function dataMode(ctx) {
           for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await /** @type {Previews} */ (pv).pages(s.entry) });
           for (const [k, s] of todo.entries()) {
             tell(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
-            const saved = await ctx.savedImage(s.f.id), got = (saved && !isVsiAlone(new Uint8Array(saved.bytes)) ? saved : null) || (await remote.file(s.f.id, s.f.name));
+            const saved = await ctx.savedImage(s.f.id);
+            /** @type {{ bytes: ArrayBuffer }} */
+            const got = (saved && !isVsiAlone(new Uint8Array(saved.bytes)) ? saved : null)
+              // holds: id, sign-in
+              || await remote.file(s.f.id, s.f.name).settle("data.preview-image", {
+                ok: ({ value }) => value,
+                missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
             const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
             made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...makePreview(im) });
           }
           tell(`Saving the previews to ${remote.label}…`);
           const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
           await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
-            const saved = f ? await sd.replace(f.id, blob) : await sd.create(n.id, PREVIEWS, blob), fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+            const saved = f
+              ? await sd.replace(f.id, blob).settle("data.previews-replace", {
+                ok: ({ value }) => value,
+                missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
+              : await sd.create(n.id, PREVIEWS, blob).settle("data.previews-create", {
+                ok: ({ value }) => value,
+                missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+            const fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
             named = { id: fid, sha };
             place.namePreviews(n.id, fid, sha);
           });
@@ -781,7 +832,12 @@ export function dataMode(ctx) {
         const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
         // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
-        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} });
+        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) {
+          // kept away: missing: a save makes the study's settings file anew where it is gone
+          await setStudy({ reader, writer, root: /** @type {string} */ (place.root()), changes: {} }).settle("data.name-files", {
+            ok: () => undefined,
+            missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+        }
         place.forgetPreviews();
         await relist(n);
         previews.set(n.id, await previewsOf(n, true));
@@ -794,8 +850,7 @@ export function dataMode(ctx) {
         draw();
         if (tried !== false) tell(parts.join(", ") + ".");
       } catch (e) {
-        if (/** @type {StoreError} */ (e).throttled) ctx.throttle();
-        tell(/** @type {StoreError} */ (e).message || String(e), true);
+        tell(/** @type {Error} */ (e).message || String(e), true);
       } finally { if (pressing.delete(id)) draw(); }
     })?.then(draw);
   }
@@ -811,7 +866,11 @@ export function dataMode(ctx) {
   async function updateSummary(n, wanted, tell, { quiet = false } = {}) {
     const s = await place.settings({ fresh: true });
     let file = s?.summaryFiles?.[n.id] ? { id: s.summaryFiles[n.id] } : n.files.find((x) => x.name.toLowerCase() === SUMMARY.toLowerCase()) || null;
-    if (file && !(await sd.ours(file.id))) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
+    // holds: verdict, sign-in
+    const ours = !file || await sd.ours(file.id).settle("data.summary-ours", {
+      ok: ({ value }) => value,
+      missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+    if (!ours) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
     /** @type {Record<string, SummaryEntry | undefined>} */
     let entries = {};
     if (file) try { entries = entriesOf(JSON.parse(await reader.text(file.id))); } catch { entries = {}; }
@@ -820,7 +879,10 @@ export function dataMode(ctx) {
     for (const id of wanted.orphans) delete entries[id];
     for (const [k, s2] of wanted.read.entries()) {
       tell(`Reading models: ${k + 1} of ${wanted.read.length}, ${s2.f.name}…`);
-      const got = await remote.file(s2.model.id, modelName(s2.f.name));
+      // holds: id, sign-in
+      const got = await remote.file(s2.model.id, modelName(s2.f.name)).settle("data.model", {
+        ok: ({ value }) => value,
+        missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, read: reading }); }
       catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
@@ -828,7 +890,14 @@ export function dataMode(ctx) {
     /** @type {<T>(run: () => Promise<T>) => Promise<T>} */
     const write = (run) => (quiet ? calls.during("store", "", run, { sending: true }) : calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, run));
     return write(async () => {
-      const saved = file ? await sd.replace(file.id, blob) : await sd.create(n.id, SUMMARY, blob), id = file ? file.id : saved.id;
+      const saved = file
+        ? await sd.replace(file.id, blob).settle("data.summary-replace", {
+          ok: ({ value }) => value,
+          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } })
+        : await sd.create(n.id, SUMMARY, blob).settle("data.summary-create", {
+          ok: ({ value }) => value,
+          missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
+      const id = file ? file.id : saved.id;
       place.nameSummary(n.id, id);
       return { id, created: !s?.summaryFiles?.[n.id], entries };
     });
@@ -882,7 +951,9 @@ export function dataMode(ctx) {
       if (!s || !top || offline() || !(await allowed.catch(() => false))) return;
       const limit = limiter(AT_ONCE);
       const first = [...new Set([...(s.folders || [s.data || top]), ...(s.index?.images || []).map((i) => i.folder).filter((f) => !!f)])].slice(0, MAX_FOLDERS);
-      await Promise.all(first.map((id) => limit(() => remote.all(id, { pictures: true })).catch(() => null)));
+      // holds: listing, id, sign-in
+      await Promise.all(first.map((id) => limit(() => remote.all(id, { pictures: true }).settle("data.ahead", {
+        ok: () => null, missing: () => null, denied: () => null, unknown: () => null }))));
     },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); draw(); },

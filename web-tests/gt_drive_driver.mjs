@@ -10,11 +10,13 @@ import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { idle } from "./page_until.mjs";
 import { readHistory, lastBy } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
@@ -286,13 +288,18 @@ for (const offline of [true, false]) {
       // the network goes as the access is asked
       const asked = held();
       drive.drive.hold = (call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null);
-      await unsettled(page).click("#annotate-scratch");
-      await asked.asked;
-      await page.context().setOffline(true, { cutting: true });
-      drive.drive.hold = () => null;
-      asked.release();
-    } else await fromScratch(page, "#run", { run: false });
-    said = await line(page);
+      said = await covering(page, "tagger.access", "verdict", "offline", async () => {
+        await unsettled(page).click("#annotate-scratch");
+        await asked.asked;
+        await page.context().setOffline(true, { cutting: true });
+        drive.drive.hold = () => null;
+        asked.release();
+        return line(page);
+      });
+    } else {
+      await fromScratch(page, "#run", { run: false });
+      said = await line(page);
+    }
     await page.context().close();
   }, { maybe: true });
   drive.drive.fails = () => false;
@@ -302,4 +309,65 @@ for (const offline of [true, false]) {
     "with Drive failing to answer, the line shows the error, one full stop ending it, and nothing of a sign-in", said);
 }
 
+// req/shell/data/roles: the roles asked as the study opens, and the network gone under the question: no Study Setup and no Upload
+// on a guess, though this user manages the study
+{
+  const asked = held();
+  drive.drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) ? asked.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  let shown;
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|roles not read"), async () => {
+    await covering(page, "study.roles", "verdict", "offline", async () => {
+      await asked.asked;
+      // the study's files read first, which the question does not wait on
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's files"));
+      const unread = page.waitForEvent("console", { predicate: (m) => /roles not read/.test(m.text()), timeout: STEP });
+      await page.context().setOffline(true, { cutting: true });
+      await unread;
+    });
+    // the network back as soon as the question failed, so the study's own parts load
+    await page.context().setOffline(false);
+    await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
+    drive.drive.hold = () => null; asked.release();
+    shown = await page.evaluate(() => ({ setup: !document.querySelector("#open-setup").hidden, upload: !document.querySelector("#gt-submit").hidden }));
+    await page.context().close();
+  }, { maybe: true });
+  await check(!shown.setup && !shown.upload, "the roles not answered, neither Study Setup nor Upload is offered on a guess", shown);
+}
+
+// req/shell/study/early-reads: the study's root read as the study opens, and the network gone under it: the reads that take
+// it over meet that themselves
+{
+  const listing = held();
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === drive.ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|not read"), async () => {
+    await covering(page, "study.earlyRoot", "listing", "offline", async () => {
+      await listing.asked;
+      await page.context().setOffline(true, { cutting: true });
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    await page.context().setOffline(false);
+    drive.drive.hold = () => null; listing.release();
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
+// and the root deleted elsewhere under it: the root's read meets it gone, the reads that take it over meet that themselves
+{
+  const listing = held(), record = FILES.find((f) => f.id === ROOT);
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(/404|not found|not read|not kept/i, async () => {
+    await covering(page, "study.earlyRoot", "listing", "deleted", async () => {
+      await listing.asked;
+      drive.w.removeFile(record);
+      drive.drive.hold = () => null; listing.release();
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    drive.w.restoreFile(record);
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
 await done(0);

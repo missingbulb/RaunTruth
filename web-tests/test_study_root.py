@@ -227,3 +227,10 @@ def test_a_rename_writes_tags_rules_and_index_in_one_save(out):
     assert out['renameSave'] == {'same': 'same', 'renamed': 'written',
                                  'writes': [['replace', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']],
                                  'group': 'group', 'hide': ['faint', 'group:sick'], 'asBefore': True, 'hidden': False}
+
+
+def test_a_settings_file_renamed_in_the_store_is_met_as_changed_and_never_written_again_beside_it(out):
+    """req/shell/drive/outcomes (Q3): asked by its id, the save answers changed, and so does the save tried again; once
+    the file is binned, one is made anew."""
+    assert out['renamed'] == {'renamed': 'changed', 'again': 'changed', 'made': 1, 'asked': 3, 'gone': 'ok', 'madeAgain': 2}
+    assert out['renamedKept'] == {'renamed': 'changed', 'gone': 'ok'}

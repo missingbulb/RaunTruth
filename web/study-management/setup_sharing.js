@@ -9,7 +9,7 @@ import { el } from "../base/dom.js";
 import { STAGES, NAME, stageOf } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
 /** @import { Stage } from "../shell/stages.js" */
-/** @import { Permission, StoreError } from "../storage/drive.js" */
+/** @import { Permission } from "../storage/drive.js" */
 /** @import { store } from "../storage/storage.js" */
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
 
@@ -139,6 +139,15 @@ export function sharingPanel(ctx) {
   /** @param {string} text @param {boolean} [err] */
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
+  // what the store lists of an item's sharing, or what it threw where it could not say; the check, a correction's second
+  // item and the read ahead ask it the same way
+  /** @param {Pick<typeof remote, "permissions">} reads @param {string} id @returns {Promise<{ perms: Permission[] } | { unread: unknown }>} */
+  const sharingOf = (reads, id) =>
+    // holds: listing, id, sign-in
+    reads.permissions(id).settle("sharing.permissions", {
+      ok: ({ value }) => ({ perms: value }), missing: ({ error }) => ({ unread: error }), denied: ({ error }) => ({ unread: error }), unknown: ({ error }) => ({ unread: error }),
+    });
+
   // fresh: past what the storage layer keeps, for a press asking what the store says now (req/shell/drive/storage); else from the
   // read of the root the page's open made (req/setup/open-reads)
   /** @param {boolean} fresh */
@@ -149,16 +158,20 @@ export function sharingPanel(ctx) {
     const folders = (s.folders || []).filter((id) => id !== top), reads = fresh ? remote.fresh : remote;
     // each item's sharing asked beside the folders' names, which only label them
     const ids = [top, ...folders, ...(s.file ? [s.file] : []), ...(s.indexFile ? [s.indexFile] : [])];
-    const [names, perms] = await Promise.all([reads.names(folders).catch(() => folders.map(() => null)),
-      Promise.all(ids.map((id) => reads.permissions(id).catch((e) => e)))]);
+    /** @returns {(string | null)[]} */
+    const unnamed = () => folders.map(() => null);
+    const [names, perms] = await Promise.all([
+      // holds: id, sign-in
+      reads.names(folders).settle("sharing.names", { ok: ({ value }) => value, missing: () => unnamed(), denied: () => unnamed(), unknown: () => unnamed() }),
+      Promise.all(ids.map((id) => sharingOf(reads, id)))]);
     const spec = /** @type {Omit<SharedItem, "perms">[]} */ ([{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
       ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])]);
     const items = spec.map((it, k) => {
       const p = perms[k];
-      if (p instanceof Error) { console.warn(`${it.label}'s sharing was not read:`, p); return { ...it, perms: null }; }
-      return { ...it, perms: p };
+      if ("unread" in p) { console.warn(`${it.label}'s sharing was not read:`, p.unread); return { ...it, perms: null }; }
+      return { ...it, perms: p.perms };
     });
     return { stage: stageOf(s, manifest), items };
   }
@@ -247,20 +260,34 @@ export function sharingPanel(ctx) {
   /** @param {Correction} c */
   async function fix(c) {
     confirming = null;
+    // the store refusing the change, not failing to make it: the correction then shows no Fix
+    let refusedNow = false;
+    /** @param {unknown} error @returns {never} */
+    const refusing = (error) => { refusedNow = true; throw error; };
     try {
       await work.during(calls.saving("store", "Changed the sharing, as the correction said.", async () => {
-        await (c.how === "share" ? sd.share(c.id) : sd.unshare(c.id, /** @type {string} */ (c.permission)));
+        await (c.how === "share" ? sd.share(c.id) : sd.unshare(c.id, /** @type {string} */ (c.permission))).settle("sharing.fix", {
+          ok: () => {},
+          missing: ({ error }) => refusing(error),
+          denied: ({ why, error }) => { if (why !== "signed-out") refusing(error); throw error; },
+          unknown: ({ error }) => { throw error; },
+        });
         // the item that was read through this one's link gets its own, where it has none; refused, the first change stands and the
         // check that follows shows its correction
-        if (!c.then) return;
-        try {
-          const perms = await remote.fresh.permissions(c.then.id);
-          if (!perms.some((p) => p.type === "anyone")) await sd.share(c.then.id);
-        } catch (e) { console.warn(`${c.then.label} was not shared by link:`, e); }
+        const then = c.then;
+        if (!then) return;
+        /** @param {unknown} e */
+        const notLinked = (e) => console.warn(`${then.label} was not shared by link:`, e);
+        const now = await sharingOf(remote.fresh, then.id);
+        if ("unread" in now) return notLinked(now.unread);
+        if (now.perms.some((p) => p.type === "anyone")) return;
+        await sd.share(then.id).settle("sharing.follow", {
+          ok: () => {}, missing: ({ error }) => notLinked(error), denied: ({ error }) => notLinked(error), unknown: ({ error }) => notLinked(error),
+        });
       }), "an item's sharing changed");
     } catch (e) {
-      if (/** @type {StoreError} */ (e).status === 403 || /** @type {StoreError} */ (e).status === 404) refused.add(c.key);
-      else { draw(); say(/** @type {StoreError} */ (e).message || String(e), true); return; }
+      if (refusedNow) refused.add(c.key);
+      else { draw(); say(/** @type {Error} */ (e).message || String(e), true); return; }
     }
     return check();
   }
@@ -293,7 +320,7 @@ export function sharingPanel(ctx) {
     async ahead(allowed) {
       const top = place.root();
       if (!top || offline()) return;
-      await Promise.all([remote.permissions(top).catch(() => null), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
+      await Promise.all([sharingOf(remote, top), allowed.then((yes) => (yes ? read(false) : null)).catch(() => null)]);
     },
     // the stage changed, by a promotion or a move back: the sharing is checked again
     recheck: () => (shownOn ? check() : Promise.resolve()),

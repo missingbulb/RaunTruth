@@ -115,6 +115,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
   const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  // the files the page keeps a copy of: the study's settings file and its models
+  const kept = () => drive.files.filter((f) => !f.folder && (f.parent === s.ROOT || under(f.id)) && (/^rauntruth-/i.test(f.name) || /_model\.json$/.test(f.name)));
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
   // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
@@ -165,6 +167,21 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       w.renameFile(f, "renamed " + f.name);
       return was;
     } },
+    driveTrashed: { when: () => theirs().length > 0, run: (n) => {
+      const f = theirs()[n % theirs().length];
+      w.trashFile(f);
+      return f.name;
+    } },
+    // a study file or model saved anew elsewhere, another person's session, say: a key no page reads added to it
+    driveRewritten: { when: () => kept().length > 0, run: (n) => {
+      const f = kept()[n % kept().length];
+      let doc = null;
+      try { doc = JSON.parse(Buffer.from(f.bytes).toString()); } catch { /* not JSON: saved anew as it was */ }
+      w.rewriteFile(f, doc && typeof doc === "object" ? JSON.stringify({ ...doc, edited_elsewhere: n }) : f.bytes);
+      return f.name;
+    } },
+    // Google throttling the site's downloads, or no longer
+    driveThrottles: { when: () => true, run: (n) => { w.driveThrottles(n % 2 === 0); return n % 2 === 0 ? "on" : "off"; } },
     // the owner stops sharing the study's folder with this person
     accessRemoved: { when: () => !!world.user && (drive.readers.get(s.ROOT)?.has(world.user.email) || !!drive.writers.get(s.ROOT)?.has(world.user.email)),
       run: () => { root.unsharedWith(world.user.email); } },

@@ -14,6 +14,8 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { RUN } from "./deadlines.mjs";
 import { modelBytes } from "./world.mjs";
+import { expecting } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -137,6 +139,29 @@ await ended(page);
 result = await came(page);
 await check(/^Stopped: 1 model saved\.$/.test(await said(page)) && result["img2.png"] === "model saved" && result["img3.png"] === "" && !!modelOf("img2.png") && !modelOf("img3.png"),
   "Stop ends the run once the image under way is saved: img2's model saved, img3 not run", { said: await said(page), result });
+await idle(page);
+
+// img3, still picked, read as the network goes, then as it is deleted from the store: each run stops on it, saying why
+const third = fileOf("img3.png"), gate = held();
+drive.hold = (c) => (c.kind === "download" && c.id === third.id ? gate.hold() : null);
+await expecting(/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch|offline/i, async () => {
+  await covering(page, "study.batchImage", "id", "offline", async () => {
+    await unsettled(page).click("#batch-run-go");
+    await gate.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await ended(page);
+  });
+  drive.hold = () => null; gate.release();
+}, { maybe: true });
+await check(/^The run stopped/.test(await said(page)) && !modelOf("img3.png"), "the network gone as img3 is read stops the run there, saying so", await said(page));
+await page.context().setOffline(false);
+await idle(page);
+w.removeFile(third);
+await expecting(/404|not found/i, () => covering(page, "study.batchImage", "id", "deleted", async () => {
+  await page.click("#batch-run-go");
+  await ended(page);
+}));
+await check(/^The run stopped/.test(await said(page)) && !modelOf("img3.png"), "img3 deleted from the store stops the run there, saying so", await said(page));
 await idle(page);
 await page.click("#batch-run-close");
 await check(!(await page.evaluate(() => document.querySelector("#batch-run-dlg").open)), "once it has ended, Close closes the dialog");
