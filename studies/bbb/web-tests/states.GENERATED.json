@@ -345,13 +345,6 @@
     "parent": "Image box"
    },
    {
-    "name": "Load Original",
-    "select": "#load-original",
-    "control": true,
-    "box": false,
-    "parent": "Image box's foot"
-   },
-   {
     "name": "File chooser",
     "select": "#file",
     "control": true,
@@ -1823,7 +1816,6 @@
       "This computer": "gone",
       "Google Drive button": "on",
       "Image box's foot": "gone",
-      "Load Original": "gone",
       "File chooser": "gone",
       "Analysis": "folded",
       "Unload analysis": "gone",
@@ -2079,7 +2071,6 @@
       "This computer": "gone",
       "Google Drive button": "gone",
       "Image box's foot": "gone",
-      "Load Original": "gone",
       "File chooser": "gone",
       "Analysis": "on",
       "Unload analysis": "gone",

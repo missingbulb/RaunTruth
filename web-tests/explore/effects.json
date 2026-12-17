@@ -66,7 +66,7 @@
     {"family": "the stage", "match": {"key": "^#stage-(up|back|freeze|change-go|change-cancel)$"}, "may": ["html.*", "class.*", "storage.*", "dialog", "open"], "writes": "any"},
     {"family": "Study Setup's parts", "match": {"within": "^setup-rail$"}, "may": ["url", "open", "html.*", "storage.*", "dialog"], "writes": 0},
     {"family": "the images listed", "match": {"within": "^(images-rows|images-head|tags-pane|detail-pane|list-pane|data-col)$"}, "may": ["storage.*", "dialog", "open"], "writes": 0},
-    {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|load-original|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
+    {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
     {"family": "report a problem", "match": {"key": "^#(report-problem|sb-report|report-go|report-cancel|problem-)"}, "may": ["dialog", "popup", "open", "storage.*"], "writes": 0},
     {"family": "cancel or close", "match": {"text": "^(Cancel|Close|×|OK)$"}, "may": ["dialog", "storage.*", "open", "html.*"], "writes": 0},
     {"family": "a link", "match": {"kind": "^click$", "key": "(^| )a(:|$)|a:nth|> a$"}, "may": ["url", "html.*", "class.*", "storage.*", "dialog", "open", "popup", "download"], "writes": 0},

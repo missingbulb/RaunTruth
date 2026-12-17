@@ -182,10 +182,6 @@ Silent cases, each with the owner's decision:
 | `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | missing | listing x deleted, listing x unshared, id x deleted, id x trashed, id x unshared | **none** |
 | `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | unknown | listing x offline, id x offline | web-tests/gt_drive_driver.mjs |
 | `study.earlyRoot` | `web/study/shell.js` | readFolders (read) | listing, id | denied |  | cannot arise |
-| `study.original` | `web/study/shell.js` | image (read) | id | missing | id x deleted, id x unshared | **none** |
-| `study.original` | `web/study/shell.js` | image (read) | id | unknown(offline) | id x offline | **none** |
-| `study.original` | `web/study/shell.js` | image (read) | id | unknown(throttled) | id x throttled | **none** |
-| `study.original` | `web/study/shell.js` | image (read) | id | denied |  | cannot arise |
 | `study.roles` | `web/study/shell.js` | roles (read) | verdict | unknown | verdict x offline | web-tests/gt_drive_driver.mjs |
 | `tagger.access` | `web/study/truth/truth_tagger.js` | access (read) | verdict | unknown | verdict x offline | web-tests/gt_drive_driver.mjs |
 | `tagger.access` | `web/study/truth/truth_tagger.js` | access (read) | verdict | missing |  | cannot arise |

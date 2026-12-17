@@ -248,7 +248,6 @@
                     {"is": "hidden"}
                   ],
                   "children": [
-                    {"name": "Load Original", "select": "#load-original", "control": true, "req": "req/shell/data/preview-images"},
                     {"name": "File chooser", "select": "#file", "control": true, "req": "req/shell/load/from", "steady": "the input behind This computer, never shown itself",
                       "rule": [
                         {"is": "hidden"}

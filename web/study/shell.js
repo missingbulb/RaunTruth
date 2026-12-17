@@ -222,7 +222,6 @@ function pythonLoads(on, failed) {
 // the remote store's name, words and logo, where the page shows them
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
-$("#load-original").dataset.help = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
 $("#remote-throttle-say").textContent = remote.words.throttled;
 
@@ -2011,35 +2010,6 @@ const batchRunner = {
 // Batch run (req/shell/batch), on the study's own page
 batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
-// the image itself, for the preview on show: the copy kept on this device, else downloaded from the remote store
-function loadOriginal(/** @type {ImageSource | null | undefined} */ source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
-/** @param {ImageSource | null | undefined} source */
-async function loadOriginalNow(source) {
-  if (!source?.id) return;
-  const opened = remote.source(source.id, { name: source.name, folder: source.folder });
-  const mb = (/** @type {number} */ n) => (n / 1048576).toFixed(1);
-  let /** @type {ReturnType<typeof peek> | undefined} */ push;
-  try {
-    // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
-    /** @param {string} message */
-    const failed = (message) => { busy(false); status("Error: " + message, true); return null; };
-    const f = await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }).settle("study.original", {
-      ok: ({ value }) => /** @type {(StoreFile & { kept: boolean }) | null} */ (value),
-      missing: ({ message }) => failed(message),
-      denied: ({ message }) => failed(message),
-      unknown: ({ why, message }) => { if (why !== "offline" && why !== "throttled") return failed(message); busy(false); notice(message); return null; },
-    });
-    if (!f) return;
-    if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
-    picture(source.id, f.name, f.bytes);
-    openBytes(f.name, f.bytes, opened);
-  } catch (e) {
-    busy(false);
-    status("Error: " + (/** @type {Error} */ (e).message || e), true);
-  }
-}
-$("#load-original").onclick = () => { signIn.renew(); loadOriginal(page.get("image")?.source); };
 
 // the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
