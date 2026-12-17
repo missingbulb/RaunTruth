@@ -292,7 +292,15 @@ try {
     }
 
     const box = await page.locator("#v3-gl").boundingBox(), mid = [box.x + box.width / 2, box.y + box.height / 2];
+    const beforeRoll = await rot();
     await page.mouse.move(...mid); await page.mouse.wheel(300, 0);
+    // Firefox and WebKit hand the page the wheel after Playwright's wheel has returned, in parts: the roll is waited for until it has come and stopped
+    await orMissed(page.waitForFunction(async (was) => {
+      const now = () => JSON.stringify(window.shellForTests.viewer.three.S.rot);
+      if (now() === was) return false;
+      const seen = now(); await new Promise((r) => setTimeout(r, 150));
+      return now() === seen;
+    }, beforeRoll, { timeout: STEP }));
     const rolled = await picture(), turned = Math.abs(Math.atan2(Math.sin(2 * (rolled.axis - top.axis)), Math.cos(2 * (rolled.axis - top.axis))) / 2);
     check(turned > 0.4 && Math.abs(rolled.lit - top.lit) < top.lit * 0.1,
       `a sideways scroll turns the picture about the line of sight: its long axis turns ${turned.toFixed(2)} rad, ${top.lit} → ${rolled.lit} lit pixels`);
