@@ -77,7 +77,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   const head = { session: Math.random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
   /** @type {LogRecord[]} */
   let recs = [];
-  let index = 0, q = 0, chunkStart = 0, dirty = false, due = false;
+  let index = 0, q = 0, chunkStart = 0, dirty = false, due = false, refused = false;
   // the earlier sessions' last records, newest session last, read once at the start
   /** @type {{ head: SessionHead, recs: LogRecord[] }[]} */
   let past = [];
@@ -130,7 +130,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
   // written once what runs now has run, so the records one turn adds are one write
   const later = () => {
     dirty = true;
-    if (!due) { due = true; track(Promise.resolve().then(() => flush())); }
+    if (!due && !refused) { due = true; track(Promise.resolve().then(() => flush())); }
   };
   const countCode = (/** @type {string} */ key) => { counted[key] = (counted[key] || 0) + 1; };
   const keyOf = (/** @type {Scope} */ s, /** @type {string} */ c) => (s === "st" ? `st:${study}:${c}` : c);
@@ -233,8 +233,10 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
         }
         await done(tx);
       } catch (e) {
-        // the device would not keep it: the next write tries again with what is left
-        console.warn("the log could not be written:", e);
+        // the device would not keep it: the next record's write tries again with what is left; the warning, which the
+        // page may log, is not that record, or a device refusing every write would be asked again without end
+        refused = true;
+        try { console.warn("the log could not be written:", e); } finally { refused = false; }
       }
     })());
   }

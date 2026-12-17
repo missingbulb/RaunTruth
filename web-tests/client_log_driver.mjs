@@ -6,7 +6,7 @@
 // own, and the two pages' logs never meet; a code no one declared is not written; and a report's address stays within its
 // budget however long the stack. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/client_log_driver.mjs
-import { pw, launch, check } from "./harness.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 
@@ -131,6 +131,31 @@ try {
     return { out, BUDGET, MAX_ERRORS };
   });
   const { out, BUDGET, MAX_ERRORS } = got;
+  // a device that refuses every write: the warning it gives starts no write of its own, so the page goes on
+  out.refused = await expecting(/could not be written/, () => page.evaluate(async () => {
+    const { clientLog } = await import(`${location.origin}/web/base/client_log.js`);
+    let tries = 0, ready = false;
+    const log = clientLog({ page: "setup", codes: { "study.open": "Opened the study {v}", "console.warn": "Warned: {v}" },
+      idb: { open: (...a) => {
+        const r = indexedDB.open(...a);
+        r.addEventListener("success", () => {
+          const real = r.result.transaction.bind(r.result);
+          // the refusal ends after a thousand tries, so a log that loops on it still lets the case end
+          r.result.transaction = (...t) => { if (!ready || ++tries > 1000) return real(...t); throw new DOMException("The database connection is closing.", "InvalidStateError"); };
+        });
+        return r;
+      } } });
+    await log.ready;
+    ready = true;
+    const warn = console.warn;
+    console.warn = (...a) => { warn(...a); if (typeof a[0] === "string") log.add("console.warn", a[0].split(":")[0]); };
+    log.add("study.open", "refused");
+    await log.flush();
+    // the next task: a log asking for write after write would still be at it, never letting one run
+    await new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
+    console.warn = warn;
+    return { tries, lines: log.lines(4) };
+  }));
   const edits = out.run.recs.filter((r) => r.c === "gt.act");
   holds(edits.length === 1 && edits[0].n === 100 && edits[0].v === "move-vertex" && out.run.recs.length === 3,
     "a hundred of the same edit are one record counting them, beside the study's opening and the undo", out.run.recs);
@@ -152,6 +177,8 @@ try {
   holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);
   holds(!out.short, "an address within its budget is not cut");
   holds(out.quick.length === 1 && /Opened the study quick$/.test(out.quick[0]), "a visit's own lines, written before its start ends, are never an earlier visit's", out.quick);
+  holds(out.refused.tries <= 2 && out.refused.lines.some((l) => /Opened the study refused$/.test(l)),
+    "a device refusing the log's writes: the warning that says so writes nothing of its own, and the records stay readable", out.refused);
   holds(out.write.pending === 1 && out.write.after === 0 && out.write.begun === 0,
     "the log's write is the page's work until it is written, and no work begun: a rest it falls in is not started over", out.write);
   // ---- a device not keeping its log, as every other page test's: the log works, in the page's memory alone ----
