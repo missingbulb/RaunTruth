@@ -350,8 +350,15 @@ await section("Saves meeting a change", async () => {
   // last, as it signs the page out: signed out in another tab as a name is written, the write held for it
   w.restoreFile(file());
   await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    // the name sent and the sign-out made before the case, which lets the write go
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await named("Signed out name", { held: true });
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
     await covering(page, "setup.settings", "copy", "signed-out", async () => {
-      await underWrite(() => named("Signed out name", { held: true }), () => w.device().signedOutElsewhere(page, { cutting: true }));
+      drive.hold = () => null; h.release();
+      await idle(page);
       await check(/signed out/i.test(await status(page)) && study().title === "Gadgets", "signed out elsewhere as a name is written: the status line says it was not saved, and why", await status(page));
     });
   });
@@ -365,11 +372,12 @@ await section("A promotion meeting a sign-out", async () => {
   const h = held(), id = root.studyFile().id;
   drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
   await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    // the promotion sent and the sign-out made before the case, which lets the write go
+    await stageAct(page, "#stage-up");
+    await unsettled(page).click("#stage-change-go");
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
     await covering(page, "setup.stage", "copy", "signed-out", async () => {
-      await stageAct(page, "#stage-up");
-      await unsettled(page).click("#stage-change-go");
-      await h.asked;
-      await w.device().signedOutElsewhere(page, { cutting: true });
       drive.hold = () => null; h.release();
       await until(page, () => $("#stage-msg").classList.contains("err"));
       await idle(page);
