@@ -164,7 +164,7 @@ export function analysisBox(shell) {
     shell.viewing = { label, doc, id, counts, from };
     showBoxes(); drawAnnotate();
     status(`Loaded ${label}, read-only.`);
-    log.add(`Loaded ${label}, read-only`);
+    log.add("analysis.view", from);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
   /** @param {File | undefined} file */
@@ -189,7 +189,7 @@ export function analysisBox(shell) {
   function enterAnnotating(how, then) {
     if (!st.img || shell.annotating) return;
     shell.annotating = true; shell.route = how; shell.resume = { then };
-    log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : how === "file" ? "from a file of this computer" : "from an Analysis File of the store"}`);
+    log.add("analysis.from", how);
     restudyHeld();
   }
   // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
@@ -202,11 +202,11 @@ export function analysisBox(shell) {
       const v = shell.viewing;
       if (v) return editRead(v);
       if (shell.analysisNow() !== "view") return;
-      log.add("Entered edit mode");
+      log.add("edit.enter");
       return editing(true);
     }
     await shell.gtSession.flush();
-    log.add("Back to view mode");
+    log.add("edit.leave");
     editing(false);
   }
   // the model shown read-only taken into edit mode: what the study drew of it let go, its document the session's, and the
@@ -220,7 +220,7 @@ export function analysisBox(shell) {
     }
     if (shell.viewing !== v || shell.annotating) return;
     shell.editBase = v.id; shell.route = v.from; shell.viewing = null;
-    log.add(`Entered edit mode on ${v.label}`);
+    log.add("edit.enter-from", v.from);
     editing(true); drawAnnotate();
   }
   // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
@@ -257,7 +257,7 @@ export function analysisBox(shell) {
       await algorithms.api.ready; algorithms.api.choose(/** @type {string} */ (algorithms.api.default));
       pressWhenAble(/** @type {HTMLButtonElement} */ ($("#run")));
     };
-    shell.route = "scratch"; log.add("Started an analysis");
+    shell.route = "scratch"; log.add("analysis.start");
     showBoxes(); drawAnnotate(); run();
   }
   // Start (req/shell/analysis/start): where the stage lets the user annotate, edit mode on the study's empty model, nothing
@@ -322,7 +322,7 @@ export function analysisBox(shell) {
       const sum = c.locked ? null : c.sha ?? (await truth.holds({ name: st.fileName, sha256: sha, source: st.source }).catch(() => null))?.model?.sha ?? null;
       await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id, sum));
       if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
-      log.add(c.locked ? "Unlocked the model" : "Locked the model");
+      log.add(c.locked ? "model.unlock" : "model.lock");
     } catch (e) { status(`The model's lock was not changed: ${/** @type {Error} */ (e).message || e}`, true); }
     locking = false; drawAnnotate();
   })(), "the model locked or unlocked");
@@ -332,7 +332,7 @@ export function analysisBox(shell) {
     if (!st.img || shell.analysisNow() === "none") return;
     if (shell.annotating) shell.gtSession.flush();
     shell.annotating = false; shell.route = null; shell.viewing = null; shell.storeList = null; shell.editBase = null;
-    log.add("Unloaded the analysis of the image");
+    log.add("analysis.unload");
     restudyHeld();
   }
 
@@ -364,23 +364,23 @@ export function analysisBox(shell) {
         drawWaiting();
         shell.listedFor = null;
         if (r.locked) {
-          log.add(`The waiting analysis of ${w.name} was not uploaded: its model is locked`);
+          log.add("upload.waiting.refused", "its model is locked");
           status(`The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.`, true);
           continue;
         }
         if (r.refused) {
-          log.add(`The waiting analysis of ${w.name} was not uploaded: its name repeats in its folder`);
+          log.add("upload.waiting.refused", "its name repeats in its folder");
           status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
           continue;
         }
         // another's model on the store is left as it is, asked of only in the Upload dialog; the draft kept on this device holds this one
         if (r.moved) {
-          log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
+          log.add("upload.waiting.refused", "a newer model is on the store");
           status(`The waiting analysis of ${w.name} was not uploaded: someone saved a model of it on ${remote.short}. It is kept on this device: Continue it and upload to choose which stays.`, true);
           continue;
         }
         noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
-        log.add(`Uploaded the waiting analysis of ${w.name}`);
+        log.add("upload.waiting.done");
       }
     } finally { sending = false; }
   }
@@ -432,7 +432,7 @@ export function analysisBox(shell) {
         const late = frozen(stageFrom(shell.manifest, { stage: r.stage }));
         $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
-        log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
+        log.add(late ? "upload.late" : "upload.done");
         status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
         done(true);
       } catch (e) {
@@ -442,7 +442,7 @@ export function analysisBox(shell) {
           if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.flush(); }
           $("#gt-msg").textContent = `${remote.label} could not be reached, so the analysis of ${st.fileName} waits on this device and goes with your next click online.`;
           step("submit", true);
-          log.add("The analysis waits to be uploaded");
+          log.add("upload.waits");
           return done(true);
         }
         $("#gt-msg").textContent = `It was not uploaded: ${/** @type {Error} */ (e).message || e}. Download Analysis, on the Analysis box, keeps a copy.`;
@@ -460,7 +460,7 @@ export function analysisBox(shell) {
     // the person keeps the model there: nothing is written, and their own is downloaded as a file
     async function keepMine() {
       await saveAnalysis();
-      log.add("Kept the model on the store; downloaded the analysis");
+      log.add("upload.kept-store");
       $("#gt-msg").textContent = "Nothing was uploaded. Your analysis was downloaded as a file.";
       send.disabled = false;
     }
@@ -474,7 +474,7 @@ export function analysisBox(shell) {
     ...(shell.gtSession.on() && !!shell.gtSession.api.model() && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
     ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save() {
       saveFile(imageStem() + t.suffix, [t.head(), ...t.rows()].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
-      log.add(`Downloaded ${t.label}`);
+      log.add("download.table", t.key);
     } }))];
   const dlMenu = $("#analysis-dl-menu");
   popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
@@ -502,7 +502,7 @@ export function analysisBox(shell) {
   async function saveAnalysis() {
     if (!shell.gtSession.on() || !st.img) return;
     saveFile(imageStem() + "_analysis.json", await modelText(await shell.gtSession.fileDoc()), "application/json");
-    log.add("Downloaded the analysis");
+    log.add("download.analysis");
     if (makesTruth() && (!maySave() || truth.blocked())) step("submit", true);
   }
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();

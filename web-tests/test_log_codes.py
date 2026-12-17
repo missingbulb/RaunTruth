@@ -12,19 +12,31 @@ SHIPPED = os.path.join(HERE, 'log_codes_shipped.json')
 
 def shell_codes():
     text = open(os.path.join(ROOT, 'web', 'base', 'log_codes.js')).read()
-    return set(re.findall(r'^\s*"([\w.]+)":', text, re.M))
+    return set(re.findall(r'^\s*"([\w.-]+)":', text, re.M))
 
 
 def test_every_code_written_is_declared_and_none_is_taken_back():
     codes = shell_codes()
     assert len(codes) >= 30, f'the table read {len(codes)} codes: its form changed under this sweep'
-    written = {}
+    written, loose = {}, []
     for d, _, files in os.walk(os.path.join(ROOT, 'web')):
         for f in files:
             if f.endswith('.js'):
                 path = os.path.join(d, f)
-                for c in re.findall(r'\blog\.(?:add|count)\("([\w.]+)"', open(path).read()):
+                text = open(path).read()
+                # a code is written as a literal, a choice of two literals, or one of a table of literals named *_CODES
+                for arg in re.findall(r'\blog\??\.(?:add|count)\(([^,)]*)', text):
+                    arg = arg.strip()
+                    if not (re.fullmatch(r'"[\w.-]+"', arg) or re.fullmatch(r'[^?]+\? "[\w.-]+" : "[\w.-]+"', arg) or re.fullmatch(r'[A-Z_]+_CODES\[.*\]', arg)):
+                        loose.append(f'{os.path.relpath(path, ROOT)}: {arg}')
+                for table in re.findall(r'const [A-Z_]+_CODES = \{([^}]*)\}', text):
+                    for c in re.findall(r'"([\w.-]+)"', table):
+                        written.setdefault(c, path)
+                for c in re.findall(r'\blog\??\.(?:add|count)\(\s*"([\w.-]+)"', text):
                     written.setdefault(c, path)
+                for a, b in re.findall(r'\blog\??\.(?:add|count)\([^,)]*\? "([\w.-]+)" : "([\w.-]+)"', text):
+                    written.setdefault(a, path); written.setdefault(b, path)
+    assert not loose, f'written to the log as something other than a declared code: {loose}'
     assert len(written) >= 10, f'only {len(written)} codes found written: the sweep lost its way'
     undeclared = {c: os.path.relpath(p, ROOT) for c, p in written.items() if c not in codes}
     assert not undeclared, f'written to the log but not in log_codes.js: {undeclared}'
