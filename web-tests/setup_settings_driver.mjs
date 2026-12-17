@@ -140,6 +140,7 @@ await section("Image View Defaults", async () => {
   await check(!clash.first && clash.second, "two mounts on one page do not clash: a label click toggles its own mount's box", clash);
   const limits = await page.evaluate(() => ({ host: document.querySelector("[data-panel=view_defaults] .channel").parentElement.getBoundingClientRect().width,
     column: document.querySelector("[data-panel=view_defaults]").getBoundingClientRect().width }));
+  await idle(page);
   const study_page = await open(true);
   const bar = await study_page.evaluate(() => document.querySelector("#left").getBoundingClientRect().width);
   await study_page.context().close();
