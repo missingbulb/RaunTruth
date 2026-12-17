@@ -118,19 +118,23 @@ def test_the_settings_keys_are_read_each_null_where_the_file_holds_none(out):
     """req/shell/study/settings"""
     k = out['keys']
     assert k['held'] == {'title': 'A study', 'description': None, 'article': 'https://example.org/a', 'channels': [{'name': 'DAPI'}],
-                         'truth': {'areas': 3, 'ring': None}, 'measures': {'count': 'Cells'}}
+                         'truth': {'areas': 3, 'ring': None}, 'measures': {'count': 'Cells'}, 'areasBy': 'taggers'}
     assert k['absent'] == {'title': None, 'description': None, 'article': None, 'channels': None,
-                           'truth': {'areas': None, 'ring': None}, 'measures': None}
+                           'truth': {'areas': None, 'ring': None}, 'measures': None, 'areasBy': None}
+    # who marks the areas is one of the two values the file may hold, and none for any other
+    assert k['areasBy'] == {'owner': 'owner', 'taggers': 'taggers', 'other': None}
 
 
 def test_a_fallback_is_returned_causes_no_write_and_is_folded_into_the_next_ordinary_write_once(out):
     """req/shell/study/settings"""
     f = out['fallback']
-    assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None} and f['readWrites'] == 0
-    assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1}
+    assert f['value'] == {'title': 'T', 'ring': '#0f0', 'areas': None, 'areasBy': 'owner'} and f['readWrites'] == 0
+    assert f['doc'] == {'title': 'T', 'ring': '#0f0', 'group': 'g', 'stage': 'Develop', 'folders': 1, 'areasBy': 'owner'}
     assert f['again'] is True
     # a stage the file holds is its own, whatever the fallback says
     assert f['ownStage'] == 'Analyze'
+    # and so is who marks the areas: a file saying taggers is never overwritten by the fallback's owner
+    assert f['ownAreasBy'] == {'read': 'taggers', 'written': 'taggers'}
 
 
 def test_every_read_after_the_settings_file_goes_out_at_once(out):
@@ -147,6 +151,15 @@ def test_a_tagger_is_who_may_write_every_listed_folder_with_no_analysis_folder_a
 def test_the_last_tag_taken_off_leaves_the_index_file_holding_none(out):
     """req/shell/data/tags"""
     assert out['tagsCleared'] == {'set': {'I1': {'tags': ['x']}}, 'cleared': {}}
+
+
+def test_areas_held_in_the_index_file_are_not_read_and_leave_with_the_next_ordinary_write(out):
+    """req/shell/data/index, req/shell/data/areas-file: the areas an index file of before holds are no area of anyone's,
+    cause no write of their own, and leave with the next ordinary write"""
+    o = out['oldAreas']
+    assert o['read'] == {'held': False, 'records': ['I1'], 'tags': {'I1': {'tags': ['x']}}}
+    assert o['same'] == {'answer': 'same', 'writes': [], 'unchanged': True}
+    assert o['after'] == {'held': False, 'tags': {'I1': {'tags': ['x', 'y']}}}
 
 
 def test_the_root_and_every_listed_folder_are_asked_of_drive_in_one_batched_request(out):

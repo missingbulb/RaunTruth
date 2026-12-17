@@ -35,7 +35,7 @@ const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).i
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
   images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, saved_by: Y, edits: 1, reviewed: true, final: null, progress: null }])) })) }, { bySite: true });
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
-studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
+studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, areas_by: "owner", marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 
 root.namesSummary(DATA, summary);
 // what the study's code says of it, which stands in only where the settings file says nothing
@@ -218,7 +218,9 @@ await section("Tagging settings", async () => {
   await idle(page);
   const rows = await page.evaluate(() => [...document.querySelectorAll("[data-panel=tagging] .set-row")].map((r) => [r.querySelector("label").textContent.trim(), r.querySelector(".help")?.dataset.help]));
   await check(JSON.stringify(rows) === JSON.stringify([["Areas per image", "How many areas an image is cut into, tagged one area at a time. A tagger may choose another count in the Areas menu."],
-    ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."]]), "Tagging settings holds the areas per image and the ring colour, each with its (?)", rows);
+    ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."],
+    ["Taggers mark damaged areas and areas of interest", "Ticked, anyone who may save to the study's data folders adds and removes an image's damaged areas and area of interest. Unticked, only those who manage the study do."]]),
+  "Tagging settings holds the areas per image, the ring colour and who marks the areas, each with its (?)", rows);
   const gone = await page.evaluate(() => ({ said: [...document.querySelectorAll("#setup-page *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /^(Images with a model|Locked)$|^Label of /.test(n.textContent.trim()))).length,
     measures: document.querySelectorAll("[id^=set-measure-], .set-measures").length }));
   await check(!gone.said && !gone.measures, "no Images with a model, no Locked, no Label of a measure on the settings page", gone);
@@ -265,6 +267,24 @@ await section("Tagging settings", async () => {
     await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
     await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
   }
+  await page.context().close();
+
+  // who marks the areas: where the file says none, the box shows unticked and nothing is written; ticked and unticked, each one write
+  studyFile({ areas_by: undefined });
+  n = writes();
+  page = await settingsOpen();
+  await aspect(page, "tagging");
+  await page.waitForFunction(() => !document.querySelector("#set-areas-by").disabled);
+  await idle(page);
+  const box = () => page.evaluate(() => document.querySelector("#set-areas-by").checked);
+  await check(!(await box()) && writes() === n && !("areas_by" in study()), "where the settings file says nothing of who marks the areas, the box shows unticked and nothing is written", { ticked: await box(), writes: writes() - n, file: study().areas_by });
+  before = study();
+  await page.click("#set-areas-by"); await idle(page);
+  await check(writes() === n + 1 && study().areas_by === "taggers" && JSON.stringify(without(study(), "areas_by")) === JSON.stringify(without(before, "areas_by")),
+    "ticked, it makes one write saying taggers mark the areas, which keeps every other key of the file", { writes: writes() - n, now: study().areas_by });
+  await check(/^Saved who marks the areas to the study\./.test(await status(page)), "and the status line says it was saved", await status(page));
+  await page.click("#set-areas-by"); await idle(page);
+  await check(writes() === n + 2 && study().areas_by === "owner" && !(await box()), "unticked, it writes that the owner marks them", study().areas_by);
   await page.context().close();
 });
 

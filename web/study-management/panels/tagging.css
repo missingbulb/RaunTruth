@@ -3,7 +3,7 @@
 .tagging { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--pad) 32px; }
 .tagging .set-section { flex: 1 1 320px; }
 .tagging .set-label { display: inline-flex; align-items: center; gap: 4px; }
-.set-row > input[type=color] { justify-self: start; }
+.set-row > input[type=color], .set-row > input[type=checkbox] { justify-self: start; }
 .tagging-preview { flex: none; border-radius: var(--r-chip); background: var(--black); }
 .tagging-preview .cells rect { fill: none; stroke: var(--line); stroke-width: 1; }
 .tagging-preview .framed { fill: none; stroke: var(--accent); stroke-width: 2; }

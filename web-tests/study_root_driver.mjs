@@ -166,29 +166,42 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
 await attempt("keys", async () => {
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: data.id, folders: [data.id], group: "group",
-    title: "A study", article: "https://example.org/a", channels: [{ name: "DAPI" }], truth: { areas: 3 }, measures: { count: "Cells" } }) });
+    title: "A study", article: "https://example.org/a", channels: [{ name: "DAPI" }], truth: { areas: 3 }, measures: { count: "Cells" }, areas_by: "taggers" }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
   const bare = memory(); bare.add({ parent: "R", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3" }) });
   const b = await sr.read(bare.reader, "R", { fresh: true });
-  out.keys = { held: { title: s.title, description: s.description, article: s.article, channels: s.channels, truth: s.truth, measures: s.measures },
-    absent: { title: b.title, description: b.description, article: b.article, channels: b.channels, truth: b.truth, measures: b.measures } };
+  out.keys = { held: { title: s.title, description: s.description, article: s.article, channels: s.channels, truth: s.truth, measures: s.measures, areasBy: s.areasBy },
+    absent: { title: b.title, description: b.description, article: b.article, channels: b.channels, truth: b.truth, measures: b.measures, areasBy: b.areasBy } };
+  // who marks the areas: each value the file may hold, and one it may not
+  /** @param {unknown} areasBy */
+  const areasByOf = async (areasBy) => {
+    const one = memory(); one.add({ parent: "A", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", areas_by: areasBy }) });
+    return (await sr.read(one.reader, "A", { fresh: true })).areasBy;
+  };
+  out.keys.areasBy = { owner: await areasByOf("owner"), taggers: await areasByOf("taggers"), other: await areasByOf("everyone") };
 
   const f = memory(); const d = f.add({ parent: "F", name: "Data", folder: true });
   f.add({ parent: "F", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: d.id, folders: [d.id] }) });
-  const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", stage: "Develop", truth: { ring: "#0f0" } } });
+  const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", stage: "Develop", truth: { ring: "#0f0" }, areas_by: "owner" } });
   const readWrites = f.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)).length;
   await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
   const first = f.files.find((x) => x.name === sr.SETTINGS).body;
   await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
   const second = f.files.find((x) => x.name === sr.SETTINGS).body;
   const doc = JSON.parse(first);
-  out.fallback = { value: { title: got.title, ring: got.truth.ring, areas: got.truth.areas }, readWrites,
-    doc: { title: doc.title, ring: doc.truth?.ring, group: doc.group, stage: doc.stage, folders: doc.folders.length }, again: first === second };
+  out.fallback = { value: { title: got.title, ring: got.truth.ring, areas: got.truth.areas, areasBy: got.areasBy }, readWrites,
+    doc: { title: doc.title, ring: doc.truth?.ring, group: doc.group, stage: doc.stage, folders: doc.folders.length, areasBy: doc.areas_by }, again: first === second };
   const own = memory(); const od = own.add({ parent: "O", name: "Data", folder: true });
   own.add({ parent: "O", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: od.id, folders: [od.id], stage: "Analyze" }) });
   await sr.read(own.reader, "O", { fresh: true, fallback: { stage: "Develop" } });
   await sr.setStudy({ reader: own.reader, writer: own.writer, root: "O", changes: { group: "g" } });
   out.fallback.ownStage = JSON.parse(own.files.find((x) => x.name === sr.SETTINGS).body).stage;
+  // a file saying taggers mark the areas keeps saying so, whatever the fallback says
+  const tg = memory(); const td = tg.add({ parent: "TG", name: "Data", folder: true });
+  tg.add({ parent: "TG", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: td.id, folders: [td.id], areas_by: "taggers" }) });
+  const theirs = await sr.read(tg.reader, "TG", { fresh: true, fallback: { areas_by: "owner" } });
+  await sr.setStudy({ reader: tg.reader, writer: tg.writer, root: "TG", changes: { group: "g" } });
+  out.fallback.ownAreasBy = { read: theirs.areasBy, written: JSON.parse(tg.files.find((x) => x.name === sr.SETTINGS).body).areas_by };
 });
 
 // two files (req/shell/study/one-file): the settings file with no index or tags in it, naming the index file, which holds the images
@@ -485,6 +498,28 @@ await attempt("renameSave", async () => {
   const study = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
   out.renameSave = { same, renamed, writes, group: study.group, hide: study.hide, asBefore: indexFile().body === before.replaceAll('"dim"', '"faint"'),
     hidden: indexFile().body.includes("hidden_tags") };
+});
+
+// the areas the index file held before they moved to each image's areas file (req/shell/data/areas-file): not read, the
+// study data found the same with nothing written, and gone from the file with its next ordinary write
+await attempt("oldAreas", async () => {
+  const m = memory(), A = [[1, 1], [5, 1], [5, 5]], ROOT = "ROOT_AREAS";
+  m.add({ parent: ROOT, name: "Data", folder: true });
+  const entry = (id, n, name) => ({ id, n, name, folder: "F", path: ["Data"], size: 1, sha: "s" + n, modified: null, tags: n === 1 ? ["x"] : [] });
+  const images = [{ ...entry("I1", 1, "a.png"), damaged: [A], interest: [A] }, { ...entry("I2", 2, "b.png"), damaged: [A] }];
+  const file = m.add({ parent: ROOT, name: IMAGES, ours: true, body: JSON.stringify({ format: sr.IMAGES_FORMAT, built_by: "dm@acme.example", built_at: AT.toISOString(),
+    folders: [{ id: "F", name: "Data" }], images, next: 3, tags: { images: { I1: { tags: ["x"], damaged: [A], interest: [A] }, I2: { damaged: [A] } }, folders: {} } }) });
+  m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
+  const held = (v) => /"(damaged|interest)"/.test(JSON.stringify(v));
+  const s = await sr.read(m.reader, ROOT, { fresh: true });
+  const read = { held: held([s.index, s.tags]), records: Object.keys(s.tags.images).sort(), tags: s.tags.images };
+  const body = file.body;
+  m.calls.length = 0;
+  const answer = await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: ROOT, checked: true,
+    index: { folders: [{ id: "F", name: "Data" }], images: [entry("I1", 1, "a.png"), entry("I2", 2, "b.png")].map(({ n, ...i }) => i) }, by: "dm@acme.example", at: AT });
+  const same = { answer, writes: m.calls.filter(([k]) => k === "create" || k === "replace"), unchanged: file.body === body };
+  await sr.writeImage({ reader: m.reader, writer: m.writer, root: ROOT, id: "I1", own: (r) => ({ ...r, tags: ["x", "y"] }), entry: (e) => ({ ...e, tags: ["x", "y"] }) });
+  out.oldAreas = { read, same, after: { held: held(JSON.parse(file.body)), tags: JSON.parse(file.body).tags.images } };
 });
 
 console.log(JSON.stringify(out));
