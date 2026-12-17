@@ -52,6 +52,7 @@ and an edit made another way is caught at Stop.
 | `image-algorithm-development` | nor-finder | State-by-state procedure for developing an image detection, segmentation or reading algorithm with an owner validating. Use when starting, resuming or iterating on any such algorithm. |
 | `improve-comments` | basics | Improve a repo's own comments as a pass of their own: delete, correct, add the why. Never as a side effect of another change. |
 | `learning-a-technology` | claudinite | Teach a repo a technology nobody there has used yet. Use when asked to host, send or publish through something new, or to research it and create a skill. |
+| `measuring-test-time` | nor-finder | Where the tests' time goes, by group and by call site in the page tests. Use before or during a test-speed pass, or for a timing breakdown of the tests. |
 | `merge-to-main` | git-github | Merge the change in front of the owner into main. Use when the owner approves the current branch or PR, or asks to merge or land it into main. |
 | `mutating-an-algorithm` | nor-finder | Splicing tricks from the repo's trick pool into a study's best algorithm, growing a signal into a version. Use for a mutation sweep, ideation's mutation route, or adding a trick. |
 | `paper-intake` | nor-finder | Take a research article into a study's literature folder as one Markdown summary. Use whenever the owner adds an article to any study, or an existing summary needs re-processing. |

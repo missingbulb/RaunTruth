@@ -6,7 +6,7 @@
     "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control or on the image, closes it, and opens nothing", "actions": ["click", "canvas", "drag"]}
   },
   "shellStates": {"openedBy": [
-    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},
+    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its button under it (req/shell/ground-truth/history), which no path of the rules presses"},
     {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},

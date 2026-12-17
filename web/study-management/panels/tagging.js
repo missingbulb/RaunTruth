@@ -1,11 +1,12 @@
-// Study Setup's Tagging settings (req/setup/settings/tagging): the areas per image and the ring colour, kept in the settings file and
-// drawn from what the page read of it, and a preview beside them drawing the grid of that many areas, one framed, and a ring in that colour, following either as it changes.
-// Where the study sets neither, the controls and the preview show what a tagger gets: the whole field, and the page's own ring colour.
+// Study Setup's Tagging settings (req/setup/settings/tagging): the areas per image, the ring colour and who marks an image's areas,
+// kept in the settings file and drawn from what the page read of it, and a preview beside them drawing the grid of that many areas, one framed, and a ring in that colour, following either as it changes.
+// Where the study sets neither, the controls and the preview show what a tagger gets: the whole field, and the page's own ring colour;
+// where it says nothing of who marks the areas, its owners do.
 "use strict";
 import { COUNTS, countLabel } from "../../models/area_counts.js";
 import { refusal, settingsWriter } from "../settings_rows.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
-/** @import { SettingsDoc, Truth } from "../../storage/study_root.js" */
+/** @import { SettingsDoc, Truth, AreasBy } from "../../storage/study_root.js" */
 
 const SVG = "http://www.w3.org/2000/svg";
 // the preview's side, in its own units
@@ -21,11 +22,12 @@ export function panel(lent) {
   const write = settingsWriter(lent);
   /** @type {HTMLElement} */ (el.querySelector(".set-body")).replaceChildren(/** @type {HTMLTemplateElement} */ ($('template[data-panel-template="tagging"]')).content.cloneNode(true));
   const areas = /** @type {HTMLSelectElement} */ (el.querySelector("#set-areas")), ring = /** @type {HTMLInputElement} */ (el.querySelector("#set-ring"));
+  const areasBy = /** @type {HTMLInputElement} */ (el.querySelector("#set-areas-by"));
   const preview = /** @type {SVGSVGElement} */ (el.querySelector(".tagging-preview")), cells = /** @type {SVGGElement} */ (preview.querySelector(".cells"));
   const framed = /** @type {SVGRectElement} */ (preview.querySelector(".framed")), circle = /** @type {SVGCircleElement} */ (preview.querySelector(".ring"));
   areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
   const say = refusal(/** @type {HTMLElement} */ (el.querySelector("#tagging-msg")));
-  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, saving = 0;
+  let /** @type {SetupStudy | null} */ manifest = null, /** @type {Partial<Truth>} */ truth = {}, saving = 0, /** @type {AreasBy} */ by = "owner";
 
   const editable = () => stageAllows("setup-data");
   // the ring's colour on the study page where the study sets none, as a colour input takes it
@@ -54,9 +56,11 @@ export function panel(lent) {
   // page's read not yet holding it
   function draw() {
     if (!saving) truth = Object.fromEntries(Object.entries({ areas: manifest?.groundTruth?.areas ?? null, ring: manifest?.groundTruth?.ring ?? null }).filter(([, v]) => v != null));
+    if (!saving) by = manifest?.areasBy ?? "owner";
     areas.value = String(truth.areas ?? 1);
     ring.value = truth.ring || pagesRing();
-    for (const i of [areas, ring]) i.disabled = !editable();
+    areasBy.checked = by === "taggers";
+    for (const i of [areas, ring, areasBy]) i.disabled = !editable();
     say.clear();
     drawPreview();
   }
@@ -81,6 +85,11 @@ export function panel(lent) {
     drawPreview();
     const colour = ring.value;
     if (await change({ truth: { ...truth, ring: colour } }, "Saved the ring colour to the study.")) /** @type {SetupStudy} */ (manifest).groundTruth = { .../** @type {SetupStudy} */ (manifest).groundTruth, ring: colour };
+  };
+  areasBy.onchange = async () => {
+    const now = areasBy.checked ? "taggers" : "owner";
+    by = now;
+    if (await change({ areas_by: now }, "Saved who marks the areas to the study.")) /** @type {SetupStudy} */ (manifest).areasBy = now;
   };
   drawPreview();
 

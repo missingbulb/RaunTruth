@@ -3,16 +3,17 @@
 // made, on the per-file permission. The first saves an image's model and locks it; the study file is the first's page's own.
 // The second, whom Drive's sharing lets write the root and the data folder as well, unlocks the model and updates it: each
 // refused save opens Google's picker, after its guide, on exactly the files it writes; closed, nothing is saved; picked, the
-// save goes through and the file is not asked for again. Exits 1 on a failed check, 2 when it cannot run.
+// save goes through and the file is not asked for again. So too for the image's areas file (req/shell/data/areas-file), which
+// the first's page made: the picker shows that one file. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/shared_writes_driver.mjs ANSWERS STUDIES ROOT IMAGE
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
-import { openFromDrive } from "./drive_open.mjs";
+import { openFromDrive, unfold } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { modelName } from "../web/formats/image_names.js";
+import { modelName, areasName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { googlePicker } from "./fakes/google_picker.mjs";
 import { expecting } from "./harness.mjs";
@@ -31,15 +32,30 @@ root.filesMadeBy(EMAIL);
 const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
 const modelOf = () => drive.files.find((f) => f.parent === DATA && f.name === modelName(path.basename(image)));
 const marks = () => root.study()?.marks?.[sha] ?? {};
+// the image's areas file as it holds them now
+const areasOf = () => JSON.parse(drive.files.find((f) => f.parent === DATA && f.name === areasName(path.basename(image))).bytes.toString());
+// a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
+async function lasso(page, x0, y0, x1, y1) {
+  const pts = await page.evaluate(([x0, y0, x1, y1]) => {
+    const r = $("#base").getBoundingClientRect(), at = (x, y) => [r.left + x * st.zoom, r.top + y * st.zoom];
+    return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
+  }, [x0, y0, x1, y1]);
+  await page.mouse.move(...pts[0]); await page.mouse.down();
+  for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
+  await page.mouse.up();
+}
 
 const opened = async (page) => {
   await openFromDrive(page, image, { in: DATA });
   await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", path.basename(image));
   await idle(page);
 };
-// the guide to Google's picker gone through, where the save opens it
+// a guide of one step reads as an ordinary dialog: no wider than the page's small dialogs (460px), its step not numbered
 const throughGuide = async (page) => {
   await page.waitForFunction(() => $("#guide-dlg").open);
+  const look = await page.evaluate(() => ({ width: $("#guide-dlg").getBoundingClientRect().width,
+    steps: $("#guide-steps").children.length, marker: getComputedStyle($("#guide-steps li")).listStyleType }));
+  await check(look.steps === 1 && look.width <= 460 && look.marker === "none", "the picker's guide, one step, is a small dialog with no number", look);
   await page.click("#guide-go");
 };
 const upload = async (page, guided = false) => {
@@ -113,6 +129,37 @@ await expecting(/status of 403/, async () => {
   await check(/^Uploaded/.test(said) && modelOf().id === model.id && modelOf().bytes.toString() !== before,
     "and updates the image's model, which the first manager's page made", { said });
   await check(JSON.stringify(picker.shown.at(-1)?.ids) === JSON.stringify([model.id]), "the picker showing the model alone", picker.shown.at(-1));
+
+  // and marks a damaged area in the image's areas file the first's page made, through the picker on that one file
+  await idle(page);
+  const square = [[4, 4], [20, 4], [20, 20], [4, 20]];
+  const areas = w.of(DATA).holdsAreas({ name: path.basename(image) }, { damaged: [square] }, { madeBy: EMAIL });
+  await page.context().close();
+  page = await open(true, { email: OTHER, name: "Second" });
+  const pickerAgain = googlePicker(page.context());
+  await opened(page);
+  await unfold(page);
+  await page.waitForFunction(() => $("#areas-damaged-mark").checkVisibility() && !$("#areas-damaged-mark").disabled);
+  const areasBefore = areasOf(), count = () => page.evaluate(() => $("#areas-damaged-count").textContent);
+  pickerAgain.closes();
+  await page.click("#areas-damaged-mark"); await lasso(page, 30, 30, 40, 40);
+  await throughGuide(page);
+  await idle(page);
+  status = await page.evaluate(() => $("#status").textContent);
+  await check(JSON.stringify(pickerAgain.shown.at(-1)?.ids) === JSON.stringify([areas.id]) && pickerAgain.shown.at(-1)?.email === OTHER,
+    "a damaged area marked in the areas file the first's page made opens the picker on that one file", pickerAgain.shown);
+  await check(JSON.stringify(areasOf()) === JSON.stringify(areasBefore) && /not picked/.test(status) && (await count()) === "(1)",
+    "the picker closed, the file is as it was and the area is taken off again, the status saying the file was not picked", { areas: areasOf(), status, count: await count() });
+  pickerAgain.picks();
+  await page.click("#areas-damaged-mark"); await lasso(page, 30, 30, 40, 40);
+  await throughGuide(page);
+  await idle(page);
+  await check(areasOf().damaged.length === 2 && areasOf().damaged[1].by === OTHER && (await count()) === "(2)",
+    "picked, the second manager's area joins the first's in the file, marked as theirs", areasOf());
+  const shown = pickerAgain.shown.length;
+  await page.click("#areas-damaged-mark"); await lasso(page, 44, 44, 54, 54);
+  await idle(page);
+  await check(areasOf().damaged.length === 3 && pickerAgain.shown.length === shown, "and a third is saved with no picker", { areas: areasOf().damaged.length, shown: pickerAgain.shown.length });
 });
 await page.context().close();
 await done(0);

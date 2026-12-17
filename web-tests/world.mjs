@@ -16,11 +16,13 @@
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
 //     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
 //     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .annotatedElsewhere(image, own) an
-//     image's own tags, description or areas as another device's study page saves them; .namesPreviews(folder, file) and
+//     image's own tags or description as another device's study page saves them; .taggersMarkAreas() lets those who may
+//     save to its data folders mark areas; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //     .holdsDataFolders(n, { images: m }) n data folders of m images each, every one's previews file and summary named
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
+//   data.holdsAreas(a, { damaged: [outline] }, { madeBy: ada })   the image's areas file beside it, as the page writes it
 //   w.studyFolder("acme").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
@@ -60,7 +62,8 @@ import { settle } from "./page_acts.mjs";
 import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
-import { modelName } from "../web/formats/image_names.js";
+import { modelName, areasName } from "../web/formats/image_names.js";
+import { AREAS_FORMAT, areasText } from "../web/study/image/image_areas.js";
 import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -159,9 +162,9 @@ export function foldersOn(drive) {
         if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
         return f;
       },
-      // an image's own record ({tags, description, damaged, interest}) as the study page on another device saves it
-      // (req/shell/data/annotations): its record in the index file's tags, and the same fields of its index entry, the tags its
-      // folders give it kept; image: its record or id
+      // an image's own record ({tags, description}) as the study page on another device saves it (req/shell/data/annotations):
+      // its record in the index file's tags, and the same fields of its index entry, the tags its folders give it kept;
+      // image: its record or id
       annotatedElsewhere(image, own) {
         const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
         const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
@@ -170,6 +173,9 @@ export function foldersOn(drive) {
         had.modified = drive.tick();
         return f;
       },
+      // the study lets those who may save to its data folders mark an image's areas too, or, on = false, its owners alone
+      // (req/shell/data/areas-file)
+      taggersMarkAreas: (on = true) => f.saysStudy({ areas_by: on ? "taggers" : "owner" }),
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
       namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),
       namesSummary: (folder, file) => f.saysStudy({ summaries: { ...f.study()?.summaries, [folder.id ?? folder]: file.id ?? file } }),
@@ -200,6 +206,15 @@ export function foldersOn(drive) {
         const held = f.holds(image);
         const model = f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
         if (editedBy) model.editor = editedBy;
+        return held;
+      },
+      // an image's areas file beside it, as the page writes it (req/shell/data/areas-file): these outlines of each kind, each
+      // marked by `by` at `at`; madeBy: the user whose page made it (filesMadeBy); image: its record; the file's record
+      holdsAreas(image, { damaged = [], interest = [] } = {}, { by = "owner@acme.example", at = "2026-12-01T10:00:00.000Z", madeBy } = {}) {
+        const mark = (outline) => ({ outline, by, at });
+        const doc = { format: AREAS_FORMAT, image: { name: image.name }, damaged: damaged.map(mark), interest: interest.map(mark) };
+        const held = f.holds({ name: areasName(image.name), mimeType: "application/json", bytes: Buffer.from(areasText(doc)) }, { bySite: true });
+        if (madeBy) held.by = madeBy.email ?? madeBy;
         return held;
       },
       // an image or file (images.mjs) in it; id, createdTime: Drive's, when the test names them; alsoIn: other

@@ -10,7 +10,7 @@ import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import { record, begun, moved } from "./page_motions.mjs";
+import { record, begun, moved, played, ran, atRest } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -161,7 +161,7 @@ const parts = await page.evaluate(() => ({ runner: document.querySelector("#run"
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
   "the study's runner and its tasks, titled Analysis Tasks, are in the Analysis drawer: the bar has three drawers and no more", parts);
 // the tasks split by purpose (req/shell/ground-truth/tasks): progress a strip under the header, the open task alone under the
-// runner, Undo and Redo in the mode row, and no count of unsaved actions
+// runner, and no count of unsaved actions
 const split = await page.evaluate(() => {
   const q = (sel) => document.querySelector(sel);
   // under the header, and under the mode row the owner put there on 2026-11-29
@@ -170,7 +170,9 @@ const split = await page.evaluate(() => {
     counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
-    tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
+    tools: [...(q("#edit-tools")?.querySelectorAll(":scope > button") ?? [])].map((b) => b.id), modeRow: [...q("#mode-row").children].map((c) => c.id),
+    toolsAfter: q("#edit-tools")?.previousElementSibling === q("#edit-history") && !!q("#edit-tools").closest('.dock[data-side="right"] > .dock-bottom'),
+    corner: (() => { const v = q("#image-view").getBoundingClientRect(), t = q("#edit-tools")?.getBoundingClientRect(); return t && { right: Math.round(v.right - t.right), bottom: Math.round(v.bottom - t.bottom) }; })(), toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
     keys: [q("#gt-undo").dataset.help, q("#gt-redo").dataset.help], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
@@ -190,12 +192,40 @@ await mustHold(split.rows.join() === "check,submit", "under the runner the open 
   await page.setViewportSize(vp);
   await mustHold(seen.over && seen.shown && seen.hit, "an item of the open task scrolled into view lands above Update Common Model's row, not under it", seen);
 }
-await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && !split.unsaved,
-  "Undo and Redo are tool buttons after Edit History's, each naming its key, and no count of unsaved actions shows (the draft keeps itself)", split);
-// the mode row's tool buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the box
-const spill = await page.evaluate(() => { const box = document.querySelector("#analysis-box").getBoundingClientRect();
-  return [...document.querySelectorAll("#mode-row > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });
-await mustHold(spill.length >= 3 && spill.every((b) => !b.over && !b.key), "the mode row's tool buttons hold their icon alone, nothing past their edge", spill);
+await mustHold(split.tools.join() === "gt-undo,gt-redo,history-btn" && split.toolsAfter && split.modeRow.join() === "edit-mode" && split.corner && split.corner.right <= 24 && split.corner.bottom <= 24,
+  "Undo, Redo and Edit History are a bar of their own at the image's bottom-right corner, under the Edit History window, and the mode row holds the mode button alone", split);
+await mustHold(split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && !split.unsaved,
+  "Undo and Redo show, each naming its key, and no count of unsaved actions shows (the draft keeps itself)", split);
+// the edit bar's buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the image
+const spill = await page.evaluate(() => { const box = document.querySelector("#image-view").getBoundingClientRect();
+  return [...document.querySelectorAll("#edit-tools > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });
+await mustHold(spill.length >= 3 && spill.every((b) => !b.over && !b.key), "the edit bar's buttons hold their icon alone, nothing past their edge", spill);
+// the Edit History window is its bar grown: the bar stays where it was, and the window's bottom-right corner is the bar's
+const barAt = () => page.evaluate(() => { const r = document.querySelector("#edit-tools").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); });
+if (!(await page.isHidden("#edit-history"))) { await page.click("#history-btn"); await page.waitForFunction(() => !document.querySelector("#edit-history").checkVisibility()); }
+const shut = await barAt();
+let n = await played(page);
+await page.click("#history-btn");
+const grew = await ran(page, n, [{ name: "clip-path" }]);
+await page.waitForFunction(() => document.querySelector("#edit-history").checkVisibility());
+await atRest(page, "#edit-history");
+await mustHold(!grew.missing && await page.evaluate(() => (/^inset\((.*)\)$/.exec(getComputedStyle(document.querySelector("#edit-history")).clipPath)?.[1].split(" ").every((x) => parseFloat(x) <= 0))),
+  "Edit History's growing out of its bar is a motion that starts and ends with the whole window shown", grew);
+const stacked = await page.evaluate(() => { const w = document.querySelector("#edit-history").getBoundingClientRect(), t = document.querySelector("#edit-tools").getBoundingClientRect();
+  return { bottom: Math.round(t.bottom - w.bottom), right: Math.round(t.right - w.right), above: Math.round(t.top - w.top) }; });
+const open = await barAt();
+await mustHold(stacked.bottom === 0 && stacked.right === 0 && stacked.above > 100 && open.join() === shut.join(),
+  "pressed, Edit History grows out of its bar: the bar stays put, at the window's bottom-right corner", { stacked, shut, open });
+// pressed again, it shrinks back into the bar, which is left where it was
+n = await played(page);
+await page.click("#history-btn");
+const shrank = await ran(page, n, [{ name: "clip-path" }]);
+await atRest(page, "#edit-history");
+await mustHold(!shrank.missing && await page.isHidden("#edit-history") && (await barAt()).join() === shut.join(),
+  "pressed again, Edit History shrinks back into its bar, which stays put", { shrank, bar: await barAt() });
+await page.click("#history-btn");
+await page.waitForFunction(() => document.querySelector("#edit-history").checkVisibility());
+await atRest(page, "#edit-history");
 await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
   { analysis: await beside(1), summary: await beside(2) });
 // the header's controls sit at its far edge, the title at its near one (row-indicators-edges)

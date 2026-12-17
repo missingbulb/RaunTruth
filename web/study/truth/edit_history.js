@@ -1,7 +1,8 @@
 // The Edit History window (req/shell/ground-truth/history): the action log of the image open as a list floating over the
 // image, newest on top, a dot at the current state, what was undone above it; a click goes to a row and a hover rings
-// its item on the image. It reads the log and the study's `describe` and `where` and changes nothing but the log's place,
-// through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
+// its item on the image. What the Common Model holds folds into one row, its times blue, and the edits only on this device
+// have orange times (req/shell/ground-truth/shared). It reads the log and the study's `describe` and `where` and changes
+// nothing but the log's place, through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
 import { put, replaceChanged } from "../../base/redrawn.js";
 /** @import { GtAction } from "../../models/truth_actions.js" */
@@ -9,7 +10,7 @@ import { put, replaceChanged } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { ActionLog, TruthModule } from "./truth_history.js" */
 /** @typedef {{ring(box: Box | null, opts?: {pan?: boolean}): void, inView(box: Box): boolean}} RingViewer */
-/** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean}} RowItem */
+/** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean, tone?: "shared" | "local", back?: boolean, count?: string}} RowItem */
 /** @typedef {{kind: "rule", cls: string[], what: string, at?: undefined, i?: undefined} | {kind: "mark", cls: string[], what: string, at?: undefined, i?: undefined}} Rule */
 /** @typedef {{closest?(selector: string): HTMLElement | null}} Closest */
 /** @typedef {RowItem | Rule} Row */
@@ -45,7 +46,8 @@ function dayName(day, today) {
 }
 
 // log(): the session's action log, or null; study(): the study's actions module, or null; viewer(): the viewer, for the
-// ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n) and clearAll(): the session's
+// ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n): the session's; shared(): how many of
+// the log's first actions the Common Model holds
 /**
  * @param {object} deps
  * @param {Query} deps.$
@@ -54,9 +56,9 @@ function dayName(day, today) {
  * @param {() => RingViewer | null} deps.viewer
  * @param {() => boolean} deps.shown
  * @param {(n: number) => void} deps.goto
- * @param {() => void} deps.clearAll
+ * @param {() => number} deps.shared
  */
-export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
+export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
   const win = $("#edit-history"), list = $("#eh-list");
   let switchedOn = visit.get() === "on";
   const unfolded = new Set();
@@ -73,7 +75,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   function rows() {
     const lg = /** @type {ActionLog} */ (log());
     const acts = lg.actions, undone = lg.undone, floor = lg.floor, dead = lg.dead, cur = acts.length - 1;
-    const seq = [...acts, ...undone];
+    const seq = [...acts, ...undone], common = shared();
     /** @type {Row[]} */
     const out = [];
     /** @param {number} i */
@@ -96,14 +98,23 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
         row.what = text(a, 1);
       }
       if (i < dead) { row.go = null; if (a.type !== "open") row.title = "earlier history, not replayable in this version"; }
+      if (i < common) row.tone = "shared"; else if (isUser(a)) row.tone = "local";
       return Object.assign(row, extra);
     };
     // the actions in force that fold: consecutive, of one type, taken whole by the current run's replay
     /** @param {number} i */
-    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && isUser(seq[i]);
-    /** @type {({i: number, group?: undefined} | {group: [number, number], i?: undefined})[]} */
+    const foldable = (i) => i > Math.max(floor, dead) && i <= cur && i >= common && isUser(seq[i]);
+    // the Common Model's own edits, consecutive, between the runs and bases that stand apart
+    /** @param {number} i */
+    const held = (i) => i > Math.max(floor, dead) && i < common && isUser(seq[i]);
+    /** @type {({i: number, group?: undefined, common?: boolean} | {group: [number, number], i?: undefined, common?: boolean})[]} */
     const items = []; // in time order
     for (let i = 0; i < seq.length; i++) {
+      if (held(i)) {
+        let j = i;
+        while (held(j + 1)) j++;
+        items.push({ group: [i, j], common: true }); i = j; continue;
+      }
       if (foldable(i)) {
         let j = i;
         while (j + 1 <= cur && foldable(j + 1) && seq[j + 1].type === seq[i].type) j++;
@@ -115,7 +126,15 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const flat = [];
     for (const it of items.reverse()) {
       if (it.i !== undefined) { flat.push(one(it.i)); continue; }
-      const [a, b] = it.group, key = `${seq[a].type}@${seq[a].at}`, n = b - a + 1;
+      const [a, b] = it.group, n = b - a + 1;
+      if (it.common) {
+        const key = `common@${seq[a].at}`, open = unfolded.has(key), at = cur >= a && cur <= b;
+        flat.push({ kind: "row", key, group: true, open, i: b, a: seq[b], cls: ["group", "shared", ...(at && !open ? ["here"] : []), ...(b > cur ? ["undone"] : [])],
+          dot: at && !open, what: "Common Model", count: ` · ${n} edit${n === 1 ? "" : "s"}`, when: clock(seq[b].at), at: seq[b].at, go: b + 1, tone: "shared", back: true });
+        if (open) for (let k = b; k >= a; k--) flat.push(one(k, { cls: ["member", ...(k === cur ? ["here"] : []), ...(k > cur ? ["undone"] : [])], dot: k === cur }));
+        continue;
+      }
+      const key = `${seq[a].type}@${seq[a].at}`;
       const first = clock(seq[a].at), last = clock(seq[b].at);
       /** @type {RowItem} */
       const head = { kind: "row", key, group: true, open: unfolded.has(key), i: b, a: seq[b], cls: ["group", ...(b === cur ? ["here"] : [])], dot: b === cur && !unfolded.has(key),
@@ -147,14 +166,23 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     if (r.title) el.dataset.help = r.title;
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
+    if (r.count) { const count = document.createElement("span"); count.className = "count"; count.textContent = r.count; what.append(count); }
     const when = document.createElement("span"); when.className = "when"; when.textContent = r.when;
-    if (r.by) when.dataset.help = `by ${r.by}`;
-    if (r.group) {
+    const by = r.by ? `by ${r.by}` : "";
+    if (r.tone) when.classList.add(r.tone);
+    const help = r.tone === "local" ? ["Local edit, only on this device", by] : r.tone === "shared" ? ["In the Common Model", by] : [by];
+    if (help.some(Boolean)) when.dataset.help = help.filter(Boolean).join(", ");
+    const parts = [];
+    if (!r.group) parts.push(dot);
+    else {
       const chev = document.createElement("button");
       chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));
       chev.setAttribute("aria-label", r.open ? "Fold these actions" : "Unfold these actions"); chev.textContent = r.open ? "▾" : "▸";
-      el.append(dot, chev, what, when);
-    } else el.append(dot, what, when);
+      parts.push(chev);
+    }
+    parts.push(when, what);
+    if (r.back) { const back = document.createElement("span"); back.className = "back"; back.textContent = "Go back"; parts.push(back); }
+    el.append(...parts);
     return el;
   };
 
@@ -192,7 +220,6 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   $("#history-btn").onclick = () => setSwitch(!switchedOn);
   // the ✕ goes with the window, so the keyboard goes to the button that shows it again
   $("#eh-close").onclick = () => { setSwitch(false); $("#history-btn").focus(); };
-  $("#eh-clear").onclick = () => clearAll();
   list.addEventListener("scroll", () => { if (windowed) draw(); });
 
   /** @type {(e: Event) => HTMLElement | null | undefined} */

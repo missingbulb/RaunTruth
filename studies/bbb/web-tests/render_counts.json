@@ -42,7 +42,6 @@
      }
     },
     "layouts": 6,
-    "listeners": 2,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -50,7 +49,6 @@
      "summary": 10,
      "tasks": 34
     },
-    "nodes": 22,
     "recalcs": 11,
     "webgl": {
      "draws": 0,
@@ -94,7 +92,6 @@
      }
     },
     "layouts": 6,
-    "listeners": 2,
     "loops": 0,
     "mutations": {
      "layer": 3,
@@ -102,7 +99,6 @@
      "summary": 10,
      "tasks": 34
     },
-    "nodes": 22,
     "recalcs": 11,
     "webgl": {
      "draws": 0,
@@ -149,7 +145,6 @@
      }
     },
     "layouts": 0,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -157,7 +152,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 0,
     "webgl": {
      "draws": 0,
@@ -201,7 +195,6 @@
      }
     },
     "layouts": 0,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -209,7 +202,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 0,
     "webgl": {
      "draws": 0,
@@ -363,7 +355,6 @@
      }
     },
     "layouts": 2,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -371,7 +362,6 @@
      "summary": 0,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -415,7 +405,6 @@
      }
     },
     "layouts": 2,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -423,7 +412,6 @@
      "summary": 0,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -470,7 +458,6 @@
      }
     },
     "layouts": 0,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -478,7 +465,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 2,
     "webgl": {
      "draws": 0,
@@ -522,7 +508,6 @@
      }
     },
     "layouts": 0,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -530,7 +515,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 2,
     "webgl": {
      "draws": 0,
@@ -577,7 +561,6 @@
      }
     },
     "layouts": 2,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -585,7 +568,6 @@
      "summary": 0,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -629,7 +611,6 @@
      }
     },
     "layouts": 2,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -637,7 +618,6 @@
      "summary": 0,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -684,7 +664,6 @@
      }
     },
     "layouts": 62,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
@@ -692,7 +671,6 @@
      "summary": 200,
      "tasks": 360
     },
-    "nodes": 0,
     "recalcs": 160,
     "webgl": {
      "draws": 0,
@@ -736,7 +714,6 @@
      }
     },
     "layouts": 62,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 40,
@@ -744,7 +721,6 @@
      "summary": 200,
      "tasks": 360
     },
-    "nodes": 0,
     "recalcs": 160,
     "webgl": {
      "draws": 0,
@@ -791,7 +767,6 @@
      }
     },
     "layouts": 3,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -799,7 +774,6 @@
      "summary": 10,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -843,7 +817,6 @@
      }
     },
     "layouts": 3,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 1,
@@ -851,7 +824,6 @@
      "summary": 10,
      "tasks": 9
     },
-    "nodes": 0,
     "recalcs": 4,
     "webgl": {
      "draws": 0,
@@ -898,7 +870,6 @@
      }
     },
     "layouts": 5,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -906,7 +877,6 @@
      "summary": 10,
      "tasks": 19
     },
-    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -950,7 +920,6 @@
      }
     },
     "layouts": 5,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 2,
@@ -958,7 +927,6 @@
      "summary": 10,
      "tasks": 19
     },
-    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -1005,7 +973,6 @@
      }
     },
     "layouts": 4,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 4,
@@ -1013,7 +980,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,
@@ -1057,7 +1023,6 @@
      }
     },
     "layouts": 4,
-    "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 4,
@@ -1065,7 +1030,6 @@
      "summary": 0,
      "tasks": 0
     },
-    "nodes": 0,
     "recalcs": 9,
     "webgl": {
      "draws": 0,

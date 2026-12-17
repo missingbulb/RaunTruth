@@ -85,6 +85,11 @@
    },
    {
     "asked": [
+     "list first_areas.json in Data"
+    ]
+   },
+   {
+    "asked": [
      "app folder: PATCH the settings file"
     ]
    }
@@ -148,6 +153,11 @@
     "batched": [
      "details of Data (capabilities(canAddChildren))",
      "details of the study's folder (capabilities(canAddChildren))"
+    ]
+   },
+   {
+    "asked": [
+     "list second_areas.json in Data"
     ]
    },
    {

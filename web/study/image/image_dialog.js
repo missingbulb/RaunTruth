@@ -37,7 +37,7 @@ import { imageCards } from "../../shell/image_cards.js";
 export const STUDY_INDEX = "rauntruth-study-index";
 /**
  * @typedef {{ folders: IndexFolder[], images: IndexImage[], hide: string[] }} KeptIndex
- * @typedef {Record<string, { at: number, index: KeptIndex, signedIn: boolean }>} KeptIndexes
+ * @typedef {Record<string, { at: number, index: KeptIndex, signedIn: boolean, areas?: Record<string, { damaged: [x: number, y: number][][], interest: [x: number, y: number][][] }> }>} KeptIndexes
  */
 
 // an image's standing in the study: ground truth wanted, its model saved from here, its model locked
@@ -518,8 +518,9 @@ export function imageDialog(shell) {
         try {
           ix = await place.index({ fresh: true });
           const rest = Object.entries(/** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
-          // the folders and images alone: who built it stays in the store
-          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn() }], ...rest] : rest));
+          // the folders and images alone: who built it stays in the store; the outlines of the images' areas last read kept
+          const areas = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[top]?.areas;
+          writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, hide: ix.hide ?? [] }, signedIn: signIn.signedIn(), ...(areas ? { areas } : {}) }], ...rest] : rest));
         } catch (e) { if (/** @type {StoreError | undefined} */ (e)?.throttled) return throttle(); if (!/** @type {StoreError | undefined} */ (e)?.noAccess) console.warn("the study index was not read:", e); }
       }
       if (ix) return showIndex(ix, off);

@@ -255,8 +255,8 @@ await check(helpBox.w === helpBox.h && helpBox.radius === "50%" && helpBox.size 
   "the (?) beside Run algorithm is the page's round help mark, the same size as everywhere else", { helpBox, tipBox });
 const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 await check(await sayIs(page) === "", "no line says where the model came from", await sayIs(page));
-await check(await page.evaluate(() => ["#edit-mode", "#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#analysis-box") && !$(sel).closest(".toolbar"))),
-  "Enter Edit Mode, Edit History, Undo and Redo are in the Analysis box, not the image's toolbar (req/shell/analysis/modes)");
+await check(await page.evaluate(() => !!$("#edit-mode").closest("#analysis-box") && ["#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#image-view") && !$(sel).closest(".toolbar"))),
+  "Enter Edit Mode is in the Analysis box; Edit History, Undo and Redo are over the image, not in its toolbar (req/shell/analysis/modes)");
 await page.click("#run");
 await until(page, () => /pixels above the threshold/.test($("#fx-result").textContent) && !!window.teststudy?.model()?.marks.length);
 await check(await analysisIs(page) === "edit" && !(await shown(page, "#run")) && await shown(page, "#gt-undo"),

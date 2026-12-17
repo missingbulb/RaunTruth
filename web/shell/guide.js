@@ -29,6 +29,8 @@ export function guide(dialog) {
       const pic = s.shot ? `<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
       return `<li><p>${s.text}</p>${pic}</li>`;
     }).join(""));
+    // one step with no screenshot is a plain question, asked in a small dialog with no number
+    dialog.classList.toggle("brief", g.steps.length === 1 && !g.steps[0].shot);
     dialog.classList.remove("waiting");
   };
 

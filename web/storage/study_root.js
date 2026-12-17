@@ -46,12 +46,8 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * @typedef {{ create(parent: string, name: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, replace(id: string, blob: Blob): Pending<ReadOutcome<StoreWritten>>, share(id: string): Pending<ReadOutcome<void>>, ours(id: string): Pending<ReadOutcome<boolean>>, trash(id: string): Pending<ReadOutcome<void>>, together?(ids: (string | null)[]): void }} RootWriter
  */
 /**
- * An area marked on an image (damaged, or of interest), as the image's annotations keep it
- * @typedef {[x: number, y: number][]} Area
- */
-/**
  * An image in the study index; n its number, which no other image of the study is ever given
- * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, damaged?: Area[], interest?: Area[], n?: number, requested?: boolean, hidden?: boolean } & OtherKeys} IndexImage
+ * @typedef {{ id: string, name: string, folder: string, path: string[], size: number | null, sha: string | null, modified: string | null, ets?: string, tags: string[], description?: string, n?: number, requested?: boolean, hidden?: boolean } & OtherKeys} IndexImage
  */
 /**
  * @typedef {{ id: string, name: string }} IndexFolder
@@ -68,7 +64,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
 /**
  * An image's own record in the tags, each key there only while it holds something; hidden_tags its hidden tags
  * (req/shell/data/hidden-tags)
- * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, damaged?: Area[], interest?: Area[], hidden?: boolean }} ImageRecord
+ * @typedef {{ tags?: string[], hidden_tags?: string[], description?: string, hidden?: boolean }} ImageRecord
  */
 /**
  * @typedef {{ tags?: string[], hidden_tags?: string[] }} FolderRecord
@@ -109,13 +105,15 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The values the page selects where the settings file holds none
- * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys } & OtherKeys} Fallback
+ * @typedef {{ title?: string | null, description?: string | null, article?: string | null, channels?: StudyChannel[] | null, measures?: Measures | null, truth?: Partial<Truth> & OtherKeys, areas_by?: AreasBy | null } & OtherKeys} Fallback
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
+// who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
+/** @typedef {"owner" | "taggers"} AreasBy */
 /**
  * The root's listing and its settings file's document
  * @typedef {{ items: ListedItem[], file: ListedItem | null, doc: SettingsDoc | null }} Head
@@ -198,12 +196,23 @@ const parsed = async (reader, id) => { try { return JSON.parse(await reader.text
 const plain = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 /** @param {unknown} v @returns {Record<string, string>} */
 const idsOf = (v) => Object.fromEntries(Object.entries(plain(v) ?? {}).filter(([, id]) => typeof id === "string"));
+// the keys an index entry or an image's tags record held before an image's areas moved to its own file
+// (req/shell/data/areas-file): read by no one, and left out of what the page writes
+const AREAS = ["damaged", "interest"];
+/** @template {object} T @param {T} r @returns {T} */
+const withoutAreas = (r) => (r && typeof r === "object" && AREAS.some((k) => k in r) ? /** @type {T} */ (Object.fromEntries(Object.entries(r).filter(([k]) => !AREAS.includes(k)))) : r);
 // a document's index section as the page uses it, null while there is none or it does not read as one
 /** @param {Partial<IndexSection> | null | undefined} d @returns {StudyIndex | null} */
 const indexOf = (d) => (Array.isArray(d?.folders) && Array.isArray(d?.images)
-  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images, next: Number.isInteger(d.next) ? /** @type {number} */ (d.next) : null } : null);
+  ? { built_by: d.built_by ?? null, built_at: d.built_at ?? null, folders: d.folders, images: d.images.map(withoutAreas), next: Number.isInteger(d.next) ? /** @type {number} */ (d.next) : null } : null);
+// a record left with nothing once its areas are taken off goes
+/** @param {Record<string, ImageRecord>} images @returns {Record<string, ImageRecord>} */
+const recordsOf = (images) => Object.fromEntries(Object.entries(images).flatMap(([id, r]) => {
+  const now = withoutAreas(r);
+  return now !== r && !Object.keys(now).length ? [] : [[id, now]];
+}));
 /** @param {Partial<StudyTags> | null | undefined} d @returns {StudyTags} */
-const tagsOf = (d) => ({ images: d?.images && typeof d.images === "object" ? d.images : {}, folders: d?.folders && typeof d.folders === "object" ? d.folders : {} });
+const tagsOf = (d) => ({ images: d?.images && typeof d.images === "object" ? recordsOf(d.images) : {}, folders: d?.folders && typeof d.folders === "object" ? d.folders : {} });
 /** @param {Partial<StudyTags> | null | undefined} t */
 const hasTags = (t) => !!t && (Object.keys(t.images ?? {}).length > 0 || Object.keys(t.folders ?? {}).length > 0);
 
@@ -302,7 +311,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
-    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
+    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { value, previews, summaries });
   if (value.file) settingsSeen.set(root, value.file);
@@ -317,8 +326,13 @@ function withFallback(value, fallback) {
   const out = { ...value, truth: { ...value.truth } };
   for (const k of ["title", "description", "article", "channels", "measures"]) if (out[k] == null && fallback[k] != null) out[k] = fallback[k];
   for (const k of ["areas", "ring"]) if (out.truth[k] == null && fallback.truth?.[k] != null) out.truth[k] = fallback.truth[k];
+  if (out.areasBy == null) out.areasBy = areasByOf(fallback.areas_by);
   return out;
 }
+
+// who marks an image's areas as the study file says it, or null for anything else
+/** @param {unknown} v @returns {AreasBy | null} */
+const areasByOf = (v) => (v === "owner" || v === "taggers" ? v : null);
 
 // the µm between a stack's slices the study file states (req/setup/z-step), {um, by}, or null where it states none
 /** @param {Spacing | null | undefined} s @returns {Spacing | null} */
@@ -331,6 +345,7 @@ function settled(doc, root) {
   /** @type {SettingsDoc} */
   const out = { ...doc }, fallback = fallbacks.get(root), names = learned.get(root);
   for (const k of ["title", "description", "article", "channels", "measures", "stage"]) if (out[k] == null && fallback?.[k] != null) out[k] = fallback[k];
+  if (areasByOf(out.areas_by) == null && areasByOf(fallback?.areas_by) != null) out.areas_by = fallback?.areas_by;
   for (const k of ["areas", "ring"]) if (out.truth?.[k] == null && fallback?.truth?.[k] != null) out.truth = { ...out.truth, [k]: fallback.truth[k] };
   for (const [key, ids] of Object.entries(names ?? {})) if (Object.keys(ids).length) out[key] = { .../** @type {Record<string, string> | undefined} */ (out[key]), ...ids };
   return out;
@@ -565,7 +580,7 @@ async function tagsNow(reader, root) {
 }
 
 // the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
-const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "hidden", "n"]);
+const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", ...AREAS, "hidden", "n"]);
 
 // The tags written into the index file from tags ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
@@ -616,9 +631,9 @@ async function tagsWrite({ reader, writer, root, doc }) {
   if (await dataWrite({ reader, writer, root, tags: doc }) === "not ours") throw notOurs();
 }
 
-// One image's own record in the index file changed (req/shell/data/annotations): its tags, damaged areas and area of interest
-// as the tags keep them, and its entry in the study index where the index holds one, in one write, every other key kept.
-// own(record): the image's record in the tags ({tags, description, damaged, interest}, each key there only while it holds
+// One image's own record in the index file changed (req/shell/data/annotations): its tags and description as the tags keep
+// them, and its entry in the study index where the index holds one, in one write, every other key kept.
+// own(record): the image's record in the tags ({tags, description}, each key there only while it holds
 // something) as it is to be, from the one there now; entry(entry, was, now): its index entry as it is to be, from the one
 // there now and the record before and after. A settings file the page did not make is left alone. Returns read()'s answer afresh.
 /**
@@ -628,7 +643,7 @@ async function tagsWrite({ reader, writer, root, doc }) {
 function imageWrite({ reader, writer, root, id, own, entry }) {
   return save({ reader, writer, root, change: (d) => {
     const tags = tagsOf(d.tags), images = { ...tags.images }, was = images[id] || {}, now = { ...own({ ...was }) };
-    for (const k of /** @type {const} */ (["tags", "damaged", "interest"])) if (!now[k]?.length) delete now[k];
+    if (!now.tags?.length) delete now.tags;
     if (!now.description) delete now.description;
     if (Object.keys(now).length) images[id] = now; else delete images[id];
     const out = { ...d, tags: { images, folders: tags.folders } };
@@ -715,6 +730,14 @@ const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, name
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
+// What writes a file beside an image, for a save the page makes of a file of its own there (an image's areas)
+/** @param {RootWriter} writer */
+export const fileWriter = (writer) => ({
+  /** @param {string} parent @param {string} name @param {Blob} blob */
+  create: (parent, name, blob) => writer.create(parent, name, blob).orThrow(),
+  /** @param {string} id @param {Blob} blob */
+  replace: (id, blob) => writer.replace(id, blob).orThrow(),
+});
 
 // An index's entries with no hidden tags key, which the page never writes there and a file edited by hand may hold
 /** @template {{ images: IndexImage[] }} I @param {I} ix @returns {I} */

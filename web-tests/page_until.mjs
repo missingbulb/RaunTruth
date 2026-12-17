@@ -1,10 +1,9 @@
-import { frames } from "./page_frames.mjs";
 import { spent, counted, waitedOn } from "./wait_ledger.mjs";
 import { STEP } from "./deadlines.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
-export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o));
+export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o), "until");
 async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
   const end = Date.now() + timeout;
   let threw;
@@ -26,24 +25,43 @@ async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
 // Its time is told in the run's wait ledger (wait_ledger.mjs) by what the page was doing meanwhile.
 export async function idle(page, { timeout = STEP } = {}) {
   counted("idle");
-  return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing));
+  return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing), "idle");
 }
 
+// The whole settle in one call into the page, frame by frame: work done, the started count read, two frames drawn, then
+// the same count still at rest. A navigation under way destroys the call's document; it is asked again of the new one,
+// whose shell may not be there yet.
 async function settled(page, timeout, framing) {
   const end = Date.now() + timeout;
   for (;;) {
-    await page.waitForFunction(() => window.shellForTests?.work.pending === 0, null, { timeout: Math.max(1, end - Date.now()) });
-    const begun = await page.evaluate(() => window.shellForTests?.work.started);
-    // a new document whose shell has not started yet: its work is waited for as any other
-    if (begun === undefined) continue;
-    const f = performance.now();
-    await frames(page);
-    framing(performance.now() - f);
-    const at = await page.evaluate((n) => ({ rest: window.shellForTests?.work.pending === 0 && shellForTests.work.started === n, wire: [...(window.callsOnTheWire || [])] }), begun);
+    let at;
+    try {
+      at = await page.evaluate((left) => new Promise((ok) => {
+        const until = performance.now() + left, work = () => window.shellForTests?.work;
+        let begun, drawn = 0, framed = 0, f0 = 0;
+        const frame = () => {
+          const w = work();
+          if (begun === undefined) {
+            if (w?.pending === 0) { begun = w.started; drawn = 0; f0 = performance.now(); }
+          } else if (++drawn === 2) {
+            framed += performance.now() - f0;
+            if (w?.pending === 0 && w.started === begun) return ok({ rest: true, framed, wire: [...(window.callsOnTheWire || [])] });
+            begun = undefined;
+          }
+          if (performance.now() > until) return ok({ rest: false, framed, doing: [...(w?.doing || [])] });
+          requestAnimationFrame(frame);
+        };
+        frame();
+      }), Math.max(1, end - Date.now()));
+    } catch (e) {
+      if (!/Execution context was destroyed|navigat/i.test(String(e?.message)) || Date.now() > end) throw e;
+      continue;
+    }
+    framing(at.framed);
     // a call still on its way with nothing counted is work web/base/pending.js does not know of, which the next step would race
     if (at.rest && at.wire.length) throw new Error(`the page says it is idle with a call on its way that it does not count as work: ${at.wire.join(", ")}`);
     if (at.rest) return;
-    if (Date.now() > end) throw new Error(`the page was still working after ${timeout} ms`);
+    throw new Error(`the page was still working after ${timeout} ms` + (at.doing.length ? `: ${at.doing.join(", ")}` : ""));
   }
 }
 

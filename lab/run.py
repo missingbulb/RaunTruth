@@ -76,10 +76,11 @@ def corpus(study, transport=None, which='all', sf=None, truths=None):
         for path, why in refused.items():
             print(f'ground truth {path} left out: {why}', file=sys.stderr)
         truths = found + (committed_truth(study) if which != 'drive' else [])
-    # only the images some ground truth names are fetched
-    areas = sf.damaged()
+    # only the images some ground truth names are fetched, and only their folders listed for their areas
+    named = {t['doc']['image']['sha256'] for t in truths}
+    areas = sf.damaged(only=named)
     imgs = {e['sha256']: dict(e, damaged=areas.get(e['sha256'], []))
-            for e in fetch.images(study.id, sf=sf, only={t['doc']['image']['sha256'] for t in truths})}
+            for e in fetch.images(study.id, sf=sf, only=named)}
     pairs = []
     for t in truths:
         sha = t['doc']['image']['sha256']
