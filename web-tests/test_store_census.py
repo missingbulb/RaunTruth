@@ -236,6 +236,10 @@ else if (process.argv[2] === "held") {
   const call = { method: "GET", kind: "details", fields: "name" };
   drive.calls.push(call);
   await covering(node, "page.title", "id", "deleted", async () => { Object.assign(call, { status: 404, answered: 1 }); await title("gone"); });
+} else if (process.argv[2].startsWith("shown")) {
+  // the handler not run, as the engine's count may miss it, and the page showing it ran in its stead
+  const shown = { by: async () => true, why: "the engine's count misses it now and then", ...(process.argv[2] === "shown" ? { issue: 12 } : {}) };
+  await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title("here"); }, { shown });
 } else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
 '''
 
@@ -262,6 +266,16 @@ def test_an_offline_claim_holds_whatever_call_was_answered_last(good, tmp_path):
 def test_a_claim_holds_on_a_call_made_before_it_and_answered_in_it(good, tmp_path):
     code, out = claimed(good, tmp_path, 'held')
     assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
+
+
+def test_a_claim_shown_by_the_page_holds_on_what_the_page_shows(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'shown')
+    assert code == 0 and 'the missing handler of "page.title" ran, as the page shows (#12' in out and 'FAILED' not in out, out
+
+
+def test_a_claim_shown_by_the_page_names_its_issue(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'shown-bare')
+    assert code != 0 and 'names its issue and why' in out, out
 
 
 def test_a_claim_whose_handler_did_not_run_fails(good, tmp_path):
