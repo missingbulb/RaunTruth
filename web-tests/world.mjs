@@ -207,7 +207,7 @@ export function foldersOn(drive) {
       holdsAreas(image, { damaged = [], interest = [] } = {}, { by = "owner@acme.example", at = "2026-12-01T10:00:00.000Z", madeBy } = {}) {
         const mark = (outline) => ({ outline, by, at });
         const doc = { format: AREAS_FORMAT, image: { name: image.name }, damaged: damaged.map(mark), interest: interest.map(mark) };
-        const held = f.holds({ name: areasName(image.name), mimeType: "application/json", bytes: Buffer.from(areasText(doc)) });
+        const held = f.holds({ name: areasName(image.name), mimeType: "application/json", bytes: Buffer.from(areasText(doc)) }, { bySite: true });
         if (madeBy) held.by = madeBy.email ?? madeBy;
         return held;
       },

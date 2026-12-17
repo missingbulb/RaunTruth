@@ -13,7 +13,7 @@ import { unfoldTo, unfold } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { check } from "./checks.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
-import { expecting } from "./harness.mjs";
+import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import fs from "node:fs";
@@ -278,7 +278,7 @@ await page.context().close();
 
 // req/shell/data/areas-file: a device keeping acme.png and the outlines read of its areas, before they changed in Drive,
 // shows those outlines where it cannot read the areas file: offline, and where the read fails
-const seededDevice = () => open(true, { study: masked, seed: { "rauntruth-study-index": JSON.parse(keptHere.index) },
+const seededDevice = () => open(true, { study: masked, seed: { "rauntruth-study-index": keptHere.index },
   cached: keptHere.cached.map((c) => ({ ...c, bytes: Buffer.from(c.bytes) })) });
 const keptShown = async (page) => {
   const b = await box(page), c = await counted(page);
@@ -287,11 +287,15 @@ const keptShown = async (page) => {
 const asKept = (k) => k.damaged === "(1)" && k.interest === "(1)" && k.drawn.damaged === 1 && k.drawn.interest === 1 && k.counted.middle && !k.counted.damaged && !k.counted.out;
 if (BLOBS_READ_OFFLINE) {
   page = await seededDevice();
-  await page.context().setOffline(true);
-  await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
-  await opened(page, "acme.png");
-  const k = await keptShown(page);
-  check(asKept(k), "offline, the image kept here opens with the areas this device kept of it drawn, the damaged one left out of the summary", k);
+  await idle(page);
+  // what the page was saving as the network went says it could not
+  await expecting(NETWORK_GONE, async () => {
+    await page.context().setOffline(true);
+    await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+    await opened(page, "acme.png");
+    const k = await keptShown(page);
+    check(asKept(k), "offline, the image kept here opens with the areas this device kept of it drawn, the damaged one left out of the summary", k);
+  }, { maybe: true });
   await page.context().close();
 } else console.log(`not checked in this ${ENGINE}: an image kept here opening offline, a blob its offline refuses the page`);
 drive.fails = (c) => c.kind === "list" && !!c.names?.includes(areasName("acme.png"));

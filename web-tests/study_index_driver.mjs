@@ -17,6 +17,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
 import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { areasName } from "../web/formats/image_names.js";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
@@ -253,14 +254,17 @@ const areasRead = held();
 drive.hold = (c) => (c.kind === "download" && c.id === areasFile.id ? areasRead.hold() : null);
 await page.click("#load-remote");
 await unfoldTo(page, '#remote-list .item:has(.name:text-is("acme.png"))');
-await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
+// the open's work holds until the areas file is in, which the case keeps back on purpose
+await unsettled(page).dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
 await page.waitForFunction(() => st.fileName === "acme.png" && !!shellForTests.page.get("image"));
 await areasRead.asked;
-const ran = fromScratch(page, "#run");
+// Start New, then Run pressed while the areas file is held: their work holds with it, on purpose
+await unsettled(page).click("#annotate-scratch");
+await page.waitForFunction(() => $("#run").checkVisibility() && !$("#run").disabled);
+await unsettled(page).click("#run");
 await page.waitForFunction(() => window.shellForTests.work.doing.some((w) => /^Python/.test(w)));
 await check(!(await page.evaluate(() => window.posted.some((m) => m.type === "call"))), "a Run pressed while the image's areas file is being read hands Python nothing yet");
 areasRead.release();
-await ran;
 drive.hold = () => null;
 await idle(page);
 const marks = await page.evaluate(() => ({ damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] .damaged').length, interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] .interest:not(.under)').length }));
