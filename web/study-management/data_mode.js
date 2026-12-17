@@ -313,7 +313,7 @@ export function dataMode(ctx) {
         const own = tags.images[f.id] || {};
         images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified, ...(f.ets ? { ets: f.ets } : {}),
           tags: effective(own.tags || [], held), ...(own.description ? { description: own.description } : {}),
-          ...(own.damaged?.length ? { damaged: own.damaged } : {}), ...(own.interest?.length ? { interest: own.interest } : {}), ...(own.hidden ? { hidden: true } : {}) });
+          ...(own.hidden ? { hidden: true } : {}) });
       }
       for (const c of n.folders) walk(c, here, held);
     };
@@ -443,7 +443,7 @@ export function dataMode(ctx) {
   /** @param {Record<string, unknown>} was @param {Record<string, unknown>} change */
   const recordOf = (was, change) => {
     const next = { ...was, ...change };
-    for (const k of ["tags", HIDDEN_TAGS, "damaged", "interest"]) if (!(/** @type {unknown[] | undefined} */ (next[k]))?.length) delete next[k];
+    for (const k of ["tags", HIDDEN_TAGS]) if (!(/** @type {unknown[] | undefined} */ (next[k]))?.length) delete next[k];
     if (!next.description) delete next.description;
     if (!next.hidden) delete next.hidden;
     return Object.keys(next).length ? next : null;

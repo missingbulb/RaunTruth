@@ -1,6 +1,7 @@
 // A world the explorer walks (explore.mjs): a world file of worlds/ (data: the study and its stage, the Drive tree
 // and who Drive's sharing lets read and write it, who is signed in and as what, the window, the world events' weights,
-// and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder)
+// and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder, and
+// settings: what the study file says besides, as Study Setup set it)
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
 // person beyond the page: the network going and coming, the token running out, Drive changed elsewhere, Google's picker
 // picked or closed.
@@ -19,6 +20,7 @@ import { cdnFile } from "../fakes/cdn.mjs";
 import { googlePicker } from "../fakes/google_picker.mjs";
 import { record } from "../page_motions.mjs";
 import { studyDirs } from "../repo_file.mjs";
+import { ENGINE } from "../engine.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
@@ -84,6 +86,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
   }
   for (const f of listed) w.of(f).writableBy(...(d.writers || []), ...(d.taggers || []));
+  // settings: keys of the study file as its owner set them in Study Setup (who marks an image's areas, say)
+  if (world.settings) root.saysStudy(world.settings);
   // what the walk's person saves is saved now, so that the page's "saved today" is the persona's today
   drive.clockAt(Date.now());
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
@@ -103,6 +107,9 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     prepare: plants.length || motions ? async (ctx) => { if (motions) { await record(ctx); await ctx.addInitScript(SCRIPTED); } if (plants.length) await ctx.addInitScript(PLANT, [plants, s.ROOT]); } : undefined,
   });
   const ctx = page.context();
+  // offline, Firefox answers a reload of a page it kept from its cache, which a person's Chrome and Safari do not: a route over
+  // the navigations keeps nothing for it to answer from, so that a reload offline leaves the app there too
+  if (ENGINE === "firefox") await ctx.route((u) => true, (r) => (r.request().isNavigationRequest() ? r.continue() : r.fallback()));
   for (const u of offlineFiles()) cdnFile(ctx, u, /\.m?js$/.test(u) ? "export {};" : "", /\.m?js$/.test(u) ? "text/javascript" : "application/octet-stream");
   const png = fs.readFileSync(prepared.files.png);
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
@@ -121,7 +128,13 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     online: { away: true, when: (v) => v.online === false || cut, run: () => { cut = false; return ctx.setOffline(false); } },
     // a page opened while offline is the service worker's to answer, which the stand-in Google turns off: the walk
     // goes to another page online alone
-    reload: { when: (v) => v.online !== false, run: () => page.reload() }, // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
+    reload: { when: (v) => v.online !== false, run: async () => {
+      try { await page.reload(); } catch (e) { // visits again on purpose (a reload is the subject): a person reloading is one of the walk's steps
+        // a reload the browser refused leaves the app's old page standing in Playwright's WebKit, where a person's browser shows its error page
+        if (await page.evaluate(() => !!window.shellForTests).catch(() => false)) await page.goto("about:blank").catch(() => {});
+        throw e;
+      }
+    } },
     // back to the page before, never past the first one the walk opened, the browser's blank one
     back: { when: (v) => v.online !== false, run: async () => {
       await page.goBack();

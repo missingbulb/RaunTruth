@@ -252,7 +252,7 @@ async function install(ctx, world, outside) {
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await timed("open", newPage); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  ctx.newPage = async () => { const page = await timed("open", newPage, "newPage"); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
   // a kept context opens with a page of its own, which a driver uses as it is
   for (const page of ctx.pages()) ledgered(page);
   devtoolsLedgered(ctx);
@@ -301,14 +301,14 @@ async function install(ctx, world, outside) {
 const ACTS = ["click", "dblclick", "fill", "press", "check", "uncheck", "setInputFiles", "selectOption", "tap", "type", "hover", "dragAndDrop", "focus"];
 function ledgered(page) {
   const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a)); } };
-  as(page, ["goto", "reload", "goBack", "goForward"], (_, f) => timed("load", f));
-  as(page, ["waitForTimeout"], (_, f) => timed("sleep", f));
-  as(page, ["waitForFunction", "waitForSelector"], (_, f) => waitedOn(page, "page-wait", f));
-  as(page, ACTS, (_, f) => stepped(page, "act", f));
-  as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (_, f) => stepped(page, "act", f));
-  as(page.keyboard, ["press", "type", "insertText", "down", "up"], (_, f) => stepped(page, "act", f));
-  as(page, ["evaluate", "evaluateHandle", "$eval", "$$eval", "screenshot"], (_, f) => stepped(page, "evaluate", f));
-  as(page, ["close"], (_, f) => timed("open", f));
+  as(page, ["goto", "reload", "goBack", "goForward"], (m, f) => timed("load", f, m));
+  as(page, ["waitForTimeout"], (m, f) => timed("sleep", f, m));
+  as(page, ["waitForFunction", "waitForSelector"], (m, f) => waitedOn(page, "page-wait", f, m));
+  as(page, ACTS, (m, f) => stepped(page, "act", f, m));
+  as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (m, f) => stepped(page, "act", f, "mouse." + m));
+  as(page.keyboard, ["press", "type", "insertText", "down", "up"], (m, f) => stepped(page, "act", f, "keyboard." + m));
+  as(page, ["evaluate", "evaluateHandle", "$eval", "$$eval", "screenshot"], (m, f) => stepped(page, "evaluate", f, m));
+  as(page, ["close"], (m, f) => timed("open", f, m));
 }
 
 // what a driver asks the browser of a page through DevTools (its metrics, a collection), told as its calls into the page
@@ -316,7 +316,7 @@ function devtoolsLedgered(ctx) {
   const open = ctx.newCDPSession.bind(ctx);
   ctx.newCDPSession = async (target) => {
     const session = await open(target), send = session.send.bind(session);
-    session.send = (...a) => stepped(target, "evaluate", () => send(...a));
+    session.send = (...a) => stepped(target, "evaluate", () => send(...a), "cdp:" + a[0]);
     return session;
   };
 }
@@ -333,11 +333,11 @@ const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.
 const opening = () => outsideServer({ left: (href) => said("request", "left this machine: " + href), cutAs: (href, name) => cuts.set(href, name) });
 
 export async function launch(pw, options = {}) {
-  const browser = await timed("launch", () => pw[ENGINE].launch(launching(options))), world = {};
+  const browser = await timed("launch", () => pw[ENGINE].launch(launching(options)), "launch"), world = {};
   worlds.set(browser, world);
   const newContext = browser.newContext.bind(browser);
   const opened = [];
-  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await timed("open", () => newContext({ ...o, ...outside.contextOptions })), world, outside); opened.push(ctx); return ctx; };
+  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await timed("open", () => newContext({ ...o, ...outside.contextOptions }), "newContext"), world, outside); opened.push(ctx); return ctx; };
   closesHeard(browser);
   const shut = browser.close.bind(browser);
   browser.close = (...a) => { for (const ctx of opened) { closing.add(ctx); for (const page of ctx.pages()) leaving.add(page); } return shut(...a); };

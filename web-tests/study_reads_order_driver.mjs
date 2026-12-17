@@ -2,7 +2,8 @@
 // round at a time, so what is asked before what is an order the test sets rather than a time it guesses: the study's root
 // is read while the members batch is still unanswered, and nothing read from it is drawn before that batch lets the study
 // open; the image the address names is downloaded as soon as the index is in, the roles batch still unanswered, and its
-// model looked for beside that download; and the load asks Drive for the same requests as before, none added or removed.
+// model looked for beside that download; and the load asks Drive for the same requests as before, none removed, the image's
+// areas file looked up and downloaded the only ones added (req/shell/data/areas-file).
 // Signed out, a study whose root is for its members alone draws nothing from it. Exits 1 on a failed check.
 //   node web-tests/study_reads_order_driver.mjs
 import { createHash } from "node:crypto";
@@ -31,12 +32,14 @@ try {
   root.indexes(files.map((f, k) => ({ id: f.id, name: f.name, folder: data.id, path: ["Data"], size: f.bytes.length, sha: sha[k], modified: null })));
   const model = data.holds({ name: modelName("second.png"), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", tagger: ada.email,
     image: { name: "second.png", sha256: sha[1] }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }) }, { bySite: true });
+  // its areas file beside it (req/shell/data/areas-file), read once the lookup finds it
+  const areas = data.holdsAreas(files[1], { damaged: [[[4, 4], [20, 4], [20, 20], [4, 20]]] });
   const idOf = (name) => drive.files.find((f) => f.parent === root.id && f.name === name)?.id;
   const SETTINGS = idOf("rauntruth-study.json"), INDEX = idOf("RaunTruth-images.json");
 
   // what each call to Drive is, by what it reads; a batch is told apart by when it is asked, as the canWrite batch can only be
   // asked once the settings file has answered, and the members batch is asked before
-  const named = new Map([[root.id, "root"], [data.id, "data folder"], [SETTINGS, "settings"], [INDEX, "index"], [files[1].id, "image"], [model.id, "model"]]);
+  const named = new Map([[root.id, "root"], [data.id, "data folder"], [SETTINGS, "settings"], [INDEX, "index"], [files[1].id, "image"], [model.id, "model"], [areas.id, "areas"]]);
   const said = (id) => named.get(id) ?? id;
   let settingsAnswered = false;
   const what = (c) => (c.kind === "batch" ? (settingsAnswered ? "roles batch" : "members batch")
@@ -92,9 +95,10 @@ try {
   check(await drain(page, () => window.shellForTests?.page?.get("analysis") === "view"), "every answer let go, the image opens with its model");
   await idle(page);
   check(await drawnFromRoot(page), "and the study is drawn with what its settings file says");
-  // the same requests as the load asked before (req/shell/study/early-reads): none added, none removed
+  // the same requests as the load asked before (req/shell/study/early-reads), none removed, the areas file's look-up and
+  // download added
   const calls = drive.calls.slice(from).filter((c) => !c.batched).map((c) => c.what).sort();
-  const ASKED = ["download of image", "download of index", "download of model", "download of settings", "listing of data folder for second_model.json",
+  const ASKED = ["download of areas", "download of image", "download of index", "download of model", "download of settings", "listing of data folder for second_areas.json", "listing of data folder for second_model.json",
     "listing of root", "members batch", "roles batch"];
   check(JSON.stringify(calls) === JSON.stringify(ASKED), "the load asks Drive for the same requests as it did, each once", calls);
   await page.context().close();

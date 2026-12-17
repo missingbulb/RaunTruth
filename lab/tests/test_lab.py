@@ -41,9 +41,13 @@ class StandInDrive:
     def __init__(self, files, folders=None):
         self.files, self.downloads, self.folders, self.listed = files, [], folders or {}, []
 
+    unlistable = ()
+
     def listing(self, folder_id):
-        """[{'id', 'name', 'folder'}] of a link-shared folder, as the real transport lists it."""
+        """[{'id', 'name', 'folder'}] of a link-shared folder, as the real transport lists it; one named unlistable cannot be."""
         self.listed.append(folder_id)
+        if folder_id in self.unlistable:
+            raise fetch.CannotList('the listing page could not be read')
         return self.folders.get(folder_id, [])
 
     def download(self, fid, out):
@@ -376,15 +380,27 @@ def test_only_the_images_with_ground_truth_are_downloaded(acme):
 AREA = [[[0, 0], [5, 0], [5, 1], [0, 1]]]
 
 
-def tagged(drive, damaged):
-    """The stand-in Drive's study file with these damaged areas in its tags, by image Drive id."""
-    put_study_file(drive, tags=dict(images={k: dict(damaged=v) for k, v in damaged.items()}, folders={}))
+def areas_file(damaged=(), interest=()):
+    """An image's areas file as the page writes it (req/shell/data/areas-file), each area with who marked it and when."""
+    mark = lambda o: dict(outline=o, by='ada@acme.example', at='2026-12-17T10:00:00.000Z')
+    return json.dumps(dict(format='rauntruth-areas/1', image=dict(name='x.png'), damaged=[mark(o) for o in damaged],
+                           interest=[mark(o) for o in interest])).encode()
 
 
-def test_the_damaged_areas_of_the_study_file_s_tags_reach_the_versions(acme):
+def marked(drive, areas, folder='f'):
+    """The stand-in Drive's data folder holding, beside each image named, its areas file with these damaged areas."""
+    listed = [e for e in drive.folders.get(folder, []) if not e['name'].endswith('_areas.json')]
+    for name, damaged in areas.items():
+        fid = 'areasdrive-' + name
+        drive.files[fid] = areas_file(damaged)
+        listed.append(dict(id=fid, name=fetch.areas_name(name), folder=False))
+    drive.folders[folder] = listed
+
+
+def test_the_damaged_areas_of_each_image_s_areas_file_reach_the_versions(acme):
     # req/shell/data/damaged: half of the ten bright pixels lie in a damaged area, so `above` counts five of them
     s, drive = acme
-    tagged(drive, {'imgdrive-ten': AREA})
+    marked(drive, {'ten.png': AREA})
     results, _ = run.measure(s, ['above'], transport=drive)
     assert {k: results['above'][None][k] for k in ('tp', 'fp', 'fn')} == dict(tp=23, fp=2, fn=5)
 
@@ -393,14 +409,14 @@ def test_an_answer_is_run_again_when_its_image_s_damaged_areas_change(acme):
     s, drive = acme
     run.measure(s, ['above'], transport=drive)
     cached = os.listdir(os.path.join(s.data, 'runs', 'above'))
-    tagged(drive, {'imgdrive-ten': AREA})
+    marked(drive, {'ten.png': AREA})
     run.measure(s, ['above'], transport=drive)
     assert len(os.listdir(os.path.join(s.data, 'runs', 'above'))) == len(cached) + 1
 
 
 def test_the_damaged_areas_reach_a_scorer_that_takes_them(acme, monkeypatch):
     s, drive = acme
-    tagged(drive, {'imgdrive-twenty': AREA})
+    marked(drive, {'twenty.png': AREA})
     seen = []
     monkeypatch.setattr(s.scorer, 'score', lambda model, truth, damaged=(): seen.append(damaged) or dict(tp=0, fp=0, fn=0))
     run.measure(s, ['above'], transport=drive)
@@ -555,11 +571,60 @@ def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_
     assert model_file.work(json.loads(extraction(TEN, 10))) == []
 
 
-def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
+def test_the_damaged_areas_are_read_from_each_image_s_areas_file_by_listing_its_data_folder(acme):
+    """lab/study-file, req/shell/data/areas-file: outlines alone, never who marked them"""
+    s, drive = acme
+    marked(drive, {'ten.png': [[[0, 0], [1, 0], [1, 1]]]})
+    drive.files['areasdrive-ten.png'] = areas_file([[[0, 0], [1, 0], [1, 1]]], interest=[[[0, 0], [9, 0], [9, 9]]])
+    sf = fetch.study_file('acme', drive)
+    drive.listed.clear()
+    assert sf.damaged() == {sha(TEN): [[[0, 0], [1, 0], [1, 1]]]}
+    assert drive.listed == ['f'] and 'areasdrive-ten.png' in drive.downloads
+
+
+def test_damaged_areas_in_the_index_file_s_tags_are_not_read(acme):
+    """req/shell/data/areas-file: the areas of before are not migrated"""
     s, drive = acme
     put_study_file(drive, tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))
-    sf = fetch.study_file('acme', drive)
-    assert sf.damaged() == {sha(TEN): [[[0, 0], [1, 0], [1, 1]]]}
+    assert fetch.study_file('acme', drive).damaged() == {}
+
+
+def test_a_data_folder_that_cannot_be_listed_stops_the_run_rather_than_score_without_its_areas(acme):
+    s, drive = acme
+    drive.unlistable = {'f'}
+    with pytest.raises(SystemExit) as stop:
+        run.measure(s, ['above'], transport=drive)
+    said = str(stop.value.code)
+    assert said and "'f'" not in said and 'areas' in said
+
+
+def test_only_the_folders_of_images_some_ground_truth_names_are_listed(acme):
+    s, drive = acme
+    held = json.loads(drive.files[INDEX_FILE_ID])
+    held['images'][1]['folder'] = 'g'
+    drive.files[INDEX_FILE_ID] = json.dumps(held).encode()
+    put = json.loads(drive.files[STUDY_FILE_ID]); put['marks'] = {sha(TEN): put['marks'][sha(TEN)]}
+    drive.files[STUDY_FILE_ID] = json.dumps(put).encode()
+    drive.listed.clear()
+    run.measure(s, ['above'], transport=drive)
+    assert drive.listed == ['f']
+
+
+def test_an_image_whose_name_repeats_in_its_folder_has_no_areas(acme):
+    """req/shell/extractions/unique-names: ten.png and ten.tif would share one areas file"""
+    s, drive = acme
+    held = json.loads(drive.files[INDEX_FILE_ID])
+    held['images'].append(dict(id='imgdrive-tif', name='ten.tif', folder='f', path=['Data'], sha='0' * 64))
+    drive.files[INDEX_FILE_ID] = json.dumps(held).encode()
+    marked(drive, {'ten.png': AREA})
+    assert fetch.study_file('acme', drive).damaged() == {}
+
+
+def test_the_lab_names_an_areas_file_as_the_page_does():
+    """The name the lab finds an image's areas file by is the one the page writes it under (web/formats/image_names.js)."""
+    page = open(os.path.join(HERE, '..', '..', 'web', 'formats', 'image_names.js'), encoding='utf-8').read()
+    suffix = __import__('re').search(r'const AREAS_SUFFIX = "([^"]+)"', page).group(1)
+    assert [fetch.areas_name(n) for n in ('r_4.tif', 'a.b.tif', 'noext')] == ['r_4' + suffix, 'a.b' + suffix, 'noext' + suffix]
 
 
 def test_an_index_and_tags_held_in_the_study_file_itself_are_not_read(acme):

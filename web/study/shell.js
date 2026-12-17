@@ -126,8 +126,9 @@ import { imageAddress } from "../shell/image_address.js";
  * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
  */
 /**
- * The study indexes kept on this device, by the root they were read from
- * @typedef {{ [root: string]: { index?: StudyIndex | null, signedIn?: boolean } | undefined }} KeptIndexes
+ * The study indexes kept on this device, by the root they were read from, and the outlines of each image's areas as last
+ * read, by its id (req/shell/data/areas-file)
+ * @typedef {{ [root: string]: { at?: number, index?: StudyIndex | null, signedIn?: boolean, areas?: Record<string, { damaged: [x: number, y: number][][], interest: [x: number, y: number][][] }> } | undefined }} KeptIndexes
  */
 /**
  * A call of Python's on its way
@@ -689,21 +690,46 @@ function pythonWorker() {
   st.worker.onmessage = (e) => onWorker(e.data);
   st.worker.onerror = (e) => onWorker({ type: "error", text: e.message || "Python stopped." });
 }
-// What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info) and
-// the study owner's areas (req/shell/data/damaged, req/shell/data/area-of-interest), from its study index, the one kept on
-// this device offline; none for an image the index does not hold. A preview's areas are counted, never drawn: its pixels are
-// not the image's
+// What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info),
+// from its study index, the one kept on this device offline, and the study's areas (req/shell/data/damaged,
+// req/shell/data/area-of-interest), read from the image's areas file in its folder (req/shell/data/areas-file), as this device
+// kept them where that cannot be read. Settled once the areas are read, or could not be
 /** @param {ImageSource | null} source */
 async function studyAreas(source) {
   if (!source?.id || !remote.owns(source) || !place.root()) return;
-  let ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[/** @type {string} */ (place.root())]?.index || null;
+  const root = /** @type {string} */ (place.root()), kept = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[root];
+  let ix = kept?.index || null;
   if (!offlineCopy.offline()) ix = await place.index().catch(() => ix);
   const im = ix?.images?.find((i) => i.id === source.id);
   if (st.source !== source) return;
-  /** @type {NonNullable<typeof imageData>} */ (imageData).of(source.id, im || {});
   page.set({ tags: { of: source.id, tags: im?.tags || [] } });
-  if (im && source.kind !== "preview") summaryMasks.areas(/** @type {Parameters<typeof summaryMasks.areas>[0]} */ ({ damaged: im.damaged || [], interest: im.interest || [] }));
+  const folder = im?.folder ?? /** @type {{ folder?: string }} */ (source).folder ?? null, name = im?.name ?? st.fileName;
+  const names = folder && ix ? ix.images.filter((i) => i.folder === folder).map((i) => i.name) : [name];
+  await /** @type {NonNullable<typeof imageData>} */ (imageData).of(source.id, { folder, name, sha: im?.sha ?? null, names,
+    kept: /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[root]?.areas?.[source.id] ?? null });
 }
+// the outlines of an image's areas as last read or written, kept on this device for working offline, in the study index kept
+// for the study's root, none kept for an image with none
+/** @param {string} id @param {{ damaged: [x: number, y: number][][], interest: [x: number, y: number][][] }} areas */
+function keepAreas(id, areas) {
+  const root = place.root();
+  if (!root) return;
+  const all = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX)), was = all[root], now = { ...was?.areas };
+  if (areas.damaged.length || areas.interest.length) now[id] = { damaged: areas.damaged, interest: areas.interest }; else delete now[id];
+  if (!was && !Object.keys(now).length) return;
+  writeJSON(STUDY_INDEX, { ...all, [root]: { ...(was ?? { at: Date.now(), signedIn: signIn.signedIn() }), areas: now } });
+}
+// the read of the open image's areas, which a call of Python's waits for, and whether it is under way
+let areasRead = Promise.resolve(), reading = false;
+/** @param {ImageSource | null} source */
+function readAreasOf(source) {
+  reading = true;
+  const now = work.during(studyAreas(source).catch((e) => console.warn("the image's study data was not read:", e)), "the image's study data read")
+    .then(() => { if (areasRead === now) reading = false; });
+  areasRead = now;
+}
+// the calls of Python's waiting for that read, in the order asked
+let posting = Promise.resolve(), waitingToPost = 0;
 // one of the study's Python actions; its answer reaches the study's result hook. Python starts with the first, and is
 // handed the image's file as it is stored before any (req/shell/python/file-bytes)
 /**
@@ -713,14 +739,22 @@ async function studyAreas(source) {
  */
 function call(action, args, echo) {
   if (!st.worker) { pythonLoads(true); pythonWorker(); }
-  if (st.kept && st.held !== st.kept) {
-    const bytes = st.kept.bytes.slice(0);
-    /** @type {Worker} */ (st.worker).postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
-    st.held = st.kept;
-  }
-  // the study owner's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
   pyCalls.push({ end: work.begin(`Python ${action}`), left: false });
-  /** @type {Worker} */ (st.worker).postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+  const worker = /** @type {Worker} */ (st.worker);
+  const post = () => {
+    if (worker !== st.worker) return;
+    if (st.kept && st.held !== st.kept) {
+      const bytes = st.kept.bytes.slice(0);
+      worker.postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
+      st.held = st.kept;
+    }
+    // the study's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
+    worker.postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+  };
+  if (!reading && !waitingToPost) return post();
+  // Python is handed the image's damaged areas only once they are read (req/shell/data/damaged)
+  waitingToPost++;
+  posting = posting.then(() => areasRead).then(() => { waitingToPost--; post(); });
 }
 
 // Python started, and its code version known: the ones waiting on it, {ok, bad}
@@ -818,7 +852,7 @@ function imageOpened(m) {
   step("load", true);
   log.add(`Opened an image from ${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
-  summaryMasks.opened(); studyAreas(st.source);
+  summaryMasks.opened(); readAreasOf(st.source);
   truth.draw();
   study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
@@ -1837,8 +1871,9 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 // the summary's mask told to the study as a revision of it
 summaryMasks.api.on(() => watched?.setByShell({ mask: watched.get().ui.mask + 1 }));
 // the image's tags and Annotations in the Image box (req/shell/data/annotations)
-imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, editable: () => stageAllows("setup-data"),
-  mask: summaryMasks, calls, work, status, log });
+imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, tagger: maySave, areasBy: () => manifest?.areasBy ?? "owner",
+  editable: () => stageAllows("setup-data"),
+  offline: () => offlineCopy.offline(), keep: keepAreas, mask: summaryMasks, calls, work, status, log });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
