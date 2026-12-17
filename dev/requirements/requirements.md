@@ -5497,8 +5497,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   <details>
 
   Set by the owner on 2026-12-17. A test run's temporary files, which hold the browsers' profiles, caches and shared
-  memory, live on a memory filesystem (`/dev/shm`) wherever it has 2 GiB free, as the test image's has
-  (`dev/tools/test-image/run.sh`); the run's header says where they went. Chromium runs with no GPU process of its own
+  memory, live on a memory filesystem with 2 GiB free that runs what a test writes there: the test image's `/tmp`
+  (`dev/tools/test-image/run.sh`), elsewhere `/dev/shm` where it is one; the run's header says where they went. Chromium runs with no GPU process of its own
   (`--in-process-gpu`), and its pages still draw WebGL. Test: `web-tests/test_test_browser.py`.
   </details>
 

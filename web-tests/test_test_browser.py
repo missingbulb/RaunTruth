@@ -1,6 +1,7 @@
 """req/checks/test-browser: the page tests' browser keeps what it writes in memory, and draws in its own process."""
 import json
 import os
+import subprocess
 import tempfile
 
 import pytest
@@ -15,11 +16,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # page still draws WebGL
 SCRIPT = """
 import { pathToFileURL } from "node:url";
-import { execSync } from "node:child_process";
+import fs from "node:fs";
 const { pw, launch } = await import(pathToFileURL(process.argv[1] + "/harness.mjs"));
 const browser = await launch(pw), ctx = await browser.newContext(), page = await ctx.newPage();
 const webgl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
-const rows = execSync("ps -eo pid=,ppid=,args=").toString().split("\\n").map((l) => l.trim().match(/^(\\d+)\\s+(\\d+)\\s+(.*)$/)).filter(Boolean);
+const rows = fs.readdirSync("/proc").filter((p) => /^\\d+$/.test(p)).map((pid) => {
+  try { return [null, pid, fs.readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[1], fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\\0/g, " ")]; } catch { return null; }
+}).filter(Boolean);
 const mine = new Set([String(process.pid)]);
 for (let grew = true; grew;) { grew = false; for (const [, pid, ppid] of rows) if (mine.has(ppid) && !mine.has(pid)) { mine.add(pid); grew = true; } }
 const args = rows.filter(([, pid]) => mine.has(pid) && pid !== String(process.pid)).map((r) => r[3]).filter((a) => !/^\\S*node\\b/.test(a));
@@ -40,8 +43,14 @@ def on_tmpfs(path):
     return best[1] == 'tmpfs'
 
 
-def test_a_runs_temporary_files_are_in_memory():
+def test_a_runs_temporary_files_are_in_memory_and_run_what_a_test_writes_there():
     assert on_tmpfs(tempfile.gettempdir()), tempfile.gettempdir()
+    with tempfile.TemporaryDirectory() as d:
+        script = os.path.join(d, 'says')
+        with open(script, 'w') as f:
+            f.write('#!/bin/sh\necho ran\n')
+        os.chmod(script, 0o755)
+        assert subprocess.run([script], capture_output=True, text=True).stdout == 'ran\n'
 
 
 def test_the_browser_writes_in_memory_and_draws_in_its_own_process():

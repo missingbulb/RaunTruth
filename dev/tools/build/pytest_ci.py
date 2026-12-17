@@ -61,28 +61,41 @@ class _FailuresAsTheyCome:
         terminal.flush()
 
 
-# Where a run's temporary files go, the browsers' profiles, caches and shared memory among them: a memory filesystem,
-# where the machine has one with room (req/checks/test-browser); the test image's is sized for it (run.sh).
+# Where a run's temporary files go, the browsers' profiles, caches and shared memory among them: a memory filesystem
+# with room, that runs what a test writes there (req/checks/test-browser). The test image's own temporary folder is one
+# (run.sh); elsewhere it moves to MEMORY where that is one.
 MEMORY = '/dev/shm'
 MEMORY_ROOM = 2 << 30
 _temp = []
 
 
+def _memory_lack(folder):
+    """Why folder cannot hold the run's temporary files, or None where it can."""
+    point, options = '', ''
+    for line in open('/proc/mounts'):
+        _, at, kind, opts, *_ = line.split()
+        if (folder == at or folder.startswith(at.rstrip('/') + '/')) and len(at) >= len(point):
+            point, options = at, opts if kind == 'tmpfs' else None
+    if options is None:
+        return 'not in memory'
+    if 'noexec' in options.split(','):
+        return 'runs nothing written there'
+    stat = os.statvfs(folder)
+    return None if stat.f_bavail * stat.f_frsize >= MEMORY_ROOM else f'under {MEMORY_ROOM >> 30} GiB free'
+
+
 def _temp_in_memory():
     if _temp:
         return _temp[0]
-    try:
-        room = os.statvfs(MEMORY).f_bavail * os.statvfs(MEMORY).f_frsize
-    except OSError:
-        room = 0
-    if room >= MEMORY_ROOM:
-        folder = os.path.join(MEMORY, f'rauntruth-tests-{os.getuid()}')
-        os.makedirs(folder, exist_ok=True)
-        os.environ['TMPDIR'] = folder
+    here = os.path.realpath(tempfile.gettempdir())
+    lack = _memory_lack(here)
+    if lack and os.path.isdir(MEMORY) and not _memory_lack(MEMORY):
+        here = os.path.join(MEMORY, f'rauntruth-tests-{os.getuid()}')
+        os.makedirs(here, exist_ok=True)
+        os.environ['TMPDIR'] = here
         tempfile.tempdir = None
-        _temp.append(f'in memory, {folder}')
-    else:
-        _temp.append(f'on disk, {tempfile.gettempdir()}: {MEMORY} has under {MEMORY_ROOM >> 30} GiB free')
+        lack = None
+    _temp.append(f'in memory, {here}' if not lack else f'on disk, {here}: {lack}, and so is {MEMORY}')
     return _temp[0]
 
 
