@@ -1594,19 +1594,6 @@ nobody has decided: what the page does there is not a requirement yet.
   not done. Test: `web-tests/test_gt_areas.py`.
   </details>
 
-- `req/shell/ground-truth/clear` Clear all history, in the Edit History window, forgets the open image's draft on this device and returns to the algorithm's output.
-  <details>
-
-  Set by the owner on 2026-11-05, as Clear progress, beside Save: a tagger's progress on an image is kept in
-  the browser so they can come back to it, and clearing forgets only the open image's. Changed by the owner on 2026-11-17:
-  every study keeps its ground truth as GT actions (`req/shell/ground-truth/history`), so it is Clear all history…, at
-  the foot of the Edit History window, and there is no Clear progress. It asks first, naming the image, then forgets this
-  image's draft on this device and returns the model to the algorithm's output, or to the base the log stands on when a
-  run is not its root (the stored ground truth a draft was read as): the question and the
-  status line say which; other images keep theirs and anything saved stays in Drive. Test:
-  `web-tests/test_gt_history_page.py`.
-  </details>
-
 - `req/shell/ground-truth/draft` A tagger's draft of the image open is their GT actions kept on this device, saved by Save Draft and offered by Load draft.
   <details>
 
@@ -1616,8 +1603,7 @@ nobody has decided: what the page does there is not a requirement yet.
   saved by Save Draft (`req/shell/ground-truth/save-draft`) and offered by Load draft (`req/shell/ground-truth/draft-offer`);
   Continue local annotation work, in the Annotations box (`req/shell/annotate/choice`), loads it and enters annotation
   mode, the walk beginning at the first item not done. Manage storage lists a draft among its image's selections; one an earlier version kept in the settings' storage
-  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Clear all history forgets
-  the draft (`req/shell/ground-truth/clear`). Tests: `web-tests/test_gt_history_page.py`.
+  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Tests: `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Continue in the Analysis box; nothing is loaded unasked, and edit mode offers no load of its own.
@@ -1692,8 +1678,8 @@ nobody has decided: what the page does there is not a requirement yet.
   buttons is. Corrected by the owner the same day, as the avatar's menu opens around the avatar: the switch expands
   the bar into the Edit History window and collapses it back. The bar stays where it is, as the window's bottom-right
   corner, and the window grows out of it up and to the left and shrinks back into it, animated where animations are
-  on; the window's ✕ collapses it too. Its foot is the bar's row: Clear all history… at its left, and no hint line
-  (the switch's tooltip says a row is clicked to go back to it). Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  on; the window's ✕ collapses it too. Its foot is the bar's row, with no hint line (the switch's tooltip says a row is
+  clicked to go back to it), and no Clear all history (`req/shell/ground-truth/shared`). Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
   mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
@@ -1889,6 +1875,19 @@ nobody has decided: what the page does there is not a requirement yet.
   and where the study file names none it is found by that name, or by `Extractions`, the name of before, which the owner renames in the
   store; the page says "the Analysis folder", adding "named Extractions in Drive" while that is its name there. Tests: `web-tests/test_study_root.py`,
   `web-tests/test_gt_drive_page.py`.
+  </details>
+
+- `req/shell/ground-truth/shared` Edit History tells the Common Model's edits from this device's own: their times blue and orange, the Common Model's folded into one row that goes back to it.
+  <details>
+
+  Set by the owner on 2026-12-17, in place of Clear all history, which forgot the image's draft on this device and which they
+  found scary: each edit's time, at the row's left, is blue where the Common Model holds the edit and orange where it is
+  only a local edit, with no icons; its tooltip says which ("Local edit, only on this device", "In the Common Model"),
+  then who made it. The Common Model's edits fold into one row, folded at first, "Common Model · N edits", its chevron
+  unfolding them and a click on it, Go back, returning to the last of them: users care most for their own edits. The
+  algorithm's runs, the image's opening and a base stand apart, untoned, each in its own row. The Common Model is the
+  one this device last loaded or updated, kept with the draft; nothing more is fetched to mark the rows. Tests:
+  `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.

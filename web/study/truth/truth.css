@@ -13,7 +13,11 @@
 #eh-list li.go:hover { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 #eh-list .dot { width: 8px; flex: none; color: var(--accent); }
 #eh-list .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#eh-list .when { color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
+#eh-list .when { flex: none; color: var(--dim); font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
+#eh-list .when.shared { color: var(--accent); }
+#eh-list .when.local { color: var(--orange); }
+#eh-list .back { flex: none; color: var(--accent); font-size: var(--fs-4); }
+#eh-list li.here .back { visibility: hidden; }
 #eh-list li.undone .what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line); }
 #eh-list li.here { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; position: sticky; top: 0; bottom: 0; z-index: var(--z-over); box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line); }
 #eh-list li.floor:not(.here), #eh-list li.dead { color: var(--dim); }
@@ -24,10 +28,6 @@
 #eh-list li.spacer { padding: 0; border: 0; }
 #eh-list .eh-fold { width: 14px; height: 18px; flex: none; padding: 0; border: 0; background: none; color: var(--dim); font-size: var(--fs-4); cursor: pointer; }
 .eh-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-top: 1px solid var(--line); font-size: var(--fs-4); color: var(--dim); }
-.eh-foot .link { border: 0; background: none; padding: 0; font-size: var(--fs-6); color: var(--err); cursor: pointer; }
-.eh-foot .link:hover { text-decoration: underline; }
-.eh-foot .link:not(:disabled):hover { border-color: var(--dim); }
-.eh-foot .link:disabled { color: var(--dim); }
 .v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, var(--mark)); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, var(--mark)) 25%, transparent); pointer-events: none; z-index: var(--z-over); }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -52,7 +52,7 @@
   clip-path: inset(-16px); transition: clip-path var(--fold), display var(--fold) allow-discrete; }
 #edit-history[hidden] { clip-path: inset(calc(100% - var(--eh-bar-h)) 0 0 calc(100% - var(--eh-bar-w)) round var(--r-ctl)); }
 @starting-style { #edit-history:not([hidden]) { clip-path: inset(calc(100% - var(--eh-bar-h)) 0 0 calc(100% - var(--eh-bar-w)) round var(--r-ctl)); } }
-/* the window's foot is the bar's row: Clear all history at its left, the bar at its right */
+/* the window's foot is the bar's row, the bar at its right */
 #edit-history .eh-foot { height: calc(var(--eh-bar-h) - 2px); box-sizing: border-box; padding: 0 var(--eh-bar-w) 0 8px; }
 /* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
 #edit-mode.on { border-color: var(--accent); color: var(--accent); }

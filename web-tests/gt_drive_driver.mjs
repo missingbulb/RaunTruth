@@ -1,8 +1,8 @@
 // Drives TestStudy's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT, the study's root, set up from Data Management. Checks req/shell/data/roles (who may save: where the store lets
 // the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the image's model into
-// the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/clear (the Edit History
-// window's), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
+// the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/shared (the Edit History
+// window's Common Model and local edits), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
 // extractions folder, shown GT wanted in the Drive dialog). Exits 1 on a failed check, 2 when it cannot run.
 import { createHash } from "node:crypto";
 import { fromScratch } from "./annotating.mjs";
@@ -119,15 +119,42 @@ await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && 
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
 await check(!drive.drive.calls.some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
 
-// Clear all history, at the Edit History window's foot: asks first, naming the image, then forgets the draft Submit kept
-let asked = null;
-page.once("dialog", (d) => { asked = d.message(); d.accept(); });
-await check(await page.evaluate(() => !document.querySelector("#left .gt-clear") && !!document.querySelector("#edit-history:not([hidden]) #eh-clear")),
-  "a study with GT actions has no Clear progress: Clear all history is at the Edit History window's foot");
-await page.click("#eh-clear");
-await check(/History cleared/.test(await page.textContent("#status")) && asked && asked.includes(png.name), "Clear all history asks first, naming the image", asked);
-await check(await page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("gt-drafts", 1); q.onsuccess = () => { const r = q.result.transaction("drafts").objectStore("drafts").getAll(); r.onsuccess = () => ok(r.result.length === 0); }; })),
-  "and forgets the image's draft on this device");
+// Edit History tells the Common Model's edits from this device's (req/shell/ground-truth/shared): what the upload sent folds
+// into one row, its time blue, the algorithm's run standing apart; a mark added since is the device's own, its time orange
+const uploaded = await readHistory(parseModel(FILES.find((f) => f.parent === ROOT && f.name === sub).bytes.toString()).history);
+const sharedEdits = uploaded.filter((a) => !["open", "run", "base"].includes(a.type)).length;
+await page.click("#fx-add");
+await page.waitForFunction(() => document.querySelector("#eh-list > li .when.local"));
+const listed = () => page.evaluate(() => {
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const paint = (el) => { const probe = document.createElement("span"); probe.style.color = el; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
+  return [...document.querySelectorAll("#eh-list > li")].map((li) => {
+    const when = li.querySelector(".when"), what = li.querySelector(".what");
+    return { cls: li.className, what: what?.textContent.trim(), text: li.textContent, local: !!when?.classList.contains("local"), shared: !!when?.classList.contains("shared"),
+      blue: !!when && getComputedStyle(when).color === paint(css("--accent")), orange: !!when && getComputedStyle(when).color === paint(css("--orange")),
+      help: when?.dataset.help ?? "", left: !!when && !!what && when.getBoundingClientRect().right <= what.getBoundingClientRect().left };
+  });
+});
+let rowsNow = await listed();
+const group = rowsNow.find((r) => /\bshared\b/.test(r.cls));
+const mine = rowsNow.filter((r) => r.local);
+await check(!!group && group.what === `Common Model · ${sharedEdits} edit${sharedEdits === 1 ? "" : "s"}` && group.blue && /Go back/.test(group.text)
+  && mine.length === 1 && mine[0].orange && /^Local edit/.test(mine[0].help) && rowsNow.every((r) => !r.what || r.left)
+  && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && !r.local && !r.shared),
+  "Edit History folds what the Common Model holds into one blue-timed row, the edit since is orange and called a local edit, each row's time on its left, and the run stands apart", rowsNow);
+await check(await page.evaluate(() => !document.querySelector("#eh-clear")), "there is no Clear all history");
+// unfolded, the Common Model's edits each show, their times blue
+await page.click("#eh-list > li.shared .eh-fold");
+rowsNow = await listed();
+const members = rowsNow.filter((r) => r.shared && !/\bshared\b/.test(r.cls));
+await check(members.length === sharedEdits && members.every((r) => r.blue && /^In the Common Model/.test(r.help)), "unfolded, each of the Common Model's edits shows, its time blue", rowsNow);
+await page.click("#eh-list > li.shared .eh-fold");
+// a click on the folded row goes back to the Common Model: the edit since is undone, struck, and can be redone
+await page.click("#eh-list > li.shared .what");
+rowsNow = await listed();
+await check(rowsNow.some((r) => r.local && /\bundone\b/.test(r.cls)) && /\bhere\b/.test(rowsNow.find((r) => /\bshared\b/.test(r.cls))?.cls ?? "")
+  && await page.evaluate(() => !$("#gt-redo").disabled && $("#gt-submit").disabled),
+  "a click on the Common Model's row goes back to it: the local edit is struck and can be redone, and there is nothing to upload", rowsNow);
 
 // req/shell/extractions/marks-shown: the Drive dialog and the image selector's recents say the image has an extraction of yours saved
 // the row's tag once it reads want, or what it read instead once the step's time is up: a row drawn from what the

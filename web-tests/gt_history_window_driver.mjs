@@ -1,7 +1,7 @@
-// Drives the Edit History window (req/shell/ground-truth/history, req/shell/ground-truth/clear) in headless Chromium on
+// Drives the Edit History window (req/shell/ground-truth/history, req/shell/ground-truth/shared) in headless Chromium on
 // TestStudy, against the stand-in Google of stand_in_drive.mjs, annotating: where it floats and how big it
 // is, its rows (newest on top, the current one dotted, undone ones above it), a click on a row, folded runs, a day rule, a
-// long list drawn by what is in view, a hover's ring and a click's pan, its switch, Clear all history and a draft whose
+// long list drawn by what is in view, a hover's ring and a click's pan, its switch, local edits and a draft whose
 // history did not replay. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/gt_history_window_driver.mjs ANSWERS STUDIES ROOT
 import { atRest } from "./page_motions.mjs";
@@ -18,7 +18,7 @@ const drive = await standIn({ answers, studies, rootDir });
 const { FILES, open, check, done } = drive;
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const sha = createHash("sha256").update(png.bytes).digest("hex");
-const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
+const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records } = kit({ drive, png });
 // the window opened by its button, for a page that goes on to look at it
 const shown = async (page) => { if (await page.isHidden("#edit-history")) await page.click("#history-btn"); };
 // hidden, once its drawing in has ended
@@ -62,10 +62,8 @@ const geo = async () => {
 await atRest(page, "#edit-history");
 let g = await geo();
 await check(g.right === 12 && g.bottom === 12 && g.joined && Math.abs(g.w - g.expectW) < 0.5 && Math.abs(g.h - g.expectH) < 0.5 && g.h === 560, "it floats at the image's bottom right, 12 px in, grown out of its bar at that corner, 1.4 times the minimap's width and 2.5 times its height", g);
-// Clear all history shares the bar's row, left of Undo, and no line of hint stands above it
-const row = await page.evaluate(() => { const c = $("#eh-clear").getBoundingClientRect(), t = $("#edit-tools").getBoundingClientRect(), u = $("#gt-undo").getBoundingClientRect();
-  return { mid: Math.round((c.top + c.bottom) / 2 - (t.top + t.bottom) / 2), left: c.right <= u.left, words: $(".eh-foot").textContent.trim() }; });
-await check(Math.abs(row.mid) <= 1 && row.left && row.words === "Clear all history…", "Clear all history sits on the bar's row, left of Undo, alone in the window's foot", row);
+// no Clear all history, and no line of hint: the window's foot is the bar's row alone
+await check(await page.evaluate(() => !$("#eh-clear") && !$(".eh-foot")?.textContent.trim()), "there is no Clear all history, nor a line of hint, at the window's foot");
 await page.setViewportSize({ width: 1400, height: 520 });
 await settle(page);
 g = await geo();
@@ -236,7 +234,7 @@ const focused = await page.evaluate(() => document.activeElement?.id || document
 await check(focused === "history-btn", "and hands the keyboard to the button that shows it again", focused);
 await page.context().close();
 
-// Clear all history: asks, naming the image, forgets the draft and goes back to the run
+// with no Common Model, each edit is a local edit, its time on the row's left, and the algorithm's run is the way back to it
 page = await open(true);
 await tagger(page);
 await shown(page);
@@ -244,12 +242,13 @@ await counted(page);
 const runOf = await marks(page);
 await moved(page, "m1", 12, 12);
 await idle(page);
-await check((await records(page)).length === 1, "a draft is kept");
-const asked = await ask(page, true, () => page.click("#eh-clear"));
-await check(await page.evaluate(() => document.querySelectorAll("#eh-list > li").length === 2), "Clear all history leaves two rows");
-rows = await rowsOf(page);
-await check(asked.includes(png.name) && /algorithm/.test(asked) && (await records(page)).length === 0 && rows.length === 2 && /^Algorithm ran/.test(rows[0].text) && rows[1].text === "Image opened"
-  && (await marks(page)) === runOf, "Clear all history asks, naming the image, forgets the draft and goes back to the run: its row and the opening alone", { asked, rows });
+const local = await page.evaluate(() => [...document.querySelectorAll("#eh-list > li")].map((li) => { const w = li.querySelector(".when"), t = li.querySelector(".what");
+  return { what: t?.textContent, local: !!w?.classList.contains("local"), help: w?.dataset.help ?? "", left: !!w && !!t && w.getBoundingClientRect().right <= t.getBoundingClientRect().left }; }));
+await check(local.every((r) => r.left) && local.filter((r) => r.local).length === 1 && /^Local edit/.test(local.find((r) => r.local).help)
+  && !local.some((r) => /Common Model/.test(r.what)) && local.some((r) => /^Algorithm ran/.test(r.what) && !r.local),
+  "with no Common Model, the edit is a local edit, each row's time on its left, and the run's row stands apart", local);
+await click(page, "Algorithm ran");
+await check((await marks(page)) === runOf, "a click on the run's row goes back to the algorithm's output");
 await page.context().close();
 
 // a draft whose history does not replay to its model: the stored model wins, the earlier rows are greyed
@@ -265,8 +264,5 @@ await check(JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: 
   && rows.filter((r) => /dead/.test(r.cls)).length >= 2, "a draft whose log does not replay says so, the stored model wins, its earlier rows are greyed and set aside", { rows });
 const opening = await page.evaluate(() => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.querySelector(".what")?.textContent === "Image opened"); return { cls: li.className, title: li.dataset.help }; });
 await check(!/dead/.test(opening.cls) && !opening.title, "the image's opening is not among the rows set aside: it was never history to replay", opening);
-await ask(page, true, () => page.click("#eh-clear"));
-await check(/History cleared/.test(await page.textContent("#status")) && /back to the stored ground truth/.test(await page.textContent("#status")) && JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]),
-  "Clear all history on it goes back to the stored ground truth, and says so", await page.textContent("#status"));
 await page.context().close();
 await done(0);

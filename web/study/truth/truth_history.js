@@ -34,7 +34,6 @@ import { put } from "../../base/redrawn.js";
  * @property {() => string} studyId
  * @property {() => boolean} makesTruth
  * @property {() => RingViewer | null} viewer
- * @property {() => string} remoteLabel
  * @property {(key: string, fallback?: unknown) => unknown} readJSON
  * @property {(key: string, value: unknown) => void} writeJSON
  * @property {() => {site: string | null, code: string | null} | null} [version]
@@ -79,11 +78,11 @@ const savedAt = async (doc) => doc?.created ?? (await lastBy(doc?.history).catch
 // drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions
 // (add(spec)); drafts: truth_drafts.js's store; status and notice: the page's say; confirmBox: its question to the user;
-// viewer(): the viewer, which rings an item; remoteLabel(): the remote store's name; readJSON and writeJSON: the shell's storage;
+// viewer(): the viewer, which rings an item; readJSON and writeJSON: the shell's storage;
 // version(): {site, code} of the page and the study's code, which a run records; author(): the email of who is
 // signed in, null while nobody is, whom each new action is by
 /** @param {TruthHistoryDeps} deps */
-export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, remoteLabel, readJSON, writeJSON,
+export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, readJSON, writeJSON,
   version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
   let module = /** @type {TruthModule | null} */ (null), log = /** @type {ActionLog | null} */ (null), replayState = /** @type {CheckResult["replay"]} */ ("verified");
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
@@ -97,6 +96,14 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   /** @type {string | null} */
   let storeSha = null;
   const asStore = () => { storeSigs = active().map(sig); };
+  // how many of the log's first actions, those in force then those undone, the store's copy holds (req/shell/ground-truth/shared)
+  const shared = () => {
+    if (!log || !storeSigs) return 0;
+    const seq = [...log.actions, ...log.undone], have = /** @type {string[]} */ (storeSigs);
+    let k = 0;
+    while (k < seq.length && k < have.length && sig(seq[k]) === have[k]) k++;
+    return k;
+  };
   const differsFromStore = () => { const now = active().map(sig); return !storeSigs || now.length !== storeSigs.length || now.some((x, k) => x !== /** @type {string[]} */ (storeSigs)[k]); };
   // what the study said of each model, or document shown read-only, whether it is final
   /** @type {WeakMap<object, boolean>} */
@@ -144,7 +151,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   }
 
   const editWindow = editHistory({ $, log: () => log, study: () => module, viewer, shown: () => rooted() && makesTruth(),
-    goto: (n) => session.api.goto(n), clearAll: () => clearAll() });
+    goto: (n) => session.api.goto(n), shared });
 
   // the edits kept as the device's draft once they rest, while the user annotates
   /** @type {(why: GtWhy, action?: NewAction) => void} */
@@ -159,7 +166,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // common: the SHA-256 of the store's file the draft is the same as, or null where it differs or that is not known
     /** @type {Draft} */
     const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState,
-      common: !differsFromStore() ? storeSha : null };
+      common: !differsFromStore() ? storeSha : null, shared: Math.min(shared(), actions.length) };
     /** @param {unknown} e */
     const fail = (e) => { notice(`The draft could not be saved: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; };
     try { record.log = await writeHistory(actions, { columns: module.COLUMNS }); await drafts.put(record); } catch (e) { return fail(e); }
@@ -193,28 +200,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   async function load(record) {
     if (!module || !log || !mayReplace("the draft")) return false;
     const taken = await take(record, "Draft");
-    if (taken) took("local");
+    if (taken) { storeSigs = record.shared ? active().slice(0, record.shared).map(sig) : null; paint(); took("local"); }
     return taken;
   }
-
-  // what Clear all history goes back to: the run it keeps, or the base that stands in for one
-  const rootName = () => {
-    const root = /** @type {RootAction | undefined} */ (active().findLast((a) => a.type === "run" || a.type === "base"));
-    if (root?.type !== "base") return "the algorithm's output";
-    return root.from?.note ? root.from.note : "the stored ground truth";
-  };
-
-  const clearAll = work.counting("the history's clearing", async () => {
-    const img = image();
-    if (!log || !img) return;
-    const goes = rootName();
-    if (!confirmBox(`Clear all history on ${img.name}? This forgets your draft of this image on this device and goes back to ${goes}; anything you saved stays in ${remoteLabel()}.`)) return;
-    try { if (img.sha256) await drafts.delete(studyId(), img.sha256); } catch (e) { notice(`The draft could not be cleared: ${/** @type {Error | undefined} */ (e)?.message || e}`); return; }
-    log.clear();
-    stored = null; replayState = "verified"; markSaved(null);
-    status(`History cleared: back to ${goes}.`);
-    mutated("clear");
-  });
 
   const session = {
     // the controls and the window drawn again, as the role or the image changed what shows

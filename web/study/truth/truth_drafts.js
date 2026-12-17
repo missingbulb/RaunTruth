@@ -5,7 +5,7 @@
 "use strict";
 /** @import { StoredHistory, CheckResult } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
-/** @typedef {{study: string, sha256: string, name: string, saved: string, log?: StoredHistory, count?: number, model: ModelDoc, replay?: CheckResult["replay"], common?: string | null}} Draft */
+/** @typedef {{study: string, sha256: string, name: string, saved: string, log?: StoredHistory, count?: number, model: ModelDoc, replay?: CheckResult["replay"], common?: string | null, shared?: number}} Draft */
 
 export const DRAFTS = "gt-drafts"; // the IndexedDB database of those records
 // what a page before 2026-11-17 kept of the drafts in the settings' storage, which nothing reads now (req/shell/ground-truth/old-stores)

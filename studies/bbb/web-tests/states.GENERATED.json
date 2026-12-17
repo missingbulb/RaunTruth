@@ -926,13 +926,6 @@
     "parent": "Edit History"
    },
    {
-    "name": "Clear all history",
-    "select": "#eh-clear",
-    "control": true,
-    "box": false,
-    "parent": "Edit History"
-   },
-   {
     "name": "Edit bar",
     "select": "#edit-tools",
     "control": false,
@@ -1871,7 +1864,6 @@
       "Edit History's count": "gone",
       "Hide Edit History": "gone",
       "Edit History's rows": "gone",
-      "Clear all history": "gone",
       "Edit bar": "gone",
       "Edit History button": "gone",
       "Undo a GT action": "gone",
@@ -2122,7 +2114,6 @@
       "Edit History's count": "gone",
       "Hide Edit History": "gone",
       "Edit History's rows": "gone",
-      "Clear all history": "gone",
       "Edit bar": "gone",
       "Edit History button": "gone",
       "Undo a GT action": "gone",
