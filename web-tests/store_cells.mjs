@@ -118,7 +118,7 @@ export async function covering(subject, site, held, change, body) {
   const handler = s.handlers[kind] && ran(s.file, s.handlers[kind]);
   // every handler's count, so a failure says which outcome the site met instead
   const each = Object.fromEntries(Object.entries(s.handlers).map(([k, at]) => [k, ran(s.file, at)?.calls ?? null]));
-  check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each } : "the handler is not written at the site");
+  check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each, drive: calls.map((c) => `${c.method} ${c.kind} ${c.id ?? c.parent ?? ""} ${c.status ?? "no answer"}`) } : "the handler is not written at the site");
   check(took <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s`, { took });
   return value;
 }
