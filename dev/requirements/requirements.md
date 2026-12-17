@@ -3056,7 +3056,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the last report puts a red dot on the icon, kept across visits, until Continue
   opens a report or Dismiss errors, shown in the dialog only then, takes it away. Test: `web-tests/test_problem_report_page.py`.
 
-  Changed by the owner on 2026-12-17, the dialog's words: short sentences in one size and colour, no hint lines,
+  Changed by the owner on 2026-12-17, the dialog's words: short sentences as bullet points, in one size and colour, no hint lines,
   saying that Continue opens GitHub to submit an issue, that it can be read before submitting and is public, that
   submitting needs a GitHub sign-in, and that attaching the log helps, its "download it" and "copy it" link buttons in
   that sentence. Dismiss errors is about the errors met so far, so it sits beside Cancel and closes the dialog.
