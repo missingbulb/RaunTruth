@@ -195,6 +195,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
   <details>
 
+  Changed by the owner on 2026-12-17: Edit History, Undo and Redo leave the mode button's row for a bar of their own
+  over the image (`req/shell/ground-truth/history`); the row holds the mode button alone.
+
   Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
   History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
   box. Test: `web-tests/test_annotate_mode_page.py`.
@@ -974,7 +977,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Safari, the dimmed backdrop behind a closing dialog, which those browsers draw only while the dialog is open (left so
   by the owner on 2026-11-28). The line
   saying the study's stage keeps its place from the start, so nothing below it is pushed.
-  Edit History draws in toward its toolbar button as it hides. Grid and List change by one fading into the other. The
+  Edit History draws in toward its button as it hides. Grid and List change by one fading into the other. The
   button of the step to do
   shines three times and then rests, still the primary. With animations off or reduced motion asked for each of these
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
@@ -1682,6 +1685,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/ground-truth/history` A tagger's ground truth is an ordered log of GT actions, undone and redone one at a time down to the algorithm's run.
   <details>
+
+  Changed by the owner on 2026-12-17, choosing between mock-ups after neither the image's toolbar nor the Analysis box
+  read as their place: Undo, Redo and Edit History's switch are one small bar floating over the image at its bottom
+  right, in that order, the switch set apart by a divider, its buttons icons alone; the Edit History window opens
+  directly above the bar, their right edges in line, and draws in toward the bar as it hides. The bar is there while
+  any of its buttons is. Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
   mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:

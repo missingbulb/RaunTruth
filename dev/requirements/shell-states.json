@@ -280,7 +280,7 @@
                     {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative"}
                   ]
                 },
-                {"name": "The mode row", "select": "#mode-row", "req": "req/shell/analysis/modes", "about": "the row of the mode button, Edit History, Undo and Redo; there while the mode button is",
+                {"name": "The mode row", "select": "#mode-row", "req": "req/shell/analysis/modes", "about": "the row of the mode button; there while it is",
                   "rule": [
                     {"when": {"annotating": [true]}, "is": "shown"},
                     {"when": {"route": ["drive"]}, "is": "shown"},
@@ -290,23 +290,6 @@
                     {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
                       "rule": [
                         {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"}
-                      ]
-                    },
-                    {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
-                      "rule": [
-                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
-                      ]
-                    },
-                    {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
-                      "rule": [
-                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                        {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
-                      ]
-                    },
-                    {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
-                      "rule": [
-                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                        {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
                       ]
                     }
                   ]
@@ -580,7 +563,7 @@
                     {"name": "Drawn over the 3D view", "select": "#v3-hud", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d"}
                   ]
                 },
-                {"name": "Edit History", "select": "#edit-history", "req": "req/shell/ground-truth/tasks", "steady": "closed until its toolbar button is pressed, which no path here does",
+                {"name": "Edit History", "select": "#edit-history", "req": "req/shell/ground-truth/tasks", "steady": "closed until its button is pressed, which no path here does",
                   "rule": [
                     {"is": "hidden", "approval": "tentative", "about": "it opens closed, and shows once its button is pressed"}
                   ],
@@ -589,6 +572,24 @@
                     {"name": "Hide Edit History", "select": "#eh-close", "control": true, "req": "req/shell/ground-truth/history", "steady": "under a window no path opens", "rule": [{"is": "shown", "unwalked": "the window is closed until its button is pressed, which no path does"}]},
                     {"name": "Edit History's rows", "select": "#eh-list", "req": "req/shell/ground-truth/history", "steady": "under a window no path opens", "rule": [{"is": "shown", "unwalked": "the window is closed until its button is pressed, which no path does"}]},
                     {"name": "Clear all history", "select": "#eh-clear", "control": true, "req": "req/shell/ground-truth/clear", "steady": "under a window no path opens", "rule": [{"is": "shown", "unwalked": "the window is closed until its button is pressed, which no path does"}]}
+                  ]
+                },
+                {"name": "Edit bar", "select": "#edit-tools", "req": "req/shell/ground-truth/history", "about": "Undo, Redo and Edit History's button, at the image's bottom right under the Edit History window; there while any of its buttons is",
+                  "rule": [
+                    {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
+                  ],
+                  "children": [
+                        {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history"},
+                        {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
+                          "rule": [
+                            {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
+                          ]
+                        },
+                        {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
+                          "rule": [
+                            {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
+                          ]
+                        }
                   ]
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",

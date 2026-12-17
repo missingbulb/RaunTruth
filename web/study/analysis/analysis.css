@@ -35,7 +35,7 @@
 #gt-counters > .now { font-weight: 600; }
 #gt-counters > .done { color: var(--dim); }
 #gt-counters > .done .tick::after { content: " ✓"; color: var(--yes); font-weight: 700; }
-.toolbar .tool > kbd.key-on, #mode-row > .tool > kbd.key-on, #task-tools > button > kbd.key-on { display: none; }
+.toolbar .tool > kbd.key-on, #edit-tools > .tool > kbd.key-on, #task-tools > button > kbd.key-on { display: none; }
 /* the runner (req/shell/processing/runner): Run algorithm across the box */
 #run { width: 100%; font-weight: 600; }
 /* the batch run's images, in the groups Load study images shows, each with what the run came to */

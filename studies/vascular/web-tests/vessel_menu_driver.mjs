@@ -30,7 +30,13 @@ const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
 const doc = () => page.evaluate(() => window.vascular.model().model);
-const shown = () => page.evaluate(() => window.vascular.model());
+// the panels floating over the view as it was last read, in the canvas's own pixels: a point under one is not clickable
+let covers = [];
+const shown = () => page.evaluate(() => {
+  const c = $("#mcv").getBoundingClientRect();
+  return { ...window.vascular.model(), covers: [...document.querySelectorAll("#image-view > .dock > div > *")].filter((e) => e.checkVisibility())
+    .map((e) => e.getBoundingClientRect()).map((r) => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]) };
+}).then((m) => { covers = m.covers; return m; });
 // how many actions of the user's the log holds, as Edit History counts them
 const actions = () => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 // Edit History's newest row, which folds actions of one kind in a row together
@@ -65,7 +71,7 @@ try {
   await page.waitForFunction(() => !$("#vm-review").hidden && window.shellForTests.page.get("analysis") === "view");
   await flat();
   const [, , cw, ch] = await canvas();
-  const onScreen = (p) => p && p[0] > 20 && p[0] < cw - 20 && p[1] > 20 && p[1] < ch - 20;
+  const onScreen = (p) => p && p[0] > 20 && p[0] < cw - 20 && p[1] > 20 && p[1] < ch - 20 && !covers.some(([l, t, r, b]) => p[0] > l - 8 && p[0] < r + 8 && p[1] > t - 8 && p[1] < b + 8);
   let s = await shown();
   const any = Object.keys(s.kinds).find((k) => onScreen(s.points[k]));
   const viewMenu = await menuAt(any);

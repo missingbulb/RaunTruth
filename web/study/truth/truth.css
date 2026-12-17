@@ -43,8 +43,8 @@
 .gt-access { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--line); font-size: var(--fs-6); color: var(--dim); }
 .gt-access[data-access="signedout"], .gt-access[data-access="nosave"], .gt-access[data-access="view"], .gt-access[data-access="unpermitted"], .gt-access[data-access="unset"], .gt-access[data-access="offline"], .gt-access[data-access="failed"] { border-left-color: var(--warn); color: var(--text); }
 .gt-access .gt-say { flex: 1 1 100%; }
-/* Edit History draws in toward its button in the toolbar, up and to the right of it */
-#edit-history { transform-origin: 100% -40px; transition: opacity var(--fold), transform var(--fold), display var(--fold) allow-discrete; }
+/* Edit History draws in toward its button in the edit bar, under its right end */
+#edit-history { transform-origin: calc(100% - 20px) calc(100% + 24px); transition: opacity var(--fold), transform var(--fold), display var(--fold) allow-discrete; }
 #edit-history[hidden] { opacity: 0; transform: scale(.2); }
 @starting-style { #edit-history:not([hidden]) { opacity: 0; transform: scale(.2); } }
 /* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
@@ -52,8 +52,14 @@
 /* the Analysis box's mode button (req/shell/analysis/modes), across the box under its header */
 #mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
 #mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
-/* the mode button keeps its words on one line: where the bar is narrow, Edit History, Undo and Redo wrap under it */
 #edit-mode { flex: 1 0 auto; white-space: nowrap; }
-/* Edit History, Undo and Redo, icon buttons of a panel: as tall as its other buttons */
-#mode-row > .tool { width: 32px; height: 32px; }
+/* Undo, Redo and Edit History, a bar at the image's bottom right under the Edit History window (req/shell/ground-truth/history),
+   there while any of its buttons is */
+#edit-tools { display: flex; align-items: center; gap: 2px; padding: 3px; flex: none; border: 1px solid var(--line); border-radius: var(--r-ctl);
+  background: var(--panel); box-shadow: 0 2px 8px var(--shadow-strong); }
+#edit-tools:not(:has(> .tool:not([hidden]))) { display: none; }
+#edit-tools > .tool { width: 32px; height: 32px; }
+#edit-tools > .tool:not([aria-pressed="true"]) { border-color: transparent; }
+#edit-tools > .sep { width: 1px; height: 20px; margin: 0 3px; background: var(--line); }
+#gt-redo[hidden] + .sep, #edit-tools > .sep:not(:has(~ .tool:not([hidden]))) { display: none; }
 }
