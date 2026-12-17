@@ -123,8 +123,16 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   the owner last gave is recorded there too (the study-stages map). Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.
+- `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing and its scored images' data folders are the only folders it lists.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). An image's damaged areas are kept in its areas
+  file, `<stem>_areas.json` beside it (`req/shell/data/areas-file`), which a tagger's page may make, so no file the study
+  file names holds them: beside the root, the lab lists by link each data folder holding an image it scores, once a run,
+  and downloads the areas file it finds there for each such image, handing on the outlines alone. The index file's tags
+  are no longer read for areas. A data folder that cannot be listed stops the lab with a message naming no id, rather than
+  score without its areas. An image whose name another image of its folder shares once the extension is dropped has none
+  (`req/shell/extractions/unique-names`). Test: `lab/tests/test_lab.py`.
 
   Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The release no longer holds a secret for each study's
   settings file (`req/shell/study/directory`), so where `RAUNTRUTH_STUDY_<STUDY>` is unset the lab finds the settings file

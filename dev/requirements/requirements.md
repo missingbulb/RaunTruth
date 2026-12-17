@@ -606,8 +606,44 @@ nobody has decided: what the page does there is not a requirement yet.
   warned of. Test: `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
+- `req/shell/data/areas-file` An image's damaged areas and area of interest are kept in one file beside it, `<stem>_areas.json`, each area with its outline, who marked it and when; the study's setting says whether taggers mark them too.
+  <details>
+
+  Set by the owner on 2026-12-17. An image's damaged areas (`req/shell/data/damaged`) and area of interest
+  (`req/shell/data/area-of-interest`) are kept in a file of the image's own, named for it without its extension and ending
+  `_areas.json` (`acme_areas.json` for `acme.png`), in the image's own folder beside its model (`req/shell/extractions/model`), so
+  marking them needs no write to the study's own files, only to that folder. Tentative: the file's format is
+  `rauntruth-areas/1`: `{format, image: {name, sha256 where known}, damaged: [...], interest: [...]}`, each area
+  `{outline, by, at}`, its outline `[[x, y], ...]` in the image's pixels, `by` the email of who marked it and `at` the time; the
+  email is readable by anyone with the folder's link, which the owner accepted. Nothing outside the file carries `by` or `at`:
+  the page, the study's Python and the lab are handed the outlines alone. Reading is tolerant: a file that is not JSON is no
+  areas, an area without an outline of at least three points is left out, and a key the page does not know is kept when the
+  file is written again.
+
+  The file is made only when a first area is marked; taking off every area of a kind writes the file with that kind empty
+  and never trashes it, since Drive lets only a file's owner trash it, the file's id stays the one a person picked
+  (`req/shell/data/drive-access`), and Drive keeps the removed areas in the file's revisions. The file is found by its name
+  in the image's folder, as the model is; where several files have the name (two first marks made at once), the one modified
+  last is read and written, the tie going by id. An image whose name another image in its folder shares once the extension
+  is dropped (`req/shell/extractions/unique-names`) has no areas file and cannot be marked.
+
+  Opening an image looks the file up by name, one request, and downloads it only where there is one, and not again while the
+  visit already holds it unchanged (approved by the owner on 2026-12-17). Tentative: the device keeps the outlines last read
+  for each image, which an image opened offline, or whose read fails, shows. The study's Python is handed the damaged areas
+  only once the read has ended. A save reads the file afresh, applies the one change and writes it back; the last write
+  wins, and Drive keeps the one replaced as a revision. Who marks the areas is the study's setting, `areas_by`: its owners
+  alone, or also anyone who may save to the study's data folders (approved by the owner on 2026-12-17); the file and its
+  place are the same either way. A save Drive refuses because another person's page made the file opens Google's picker on
+  that one file (`req/shell/data/drive-access`). The areas kept in the index file before are not carried over. Test:
+  `web-tests/test_image_areas.py`, `web-tests/test_image_names.py`, `lab/tests/test_lab.py`.
+  </details>
+
 - `req/shell/data/damaged` A study owner marks an image's damaged areas; the study's Python is handed them, the summary leaves them out and every viewer sees them marked.
   <details>
+
+  Changed by the owner on 2026-12-17. The lab reads an image's damaged areas from its areas file
+  (`req/shell/data/areas-file`), found by listing by link the data folder that holds the image, and stops rather than score
+  without them where a folder cannot be listed (approved by the owner on 2026-12-17).
 
   Set by the owner on 2026-11-17. In place of Edit Image's imperfections (Edit Image is gone), a study owner lassoes
   the damaged areas of an image, on the image itself once Load Original has opened it, in the study page's Image box
@@ -717,8 +753,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_index_page.py`, `web-tests/test_tags.py`.
   </details>
 
-- `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
+- `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json` or `_areas.json`.
   <details>
+
+  Changed by the owner on 2026-12-17. Each image's areas file (`req/shell/data/areas-file`), whose name ends in
+  `_areas.json`, is left out too, by the same rule of the name alone.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
