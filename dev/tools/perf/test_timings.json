@@ -1,0 +1,86 @@
+{
+ "about": "Indicative only: one machine's run of the whole suite per row (dev/tools/test-image/waits.py record); summed seconds move with the machine's load, so compare rows of one machine.",
+ "rows": [
+  {
+   "date": "2026-12-17",
+   "commit": "51b2f984",
+   "what": "main after #1638 (render-cost traced only on failure, Python's files empty in page tests); local container, 4 cores, 8 workers",
+   "wall": 457.0,
+   "tests": 1939,
+   "seconds": 3445.2,
+   "groups": {
+    "shell page": {
+     "tests": 112,
+     "quick": 4,
+     "seconds": 1371.4,
+     "median": 8.85,
+     "slowest": 66.2
+    },
+    "cross-study walks": {
+     "tests": 22,
+     "quick": 0,
+     "seconds": 530.1,
+     "median": 25.45,
+     "slowest": 62.9
+    },
+    "study page": {
+     "tests": 22,
+     "quick": 2,
+     "seconds": 346.3,
+     "median": 18.4,
+     "slowest": 36.0
+    },
+    "render-cost": {
+     "tests": 6,
+     "quick": 0,
+     "seconds": 278.2,
+     "median": 35.45,
+     "slowest": 101.6
+    },
+    "study non-page": {
+     "tests": 409,
+     "quick": 285,
+     "seconds": 334.8,
+     "median": 0.0,
+     "slowest": 46.4
+    },
+    "web-tests non-page": {
+     "tests": 525,
+     "quick": 409,
+     "seconds": 239.9,
+     "median": 0.0,
+     "slowest": 27.2
+    },
+    "explorer": {
+     "tests": 30,
+     "quick": 5,
+     "seconds": 213.2,
+     "median": 5.7,
+     "slowest": 40.1
+    },
+    "tooling": {
+     "tests": 813,
+     "quick": 723,
+     "seconds": 131.3,
+     "median": 0.0,
+     "slowest": 8.0
+    }
+   },
+   "kinds": {
+    "start": 184.3,
+    "load": 492.6,
+    "actions": 460.8,
+    "page calls": 525.3,
+    "page work": 448.3,
+    "debounce": 13.6,
+    "sleep": 5.2,
+    "poll": 3.0,
+    "unavoidable": 0.0,
+    "frames": 191.1,
+    "page waits": 507.5,
+    "driver steps": 286.7,
+    "python": 562.0
+   }
+  }
+ ]
+}
