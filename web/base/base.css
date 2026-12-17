@@ -109,10 +109,10 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: var(--scrim); }
 .dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
-#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg { width: var(--dlg-small); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg { width: var(--dlg-small); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
-#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop, #tag-dlg::backdrop { background: var(--scrim); }
-#gt-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
+#gt-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop, #tag-dlg::backdrop { background: var(--scrim); }
+#gt-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
 kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; }
 .rows { max-height: min(62vh, 560px); overflow-y: auto; padding-right: 6px; }
 .rows .entry { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: var(--fs-8); }

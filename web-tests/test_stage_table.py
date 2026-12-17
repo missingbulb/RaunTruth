@@ -64,6 +64,23 @@ def test_each_stage_has_a_light_a_meaning_and_what_moves_it_on(out):
     assert out['lights'] == [[n, 'string', 'string', 'string'] for n in TABLE['stages']]
 
 
+def test_each_move_to_a_neighbouring_stage_says_what_it_means_gains_and_loses(out):
+    """req/setup/promote (the owner, 2026-12-17): each of the 8 moves has a meaning of at most 15 words and lists that name who,
+    and every action the table opens or closes by the move stands in its Gained or Lost list; a move past a neighbour says nothing."""
+    stages = TABLE['stages']
+    for key, m in out['moves'].items():
+        a, b = (stages.index(s) for s in key.split('>'))
+        if abs(a - b) != 1:
+            assert m['says'] is None, key
+            continue
+        says = m['says']
+        assert says and 0 < len(says['means'].split()) <= 15, key
+        for line in says['gains'] + says['loses']:
+            assert line['line'].split(':')[0] in ('You', 'Members', 'Everyone', 'Non-members', 'Anyone with the address'), (key, line)
+        assert sorted(x for l in says['gains'] for x in l['acts']) == sorted(m['table']['opens']), key
+        assert sorted(x for l in says['loses'] for x in l['acts']) == sorted(m['table']['closes']), key
+
+
 def test_the_stages_that_freeze_are_the_labs():
     """lab/stage.py stops unattended work from the stages that close the study's data (lab/stage): the page's names, lower case."""
     import sys

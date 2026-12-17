@@ -1,6 +1,6 @@
 // Drives req/setup/promote in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images): the owner on Study Setup sees the study's stage, promotes and moves back (the stage written into the study file, the
-// sharing checked again), and freezes: locking and data close; the main app's Save of a
+// sharing checked again), each move asked in a dialog of what it means, gains and loses, and freezes: locking and data close; the main app's Save of a
 // session begun before the freeze still writes the extraction, labelled as not counted.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_stage_driver.mjs ANSWERS STUDIES ROOT
@@ -94,11 +94,19 @@ const was = await checks(page);
 const wrote = drive.writes.length;
 // every stage change asks first (the owner, 2026-11-25): what the stage is and what the change opens and closes; Cancel writes nothing
 const asking = (page) => page.waitForFunction(() => document.querySelector("#stage-change-dlg").open);
+// what the stage dialog shows: its meaning line, and the items of its Gained and Lost lists, null for a list whose heading is hidden
+const shows = (page) => page.evaluate(() => {
+  const list = (id) => { const sec = document.querySelector(id); return sec.checkVisibility() ? [...sec.querySelectorAll("li")].map((li) => li.textContent.trim()) : null; };
+  return { means: document.querySelector("#stage-change-means").textContent.trim(), gains: list("#stage-change-gains"), loses: list("#stage-change-loses") };
+});
 await stageAct(page, "#stage-up");
 await asking(page);
-await check(await text(page, "#stage-change-title") === "Promote to Finalize & Analyze" && (await text(page, "#stage-change-what")).startsWith("Finalize & Analyze: Models and results are finalized: ") && await text(page, "#stage-change-go") === "Promote to Finalize & Analyze",
-  "Promote to Finalize & Analyze asks first, naming the stage and what it is", await text(page, "#stage-change-dlg"));
-await check(/opens the study's numbers|changes nothing people may do/.test(await text(page, "#stage-change-moves")), "and says what the change opens and closes", await text(page, "#stage-change-moves"));
+await check(await text(page, "#stage-change-title") === "Promote to Finalize & Analyze" && await text(page, "#stage-change-go") === "Promote to Finalize & Analyze",
+  "Promote to Finalize & Analyze asks first, naming the stage", await text(page, "#stage-change-dlg"));
+// the dialog's three parts (the owner, 2026-12-17): what the move means, then what is gained and what is lost, a list each
+await check(JSON.stringify(await shows(page)) === JSON.stringify({ means: "The analysis is valid; locked models now produce the study's results.",
+  gains: ["Everyone: see the study's results", "You: locked models replace the algorithm's answer"], loses: ["Everyone: per-version precision and recall"] }),
+  "and says what the move means, what it gains and what it loses", await shows(page));
 await page.click("#stage-change-cancel");
 await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);
 await idle(page);
@@ -119,18 +127,28 @@ await idle(page);
 const reread = readsAfterOwnWrite(drive, drive.calls.slice(promoting), allowedIn("stage save"));
 await check(!reread.length, "and reads nothing of what it wrote, but what own_write_reads_allowed.json says why it does", reread);
 
-// promote to Review: a dialog names what freezes, listing nothing for it; Cancel writes nothing
+// promote to Review: the same dialog, its Lost list naming what freezes; Cancel writes nothing
 await check(await text(page, "#stage-up") === "Promote to Submitted…", "the way into Review is marked as asking", await text(page, "#stage-up"));
 await stageAct(page, "#stage-up");
-await page.waitForFunction(() => document.querySelector("#stage-freeze-dlg").open);
-await check(await text(page, "#stage-freeze-title") === "Promote to Submitted" && /locking/i.test(await text(page, "#stage-freeze-dlg")) && /data/i.test(await text(page, "#stage-freeze-dlg")), "titled with the shown name, it says locking and data close", await text(page, "#stage-freeze-dlg"));
-await page.click("#stage-freeze-cancel");
-await page.waitForFunction(() => !document.querySelector("#stage-freeze-dlg").open);
+await asking(page);
+const freezing = await shows(page);
+await check(await text(page, "#stage-change-title") === "Promote to Submitted" && await text(page, "#stage-change-go") === "Promote to Submitted"
+  && freezing.loses.includes("You: locking models") && freezing.loses.includes("You: changing folders, tags and areas"), "titled with the shown name, its Lost list says locking and data close", freezing);
+await page.click("#stage-change-cancel");
+await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);
 await check(study().stage === "Analyze", "Cancel leaves the stage as it was", study().stage);
 await stageAct(page, "#stage-up");
-await page.click("#stage-freeze");
+await asking(page);
+await page.click("#stage-change-go");
 await settledStage(page, "Review");
-await check(study().stage === "Review", "Freeze writes Review into the study file", study().stage);
+await check(study().stage === "Review", "its button writes Review into the study file", study().stage);
+// a move that loses nothing shows no Lost heading
+await stageAct(page, "#stage-up");
+await asking(page);
+const listing = await shows(page);
+await check(listing.loses === null && listing.gains.length === 2, "Promote to Published shows Gained alone, losing nothing", listing);
+await page.click("#stage-change-cancel");
+await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);
 
 // frozen: no data control; the extractions still listed, the lock on; the stage and the way back stay
 await aspect(page, "images");
@@ -144,8 +162,9 @@ await check(await page.evaluate(() => !document.querySelector("#stage-back").hid
 // moving back reopens them
 await stageAct(page, "#stage-back");
 await asking(page);
-await check(await text(page, "#stage-change-title") === "Move back to Finalize & Analyze" && /^Moving from Submitted opens /.test(await text(page, "#stage-change-moves")) && /locking an image's model/.test(await text(page, "#stage-change-moves")) && /changing the study's folders, tags and areas/.test(await text(page, "#stage-change-moves")),
-  "Move back asks first too, saying what reopens", await text(page, "#stage-change-dlg"));
+const reopening = await shows(page);
+await check(await text(page, "#stage-change-title") === "Move back to Finalize & Analyze" && reopening.gains.includes("You: locking models") && reopening.gains.includes("You: changing folders, tags and areas"),
+  "Move back asks first too, its Gained list saying what reopens", reopening);
 await check(study().stage === "Review", "and writes nothing until its button is pressed", study().stage);
 await page.click("#stage-change-go");
 await settledStage(page, "Analyze");

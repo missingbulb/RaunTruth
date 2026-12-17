@@ -14,4 +14,7 @@ for (const action of s.ACTIONS) {
 out.stageOf = { file: s.stageOf({ stage: "Analyze" }, { stage: "Review" }), fallback: s.stageOf({}, { stage: "Review" }), none: s.stageOf(null, {}),
   old: s.stageOf({ stage: "GT" }, { stage: "Published" }), unknown: s.stageOf({ stage: "Elsewhere" }) };
 out.lights = s.STAGES.map((n) => [n, typeof s.LIGHT[n], typeof s.WHAT[n], typeof s.NEXT[n]]);
+// every move between two stages: what the dialog says of it, and what the stage table opens and closes by it
+out.moves = {};
+for (const from of s.STAGES) for (const to of s.STAGES) if (from !== to) out.moves[`${from}>${to}`] = { says: s.move?.(from, to) ?? null, table: s.changes(from, to) };
 console.log(JSON.stringify(out));

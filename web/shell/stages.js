@@ -67,37 +67,59 @@ export const NEXT = {
   Review: `To move on to ${NAME.Public}: the article is accepted.`,
   Public: "This is the last stage.",
 };
-// what an owner calls each action a stage change can open or close; the ones open in every stage need no word
-const SAYS = {
-  "setup-data": "changing the study's folders, tags and areas",
-  annotate: "analysing its images and uploading the analyses",
-  mark: "locking an image's model",
-  numbers: "the study's numbers",
-};
-// What moving a study from one stage to another opens and closes, as the phrases of SAYS: {opens, closes}
+// The actions the stage table opens and closes by moving a study from one stage to another: {opens, closes}
 /**
  * @param {string | null | undefined} from
  * @param {string | null | undefined} to
- * @returns {{ opens: string[], closes: string[] }}
+ * @returns {{ opens: Action[], closes: Action[] }}
  */
 export function changes(from, to) {
-  const /** @type {string[]} */ opens = [], /** @type {string[]} */ closes = [];
-  for (const a of /** @type {(keyof typeof SAYS)[]} */ (Object.keys(SAYS))) {
+  const /** @type {Action[]} */ opens = [], /** @type {Action[]} */ closes = [];
+  for (const a of ACTIONS) {
     const was = stageAllows(from, a), is = stageAllows(to, a);
-    if (is && !was) opens.push(SAYS[a]); else if (was && !is) closes.push(SAYS[a]);
+    if (is && !was) opens.push(a); else if (was && !is) closes.push(a);
   }
   return { opens, closes };
 }
-// The sentences a stage change is confirmed with: what the stage is, then what the change opens and closes
+// The owner's words for each move between neighbouring stages (req/setup/promote): what it means, then what it gains and loses, each
+// line naming who and after it the actions of the table it stands for, which are every action the move opens or closes
+/** @typedef {[string, ...Action[]]} MoveLine */
+/** @type {Record<string, { means: string, gains: MoveLine[], loses: MoveLine[] }>} */
+const MOVES = {
+  "Setup>Develop": { means: "Inputs are marked; tag images to score and improve the algorithm.",
+    gains: [["You: lock an image's model as ground truth", "mark"], ["Everyone: see each version's precision and recall", "numbers"], ["Members: tags now count, no longer a trial"]],
+    loses: [] },
+  "Develop>Analyze": { means: "The analysis is valid; locked models now produce the study's results.",
+    gains: [["Everyone: see the study's results"], ["You: locked models replace the algorithm's answer"]],
+    loses: [["Everyone: per-version precision and recall"]] },
+  "Analyze>Review": { means: "Results are final and frozen for the paper's reviewers.",
+    gains: [["Anyone with the address: open the study, unlisted"]],
+    loses: [["You: locking models", "mark"], ["You: changing folders, tags and areas", "setup-data"], ["Members: tagging and uploading models (late saves don't count)", "annotate"], ["Members: batch runs", "batch"]] },
+  "Review>Public": { means: "The article is accepted; the study is listed for everyone.",
+    gains: [["Everyone: find the study in the list"], ["Everyone: run it on their own images"]],
+    loses: [] },
+  "Public>Review": { means: "The study leaves the public list; only its address opens it.",
+    gains: [],
+    loses: [["Everyone: finding the study in the list"], ["Non-members: running it on their own images"]] },
+  "Review>Analyze": { means: "Unfreeze: results are open to correction again.",
+    gains: [["You: locking models", "mark"], ["You: changing folders, tags and areas", "setup-data"], ["Members: tagging, uploading and batch runs", "annotate", "batch"]],
+    loses: [["Anyone with the address: opening the study (members only again)"]] },
+  "Analyze>Develop": { means: "Back to improving the algorithm; results are not final yet.",
+    gains: [["Everyone: see each version's precision and recall"]],
+    loses: [["Everyone: the study's results"], ["You: locked models no longer replace the algorithm's answer"]] },
+  "Develop>Setup": { means: "Back to marking inputs; tagging becomes a trial again.",
+    gains: [],
+    loses: [["You: locking image models", "mark"], ["Everyone: precision and recall", "numbers"], ["Members: tags stop counting"]] },
+};
+// What a stage change's dialog says: what the move means, and the lines it gains and loses, each line {line, acts}; null for a move that is
+// not to a neighbouring stage
 /**
  * @param {Stage} from
  * @param {Stage} to
- * @returns {[string, string]}
  */
-export function confirming(from, to) {
-  const { opens, closes } = changes(from, to), list = (/** @type {string[]} */ l) => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0];
-  const moves = [opens.length ? `opens ${list(opens)}` : "", closes.length ? `closes ${list(closes)}` : ""].filter(Boolean).join(", and ");
-  return [`${NAME[to]}: ${WHAT[to]}`, moves ? `Moving from ${NAME[from]} ${moves}.` : `Moving from ${NAME[from]} changes nothing people may do.`];
+export function move(from, to) {
+  const m = MOVES[`${from}>${to}`], lines = (/** @type {MoveLine[]} */ l) => l.map(([line, ...acts]) => ({ line, acts }));
+  return m ? { means: m.means, gains: lines(m.gains), loses: lines(m.loses) } : null;
 }
 /**
  * @param {Stage} stage

@@ -4874,6 +4874,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/promote` Study Setup promotes the study to the next stage and moves it back, and promoting to Review freezes locking and data.
   <details>
 
+  Changed by the owner on 2026-12-17: every stage change, promoting to Review included, asks in one dialog of three parts: a line
+  saying what the move means (at most 15 words), then Gained and Lost, a short list each of what the owner ("You"), members or
+  everyone can do or see after the move and could not before, or could before and no longer can. A list with nothing in it shows no
+  heading. The texts are the owner's, one per move between neighbouring stages, in `web/shell/stages.js`; every action the stage
+  table opens or closes by a move stands in its lists. Promoting to Review's own freeze dialog and its Freeze button are gone, the
+  freeze told by its Lost list. This replaces the dialog's two sentences of 2026-11-25 below.
+
   Changed by the owner on 2026-12-09: the strip carries less. Each stage is a block in its own colour holding its name alone,
   centred; the current one is taller, in larger type and outlined in white, the others dimmed. Hovering a stage, anywhere on its
   block, shows what it is and what moves the study on (the stage table's two lines) as its help; no word such as "current" or
