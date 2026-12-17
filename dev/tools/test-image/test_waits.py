@@ -45,3 +45,47 @@ def test_a_test_whose_id_holds_a_space_is_read_whole():
     seconds, ledger = run(('t.py::page[no hints]', 10, {'debounce': 3000, 'steps': 7000}))
     assert seconds == {'t.py::page[no hints]': 10.0}
     assert ledger['t.py::page[no hints]']['ms']['debounce'] == 3000
+
+
+def ledgered(test, s, ms, where):
+    return [f'{s:.2f}s call     {test}\n', f'WAITS {test} ' + json.dumps({'took': s, 'ms': ms, 'n': {}, 'where': where}) + '\n']
+
+
+def test_each_test_falls_in_the_group_its_path_says():
+    assert [waits.group_of(t) for t in (
+        'studies/nor/web-tests/test_nor_render_cost_page.py::t', 'studies/nor/web-tests/test_nor_page.py::t',
+        'studies/nor/algorithm-tests/test_x.py::t', 'web-tests/test_shell_states_page.py::t[a]', 'web-tests/explore/test_explore.py::t',
+        'web-tests/test_left_bar_page.py::t', 'web-tests/test_types.py::t', 'dev/tools/test-image/test_waits.py::t')] == [
+        'render-cost', 'study page', 'study non-page', 'cross-study walks', 'explorer', 'shell page', 'web-tests non-page', 'tooling']
+
+
+def test_a_group_counts_its_tests_too_quick_for_a_duration_as_under_the_floor():
+    seconds, ledger = waits.parse(['3.00s call     web-tests/test_a_page.py::slow\n', '1.00s call     web-tests/test_a_page.py::mid\n'])
+    g = waits.groups(seconds, ledger, ['web-tests/test_a_page.py::slow', 'web-tests/test_a_page.py::mid', 'web-tests/test_a_page.py::quick'])
+    row = g['shell page']
+    assert (row['tests'], row['quick'], row['seconds'], row['median']) == (3, 1, 4.0, 1.0)
+
+
+def test_blocks_sum_each_call_site_over_the_tests_without_its_line():
+    seconds, ledger = waits.parse(
+        ledgered('t.py::a', 5, {'evaluate': 3000}, {'evaluate|evaluate|helper.mjs:10 read|a_driver.mjs': 2000, 'evaluate|evaluate|helper.mjs:12 read|a_driver.mjs': 1000})
+        + ledgered('t.py::b', 5, {'evaluate': 500}, {'evaluate|evaluate|helper.mjs:40 read|b_driver.mjs': 500}))
+    [(site, s, tests)] = waits.blocks(ledger)['page calls']
+    assert (site, s, tests) == ('evaluate · helper.mjs read', 3.5, 2)
+
+
+def test_the_pages_work_is_summed_by_its_name_across_the_waits_it_fell_in():
+    seconds, ledger = waits.parse(ledgered('t.py::a', 5, {}, {
+        'idle-other>work:shell.js#a study coming in|idle|page_until.mjs:29 idle|a_driver.mjs': 700,
+        'page-wait>work:shell.js#a study coming in|until|world.mjs:71 ready|a_driver.mjs': 300,
+        'page-wait>frames|until|world.mjs:71 ready|a_driver.mjs': 100}))
+    assert waits.blocks(ledger)['page work by name'] == [('shell.js · a study coming in', 1.0, 1)]
+
+
+def test_a_record_appends_a_row_and_keeps_the_rows_before_it(tmp_path):
+    seconds, ledger = waits.parse(['3.00s call     web-tests/test_a_page.py::slow\n'])
+    trend = tmp_path / 'test_timings.json'
+    for wall in (100.0, 90.0):
+        waits.record(trend, seconds, ledger, ['web-tests/test_a_page.py::slow'], wall=wall, what='a run', commit='abc')
+    rows = json.loads(trend.read_text())['rows']
+    assert [r['wall'] for r in rows] == [100.0, 90.0] and rows[1]['groups']['shell page']['seconds'] == 3.0

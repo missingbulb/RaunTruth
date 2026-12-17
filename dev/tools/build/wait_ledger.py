@@ -2,6 +2,7 @@
 (web-tests/wait_ledger.mjs) into a folder this plugin names for the whole run; at the run's end, where it prints every
 test's time (--durations=0, as the full run does), it prints one line per test beside it,
   WAITS <test> {"took": <the test's seconds>, "ms": {<reason>: <ms>, ...}, "n": {...}}
+and, in a run with WAIT_LEDGER_WHERE set, "where": {<reason>|<method>|<call site>|<driver>: <ms>, ...};
 which dev/tools/test-image/waits.py reads."""
 import json
 import os
@@ -32,8 +33,10 @@ class WaitLedger:
                     except ValueError:
                         continue
                     t = by.setdefault(r['test'], {'ms': {}, 'n': {}})
-                    for k in ('ms', 'n'):
-                        for why, v in r[k].items():
+                    if 'where' in r:
+                        t.setdefault('where', {})
+                    for k in ('ms', 'n', 'where'):
+                        for why, v in r.get(k, {}).items():
                             t[k][why] = t[k].get(why, 0) + v
         return by
 

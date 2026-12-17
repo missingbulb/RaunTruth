@@ -5201,7 +5201,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
   and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
   frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
   count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
   recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
@@ -5343,7 +5343,11 @@ starting the longest of its tests first on two workers per core (set by the owne
   driver's own steps between them. A run printing every test's time (`--durations=0`,
   as the weekly `test-balance` task's run does) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
-  and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
+  and reason. Asked with `WAIT_LEDGER_WHERE`, the ledger also tells each reason's time by the call that spent it (its
+  Playwright method, the first place in the tests' own code, the driver) and the page's work by the name it began
+  under; `waits.py groups` reads a run into each kind of test's durations and time by reason, `waits.py blocks` into
+  each reason's heaviest call sites, each with a figure, and `waits.py record` appends a run's groups and reasons to
+  `dev/tools/perf/test_timings.json`, a trend that fails nothing (the `measuring-test-time` skill). A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
   and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
   `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
   stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`, `web-tests/test_wait_ledger.py`.

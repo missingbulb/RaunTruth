@@ -101,12 +101,12 @@ export async function cdpOf(page) {
   return cdp;
 }
 
-// the browser's own counts now, after a collection so that nodes and listeners no longer held are gone; timing: the
-// durations and heap too, which vary run to run and are only ever recorded
-export async function metrics(cdp, { timing = false } = {}) {
-  await cdp.send("HeapProfiler.collectGarbage");
+// the browser's own counts now; collected: after a collection, so that nodes and listeners no longer held are gone, and
+// those two counted; timing: the durations and heap too, which vary run to run and are only ever recorded
+export async function metrics(cdp, { timing = false, collected = true } = {}) {
+  if (collected) await cdp.send("HeapProfiler.collectGarbage");
   const { metrics: all } = await cdp.send("Performance.getMetrics"), m = Object.fromEntries(all.map(({ name, value }) => [name, value]));
-  const out = { layouts: m.LayoutCount, recalcs: m.RecalcStyleCount, nodes: m.Nodes, listeners: m.JSEventListeners };
+  const out = { layouts: m.LayoutCount, recalcs: m.RecalcStyleCount, ...(collected ? { nodes: m.Nodes, listeners: m.JSEventListeners } : {}) };
   if (timing) Object.assign(out, { scriptS: m.ScriptDuration, layoutS: m.LayoutDuration, recalcS: m.RecalcStyleDuration, heap: m.JSHeapUsedSize });
   return out;
 }
