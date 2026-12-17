@@ -149,16 +149,15 @@ const settingsWrite = (c) => c.kind === "write" && c.id === settings.id;
 const asksOurs = (file) => (c) => c.id === file.id && /appProperties/.test(c.fields);
 const replaces = (file) => (c) => c.kind === "write" && c.id === file.id;
 
-// a tag added to an image in its facts, and a model asked for it in the bar under the list: each one save of the study's files
+// a tag added to an image in its facts, and a model asked for it there: each one save of the study's files
 await page.click(`#images-rows .img-row:has(.name:text-is("s1.png")) .label .name`);
 // a tag of its own each time: a save that failed may have reached Drive all the same
 let tags = 0;
 const tagIt = async (how = page) => { await page.fill("#detail-pane .tags-add", `cell-tag-${++tags}`); await how.click("#detail-pane .tags-add-go"); };
 const tagSays = () => said("#detail-pane .tags-msg");
-// a model asked for an image of its own each time, for the same reason
+// a model asked for an image of its own each time, for the same reason, from its facts; what fails said there
 const asked = ["t2.tif", "t3.tif", "t4.tif", "t5.tif"];
-const askModel = async (how = page) => { await page.click(`#images-rows .img-row:has(.name:text-is("${asked.shift()}")) .label .name`); await how.click("#batch-request"); };
-const batchSays = () => said("#batch-msg");
+const askModel = async (how = page) => { await page.click(`#images-rows .img-row:has(.name:text-is("${asked.shift()}")) .label .name`); await how.click("#detail-pane .request-model"); };
 // each case's body, for a site saving through act and telling through says
 const binned = (site, act, says) => async () => {
   w.trashFile(indexRecord());
@@ -182,11 +181,11 @@ await covering(page, "data.tags", "copy", "renamed", renamed("data.tags", tagIt,
 w.renameFile(settings, SETTINGS);
 await expecting(SAYS, () => covering(page, "data.tags", "copy", "offline", cut("data.tags", tagIt, tagSays)), { maybe: true });
 await online();
-await covering(page, "data.request", "copy", "trashed", binned("data.request", askModel, batchSays));
+await covering(page, "data.request", "copy", "trashed", binned("data.request", askModel, tagSays));
 w.restoreFile(indexRecord());
-await covering(page, "data.request", "copy", "renamed", renamed("data.request", askModel, batchSays));
+await covering(page, "data.request", "copy", "renamed", renamed("data.request", askModel, tagSays));
 w.renameFile(settings, SETTINGS);
-await expecting(SAYS, () => covering(page, "data.request", "copy", "offline", cut("data.request", askModel, batchSays)), { maybe: true });
+await expecting(SAYS, () => covering(page, "data.request", "copy", "offline", cut("data.request", askModel, tagSays)), { maybe: true });
 await online();
 
 // Update previews. What the store kept goes as the network comes back, so a press after online() reads each folder afresh.
