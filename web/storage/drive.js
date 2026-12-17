@@ -12,15 +12,33 @@
 import { accepts, isTiff, previewedHere } from "../formats/accepts.js";
 import { isVsi, pairBytes } from "../formats/vsi.js";
 import { work } from "../base/pending.js";
+import { Answer, Pending, ok } from "./outcomes.js";
+import { throttle } from "./drive_throttle.js";
 /** @import { IndexImage } from "./study_root.js" */
+/** @import { Ok, Missing, Denied, Unknown, Refusal } from "./outcomes.js" */
 
 /**
  * The sign-in the store reads as (account.js)
  * @typedef {{ signedIn(): boolean, forRead(): Promise<string | null>, refused(): void }} StoreSignIn
  */
 /**
- * The sign-in a writer writes as (account.js)
- * @typedef {{ forRead(): Promise<string | null>, signedIn(): boolean, writes(): boolean, token(): string | null, permit?(ids: string[]): Promise<string[]> }} StoreAccount
+ * The sign-in a writer writes as (account.js); refused(): told Google refused its token
+ * @typedef {{ forRead(): Promise<string | null>, signedIn(): boolean, writes(): boolean, token(): string | null, refused?(): void, permit?(ids: string[]): Promise<string[]> }} StoreAccount
+ */
+/**
+ * What a read of the store can meet (req/shell/drive/outcomes)
+ * @template T
+ * @typedef {Ok<T> | Missing | Denied | Unknown} ReadOutcome
+ */
+/**
+ * What a question the store answers for anyone can meet: its answer, or none now
+ * @template T
+ * @typedef {Ok<T> | Unknown} AskOutcome
+ */
+/**
+ * What a write to the store can meet: a write over what the page read checks for a change itself (study_root.js)
+ * @template T
+ * @typedef {Ok<T> | Missing | Denied | Unknown} WriteOutcome
  */
 /**
  * @typedef {((error?: unknown) => void) & { says?: (what: string) => void }} CallEnd
@@ -63,6 +81,35 @@ const THROTTLING = "Google is throttling this site's downloads";
 const OFFLINE = "Offline: no internet";
 // a save over a file someone else's page made, its picker closed without picking it
 const NOT_PICKED = "Not saved: the file was not picked in Google's window, so Google lets this site save over it only for whoever made it";
+const SIGNED_OUT = "Signed out of Google";
+
+// The outcome a failure of the store's client is (req/shell/drive/outcomes), what it threw kept for the layer's own modules
+/** @param {unknown} e @returns {Exclude<Refusal, { kind: "changed" }>} */
+export function classify(e) {
+  const x = /** @type {StoreError | null | undefined} */ (e), message = x?.message ?? String(e);
+  if (x?.name === "AbortError") return { kind: "unknown", why: "stopped", message, error: e };
+  if (x?.throttled || x?.status === 429) return { kind: "unknown", why: "throttled", message, error: e };
+  if (e instanceof TypeError || x?.offline || message === OFFLINE) return { kind: "unknown", why: "offline", message, error: e };
+  if (message === NOT_PICKED) return { kind: "denied", why: "not-picked", message, error: e };
+  if (message === SIGNED_OUT || x?.status === 401) return { kind: "denied", why: "signed-out", message, error: e };
+  if (x?.status === 404) return { kind: "missing", message, error: e };
+  if (x?.status === 403) return { kind: "denied", why: "view", message, error: e };
+  return { kind: "unknown", why: "failed", message, error: e };
+}
+// run's value as a read's answer, counted as the page's work while it is under way
+/** @template T @param {string} what @param {() => Promise<T>} run @returns {Pending<ReadOutcome<T>>} */
+const answered = (what, run) => new Pending(work.during(Promise.resolve().then(run).then((v) => new Answer(/** @type {ReadOutcome<T>} */ (ok(v))),
+  (e) => new Answer(/** @type {ReadOutcome<T>} */ (classify(e)))), what));
+// fn with every call answered so
+/** @template {unknown[]} A @template T @param {string} what @param {(...a: A) => Promise<T>} fn @returns {(...a: A) => Pending<ReadOutcome<T>>} */
+const answering = (what, fn) => (...a) => answered(what, () => fn(...a));
+// a file Drive's bin holds is not there for the page (req/shell/drive/outcomes)
+/** @param {string} what */
+const binned = (what) => Object.assign(new Error(`The ${what} is in Drive's bin`), { status: 404, noAccess: true });
+// a save's answer, Drive saying there whether what it wrote is in its bin, which a save into the bin meets as missing (S9);
+// what: what would be binned, the file or the folder it went into
+/** @template {{ trashed?: boolean }} W @param {W} w @param {string} what @returns {W} */
+const unbinned = (w, what) => { if (w.trashed) throw binned(what); return w; };
 // Drive's batch endpoint, and the calls it takes in one request
 const BATCH = "https://www.googleapis.com/batch/drive/v3", BATCH_CALLS = 100;
 
@@ -123,7 +170,8 @@ export const remote = (() => {
   let watch = () => () => {};
   // run(end) told as one call reading `what`, from its first request to Drive until its last byte is in: a request alone is over
   // once its answer begins, long before a large file's bytes are; a stop is no failure
-  // missing: a call whose failure is an outcome the page expects, never told as one
+  // missing: a call whose failure is an outcome the page expects, never told as one; one Drive refused was answered, and the
+  // page says what the refusal means
   /**
    * @template T
    * @param {string} what
@@ -133,7 +181,11 @@ export const remote = (() => {
    */
   const loading = async (what, run, { missing = false } = {}) => {
     const end = watch(false, what);
-    try { const v = await run(end); end(); return v; } catch (e) { end(missing || /** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
+    try { const v = await run(end); end(); return v; } catch (e) {
+      const told = classify(e);
+      end(missing || told.kind === "missing" || told.kind === "denied" || (told.kind === "unknown" && told.why === "stopped") ? undefined : e);
+      throw e;
+    }
   };
   // the network going while a request waits for its answer fails it as a lost network would: no browser promises to
   // end a request whose connection went silent, and one sent offline may wait as long
@@ -163,8 +215,13 @@ export const remote = (() => {
     else u.searchParams.set("key", key);
     u.searchParams.set("supportsAllDrives", "true");
     if (u.searchParams.has("q")) u.searchParams.set("includeItemsFromAllDrives", "true");
-    const r = await sent(u, init, missing);
-    if (mine && r.status === 401) /** @type {StoreSignIn} */ (signIn).refused();
+    let r = await sent(u, init, missing);
+    // a token Google refused waits for the user to sign back in, and the request goes once more (req/shell/drive/outcomes)
+    if (mine && r.status === 401) {
+      /** @type {StoreSignIn} */ (signIn).refused();
+      const again = signedIn() ? await /** @type {StoreSignIn} */ (signIn).forRead() : null;
+      if (again) r = await sent(u, { ...init, headers: { ...init.headers, authorization: "Bearer " + again } }, missing);
+    }
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
   // every page of the listing at url, as everyPage reads it, each page read as the user or by the site's key; what: what
@@ -196,13 +253,13 @@ export const remote = (() => {
 
   // Google answers a burst of downloads by refusing the site's for a while, without the header that lets a page
   // read the refusal: a download that fails while the file's details still answer is that, an Error with
-  // throttled set
-  const throttled = () => Object.assign(new Error(THROTTLING), { throttled: true });
-  /** @param {string} id @param {RequestInit} [init] */
-  async function download(id, init = {}) {
+  // throttled set, the store's wait begun (req/shell/drive/throttle)
+  const throttled = () => { throttle(); return Object.assign(new Error(THROTTLING), { throttled: true }); };
+  /** @param {string} id @param {RequestInit} [init] @param {boolean} [missing] */
+  async function download(id, init = {}, missing = false) {
     const at = `${API}/${encodeURIComponent(id)}`;
     let r;
-    try { r = await get(`${at}?alt=media`, init); } catch (e) {
+    try { r = await get(`${at}?alt=media`, init, missing); } catch (e) {
       if (/** @type {Error} */ (e).name !== "AbortError" && (await get(`${at}?fields=id`, { signal: init.signal }).then((d) => d.ok, () => false))) throw throttled();
       throw e;
     }
@@ -228,10 +285,11 @@ export const remote = (() => {
     /** @type {string[] | null} */
     let parents = null;
     if (!name) {
-      const r = await get(`${at}?fields=name,mimeType,parents`);
+      const r = await get(`${at}?fields=name,mimeType,parents,trashed`);
       if (!r.ok) throw refused(r, "file");
-      /** @type {{ name: string, mimeType: string, parents?: string[] }} */
+      /** @type {{ name: string, mimeType: string, parents?: string[], trashed?: boolean }} */
       const f = await r.json();
+      if (f.trashed) throw binned("file");
       if (f.mimeType === "application/vnd.google-apps.folder") return { folder: true, id, name: f.name };
       ({ name, parents = null } = f);
     }
@@ -269,8 +327,7 @@ export const remote = (() => {
   // outcome it expects, never told as a failure
   /** @param {string} id @param {string} name @returns {Promise<StoreFile>} */
   const guessed = (id, name) => loading(name, async () => {
-    const r = await get(`${API}/${encodeURIComponent(id)}?alt=media`, {}, true);
-    if (!r.ok) throw refused(r, "file");
+    const r = await download(id, {}, true);
     return { name, bytes: await r.arrayBuffer() };
   }, { missing: true });
 
@@ -285,9 +342,11 @@ export const remote = (() => {
   /** @param {string} id @returns {Promise<string | null>} */
   async function checksum(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=sha256Checksum`);
+    const r = await get(`${API}/${encodeURIComponent(id)}?fields=sha256Checksum,trashed`);
     if (!r.ok) throw refused(r, "file");
-    return (await r.json()).sha256Checksum || null;
+    const f = await r.json();
+    if (f.trashed) throw binned("file");
+    return f.sha256Checksum || null;
   }
 
   // [{id, name, folder, size, created, preview, sha}] in a folder: its subfolders and the files whose extension accept
@@ -457,18 +516,22 @@ export const remote = (() => {
   /** @param {string} id @returns {Promise<string | null>} */
   async function parent(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=parents`);
+    const r = await get(`${API}/${encodeURIComponent(id)}?fields=parents,trashed`);
     if (!r.ok) throw refused(r, "folder");
-    return (await r.json()).parents?.[0] ?? null;
+    const f = await r.json();
+    if (f.trashed) throw binned("folder");
+    return f.parents?.[0] ?? null;
   }
 
   // a file's or a folder's name
   /** @param {string} id @returns {Promise<string>} */
   async function name(id) {
     need();
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=name`);
+    const r = await get(`${API}/${encodeURIComponent(id)}?fields=name,trashed`);
     if (!r.ok) throw refused(r, "folder");
-    return (await r.json()).name;
+    const f = await r.json();
+    if (f.trashed) throw binned("folder");
+    return f.name;
   }
 
 
@@ -479,12 +542,17 @@ export const remote = (() => {
     const token = async () => {
       const t = await account.forRead();
       if (t) return t;
-      throw new Error(account.signedIn() ? OFFLINE : "Signed out of Google");
+      throw new Error(account.signedIn() ? OFFLINE : SIGNED_OUT);
     };
     // Google's answer, or an Error with Google's own words for a refusal
     /** @param {string} url @param {RequestInit} [init] */
     async function google(url, init = {}) {
-      const r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      let r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      // a token Google refused waits for the user to sign back in, and the write goes once more (req/shell/drive/outcomes)
+      if (r.status === 401 && account.refused) {
+        account.refused();
+        r = await sent(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + await token() } });
+      }
       if (r.ok) return r;
       let why = "";
       try { why = (await r.json()).error?.message || ""; } catch { /* no words */ }
@@ -511,7 +579,7 @@ export const remote = (() => {
         return change();
       }
     }
-    return work.counted({
+    const out = {
       // ids: files a save writes together, of the study's own
       /** @param {(string | null)[]} ids */
       together(ids) { const all = /** @type {string[]} */ (ids.filter(Boolean)); groups = [...groups.filter((g) => !g.some((x) => all.includes(x))), all]; },
@@ -543,13 +611,13 @@ export const remote = (() => {
       /** @param {string} parent @param {string} name @param {Blob} blob @returns {Promise<Written>} */
       async create(parent, name, blob) {
         const upload = await multipart({ name, parents: [parent], appProperties: MINE }, blob, blob.type || "application/octet-stream");
-        return (await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum&supportsAllDrives=true`, { method: "POST", ...upload })).json());
+        return unbinned(await (await google(`${UPLOAD}?uploadType=multipart&fields=id,sha256Checksum,trashed&supportsAllDrives=true`, { method: "POST", ...upload })).json(), "folder");
       },
       // a new folder in folder parent, the page's own: its id
       /** @param {string} parent @param {string} name @returns {Promise<string>} */
       async folder(parent, name) {
-        return (await (await google(`${API}?fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent], appProperties: MINE }) })).json()).id;
+        return unbinned(await (await google(`${API}?fields=id,trashed&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent], appProperties: MINE }) })).json(), "folder").id;
       },
       // whether the page made the file, and so may change it
       /** @param {string} id @returns {Promise<boolean>} */
@@ -562,12 +630,12 @@ export const remote = (() => {
       // new bytes for a file the page made; keepForever: Drive keeps the version replaced for good, not for its 30 days
       /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [options] @returns {Promise<Written>} */
       async replace(id, blob, { keepForever = false } = {}) {
-        return picked(id, async () => (await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json()));
+        return picked(id, async () => unbinned(await (await google(`${UPLOAD}/${encodeURIComponent(id)}?uploadType=media&fields=id,sha256Checksum,trashed&supportsAllDrives=true${keepForever ? "&keepRevisionForever=true" : ""}`, { method: "PATCH", ...(await media(blob)) })).json(), "file"));
       },
       // public properties set on a file the page made, which a reader with no sign-in sees too
       /** @param {string} id @param {Record<string, string>} properties @returns {Promise<void>} */
       async mark(id, properties) {
-        await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ properties }) }));
+        await picked(id, async () => unbinned(await (await google(`${API}/${encodeURIComponent(id)}?fields=id,trashed&supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ properties }) })).json(), "file"));
       },
       // a folder the page made, shared with anyone with its link to view (req/shell/ground-truth/setup)
       /** @param {string} id @returns {Promise<void>} */
@@ -585,7 +653,13 @@ export const remote = (() => {
       async trash(id) {
         await picked(id, () => google(`${API}/${encodeURIComponent(id)}?supportsAllDrives=true`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ trashed: true }) }));
       },
-    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    };
+    return { together: out.together,
+      access: answering("store write access", out.access), accessOf: answering("store write accessOf", out.accessOf),
+      create: answering("store write create", out.create), folder: answering("store write folder", out.folder),
+      ours: answering("store write ours", out.ours), replace: answering("store write replace", out.replace),
+      mark: answering("store write mark", out.mark), share: answering("store write share", out.share),
+      unshare: answering("store write unshare", out.unshare), trash: answering("store write trash", out.trash) };
   }
 
   // the parts of a study's study.json that name Drive: whether its images open from the store, its root folder's id
@@ -596,7 +670,7 @@ export const remote = (() => {
     return { opens: !!m?.files?.from?.includes(KIND), root: r?.kind === "folder" ? r.id : null, thumbs: m?.driveThumbs || null };
   };
 
-  return work.counted({
+  return {
     // what the page calls the store, in full and short
     label: "Google Drive", short: "Drive",
     // the store's logo, an SVG <symbol> the page's sprite takes in, of this id
@@ -625,7 +699,13 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
-    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, file, guessed, indexed, head, checksum, list, all, named, namedQuery, namedEntries, batched, batch, name, parent, names, permissions, publicly, canWrite, writer, study,
+    use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, indexed, namedQuery, namedEntries, writer, study,
+    file: answering("store read file", file), guessed: answering("store read guessed", guessed), head: answering("store read head", head),
+    checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),
+    named: answering("store read named", named), batched: answering("store read batched", batched), batch: answering("store read batch", batch),
+    name: answering("store read name", name), parent: answering("store read parent", parent), names: answering("store read names", names),
+    permissions: answering("store read permissions", permissions), publicly: answering("store read publicly", publicly),
+    canWrite: answering("store read canWrite", canWrite),
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one
     /** @type {(id: string, more?: { name?: string, folder?: string | null }) => StoreSource} */
@@ -637,5 +717,5 @@ export const remote = (() => {
     cite: (src) => ({ drive_id: src.id }),
     /** @type {(src: { id: string }) => { source: string, drive_id: string, url: string }} */
     locate: (src) => ({ source: KIND, drive_id: src.id, url: `https://drive.google.com/file/d/${src.id}/view` }),
-  }, ["file", "head", "checksum", "list", "all", "named", "batched", "batch", "name", "parent", "names", "permissions", "publicly", "canWrite"], "store read");
+  };
 })();

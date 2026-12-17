@@ -134,8 +134,9 @@ import { imageAddress } from "../shell/image_address.js";
  * @typedef {{ manager: boolean, tagger: boolean, stale?: boolean, failed?: boolean }} StoreRoles
  */
 /**
- * The study indexes kept on this device, by the root they were read from
- * @typedef {{ [root: string]: { index?: StudyIndex | null, signedIn?: boolean } | undefined }} KeptIndexes
+ * The study indexes kept on this device, by the root they were read from, and the outlines of each image's areas as last
+ * read, by its id (req/shell/data/areas-file)
+ * @typedef {{ [root: string]: { at?: number, index?: StudyIndex | null, signedIn?: boolean, areas?: Record<string, { damaged: [x: number, y: number][][], interest: [x: number, y: number][][] }> } | undefined }} KeptIndexes
  */
 /**
  * A call of Python's on its way
@@ -232,7 +233,6 @@ function pythonLoads(on, failed) {
 // the remote store's name, words and logo, where the page shows them
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
-$("#load-original").dataset.help = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
 $("#remote-throttle-say").textContent = remote.words.throttled;
 
@@ -247,14 +247,10 @@ let storeRoles = { manager: false, tagger: false };
 async function readRoles() {
   const name = "roles:" + /** @type {StudyManifest} */ (manifest).id, last = () => /** @type {StoreRoles} */ (signIn.learned(name) || { manager: false, tagger: false });
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
-  try {
-    const got = await place.roles();
-    signIn.learn(name, got);
-    return got;
-  } catch (e) {
-    console.warn("roles not read:", e);
-    return { ...last(), failed: true };
-  }
+  return place.roles().settle("study.roles", {
+    ok: ({ value }) => { signIn.learn(name, value); return value; },
+    unknown: ({ error }) => { console.warn("roles not read:", error); return { ...last(), failed: true }; },
+  });
 }
 // whether the roles held are the store's answer to this sign-in, not a guess kept from before
 const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
@@ -700,21 +696,46 @@ function pythonWorker() {
   st.worker.onerror = (e) => { log.error({ name: "WorkerError", message: e.message || "Python stopped.", stack: e.filename ? `at ${e.filename}:${e.lineno}:${e.colno}` : "" }, { src: "worker" }); onWorker({ type: "error", text: e.message || "Python stopped.", logged: true }); };
   st.worker.onmessageerror = () => log.error({ name: "MessageError", message: "a message from Python could not be read" }, { src: "worker" });
 }
-// What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info) and
-// the study owner's areas (req/shell/data/damaged, req/shell/data/area-of-interest), from its study index, the one kept on
-// this device offline; none for an image the index does not hold. A preview's areas are counted, never drawn: its pixels are
-// not the image's
+// What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info),
+// from its study index, the one kept on this device offline, and the study's areas (req/shell/data/damaged,
+// req/shell/data/area-of-interest), read from the image's areas file in its folder (req/shell/data/areas-file), as this device
+// kept them where that cannot be read. Settled once the areas are read, or could not be
 /** @param {ImageSource | null} source */
 async function studyAreas(source) {
   if (!source?.id || !remote.owns(source) || !place.root()) return;
-  let ix = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[/** @type {string} */ (place.root())]?.index || null;
+  const root = /** @type {string} */ (place.root()), kept = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[root];
+  let ix = kept?.index || null;
   if (!offlineCopy.offline()) ix = await place.index().catch(() => ix);
   const im = ix?.images?.find((i) => i.id === source.id);
   if (st.source !== source) return;
-  /** @type {NonNullable<typeof imageData>} */ (imageData).of(source.id, im || {});
   page.set({ tags: { of: source.id, tags: im?.tags || [] } });
-  if (im && source.kind !== "preview") summaryMasks.areas(/** @type {Parameters<typeof summaryMasks.areas>[0]} */ ({ damaged: im.damaged || [], interest: im.interest || [] }));
+  const folder = im?.folder ?? /** @type {{ folder?: string }} */ (source).folder ?? null, name = im?.name ?? st.fileName;
+  const names = folder && ix ? ix.images.filter((i) => i.folder === folder).map((i) => i.name) : [name];
+  await /** @type {NonNullable<typeof imageData>} */ (imageData).of(source.id, { folder, name, sha: im?.sha ?? null, names,
+    kept: /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX))[root]?.areas?.[source.id] ?? null });
 }
+// the outlines of an image's areas as last read or written, kept on this device for working offline, in the study index kept
+// for the study's root, none kept for an image with none
+/** @param {string} id @param {{ damaged: [x: number, y: number][][], interest: [x: number, y: number][][] }} areas */
+function keepAreas(id, areas) {
+  const root = place.root();
+  if (!root) return;
+  const all = /** @type {KeptIndexes} */ (readJSON(STUDY_INDEX)), was = all[root], now = { ...was?.areas };
+  if (areas.damaged.length || areas.interest.length) now[id] = { damaged: areas.damaged, interest: areas.interest }; else delete now[id];
+  if (!was && !Object.keys(now).length) return;
+  writeJSON(STUDY_INDEX, { ...all, [root]: { ...(was ?? { at: Date.now(), signedIn: signIn.signedIn() }), areas: now } });
+}
+// the read of the open image's areas, which a call of Python's waits for, and whether it is under way
+let areasRead = Promise.resolve(), reading = false;
+/** @param {ImageSource | null} source */
+function readAreasOf(source) {
+  reading = true;
+  const now = work.during(studyAreas(source).catch((e) => console.warn("the image's study data was not read:", e)), "the image's study data read")
+    .then(() => { if (areasRead === now) reading = false; });
+  areasRead = now;
+}
+// the calls of Python's waiting for that read, in the order asked
+let posting = Promise.resolve(), waitingToPost = 0;
 // one of the study's Python actions; its answer reaches the study's result hook. Python starts with the first, and is
 // handed the image's file as it is stored before any (req/shell/python/file-bytes)
 /**
@@ -724,14 +745,22 @@ async function studyAreas(source) {
  */
 function call(action, args, echo) {
   if (!st.worker) { pythonLoads(true); pythonWorker(); }
-  if (st.kept && st.held !== st.kept) {
-    const bytes = st.kept.bytes.slice(0);
-    /** @type {Worker} */ (st.worker).postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
-    st.held = st.kept;
-  }
-  // the study owner's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
   pyCalls.push({ end: work.begin(`Python ${action}`), left: false });
-  /** @type {Worker} */ (st.worker).postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+  const worker = /** @type {Worker} */ (st.worker);
+  const post = () => {
+    if (worker !== st.worker) return;
+    if (st.kept && st.held !== st.kept) {
+      const bytes = st.kept.bytes.slice(0);
+      worker.postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
+      st.held = st.kept;
+    }
+    // the study's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
+    worker.postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+  };
+  if (!reading && !waitingToPost) return post();
+  // Python is handed the image's damaged areas only once they are read (req/shell/data/damaged)
+  waitingToPost++;
+  posting = posting.then(() => areasRead).then(() => { waitingToPost--; post(); });
 }
 
 // Python started, and its code version known: the ones waiting on it, {ok, bad}
@@ -832,7 +861,7 @@ function imageOpened(m) {
   step("load", true);
   log.add("image.open", `${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
-  summaryMasks.opened(); studyAreas(st.source);
+  summaryMasks.opened(); readAreasOf(st.source);
   truth.draw();
   study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
@@ -1596,7 +1625,8 @@ async function mountNow(id, read, address = false) {
   /** @type {HTMLInputElement} */ ($("#file")).accept = manifest.files.accept; placeLoad();
   // the root read while the visitor's leave to open the study is asked, by the reads below that would read it then
   // (req/shell/study/early-reads): they take what it read, and draw nothing of it before the leave is given
-  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).catch(() => {}), "the study's root read");
+  // the reads below meet whatever it met themselves
+  if (readsRoot()) work.during(readFolders(place.reader, /** @type {string} */ (place.root())).settle("study.earlyRoot", { ok: () => {}, missing: () => {}, denied: () => {}, unknown: () => {} }), "the study's root read");
   // beside it, the study's files and the address's model by the ids this device keeps for the account, which the reads below
   // take only where the root's listing, the settings file or the model's lookup names the same (req/shell/study/remembered-reads)
   if (readsRoot() && signIn.signedIn()) {
@@ -1853,8 +1883,9 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 // the summary's mask told to the study as a revision of it
 summaryMasks.api.on(() => watched?.setByShell({ mask: watched.get().ui.mask + 1 }));
 // the image's tags and Annotations in the Image box (req/shell/data/annotations)
-imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, editable: () => stageAllows("setup-data"),
-  mask: summaryMasks, calls, work, status, log });
+imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, tagger: maySave, areasBy: () => manifest?.areasBy ?? "owner",
+  editable: () => stageAllows("setup-data"),
+  offline: () => offlineCopy.offline(), keep: keepAreas, mask: summaryMasks, calls, work, status, log });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
@@ -1907,7 +1938,7 @@ const area = (() => {
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
-const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
+const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, readJSON, writeJSON,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
@@ -1992,7 +2023,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, esc, sizeText, remote, throttled, calls, stored: () => diskBar(),
   kept: async (id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null)), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
@@ -2016,7 +2047,12 @@ const batchRunner = {
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
   async run(/** @type {StoreSource} */ source, /** @type {string | null} */ algorithm, /** @type {AbortSignal} */ signal) {
     const step = /** @type {StudyPhase} */ (/** @type {StudyManifest} */ (manifest).phases.find((p) => p.action)), button = /** @type {HTMLButtonElement} */ ($("#run"));
-    const { name, bytes } = /** @type {StoreFile} */ (await remote.image(source.id, source.name, { trusted: true }));
+    const { name, bytes } = await remote.image(source.id, source.name, { trusted: true }).settle("study.batchImage", {
+      ok: ({ value }) => /** @type {StoreFile} */ (value),
+      missing: ({ error }) => { throw error; },
+      denied: ({ error }) => { throw error; },
+      unknown: ({ error }) => { throw error; },
+    });
     algorithms.api.choose(algorithm);
     batching = true;
     try { await openBytes(name, bytes, source); } finally { batching = false; }
@@ -2036,28 +2072,6 @@ const batchRunner = {
 // Batch run (req/shell/batch), on the study's own page
 batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
-// the image itself, for the preview on show: the copy kept on this device, else downloaded from the remote store
-function loadOriginal(/** @type {ImageSource | null | undefined} */ source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
-/** @param {ImageSource | null | undefined} source */
-async function loadOriginalNow(source) {
-  if (!source?.id) return;
-  const opened = remote.source(source.id, { name: source.name, folder: source.folder });
-  const mb = (/** @type {number} */ n) => (n / 1048576).toFixed(1);
-  let /** @type {ReturnType<typeof peek> | undefined} */ push;
-  try {
-    // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
-    const f = /** @type {StoreFile & { kept: boolean }} */ (await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      onChunk: (buf, got, total) => { /** @type {NonNullable<typeof push>} */ (push)(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } }));
-    if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
-    picture(source.id, f.name, f.bytes);
-    openBytes(f.name, f.bytes, opened);
-  } catch (e) {
-    busy(false);
-    if (/** @type {StoreError} */ (e).offline || /** @type {StoreError} */ (e).throttled) return notice(/** @type {StoreError} */ (e).message);
-    status("Error: " + (/** @type {StoreError} */ (e).message || e), true);
-  }
-}
-$("#load-original").onclick = () => { signIn.renew(); loadOriginal(page.get("image")?.source); };
 
 // the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too
 const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
@@ -2141,7 +2155,8 @@ async function addressEarly(stage) {
   if (!want || !manifest || st.img || throttled() || offlineCopy.offline()) return;
   const entry = (await place.index().catch(() => null))?.images?.find((i) => imageAddress.names(want, i));
   if (!entry || !manifest) return;
-  const opening = remote.begin(entry.id, entry.name, entry.path || []);
+  // the open from the address takes it over, and meets whatever it met itself
+  const opening = remote.begin(entry.id, entry.name, entry.path || []).settle("study.addressImage", { ok: () => {}, missing: () => {}, denied: () => {}, unknown: () => {} });
   const looking = entry.sha && signIn.signedIn() && allows(stage, "annotate") ? lookEarly({ name: entry.name, sha256: entry.sha, source: remote.source(entry.id) }) : null;
   await Promise.all([opening, looking].map((p) => p?.catch(() => {})));
 }

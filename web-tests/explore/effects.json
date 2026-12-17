@@ -6,7 +6,7 @@
     "menuOpen": {"categories": ["open"], "why": "a click away from a menu that is open, on a control or on the image, closes it, and opens nothing", "actions": ["click", "canvas", "drag"]}
   },
   "shellStates": {"openedBy": [
-    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its toolbar button (req/shell/ground-truth/history), which no path of the rules presses"},
+    {"select": "#edit-history", "by": "#history-btn", "why": "Edit History opens on its button under it (req/shell/ground-truth/history), which no path of the rules presses"},
     {"select": "#viewer-link-row", "by": "#load-remote", "why": "the Image Viewer's link row is in the Open Image dialog (req/viewer/image-browser), which no path of the rules opens"},
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#image-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
@@ -71,7 +71,7 @@
     {"family": "the stage", "match": {"key": "^#stage-(up|back|freeze|change-go|change-cancel)$"}, "may": ["html.*", "class.*", "storage.*", "dialog", "open"], "writes": "any"},
     {"family": "Study Setup's parts", "match": {"within": "^setup-rail$"}, "may": ["url", "open", "html.*", "storage.*", "dialog"], "writes": 0},
     {"family": "the images listed", "match": {"within": "^(images-rows|images-head|tags-pane|detail-pane|list-pane|data-col)$"}, "may": ["storage.*", "dialog", "open"], "writes": 0},
-    {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|load-original|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
+    {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
     {"family": "report a problem", "match": {"key": "^#(report-problem|sb-report|report-go|report-cancel|problem-)"}, "may": ["dialog", "popup", "open", "storage.*"], "writes": 0},
     {"family": "the report's log", "match": {"key": "^#report-(download|copy|dismiss)$|^#report-msg > "}, "may": ["download", "dialog"], "writes": 0},
     {"family": "cancel or close", "match": {"text": "^(Cancel|Close|×|OK)$"}, "may": ["dialog", "storage.*", "open", "html.*"], "writes": 0},

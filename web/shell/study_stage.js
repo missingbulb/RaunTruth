@@ -13,27 +13,30 @@ import { keepFiles } from "./remembered_files.js";
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
 /** @import { store } from "../storage/storage.js" */
-/** @import { studyPlace, Truth } from "../storage/study_root.js" */
+/** @import { studyPlace, Truth, AreasBy } from "../storage/study_root.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 
 // what of the study on show (its study.json) this module reads, and the settings its study file puts on it
-/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown }} ShownStudy */
+/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null }} ShownStudy */
 // the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
 /** @typedef {{ title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, stage?: string | null }} KeptSettings */
 /** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
 
 // what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
 // page selects these, and the next ordinary write of the file carries them
-/** @type {WeakMap<ShownStudy, KeptSettings & { measures: Record<string, string> }>} */
+/** @typedef {KeptSettings & { measures: Record<string, string>, areas_by: AreasBy }} StartedSettings */
+/** @type {WeakMap<ShownStudy, StartedSettings>} */
 const asStarted = new WeakMap();
 /** @param {ShownStudy} m */
 const settingsOf = (m) => {
   if (!asStarted.has(m)) {
     asStarted.set(m, { title: m.title ?? null, stage: m.stage ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
       truth: { areas: m.groundTruth?.areas ?? null, ring: m.groundTruth?.ring ?? null },
-      measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])) });
+      measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])),
+      // every study's owners alone marked its areas before the setting was there
+      areas_by: "owner" });
   }
-  return /** @type {KeptSettings & { measures: Record<string, string> }} */ (asStarted.get(m));
+  return /** @type {StartedSettings} */ (asStarted.get(m));
 };
 
 // The study on show drawn by what its study file says (req/shell/study/settings): its name, description, article, channels and
@@ -91,6 +94,8 @@ export async function readStage({ manifest, remote, signIn, place, offline, fres
       if (file && signIn.signedIn()) keepFiles(signIn, manifest.id, file);
       // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
       if (file) manifest.spacing = file.spacing;
+      // who marks an image's areas (req/shell/data/annotations)
+      if (file) manifest.areasBy = file.areasBy;
     } catch (e) { if (!/** @type {{ noAccess?: boolean } | undefined} */ (e)?.noAccess) console.warn("the study's stage was not read:", e); }
   }
   applySettings(manifest, file ?? /** @type {KeptSettings | null} */ (signIn.learned(settings)));

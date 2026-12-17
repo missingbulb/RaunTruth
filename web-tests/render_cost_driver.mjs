@@ -52,7 +52,8 @@ const settled = async () => { await idle(page); await page.mouse.move(...REST); 
 const shape = (c, m0, m1) => ({
   draws: c.watch?.draws ?? {}, items: c.watch?.items ?? {}, ...(c.watch ? { loops: c.watch.loops } : {}),
   mutations: c.mutations, canvas2d: c.canvas2d, webgl: c.webgl,
-  layouts: m1.layouts - m0.layouts, recalcs: m1.recalcs - m0.recalcs, nodes: m1.nodes - m0.nodes, listeners: m1.listeners - m0.listeners,
+  layouts: m1.layouts - m0.layouts, recalcs: m1.recalcs - m0.recalcs,
+  ...("nodes" in m1 ? { nodes: m1.nodes - m0.nodes, listeners: m1.listeners - m0.listeners } : {}),
 });
 
 async function counted(s) {
@@ -60,11 +61,13 @@ async function counted(s) {
   await settled();
   if (base) await browser.startTracing(page, { categories: TRACED });
   await resetCounts(page);
-  let m0 = await metrics(cdp);
+  // nodes and listeners, and the collection they need, are the leak scenario's alone
+  const collected = s.name === "leak";
+  let m0 = await metrics(cdp, { collected });
   const take = async () => {
-    const c = await counts(page), m1 = await metrics(cdp), r = shape(c, m0, m1);
+    const c = await counts(page), m1 = await metrics(cdp, { collected }), r = shape(c, m0, m1);
     await resetCounts(page);
-    m0 = await metrics(cdp);
+    m0 = m1;
     return r;
   };
   const parts = {};

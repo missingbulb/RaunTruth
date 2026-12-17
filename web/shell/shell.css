@@ -254,6 +254,8 @@ html.offline #sb-online .off { display: block; }
 #guide-steps figure { margin: 0; }
 #guide-steps img { display: block; width: 100%; max-width: 320px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
 #guide-steps figcaption { font-size: var(--fs-4); color: var(--dim); }
+#guide-dlg.brief { width: var(--dlg-small); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
+#guide-dlg.brief #guide-steps { display: block; padding-left: 0; list-style: none; }
 #guide-wait { display: none; }
 #guide-dlg.waiting #guide-wait { display: block; }
 #guide-dlg.waiting #guide-go { display: none; }

@@ -16,16 +16,24 @@
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
 //     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it,
 //     .holdsIndex(index, tags) writes the study index and tags given into it as they are; .annotatedElsewhere(image, own) an
-//     image's own tags, description or areas as another device's study page saves them; .namesPreviews(folder, file) and
+//     image's own tags or description as another device's study page saves them; .taggersMarkAreas() lets those who may
+//     save to its data folders mark areas; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //     .holdsDataFolders(n, { images: m }) n data folders of m images each, every one's previews file and summary named
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
+//   data.holdsAreas(a, { damaged: [outline] }, { madeBy: ada })   the image's areas file beside it, as the page writes it
 //   w.studyFolder("acme").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
 //   root.filesMadeBy(ada)                                the files it holds made by ada's page, which no other's may change unpicked
+//   w.removeFile(f) / w.trashFile(f) / w.restoreFile(f)   a file or folder deleted or binned elsewhere, and put back
 //   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
+//   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
+//   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
+//     work the test holds back
+//   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's, page shown signed out; signedOutElsewhere(page,
+//     { cutting: true }) under work the test holds back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
@@ -54,7 +62,8 @@ import { settle } from "./page_acts.mjs";
 import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
-import { modelName } from "../web/formats/image_names.js";
+import { modelName, areasName } from "../web/formats/image_names.js";
+import { AREAS_FORMAT, areasText } from "../web/study/image/image_areas.js";
 import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -153,9 +162,9 @@ export function foldersOn(drive) {
         if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
         return f;
       },
-      // an image's own record ({tags, description, damaged, interest}) as the study page on another device saves it
-      // (req/shell/data/annotations): its record in the index file's tags, and the same fields of its index entry, the tags its
-      // folders give it kept; image: its record or id
+      // an image's own record ({tags, description}) as the study page on another device saves it (req/shell/data/annotations):
+      // its record in the index file's tags, and the same fields of its index entry, the tags its folders give it kept;
+      // image: its record or id
       annotatedElsewhere(image, own) {
         const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = JSON.parse(had.bytes.toString());
         const id = image.id ?? image, was = doc.tags?.images?.[id] ?? {}, now = { ...was, ...own };
@@ -164,6 +173,9 @@ export function foldersOn(drive) {
         had.modified = drive.tick();
         return f;
       },
+      // the study lets those who may save to its data folders mark an image's areas too, or, on = false, its owners alone
+      // (req/shell/data/areas-file)
+      taggersMarkAreas: (on = true) => f.saysStudy({ areas_by: on ? "taggers" : "owner" }),
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
       namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),
       namesSummary: (folder, file) => f.saysStudy({ summaries: { ...f.study()?.summaries, [folder.id ?? folder]: file.id ?? file } }),
@@ -196,6 +208,15 @@ export function foldersOn(drive) {
         if (editedBy) model.editor = editedBy;
         return held;
       },
+      // an image's areas file beside it, as the page writes it (req/shell/data/areas-file): these outlines of each kind, each
+      // marked by `by` at `at`; madeBy: the user whose page made it (filesMadeBy); image: its record; the file's record
+      holdsAreas(image, { damaged = [], interest = [] } = {}, { by = "owner@acme.example", at = "2026-12-01T10:00:00.000Z", madeBy } = {}) {
+        const mark = (outline) => ({ outline, by, at });
+        const doc = { format: AREAS_FORMAT, image: { name: image.name }, damaged: damaged.map(mark), interest: interest.map(mark) };
+        const held = f.holds({ name: areasName(image.name), mimeType: "application/json", bytes: Buffer.from(areasText(doc)) }, { bySite: true });
+        if (madeBy) held.by = madeBy.email ?? madeBy;
+        return held;
+      },
       // an image or file (images.mjs) in it; id, createdTime: Drive's, when the test names them; alsoIn: other
       // folders it is in too, as Drive lets a file sit in several; bySite: one the site made, which it may replace;
       // the fake's record
@@ -213,6 +234,11 @@ export function foldersOn(drive) {
     studyFolder: (study) => folderOf(drive.rootOf(study)),
     // a file someone removes from Drive, renames, or moves to another folder (a folder handle or an id), elsewhere than on the page
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
+    // a file someone puts in Drive's bin elsewhere than on the page: still there by its id, left out of every listing
+    trashFile(file) { file.trashed = true; file.modified = drive.tick(); },
+    // a file or folder back as it was: taken out of Drive's bin, or one removed brought back under its id, as a case puts the
+    // world back after its change
+    restoreFile(file) { const record = file.record ?? file; record.trashed = false; if (!drive.files.includes(record)) drive.files.push(record); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
     moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
@@ -247,9 +273,11 @@ export function world(browser, origin) {
     })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    removeFile: folders.removeFile, trashFile: folders.trashFile, restoreFile: folders.restoreFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
     // Drive answering nothing, every request to it failing, until told it is back
     driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
+    // Google throttling the site's Drive downloads, a file's details still answering, until told it no longer does
+    driveThrottles(on = true) { drive.outage = on ? "throttled" : null; return w; },
     // Drive answering each listing in pages, the app folder's too (foldersOn's answersInPages)
     driveAnswersInPages(most = 1) { folders.answersInPages(most); google.pages = most; return w; },
 
@@ -454,6 +482,22 @@ export function world(browser, origin) {
             s.until = Date.now() - 1;
             localStorage.setItem("rauntruth-google-sign-in", JSON.stringify(s));
           });
+        },
+        // the network gone for the device, on a page of the site's it has open; backOnline: it is back. cutting: under work
+        // the test holds back (held.mjs), which then meets the network gone
+        async goesOffline(page, { cutting = false } = {}) { if (!cutting) await atRest(); await page.context().setOffline(true, { cutting }); },
+        async backOnline(page) { await page.context().setOffline(false); },
+        // signed out of Google in another tab of the site's: that tab forgets the sign-in, and Google refuses its tokens. cutting:
+        // under work the test holds back (held.mjs), which then meets the sign-in gone
+        async signedOutElsewhere(page, { cutting = false } = {}) {
+          if (!cutting) await atRest();
+          google.revokeAll();
+          const other = await page.context().newPage(); // visits again on purpose (another tab is the subject): the sign-out another tab makes is the change
+          await other.goto(origin + "/app.webmanifest");
+          await other.evaluate(() => localStorage.removeItem("rauntruth-google-sign-in"));
+          await other.close();
+          // done once this page has heard it: a refusal of Drive's reaching the page first would ask for sign-in again
+          await page.waitForFunction(() => document.querySelector("#sign-out")?.hidden);
         },
         close: () => ctx?.close(),
       };

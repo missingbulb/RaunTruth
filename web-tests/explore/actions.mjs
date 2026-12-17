@@ -16,7 +16,7 @@ const FILES = ["png", "tif", "stack", "photo", "large", "broken"];
 const DESTROYS = /delete|clear|remove|discard|unload|trash|sign out|reset|unshare|stop sharing|forget/i;
 // the events' weights against a control's 1, before the world's own
 const EVENT_WEIGHTS = { offline: 0.15, online: 1.5, reload: 0.15, back: 0.08, expireToken: 0.1, signedOutElsewhere: 0.04, googleAnswers: 0.05, pickerAnswers: 0.05,
-  driveAdded: 0.08, driveRemoved: 0.04, driveRenamed: 0.04, accessRemoved: 0.03, switchStudy: 0.08 };
+  driveAdded: 0.08, driveRemoved: 0.04, driveRenamed: 0.04, driveTrashed: 0.04, driveRewritten: 0.04, driveThrottles: 0.02, accessRemoved: 0.03, switchStudy: 0.08 };
 
 // a seeded generator of numbers in [0, 1): the same seed, the same numbers (mulberry32)
 export function seeded(seed) {

@@ -135,6 +135,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   stage: StageName | null;
   // req/setup/z-step
   spacing?: { readonly um: number; readonly by: string | null } | null;
+  // who marks an image's areas (req/shell/data/annotations)
+  areasBy?: "owner" | "taggers" | null;
 }
 
 // ---------- the image and the page's state ----------

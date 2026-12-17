@@ -14,7 +14,6 @@ export function fakeMotionPace(ctx) {
     if (paced.has(page)) return;
     paced.add(page);
     const cdp = await ctx.newCDPSession(page);
-    await cdp.send("Animation.enable");
     await cdp.send("Animation.setPlaybackRate", { playbackRate: PACE });
   };
   const open = ctx.newPage.bind(ctx);

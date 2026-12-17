@@ -9,13 +9,15 @@
 // (kept_images.js: images, previews files) is the layer's too, and so is
 // answering offline from it. The sign-in and the user's own settings file are another provider (account.js), not this layer.
 "use strict";
-import { remote } from "./drive.js";
+import { remote, classify } from "./drive.js";
 import { work } from "../base/pending.js";
+import { Answer, Pending, ok } from "./outcomes.js";
 import { savedImage, keepImage, folderPreviews, keptPreviews } from "./kept_images.js";
 import { isVsiAlone, storedPart } from "../formats/vsi.js";
 import { throttled } from "./drive_throttle.js";
 import { CONNECTION } from "../base/connection.js";
-/** @import { StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk } from "./drive.js" */
+/** @import { StoreSignIn, StoreAccount, StoreFile, StoreFolderLink, StoreError, OnStart, OnChunk, ReadOutcome } from "./drive.js" */
+/** @import { AnyOutcome, ValueOf } from "./outcomes.js" */
 /** @import { PreviewsFolder, PreviewsFile } from "./kept_images.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
 
@@ -59,35 +61,42 @@ export const store = (() => {
   /** @template T @param {T} v @returns {T} */
   const copy = (v) => (v instanceof ArrayBuffer ? /** @type {T} */ (v.slice(0)) : v && typeof v === "object" ? structuredClone(v) : v);
 
-  // run()'s answer, kept under key; ids(v): the ids the answer holds; fresh: asked of the store whatever is kept; keep: false
-  // for an answer shared while it is under way and kept no longer (a file's bytes, which the device keeps where they are kept)
+  // run()'s answer, its value kept under key where it is ok; ids(v): the ids the value holds; fresh: asked of the store whatever is
+  // kept; keep: false for an answer shared while it is under way and kept no longer (a file's bytes, which the device keeps where
+  // they are kept). An item the store answers is not there is forgotten wherever a kept answer holds it (req/shell/drive/outcomes).
   /**
-   * @template T
+   * @template {AnyOutcome} O
    * @param {string} key
-   * @param {() => Promise<T>} run
-   * @param {{ fresh?: boolean, ids?: (v: T) => Iterable<string>, keep?: boolean, join?: boolean }} [options]
-   * @returns {Promise<T>}
+   * @param {() => Pending<O>} run
+   * @param {{ fresh?: boolean, ids?: (v: ValueOf<O>) => Iterable<string>, keep?: boolean, join?: boolean }} [options]
+   * @returns {Pending<O>}
    */
   function once(key, run, { fresh = false, ids = () => [], keep = true, join = !fresh } = {}) {
     current();
-    if (!fresh && kept.has(key)) return Promise.resolve(copy(/** @type {T} */ (kept.get(key))));
+    /** @param {Answer<O>} a */
+    const copied = (a) => /** @type {Answer<O>} */ (a.map(copy));
+    if (!fresh && kept.has(key)) return new Pending(Promise.resolve(new Answer(/** @type {O} */ (ok(copy(kept.get(key)))))));
     // a fresh read asks the store itself, as a read under way may have begun before what it is to see; join: one that may
     // share it all the same (a download, which no write changes under it)
-    const sharing = join && /** @type {Promise<T> | undefined} */ (flying.get(key));
-    if (sharing) return sharing.then(copy);
+    const sharing = join && /** @type {Promise<Answer<O>> | undefined} */ (flying.get(key));
+    if (sharing) return new Pending(sharing.then(copied));
     const began = writes, at = whose;
-    /** @type {Promise<T> | undefined} */
+    /** @type {Promise<Answer<O>> | undefined} */
     const p = (async () => {
       try {
         // run once p is in flight, so its end finds it there
-        const v = await Promise.resolve().then(run);
-        if (keep && began === writes && at === whose) { kept.set(key, v); holds.set(key, new Set(ids(v))); }
-        return v;
+        const a = await Promise.resolve().then(() => run().answer()), o = a.peek();
+        if (o.kind === "ok" && keep && began === writes && at === whose) { kept.set(key, o.value); holds.set(key, new Set(ids(/** @type {ValueOf<O>} */ (o.value)))); }
+        if (o.kind === "missing") gone(key.split("\0")[1]);
+        return a;
       } finally { if (flying.get(key) === p) flying.delete(key); }
     })();
     flying.set(key, p);
-    return keep ? p.then(copy) : p;
+    return new Pending(keep ? p.then(copied) : p);
   }
+  // an item the store says is not there: every kept answer of it or holding it goes
+  /** @param {string | undefined} id */
+  const gone = (id) => { if (id) drop((k) => k.split("\0")[1] === id || !!holds.get(k)?.has(id)); };
   // a write to the store: what was kept of the files it changed goes, and any read under way is not kept
   /** @param {(k: string) => boolean} pred */
   const drop = (pred) => { for (const k of [...kept.keys()]) if (pred(k)) { kept.delete(k); holds.delete(k); } };
@@ -131,7 +140,7 @@ export const store = (() => {
      * @param {string} name
      * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
-     * @returns {Promise<StoreFile>}
+     * @returns {Pending<ReadOutcome<StoreFile>>}
      */
     /**
      * By its id alone: a folder's link is a folder
@@ -140,14 +149,14 @@ export const store = (() => {
      * @param {string} [name]
      * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
-     * @returns {Promise<StoreFile | StoreFolderLink>}
+     * @returns {Pending<ReadOutcome<StoreFile | StoreFolderLink>>}
      */
     /**
      * @param {string} id
      * @param {string} [name]
      * @param {OnStart | null} [onStart]
      * @param {OnChunk} [onChunk]
-     * @returns {Promise<StoreFile | StoreFolderLink>}
+     * @returns {Pending<ReadOutcome<StoreFile | StoreFolderLink>>}
      */
     file(id, name, onStart, onChunk) {
       if (name && DOCUMENT.test(name)) return once(key("file", id), () => remote.file(id, name, onStart, onChunk), { fresh });
@@ -155,7 +164,7 @@ export const store = (() => {
       return once(key("download", id), () => remote.file(id, name), { fresh: true, keep: false, join: true });
     },
     // a document by an id only guessed to name it, kept as file() keeps it: a file() of the same id takes its answer
-    /** @param {string} id @param {string} name @returns {Promise<StoreFile>} */
+    /** @param {string} id @param {string} name @returns {Pending<ReadOutcome<StoreFile>>} */
     guess: (id, name) => once(key("file", id), () => remote.guessed(id, name), { fresh }),
     /** @param {string} id @param {number} n @param {AbortSignal} [signal] */
     head: (id, n, signal) => (signal ? remote.head(id, n, signal) : once(key("head", id, n), () => remote.head(id, n), { fresh: true, keep: false, join: true })),
@@ -175,38 +184,34 @@ export const store = (() => {
     };
     /** @param {string} id @returns {string | null} */
     const named = (id) => { for (const [k, v] of kept) if (k.startsWith("file\0") && k.split("\0")[1] === id) return /** @type {StoreFile} */ (v).name; return null; };
-    return work.counted({
+    // the write's answer, what it changed told to this layer once it is ok, counted as the page's work until then
+    /** @template {AnyOutcome} O @param {Pending<O>} p @param {(v: ValueOf<O>) => unknown} done @returns {Pending<O>} */
+    const after = (p, done) => new Pending(work.during(p.answer().then(async (a) => { const o = a.peek(); if (o.kind === "ok") await done(/** @type {ValueOf<O>} */ (o.value)); return a; }), "store write"));
+    return {
       access: (/** @type {string} */ id) => once(key("access", id), () => w.access(id)),
       accessOf: (/** @type {readonly string[]} */ ids) => once(key("accessOf", ...ids), () => w.accessOf(ids, mayWrite()), { ids: () => ids }),
       /** @param {string} parent @param {string} name @param {Blob} blob */
-      async create(parent, name, blob) {
-        const r = await w.create(parent, name, blob);
-        wrote({ folders: [parent] }); mine.set(r.id, true); await keep(r.id, name, blob);
-        return r;
-      },
+      create: (parent, name, blob) => after(w.create(parent, name, blob), async (r) => { wrote({ folders: [parent] }); mine.set(r.id, true); await keep(r.id, name, blob); }),
       /** @param {string} parent @param {string} name */
-      async folder(parent, name) { const id = await w.folder(parent, name); wrote({ folders: [parent] }); mine.set(id, true); return id; },
+      folder: (parent, name) => after(w.folder(parent, name), (id) => { wrote({ folders: [parent] }); mine.set(id, true); }),
       // whether the page made the file never changes, so it is asked once
       /** @param {string} id */
-      async ours(id) { if (!mine.has(id)) mine.set(id, await w.ours(id)); return /** @type {boolean} */ (mine.get(id)); },
+      ours: (id) => (mine.has(id) ? new Pending(Promise.resolve(new Answer(/** @type {ReadOutcome<boolean>} */ (ok(/** @type {boolean} */ (mine.get(id)))))))
+        : after(w.ours(id), (v) => { mine.set(id, v); })),
       /** @param {string} id @param {Blob} blob @param {{ keepForever?: boolean }} [o] */
-      async replace(id, blob, o) {
-        const name = named(id), r = await w.replace(id, blob, o);
-        wrote({ ids: [id] }); await keep(id, name, blob);
-        return r;
-      },
+      replace: (id, blob, o) => { const name = named(id); return after(w.replace(id, blob, o), async () => { wrote({ ids: [id] }); await keep(id, name, blob); }); },
       /** @param {string} id @param {Record<string, string>} properties */
-      async mark(id, properties) { await w.mark(id, properties); wrote({ ids: [id] }); },
+      mark: (id, properties) => after(w.mark(id, properties), () => { wrote({ ids: [id] }); }),
       // an item's sharing reaches what it holds, and who may read what: every answer about sharing goes
       /** @param {string} id */
-      async share(id) { await w.share(id); wrote({ ids: [id] }); drop(sharing); },
+      share: (id) => after(w.share(id), () => { wrote({ ids: [id] }); drop(sharing); }),
       /** @param {string} id @param {string} permissionId */
-      async unshare(id, permissionId) { await w.unshare(id, permissionId); wrote({ ids: [id] }); drop(sharing); },
+      unshare: (id, permissionId) => after(w.unshare(id, permissionId), () => { wrote({ ids: [id] }); drop(sharing); }),
       /** @param {string} id */
-      async trash(id) { await w.trash(id); wrote({ ids: [id] }); },
+      trash: (id) => after(w.trash(id), () => { wrote({ ids: [id] }); }),
       /** @param {(string | null)[]} ids */
       together: (ids) => w.together?.(ids),
-    }, ["access", "accessOf", "create", "folder", "ours", "replace", "mark", "share", "unshare", "trash"], "store write");
+    };
   }
 
   // What the page tells the layer of this device (both pages, at their start): offline(), whether it works offline now; keeps(),
@@ -231,18 +236,18 @@ export const store = (() => {
    * @param {ImageOptions} [options]
    * @returns {Promise<StoreImage>}
    */
-  async function image(id, name, { sha, trusted = false, onStart, onChunk, path } = {}) {
+  async function opened(id, name, { sha, trusted = false, onStart, onChunk, path } = {}) {
     const early = begun.get(id);
     begun.delete(id);
     if (early && early.name === name && sha === undefined && !trusted && String(early.path) === String(path)) return early.follow(onStart, onChunk);
     const k = await savedImage(id).then((x) => (x && !alone(x.bytes) ? x : null));
-    if (k && !trusted && sha === undefined && !device.offline() && !throttled()) sha = await cached.checksum(id).catch(() => null);
+    if (k && !trusted && sha === undefined && !device.offline() && !throttled()) sha = await cached.checksum(id).orThrow().catch(() => null);
     if (k && (trusted || device.offline() || (sha && sha === (await hex(storedPart(k.bytes)))))) return { ...k, kept: true };
     if (device.offline()) throw Object.assign(new Error(OFFLINE), { offline: true });
     if (throttled()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
     /** @type {StoreFile | StoreFolderLink} */
     let f;
-    try { f = await remote.file(id, name, onStart, onChunk); } catch (e) { if (/** @type {StoreError} */ (e).throttled) device.throttle(); throw e; }
+    try { f = await remote.file(id, name, onStart, onChunk).orThrow(); } catch (e) { if (/** @type {StoreError} */ (e).throttled) device.throttle(); throw e; }
     if (!f.folder && device.keeps() && !alone(f.bytes)) keepImage(id, f.name, f.bytes, { path, study: device.study() }).then(() => device.stored());
     return { ...f, kept: false };
   }
@@ -261,7 +266,7 @@ export const store = (() => {
     let onStart;
     /** @type {OnChunk | undefined} */
     let onChunk;
-    const open = image(id, name, { path, onStart: (n) => { started = n; onStart?.(n); }, onChunk: (...a) => { last = a; onChunk?.(...a); } });
+    const open = opened(id, name, { path, onStart: (n) => { started = n; onStart?.(n); }, onChunk: (...a) => { last = a; onChunk?.(...a); } });
     open.catch(() => {});
     begun.set(id, { name, path, follow(s, c) {
       onStart = s; onChunk = c;
@@ -277,6 +282,12 @@ export const store = (() => {
   const previews = (folder, file) => (file === undefined || device.offline() ? keptPreviews(folder, device.spacing(), look)
     : file ? folderPreviews(folder, file, { spacing: device.spacing(), look, study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null));
 
+  // an image's open as a read's answer (req/shell/drive/outcomes), counted as the page's work while under way
+  /** @param {Promise<StoreImage>} p @returns {Pending<ReadOutcome<StoreImage>>} */
+  const answer = (p) => new Pending(work.during(p.then((v) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (ok(v))), (e) => new Answer(/** @type {ReadOutcome<StoreImage>} */ (classify(e)))), "store image"));
+  /** @param {string} id @param {string} [name] @param {ImageOptions} [options] */
+  const image = (id, name, options) => answer(opened(id, name, options));
+
   return {
     ...remote,
     use: (/** @type {LayerSignIn | null} */ s) => { signIn = s; remote.use(s); },
@@ -285,7 +296,7 @@ export const store = (() => {
     writer,
     device: (/** @type {Partial<StoreDevice>} */ d) => { device = { ...device, ...d }; },
     image,
-    begin,
+    begin: (/** @type {string} */ id, /** @type {string} */ name, /** @type {string[]} */ path) => answer(begin(id, name, path)),
     unbegin: () => begun.clear(),
     kept: savedImage,
     previews,

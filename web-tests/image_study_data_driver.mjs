@@ -1,10 +1,13 @@
 // Drives req/shell/data/annotations (with req/shell/data/tags, req/shell/data/damaged, req/shell/data/area-of-interest and
 // req/setup/image's link) in headless Chromium on the tests' own study, against the stand-in Google of stand_in_drive.mjs serving
-// ROOT: a Data folder holding acme.png and beta.png, the study file naming it, tagging the folder and acme.png and giving acme.png
-// a damaged area and an area of interest, its index carrying them as Study Setup writes it. Someone not the study's owner sees
+// ROOT: a Data folder holding acme.png, beta.png, gamma.png and gamma.tif, the study file listing it, tagging the folder and acme.png, acme.png's areas
+// file beside it giving it a damaged area and an area of interest (req/shell/data/areas-file), and beta.png's index entry and
+// tags still holding an area as the index file kept them before. Someone not the study's owner sees
 // the image's tags and its Annotations, counted, and shows or hides each kind of area; the study's owner adds and removes the
 // image's own tags and marks and clears its areas, each removal asked first; in a stage that freezes the study's data the owner
-// edits nothing; and the study page's address naming an image opens it. Exits 1 on a failed check, 2 when it cannot run.
+// edits nothing; a tagger, whom Drive lets write the Data folder, marks and clears areas only where the study's setting says
+// taggers do, and never its tags; gamma.png, whose name gamma.tif shares, takes no area; and the study page's address naming an
+// image opens it. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_study_data_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
@@ -12,34 +15,54 @@ import { unfoldTo, unfold } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { check } from "./checks.mjs";
 import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
+import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
+import { areasName } from "../web/formats/image_names.js";
 import fs from "node:fs";
+import { covering } from "./store_cells.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { FILES, ROOT, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
-const OTHER = "someone@example.com";
+const { w, root, drive, FILES, ROOT, EMAIL, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
+const OTHER = "someone@example.com", TAGGER = "tagger@example.com";
 const fileOf = (name) => FILES.find((f) => f.name === name);
 const idOf = (name) => fileOf(name).id;
 const DATA = FILES.find((f) => f.folder && f.parent === ROOT && f.name === "Data").id;
-const ACME = idOf("acme.png"), BETA = idOf("beta.png");
+const ACME = idOf("acme.png"), BETA = idOf("beta.png"), GAMMA = idOf("gamma.png"), GAMMA_TIF = idOf("gamma.tif");
 const sha = (name) => createHash("sha256").update(fileOf(name).bytes).digest("hex");
 // a square's outline from (x0, y0) to (x1, y1), in the image's pixels
 const square = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const DAMAGED = [square(4, 4, 20, 20)], INTEREST = [square(2, 2, 60, 60)];
-// the study file as Study Setup leaves it: the Data folder tagged, acme.png's own tag and areas, the index carrying both
+// an area beta.png's index entry and tags record held before areas moved to each image's areas file: read by no one
+const OLD = [square(4, 4, 20, 20)];
+// the study file as Study Setup leaves it: the Data folder tagged, acme.png's own tag, the index carrying it
 studyFile({
-  data: DATA,
-  tags: { images: { [ACME]: { tags: ["slide-one"], damaged: DAMAGED, interest: INTEREST } }, folders: { [DATA]: { tags: ["group:wild-type"] } } },
+  data: DATA, folders: [DATA],
+  tags: { images: { [ACME]: { tags: ["slide-one"] }, [BETA]: { damaged: OLD } }, folders: { [DATA]: { tags: ["group:wild-type"] } } },
   index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Data" }], images: [
-    { id: ACME, n: 1, name: "acme.png", folder: DATA, path: ["Data"], sha: sha("acme.png"), tags: ["group:wild-type", "slide-one"], damaged: DAMAGED, interest: INTEREST },
-    { id: BETA, n: 2, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"] }] },
+    { id: ACME, n: 1, name: "acme.png", folder: DATA, path: ["Data"], sha: sha("acme.png"), tags: ["group:wild-type", "slide-one"] },
+    { id: BETA, n: 2, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"], damaged: OLD },
+    { id: GAMMA, n: 3, name: "gamma.png", folder: DATA, path: ["Data"], sha: sha("gamma.png"), tags: ["group:wild-type"] },
+    { id: GAMMA_TIF, n: 4, name: "gamma.tif", folder: DATA, path: ["Data"], sha: sha("gamma.tif"), tags: ["group:wild-type"] }] },
 });
+// Drive lets the owner and a tagger write the Data folder, and no one else
+w.of(DATA).writableOnlyBy(EMAIL, TAGGER);
+// acme.png's areas, in its areas file beside it
+w.of(DATA).holdsAreas(fileOf("acme.png"), { damaged: DAMAGED, interest: INTEREST });
 const masked = { summary: { mask: true } };
 const study = () => {
   const doc = JSON.parse(settings.bytes.toString()), held = FILES.find((f) => f.id === doc.index_file);
   return held ? { ...doc, index: JSON.parse(held.bytes.toString()), tags: JSON.parse(held.bytes.toString()).tags } : doc;
 };
-const record = () => study().tags?.images?.[ACME] ?? {};
-const entry = () => study().index.images.find((i) => i.id === ACME);
+const record = (id = ACME) => study().tags?.images?.[id] ?? {};
+const entry = (id = ACME) => study().index.images.find((i) => i.id === id);
+// an image's areas file beside it, as it holds them now, or null; and how many times the page wrote it
+const areasFile = (name) => { const f = drive.files.find((g) => g.parent === DATA && g.name === areasName(name)); return f ? JSON.parse(f.bytes.toString()) : null; };
+const areasWrites = (name) => writes.filter(([, n]) => n === areasName(name)).length;
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
+// the outlines this device keeps of each image's areas, for working offline
+const keptAreas = (page) => page.evaluate((root) => JSON.parse(localStorage.getItem("rauntruth-study-index") || "{}")[root]?.areas ?? null, ROOT);
 // the writes of the index file, which holds the tags and the index; the settings file is written only where it changed
 // (req/setup/open-reads)
 const studyWrites = () => writes.filter(([, name]) => name === "RaunTruth-images.json").length;
@@ -60,7 +83,7 @@ async function opened(page, name) {
 const box = (page) => page.evaluate(() => {
   const shows = (s) => !!document.querySelector(s)?.checkVisibility();
   const row = (k) => ({ row: shows(`#areas-${k}-show`), ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
-    eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).getAttribute("aria-label"),
+    eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).getAttribute("aria-label"), markHelp: $(`#areas-${k}-mark`).dataset.help,
     markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) && $(`#areas-${k}-clear`).dataset.help });
   return {
     tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
@@ -140,11 +163,23 @@ check(b.drawn.damaged === 0 && !b.damaged.ticked, "its eye shut, the damaged are
 await opened(page, "beta.png");
 b = await box(page);
 check(!b.annotations && b.tags.length === 1, "an image with no areas shows its tags and no area row", b);
+// req/shell/data/index: beta.png's index entry and tags record hold an area of before, which no one reads
+check(b.drawn.damaged === 0 && (await counted(page)).damaged, "the area beta.png's index entry held before is neither drawn nor left out of the summary", { drawn: b.drawn, counted: await counted(page) });
 await page.context().close();
 
 // the study's owner: the image's own tags carry a ×, its folder's dashed; tags added and removed, areas marked and cleared
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
+// the outlines read kept on this device for working offline (req/shell/data/areas-file), with no word of who marked them
+const kept = await keptAreas(page);
+check(JSON.stringify(kept?.[ACME]) === JSON.stringify({ damaged: DAMAGED, interest: INTEREST }) && !/@/.test(JSON.stringify(kept)),
+  "the image's areas as read are kept on this device, their outlines alone", kept);
+// what a device keeps of the image and its study's index, for a visit of the device's own offline below
+const keptHere = await page.evaluate(async () => {
+  const c = await caches.open("rauntruth-images-v1"), out = [];
+  for (const q of await c.keys()) { const r = await c.match(q); out.push({ cache: "rauntruth-images-v1", url: q.url, bytes: [...new Uint8Array(await r.arrayBuffer())], headers: Object.fromEntries(r.headers) }); }
+  return { cached: out, index: localStorage.getItem("rauntruth-study-index") };
+});
 b = await box(page);
 check(!b.topTags && b.ruled, "to the study's owner, the tags show in their field alone, not again read only, ruled off from the channels", b);
 check(JSON.stringify(b.edited) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]) && b.addIn,
@@ -184,8 +219,8 @@ let w0 = studyWrites();
 await page.fill("#file-tags-add", "Batch 2");
 await page.click("#file-tags-go");
 await idle(page);
-check(JSON.stringify(record().tags) === JSON.stringify(["batch-2", "slide-one"]) && record().damaged?.length === 1 && record().interest?.length === 1,
-  "a tag added goes into the study file's tags as one of the image's own, its areas kept", record());
+check(JSON.stringify(record()) === JSON.stringify({ tags: ["batch-2", "slide-one"] }) && areasFile("acme.png").damaged.length === 1 && areasFile("acme.png").interest.length === 1 && !areasWrites("acme.png"),
+  "a tag added goes into the study file's tags as one of the image's own, which holds no areas, its areas file untouched", { record: record(), areas: areasFile("acme.png") });
 check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type", "slide-one"]) && studyWrites() - w0 === 1,
   "and into the image's index entry, its folder's kept, in one write", { entry: entry(), writes: studyWrites() - w0 });
 b = await box(page);
@@ -207,11 +242,11 @@ check(!(await box(page)).tags.some((t) => t.tag === "slide-one"), "and off the I
 w0 = studyWrites();
 asked = await answered(page, false, () => page.click("#areas-damaged-clear"));
 check(asked === "Remove the damaged areas of this image?", "Clear on Damaged areas asks first", asked);
-check(studyWrites() === w0 && record().damaged?.length === 1 && (await box(page)).drawn.damaged === 1, "and the answer no writes nothing, the area kept", record());
+check(studyWrites() === w0 && !areasWrites("acme.png") && areasFile("acme.png").damaged.length === 1 && (await box(page)).drawn.damaged === 1, "and the answer no writes nothing, the area kept", areasFile("acme.png"));
 asked = await answered(page, true, () => page.click("#areas-damaged-clear"));
 b = await box(page);
-check(!record().damaged && !entry().damaged && record().interest?.length === 1, "the answer yes takes the damaged areas off the study file and the index entry, the area of interest kept",
-  { record: record(), entry: entry() });
+check(areasFile("acme.png")?.damaged.length === 0 && areasFile("acme.png").interest.length === 1 && areasWrites("acme.png") === 1 && studyWrites() === w0,
+  "the answer yes empties the damaged areas in the image's areas file, kept with its area of interest, the study's files not written", { areas: areasFile("acme.png"), study: studyWrites() - w0 });
 check(b.damaged.count === "(0)" && b.drawn.damaged === 0 && !b.damaged.clear && b.damaged.markable, "and off the image, the row saying none with no Clear", b);
 
 await page.click("#areas-damaged-mark");
@@ -219,21 +254,136 @@ check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")),
 await page.keyboard.press("Escape");
 check(await page.evaluate(() => !document.querySelector(".lassoing")), "Esc gives the lasso up");
 w0 = studyWrites();
+let a0 = areasWrites("acme.png");
 await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
 b = await box(page);
-check(record().damaged?.length === 1 && entry().damaged?.length === 1 && studyWrites() - w0 === 1, "a damaged area lassoed goes into the study file and the index entry, in one write",
-  { record: record(), entry: entry() });
+let marked = areasFile("acme.png").damaged;
+check(marked.length === 1 && marked[0].by === EMAIL && ISO.test(marked[0].at) && areasWrites("acme.png") - a0 === 1 && studyWrites() === w0,
+  "a damaged area lassoed goes into the image's areas file, with who marked it and when, in one write, the study's files not written", { areas: areasFile("acme.png"), study: studyWrites() - w0 });
 check(b.damaged.count === "(1)" && b.drawn.damaged === 1 && b.damaged.clear, "and shows at once, drawn and counted", b);
 await page.click("#areas-interest-mark"); await lasso(page, 30, 30, 50, 50);
 b = await box(page);
-check(record().interest?.length === 2 && entry().interest?.length === 2 && b.interest.count === "(2)" && b.drawn.interest === 2,
-  "a second area of interest joins the first", { record: record(), count: b.interest.count, drawn: b.drawn });
+check(areasFile("acme.png").interest.length === 2 && areasFile("acme.png").interest[1].by === EMAIL && b.interest.count === "(2)" && b.drawn.interest === 2 && studyWrites() === w0,
+  "a second area of interest joins the first in the areas file", { areas: areasFile("acme.png"), count: b.interest.count, drawn: b.drawn });
 asked = await answered(page, false, () => page.click("#areas-interest-clear"));
-check(asked === "Remove the area of interest of this image?" && record().interest?.length === 2, "Clear on Area of interest asks first, and no keeps it", { asked, record: record() });
+check(asked === "Remove the area of interest of this image?" && areasFile("acme.png").interest.length === 2, "Clear on Area of interest asks first, and no keeps it", { asked, areas: areasFile("acme.png") });
 await answered(page, true, () => page.click("#areas-interest-clear"));
 b = await box(page);
-check(!record().interest && !entry().interest && b.interest.count === "(0)" && b.drawn.interest === 0 && b.interest.greyed, "yes takes it off", { record: record(), b });
+check(areasFile("acme.png")?.interest.length === 0 && areasFile("acme.png").damaged.length === 1 && b.interest.count === "(0)" && b.drawn.interest === 0 && b.interest.greyed && studyWrites() === w0,
+  "yes empties it in the areas file", { areas: areasFile("acme.png"), b });
+check(!/damaged|interest/.test(JSON.stringify([record(), entry()])), "and neither acme.png's tags record nor its index entry holds an area", { record: record(), entry: entry() });
+
+// beta.png has no areas file: the owner's first area makes it, beside the image, and nothing else is written
+await opened(page, "beta.png");
+w0 = studyWrites();
+await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
+b = await box(page);
+marked = areasFile("beta.png")?.damaged;
+check(marked?.length === 1 && marked[0].by === EMAIL && writes.filter(([k, n]) => k === "create" && n === areasName("beta.png")).length === 1 && studyWrites() === w0,
+  "a first area on an image with none makes its areas file beside it, holding that area and who marked it", { areas: areasFile("beta.png"), study: studyWrites() - w0 });
+check(b.damaged.count === "(1)" && b.drawn.damaged === 1 && !/damaged|interest/.test(JSON.stringify([record(BETA), entry(BETA)])),
+  "and shows at once, the image's tags record and index entry gaining nothing", { count: b.damaged.count, record: record(BETA), entry: entry(BETA) });
+// gamma.png shares its name with gamma.tif once the extensions are dropped, so that it can have no areas file of its own
+await opened(page, "gamma.png");
+b = await box(page);
+check(b.damaged.mark && !b.damaged.markable && !b.interest.markable
+  && b.damaged.markHelp === "Another image in this folder has this name. Rename one in Drive so each can have its own areas." && b.interest.markHelp === b.damaged.markHelp,
+  "an image whose name another in its folder shares shows Add Area disabled, its help saying to rename one", b);
+await opened(page, "acme.png");
+// req/shell/drive/outcomes: a tag added once the study file is renamed elsewhere, then once the network has gone: not saved, and
+// taken off the image again
+const addTag = async (t) => { await page.fill("#file-tags-add", t); await page.click("#file-tags-go"); await idle(page); };
+const lost = async (t) => ({ kept: record().tags?.includes(t) ?? false, shown: (await box(page)).tags.some((x) => x.tag === t), said: await page.textContent("#status") });
+const name = settings.name;
+await covering(page, "images.save", "copy", "renamed", async () => { w.renameFile(settings, "renamed elsewhere.json"); await addTag("Lost one"); });
+let gone = await lost("lost-one");
+check(!gone.kept && !gone.shown && /renamed or moved/.test(gone.said), "a tag added once the study file is renamed elsewhere is not saved, is taken off again, and the status says why", gone);
+w.renameFile(settings, name);
+const saving = held();
+w.drive.hold = () => saving.hold();
+await expecting(/Failed to fetch|ERR_INTERNET_DISCONNECTED|ERR_FAILED/, async () => {
+  await covering(page, "images.save", "copy", "offline", async () => {
+    await page.fill("#file-tags-add", "Lost two"); await unsettled(page).click("#file-tags-go");
+    await saving.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await idle(page);
+  });
+  w.drive.hold = () => null; saving.release();
+}, { maybe: true });
+gone = await lost("lost-two");
+check(!gone.kept && !gone.shown && /offline|internet/i.test(gone.said), "a tag added offline is not saved, is taken off again, and the status says so", gone);
+await page.context().setOffline(false);
+// a tag added, and signed out in another tab while its save is under way: not saved, and taken off the image again
+const signing = held();
+w.drive.hold = () => signing.hold();
+await expecting(/401|webmanifest|sign/i, async () => {
+  await covering(page, "images.save", "copy", "signed-out", async () => {
+    await page.fill("#file-tags-add", "Lost three"); await unsettled(page).click("#file-tags-go");
+    await signing.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    w.drive.hold = () => null; signing.release();
+    await idle(page);
+  });
+}, { maybe: true });
+gone = await lost("lost-three");
+check(!gone.kept && !gone.shown && /sign/i.test(gone.said), "a tag added as the sign-in goes elsewhere is not saved, is taken off again, and the status says it needs a sign-in", gone);
 await page.context().close();
+
+// a tagger, where the study's owner marks the areas: what anyone sees, the rows with their eyes and counts, no Add Area, bin or tag field
+page = await open(true, { email: TAGGER, name: "Tagger", study: masked });
+await opened(page, "acme.png");
+b = await box(page);
+check(b.damaged.row && b.damaged.count === "(1)" && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear && !b.adds,
+  "where the study's owner marks the areas, a tagger sees the rows with their eyes and counts, and no Add Area, bin or tag field", b);
+await idle(page);
+await page.context().close();
+
+// where the study's setting says taggers mark the areas: Add Area and the bin on each kind, still no tag field, and an area
+// lassoed saved as theirs
+root.taggersMarkAreas();
+page = await open(true, { email: TAGGER, name: "Tagger", study: masked });
+await opened(page, "acme.png");
+b = await box(page);
+check(b.damaged.markable && b.interest.markable && b.damaged.clear && b.interest.row && !b.adds && !b.edited.length,
+  "where taggers mark the areas, a tagger sees Add Area and the bin, and no tag field", b);
+w0 = studyWrites(); a0 = areasWrites("acme.png");
+await page.click("#areas-damaged-mark"); await lasso(page, 30, 30, 40, 40);
+marked = areasFile("acme.png").damaged;
+check(marked.length === 2 && marked[1].by === TAGGER && ISO.test(marked[1].at) && areasWrites("acme.png") - a0 === 1 && studyWrites() === w0,
+  "and their area lassoed goes into the image's areas file as theirs, the study's files not written", { areas: areasFile("acme.png"), study: studyWrites() - w0 });
+await page.context().close();
+
+// req/shell/data/areas-file: a device keeping acme.png and the outlines read of its areas, before they changed in Drive,
+// shows those outlines where it cannot read the areas file: offline, and where the read fails
+const seededDevice = () => open(true, { study: masked, seed: { "rauntruth-study-index": keptHere.index },
+  cached: keptHere.cached.map((c) => ({ ...c, bytes: Buffer.from(c.bytes) })) });
+const keptShown = async (page) => {
+  const b = await box(page), c = await counted(page);
+  return { damaged: b.damaged.count, interest: b.interest.count, drawn: b.drawn, counted: c };
+};
+const asKept = (k) => k.damaged === "(1)" && k.interest === "(1)" && k.drawn.damaged === 1 && k.drawn.interest === 1 && k.counted.middle && !k.counted.damaged && !k.counted.out;
+if (BLOBS_READ_OFFLINE) {
+  page = await seededDevice();
+  await idle(page);
+  // what the page was saving as the network went says it could not
+  await expecting(NETWORK_GONE, async () => {
+    await page.context().setOffline(true);
+    await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+    await opened(page, "acme.png");
+    const k = await keptShown(page);
+    check(asKept(k), "offline, the image kept here opens with the areas this device kept of it drawn, the damaged one left out of the summary", k);
+  }, { maybe: true });
+  await page.context().close();
+} else console.log(`not checked in this ${ENGINE}: an image kept here opening offline, a blob its offline refuses the page`);
+drive.fails = (c) => c.kind === "list" && !!c.names?.includes(areasName("acme.png"));
+await expecting(/areas|ERR_FAILED|Failed to (fetch|load)|NetworkError|Load failed/, async () => {
+  page = await seededDevice();
+  await opened(page, "acme.png");
+  const k = await keptShown(page);
+  check(asKept(k), "where the areas file cannot be read, the image shows the areas this device kept of it", k);
+  await page.context().close();
+});
+drive.fails = () => false;
 
 // a stage that freezes the study's data: the owner sees what the image carries and edits none of it
 studyFile({ stage: "Review" });
@@ -242,6 +392,12 @@ await opened(page, "acme.png");
 b = await box(page);
 check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.adds && !b.damaged.mark && !b.damaged.clear && b.damaged.row,
   "in Review, the owner sees what anyone does: the tags read only, the areas' rows with their eyes alone", b);
+await page.context().close();
+page = await open(true, { email: TAGGER, name: "Tagger", study: masked });
+await opened(page, "acme.png");
+b = await box(page);
+check(b.damaged.row && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear,
+  "and where taggers mark the areas, a tagger in Review sees no Add Area or bin", b);
 await page.context().close();
 
 // req/shell/image/address: an address of before, naming an image by its number in the study index, opens it

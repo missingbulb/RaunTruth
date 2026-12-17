@@ -9,17 +9,19 @@ const names = await import(path.join(repo, "web", "formats", "image_names.js"));
 const { keptByPage } = await import(path.join(repo, "web", "formats", "accepts.js"));
 
 console.log(JSON.stringify({
-  kept: Object.fromEntries(["RaunTruth-previews.tiff", "rauntruth-previews.tiff", "RAUNTRUTH-x.json", "a_model.json", "a.tif", "model.json", "my_model.json.tif", "xRaunTruth-a.json"]
+  kept: Object.fromEntries(["RaunTruth-previews.tiff", "rauntruth-previews.tiff", "RAUNTRUTH-x.json", "a_model.json", "a.tif", "model.json", "my_model.json.tif", "xRaunTruth-a.json", "a_areas.json", "areas.json", "my_areas.json.tif"]
     .map((n) => [n, names.kept(n)])),
   oneRule: keptByPage === names.kept,
   model: names.modelName("r_4.tif"),
   dotted: names.modelName("a.b.tif"),
   bare: names.modelName("noext"),
+  areas: [names.areasName?.("r_4.tif"), names.areasName?.("a.b.tif"), names.areasName?.("noext")],
   repeated: {
     stem: names.repeated(["r_4.tif", "r_4.png", "b.tif"]),
     same: names.repeated(["r_4.tif", "r_4.tif"]),
     none: names.repeated(["a.tif", "b.tif"]),
     cased: names.repeated(["R_4.tif", "r_4.png"]),
     kept: names.repeated(["a.tif", "a_model.json", "RaunTruth-previews.tiff"]),
+    areas: names.repeated(["a.tif", "a_areas.json"]),
   },
 }));

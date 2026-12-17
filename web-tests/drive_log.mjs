@@ -32,7 +32,8 @@ export async function measured(drive, run) {
   // a batch's parts are answered one after another inside its request: held, each would read as a round
   drive.hold = (call) => (call.batched ? null : new Promise((ok) => gate.push(ok)));
   let done = false;
-  const p = Promise.resolve().then(run).finally(() => { done = true; });
+  // a store's answer (req/shell/drive/outcomes) is waited for as its value
+  const p = Promise.resolve().then(run).then((r) => (typeof r?.orThrow === "function" ? r.orThrow() : r)).finally(() => { done = true; });
   try {
     while (!done) {
       let seen = -1;

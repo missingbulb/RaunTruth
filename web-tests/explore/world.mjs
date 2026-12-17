@@ -1,6 +1,7 @@
 // A world the explorer walks (explore.mjs): a world file of worlds/ (data: the study and its stage, the Drive tree
 // and who Drive's sharing lets read and write it, who is signed in and as what, the window, the world events' weights,
-// and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder)
+// and allow: patterns of what the page says by design in this world, as a stranger refused the study's folder, and
+// settings: what the study file says besides, as Study Setup set it)
 // made real on the stand-in Google of stand_in_drive.mjs, its page open; and the world events, what happens to the
 // person beyond the page: the network going and coming, the token running out, Drive changed elsewhere, Google's picker
 // picked or closed.
@@ -85,6 +86,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
   }
   for (const f of listed) w.of(f).writableBy(...(d.writers || []), ...(d.taggers || []));
+  // settings: keys of the study file as its owner set them in Study Setup (who marks an image's areas, say)
+  if (world.settings) root.saysStudy(world.settings);
   // what the walk's person saves is saved now, so that the page's "saved today" is the persona's today
   drive.clockAt(Date.now());
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
@@ -112,6 +115,8 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   // the files a person could have in the study's folder tree, the page's own made ones and the settings file left out
   const under = (id) => { for (let f = drive.get(id); f; f = drive.get(f.parent)) if (f.id === s.ROOT) return true; return false; };
   const theirs = () => drive.files.filter((f) => !f.folder && under(f.id) && !/^rauntruth-/i.test(f.name) && f.parent && drive.get(f.parent)?.name !== "Previews");
+  // the files the page keeps a copy of: the study's settings file and its models
+  const kept = () => drive.files.filter((f) => !f.folder && (f.parent === s.ROOT || under(f.id)) && (/^rauntruth-/i.test(f.name) || /_model\.json$/.test(f.name)));
   const folders = () => drive.files.filter((f) => f.folder && (f.id === s.ROOT || under(f.id)) && f.name !== "Previews");
   let made = 0;
   // the ids of the files a person removed elsewhere, which Drive answers 404 for from then on
@@ -162,6 +167,21 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
       w.renameFile(f, "renamed " + f.name);
       return was;
     } },
+    driveTrashed: { when: () => theirs().length > 0, run: (n) => {
+      const f = theirs()[n % theirs().length];
+      w.trashFile(f);
+      return f.name;
+    } },
+    // a study file or model saved anew elsewhere, another person's session, say: a key no page reads added to it
+    driveRewritten: { when: () => kept().length > 0, run: (n) => {
+      const f = kept()[n % kept().length];
+      let doc = null;
+      try { doc = JSON.parse(Buffer.from(f.bytes).toString()); } catch { /* not JSON: saved anew as it was */ }
+      w.rewriteFile(f, doc && typeof doc === "object" ? JSON.stringify({ ...doc, edited_elsewhere: n }) : f.bytes);
+      return f.name;
+    } },
+    // Google throttling the site's downloads, or no longer
+    driveThrottles: { when: () => true, run: (n) => { w.driveThrottles(n % 2 === 0); return n % 2 === 0 ? "on" : "off"; } },
     // the owner stops sharing the study's folder with this person
     accessRemoved: { when: () => !!world.user && (drive.readers.get(s.ROOT)?.has(world.user.email) || !!drive.writers.get(s.ROOT)?.has(world.user.email)),
       run: () => { root.unsharedWith(world.user.email); } },

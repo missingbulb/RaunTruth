@@ -1,8 +1,8 @@
 // Drives TestStudy's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT, the study's root, set up from Data Management. Checks req/shell/data/roles (who may save: where the store lets
 // the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the image's model into
-// the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/clear (the Edit History
-// window's), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
+// the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/shared (the Edit History
+// window's Common Model and local edits), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
 // extractions folder, shown GT wanted in the Drive dialog). Exits 1 on a failed check, 2 when it cannot run.
 import { createHash } from "node:crypto";
 import { fromScratch } from "./annotating.mjs";
@@ -10,11 +10,13 @@ import { standIn } from "./stand_in_drive.mjs";
 import { STEP } from "./deadlines.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { idle } from "./page_until.mjs";
 import { readHistory, lastBy } from "../web/models/truth_actions.js";
 import { parseModel } from "../web/models/model_file.js";
 import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
@@ -119,15 +121,52 @@ await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && 
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
 await check(!drive.drive.calls.some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
 
-// Clear all history, at the Edit History window's foot: asks first, naming the image, then forgets the draft Submit kept
-let asked = null;
-page.once("dialog", (d) => { asked = d.message(); d.accept(); });
-await check(await page.evaluate(() => !document.querySelector("#left .gt-clear") && !!document.querySelector("#edit-history:not([hidden]) #eh-clear")),
-  "a study with GT actions has no Clear progress: Clear all history is at the Edit History window's foot");
-await page.click("#eh-clear");
-await check(/History cleared/.test(await page.textContent("#status")) && asked && asked.includes(png.name), "Clear all history asks first, naming the image", asked);
-await check(await page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("gt-drafts", 1); q.onsuccess = () => { const r = q.result.transaction("drafts").objectStore("drafts").getAll(); r.onsuccess = () => ok(r.result.length === 0); }; })),
-  "and forgets the image's draft on this device");
+// Edit History tells the Common Model's edits from this device's (req/shell/ground-truth/shared): what the upload sent folds
+// into one row, its time blue, the algorithm's run standing apart; a mark added since is the device's own, its time orange
+const uploaded = await readHistory(parseModel(FILES.find((f) => f.parent === ROOT && f.name === sub).bytes.toString()).history);
+const sharedEdits = uploaded.filter((a) => !["open", "run", "base"].includes(a.type)).length;
+await page.click("#fx-add");
+await page.waitForFunction(() => document.querySelector("#eh-list > li .when.local"));
+const listed = () => page.evaluate(() => {
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const paint = (el) => { const probe = document.createElement("span"); probe.style.color = el; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
+  return [...document.querySelectorAll("#eh-list > li")].map((li) => {
+    const when = li.querySelector(".when"), what = li.querySelector(".what");
+    return { cls: li.className, what: what?.textContent.trim(), text: li.textContent, local: !!when?.classList.contains("local"), shared: !!when?.classList.contains("shared"),
+      blue: !!when && getComputedStyle(when).color === paint(css("--accent")), orange: !!when && getComputedStyle(when).color === paint(css("--orange")),
+      help: when?.dataset.help ?? "", left: !!when && !!what && when.getBoundingClientRect().right <= what.getBoundingClientRect().left,
+      x: when?.getBoundingClientRect().left, lead: li.firstElementChild?.getBoundingClientRect().left, chev: !!li.querySelector(".eh-fold"), member: li.classList.contains("member") };
+  });
+});
+let rowsNow = await listed();
+const group = rowsNow.find((r) => /\bshared\b/.test(r.cls));
+const mine = rowsNow.filter((r) => r.local);
+await check(!!group && group.what === `Common Model · ${sharedEdits} edit${sharedEdits === 1 ? "" : "s"}` && group.blue && /Go back/.test(group.text)
+  && mine.length === 1 && mine[0].orange && /^Local edit/.test(mine[0].help) && rowsNow.every((r) => !r.what || r.left)
+  && rowsNow.some((r) => /^Algorithm ran/.test(r.what) && r.shared && r.blue) && rowsNow.some((r) => r.what === "Image opened" && r.shared && r.blue),
+  "Edit History folds the Common Model's edits into one blue-timed row, the run and the image's opening under it blue too, the edit since orange and called a local edit, each row's time on its left", rowsNow);
+// the count after "Common Model" is greyed a little (owner, 2026-12-17)
+await check(await page.evaluate(() => { const what = document.querySelector("#eh-list > li.shared .what"), n = what?.querySelector(".count");
+  return !!n && /edits?$/.test(n.textContent) && !what.firstChild.textContent.includes("edit") && getComputedStyle(n).color !== getComputedStyle(what).color; }),
+  "the Common Model's row greys its count of edits, not its name");
+// the times are one column, the fold's chevron in the column of the dot (owner, 2026-12-17)
+const timed = rowsNow.filter((r) => r.x !== undefined);
+await check(timed.length >= 4 && timed.every((r) => r.x === timed[0].x && r.lead === timed[0].lead) && rowsNow.some((r) => r.chev),
+  "every row's time starts in one column, the chevron where the other rows have their dot", timed);
+await check(await page.evaluate(() => !document.querySelector("#eh-clear")), "there is no Clear all history");
+// unfolded, the Common Model's edits each show, their times blue
+await page.click("#eh-list > li.shared .eh-fold");
+rowsNow = await listed();
+const members = rowsNow.filter((r) => r.member), column = rowsNow.find((r) => !r.member && r.x !== undefined)?.x ?? NaN;
+await check(members.length === sharedEdits && members.every((r) => r.blue && /^In the Common Model/.test(r.help) && r.x > column && r.x <= column + 16),
+  "unfolded, each of the Common Model's edits shows, its time blue and indented a little", { column, rowsNow });
+await page.click("#eh-list > li.shared .eh-fold");
+// a click on the folded row goes back to the Common Model: the edit since is undone, struck, and can be redone
+await page.click("#eh-list > li.shared .what");
+rowsNow = await listed();
+await check(rowsNow.some((r) => r.local && /\bundone\b/.test(r.cls)) && /\bhere\b/.test(rowsNow.find((r) => /\bshared\b/.test(r.cls))?.cls ?? "")
+  && await page.evaluate(() => !$("#gt-redo").disabled && $("#gt-submit").disabled),
+  "a click on the Common Model's row goes back to it: the local edit is struck and can be redone, and there is nothing to upload", rowsNow);
 
 // req/shell/extractions/marks-shown: the Drive dialog and the image selector's recents say the image has an extraction of yours saved
 // the row's tag once it reads want, or what it read instead once the step's time is up: a row drawn from what the
@@ -249,13 +288,18 @@ for (const offline of [true, false]) {
       // the network goes as the access is asked
       const asked = held();
       drive.drive.hold = (call) => (/canAddChildren/.test(call.fields) ? asked.hold() : null);
-      await unsettled(page).click("#annotate-scratch");
-      await asked.asked;
-      await page.context().setOffline(true, { cutting: true });
-      drive.drive.hold = () => null;
-      asked.release();
-    } else await fromScratch(page, "#run", { run: false });
-    said = await line(page);
+      said = await covering(page, "tagger.access", "verdict", "offline", async () => {
+        await unsettled(page).click("#annotate-scratch");
+        await asked.asked;
+        await page.context().setOffline(true, { cutting: true });
+        drive.drive.hold = () => null;
+        asked.release();
+        return line(page);
+      });
+    } else {
+      await fromScratch(page, "#run", { run: false });
+      said = await line(page);
+    }
     await page.context().close();
   }, { maybe: true });
   drive.drive.fails = () => false;
@@ -265,4 +309,65 @@ for (const offline of [true, false]) {
     "with Drive failing to answer, the line shows the error, one full stop ending it, and nothing of a sign-in", said);
 }
 
+// req/shell/data/roles: the roles asked as the study opens, and the network gone under the question: no Study Setup and no Upload
+// on a guess, though this user manages the study
+{
+  const asked = held();
+  drive.drive.hold = (call) => (call.batched && /canAddChildren/.test(call.fields) ? asked.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  let shown;
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|roles not read"), async () => {
+    await covering(page, "study.roles", "verdict", "offline", async () => {
+      await asked.asked;
+      // the study's files read first, which the question does not wait on
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's files"));
+      const unread = page.waitForEvent("console", { predicate: (m) => /roles not read/.test(m.text()), timeout: STEP });
+      await page.context().setOffline(true, { cutting: true });
+      await unread;
+    });
+    // the network back as soon as the question failed, so the study's own parts load
+    await page.context().setOffline(false);
+    await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
+    drive.drive.hold = () => null; asked.release();
+    shown = await page.evaluate(() => ({ setup: !document.querySelector("#open-setup").hidden, upload: !document.querySelector("#gt-submit").hidden }));
+    await page.context().close();
+  }, { maybe: true });
+  await check(!shown.setup && !shown.upload, "the roles not answered, neither Study Setup nor Upload is offered on a guess", shown);
+}
+
+// req/shell/study/early-reads: the study's root read as the study opens, and the network gone under it: the reads that take
+// it over meet that themselves
+{
+  const listing = held();
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === drive.ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(new RegExp(NETWORK_GONE.source + "|ERR_FAILED|ERR_INTERNET_DISCONNECTED|not kept|not read"), async () => {
+    await covering(page, "study.earlyRoot", "listing", "offline", async () => {
+      await listing.asked;
+      await page.context().setOffline(true, { cutting: true });
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    await page.context().setOffline(false);
+    drive.drive.hold = () => null; listing.release();
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
+// and the root deleted elsewhere under it: the root's read meets it gone, the reads that take it over meet that themselves
+{
+  const listing = held(), record = FILES.find((f) => f.id === ROOT);
+  drive.drive.hold = (call) => (call.kind === "list" && call.parent === ROOT ? listing.hold() : null);
+  page = await open(true, { at: `${drive.origin}/web/teststudy` });
+  await expecting(/404|not found|not read|not kept/i, async () => {
+    await covering(page, "study.earlyRoot", "listing", "deleted", async () => {
+      await listing.asked;
+      drive.w.removeFile(record);
+      drive.drive.hold = () => null; listing.release();
+      await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the study's root read"));
+    });
+    drive.w.restoreFile(record);
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
 await done(0);

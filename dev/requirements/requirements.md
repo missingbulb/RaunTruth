@@ -121,7 +121,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Google's "G" on it, "Click in to sign back in", and no other line; below it a small Log Out, which signs out
   and reloads the page. Nothing else closes it: no close button, Escape and a click beside it do nothing. The
   button's click renews the token, and the overlay closes and every piece of work that waited goes on by itself as
-  it would have with a live token, making the same requests: an address naming an image and its model opens the
+  it would have with a live token, making the same requests (a request Google refused for a run-out sign-in, read or
+  write, the page's own settings file's included, waits the same way and is sent once more: approved by the owner on
+  2026-12-16, `req/shell/drive/outcomes`): an address naming an image and its model opens the
   study, the image and the model, with no Open Image dialog between. Google's window closed or refused leaves the
   overlay up, a short line under the button saying what went wrong. Offline nothing asks Google
   (`req/shell/drive/renewal`), so the overlay waits for the network. It replaces every message a flow showed of
@@ -194,6 +196,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
   <details>
+
+  Changed by the owner on 2026-12-17: Edit History, Undo and Redo leave the mode button's row for a bar of their own
+  over the image (`req/shell/ground-truth/history`); the row holds the mode button alone.
 
   Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
   History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
@@ -552,8 +557,23 @@ nobody has decided: what the page does there is not a requirement yet.
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
   </details>
 
-- `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
+- `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; its tags are edited there by the study's owner, its areas by whoever the study lets mark them, and an image with neither adds nothing for anyone else.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Add Area and the bin show to those the store lets
+  write the study's root, as below, and, where the study's setting says taggers mark the areas (`areas_by` is `taggers`,
+  `req/shell/study/settings`), also to anyone who may save to its data folders (`req/shell/data/roles`). The stage's freeze
+  holds for both: in a stage that freezes the study's data no one sees them. The tags stay the owner's: a tagger never sees the
+  tag field. Drive still decides what a save may do, so a tagger whom Drive does not let write the image's folder is told
+  Drive's refusal on the status line, as a model's save is. An image whose name another in its folder shares shows Add Area
+  disabled, its hover help saying "Another image in this folder has this name. Rename one in Drive so each can have its own
+  areas." (approved by the owner on 2026-12-17). Test: `web-tests/test_image_study_data_page.py`.
+
+  Changed by the owner on 2026-12-17. An area marked or removed is written to the image's areas file
+  (`req/shell/data/areas-file`), no longer to the study file's tags or the index: read afresh, changed and written back,
+  shown at once, put back where the write fails, and shown as written once it is in, so an area another person added
+  meanwhile appears. The image's tags and description stay in the study file's tags and its index entry, in one write, as
+  below. Test: `web-tests/test_image_study_data_page.py`, `web-tests/test_shared_writes_page.py`.
 
   Changed by the owner on 2026-12-15, after the build was verified. There are no multi-value tags
   (`req/shell/data/tags`): an image's own tag taken off takes off only that tag.
@@ -591,8 +611,13 @@ nobody has decided: what the page does there is not a requirement yet.
   with both open. Test: `web-tests/test_image_study_data_page.py`.
   </details>
 
-- `req/shell/data/area-of-interest` A study owner marks an image's area of interest; the summary counts inside it, and a viewer's own area comes with a warning.
+- `req/shell/data/area-of-interest` An image's area of interest is marked; the summary counts inside it, and a viewer's own area comes with a warning.
   <details>
+
+  Changed by the owner on 2026-12-17. The area of interest is kept in the image's areas file (`req/shell/data/areas-file`),
+  no longer in the study file or its study index. The warning on top of the summary while it counts a mask of the viewer's
+  own reads exactly "This isn't the study's area of interest." (the owner, 2026-12-17). Test:
+  `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`.
 
   Set by the owner on 2026-11-17, and moved on 2026-12-08 into the study page's Image box (`req/shell/data/annotations`),
   where it is marked now, in place of Data Management's Tags box. A study owner lassoes an
@@ -606,8 +631,45 @@ nobody has decided: what the page does there is not a requirement yet.
   warned of. Test: `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
+- `req/shell/data/areas-file` An image's damaged areas and area of interest are kept in one file beside it, `<stem>_areas.json`, each area with its outline, who marked it and when; the study's setting says whether taggers mark them too.
+  <details>
+
+  Set by the owner on 2026-12-17. An image's damaged areas (`req/shell/data/damaged`) and area of interest
+  (`req/shell/data/area-of-interest`) are kept in a file of the image's own, named for it without its extension and ending
+  `_areas.json` (`acme_areas.json` for `acme.png`), in the image's own folder beside its model (`req/shell/extractions/model`), so
+  marking them needs no write to the study's own files, only to that folder. Tentative: the file's format is
+  `rauntruth-areas/1`: `{format, image: {name, sha256 where known}, damaged: [...], interest: [...]}`, each area
+  `{outline, by, at}`, its outline `[[x, y], ...]` in the image's pixels, `by` the email of who marked it and `at` the time; the
+  email is readable by anyone with the folder's link, which the owner accepted. Nothing outside the file carries `by` or `at`:
+  the page, the study's Python and the lab are handed the outlines alone. Reading is tolerant: a file that is not JSON is no
+  areas, an area without an outline of at least three points is left out, and a key the page does not know is kept when the
+  file is written again.
+
+  The file is made only when a first area is marked; taking off every area of a kind writes the file with that kind empty
+  and never trashes it, since Drive lets only a file's owner trash it, the file's id stays the one a person picked
+  (`req/shell/data/drive-access`), and Drive keeps the removed areas in the file's revisions. The file is found by its name
+  in the image's folder, as the model is; where several files have the name (two first marks made at once), the one modified
+  last is read and written, the tie going by id. An image whose name another image in its folder shares once the extension
+  is dropped (`req/shell/extractions/unique-names`) has no areas file and cannot be marked.
+
+  Opening an image looks the file up by name, one request, and downloads it only where there is one, and not again while the
+  visit already holds it unchanged (approved by the owner on 2026-12-17). Tentative: the device keeps the outlines last read
+  for each image, which an image opened offline, or whose read fails, shows. The study's Python is handed the damaged areas
+  only once the read has ended. A save reads the file afresh, applies the one change and writes it back; the last write
+  wins, and Drive keeps the one replaced as a revision. Who marks the areas is the study's setting, `areas_by`: its owners
+  alone, or also anyone who may save to the study's data folders (approved by the owner on 2026-12-17); the file and its
+  place are the same either way. A save Drive refuses because another person's page made the file opens Google's picker on
+  that one file (`req/shell/data/drive-access`). The areas kept in the index file before are not carried over. Test:
+  `web-tests/test_image_areas.py`, `web-tests/test_image_names.py`, `lab/tests/test_lab.py`.
+  </details>
+
 - `req/shell/data/damaged` A study owner marks an image's damaged areas; the study's Python is handed them, the summary leaves them out and every viewer sees them marked.
   <details>
+
+  Changed by the owner on 2026-12-17. An image's damaged areas are kept in its areas file (`req/shell/data/areas-file`), no
+  longer in the study file or its study index; the study's Python is handed them only once that file's read has ended, a
+  call asked for before then waiting for it. The lab reads an image's damaged areas from its areas file, found by listing by link the data folder that holds the image, and stops rather than score
+  without them where a folder cannot be listed (approved by the owner on 2026-12-17).
 
   Set by the owner on 2026-11-17. In place of Edit Image's imperfections (Edit Image is gone), a study owner lassoes
   the damaged areas of an image, on the image itself once Load Original has opened it, in the study page's Image box
@@ -627,6 +689,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/drive-access` A study owner sees, in the folder tree, which of the study's folders the site may write for them.
   <details>
+
+  Changed by the owner on 2026-12-17. An image's areas file (`req/shell/data/areas-file`) joins the site's files in a study
+  that anyone may change as far as Drive's sharing lets them write there; a save of it Google refuses because another
+  person's page made it opens Google's picker on that one file alone. Test: `web-tests/test_shared_writes_page.py`.
 
   Set by the owner on 2026-11-02. In Data Management (`req/shell/data/mode`), the tree shows, for each
   folder: writable, as Drive's sharing lets the user add files there, or view only. The site writes with Google's
@@ -717,8 +783,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_index_page.py`, `web-tests/test_tags.py`.
   </details>
 
-- `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
+- `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json` or `_areas.json`.
   <details>
+
+  Changed by the owner on 2026-12-17. Each image's areas file (`req/shell/data/areas-file`), whose name ends in
+  `_areas.json`, is left out too, by the same rule of the name alone.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
@@ -778,8 +847,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_hidden_tags_page.py`, `web-tests/test_setup_images_page.py`.
   </details>
 
-- `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
+- `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
+
+  Changed by the owner on 2026-12-17. The index and its tags hold no areas: an image's areas are kept in its areas file
+  (`req/shell/data/areas-file`). The `damaged` and `interest` an index file of before holds, on an index entry or an image's
+  tags record, are not read, are not carried over, and leave the file with its next ordinary write, with no write of their
+  own. Test: `web-tests/test_study_root.py`, `web-tests/test_image_study_data_page.py`.
 
   Changed by the owner on 2026-12-15. The index's entries carry no hidden tag: an entry's `tags` are the image's tags
   alone, the hidden tags staying in the file's `tags` section (`req/shell/data/hidden-tags`). Study Setup no longer
@@ -862,6 +936,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/roles` A study names its Drive root; Drive's own sharing decides who sees it, who hands in work and who manages it.
   <details>
 
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Where the study's setting says so (`areas_by` is
+  `taggers`, `req/shell/study/settings`), handing in work includes marking and removing an image's damaged areas and area of
+  interest (`req/shell/data/annotations`, `req/shell/data/areas-file`); otherwise those stay with who manages the study. Test:
+  `web-tests/test_image_study_data_page.py`.
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). There are three levels, each Drive's
   sharing alone: seeing the study is reading its root; handing in work is writing its data folders, every listed
   folder (`req/shell/data/folders`), since a model is saved beside its image (`req/shell/extractions/model`); managing
@@ -869,6 +948,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the owner accepts: Drive's bin keeps a deleted file for 30 days. Opening a study asks Drive whether the signed-in user may write the root and each listed
   folder, the folders in one batched request (approved by the owner, 2026-12-09); Update Common Model is offered for an image where Drive lets them
   write that image's folder. There is no Analysis folder to write. Test: `web-tests/test_study_root.py`, `web-tests/test_gt_drive_page.py`.
+  Where Drive did not answer whether the user may write (offline, throttled, a failure), the page says it could not
+  check and offers nothing either way, never "may not" (`req/shell/drive/outcomes`, set by the owner on 2026-12-16).
 
   Set by the owner on 2026-11-02; moved to the study's root on 2026-11-07. A study's `root` is a link to its
   Google Drive root folder, the only folder the repo names; who may read it is Drive's sharing of it, members only
@@ -974,7 +1055,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Safari, the dimmed backdrop behind a closing dialog, which those browsers draw only while the dialog is open (left so
   by the owner on 2026-11-28). The line
   saying the study's stage keeps its place from the start, so nothing below it is pushed.
-  Edit History draws in toward its toolbar button as it hides. Grid and List change by one fading into the other. The
+  Edit History shrinks back into its bar as it hides. Grid and List change by one fading into the other. The
   button of the step to do
   shines three times and then rests, still the primary. With animations off or reduced motion asked for each of these
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
@@ -1122,6 +1203,27 @@ nobody has decided: what the page does there is not a requirement yet.
   Auto-save images is on. Test: `web-tests/test_storage_page.py`, `web-tests/test_drive_cache_page.py`.
   </details>
 
+- `req/shell/drive/outcomes` Every answer of the storage layer is one of a few outcomes, and every caller says what the page does for each one it can meet.
+  <details>
+
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`). Drive, the sign-in or the
+  network may change behind the page between two of its requests; the layer turns whatever the store answers into one
+  of five outcomes, never an HTTP status: `ok` with what was asked; `missing`, the item is not there for this account
+  (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
+  account may not do that, with why (only a view, the sign-in's box unticked, not picked in Google's window, a file
+  this page did not make, signed out); `changed`, a save that found the file changed since the page read it; and
+  `unknown`, the store could not say now (offline, throttled, or a failure), which the page never shows as a no. Each
+  read or write answers only the outcomes it can meet, and a caller reaches the answer only by saying what it does for
+  each of them, which the type check holds it to (`req/checks/types`). What no caller decides alone is the layer's:
+  a run-out sign-in waits for the user to sign back in (`req/shell/account/sign-in-again`) and the request is then sent
+  once more, a request the network drops ends at once, throttling is kept and counted once for every caller, and every
+  page of a listing is read. A file in Drive's bin is `missing` where its details are read or it is listed, and to a save into it or into a binned
+  folder, which reads the bin from Drive's answer to the save. A study's
+  settings or model file the page holds the id of, whose name the page's lookup no longer finds (renamed in Drive), is
+  asked for by that id once and met as `changed`, never written again beside it. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_store_matrix.py`.
+  </details>
+
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
   <details>
 
@@ -1180,7 +1282,6 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-12-15). Offline, no click asks Google: its window could show only the
   browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
-
 
 - `req/shell/drive/stacks` A stack opened from Drive shows in 3D in the dialog's thumbnail.
   <details>
@@ -1591,19 +1692,6 @@ nobody has decided: what the page does there is not a requirement yet.
   not done. Test: `web-tests/test_gt_areas.py`.
   </details>
 
-- `req/shell/ground-truth/clear` Clear all history, in the Edit History window, forgets the open image's draft on this device and returns to the algorithm's output.
-  <details>
-
-  Set by the owner on 2026-11-05, as Clear progress, beside Save: a tagger's progress on an image is kept in
-  the browser so they can come back to it, and clearing forgets only the open image's. Changed by the owner on 2026-11-17:
-  every study keeps its ground truth as GT actions (`req/shell/ground-truth/history`), so it is Clear all history…, at
-  the foot of the Edit History window, and there is no Clear progress. It asks first, naming the image, then forgets this
-  image's draft on this device and returns the model to the algorithm's output, or to the base the log stands on when a
-  run is not its root (the stored ground truth a draft was read as): the question and the
-  status line say which; other images keep theirs and anything saved stays in Drive. Test:
-  `web-tests/test_gt_history_page.py`.
-  </details>
-
 - `req/shell/ground-truth/draft` A tagger's draft of the image open is their GT actions kept on this device, saved by Save Draft and offered by Load draft.
   <details>
 
@@ -1613,8 +1701,7 @@ nobody has decided: what the page does there is not a requirement yet.
   saved by Save Draft (`req/shell/ground-truth/save-draft`) and offered by Load draft (`req/shell/ground-truth/draft-offer`);
   Continue local annotation work, in the Annotations box (`req/shell/annotate/choice`), loads it and enters annotation
   mode, the walk beginning at the first item not done. Manage storage lists a draft among its image's selections; one an earlier version kept in the settings' storage
-  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Clear all history forgets
-  the draft (`req/shell/ground-truth/clear`). Tests: `web-tests/test_gt_history_page.py`.
+  (`gt-draft|…`) is deleted (`req/shell/ground-truth/old-stores`). Tests: `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Continue in the Analysis box; nothing is loaded unasked, and edit mode offers no load of its own.
@@ -1682,6 +1769,15 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/ground-truth/history` A tagger's ground truth is an ordered log of GT actions, undone and redone one at a time down to the algorithm's run.
   <details>
+
+  Changed by the owner on 2026-12-17, choosing between mock-ups after neither the image's toolbar nor the Analysis box
+  read as their place: Undo, Redo and Edit History's switch are one small bar floating over the image at its bottom
+  right, in that order, the switch set apart by a divider, its buttons icons alone; the bar is there while any of its
+  buttons is. Corrected by the owner the same day, as the avatar's menu opens around the avatar: the switch expands
+  the bar into the Edit History window and collapses it back. The bar stays where it is, as the window's bottom-right
+  corner, and the window grows out of it up and to the left and shrinks back into it, animated where animations are
+  on; the window's ✕ collapses it too. Its foot is the bar's row, with no hint line (the switch's tooltip says a row is
+  clicked to go back to it), and no Clear all history (`req/shell/ground-truth/shared`). Test: `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
   mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
@@ -1877,6 +1973,22 @@ nobody has decided: what the page does there is not a requirement yet.
   and where the study file names none it is found by that name, or by `Extractions`, the name of before, which the owner renames in the
   store; the page says "the Analysis folder", adding "named Extractions in Drive" while that is its name there. Tests: `web-tests/test_study_root.py`,
   `web-tests/test_gt_drive_page.py`.
+  </details>
+
+- `req/shell/ground-truth/shared` Edit History tells the Common Model's edits from this device's own: their times blue and orange, the Common Model's folded into one row that goes back to it.
+  <details>
+
+  Set by the owner on 2026-12-17, in place of Clear all history, which forgot the image's draft on this device and which they
+  found scary: each edit's time, at the row's left, is blue where the Common Model holds the edit and orange where it is
+  only a local edit, with no icons; its tooltip says which ("Local edit, only on this device", "In the Common Model"),
+  then who made it. The Common Model's edits fold into one row, folded at first, "Common Model · N edits", its chevron
+  unfolding them and a click on it, Go back, returning to the last of them: users care most for their own edits. The
+  algorithm's runs, the image's opening and a base stand apart, each in its own row. The Common Model is the
+  one this device last loaded or updated, kept with the draft; nothing more is fetched to mark the rows. Corrected by
+  the owner the same day: what lies under the Common Model is in it too, so the run and the image's opening under it are
+  blue; the times are one column, a fold's chevron in the column of the current row's dot, and only the edits unfolded
+  from the Common Model's row indented, a little; the count after "Common Model" greyed a little. Tests:
+  `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.
@@ -3299,7 +3411,8 @@ nobody has decided: what the page does there is not a requirement yet.
   is in flight: the server's small logo, turning, and "Loading from Google Drive: <what>" ("Saving to …" for a write; the bare
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
-  the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
+  the next call to that server or six seconds on; one Drive refused (the file gone, or not this account's) was answered, says no
+  failure there, and the page says what the refusal means where it was asked (`req/shell/drive/outcomes`). The helper also gives a call a place on the page (`req/setup/loading`). It adds no
   call and changes none's time: it only watches. Set by the owner on 2026-12-10: Drive's logo turns only for a request that
   goes out to Drive; a read the storage layer answers from memory or this device shows no call (`req/shell/drive/storage`). The account's settings kept in Drive, the list of studies, the version history and
   the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the
@@ -3680,6 +3793,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
 
+  Changed by the owner on 2026-12-17. A study is stored as its data folders, each image's model and areas file beside it
+  (`req/shell/extractions/model`, `req/shell/data/areas-file`), its Literature folder and the two files at its root; the
+  index file no longer holds the images' areas.
+
   Changed by the owner on 2026-12-15, after the build was verified. The settings file holds no grouping tag: a `group`
   key of before is neither read nor written, and stays as it is (`req/shell/load/study-images`).
 
@@ -3753,6 +3870,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage is asked for at once, at most six in flight together and the index file first: the settings file names each file by id, and no read waits on what another read holds.
   <details>
+
+  Changed by the owner on 2026-12-17. Opening an image looks its areas file (`req/shell/data/areas-file`) up by name in the
+  image's folder, one request, and, only where there is one, downloads it, a second that waits on the first (approved by
+  the owner on 2026-12-17), not again while the visit holds it unchanged. Test: `web-tests/test_page_loads_page.py`,
+  `web-tests/test_study_reads_order_page.py`, `web-tests/test_study_remembered_reads_page.py`.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. The lab reads the same two files (`req/lab/study-file`). The owner's rule of 2026-12-09: no
   double hop, no "read a file and, from what it says, read another". The settings file (`req/shell/study/one-file`)
@@ -3867,6 +3989,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/settings` What a study's owner changes lives in the study's settings file on Drive, set on Study Setup; `study.json` holds only what is tied to the code.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). The settings file also holds who marks an
+  image's areas, `areas_by`: `owner` for those who manage the study alone, `taggers` for anyone who may save to its data
+  folders too (`req/shell/data/annotations`); any other value is none. Where the file holds none the page goes on with
+  `owner`, what every study did before, and the next ordinary write of the file writes it; no write is made to fill it in, and
+  a file saying `taggers` is never overwritten by it. Test: `web-tests/test_study_root.py`.
 
   Changed by the owner on 2026-12-15. The label of each result measure is dropped: Results titles a measure by its
   own title from `study.json` (`req/setup/results`), Study Setup sets no label, and a `measures` key a settings file
@@ -4867,8 +4995,16 @@ nobody has decided: what the page does there is not a requirement yet.
   the number; no row names where models live, which Sources says. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
-- `req/setup/settings/tagging` Tagging settings holds the areas per image and the ring colour, each with hover help, and a preview showing both.
+- `req/setup/settings/tagging` Tagging settings holds the areas per image, the ring colour and who marks an image's areas, each with hover help, and a preview showing the first two.
   <details>
+
+  Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). The section also holds a checkbox, "Taggers mark
+  damaged areas and areas of interest", with its `(?)`: "Ticked, anyone who may save to the study's data folders adds and
+  removes an image's damaged areas and area of interest. Unticked, only those who manage the study do." It is the settings
+  file's `areas_by` (`req/shell/study/settings`): ticked writes `taggers`, unticked `owner`, in one write that keeps every other
+  key, the status line then saying "Saved who marks the areas to the study."; where the file says none it shows unticked and
+  nothing is written. It cannot be changed in a stage that freezes the study's data. Test:
+  `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_page.py`.
 
   Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
 
@@ -5242,7 +5378,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
   and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
   frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
   count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
   recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
@@ -5350,6 +5486,30 @@ starting the longest of its tests first on two workers per core (set by the owne
   Test: `web-tests/test_storage_read_cost.py`, `web-tests/test_setup_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
+- `req/checks/store-matrix` Every place the page asks the storage layer something has a test for each outcome it can meet after a change behind its back, or the owner's word that the case is not supported.
+  <details>
+
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`), from their picture of an
+  action, a change in the world behind it, and a second action meeting that change at its door. What the first action
+  matters for is what it left the page holding: an id, a copy of a file's contents, a verdict (who may write), a
+  listing, or the sign-in. One table, `web-tests/store_matrix.json`, says for each held thing and each change behind
+  the page (deleted or binned, renamed or moved, edited elsewhere, sharing changed, sign-in run out or signed out
+  elsewhere, offline) which outcome the next request meets (`req/shell/drive/outcomes`), that the layer absorbs it,
+  that it cannot happen, or that it reaches no request at all; each such silent case carries the owner's decision.
+  Every place in the page's code that settles a store answer (`settle("<site>", …)`) is found from the code itself,
+  with the outcomes it handles and what it holds (by its operation, or a `// holds:` line above it), and a census fails
+  while any of its outcomes past `ok` has neither a test that drives the chain (something held, the change, the
+  place's request) and shows that place's handler ran, nor an `unsupported` test, nor a `// kept away: <outcome>: <why>`
+  line above it saying why the page never meets it there. An outcome no change of the table gives for what the place
+  holds is no cell: its handler is there for the type alone, and the census lists it apart as one that cannot arise. Set
+  by the owner on 2026-12-17: for a read, a sign-in that lost its access is absorbed, as the page asks for the sign-in
+  again before it reads. A contract test under Node plays
+  every operation of the layer against every change on the Drive fake and checks the outcome the table names. The
+  cells together stay under a time budget, `web-tests/store_matrix_budget.json`. `dev/requirements/store-matrix.GENERATED.md`
+  shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
+  `web-tests/test_store_contract.py`.
+  </details>
+
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
   <details>
 
@@ -5384,7 +5544,11 @@ starting the longest of its tests first on two workers per core (set by the owne
   driver's own steps between them. A run printing every test's time (`--durations=0`,
   as the weekly `test-balance` task's run does) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
-  and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
+  and reason. Asked with `WAIT_LEDGER_WHERE`, the ledger also tells each reason's time by the call that spent it (its
+  Playwright method, the first place in the tests' own code, the driver) and the page's work by the name it began
+  under; `waits.py groups` reads a run into each kind of test's durations and time by reason, `waits.py blocks` into
+  each reason's heaviest call sites, each with a figure, and `waits.py record` appends a run's groups and reasons to
+  `dev/tools/perf/test_timings.json`, a trend that fails nothing (the `measuring-test-time` skill). A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
   and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
   `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
   stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`, `web-tests/test_wait_ledger.py`.

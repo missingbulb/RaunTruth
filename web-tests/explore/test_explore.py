@@ -94,6 +94,24 @@ def test_the_files_a_study_keeps_offline_are_on_the_cdn_fake_as_they_are_on_the_
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 
+def test_the_browsers_404_for_a_file_removed_behind_the_page_is_no_finding_of_its_own(tmp_path):
+    """req/checks/store-matrix: a change the walk makes behind the page (Table 1's missing) causes the browser's own line
+    for the refused load; the walk allows it, and holds the page to the rest."""
+    load = {'kind': 'click', 'family': 'load', 'confirm': False}
+    plan = {'world': {'name': 'owner', 'path': os.path.join(HERE, 'worlds', 'owner.json')}, 'seed': 11, 'focus': [], 'plants': [],
+            'steps': [{'i': 0, 'action': {'kind': 'event', 'event': 'driveAdded', 'family': 'Drive elsewhere', 'n': 734, 'confirm': False}},
+                      {'i': 1, 'action': {'kind': 'event', 'event': 'driveRemoved', 'family': 'Drive elsewhere', 'n': 372, 'confirm': False}},
+                      {'i': 2, 'action': {**load, 'key': '#load-remote', 'text': 'Open from Google Drive'}},
+                      {'i': 3, 'action': {**load, 'key': '#remote-list > button:nth-of-type(5)', 'confirm': True}},
+                      {'i': 4, 'action': {**load, 'key': '#remote-open', 'text': 'Open'}}]}
+    (tmp_path / 'plan.json').write_text(json.dumps(plan), encoding='utf-8')
+    run = explore(tmp_path / 'run', '--replay', str(tmp_path / 'plan.json'))
+    # the file removed is the one the dialog still lists, picked and opened
+    assert run['steps'][1]['action'].get('said') == 'Überblick ölfärbung.png', [s['action'] for s in run['steps']]
+    assert any('Überblick ölfärbung.png' in s['action'].get('text', '') or 'status of 404' in json.dumps(s.get('heard', [])) for s in run['steps'][3:]), run['steps'][3:]
+    assert not [f for f in run['findings'] if f['oracle'] == 'console'], run['findings']
+
+
 @pytest.mark.chromium_only
 def test_a_screenshot_for_the_owner_has_two_device_pixels_to_a_css_pixel(tmp_path):
     from PIL import Image

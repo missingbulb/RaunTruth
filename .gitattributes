@@ -2,4 +2,5 @@
 *states.GENERATED.* merge=ours
 # the recording of what each test read writes this; a conflict takes either side, and it is measured again (reads.py)
 dev/tools/test-image/test_reads.GENERATED.json merge=ours
+dev/requirements/store-matrix.GENERATED.md merge=ours
 studies/*/test-records/test_reads.GENERATED.json merge=ours

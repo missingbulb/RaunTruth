@@ -2,7 +2,7 @@
 // study's summary counts. The shell draws, keeps and shows it; the study reads its outlines and decides what lies
 // inside. Only a study whose study.json says it can count inside a mask (summary.mask) is offered it. On a flat image the
 // lasso is drawn on the image; on a stack shown in 3D, on the stack seen from straight above, through every slice.
-// Outlines are [[x, y], ...] in the image's pixels. The study owner's areas of the image (req/shell/data/damaged,
+// Outlines are [[x, y], ...] in the image's pixels. The study's areas of the image (req/shell/data/damaged,
 // req/shell/data/area-of-interest) are drawn here too, whoever views it: its damaged areas, which no summary counts,
 // and its area of interest, which the summary starts from; a mask of the viewer's own in its place is warned of.
 import { svgEl } from "../../base/svg.js";
@@ -70,9 +70,9 @@ function complex(mask) {
  * @param {(text: string | null, giveUp?: (() => void) | null) => void} deps.hint
  */
 export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, restated, hint }) {
-  // owned: the study owner's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
+  // owned: the study's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
   let mask = /** @type {Point[][]} */ ([]), key = /** @type {string | null} */ (null), lasso = /** @type {Lasso | null} */ (null), over3d = /** @type {SVGSVGElement | null} */ (null), listening = false, owned = /** @type {{damaged: Point[][], interest: Point[][]}} */ ({ damaged: [], interest: [] }), mine = false;
-  // which of the owner's areas are drawn (req/shell/data/annotations): hiding one draws it no more, and counts as before
+  // which of the study's areas are drawn (req/shell/data/annotations): hiding one draws it no more, and counts as before
   const drawn = { damaged: true, interest: true };
   /** @type {((mask: Point[][]) => void)[]} */
   const heard = [];
@@ -137,7 +137,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     if (under && g.compareDocumentPosition(under) & Node.DOCUMENT_POSITION_FOLLOWING) g.before(under);
   }
 
-  // the study owner's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined. On the
+  // the study's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined. On the
   // flat image they are drawn on their own layer; on a stack, the group to put in the 3D view's overlay is returned
   /**
    * @param {MaskViewer} v
@@ -164,7 +164,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
   }
 
   // ---------- Add mask: the whole image in view, from straight above on a stack, then a lasso by dragging ----------
-  // done(points): a lasso the study owner draws for one of the image's areas, in place of the summary's mask
+  // done(points): a lasso drawn for one of the image's areas, in place of the summary's mask
   const HINT = "Drag around the area to count";
   /**
    * @param {(pts: Point[]) => void} [done]
@@ -222,7 +222,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       // inside the mask and in no damaged area (req/shell/data/damaged)
       /** @type {(x: number, y: number) => boolean} */
       inside: (x, y) => insideMask(mask, x, y) && !owned.damaged.some((p) => inPolygon(p, x, y)),
-      // the study owner's damaged areas of the image open
+      // the study's damaged areas of the image open
       /** @type {() => Point[][]} */
       damaged: () => owned.damaged.map((p) => p.map((q) => [...q])),
       /**
@@ -238,7 +238,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       const own = key ? readJSON(key, null) : null;
       mine = Array.isArray(own); mask = mine ? /** @type {Point[][]} */ (own) : []; changed();
     },
-    // the study owner's areas of the image open, as the study index gives them: the area of interest is the mask
+    // the study's areas of the image open, as its areas file gives them: the area of interest is the mask
     // while the viewer has none of their own
     /** @param {{damaged?: Point[][], interest?: Point[][]}} [areas] */
     areas({ damaged = [], interest = [] } = {}) {
@@ -246,10 +246,10 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       if (!mine) mask = interest.map((p) => p.map((q) => [...q]));
       changed();
     },
-    // a lasso for one of the study owner's areas: done(points) once it is drawn
+    // a lasso for one of the study's areas: done(points) once it is drawn
     /** @type {(done: (pts: Point[]) => void, hint: string) => void} */
     lassoFor: (done, hint) => start(done, hint),
-    // the owner's damaged areas or area of interest (kind) drawn on the image or not
+    // the study's damaged areas or area of interest (kind) drawn on the image or not
     /**
      * @param {AreaKind} kind
      * @param {boolean} on

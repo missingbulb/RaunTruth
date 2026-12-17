@@ -77,3 +77,10 @@ def test_a_walk_cut_short_writes_no_index(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()
     run('data_mode_cut_walk_driver.mjs', answers[0], answers[1], str(root))
+
+
+def test_the_store_cells_of_data_management(answers, tmp_path):
+    """req/checks/store-matrix: each place Images & Models settles a store answer, met by a change behind the page."""
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('data_cells_driver.mjs', answers[0], answers[1], str(root))

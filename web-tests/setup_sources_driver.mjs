@@ -8,6 +8,9 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle, until } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -124,4 +127,106 @@ await expecting(/503|GitHub|Failed to load/, async () => { await chosen(page); }
 const down = await sections(page);
 await check(/GitHub did not answer/.test(down.github.rows.format ?? "") && /\.png/.test(down.store.rows.accepted ?? "") && "root" in down.store.rows,
   "with GitHub down the model format's place says GitHub did not answer, and the Drive section stands", down);
+// The store matrix's cells of Sources (req/checks/store-matrix): each change made behind the page while it rests, or the network
+// cut under a request held for it, and the section's next request meeting it
+w.github.down(false);
+studyFile({ stage: "Develop", folders: [alpha.id] });
+page = await open(true, { setup: true });
+await idle(page);
+const status = () => page.textContent('[data-panel="sources"] [role=status]');
+// the calls that match held from act() on, the network cut once the first is asked, and shown() awaited; returns what lets them go
+const cutUnder = async (match, act, shown) => {
+  const h = held();
+  drive.hold = (c) => (match(c) ? h.hold() : null);
+  await act();
+  await h.asked;
+  await page.context().setOffline(true, { cutting: true });
+  await shown();
+  return async () => { drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+};
+let back;
+// the section's first read, its names and the Data folder's listing, met by the network going
+const readCut = () => cutUnder((c) => c.kind === "batch" || c.kind === "list", () => aspect(page, "sources"),
+  () => until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]')));
+const offeredNone = async () => {
+  const rows = (await sections(page)).store.rows;
+  await check(/—/.test(rows["data:" + alpha.id] ?? "") && !Object.keys(rows).some((k) => k.startsWith("unlisted")),
+    "offline as Sources is read: the folders' names stand as a dash, and no folder is offered to add", rows);
+};
+const settingsFile = root.studyFile();
+await expecting(/not read|not listed|not saved|not synced|offline|disconnected/i, async () => {
+  await covering(page, "sources.names", "id", "offline", async () => { back = await readCut(); await offeredNone(); });
+  await back();
+  // a pasted link: whether it is shared by link, met by the network going; the save after it fails offline
+  await page.fill('[data-panel="sources"] input[type=url]', `https://drive.google.com/drive/folders/${elsewhere.id}`);
+  await covering(page, "sources.publicly", "verdict", "offline", async () => {
+    back = await cutUnder((c) => c.id === elsewhere.id, () => unsettled(page).click('[data-panel="sources"] button:has-text("Add folder")'),
+      () => until(page, () => document.querySelector('[data-panel="sources"] [role=status]').classList.contains("err")));
+    await check(/offline|internet/i.test(await status()) && !saved().includes(elsewhere.id), "offline as a pasted folder is added: the section says so, and the study file is as it was", { said: await status(), saved: saved() });
+  });
+  await back();
+  // the save itself met by the network going
+  await covering(page, "sources.folders", "copy", "offline", async () => {
+    back = await cutUnder((c) => c.kind === "write" && c.id === settingsFile.id, () => unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]'),
+      () => until(page, () => document.querySelector('[data-panel="sources"] [role=status]').classList.contains("err")));
+    await check(/offline|internet/i.test(await status()), "offline as a folder is taken out: the section says so", await status());
+  });
+  await back();
+});
+// the held write, let go, went through
+studyFile({ folders: [alpha.id] });
+// the settings file renamed elsewhere since the page read it: the save stops, saying so
+w.renameFile(settingsFile, "renamed.json");
+await covering(page, "sources.folders", "copy", "renamed", async () => {
+  await page.click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+  await check(/renamed or moved/.test(await status()) && JSON.parse(settingsFile.bytes.toString()).folders.includes(alpha.id), "the settings file renamed elsewhere: Remove from study writes nothing and says why", await status());
+});
+w.renameFile(settingsFile, "rauntruth-study.json");
+await page.context().close();
+// the Data folder's listing alone met by the network going, on a page of its own: the section reads once a visit
+page = await open(true, { setup: true });
+await idle(page);
+await expecting(/not read|not listed|not synced|offline|disconnected/i, async () => {
+  await covering(page, "sources.unlisted", "listing", "offline", async () => { back = await readCut(); await offeredNone(); });
+  await back();
+});
+// last on this page, as it signs it out: signed out in another tab as a folder is taken out, the save's write held for it
+await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+  await covering(page, "sources.folders", "copy", "signed-out", async () => {
+    const h = held();
+    drive.hold = (c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null);
+    await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    drive.hold = () => null; h.release();
+    await until(page, () => /^Not saved/.test($("#status").textContent));
+    await idle(page);
+    const said = await page.textContent("#status");
+    await check(/signed out/i.test(said) && saved().includes(alpha.id), "signed out elsewhere as a folder is taken out: the status line says why, and the study file is as it was", { said, saved: saved() });
+  });
+});
+await page.context().close();
+// the Data folder deleted elsewhere: its listing finds nothing, and no folder is offered to add
+w.removeFile(data.record);
+page = await open(true, { setup: true });
+await idle(page);
+await expecting(/not listed|404/i, async () => {
+  await covering(page, "sources.unlisted", "listing", "deleted", async () => {
+    await chosen(page);
+    const rows = (await sections(page)).store.rows;
+    await check(!Object.keys(rows).some((k) => k.startsWith("unlisted")) && /Alpha/.test(rows["data:" + alpha.id] ?? ""), "the Data folder deleted elsewhere: none of its folders is offered, the study's own listed", rows);
+  });
+});
+// last, as it bins the settings file: binned elsewhere as the save is under way, the save lands in the bin, and says it did not save
+await covering(page, "sources.folders", "copy", "trashed", async () => {
+  const h = held();
+  drive.hold = (c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null);
+  await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+  await h.asked;
+  w.trashFile(settingsFile);
+  drive.hold = () => null; h.release();
+  await until(page, () => document.querySelector('[data-panel="sources"] [role=status]').classList.contains("err"));
+  await idle(page);
+  await check(/bin/i.test(await status()), "the settings file binned under the save: the section says it is in the bin", await status());
+});
 await done(0);

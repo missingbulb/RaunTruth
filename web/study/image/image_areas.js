@@ -1,0 +1,134 @@
+// An image's areas file (req/shell/data/areas-file): its damaged areas and area of interest, kept in `<stem>_areas.json` in the
+// image's own folder, each area its outline with who marked it and when. Reading goes through `reader` (named(folder, names) as
+// the entries of those names, text(id), fresh: the same past the storage layer's cache); writing through `writer` (create(parent,
+// name, blob), replace(id, blob)). A kind with every area taken off is written empty, never trashed: the store lets only a file's
+// owner trash it.
+"use strict";
+import { areasName, repeated } from "../../formats/image_names.js";
+
+export const AREAS_FORMAT = "rauntruth-areas/1";
+const KINDS = /** @type {const} */ (["damaged", "interest"]);
+
+/** @typedef {"damaged" | "interest"} AreaKind */
+/** @typedef {number[][]} Outline */
+/** @typedef {{outline: Outline, by?: string, at?: string, [key: string]: unknown}} Area */
+/** @typedef {{format: string, image?: {name: string, sha256?: string}, damaged: Area[], interest: Area[], [key: string]: unknown}} AreasDoc */
+/** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} AreasEntry */
+/** @typedef {{named(folder: string, names: string[]): Promise<AreasEntry[]>, text(id: string): Promise<string>, fresh?: AreasReader}} AreasReader */
+/** @typedef {{create(parent: string, name: string, blob: Blob): Promise<{id: string, sha256Checksum?: string | null}>, replace(id: string, blob: Blob, options?: object): Promise<{id: string, sha256Checksum?: string | null}>}} AreasWriter */
+/** @typedef {{name: string, sha256?: string | null}} AreasImage */
+/** @typedef {{id: string, sha: string | null, modified: string | null}} AreasFile */
+/** @typedef {(doc: AreasDoc) => AreasDoc} AreasChange */
+
+/** @param {unknown} p */
+const point = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === "number" && Number.isFinite(v));
+/** @param {unknown} a @returns {a is Area} */
+const usable = (a) => !!a && typeof a === "object" && Array.isArray(/** @type {Area} */ (a).outline)
+  && /** @type {Area} */ (a).outline.length >= 3 && /** @type {Area} */ (a).outline.every(point);
+
+/** @returns {AreasDoc} */
+const empty = () => ({ format: AREAS_FORMAT, damaged: [], interest: [] });
+
+// the file's text as a document: one that is not JSON is no areas, and an area without an outline of three [x, y] points is left out
+/**
+ * @param {string} text
+ * @returns {AreasDoc}
+ */
+export function parseAreas(text) {
+  let got;
+  try { got = JSON.parse(text); } catch { console.warn("An image's areas file is not JSON: it is read as no areas."); return empty(); }
+  if (!got || typeof got !== "object" || Array.isArray(got)) return empty();
+  const doc = { ...got, format: typeof got.format === "string" ? got.format : AREAS_FORMAT };
+  for (const k of KINDS) doc[k] = Array.isArray(got[k]) ? got[k].filter(usable) : [];
+  return /** @type {AreasDoc} */ (doc);
+}
+
+// the outlines alone, by kind: what the page, the study's Python and the summary are handed
+/**
+ * @param {AreasDoc} doc
+ * @returns {{damaged: Outline[], interest: Outline[]}}
+ */
+export const outlinesOf = (doc) => ({ damaged: doc.damaged.map((a) => a.outline), interest: doc.interest.map((a) => a.outline) });
+
+/** @param {AreasDoc} doc */
+export const areasText = (doc) => JSON.stringify(doc);
+
+// a change adding an area of that kind, marked by `by` at `at`
+/**
+ * @param {AreaKind} kind
+ * @param {Outline} outline
+ * @param {string} by
+ * @param {string} at
+ * @returns {AreasChange}
+ */
+export const withArea = (kind, outline, by, at) => (doc) => ({ ...doc, [kind]: [...doc[kind], { outline, by, at }] });
+// a change taking off every area of that kind
+/**
+ * @param {AreaKind} kind
+ * @returns {AreasChange}
+ */
+export const without = (kind) => (doc) => ({ ...doc, [kind]: [] });
+
+// what this visit last read or wrote of each areas file, by its id: its SHA-256 and document
+/** @type {Map<string, {sha: string, doc: AreasDoc}>} */
+const held = new Map();
+
+// the image's areas file in its folder, or null: the one modified last where several have its name
+/** @type {(reader: AreasReader, folder: string, image: AreasImage) => Promise<AreasEntry | null>} */
+async function fileOf(reader, folder, image) {
+  const name = areasName(image.name), got = (await reader.named(folder, [name])).filter((f) => !f.folder && f.name === name);
+  got.sort((a, b) => (a.modified ?? "").localeCompare(b.modified ?? "") || a.id.localeCompare(b.id));
+  return got.at(-1) ?? null;
+}
+/** @type {(f: AreasEntry) => AreasFile} */
+const fileEntry = (f) => ({ id: f.id, sha: f.sha ?? null, modified: f.modified ?? null });
+
+// The image's areas as its folder holds them now, {file, doc}: one request looking the file up by name, and a download only
+// where there is one this visit does not already hold unchanged. names: the file names of the image's folder; an image another
+// of them shares its name with has no areas file, and nothing is asked.
+/**
+ * @param {object} read
+ * @param {AreasReader} read.reader
+ * @param {string} read.folder
+ * @param {AreasImage} read.image
+ * @param {string[]} read.names
+ * @returns {Promise<{file: AreasFile | null, doc: AreasDoc}>}
+ */
+export async function readAreas({ reader, folder, image, names }) {
+  if (repeated(names).includes(image.name)) return { file: null, doc: empty() };
+  reader = reader.fresh ?? reader;
+  const f = await fileOf(reader, folder, image);
+  if (!f) return { file: null, doc: empty() };
+  const had = held.get(f.id);
+  if (had && f.sha && had.sha === f.sha) return { file: fileEntry(f), doc: had.doc };
+  const doc = parseAreas(await reader.text(f.id));
+  if (f.sha) held.set(f.id, { sha: f.sha, doc });
+  return { file: fileEntry(f), doc };
+}
+
+// The change applied to the image's areas file as it is now, read afresh, and written back, {file, doc}; the file is made only
+// where the change leaves an area in it, else nothing is written and file is null. The last write wins; the store keeps the one
+// replaced as a past version. {refused: "repeated"}, nothing asked or written, where another of names shares the image's name.
+/**
+ * @param {object} save
+ * @param {AreasReader} save.reader
+ * @param {AreasWriter} save.writer
+ * @param {string} save.folder
+ * @param {AreasImage} save.image
+ * @param {string[]} save.names
+ * @param {AreasChange} save.change
+ * @returns {Promise<{file: AreasFile | null, doc: AreasDoc} | {refused: "repeated"}>}
+ */
+export async function saveAreas({ reader, writer, folder, image, names, change }) {
+  if (repeated(names).includes(image.name)) return { refused: "repeated" };
+  reader = reader.fresh ?? reader;
+  const f = await fileOf(reader, folder, image);
+  const was = f ? parseAreas(await reader.text(f.id)) : empty();
+  const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
+  if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
+  const blob = new Blob([areasText(doc)], { type: "application/json" });
+  const w = f ? await writer.replace(f.id, blob) : await writer.create(folder, areasName(image.name), blob);
+  const sha = w.sha256Checksum ?? null;
+  if (sha) held.set(w.id, { sha, doc });
+  return { file: { id: w.id, sha, modified: null }, doc };
+}

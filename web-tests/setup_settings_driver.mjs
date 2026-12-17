@@ -15,6 +15,9 @@ import { held } from "./held.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { realWorldClock, modelBytes } from "./world.mjs";
+import { expecting } from "./harness.mjs";
+import { until } from "./page_until.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -35,7 +38,7 @@ const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).i
 const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
   images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, saved_by: Y, edits: 1, reviewed: true, final: null, progress: null }])) })) }, { bySite: true });
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
-studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
+studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, areas_by: "owner", marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 
 root.namesSummary(DATA, summary);
 // what the study's code says of it, which stands in only where the settings file says nothing
@@ -219,7 +222,9 @@ await section("Tagging settings", async () => {
   await idle(page);
   const rows = await page.evaluate(() => [...document.querySelectorAll("[data-panel=tagging] .set-row")].map((r) => [r.querySelector("label").textContent.trim(), r.querySelector(".help")?.dataset.help]));
   await check(JSON.stringify(rows) === JSON.stringify([["Areas per image", "How many areas an image is cut into, tagged one area at a time. A tagger may choose another count in the Areas menu."],
-    ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."]]), "Tagging settings holds the areas per image and the ring colour, each with its (?)", rows);
+    ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."],
+    ["Taggers mark damaged areas and areas of interest", "Ticked, anyone who may save to the study's data folders adds and removes an image's damaged areas and area of interest. Unticked, only those who manage the study do."]]),
+  "Tagging settings holds the areas per image, the ring colour and who marks the areas, each with its (?)", rows);
   const gone = await page.evaluate(() => ({ said: [...document.querySelectorAll("#setup-page *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /^(Images with a model|Locked)$|^Label of /.test(n.textContent.trim()))).length,
     measures: document.querySelectorAll("[id^=set-measure-], .set-measures").length }));
   await check(!gone.said && !gone.measures, "no Images with a model, no Locked, no Label of a measure on the settings page", gone);
@@ -266,6 +271,141 @@ await section("Tagging settings", async () => {
     await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#778899"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
     await check(study().truth?.ring === "#778899" && study().truth?.areas === 2, "and the ring colour saved after it keeps the areas", study().truth);
   }
+  await page.context().close();
+
+  // who marks the areas: where the file says none, the box shows unticked and nothing is written; ticked and unticked, each one write
+  studyFile({ areas_by: undefined });
+  n = writes();
+  page = await settingsOpen();
+  await aspect(page, "tagging");
+  await page.waitForFunction(() => !document.querySelector("#set-areas-by").disabled);
+  await idle(page);
+  const box = () => page.evaluate(() => document.querySelector("#set-areas-by").checked);
+  await check(!(await box()) && writes() === n && !("areas_by" in study()), "where the settings file says nothing of who marks the areas, the box shows unticked and nothing is written", { ticked: await box(), writes: writes() - n, file: study().areas_by });
+  before = study();
+  await page.click("#set-areas-by"); await idle(page);
+  await check(writes() === n + 1 && study().areas_by === "taggers" && JSON.stringify(without(study(), "areas_by")) === JSON.stringify(without(before, "areas_by")),
+    "ticked, it makes one write saying taggers mark the areas, which keeps every other key of the file", { writes: writes() - n, now: study().areas_by });
+  await check(/^Saved who marks the areas to the study\./.test(await status(page)), "and the status line says it was saved", await status(page));
+  await page.click("#set-areas-by"); await idle(page);
+  await check(writes() === n + 2 && study().areas_by === "owner" && !(await box()), "unticked, it writes that the owner marks them", study().areas_by);
+  await page.context().close();
+});
+
+// ---------- the store matrix's cells of a settings row's save and the stage's (req/checks/store-matrix) ----------
+// each change made behind the page while it rests, or under the save's write held for it
+await section("Saves meeting a change", async () => {
+  studyFile({ stage: "Develop" });
+  page = await settingsOpen();
+  await aspect(page, "about");
+  const file = () => root.studyFile();
+  const stageSaid = () => page.evaluate(() => ({ text: $("#stage-msg").textContent, err: $("#stage-msg").classList.contains("err") }));
+  const named = (name, { held: on = false } = {}) => page.fill("#set-name", name).then(() => (on ? unsettled(page) : page).press("#set-name", "Enter"));
+  const promote = async ({ held: on = false } = {}) => { await stageAct(page, "#stage-up"); await (on ? unsettled(page) : page).click("#stage-change-go"); };
+  // the settings file's write held from act() on, and the network cut once it is asked; returns what lets it go and the network back
+  const cutUnder = async (act, shown) => {
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await act();
+    await h.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await shown();
+    return async () => { drive.hold = () => null; h.release(); await page.context().setOffline(false); await idle(page); };
+  };
+  // the settings file's write held from act() on, and change() made to the world while it is
+  const underWrite = async (act, change) => {
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await act();
+    await h.asked;
+    await change();
+    drive.hold = () => null; h.release();
+    await idle(page);
+  };
+  let back;
+  await expecting(/not saved|not synced|offline|disconnected/i, async () => {
+    await covering(page, "setup.settings", "copy", "offline", async () => {
+      back = await cutUnder(() => named("Offline name", { held: true }), () => until(page, () => /^Not saved/.test($("#status").textContent)));
+      await check(/offline|internet/i.test(await status(page)), "a name saved as the network goes: the status line says it was not saved, and why", await status(page));
+    });
+    await back();
+    await covering(page, "setup.stage", "copy", "offline", async () => {
+      back = await cutUnder(() => promote({ held: true }), () => until(page, () => $("#stage-msg").classList.contains("err")));
+      const said = await stageSaid();
+      await check(/offline|internet/i.test(said.text) && study().stage === "Develop", "a promotion saved as the network goes: the stage says why it did not move", said);
+    });
+    await back();
+  });
+  // the held writes, let go, went through
+  studyFile({ stage: "Develop", title: "Gadgets" });
+  const was = file().name;
+  w.renameFile(file(), "renamed.json");
+  const renamedFile = drive.files.find((g) => g.parent === ROOT && g.name === "renamed.json");
+  await expecting(/not saved/i, async () => {
+    await covering(page, "setup.settings", "copy", "renamed", async () => {
+      await named("Renamed name");
+      await check(/renamed or moved/.test(await status(page)) && JSON.parse(renamedFile.bytes.toString()).title === "Gadgets", "the settings file renamed elsewhere: the name is not saved, and the status line says why", await status(page));
+    });
+  });
+  await covering(page, "setup.stage", "copy", "renamed", async () => {
+    await promote();
+    const said = await stageSaid();
+    await check(said.err && /renamed or moved/.test(said.text), "the settings file renamed elsewhere: the promotion is not saved, and the stage says why", said);
+  });
+  w.renameFile(renamedFile, was);
+  // last, as they take the settings file away: deleted as a name is written, then binned as a promotion is
+  await expecting(/not saved|not found|404/i, async () => {
+    await covering(page, "setup.settings", "copy", "deleted", async () => {
+      const gone = file();
+      await underWrite(() => named("Deleted name", { held: true }), () => w.removeFile(gone));
+      await check(/^Not saved/.test(await status(page)), "the settings file deleted as a name is written: the status line says it was not saved", await status(page));
+    });
+  });
+  // a settings file there again, as Study Setup elsewhere would make it
+  studyFile({ stage: "Develop", title: "Gadgets" });
+  await covering(page, "setup.stage", "copy", "trashed", async () => {
+    await underWrite(() => promote({ held: true }), () => w.trashFile(file()));
+    const said = await stageSaid();
+    await check(said.err && /bin/i.test(said.text), "the settings file binned as a promotion is written: the stage says it is in the bin", said);
+  });
+  // last, as it signs the page out: signed out in another tab as a name is written, the write held for it
+  w.restoreFile(file());
+  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    // the name sent and the sign-out made before the case, which lets the write go
+    const h = held(), id = file().id;
+    drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+    await named("Signed out name", { held: true });
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    await covering(page, "setup.settings", "copy", "signed-out", async () => {
+      drive.hold = () => null; h.release();
+      await idle(page);
+      await check(/signed out/i.test(await status(page)) && study().title === "Gadgets", "signed out elsewhere as a name is written: the status line says it was not saved, and why", await status(page));
+    });
+  });
+  await page.context().close();
+});
+
+// a page of its own, as it ends signed out: signed out in another tab as a promotion is written, the write held for it
+await section("A promotion meeting a sign-out", async () => {
+  studyFile({ stage: "Develop" });
+  page = await settingsOpen();
+  const h = held(), id = root.studyFile().id;
+  drive.hold = (c) => (c.kind === "write" && c.id === id ? h.hold() : null);
+  await expecting(/signed out|not saved|webmanifest|401/i, async () => {
+    // the promotion sent and the sign-out made before the case, which lets the write go
+    await stageAct(page, "#stage-up");
+    await unsettled(page).click("#stage-change-go");
+    await h.asked;
+    await w.device().signedOutElsewhere(page, { cutting: true });
+    await covering(page, "setup.stage", "copy", "signed-out", async () => {
+      drive.hold = () => null; h.release();
+      await until(page, () => $("#stage-msg").classList.contains("err"));
+      await idle(page);
+      const said = await page.evaluate(() => $("#stage-msg").textContent);
+      await check(/signed out/i.test(said) && study().stage === "Develop", "signed out elsewhere as a promotion is written: the stage says why it did not move", said);
+    });
+  });
   await page.context().close();
 });
 

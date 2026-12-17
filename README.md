@@ -9,6 +9,9 @@ measures what it is built for.
 
 [![RaunTruth First Steps, the intro video](site/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
 
+Running a study with your lab? Watch the tutorial, [**A study, start to publication**](https://www.youtube.com/watch?v=C3OCNBpMqw0): the study's owner and a
+tagger, from adding the study to publishing its results.
+
 - **Runs in your browser.** Images are analysed on your own computer and never uploaded. Once
   opened, the app works offline too.
 - **You keep the final say.** Every candidate shows why it was kept or rejected. Accept, reject or

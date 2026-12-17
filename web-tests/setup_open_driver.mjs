@@ -8,9 +8,12 @@ import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
 import { check } from "./checks.mjs";
 import { indexLine } from "./setup_images_page.mjs";
+import { held } from "./held.mjs";
+import { expecting } from "./harness.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, drive, open, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
 
 const data = root.folder("Data").public(), more = root.folder("More").public(), batch = data.folder("Batch");
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
@@ -63,4 +66,24 @@ check(JSON.stringify(wrote) === JSON.stringify([["replace", "RaunTruth-images.js
 const indexWritten = after.find((c) => c.kind === "write" && c.id === indexFile.id);
 const relisted = after.filter((c) => c.kind === "list" && c.parent === root.id && indexWritten && c.began > indexWritten.answered);
 check(!!indexWritten && !relisted.length, "and the root is not listed again after the write, whose answer the page holds", relisted.map(what));
+// the store matrix's cell of the roles asked ahead (req/checks/store-matrix): a returning manager's open, the network gone under
+// its every read of Drive; the open's own read of the roles meets it too
+{
+  const page = await opened(6);
+  const h = held();
+  await expecting(/not read|not synced|offline|disconnected|failed/i, async () => {
+    await covering(page, "setup.roles-ahead", "verdict", "offline", async () => {
+      drive.hold = () => h.hold();
+      await visitedAgain(page, { until: "sent" });
+      await h.asked;
+      await page.context().setOffline(true, { cutting: true });
+      await idle(page);
+      check(await page.evaluate(() => document.querySelector("#open-setup").hidden), "the open's reads gone with the network: no manager's link is shown on a guess");
+    });
+    drive.hold = () => null; h.release();
+    await page.context().setOffline(false);
+    await idle(page);
+  }, { maybe: true });
+  await page.context().close();
+}
 await done(0);

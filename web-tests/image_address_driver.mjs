@@ -16,6 +16,8 @@ import { folderImages, holdImages } from "./folder_index.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { modelBytes } from "./world.mjs";
+import { covering } from "./store_cells.mjs";
+import { held } from "./held.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -315,5 +317,41 @@ await page.waitForFunction(() => $("#status").textContent === "This study has no
 await idle(page);
 at = await where(page);
 await check(at.image === path.basename(image) && at.hash === H1, "a SHA-256 the index does not hold, asked for with image 1 open, leaves it open and the address naming it", at);
+await page.context().close();
+
+// ---- an address naming an image the store no longer holds: begun early, it meets the image gone, and the open from the
+// address says so
+page = await open(true, { email: OTHER });
+await idle(page);
+await expecting(/not found|404|Failed to load/i, async () => {
+  await covering(page, "study.addressImage", "id", "deleted", async () => {
+    const gone = page.waitForResponse((r) => r.status() === 404 && r.url().includes(other.id));
+    await page.evaluate((h) => { history.replaceState(null, "", h); location.reload(); }, H2); // visits again on purpose (a reload is the subject): the early begin runs only as the study loads
+    await gone;
+    await page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the address's image begun"));
+  });
+  await page.waitForFunction(() => $("#remote-dlg").open && /no longer in/.test($("#remote-msg").textContent));
+  await idle(page);
+});
+const opens = await page.evaluate(() => shellForTests.page.get("image") ?? null);
+await check(opens === null, "an address naming an image deleted from the store opens nothing", opens);
+await page.context().close();
+
+// ---- the same address begun early, meeting the network gone under its download: the open from the address meets that itself,
+// and nothing is left working
+const begun = () => page.waitForFunction(() => !window.shellForTests?.work.doing.includes("the address's image begun"));
+const downloading = held();
+drive.hold = (c) => (c.kind === "download" && c.id === first.id ? downloading.hold() : null);
+page = await open(true, { email: OTHER, at: `${origin}${STUDY}${H1}` });
+await expecting(new RegExp(NETWORK_GONE.source + "|ERR_INTERNET_DISCONNECTED|ERR_FAILED"), async () => {
+  await covering(page, "study.addressImage", "id", "offline", async () => {
+    await downloading.asked;
+    await page.context().setOffline(true, { cutting: true });
+    await begun();
+  });
+  await page.context().setOffline(false);
+  drive.hold = () => null; downloading.release();
+  await idle(page);
+}, { maybe: true });
 await page.context().close();
 await done(0);

@@ -13,6 +13,7 @@ import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
+import { covering } from "./store_cells.mjs";
 
 const [shots] = process.argv.slice(2);
 // the same PNG under each name, c.tif's too
@@ -50,11 +51,11 @@ try {
 
   // throttled: opening a.png is refused
   await idle(page);
-  drive.outage = "throttled";
-  await expecting(/ERR_FAILED/, async () => {
-    await pressDrive(page);
+  await pressDrive(page);
+  await expecting(/ERR_FAILED/, () => covering(page, "images.open", "id", "throttled", async () => {
+    w.driveThrottles();
     await page.dblclick("#remote-list .item:nth-child(1)");
-  });
+  }));
   let shown = await wait();
   check(shown.notice && /^1[45]:\d\d$/.test(shown.clock) && shown.held, `a refused download shows the notice and a countdown from 15:00, and holds the dialog: ${JSON.stringify(shown)}`);
   check(/rgb\((1\d\d|2\d\d), \d{1,2}, \d{1,2}\)/.test(shown.red), `the countdown is red: ${shown.red}`);

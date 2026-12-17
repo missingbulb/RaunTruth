@@ -72,6 +72,12 @@ def test_the_line_says_all_of_them(tmp_path):
     assert 'unsupported, as recorded: test_two_devices (#9)' in line, line
 
 
+def test_the_line_ends_with_the_store_matrixs_cells_where_they_were_counted(tmp_path):
+    c = drawn(tmp_path)
+    assert 'store matrix' not in test_census.said(c)
+    assert test_census.said({**c, 'store_matrix': 'store matrix: 6 cells, 3 claimed, 3 unsupported'}).endswith('. The store matrix: 6 cells, 3 claimed, 3 unsupported.')
+
+
 def test_the_paths_chromium_runs_are_read_off_the_test_image_as_folders_there_are():
     # the test image may name its paths outright or by a command that prints them: either way the census gets the folders
     paths = test_census.chromium_paths()

@@ -41,8 +41,8 @@ module's optional `refused_items(model, truth, damaged)` adds the items a file m
 study may give a `verify` stage the mutation sweep runs on a mutant's map.
 
 An image's damaged areas (`req/shell/data/damaged`) are `[[[x, y], ...], ...]` in its pixels, `[]` for none: the lab
-reads them from the tags in the study file (`rauntruth-study.json`), by the image's Drive id, and keeps an answer for the
-areas it was run with.
+reads them from the image's areas file beside it (`<stem>_areas.json`, `req/shell/data/areas-file`), outlines alone, and
+keeps an answer for the areas it was run with.
 
 An answer is a dict the page can read as JSON; a numpy array in it travels to the page as bytes, a numpy number as a
 number. A version that
@@ -59,9 +59,10 @@ crops.
   is the environment variable `RAUNTRUTH_STUDY_<STUDY>`'s (the study's id upper-cased) where that is set, else the one
   its root, listed by link, holds by that name, never the repo or any output; with neither every command that reads it exits
   2 naming the variable. The file is link-shared and read with no
-  sign-in; it names the marks and the stage and, under `index_file`, the index file that holds the images (id and
-  SHA-256) and the damaged areas, and the lab downloads by those ids
-  and lists no folder but the study's root, through the transport's `listing`, to find the settings file there.
+  sign-in; it names the marks and the stage and, under `index_file`, the index file that holds the images (id,
+  SHA-256 and folder), and the lab downloads by those ids. Through the transport's `listing` it lists the study's root,
+  to find the settings file there, and each data folder holding an image it scores, once a run, to find that image's
+  areas file; a data folder that cannot be listed stops the run.
 - **Fetching** (`fetch.py`): the model file each lock names, and the images those locks are on, downloaded by
   the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
   study's images. Each locked file is read afresh each run (`req/lab/gt-marks`), so a lock follows its file's

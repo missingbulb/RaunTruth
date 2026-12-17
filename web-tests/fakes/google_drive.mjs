@@ -22,7 +22,8 @@
 //     anyone with the link is read by all; the writers read too. drive.writers, unlike readers, is the nearest set
 //     alone, not a union
 //   drive.refuseSharing = false;                       true: a change of an item's sharing (adding or deleting a permission) is
-//     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item
+//     refused 403 insufficientFilePermissions, as Drive refuses a sign-in whose scope does not reach the item; an item in
+//     drive.viewOnly is refused so always
 //   drive.outage = null | "throttled" | "down" | "details" | "writes";   downloads refused as Google throttles a site (a failed
 //     request), nothing answering, the files' details alone not answering, or what the page writes alone not answering
 //   drive.fails = (call) => false;                     true: that call alone not answering, a failed request, as the
@@ -38,6 +39,11 @@
 //   drive.calls[k].began, .answered                    when a call arrived and when it was answered, as ticks of drive.tick(): a test says two
 //     requests were in flight together when each began before either was answered
 //   drive.calls[k].made                                the id of the file or folder a call created, which its request cannot name
+//   drive.calls[k].status                              the status Drive answered it with; unset for a call that failed or is under way
+//   a file or folder made in a folder that is gone is refused 404, as Drive refuses a parent it cannot find
+//   a file the page or a test bins stays, file.trashed set, as Drive keeps it: by its id it still answers, its details, and
+//     a write's answer, say trashed where asked, and a search asking trashed = false leaves it out; what a binned folder
+//     holds, at any depth, is binned with it
 //   drive.ownThumbs = true   each PNG's thumbnail its own picture
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
@@ -103,6 +109,8 @@ function makeDrive() {
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
+    // whether Drive's bin holds f, put there itself or with a folder above it
+    binned: (f) => { for (let g = f; g; g = drive.get(g.parent)) if (g.trashed) return true; return false; },
     outage: null, fails: () => false, refuseSharing: false, checksums: true, pages: null, hold: () => null, uploaded: () => {},
     linkEdit: new Set(), calls: [], writes: [], thumbs: [], shared: [], unshared: [], keptForever: [], inflight: 0,
     folder({ id = `fakefolder${String(++n).padStart(10, "0")}`, name, parent = null, access, mine = false } = {}) {
@@ -199,6 +207,7 @@ export function driveAnswers(drive, google) {
     ...(!f.folder && fields.includes("thumbnailLink") ? { thumbnailLink: THUMB + f.id } : {}),
     ...(fields.includes("parents") ? { parents: [f.parent, ...(f.also || [])].filter(Boolean) } : {}),
     ...(f.editor && fields.includes("lastModifyingUser") ? { lastModifyingUser: { displayName: f.editor } } : {}),
+    ...(fields.includes("trashed") ? { trashed: drive.binned(f) } : {}),
   });
 
   async function answer(req, call) {
@@ -211,15 +220,18 @@ export function driveAnswers(drive, google) {
     const sees = (g) => reads(g, who);
     if (call.kind === "list") {
       if (!sees(drive.get(call.parent))) return notFound();
-      const entries = drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder));
+      const entries = drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)
+        && !(call.unbinned && drive.binned(g)));
       return json(200, paged(entries.map((g) => meta(g, fields)), req.url, drive.pages));
     }
     if (u.pathname.startsWith("/upload/")) {
       // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
-      const written = (g) => ({ id: g.id, ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}) });
+      const written = (g) => ({ id: g.id, ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}),
+        ...((u.searchParams.get("fields") || "").includes("trashed") ? { trashed: drive.binned(g) } : {}) });
       if (!who) return json(401, { error: { code: 401, message: "Login Required" } });
       if (method === "POST") {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
+        if (!drive.get(metadata.parents?.[0])) return notFound();
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
         const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made", by: who.email });
         g.editor = who.name || who.email; call.made = g.id;
@@ -234,7 +246,8 @@ export function driveAnswers(drive, google) {
       if (u.searchParams.get("keepRevisionForever") === "true") drive.keptForever.push(f.name);
       return json(200, written(f));
     }
-    if (drive.refuseSharing && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
+    // Drive refuses a change of sharing to one its sharing lets only view, as to a sign-in whose scope does not reach the item
+    if ((drive.refuseSharing || drive.viewOnly.has(call.id)) && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
       return json(403, { error: { code: 403, message: "The user does not have sufficient permissions for this file.", errors: [{ reason: "insufficientFilePermissions" }] } });
     }
     if (method === "POST" && u.pathname.endsWith("/permissions")) {
@@ -263,18 +276,19 @@ export function driveAnswers(drive, google) {
     }
     if (method === "POST") {
       const m = JSON.parse(req.body?.toString() || "{}");
+      if (who && !drive.get(m.parents?.[0])) return notFound();
       if (!who || !writable(m.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
       const g = drive.folder({ name: m.name, parent: m.parents[0], mine: m.appProperties?.rauntruth === "made" });
       call.made = g.id; drive.writes.push(["folder", g.name]);
-      return json(200, { id: g.id });
+      return json(200, { id: g.id, ...(fields.includes("trashed") ? { trashed: drive.binned(g) } : {}) });
     }
     if (method === "PATCH") {
       if (!who || !f?.mine) return notFound();
       if (!changes(f, who)) return NOT_GRANTED(f);
       const body = JSON.parse(req.body?.toString() || "{}");
       if (body.properties) { Object.assign(f.props, body.properties); drive.writes.push(["mark", f.name]); }
-      else if (body.trashed) { drive.files.splice(drive.files.indexOf(f), 1); drive.writes.push(["trash", f.name]); }
-      return json(200, { id: f.id });
+      else if (body.trashed) { f.trashed = true; drive.writes.push(["trash", f.name]); }
+      return json(200, { id: f.id, ...(fields.includes("trashed") ? { trashed: drive.binned(f) } : {}) });
     }
     if (!sees(f)) return notFound();
     if (method === "GET" && /\/permissions$/.test(u.pathname)) return json(200, { kind: "drive#permissionList", permissions: permissions(f, fields) });
@@ -339,6 +353,8 @@ export function driveAnswers(drive, google) {
       // and the folder kind alone
       names: ((n) => (n.length ? n : null))([...(u.searchParams.get("q") || "").matchAll(/\bname\s*=\s*'((?:\\.|[^'\\])*)'/g)].map((m) => m[1].replace(/\\(.)/g, "$1"))),
       foldersOnly: /\bmimeType\s*=\s*'application\/vnd\.google-apps\.folder'/.test(u.searchParams.get("q") || ""),
+      // a search leaving out what Drive's bin holds, as the page's every listing asks
+      unbinned: /\btrashed\s*=\s*false\b/.test(u.searchParams.get("q") || ""),
     };
     call.kind = u.pathname === BATCH ? "batch" : req.method !== "GET" ? "write" : !id ? "list" : u.searchParams.get("alt") === "media" ? (call.range ? "piece" : "download") : "details";
     if (call.kind === "piece") call.kind = "download", call.piece = true;
@@ -348,7 +364,9 @@ export function driveAnswers(drive, google) {
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
       if (drive.outage === "down" || (drive.outage === "writes" && call.kind === "write") || (drive.outage === "throttled" && call.kind === "download") || (drive.outage === "details" && call.kind === "details") || drive.fails(call)) return null;
-      return await answer(req, call);
+      const answered = await answer(req, call);
+      call.status = answered?.status ?? null;
+      return answered;
     } finally {
       drive.inflight--;
       call.answered = tick();

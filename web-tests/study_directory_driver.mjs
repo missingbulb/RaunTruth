@@ -10,6 +10,7 @@ import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
+import { covering } from "./store_cells.mjs";
 
 const KEPT = "rauntruth-study-directory";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
@@ -233,6 +234,90 @@ try {
     const again = await visit({ keeps: after });
     check(!listings(again.calls).length, "and a visit with what that read kept reads no root", listings(again.calls).length);
     await again.page.context().close();
+  }
+
+  // (k) Drive changed between the roots' listing and the settings files' reads, a cell of the store matrix each
+  // (req/checks/store-matrix): what a file that cannot be read said is not shown, and the list's name stands in
+  {
+    // a fresh device's page, its roots' listing held until the change; then a study's settings file as its own read meets it
+    const listingHeld = async (change) => {
+      const batch = held();
+      drive.hold = (c) => (c.kind === "batch" ? batch.hold() : null);
+      const page = await w.device().signedInAs(ada).opens(A, { until: "none" });
+      await batch.asked;
+      drive.hold = () => null;
+      return { page, read: async () => {
+        const answered = drive.next((c) => c.kind === "batch");
+        batch.release();
+        await answered;
+        change();
+        await settled(page, Object.keys(SAYS).sort());
+      } };
+    };
+    const deleted = await listingHeld(() => w.removeFile(roots[C].studyFile()));
+    await covering(deleted.page, "directory.settings", "id", "deleted", async () => {
+      await expecting(/404/, () => deleted.read());
+      const shown = await names(deleted.page), now = await kept(deleted.page);
+      check(shown[C]?.[0] === C && !now[C].title && shown[B]?.[0] === "Beta renamed",
+        "a settings file deleted once its root is listed shows the study as the list names it, keeping no name for it", [shown[C], now[C]]);
+    });
+    await deleted.page.context().close();
+    // Google throttling the site's downloads from before a first visit: the settings files go unread, the list's names standing
+    w.driveThrottles();
+    await expecting(/throttl|ERR_FAILED/, async () => {
+      const throttled = await listingHeld(() => {});
+      await covering(throttled.page, "directory.settings", "id", "throttled", async () => {
+        await throttled.read();
+        const shown = await names(throttled.page);
+        check(shown[B]?.[0] === B && !(await kept(throttled.page))[B]?.title, "settings files Google throttles show their studies as the list names them", shown);
+      });
+      await throttled.page.context().close();
+    });
+    w.driveThrottles(false);
+  }
+
+  // (l) the network gone while a page waits for the list of studies: who may open each study, the roots' listings and whether
+  // a study is open to a visitor are asked of no one, and the study opens all the same (req/checks/store-matrix)
+  {
+    // a device's page on study A, its list of studies held; then the network gone under it, and the list let go
+    const listHeld = async (device) => {
+      const list = held();
+      w.studies.holdsList(() => list.hold());
+      // the study's root and its settings file are read while the list is on its way, answered before the network goes
+      const early = Promise.all([drive.next((c) => c.kind === "list" && c.parent === roots[A].id), drive.next((c) => c.kind === "download" && c.id === fileOf(A))]);
+      const page = await device.opens(A, { until: "sent" });
+      await list.asked;
+      await early;
+      w.studies.holdsList(() => null);
+      return { page, cut: async () => {
+        await device.goesOffline(page, { cutting: true });
+        list.release();
+        await page.waitForFunction(() => document.querySelector("#title")?.textContent);
+        await idle(page);
+      } };
+    };
+    // what the page says of what the network's going stopped: its study's files, Drive's reads, the settings' sync
+    const OFFLINE_LOAD = /DISCONNECTED|not read|not asked|Google Drive/;
+    const opened = async (page, what) => check(await page.evaluate((id) => !!document.querySelector("#title")?.textContent && location.pathname.endsWith(`/${id}`)
+      && !document.querySelector("#notice:not([hidden])"), A), what, page.url());
+    const kin = w.device().signedInAs(ada).keepsStudyDirectory({}), members = await listHeld(kin);
+    await covering(members.page, "members.readable", "listing", "offline", async () => {
+      await expecting(OFFLINE_LOAD, members.cut);
+      await opened(members.page, "who may open which study unasked offline, the study opens");
+    });
+    await members.page.context().close();
+    const first = w.device().signedInAs(ada), listing = await listHeld(first);
+    await covering(listing.page, "menu.directory", "listing", "offline", async () => {
+      await expecting(OFFLINE_LOAD, listing.cut);
+      await opened(listing.page, "the roots' listing unasked offline, the study opens");
+    });
+    await listing.page.context().close();
+    const visitor = w.device().welcomed("anonymous"), open = await listHeld(visitor);
+    await covering(open.page, "menu.open", "verdict", "offline", async () => {
+      await expecting(OFFLINE_LOAD, open.cut);
+      await opened(open.page, "whether a study is open to a visitor unasked offline, the study opens");
+    });
+    await open.page.context().close();
   }
 } finally {
   await browser.close();
