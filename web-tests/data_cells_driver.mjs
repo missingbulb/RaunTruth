@@ -20,21 +20,26 @@ const { w, root, drive, studyFile, open, visitedAgain, deviceOf, check, done, or
 w.github.serves("teststudy", { schema: { title: "Fake model format", description: "The format." } });
 
 // the study's folders: T1 to T7 each a TIFF the page makes a preview of, T3 and T6 holding a previews file of its own page's
-// already; S1 to S4 each a picture Drive previews and its model, S2 holding its model summary already; and in Data, G1 to G8,
-// offered to add, each of which a load of the folders adds to the study
+// already; S1 to S10 each a picture Drive previews, S1 and S2 its model too, S2, S5 and S10 a model summary of their own page's,
+// which the open brings up to date where there is a model to read; in Data, G0 to G7, offered to add, each of which a load of
+// the folders adds to the study, and Z, added and taken out again for each load after them
 const data = root.folder("Data");
 const tiff = (name) => image.tiff(name, { width: 8, height: 8, planes: 1, value: (p, x, y) => x * 30 + y });
-const [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2", "S3", "S4"].map((name) => data.folder(name));
+const [t1, t2, t3, t4, t5, t6, t7] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"].map((name) => data.folder(name));
+const [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10] = Array.from({ length: 10 }, (_, k) => data.folder(`S${k + 1}`));
 // added first, apart from the cases: the open's listing is cut, so this add is the folders' first whole listing, and the
 // summaries the page then makes once go with it
 const first = data.folder("G0");
-const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map((name) => data.folder(name));
+const offered = ["G1", "G2", "G3", "G4", "G5", "G6", "G7"].map((name) => data.folder(name));
+const z = data.folder("Z");
 const [t1Image, , t3Image] = [t1, t2, t3, t4, t5, t6, t7].map((f) => f.holds(tiff(`${f.name.toLowerCase()}.tif`)));
 const [t3Previews, t6Previews] = [t3, t6].map((f) => f.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("not a TIFF") }, { bySite: true }));
 const model = async (f, name) => f.holds({ name: modelName(name), bytes: await modelBytes({ created: "2026-11-01T10:00:00Z", image: { name }, labels: [] }) });
-const [s1Model, s2Model, s3Model] = await Promise.all([s1, s2, s3, s4].map(async (f, k) => { f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })); return model(f, `${f.name.toLowerCase()}.png`); }));
-const s2Summary = s2.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
-studyFile({ data: data.id, folders: [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4].map((f) => f.id) });
+[s1, s2, s3, s4, s5, s6, s7, s8, s9, s10].forEach((f, k) => f.holds(image.png(`${f.name.toLowerCase()}.png`, { width: 8, height: 8, seed: k + 1 })));
+await Promise.all([s1, s2].map((f) => model(f, `${f.name.toLowerCase()}.png`)));
+const [s2Summary, s5Summary, s10Summary] = [s2, s5, s10].map((f) => f.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true }));
+const studied = [t1, t2, t3, t4, t5, t6, t7, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10];
+studyFile({ data: data.id, folders: studied.map((f) => f.id) });
 const settings = root.studyFile();
 
 // the next call Drive gets that pred picks, and every one after it, kept unanswered as the network is cut under them: what
@@ -71,7 +76,7 @@ await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "o
   await names.asked;
   await page.context().setOffline(true, { cutting: true });
   letGo = () => { drive.hold = () => null; names.release(); };
-  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 11);
+  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 17);
   await until(page, () => window.shellForTests.work.pending === 0);
   const heads = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-head .group-name")].map((h) => h.textContent));
   await check(heads.every((h) => /Study folder/.test(h)), "the folders' names not read, offline: each folder goes by no name of its own", heads);
@@ -257,56 +262,111 @@ await expecting(SAYS, () => covering(page, "data.previews-replace", "id", "offli
 }), { maybe: true });
 await online();
 
-// S1: a model read into the model summary the page makes, failing at each step; S3 and S4: the summary made as its folder goes
-// away and as the network does. A folder deleted and put back drops its model from what the page will read, so that case comes last there.
-const modelRead = (c) => c.kind === "download" && c.id === s1Model.id;
+// ---------- the model summaries the open brings up to date, unasked ----------
+// Each case a model saved to an S folder in Drive, as by a study page elsewhere, then a load of the folders, which reads it into
+// the folder's summary: S1 its model read, S2 its summary saved again, S5 asked whether its page made the summary, S3, S4 and S6
+// a summary made, S7 and S8 the new summary named in the study's file.
+await aspect(page, "sources");
+await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
+await idle(page);
+// a picture and its model added to folder f in Drive, as a study page elsewhere saves one: the model's record. The store keeps
+// each listing for the visit, forgetting them as the network comes back, so the network goes and comes back for a load to list it
+let more = 0;
+const modelled = async (f) => {
+  const name = `${f.name.toLowerCase()}-${++more}.png`;
+  f.holds(image.png(name, { width: 8, height: 8, seed: 20 + more }));
+  const made = await model(f, name);
+  await deviceOf(page).goesOffline(page);
+  await online();
+  return made;
+};
+// the study's folders loaded again, by Z added to the study or taken out of it
+const relist = (how = page) => page.$(`[data-panel="sources"] [data-row="data"][data-id="${z.id}"] .unlist`)
+  .then((out) => how.click(out ? `[data-panel="sources"] [data-row="data"][data-id="${z.id}"] .unlist` : `[data-panel="sources"] [data-row="unlisted"][data-id="${z.id}"] button.add`));
+const relistHeld = () => relist(unsettled(page));
+// that load begun outside a case and held at the call at picks, its listing of the folder with the new model or its read of the
+// model: the load goes on once the answer it returns is called, in the case
+const loadHeld = async (at) => {
+  const h = held();
+  drive.hold = (c) => (at(c) ? (drive.hold = () => null, h.hold()) : null);
+  await relistHeld();
+  await h.asked;
+  return async () => h.release();
+};
+const listsOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
+const reads = (file) => (c) => c.kind === "download" && c.id === file.id;
+const created = upload;
+let m = await modelled(s7);
+let goOn = await loadHeld(reads(m));
+await covering(page, "data.catch-up-files", "copy", "renamed", async () => {
+  await changedAt(created, goOn, () => w.renameFile(settings, "renamed.json"));
+  await check((await folderSays(s7)).err && /under its name/.test((await folderSays(s7)).text), "the study's file renamed as a new model summary is named in it: the folder says it is not there under its name", await folderSays(s7));
+});
+w.renameFile(settings, SETTINGS);
+m = await modelled(s8);
+goOn = await loadHeld(reads(m));
+await expecting(SAYS, () => covering(page, "data.catch-up-files", "copy", "offline", async () => {
+  await cutAt(afterOne(created, settingsWrite), goOn);
+  await check((await folderSays(s8)).err, "offline as a new model summary is named in the study's file: the folder says so", await folderSays(s8));
+}), { maybe: true });
+await online();
+m = await modelled(s1);
+goOn = await loadHeld(listsOf(s1));
 await expecting(SAYS, () => covering(page, "data.model", "id", "deleted", async () => {
-  await changedAt(modelRead, pressHeld(s1), () => w.removeFile(s1Model));
+  await changedAt(reads(m), goOn, () => w.removeFile(m));
   await check((await folderSays(s1)).err, "a model deleted in Drive as it is read: the folder says it could not be read", await folderSays(s1));
 }), { maybe: true });
-w.restoreFile(s1Model);
+m = await modelled(s1);
+goOn = await loadHeld(listsOf(s1));
 await expecting(SAYS, () => covering(page, "data.model", "id", "offline", async () => {
-  await cutAt(modelRead, pressHeld(s1));
+  await cutAt(reads(m), goOn);
   await check((await folderSays(s1)).err, "offline as a model is read: the folder says so", await folderSays(s1));
 }), { maybe: true });
 await online();
+m = await modelled(s3);
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.summary-create", "id", "unshared", async () => {
-  w.of(s1).viewableOnly();
-  await press(s1);
-  await check((await folderSays(s1)).err, "a folder Drive lets the user only view now: the folder says its model summary was not saved", await folderSays(s1));
+  await changedAt(created, goOn, () => w.of(s3).viewableOnly());
+  await check((await folderSays(s3)).err, "a folder Drive lets the user only view now: the folder says its model summary was not saved", await folderSays(s3));
 }), { maybe: true });
+m = await modelled(s4);
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.summary-create", "id", "deleted", async () => {
-  await changedAt((c) => c.kind === "download" && c.id === s3Model.id, pressHeld(s3), () => w.removeFile(s3.record));
-  await check((await folderSays(s3)).err, "the folder deleted in Drive as its model summary is made: the folder says it was not saved", await folderSays(s3));
+  await changedAt(created, goOn, () => w.removeFile(s4.record));
+  await check((await folderSays(s4)).err, "the folder deleted in Drive as its model summary is made: the folder says it was not saved", await folderSays(s4));
 }), { maybe: true });
-w.restoreFile(s3);
+w.restoreFile(s4);
+m = await modelled(s6);
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.summary-create", "id", "offline", async () => {
-  await cutAt(upload, pressHeld(s4));
-  await check((await folderSays(s4)).err, "offline as the model summary is made: the folder says so", await folderSays(s4));
+  await cutAt(created, goOn);
+  await check((await folderSays(s6)).err, "offline as the model summary is made: the folder says so", await folderSays(s6));
 }), { maybe: true });
 await online();
-// S2: its own page's model summary, which this visit has not asked about
+m = await modelled(s5);
+goOn = await loadHeld(listsOf(s5));
 await expecting(SAYS, () => covering(page, "data.summary-ours", "verdict", "offline", async () => {
-  await cutAt(asksOurs(s2Summary), pressHeld(s2));
-  await check((await folderSays(s2)).err, "offline as the page asks whether it made the model summary: the folder says so", await folderSays(s2));
+  await cutAt(asksOurs(s5Summary), goOn);
+  await check((await folderSays(s5)).err, "offline as the page asks whether it made the model summary: the folder says so", await folderSays(s5));
 }), { maybe: true });
 await online();
+m = await modelled(s2);
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "trashed", async () => {
-  await changedAt((c) => c.kind === "download" && c.id === s2Model.id, pressHeld(s2), () => w.trashFile(s2Summary));
+  await changedAt(replaces(s2Summary), goOn, () => w.trashFile(s2Summary));
   await check((await folderSays(s2)).err, "the model summary put in Drive's bin: the folder says it was not saved", await folderSays(s2));
 }), { maybe: true });
 w.restoreFile(s2Summary);
+m = await modelled(s2);
+goOn = await loadHeld(reads(m));
 await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "offline", async () => {
-  await cutAt(replaces(s2Summary), pressHeld(s2));
+  await cutAt(replaces(s2Summary), goOn);
   await check((await folderSays(s2)).err, "offline as the model summary is saved: the folder says so", await folderSays(s2));
 }), { maybe: true });
 await online();
 
-// T3, T6 and S2 each given an image more, which the next visit lists: Update previews then has a preview to make or a model to
-// read there, and so a save to make
+// T3 and T6 each given an image more, which the next visit lists: Update previews then has a preview to make there, and so a save
 [t3, t6].forEach((f) => f.holds(tiff(`${f.name.toLowerCase()}b.tif`)));
-s2.holds(image.png("s2b.png", { width: 8, height: 8, seed: 9 }));
-await model(s2, "s2b.png");
 
 // ---------- the open read ahead, on a second visit of a device where this account managed the study ----------
 const aheadOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
@@ -375,7 +435,20 @@ const signedOut = (site, pred, act, says = false) => async () => {
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
 await idle(page);
-await expecting(SIGNED_OUT, () => covering(page, "data.index", "copy", "signed-out", signedOut("data.index", indexWrite, addHeld)), { maybe: true });
+await expecting(SIGNED_OUT, () => covering(page, "data.index", "copy", "signed-out", signedOut("data.index", indexWrite, relistHeld)), { maybe: true });
+await signBackIn();
+// a model added in Drive after the sign-in's own load has brought the summaries up to date, for the next load to read
+m = await modelled(s9);
+goOn = await loadHeld(reads(m));
+await expecting(SIGNED_OUT, () => covering(page, "data.catch-up-files", "copy", "signed-out", signedOut("data.catch-up-files", afterOne(created, settingsWrite), goOn)), { maybe: true });
+await signBackIn();
+m = await modelled(s10);
+goOn = await loadHeld(listsOf(s10));
+await expecting(SIGNED_OUT, () => covering(page, "data.summary-ours", "verdict", "signed-out", signedOut("data.summary-ours", asksOurs(s10Summary), goOn)), { maybe: true });
+await signBackIn();
+m = await modelled(s2);
+goOn = await loadHeld(reads(m));
+await expecting(SIGNED_OUT, () => covering(page, "data.summary-replace", "id", "signed-out", signedOut("data.summary-replace", replaces(s2Summary), goOn)), { maybe: true });
 await signBackIn();
 await aspect(page, "images");
 await idle(page);
@@ -389,10 +462,6 @@ await signBackIn();
 await expecting(SIGNED_OUT, () => covering(page, "data.previews-replace", "id", "signed-out", signedOut("data.previews-replace", replaces(t6Previews), pressHeld(t6), true)), { maybe: true });
 await signBackIn();
 await expecting(SIGNED_OUT, () => covering(page, "data.name-files", "copy", "signed-out", signedOut("data.name-files", afterOne(upload, settingsWrite), pressHeld(t7))), { maybe: true });
-await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.summary-ours", "verdict", "signed-out", signedOut("data.summary-ours", asksOurs(s2Summary), pressHeld(s2))), { maybe: true });
-await signBackIn();
-await expecting(SIGNED_OUT, () => covering(page, "data.summary-replace", "id", "signed-out", signedOut("data.summary-replace", replaces(s2Summary), pressHeld(s2), true)), { maybe: true });
 
 await check(true, "so far");
 await done(0);
