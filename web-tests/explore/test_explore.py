@@ -100,7 +100,7 @@ def test_the_browsers_404_for_a_file_removed_behind_the_page_is_no_finding_of_it
     load = {'kind': 'click', 'family': 'load', 'confirm': False}
     plan = {'world': {'name': 'owner', 'path': os.path.join(HERE, 'worlds', 'owner.json')}, 'seed': 11, 'focus': [], 'plants': [],
             'steps': [{'i': 0, 'action': {'kind': 'event', 'event': 'driveAdded', 'family': 'Drive elsewhere', 'n': 734, 'confirm': False}},
-                      {'i': 1, 'action': {'kind': 'event', 'event': 'driveRemoved', 'family': 'Drive elsewhere', 'n': 369, 'confirm': False}},
+                      {'i': 1, 'action': {'kind': 'event', 'event': 'driveRemoved', 'family': 'Drive elsewhere', 'n': 372, 'confirm': False}},
                       {'i': 2, 'action': {**load, 'key': '#load-remote', 'text': 'Open from Google Drive'}},
                       {'i': 3, 'action': {**load, 'key': '#remote-list > button:nth-of-type(5)', 'confirm': True}},
                       {'i': 4, 'action': {**load, 'key': '#remote-open', 'text': 'Open'}}]}
