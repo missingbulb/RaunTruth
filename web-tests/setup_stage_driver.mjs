@@ -12,7 +12,7 @@ import { pressDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
-import { WHAT, NEXT } from "../web/shell/stages.js";
+import { WHAT, NEXT, move } from "../web/shell/stages.js";
 import { readsAfterOwnWrite, allowedIn } from "./drive_log.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -104,8 +104,8 @@ await asking(page);
 await check(await text(page, "#stage-change-title") === "Promote to Finalize & Analyze" && await text(page, "#stage-change-go") === "Promote to Finalize & Analyze",
   "Promote to Finalize & Analyze asks first, naming the stage", await text(page, "#stage-change-dlg"));
 // the dialog's three parts (the owner, 2026-12-17): what the move means, then what is gained and what is lost, a list each
-await check(JSON.stringify(await shows(page)) === JSON.stringify({ means: "The analysis is valid; locked models now produce the study's results.",
-  gains: ["Everyone: see the study's results", "You: locked models replace the algorithm's answer"], loses: ["Everyone: per-version precision and recall"] }),
+const told = move("Develop", "Analyze"), lines = (l) => l.map((x) => x.line);
+await check(JSON.stringify(await shows(page)) === JSON.stringify({ means: told.means, gains: lines(told.gains), loses: lines(told.loses) }),
   "and says what the move means, what it gains and what it loses", await shows(page));
 await page.click("#stage-change-cancel");
 await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);

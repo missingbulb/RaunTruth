@@ -68,6 +68,7 @@ def test_each_move_to_a_neighbouring_stage_says_what_it_means_gains_and_loses(ou
     """req/setup/promote (the owner, 2026-12-17): each of the 8 moves has a meaning of at most 15 words and lists that name who,
     and every action the table opens or closes by the move stands in its Gained or Lost list; a move past a neighbour says nothing."""
     stages = TABLE['stages']
+    told = 0
     for key, m in out['moves'].items():
         a, b = (stages.index(s) for s in key.split('>'))
         if abs(a - b) != 1:
@@ -79,6 +80,8 @@ def test_each_move_to_a_neighbouring_stage_says_what_it_means_gains_and_loses(ou
             assert line['line'].split(':')[0] in ('You', 'Members', 'Everyone', 'Non-members', 'Anyone with the address'), (key, line)
         assert sorted(x for l in says['gains'] for x in l['acts']) == sorted(m['table']['opens']), key
         assert sorted(x for l in says['loses'] for x in l['acts']) == sorted(m['table']['closes']), key
+        told += 1
+    assert told == 2 * (len(stages) - 1)
 
 
 def test_the_stages_that_freeze_are_the_labs():
