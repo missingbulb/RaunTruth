@@ -3022,13 +3022,18 @@ nobody has decided: what the page does there is not a requirement yet.
   text is logged. Each page load is a session of its own, so two tabs, of one study or two, never write into each other's
   records; a report quotes the current visit's lines, then an earlier visit's under a line saying so. An error is kept
   whole: its kind, message, stack, causes, where it was met (the page, Python and its traceback, the worker, the service
-  worker, a file that could not load, the content rules, the browser's warnings, the status line), the site's version,
+  worker, a file that could not load, the content rules, the browser's warnings), the site's version,
   and the 30 records before it; the same error again counts, its first kept, and past ten new errors a minute the rest
   are only counted. Messages are cleared of emails, keys and tokens in addresses, and long ids. A count of every code is
   kept apart, over the device's life and by week for 8 weeks, and outlives the log's pruning. The records follow the
   OpenTelemetry log model, numbered in each session, so an upload could be added later; none is built. Tests:
   `web-tests/test_client_log_page.py` (the budget under a storm, the days, the repeats, the two pages apart, the codes
   declared and never taken back), `web-tests/test_problem_report_page.py`.
+
+  Changed by the owner on 2026-12-17: what the status line says in red is the page telling the person of something it
+  handled (a sign-out during an image's download, a file refused), not an error. It is a line of the log, its first
+  words with any file's name masked, and it neither keeps a stack nor marks the report icon. Test:
+  `web-tests/test_problem_report_page.py`.
 
   Set by the owner on 2026-11-03. Each control the user clicks, ticks, chooses or sets is logged by its name
   as the page shows it, with where it is (the dialog or popup), and never what they type; opening a study, an
@@ -3048,7 +3053,7 @@ nobody has decided: what the page does there is not a requirement yet.
   newest error whole, with the 15 records before it, and a line for each earlier one; the whole address is kept within
   6,500 characters, the oldest lines going first, and says when it was cut. A link cannot attach a file, so the dialog
   offers Copy full log and Download log, the whole log as JSON lines, to paste or drag into the issue. An error met since
-  the last report (one said in the status line aside) puts a red dot on the icon, kept across visits, until Continue
+  the last report puts a red dot on the icon, kept across visits, until Continue
   opens a report or Dismiss errors, shown in the dialog only then, takes it away. Test: `web-tests/test_problem_report_page.py`.
 
   Changed by the owner on 2026-12-17, the dialog's words: short sentences in one size and colour, no hint lines,

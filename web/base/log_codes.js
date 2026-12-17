@@ -66,4 +66,6 @@ export const SHELL_CODES = Object.freeze({
   "error": "Error",
   "error.storm": "More errors than are kept",
   "log.rejected": "A code no one declared",
+  // what the status line said in red: a line, never an error
+  "status.red": "The status line said: {v}",
 });

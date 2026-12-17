@@ -291,7 +291,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
         e.stack.startsWith(`${e.type}:`) ? e.stack.split("\n").slice(1).join("\n") : e.stack, ...e.cause.map((c) => `Caused by: ${c}`)].filter(Boolean).join("\n");
     },
     // whether an error came since the last report, which the report's icon marks
-    unreported: () => [...errors.values()].some((e) => e.src !== "status" && e.last > reported),
+    unreported: () => [...errors.values()].some((e) => e.last > reported),
     async markReported() {
       reported = now(); tell();
       const d = await db;

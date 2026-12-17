@@ -30,6 +30,10 @@ function placeOf(el) {
   return title ? ` in ${title.trim()}` : "";
 }
 
+// a message's first words, a file's name in them masked: what the log keeps of a warning or of the status line
+/** @param {string} text */
+const gist = (text) => redact(text.split(/[:\n]/)[0]).replace(/[^\s"“”]+\.[A-Za-z][\w]{1,4}\b/g, "…").slice(0, 60);
+
 /** @param {{ page: LogPage, version?: string }} o */
 export function actionLog({ page, version = "" }) {
   try { localStorage.removeItem(RETIRED); } catch { /* no storage */ }
@@ -39,7 +43,7 @@ export function actionLog({ page, version = "" }) {
   // what the page's code warns of, by its first words, which name no file: the detail after them stays in the console
   for (const level of /** @type {const} */ (["warn", "error"])) {
     const was = console[level].bind(console);
-    console[level] = (...a) => { was(...a); if (typeof a[0] === "string") log.add(level === "warn" ? "console.warn" : "console.error", redact(a[0].split(/[:\n]/)[0]).slice(0, 60)); };
+    console[level] = (...a) => { was(...a); if (typeof a[0] === "string") log.add(level === "warn" ? "console.warn" : "console.error", gist(a[0])); };
   }
   // what the user does with the page's controls, by name, never what they type
   /** @param {Document | HTMLElement} [root] */
@@ -63,6 +67,9 @@ export function actionLog({ page, version = "" }) {
       else log.add("change", what);
     }, true);
   }
-  return Object.assign(log, { watch });
+  // what the status line said in red: the page telling the person of something it handled, a line of the log and no error
+  /** @param {string} text */
+  const toldRed = (text) => log.add("status.red", gist(text));
+  return Object.assign(log, { watch, toldRed });
 }
 /** @typedef {ReturnType<typeof actionLog>} PageLog */

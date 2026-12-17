@@ -337,7 +337,7 @@ const say = () => {
  */
 function status(text, err, logged = false) {
   said = { text, err: !!err }; say();
-  if (err && !logged) log.error({ name: "StatusError", message: text, stack: new Error().stack }, { src: "status" });
+  if (err && !logged) log.toldRed(text);
   if (st.busySince) $("#busy-text").textContent = text;
   if (err) busy(false);
 }

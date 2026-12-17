@@ -110,6 +110,13 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(/public/.test(says.words) && /sign in to GitHub/.test(says.words) && says.opened === null && says.actions === "download it,copy it,Cancel,Continue",
     "pressed, it first says the report is a public GitHub issue needing a sign-in, the log to download or copy in its words, Cancel and Continue, nothing opened yet", says);
   await mustHold(!(await marked(page)), "with no error met, the icon carries no mark");
+  // a red status line is the page telling of something it handled, never an error (owner, 2026-12-17)
+  await page.evaluate(() => { location.hash = "#0000000"; });
+  await page.waitForFunction(() => $("#status").classList.contains("err"));
+  await idle(page);
+  const told = await kept(page);
+  await mustHold(!(await marked(page)) && !told.errors.length && told.recs.some((r) => r.c === "status.red"),
+    "a red status line is kept as a line of the log, not as an error, and marks nothing", { status: await page.textContent("#status"), errors: told.errors.map((e) => e.msg) });
   await page.click("#report-cancel");
   await mustHold(await page.evaluate(() => !$("#report-dlg").open && (window.opened ?? null) === null), "Cancel closes it and opens nothing");
   await page.click("#sb-report");

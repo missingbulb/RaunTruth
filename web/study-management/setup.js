@@ -77,7 +77,7 @@ log.watch();
 function status(text, err) {
   const s = $("#status");
   s.textContent = text; s.classList.toggle("err", !!err);
-  if (err) log.error({ name: "StatusError", message: text, stack: new Error().stack }, { src: "status" });
+  if (err) log.toldRed(text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
