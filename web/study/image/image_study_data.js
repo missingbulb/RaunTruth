@@ -48,7 +48,7 @@ import { put, redraw } from "../../base/redrawn.js";
  *   calls: Pick<NetworkCalls, "saving">,
  *   work: Pick<typeof Work, "counting">,
  *   status: (text: string, err?: boolean) => void,
- *   log: { add(line: string): void },
+ *   log: { add(code: string, value?: string | number): void },
  *   ask?: (text: string) => boolean,
  * }} StudyDataShell
  */
@@ -155,7 +155,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
   function draw() { drawTags(); drawAreas(); }
   page.watch(["image", "opening", "tags"], draw);
   for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => {
-    shown[k] = /** @type {HTMLInputElement} */ (e.target).checked; mask.show(k, shown[k]); drawAreas(); log.add(`${shown[k] ? "Showed" : "Hid"} the ${NAMED[k]}`);
+    shown[k] = /** @type {HTMLInputElement} */ (e.target).checked; mask.show(k, shown[k]); drawAreas(); log.add(shown[k] ? "areas.show" : "areas.hide", k);
   };
 
   // one change of the image's tags written to the study file and its index: change(record) as it is to be, entry(entry, was,
@@ -230,14 +230,14 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     if (!open() || !mayMark() || shared()) return;
     mask.lassoFor((pts) => {
       if (of !== id) return;
-      log.add(MARKED[k]);
+      log.add("areas.mark", k);
       writeAreas(id, { ...areas, [k]: [...areas[k], pts] }, withArea(k, pts, account.email() ?? "", new Date().toISOString()), SAVED[k], MARKED[k]);
     }, LASSO[k]);
   }
   /** @param {AreaKind} k */
   function clearAreas(k) {
     if (!mayMark() || !areas[k].length || !ask(ASK[k])) return;
-    log.add(REMOVED[k]);
+    log.add("areas.remove", k);
     writeAreas(/** @type {string} */ (of), { ...areas, [k]: [] }, without(k), REMOVED[k]);
   }
   for (const k of KINDS) {
@@ -266,13 +266,13 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     const got = parseTag(/** @type {HTMLInputElement} */ ($("#file-tags-add")).value);
     if (got.error) return status(got.error, true);
     /** @type {HTMLInputElement} */ ($("#file-tags-add")).value = "";
-    log.add(`Tagged the image ${got.tag}`);
+    log.add("tag.add");
     writeTags(addTag(own, /** @type {string} */ (got.tag)), `Saved the tag ${got.tag} to the study.`);
   }
   /** @param {string} t */
   function untag(t) {
     if (!may() || !own?.includes(t) || !ask(`Remove the tag ${t} from this image?`)) return;
-    log.add(`Removed the tag ${t} from the image`);
+    log.add("tag.remove");
     writeTags(own.filter((x) => x !== t), "Removed the tag from the study.");
   }
   $("#file-tags-go").onclick = tag;

@@ -66,7 +66,7 @@ const DEFAULT_STUDY = "viewer";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog();
+const log = actionLog({ page: "setup", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
 log.watch();
 
 // ---------- the status line and the calls in flight ----------
@@ -77,7 +77,7 @@ log.watch();
 function status(text, err) {
   const s = $("#status");
   s.textContent = text; s.classList.toggle("err", !!err);
-  if (err) log.add(text, "error");
+  if (err) log.toldRed(text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
@@ -326,7 +326,7 @@ async function mountNow(id, read) {
   document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
-  log.add(`Opened the study “${manifest.title}”`);
+  log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   showStage($, manifest);
   showAccess();

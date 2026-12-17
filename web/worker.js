@@ -7,6 +7,7 @@ import { bridge } from "./study/bridge.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./study/python_files.js";
 import { tiffCodecs } from "./formats/tiff_codecs.js";
 import { complete } from "./storage/study_layout.js";
+import { describeError, installErrorCapture } from "./base/error_capture.js";
 /** @import { PyodideAPI } from "pyodide" */
 /** @import { CompletedStudy, PythonPlaces } from "./storage/study_layout.js" */
 /** @import { OfflineListing, PackageFile, PythonNeeds } from "./study/python_files.js" */
@@ -211,12 +212,22 @@ async function handle(m) {
   return answer(m);
 }
 
+// a request that failed: its text for the status line, and for the log a Python error's class and traceback, or the stack
+/** @param {Error & { type?: string }} err */
+function failed(err) {
+  const python = err?.name === "PythonError";
+  post({ type: "error", text: String(err?.message || err), offline: err?.message === NOT_HERE,
+    ...(python ? { pyType: String(err.type || ""), trace: String(err.message) } : {}), stack: String(err?.stack || "") });
+}
 // a message waits for the one before it: the first study loads before anything is asked of it
 let queue = loadStudy(first);
 onmessage = (e) => {
   // a service's answer goes to the version waiting on it, which holds the queue until it comes
   if (e.data.type === "reply") return answer?.reply(e.data);
   queue = queue.catch(() => {}).then(() => handle(e.data));
-  queue.catch((err) => post({ type: "error", text: String(err.message || err), offline: err.message === NOT_HERE }));
+  queue.catch(failed);
 };
-queue.catch((err) => post({ type: "error", text: String(err.message || err), offline: err.message === NOT_HERE }));
+queue.catch(failed);
+// what nothing caught here goes to the page's log, described whole, and no further
+installErrorCapture((thrown) => post({ type: "log-error", error: describeError(thrown) }));
+self.addEventListener("error", (e) => e.preventDefault());

@@ -38,6 +38,8 @@
 //   const page = await w.device().signedInAs(ada).keeps({ "rauntruth-motion": "false" }).opens("acme");
 //   w.device().signedInAs(ada).knowsSettingsFile()      the id of ada's settings file kept from an earlier visit: no lookup
 //   w.device().keepsPython()                              Python's heavy files served whole by jsDelivr's fake, not empty
+//   w.device().keepsItsLog()                             the page's log in the browser's IndexedDB, as the live site keeps it,
+//     not in the page's memory (fakes/log_storage.mjs)
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
 //   w.device().keepsStudyDirectory({ nor: { stage: "Analyze" } })   a device that has read every rooted study's settings file before,
@@ -55,6 +57,7 @@ import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
 import { githubIn } from "./fakes/github_repo.mjs";
 import { cdnServesPython } from "./fakes/cdn.mjs";
+import { logKeptInTheBrowser } from "./fakes/log_storage.mjs";
 export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
@@ -329,7 +332,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [], databases = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, displayMotion = true, counted = false, knowsFile = false, in3d = false, python = false, keepsLog = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -380,6 +383,7 @@ export function world(browser, origin) {
         kept() { profile = true; return device; },
         // Python's heavy files served whole from jsDelivr, for a case that keeps or runs Python; else each comes empty
         keepsPython() { python = true; return device; },
+        keepsItsLog() { keepsLog = true; return device; },
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
@@ -406,6 +410,7 @@ export function world(browser, origin) {
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
           if (python) cdnServesPython(ctx);
+          if (keepsLog) await logKeptInTheBrowser(ctx);
           if (counted) await ctx.addInitScript(installCounts);
           if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
             body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));

@@ -59,7 +59,7 @@ export interface AnalysisShell {
   readonly truth: ReturnType<typeof truthTagger>;
   stageAllows(action: Action): boolean;
   showBoxes(): void;
-  readonly log: { add(text: string): void };
+  readonly log: { add(code: string, value?: string | number): void };
   restudyHeld(): unknown;
   editing(on: boolean): void;
   readonly page: PageState;

@@ -20,6 +20,15 @@ const LIST = new URL("offline.json", self.location.href).href;
  * @typedef {{ files: number, unreached?: true }} Kept
  */
 
+// what this worker meets that nothing caught goes to the pages it serves, for their log (req/shell/report/action-log)
+/** @param {unknown} thrown */
+const toPages = (thrown) => {
+  const e = /** @type {{ name?: string, message?: string, stack?: string }} */ (thrown ?? {});
+  const error = { name: String(e.name || "Error"), message: String(e.message ?? thrown), stack: String(e.stack || "") };
+  /** @type {ServiceWorkerScope} */ (self).clients.matchAll({ includeUncontrolled: true }).then((cs) => cs.forEach((c) => c.postMessage({ type: "log-error", error })), () => {});
+};
+self.addEventListener("error", (e) => toPages(/** @type {ErrorEvent} */ (e).error ?? { name: "Error", message: /** @type {ErrorEvent} */ (e).message }));
+self.addEventListener("unhandledrejection", (e) => toPages(/** @type {PromiseRejectionEvent} */ (e).reason));
 /** @type {ServiceWorkerScope} */ (self).addEventListener("install", () => /** @type {ServiceWorkerScope} */ (self).skipWaiting());
 /** @type {ServiceWorkerScope} */ (self).addEventListener("activate", (e) => e.waitUntil(/** @type {ServiceWorkerScope} */ (self).clients.claim()));
 

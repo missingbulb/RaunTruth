@@ -49,9 +49,12 @@ const busy = () => !!document.querySelector("dialog[open], details.menu[open], :
 const shown = (/** @type {HTMLElement | null} */ el) => !!el && !(/** @type {HTMLButtonElement} */ (el)).disabled && el.checkVisibility() && !el.closest("[inert]");
 
 // legend: the element the rows go into: the numbered views as tiles in a tray, an icon of the view over each label, the
-// other rows above it as chips
-/** @param {HTMLElement} legend */
-export function actions(legend) {
+// other rows above it as chips; acted(id) hears each action taken by its key
+/**
+ * @param {HTMLElement} legend
+ * @param {(id: string) => void} [acted]
+ */
+export function actions(legend, acted = () => {}) {
   const tray = el("div", { className: "key-tiles" });
   legend.append(tray);
   // every action now: {spec, keys, codes, order, row, label, hint, active(), on(), control(), held: its key went down
@@ -124,6 +127,7 @@ export function actions(legend) {
    */
   function act(a, phase, e) {
     const fn = handlerOf(a), c = a.control();
+    if (e && phase !== "up") acted(a.spec.id);
     if (fn) return fn(phase, { event: e, control: c });
     if (c && phase !== "up") c.click();
   }

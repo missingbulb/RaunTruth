@@ -44,7 +44,8 @@ import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
 import { welcome, WELCOME } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
-import { actionLog, ACTIONS } from "../base/action_log.js";
+import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
+import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
@@ -112,10 +113,17 @@ import { imageAddress } from "../shell/image_address.js";
  * @typedef {{ study?: string, busy?: { ms: number, since: number | null }, net?: number, heap?: number, files?: number }} WorkerNews
  */
 /**
+ * What went wrong in Python: its text for the status line; pyType, trace: a Python error's class and traceback; stack: the worker's; logged: already in the log
+ * @typedef {{ type: "error", text: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
+ */
+/**
+ * An error the worker met that nothing caught, described there
+ * @typedef {{ type: "log-error", error: ReturnType<typeof import("../base/error_capture.js").describeError> }} LogErrorMessage
+ */
+/**
  * @typedef {{ type: "ready", info: Json, code?: string | null, secs?: number }} ReadyMessage
- * @typedef {{ type: "error", text: string, offline?: boolean }} ErrorMessage
  * @typedef {{ type: "busy" }} BusyMessage
- * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
+ * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | LogErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
  */
 /**
  * A step of the study's, in order (req/shell/steps)
@@ -162,8 +170,10 @@ const READY = "Ready. Load an image.";
 /** @type {ReturnType<typeof batchRun> | null} */
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog();
+const log = actionLog({ page: "study", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
 log.watch();
+// the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
+const studyLog = log.forStudy();
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
 const BARS = "rauntruth-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
@@ -321,9 +331,9 @@ const say = () => {
  * @param {string} text
  * @param {boolean} [err]
  */
-function status(text, err) {
+function status(text, err, logged = false) {
   said = { text, err: !!err }; say();
-  if (err) log.add(text, "error");
+  if (err && !logged) log.toldRed(text);
   if (st.busySince) $("#busy-text").textContent = text;
   if (err) busy(false);
 }
@@ -535,7 +545,7 @@ function step(key, done) {
   const p = steps.find((x) => x.key === key);
   if (!p) return;
   if (done && !p.done) {
-    log.add(`Step done: ${p.name}`);
+    log.add("step.done", p.name);
     if (key === "load") foldLoad();
   }
   p.done = !!done;
@@ -683,7 +693,8 @@ function pythonWorker() {
   st.heap = null; // Python's memory, unknown until it says (Python not started holds none)
   st.worker = new Worker("worker.js?study=" + encodeURIComponent(studyOf(location)), { type: "module" });
   st.worker.onmessage = (e) => onWorker(e.data);
-  st.worker.onerror = (e) => onWorker({ type: "error", text: e.message || "Python stopped." });
+  st.worker.onerror = (e) => { log.error({ name: "WorkerError", message: e.message || "Python stopped.", stack: e.filename ? `at ${e.filename}:${e.lineno}:${e.colno}` : "" }, { src: "worker" }); onWorker({ type: "error", text: e.message || "Python stopped.", logged: true }); };
+  st.worker.onmessageerror = () => log.error({ name: "MessageError", message: "a message from Python could not be read" }, { src: "worker" });
 }
 // What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info),
 // from its study index, the one kept on this device offline, and the study's areas (req/shell/data/damaged,
@@ -796,6 +807,7 @@ function onWorker(m) {
   if (m.study && m.study !== manifest?.id) { statusBar(); return ended(m); }
   // the page opens images itself (req/shell/image/open): Python only holds the file
   if (m.type === "opened") return statusBar();
+  if (m.type === "log-error") return log.error(null, { src: "worker", s: "st", described: m.error });
   handle(m); settle(m); statusBar(); ended(m);
 }
 const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type === "error") && unloadIfDone();
@@ -817,7 +829,9 @@ function handle(m) {
     for (const w of started.splice(0)) w.bad(new Error(m.text));
     runFailed?.(new Error(m.text));
     // what being offline stops is said plainly: the online icon already says why (req/shell/offline/default)
-    if (m.offline) status(m.text); else status("Error: " + m.text, true);
+    // what failed, whole: Python's traceback or the worker's stack, the study's part where it was the study's
+    if (!m.offline && !m.logged) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
+    if (m.offline) status(m.text); else status("Error: " + m.text, true, true);
     if (OUT_OF_MEMORY.test(m.text)) memoryTip(true);
   } else if (m.type === "ready") {
     st.ready = true; st.readyInfo = m.info; studyCode = m.code ?? null; pythonLoads(false);
@@ -845,7 +859,7 @@ function imageOpened(m) {
   showImage();
   const from = remote.owns(st.source) ? remote.label : st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer";
   step("load", true);
-  log.add(`Opened an image from ${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
+  log.add("image.open", `${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
   summaryMasks.opened(); readAreasOf(st.source);
   truth.draw();
@@ -1022,7 +1036,7 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1227,7 +1241,7 @@ function deviceSettings() {
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
     const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && k !== SIGNED_IN && k !== AUTO_SAVE ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
-  }).filter(Boolean)).sort((a, b) => a.label.localeCompare(b.label));
+  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const settings = settingsDialog({
@@ -1249,6 +1263,8 @@ const settings = settingsDialog({
   ],
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => {
+    // the log listed is the Study page's; Study Setup's goes with it
+    if (k === LOG_ENTRY) { if (v === null) { log.clear(); try { indexedDB.deleteDatabase(dbName("setup")); } catch { /* none kept */ } } return; }
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode: this page only */ }
     signIn.changed(k);
   },
@@ -1632,7 +1648,7 @@ async function mountNow(id, read, address = false) {
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
-  log.add(`Opened the study “${manifest.title}”`);
+  log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
   // files beside it: the page module's first, then each part's, in the parts' order
@@ -1873,7 +1889,9 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
-const keys = actions(legend);
+const keys = actions(legend, (id) => log.add("key", id));
+// the service worker's errors, which it hands to the pages it serves
+navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "log-error") log.error(e.data.error, { src: "sw" }); });
 // the numbered views a viewer offers while the image open carries a model, hidden until it does
 const imageOpen = () => !!manifest && !!page.get("image");
 // key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
@@ -1925,6 +1943,13 @@ const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, no
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
+// each edit of the ground truth, by its kind, never what it holds
+/** @type {{ [why: string]: string }} */
+const GT_CODES = { undo: "gt.undo", redo: "gt.redo", run: "gt.run", load: "gt.load", clear: "gt.clear", goto: "gt.goto" };
+gtSession.api.on((_model, why, action) => {
+  if (why === "act") log.add("gt.act", /** @type {{ type?: string }} */ (action)?.type || "edit");
+  else if (why in GT_CODES) log.add(GT_CODES[why]);
+});
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
 // answers are dropped.
 function leaveStudy() {
@@ -1985,6 +2010,8 @@ const shell = {
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
   gt: gtSession.api,
+  // the study's own log (req/shell/report/action-log): log(code, value) for a code its study.json declares, count(code) to count it alone
+  log: studyLog,
   // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)
   summary: summaryCsv.api,
   // the study's own tables offered by Download Analysis (req/shell/extractions/save): set([{key, label, suffix, head(), rows()}]), or set(null)

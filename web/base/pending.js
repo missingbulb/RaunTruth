@@ -10,15 +10,19 @@
  */
 /** @type {Map<number, string>} */
 const now = new Map(); // what is under way: its name, by a key of its own
-let started = 0, asking = 0;
+let started = 0, asking = 0, keys = 0;
 export const work = {
-  // a piece of work begun now, under a name saying what it is, counted until the function returned is called
+  // a piece of work begun now, under a name saying what it is, counted until the function returned is called; quiet: work
+  // that begins nothing after it and changes nothing shown (the page's own bookkeeping), under way while it lasts but not
+  // counted as begun, so a rest it falls in goes on
   /**
    * @param {string} what
+   * @param {{ quiet?: boolean }} [o]
    * @returns {() => void}
    */
-  begin(what) {
-    const key = ++started;
+  begin(what, { quiet = false } = {}) {
+    const key = ++keys;
+    if (!quiet) started++;
     now.set(key, what);
     return () => { now.delete(key); };
   },
@@ -27,10 +31,11 @@ export const work = {
    * @template T
    * @param {T | PromiseLike<T>} promise
    * @param {string} what
+   * @param {{ quiet?: boolean }} [o]
    * @returns {Promise<Awaited<T>>}
    */
-  during(promise, what) {
-    const end = work.begin(what);
+  during(promise, what, o) {
+    const end = work.begin(what, o);
     return Promise.resolve(promise).finally(end);
   },
   // fn, its every call counted while the promise it returns is pending

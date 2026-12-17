@@ -13,8 +13,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import v8 from "node:v8";
 import { check } from "./checks.mjs";
+import { countsCalls } from "./harness.mjs";
 import { keptStoreSites } from "../dev/tools/build/store_sites.mjs";
+
+// the engines' counts of a function's calls from its first, the browser's and this process's own
+countsCalls();
+v8.setFlagsFromString("--no-lazy-feedback-allocation");
 
 // STORE_MATRIX_ROOT: another tree's page, table and budget, for the test of this file on a drawn one
 const REPO = process.env.STORE_MATRIX_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

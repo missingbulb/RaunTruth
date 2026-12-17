@@ -326,8 +326,14 @@ const crashesHeard = (page) => page.on("crash", () => said("crash", "the page's 
 
 // How the browser is launched. Chromium takes the outside server's certificate for a page when its context says so,
 // and for a service worker's own requests only when the whole browser does.
+// A driver counting the page's calls of a function (store_cells.mjs) has V8 keep each function's counts from its first
+// call: V8 counts the calls of a function only once it has made room for its feedback, which it makes lazily, so a
+// handler called once in a while can run uncounted.
 const TRUSTING = ENGINE === "chromium" ? ["--ignore-certificate-errors"] : [];
-const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.args || []), ...(options.args || []), ...TRUSTING] });
+let countingCalls = false;
+export const countsCalls = () => { countingCalls = true; };
+const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.args || []), ...(options.args || []), ...TRUSTING,
+  ...(countingCalls && ENGINE === "chromium" ? ["--js-flags=--no-lazy-feedback-allocation"] : [])] });
 
 // a context's outside server, which turns away what no fake answers
 const opening = () => outsideServer({ left: (href) => said("request", "left this machine: " + href), cutAs: (href, name) => cuts.set(href, name) });

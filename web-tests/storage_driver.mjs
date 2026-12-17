@@ -218,7 +218,7 @@ try {
   await page.click('#settings-dlg [data-clear="device-only"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
     listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
-  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && after.kept.every((k) => k === "rauntruth-actions") && after.listed <= 1,
+  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && after.listed <= 1,
     "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
   await page.click("#settings-cancel");
   await page.click("#user-menu summary"); await page.click("#manage-storage");

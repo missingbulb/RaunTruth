@@ -166,7 +166,7 @@
   <span id="sb-calls"></span>
   <span class="grow"></span>
   <span id="sb-online" class="sb-item" role="img" aria-label="Online or offline"><svg class="on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.3a9.3 9.3 0 0 1 13 0M3.7 8.8a6.1 6.1 0 0 1 8.6 0M5.9 11.2a2.9 2.9 0 0 1 4.2 0"/><circle cx="8" cy="13.4" r=".6"/></svg><svg class="off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.4a4.1 4.1 0 0 1 6 2.9 2.6 2.6 0 0 1 .9 4.9M10.8 12.6H4.6a3 3 0 0 1-.6-5.9"/><path d="M2 2l12 12"/></svg></span>
-  <button id="sb-report" class="sb-item" type="button" aria-label="Report a problem" data-help="Report a problem: opens a new GitHub issue filled in with your browser, the study, where you are in it and your last actions" data-needs-network><svg class="bug" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="8.5" rx="3"/><path d="M6.3 5a1.7 1.7 0 0 1 3.4 0M8 8v5.5M2.5 7.5 5 8.3M13.5 7.5 11 8.3M2.5 11.5 5 11M13.5 11.5 11 11M3.5 3.5l2 1.7M12.5 3.5l-2 1.7"/></svg><svg class="warn" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 14.8 13.6H1.2Z"/><path d="M8 6v3.6"/><circle cx="8" cy="11.6" r=".4"/></svg></button>
+  <button id="sb-report" class="sb-item" type="button" aria-label="Report a problem" data-help="Report a problem: opens a new GitHub issue filled in with your browser, the study, where you are in it and your last actions" data-needs-network><svg class="bug" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="6" height="8.5" rx="3"/><path d="M6.3 5a1.7 1.7 0 0 1 3.4 0M8 8v5.5M2.5 7.5 5 8.3M13.5 7.5 11 8.3M2.5 11.5 5 11M13.5 11.5 11 11M3.5 3.5l2 1.7M12.5 3.5l-2 1.7"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg><svg class="warn" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 14.8 13.6H1.2Z"/><path d="M8 6v3.6"/><circle cx="8" cy="11.6" r=".4"/><circle class="err-dot" cx="12.6" cy="3.4" r="3.4"/></svg></button>
   <button id="why-flicker" class="sb-item" type="button" hidden>Why the flicker?</button>
   <button id="sb-version" class="sb-item" type="button"></button>
   <div id="whats-new" role="status" hidden><button id="whats-new-open" type="button"></button><button id="whats-new-x" class="x" type="button" aria-label="Close">×</button></div>
@@ -205,9 +205,14 @@
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
   <h2 id="report-title">Report a problem</h2>
-  <p>This opens a new issue on GitHub, filled in with your browser, the study, where you are in it and your last actions, for you to read, add to and send.</p>
-  <p class="hint">An issue on GitHub is public, and sending one needs a GitHub account.</p>
-  <div class="dlg-row end"><span class="grow"></span><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
+  <ul>
+    <li>Continue opens GitHub to submit an issue.</li>
+    <li>You can read it before submitting. The issue is public.</li>
+    <li>You need to sign in to GitHub.</li>
+    <li>You can also help by attaching the log to the issue: <button id="report-download" type="button" class="link">download it</button> or <button id="report-copy" type="button" class="link">copy it</button> and paste it in.</li>
+  </ul>
+  <p id="report-msg" role="status"></p>
+  <div class="dlg-row end"><span class="grow"></span><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
 </dialog>
 <dialog id="history-dlg" aria-labelledby="history-title">
   <form method="dialog">
