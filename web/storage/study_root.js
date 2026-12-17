@@ -652,15 +652,17 @@ function imageWrite({ reader, writer, root, id, own, entry }) {
   } });
 }
 
-// A model asked for each of the images with an id in ids (req/setup/batch): their index entries given `requested: true`, in one write that
-// leaves every other key of the entry as it is. Returns read()'s answer afresh.
+// A model asked for each of the images with an id in ids (req/setup/batch): their index entries given `requested: true`, or with on false
+// the request taken back, the key dropped, in one write that leaves every other key of the entry as it is. Returns read()'s answer afresh.
 /**
- * @param {Place & { ids: Iterable<string> }} set
+ * @param {Place & { ids: Iterable<string>, on?: boolean }} set
  * @returns {Promise<StudySettings>}
  */
-function requestedWrite({ reader, writer, root, ids }) {
+function requestedWrite({ reader, writer, root, ids, on = true }) {
   const asked = new Set(ids);
-  return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? { ...i, requested: true } : i)) } } : d) });
+  /** @param {IndexImage} i @returns {IndexImage} */
+  const flagged = (i) => (on ? { ...i, requested: true } : /** @type {IndexImage} */ (Object.fromEntries(Object.entries(i).filter(([k]) => k !== "requested"))));
+  return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? flagged(i) : i)) } } : d) });
 }
 
 // The study index in the index file (req/shell/data/index), {folders, images, hide}, or null while there is none. fresh: the

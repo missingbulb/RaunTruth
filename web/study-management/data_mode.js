@@ -690,7 +690,7 @@ export function dataMode(ctx) {
   const detail = detailPane({ $, sizeText, status: ctx.status, short: remote.short, picture: (id) => list.picture(id), on: {
     tag: (id, text) => tag({ kind: "image", id }, text), untag: (id, t, o) => untag({ kind: "image", id }, t, o), describe,
     tagMany: async (ids, text) => { const got = parseTag(text); const why = got.error ?? (await tagMany(ids, /** @type {string} */ (got.tag))); if (why) say(null, why, true); return why; },
-    untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids) => requestModels(ids),
+    untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids, on) => requestModels(ids, on),
   } });
   const dialog = tagDialog({ $ });
   const batch = setupBatch({ $, order: () => (as === "folder" ? listedIds : []), changed: () => { imageSays = null; paint(); }, focus: (id) => list.focus(id) });
@@ -719,19 +719,19 @@ export function dataMode(ctx) {
     if (!place.root() || offline() || !editable() || !ids.length) return null;
     return saveTags((d) => ids.reduce((doc, id) => withImage(doc, id, { hidden: on }), d), on ? `Hid ${images(ids.length)} from members.` : `Showed ${images(ids.length)} to members again.`, "", null, { quiet: true });
   }
-  // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again;
-  // why it was not done, or null
-  /** @param {string[]} ids @returns {Promise<string | null>} */
-  async function requestModels(ids) {
-    const top = place.root(), ask = ids.filter((id) => !rowsById.get(id)?.locked);
+  // a model asked for each of the images given, or with on false the request taken back: each index entry's `requested` flag, in one
+  // write; a locked model is not asked for again; why it was not done, or null
+  /** @param {string[]} ids @param {boolean} on @returns {Promise<string | null>} */
+  async function requestModels(ids, on) {
+    const top = place.root(), ask = on ? ids.filter((id) => !rowsById.get(id)?.locked) : ids;
     if (!top || offline() || !editable() || !ask.length) return null;
-    const line = `Asked for a model of ${images(ask.length)}.`;
+    const line = on ? `Asked for a model of ${images(ask.length)}.` : `Took back the request for a model of ${images(ask.length)}.`;
     try {
-      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask }).settle("data.request", {
+      await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask, on }).settle("data.request", {
         ok: () => undefined,
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, changed: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } }));
     } catch (e) { return `Not saved to ${remote.label}: ${/** @type {Error} */ (e).message || String(e)}`; }
-    requestedIds = new Set([...requestedIds, ...ask]);
+    requestedIds = on ? new Set([...requestedIds, ...ask]) : new Set([...requestedIds].filter((id) => !ask.includes(id)));
     draw();
     return null;
   }

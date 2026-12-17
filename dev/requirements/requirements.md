@@ -4433,8 +4433,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model.
+- `req/setup/batch` On Study Setup the owner selects images by click, Ctrl/Cmd-click, Shift-click, checkbox or tag, and acts on the selection from the detail pane: tags it, hides it from members, requests a model or takes the request back.
   <details>
+
+  Changed by the owner on 2026-12-17. Request a model is a flag on each image, as Hidden from members is: a checkbox,
+  ticked where every image selected is requested and part-ticked where some are, that asks for a model of each when
+  ticked and takes the request back when unticked (the index entry's `requested` key dropped), in one save; it is held
+  back while an image selected has a locked model. Test: `web-tests/test_setup_page.py`. What follows is the
+  requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-16. The bar at the list's foot is gone; the detail pane, which shows the selection,
   acts on it: its tag field adds a tag to every image selected, a chip's × or a tag on some's + takes it off or gives

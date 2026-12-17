@@ -18,7 +18,7 @@ import { tagChip, ownChip, inStore, openPage, day } from "./images_list.js";
  * not done, or null
  * @typedef {{ tag(id: string, text: string): Promise<string | null>, untag(id: string, tag: string, o: { hidden: boolean }): void,
  *   describe(id: string, text: string): void, tagMany(ids: string[], text: string): Promise<string | null>, untagMany(ids: string[], tag: string, kind: TagKind): void,
- *   hide(ids: string[], on: boolean): Promise<string | null>, request(ids: string[]): Promise<string | null> }} DetailActions
+ *   hide(ids: string[], on: boolean): Promise<string | null>, request(ids: string[], on: boolean): Promise<string | null> }} DetailActions
  */
 
 const NONE = "—";
@@ -82,18 +82,20 @@ export function detailPane({ $, sizeText, status, short, picture, on }) {
     wrap.append(...chips, input, go);
     return wrap;
   }
-  // Hidden from members, ticked where every image given is hidden and part-ticked where some are, and Request a model, held back while
-  // one of them has a locked model
+  // Hidden from members and Request a model, each ticked where every image given holds it and part-ticked where some do; Request a
+  // model held back while one of them has a locked model
   /** @param {ImageRow[]} rs */
   function acts(rs) {
     const ids = rs.map((r) => r.id), hiddenN = rs.filter((r) => r.hiddenFromMembers).length;
     const box = el("input", { type: "checkbox", className: "image-hidden", checked: hiddenN === rs.length });
     box.indeterminate = hiddenN > 0 && hiddenN < rs.length; box.dataset.needsNetwork = ""; box.dataset.logAs = "Hidden from members";
     box.onchange = async (e) => fail(saysIn(e), await on.hide(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
-    const request = el("button", { type: "button", className: "request-model", disabled: rs.some((r) => r.locked) }, "Request a model");
-    request.dataset.needsNetwork = "";
-    request.onclick = async (e) => fail(saysIn(e), await on.request(ids));
-    return el("div", { className: "detail-acts" }, el("label", { className: "hidden-row" }, box, " Hidden from members"), request);
+    const requestedN = rs.filter((r) => r.requested).length;
+    const request = el("input", { type: "checkbox", className: "request-model", checked: requestedN === rs.length, disabled: rs.some((r) => r.locked) });
+    request.indeterminate = requestedN > 0 && requestedN < rs.length; request.dataset.needsNetwork = ""; request.dataset.logAs = "Request a model";
+    request.onchange = async (e) => fail(saysIn(e), await on.request(ids, /** @type {HTMLInputElement} */ (live(e)).checked));
+    return el("div", { className: "detail-acts" }, el("label", { className: "act-row" }, box, " Hidden from members"),
+      el("label", { className: "act-row" }, request, " Request a model"));
   }
   // what is typed in the pane now, where it shows the same images
   /** @param {string} key */
