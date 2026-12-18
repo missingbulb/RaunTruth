@@ -1,7 +1,8 @@
 // Study Setup's Image View Defaults panel (req/setup/settings/view-defaults, req/setup/z-step): the study page's own channel control,
-// setting how each channel first shows, and the z-distance. What is set is kept in the settings file's channels and spacing.
+// setting how each channel first shows, coloured by depth or not, and the z-distance. What is set is kept in the settings file's channels and spacing.
 "use strict";
 import { channelRows } from "../../formats/channel_rows.js";
+import { depthPickers } from "../../study/image/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
 import { settle } from "../../base/pacing.js";
 // el is the panel's own element, as in every panel
@@ -15,15 +16,15 @@ import { redraw } from "../../base/redrawn.js";
 
 /**
  * How a row shows its channel at first
- * @typedef {Pick<RowChannel, "on" | "black" | "white" | "colour">} Shown
+ * @typedef {Pick<RowChannel, "on" | "black" | "white" | "colour" | "depth">} Shown
  */
 
 // how long after the last change the channels are written, so that a drag is one write
 const SAVE_AFTER = 600;
 const NO_STEP = "A z-step is a number of µm above 0.";
 // what a row changes, as the settings file names it and as the row keeps it
-/** @type {[key: "shown" | "black" | "white" | "colour", own: keyof Shown][]} */
-const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colour", "colour"]];
+/** @type {[key: "shown" | "black" | "white" | "colour" | "depth", own: keyof Shown][]} */
+const POINTS = [["shown", "on"], ["black", "black"], ["white", "white"], ["colour", "colour"], ["depth", "depth"]];
 
 /**
  * @param {Lent} lent
@@ -40,8 +41,10 @@ export function panel(lent) {
     /** @type {Spacing | null} */ spacing = null;
 
   const editable = () => stageAllows("setup-data");
+  const depth = depthPickers({ levels: () => chans, changed: () => { rows(); flush(); }, idPrefix: "view-" });
+  el.append(depth.palettes);
   /** @returns {Shown[]} */
-  const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
+  const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour, depth: c.depth ?? null }));
   // The channels written as `next`, held as the study's from the moment the write is asked for, so that the next change, made before
   // this one is saved, is made over it; one that is not saved leaves the study's as they were.
   /** @param {StudyChannel[]} next @param {string} said */
@@ -53,11 +56,11 @@ export function panel(lent) {
     return saved;
   }
   const flush = settle(SAVE_AFTER, () => {
-    if (!chans.some((c, k) => POINTS.some(([, own]) => c[own] !== started[k][own]))) return null;
+    if (!chans.some((c, k) => POINTS.some(([, own]) => (c[own] ?? null) !== started[k][own]))) return null;
     // only what was changed here is written, so that a point nobody moved stays as the study says it
     const next = declared.map((d, k) => {
       const out = { ...d };
-      for (const [key, own] of POINTS) if (chans[k][own] !== started[k][own]) /** @type {Record<string, unknown>} */ (out)[key] = chans[k][own];
+      for (const [key, own] of POINTS) if ((chans[k][own] ?? null) !== started[k][own]) /** @type {Record<string, unknown>} */ (out)[key] = chans[k][own] ?? null;
       return out;
     });
     return keep(next, "Saved the channel defaults to the study.", asShown());
@@ -82,16 +85,22 @@ export function panel(lent) {
     r.append(name, about);
     return r;
   };
+  // the rows, drawn again when a channel is coloured by depth or not, its colour picker then a palette picker
+  function rows() {
+    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush(), withRow: depth.withRow });
+    for (const i of host.querySelectorAll("input, button")) /** @type {HTMLInputElement | HTMLButtonElement} */ (i).disabled = !editable();
+  }
   function draw() {
     declared = Array.isArray(manifest?.channels) ? manifest.channels : [];
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
+    // drawn first, so that a channel's depth the study leaves to the page is started as the palette the row shows
+    rows();
     started = asShown();
-    channelRows({ host, channels: chans, el: el_, idPrefix: "view-", onChange: () => flush() });
     redraw(fields, ...chans.map(fieldsOf));
     spacing = manifest?.spacing ?? null;
     step.value = spacing ? String(spacing.um) : "";
-    for (const i of [step, ...host.querySelectorAll("input"), ...fields.querySelectorAll("input")]) i.disabled = !editable();
+    for (const i of [step, ...fields.querySelectorAll("input")]) i.disabled = !editable();
     say.clear(step);
   }
   step.onchange = async () => {
