@@ -2,7 +2,7 @@
 // in headless Chromium: what each action draws, by the watches' own counts; a drag shown as a preview, the Summary and
 // the tasks' counts untouched until the drop and the model untouched by an Escape; the page drawn as soon as an action
 // returns, with no wait; and a part's shell narrowed: no gt.on, shared frozen, the shell's state read-only, a key
-// nobody declared refused, the shell's el, esc and timing lent to it, and a template of a part's panels file cloned by
+// nobody declared refused, the shell's el, html and timing lent to it, and a template of a part's panels file cloned by
 // shell.template while the study is on show, gone once it leaves. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/watched_page_driver.mjs STUDIES
 import fs from "node:fs";
@@ -24,7 +24,7 @@ const saw = (ctx) => ctx.route("**/teststudy/web/model-view-layer/layer.js", asy
   const body = fs.readFileSync(LAYER, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
     window.partSaw = { on: typeof arguments[0].gt.on, frozen: Object.isFrozen(arguments[1]),
       state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })(),
-      lent: (() => { try { const { el, esc, timing } = arguments[0], t = timing("slide"); return { el: el("b", { className: "x", help: "h" }, "t").outerHTML, esc: esc("<'"),
+      lent: (() => { try { const { el, html, timing } = arguments[0], t = timing("slide"); return { el: el("b", { className: "x", help: "h" }, "t").outerHTML, html: html\`<i title="\${"<'"}">\${"&"}</i>\`.text,
         timing: [t.duration, t.easing.replace(/\\s/g, "")] }; } catch (e) { return e.message; } })() };`);
   await route.fulfill({ contentType: "text/javascript", body });
 });
@@ -52,8 +52,8 @@ const part = await page.evaluate(() => window.partSaw);
 check(part?.on === "undefined", "a part's shell.gt has no on", part);
 check(part?.frozen === true, "what a part is handed as shared is frozen", part);
 check(/read-only/.test(part?.state ?? ""), "a part writing the shell's state is refused", part);
-check(JSON.stringify(part?.lent) === JSON.stringify({ el: '<b class="x" data-help="h">t</b>', esc: "&#60;&#39;", timing: [220, "cubic-bezier(.2,.7,.3,1)"] }),
-  "a part makes an element with the shell's el, escapes with its esc and takes a motion's pace from the tokens with its timing, importing nothing from web/", part?.lent);
+check(JSON.stringify(part?.lent) === JSON.stringify({ el: '<b class="x" data-help="h">t</b>', html: '<i title="&#60;&#39;">&#38;</i>', timing: [220, "cubic-bezier(.2,.7,.3,1)"] }),
+  "a part makes an element with the shell's el, writes markup with its html and takes a motion's pace from the tokens with its timing, importing nothing from web/", part?.lent);
 // a template of the part's panels file, cloned afresh at each call and never put in the page itself
 const cloned = await page.evaluate(() => { try {
   const t = window.summaryShell.template, a = t("fx-probe"), b = t("fx-probe"), html = (f) => [...f.childNodes].map((n) => n.outerHTML ?? n.data).join("");

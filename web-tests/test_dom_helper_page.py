@@ -1,5 +1,6 @@
-"""The page's one element helper and one esc (web/base/dom.js, web/base/text.js), which shell.el and shell.esc lend a
-study (req/shell/study/parts): what el makes of its props and kids, and what esc makes safe, in headless Chromium
+"""The page's one element helper, one esc and one markup helper (web/base/dom.js, web/base/text.js), which shell.el and
+shell.html lend a study (req/shell/study/parts): what el makes of its props and kids, what esc makes safe, and that html's
+markup keeps its shape whatever its values hold (req/shell/rendering/outside-text), in headless Chromium
 (dom_helper_driver.mjs)."""
 import os
 

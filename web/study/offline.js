@@ -4,7 +4,7 @@
 // connection's (connection.js).
 // Making a study available offline (req/shell/offline/per-study), from the Storage tab: a popup of what the study's Python and the images
 // in its remote folder take, then the download; and Install as an app, at the top of the tab.
-// deps: $, esc, sizeText; remote, the remote store; kept(id), whether an image is kept on this device;
+// deps: $, sizeText; remote, the remote store; kept(id), whether an image is kept on this device;
 // keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled(), whether the store's wait is on (req/shell/drive/throttle); stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
@@ -14,6 +14,7 @@ import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML } from "../base/dom.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -27,7 +28,7 @@ import { redraw } from "../base/redrawn.js";
  * @typedef {{ type: "site", cache: string | null, files?: number, unreached?: boolean, error?: string }} SiteAnswer
  * @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }} InstallEvent
  * @typedef {{ s: StudyFiles, python: string[], pythonBytes: number, images: FolderImage[], bytes: number }} DownloadPlan
- * @typedef {{ $: Query, esc: (s: string) => string, sizeText: (n: number) => string, remote: RemoteStore,
+ * @typedef {{ $: Query, sizeText: (n: number) => string, remote: RemoteStore,
  *   kept: (id: string) => Promise<boolean>, keptIn: () => Promise<Set<string>>,
  *   keep: (id: string, name: string, bytes: ArrayBuffer, where: KeptWhere) => Promise<unknown>,
  *   throttled: () => boolean, stored: () => void, calls?: NetworkCalls }} OfflineDeps
@@ -49,7 +50,7 @@ export function offlineMark(what) {
   const m = document.createElement("span");
   m.className = "offline-mark"; m.setAttribute("role", "img"); m.setAttribute("aria-label", SAYS[what]); m.dataset.help = "Available for offline";
   // an arrow into a tray: saved to this device
-  m.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7M5 6.8 8 9.8l3-3"/><path d="M2.5 10.5v2.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8v-2.2"/></svg>`;
+  setHTML(m, html`<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7M5 6.8 8 9.8l3-3"/><path d="M2.5 10.5v2.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8v-2.2"/></svg>`);
   return m;
 }
 // el's mark, put at its end or taken away
@@ -67,7 +68,7 @@ export function markOffline(el, what, on) {
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
 /** @param {OfflineDeps} deps */
-export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, stored, calls }) {
+export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, stored, calls }) {
   // ---------- offline by default ----------
   const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
   const { isOffline, unreached } = connection({ online: $("#sb-online"), net: $("#sb-net"),
@@ -248,13 +249,13 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       images = `Its ${remote.label} folder could not be read: ${/** @type {Error} */ (e).message || e}`;
     }
     if (asked !== run) return;
-    if (typeof images === "string") $("#offline-files").innerHTML = `<p class="hint">${esc(images)}</p>`;
+    if (typeof images === "string") setHTML($("#offline-files"), html`<p class="hint">${images}</p>`);
     else {
       const fresh = images.filter((f) => !f.kept);
-      $("#offline-files").innerHTML = (fresh.length ? `<label class="all-row"><input type="checkbox" class="all" checked> All ${fresh.length} images on ${remote.label}</label>` : "") + `<div class="files"></div>`;
+      setHTML($("#offline-files"), html`${fresh.length ? html`<label class="all-row"><input type="checkbox" class="all" checked> All ${fresh.length} images on ${remote.label}</label>` : ""}<div class="files"></div>`);
       redraw($("#offline-files .files"), ...images.map((f) => {
         const l = document.createElement("label"); l.className = "file-row";
-        l.innerHTML = `<input type="checkbox" class="file"><span class="name">${esc(f.name)}</span><span class="where">${esc(["Folder", ...f.path].join(" / "))}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`;
+        setHTML(l, html`<input type="checkbox" class="file"><span class="name">${f.name}</span><span class="where">${["Folder", ...f.path].join(" / ")}</span><span class="size">${f.size == null ? "" : sizeText(f.size)}</span>`);
         const box = /** @type {HTMLInputElement} */ (l.querySelector("input")); box.checked = true; box.disabled = f.kept; box.dataset.id = f.id;
         if (f.kept) markOffline(/** @type {Element} */ (l.querySelector(".size")), "image", true);
         box.onchange = () => recount(s, /** @type {FolderImage[]} */ (images));

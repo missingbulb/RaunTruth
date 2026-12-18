@@ -9,6 +9,7 @@
 // put(el, { hidden, textContent, ..., attrs, classes }) stands in for a run of plain writes to one element, each made only
 // where it differs: a write of what an element already holds is still a change of the page to the browser.
 "use strict";
+import { setHTML } from "./dom.js";
 
 /** @type {string[] | undefined} */
 let handlers;
@@ -120,11 +121,11 @@ export function redraw(parent, ...nodes) {
 
 /**
  * @param {Element} parent
- * @param {string} html
+ * @param {import("./dom.js").Markup} html
  */
 export function redrawHTML(parent, html) {
   const read = /** @type {Element} */ (parent.cloneNode(false));
-  read.innerHTML = html;
+  setHTML(read, html);
   children(parent, [...read.childNodes]);
 }
 
@@ -166,10 +167,10 @@ export function replaceChanged(parent, ...nodes) {
 
 /**
  * @param {Element} parent
- * @param {string} html
+ * @param {import("./dom.js").Markup} html
  */
 export function replaceChangedHTML(parent, html) {
   const read = /** @type {Element} */ (parent.cloneNode(false));
-  read.innerHTML = html;
+  setHTML(read, html);
   replaceChanged(parent, ...read.childNodes);
 }

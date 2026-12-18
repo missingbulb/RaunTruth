@@ -1,7 +1,8 @@
 // The keyboard's actions (req/shell/image/keys): what a study declares in its study.json's `actions`, and what a
 // viewer adds of its own, wired to the keys here, each listed in the keys legend at the image's bottom left while it
 // acts. A study hands over only its handlers and the states its actions wait on.
-import { el } from "../base/dom.js";
+import { el, setHTML } from "../base/dom.js";
+/** @import { Markup } from "../base/dom.js" */
 import { owning } from "../base/redrawn.js";
 /** @import { ActionSpec, ViewerActionSpec, ActionPhase, ActionHandler, StudyActions } from "./study_contract.js" */
 /**
@@ -142,7 +143,7 @@ export function actions(legend, acted = () => {}) {
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
       const icon = pressed === "true" ? "on" : "off", thumb = a.mini && /** @type {HTMLElement | null} */ (a.label.firstChild);
-      if (thumb && thumb.dataset.state !== icon) { thumb.dataset.state = icon; thumb.innerHTML = /** @type {{ on: string, off: string }} */ (a.spec.icons)[icon]; }
+      if (thumb && thumb.dataset.state !== icon) { thumb.dataset.state = icon; setHTML(thumb, /** @type {{ on: Markup, off: Markup }} */ (a.spec.icons)[icon]); }
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
       const c = a.control();
       if (c && !c.querySelector(":scope > kbd.key-on")) {

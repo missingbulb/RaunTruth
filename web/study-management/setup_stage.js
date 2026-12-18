@@ -9,6 +9,7 @@ import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
 import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML } from "../base/dom.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { Stage } from "../shell/stages.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
@@ -27,7 +28,7 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
   redraw(steps, ...STAGES.map((name) => {
     const li = document.createElement("li");
     li.dataset.stage = name; li.dataset.light = LIGHT[name]; li.dataset.help = `${WHAT[name]} ${NEXT[name]}`; li.dataset.helpSide = "below";
-    li.innerHTML = '<span class="stage-name"></span>';
+    setHTML(li, html`<span class="stage-name"></span>`);
     /** @type {HTMLElement} */ (li.querySelector(".stage-name")).textContent = NAME[name];
     return li;
   }));

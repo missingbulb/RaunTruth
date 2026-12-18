@@ -7,10 +7,9 @@ import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
 import type { viewer3d } from "./image/viewer3d.js";
-import type { el } from "../base/dom.js";
+import type { el, html, attrs, setHTML, nodeOf, Markup } from "../base/dom.js";
 import type { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import type { svgEl } from "../base/svg.js";
-import type { esc } from "../base/text.js";
 import type { drag } from "../base/drag.js";
 import type { keptChildren } from "../base/kept_children.js";
 import type { popup } from "../base/placement.js";
@@ -72,7 +71,7 @@ export interface ActionSpec {
   readonly hint?: string;
   readonly inField?: string;
   readonly ownControl?: boolean;
-  readonly icons?: { readonly on: string; readonly off: string };
+  readonly icons?: { readonly on: Markup; readonly off: Markup };
 }
 
 export type ActionPhase = "press" | "down" | "up" | "click";
@@ -554,15 +553,19 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   call(action: string, args?: object, echo?: unknown): void;
   readJSON<T = Json>(key: string, fallback?: T): Json | T;
   writeJSON(key: string, value: unknown): void;
-  readonly esc: typeof esc;
   saveFile(name: string, text: BlobPart, type?: string): Promise<void>;
   submitTruth(gt: TruthSubmission): void;
-  icon(name: "done" | "part" | "todo"): string;
+  icon(name: "done" | "part" | "todo", cls?: string): SVGSVGElement;
   readonly remote: RemoteStore;
   showImage(): void;
   outline(text: string): DocumentFragment;
   readonly svg: typeof svgEl;
   readonly el: typeof el;
+  // req/shell/rendering/outside-text: markup with every value escaped for its place, and what takes it
+  readonly html: typeof html;
+  readonly attrs: typeof attrs;
+  readonly setHTML: typeof setHTML;
+  readonly nodeOf: typeof nodeOf;
   readonly timing: typeof timing;
   // req/shell/kept-lists
   readonly kept: typeof keptChildren;

@@ -49,7 +49,7 @@ export function mount(shell) {
    */
   function row(b) {
     const li = document.createElement("li"); li.className = b.id === current ? "current" : "";
-    li.innerHTML = `<span class="bs-text" dir="auto"></span>`;
+    shell.setHTML(li, shell.html`<span class="bs-text" dir="auto"></span>`);
     fill(li, b);
     const id = b.id;
     li.onclick = () => {

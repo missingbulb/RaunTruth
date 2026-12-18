@@ -3121,6 +3121,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_redrawn_page.py`, and every page test.
   </details>
 
+- `req/shell/rendering/outside-text` Text the page did not write itself, such as a file's name, a tag or a description, shows as that text wherever the page puts it, and never as markup that changes the page or runs.
+  <details>
+
+  Set by the owner in #1486: every place that built markup as a string had to remember to escape what it took in,
+  and one forgotten escape let whoever names a file put script on the page of everyone who opens the study. Markup
+  is written only through the shell's `html` template, which escapes each value by where it stands: as text, in a
+  quoted attribute, as a link's address (a web address only), as a style, or as a set of attributes; a value is
+  refused in a tag's or an attribute's name, an unquoted attribute, an event handler, and inside script, style or
+  textarea. Only markup made so reaches the page; markup the page itself holds is marked `trusted`, each place
+  listed with the owner's approval in the nor-finder pack's `trusted-markup.txt`, and a study writes its markup with
+  the `html` the shell lends it. Tests: `web-tests/test_markup_js.py`, `web-tests/test_dom_helper_page.py`,
+  `web-tests/test_image_dialog_page.py`, `web-tests/test_redrawn_page.py`.
+  </details>
+
 - `req/shell/report/action-log` Each page keeps a log on this device of what the user did, the errors it met in full and how often each thing was done, within a budget, for a problem report, and sends it nowhere.
   <details>
 

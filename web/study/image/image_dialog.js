@@ -22,7 +22,6 @@ import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "..
 import { modelName } from "../../formats/image_names.js";
 import { imageCards } from "../../shell/image_cards.js";
 
-/** @import { esc } from "../../base/text.js" */
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../../storage/drive.js" */
 /** @import { StoreImage } from "../../storage/storage.js" */
@@ -78,7 +77,6 @@ export const STUDY_INDEX = "rauntruth-study-index";
  *   showImage: () => void,
  *   idOf: Keeping["idOf"],
  *   sizeText: (n: number) => string,
- *   esc: typeof esc,
  *   thumbUrl: Keeping["thumbUrl"],
  *   keptIds: Keeping["keptIds"],
  *   recentHere: LoadBox["recentHere"],
@@ -275,7 +273,7 @@ export function imageDialog(shell) {
     const cardOf = (f, { kept, opened, off }) => {
       const greyed = off && (f.folder || !kept.has(f.id));
       return { ...f, marks: f.hidden ? [{ text: "hidden", className: "hidden-mark", help: "Hidden from viewers and taggers by the study's hiding rules" }] : [],
-        ago: f.folder ? "" : agoTag(opened[f.id], true), disabled: greyed,
+        ago: f.folder ? null : agoTag(opened[f.id], true), disabled: greyed,
         help: greyed ? (f.folder ? "A folder is listed only with the internet." : "Not kept on this device: it needs the internet.") : undefined };
     };
     // the cards drawn: each image's kept mark, and its thumbnail watched for, by its place in the list

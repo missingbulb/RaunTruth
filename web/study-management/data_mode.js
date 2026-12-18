@@ -131,7 +131,7 @@ export async function studyOrder(base, page) {
 // ctx: what the shell lends it, named below where it is used
 /** @param {DataContext} ctx */
 export function dataMode(ctx) {
-  const { $, esc, remote, account, place, sizeText, calls } = ctx;
+  const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
@@ -666,7 +666,7 @@ export function dataMode(ctx) {
     const picked = picking ? batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r) : [];
     detail.draw(picked, { editable: editable(), said: imageSays?.ids === picked.map((r) => r.id).join(",") ? imageSays : null });
   }
-  const list = imagesList({ $, esc, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+  const list = imagesList({ $, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
     choose(id, e) { if (as === "folder") batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },

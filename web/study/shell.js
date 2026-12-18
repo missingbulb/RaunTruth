@@ -18,7 +18,7 @@
 import { storedPart } from "../formats/vsi.js";
 import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
-import { el } from "../base/dom.js";
+import { el, html, attrs, setHTML, nodeOf, fragment, parseDocument, trusted } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
 import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
@@ -77,7 +77,7 @@ import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
-import { esc, sizeText } from "../base/text.js";
+import { sizeText } from "../base/text.js";
 import { analysisBox, OUTBOX } from "./analysis/analysis_box.js";
 import { batchRun } from "./analysis/batch_run.js";
 import { statusResources } from "./status_resources.js";
@@ -193,9 +193,9 @@ const PAGE_GB = 1, LOW_GB = 4;
 const UNREAD_MB = 190;
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
-  python: { name: "jsDelivr", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>' },
-  site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
+  store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  python: { name: "jsDelivr", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>` },
+  site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, say: (text, err) => status(text, err) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
 const flickers = flicker({ $, why: FLICKER_WHY, readJSON, writeJSON });
@@ -231,7 +231,7 @@ function pythonLoads(on, failed) {
   else if (pythonComing) { pythonComing(failed ? new Error("Python did not load") : undefined); pythonComing = null; }
 }
 // the remote store's name, words and logo, where the page shows them
-$("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
+$("#logos").prepend(fragment(remote.logo.symbol, "svg"));
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
 $("#remote-throttle-say").textContent = remote.words.throttled;
@@ -398,7 +398,7 @@ function ramList() {
  */
 function entry(name, what, size, within) {
   const row = document.createElement("div"); row.className = "entry" + (within ? " within" : "");
-  row.innerHTML = '<span class="label"><span class="name"></span><span class="what"></span></span><span class="size"></span>';
+  setHTML(row, html`<span class="label"><span class="name"></span><span class="what"></span></span><span class="size"></span>`);
   /** @type {HTMLElement} */ (row.querySelector(".name")).textContent = name; /** @type {HTMLElement} */ (row.querySelector(".what")).textContent = what; /** @type {HTMLElement} */ (row.querySelector(".size")).textContent = size;
   return row;
 }
@@ -453,7 +453,7 @@ function setStage(stage) {
 const showStage = () => showStageOf($, /** @type {StudyManifest} */ (manifest));
 helps($);
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
-const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
+const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
 
 // ---------- annotating (req/shell/annotate/choice) ----------
 // After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it,
@@ -887,7 +887,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -1018,11 +1018,11 @@ function truthTag(g) {
 const putTruthTag = (tag, g) => {
   const [text, title, state] = truthTag(g);
   if (!tag || !state) return;
-  if (state === "locked") { tag.innerHTML = lockIcon(); tag.setAttribute("role", "img"); tag.setAttribute("aria-label", "Locked"); } else tag.textContent = /** @type {string} */ (text);
+  if (state === "locked") { setHTML(tag, lockIcon(html)); tag.setAttribute("role", "img"); tag.setAttribute("aria-label", "Locked"); } else tag.textContent = /** @type {string} */ (text);
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, signIn, say, turning,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
@@ -1188,7 +1188,7 @@ async function listStorage(fresh) {
     const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
-    box.innerHTML = `<summary><span class="title">${esc(x.title)}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`;
+    setHTML(box, html`<summary><span class="title">${x.title}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`);
     if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
@@ -1208,8 +1208,8 @@ async function listStorage(fresh) {
     if (about) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
-      row.innerHTML = `<span class="label"><span class="name"></span>${e.what ? '<span class="what"></span>' : ""}</span><span class="size">${sizeText(e.size)}</span>` +
-        (e.del ? `<button type="button" class="del" data-help="Delete from this device" aria-label="Delete ${esc(e.name)} from this device">×</button>` : `<span class="del-none"></span>`);
+      setHTML(row, html`<span class="label"><span class="name"></span>${e.what ? html`<span class="what"></span>` : ""}</span><span class="size">${sizeText(e.size)}</span>${
+        e.del ? html`<button type="button" class="del" data-help="Delete from this device" aria-label="Delete ${e.name} from this device">×</button>` : html`<span class="del-none"></span>`}`);
       /** @type {HTMLElement} */ (row.querySelector(".name")).textContent = e.name;
       if (e.what) /** @type {HTMLElement} */ (row.querySelector(".what")).textContent = e.what;
       if (e.del) /** @type {HTMLElement} */ (row.querySelector(".del")).onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
@@ -1311,14 +1311,17 @@ async function saveFile(name, text, type) {
   calls.downloaded(name);
 }
 $("#image-dl").onclick = () => { if (st.kept) saveFile(st.kept.name, st.kept.bytes); };
-// the shell's icons, by name, as SVG markup: done, part, todo
-const icon = (/** @type {string} */ name) =>
- `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
+// the shell's icons, by name, each a new copy of the page's own: done, part, todo; cls its class
+const icon = (/** @type {string} */ name, /** @type {string} */ cls = "") => {
+  const svg = /** @type {SVGSVGElement} */ (nodeOf(html`<svg ${attrs({ class: cls || null })} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"></svg>`));
+  svg.append(...$(`#icons .${name}`).cloneNode(true).childNodes);
+  return svg;
+};
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
 const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-  writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
+  writeJSON, noteSaved, savedHere, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => watched?.setByShell(patch), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
   get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
@@ -1665,7 +1668,7 @@ async function mountNow(id, read, address = false) {
   css = webOf(pageModule).filter((w) => w.style).map((w) => {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
   });
-  const panelsOf = await Promise.all((await own.panels).map(async (r) => new DOMParser().parseFromString(await r.text(), "text/html")));
+  const panelsOf = await Promise.all((await own.panels).map(async (r) => parseDocument(trusted(await r.text()))));
   for (const panels of panelsOf) {
     for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-slot]"))) {
       const nodes = [...document.importNode(t.content, true).childNodes];
@@ -1979,8 +1982,8 @@ function leaveStudy() {
 /** @satisfies {Omit<StudyShell<{}, object, GtAction, ModelDoc>, "watched">} */
 const shell = {
   $, state: st,
- page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
-  showImage, outline, svg: svgEl, el, timing,
+ page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, saveFile, submitTruth, icon, remote,
+  showImage, outline, svg: svgEl, el, html, attrs, setHTML, nodeOf, timing,
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
   kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML, put,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
@@ -2023,7 +2026,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, esc, sizeText, remote, throttled, calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, sizeText, remote, throttled, calls, stored: () => diskBar(),
   kept: async (id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null)), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {
@@ -2070,7 +2073,7 @@ const batchRunner = {
   },
 };
 // Batch run (req/shell/batch), on the study's own page
-batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
+batch = batchRun({ $, runner: batchRunner, remote, account: signIn, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
 
 // the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign in and Sign out answer it too
