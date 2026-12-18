@@ -36,27 +36,28 @@ export const PICK_POINT_PX = 9, PICK_SEGMENT_PX = 6;
 export const HANDLES_ZOOM = 2;
 
 // ---------- the colours the view and its tools draw in ----------
-// The overlay draws the model in green: of every hue, the one furthest from all the depth palettes, so a line never
-// vanishes into the signal it is laid over. Over a channel coloured by depth, in the hue furthest from that palette's
-// own colours and apart from the amber, grey and white marks drawn with the lines.
-const OVERLAY = '#00ff00';
-/** @type {{ readonly [palette: string]: string | undefined }} */
-const OVERLAY_BY_PALETTE = { turbo: '#ff00dd', viridis: '#ff0000', plasma: '#00ffbb', cool: '#90ff00' };
+// Each is the study's look (req/setup/settings/looks), its default in study.json, read as the page draws it now.
+// The overlay draws the model in the look lines, over a channel coloured by depth in that palette's own, lines-<palette>.
+const OVER_PALETTE = new Set(['turbo', 'viridis', 'plasma', 'cool']);
 /** @param {string | null} depthKey */
-export const overlayColour = (depthKey) => OVERLAY_BY_PALETTE[/** @type {string} */ (depthKey)] ?? OVERLAY;
-// Beside the stack, depth is the stack's to show: the model is white.
-export const SURE = '#ffffff';
-// In Edit Mode a vessel still waiting for a person's verdict is drawn in a colour of its own (req/vascular/model/view):
-// an orange, as green reads as done; the orange furthest from the red CD31, the overlay's lines and the amber. Turbo, a
-// depth palette that runs through every orange, holds it apart from none.
-export const UNVERIFIED = '#ff5100';
+export const overlayColour = (depthKey) => colour(depthKey && OVER_PALETTE.has(depthKey) ? `lines-${depthKey}` : 'lines');
+// a look's colour as the page puts it, the CSS property --look-<key>, as the study's stylesheets read it
+/** @param {string} key */
+export const colour = (key) => getComputedStyle(document.documentElement).getPropertyValue(`--look-${key}`).trim();
+// a look's width, --look-<key>-w, in CSS pixels
+/** @param {string} key */
+export const width = (key) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--look-${key}-w`));
+// Beside the stack, depth is the stack's to show: the model is in the look beside.
+export const sure = () => colour('beside');
+// In Edit Mode a vessel still waiting for a person's verdict is drawn in a colour of its own (req/vascular/model/view).
+export const unverified = () => colour('unverified');
 // The dashes a vessel waiting for a verdict in the task at hand is drawn with, by the probability the algorithm gave it:
 // dotted under a third, short dashes to two thirds, long dashes above; solid where it gave none. In CSS pixels, so they
 // read apart at the stack's own zoom.
 /** @param {number | undefined} p */
 export const dashesOf = (p) => (p == null ? [] : p < 1 / 3 ? [2, 5] : p < 2 / 3 ? [7, 5] : [16, 5]);
-// The current task's item and area: white over a dark rim, which reads over any signal and any depth colour.
-export const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
+// The current task's item and area: the look mark over a dark rim, which reads over any signal and any depth colour.
+export const RIM = 'rgba(0,0,0,.7)';
 // a mark of the tasks' over any signal, on canvas context c: white over a dark rim
 /**
  * @param {CanvasRenderingContext2D} c
@@ -64,7 +65,7 @@ export const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
  */
 export function marker(c) {
   c.globalAlpha = 1; c.setLineDash([]); c.lineCap = 'round'; c.lineJoin = 'round';
-  return (path, w) => { for (const [s, lw] of /** @type {[string, number][]} */ ([[RIM, w + 3], [MARK, w]])) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
+  return (path, w) => { for (const [s, lw] of /** @type {[string, number][]} */ ([[RIM, w + 3], [colour('mark'), w]])) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
 }
 
 // the camera of three (the shell's 3D view) on a canvas W by H CSS pixels

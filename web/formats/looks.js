@@ -63,6 +63,13 @@ export const colourIn = (l, theme) => l.set.colour ?? (l.colour == null ? null :
 /** @param {Look} l @returns {number | null} */
 export const widthOf = (l) => l.set.width ?? l.width ?? null;
 
+// a look's colour and width as the page draws it now, in the theme on show; null where the study declares none
+/** @param {string} key @returns {{ colour: string | null, width: number | null }} */
+export function lookNow(key) {
+  const css = getComputedStyle(document.documentElement), w = parseFloat(css.getPropertyValue(`--look-${key}-w`));
+  return { colour: css.getPropertyValue(`--look-${key}`).trim() || null, width: Number.isFinite(w) ? w : null };
+}
+
 // the style sheet that gives every look its CSS properties, --look-<key> and --look-<key>-w, in each theme as the page's tokens are
 /** @param {readonly Look[]} looks */
 export function looksSheet(looks) {
