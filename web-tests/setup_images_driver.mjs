@@ -204,7 +204,8 @@ await check(!heads[A.id].update && !heads[B.id].update, "with every summary up t
 const menu = await page.evaluate((id) => [...document.querySelectorAll(`#images-rows .folder-head[data-id="${id}"] .folder-menu .pop .item`)].map((i) => i.textContent.trim() + (i.disabled ? " (off)" : "")), A.id);
 await check(menu.join("|") === "Tag every image in this folder…|Update previews (off)|Show in Drive", "a folder's ⋯ menu: Tag every image in this folder…, Update previews, off with nothing to do, and Show in Drive", menu);
 
-// As members see it: the hidden images gone, flat by name, no checkbox and no hidden tag; nothing selected there; By folder again
+// As members see it (req/setup/images-models/as-members): the study's Open Image dialog over Setup, listing what a member is shown: the
+// hidden images gone, flat by name, no hidden tag; no Open button, and an image opened there opens nothing
 await openDetail(page, "a1.png");
 await addInDetail(page, "secret-word");
 await idle(page);
@@ -218,24 +219,29 @@ await page.click(`${tagRow("stained")} .tag-pick`);
 await page.check("#detail-pane .image-hidden");
 await idle(page);
 await page.click(pickOf("a2.png"));
-await page.click('#images-as button[data-as="members"]');
-const asMembers = () => page.evaluate(() => ({ names: [...document.querySelectorAll("#images-rows .img-row")].filter((c) => !c.hidden).map((c) => c.querySelector(".label .name").textContent),
-  heads: [...document.querySelectorAll("#images-rows .group")].filter((h) => !h.hidden).map((h) => h.textContent.replace(/\s+/g, " ").trim()), picks: document.querySelectorAll("#images-rows .pick, #images-rows .pick-folder").length,
-  text: document.querySelector("#images-rows").textContent, selected: document.querySelectorAll('#images-rows [aria-selected="true"]').length,
-  pane: document.querySelector("#detail-pane .detail-none")?.textContent ?? null }));
-let members = await asMembers();
-await check(JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "a hidden image is absent as members see it, the rest flat by name", members.names);
-await check(!members.heads.length && members.picks === 0 && !/secret-word/.test(members.text), "no head over them, no checkbox and no hidden tag", members);
-await check(members.selected === 0 && members.pane === "No image selected", "switching to it lets the selection go: no card selected, the detail pane's empty line", members);
-await page.click(`${card("a2.png")} .label .name`);
-await page.focus(`${card("a1.png")}`);
-await page.keyboard.press("ArrowDown");
-await page.keyboard.press("Shift+ArrowDown");
-members = await asMembers();
-await check(members.selected === 0 && members.pane === "No image selected", "a click or an arrow selects nothing as members see it", members);
-await page.click('#images-as button[data-as="folder"]');
-await check(await page.evaluate(() => document.querySelectorAll("#images-rows .pick").length === 5 && !document.querySelectorAll("#images-rows .pick:checked").length),
-  "By folder again shows the checkboxes, nothing selected");
+await check(await page.evaluate(() => !document.querySelector("#images-as") && document.querySelector("#images-members")?.tagName === "BUTTON"), "As members see it is one button, with no By folder beside it");
+const picked = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .pick:checked")].map((c) => c.closest(".img-row").dataset.id).join());
+const pickedBefore = await picked();
+await page.click("#images-members");
+await page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length > 0);
+await idle(page);
+const asMembers = () => page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, names: [...document.querySelectorAll("#remote-list .item")].filter((c) => !c.hidden).map((c) => c.querySelector(".name").textContent),
+  text: document.querySelector("#remote-list").textContent, chips: [...document.querySelectorAll("#remote-chips .chip")].map((c) => c.textContent), open: document.querySelector("#remote-open").checkVisibility() }));
+const members = await asMembers();
+await check(members.title === "Open Image" && JSON.stringify(members.names) === '["a1.png","a2.png","a3.png"]', "the study's Open Image dialog opens over Setup, a hidden image absent, the rest flat by name", members);
+await check(!/secret-word/.test(members.text) && !members.chips.includes("secret-word") && members.chips.includes("group:sick"), "no hidden tag on a card or a chip, a tag members see among the chips", members);
+await check(!members.open, "it has no Open button", members);
+const downloadsBefore = drive.calls.filter((c) => c.kind === "download").length;
+await page.dblclick(`#remote-list .item[data-id="${rec.a2.id}"]`);
+await page.focus(`#remote-list .item[data-id="${rec.a1.id}"]`);
+await page.keyboard.press("Enter");
+await idle(page);
+await check(await page.evaluate(() => document.querySelector("#remote-dlg").open), "an image opened there opens nothing: the dialog stays");
+await check(drive.calls.filter((c) => c.kind === "download").length === downloadsBefore, "and reads none of its bytes", drive.calls.slice(-5));
+await page.click("#remote-dlg button[value=close]");
+await page.waitForFunction(() => !document.querySelector("#remote-dlg").open);
+await check((await picked()) === pickedBefore && (await page.evaluate(() => document.activeElement?.id)) === "images-members", "Cancel closes it, the selection as it was and the button holding the keyboard", pickedBefore);
+await clearSelection();
 
 // 7: the detail pane's actions on the selection
 await page.click(pickOf("a3.png")); await page.click(pickOf("b2.png"));
