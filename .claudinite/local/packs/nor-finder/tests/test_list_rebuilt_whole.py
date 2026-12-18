@@ -13,8 +13,8 @@ def test_a_list_rebuilt_whole_is_found_in_the_shell_setup_and_a_study(tmp_path):
     assert findings(tmp_path, {
         'web/study/image/image_dialog.js': '      $("#remote-chips").replaceChildren(...all.map((t) => chip(t)));\n',
         'web/study-management/setup.js': ('  box.replaceChildren( ...rows.flatMap((r) => [r.head, r.body]));\n'
-                                          '  list.innerHTML = items.map((x) => `<li>${esc(x)}</li>`).join("");\n'),
-        'studies/x/web/summary-box/view.js': "  ul.innerHTML = names.map((n) => '<li>' + n + '</li>').join('');\n",
+                                          '  setHTML(list, html`${items.map((x) => html`<li>${x}</li>`)}`);\n'),
+        'studies/x/web/summary-box/view.js': "  shell.setHTML(this.ul, shell.html`${names.map((n) => shell.html`<li>${n}</li>`)}`);\n",
     }) == ['studies/x/web/summary-box/view.js:1', 'web/study-management/setup.js:1', 'web/study-management/setup.js:2',
            'web/study/image/image_dialog.js:1']
 
@@ -23,7 +23,7 @@ def test_a_comment_vendor_tests_one_child_swapped_and_a_fixed_set_are_not(tmp_pa
     assert findings(tmp_path, {
         'web/study/shell.js': ('  box.replaceChildren(...(c ? [card] : []));\n'
                                '  box.replaceChildren(head, body);\n'
-                               '  if (list.innerHTML == rows.map(String).join("")) return;\n'
+                               '  setHTML(box, html`<b>${n}</b>`);\n'
                                '  // list.replaceChildren(...items.map(row)) dropped the focus\n'),
         'web/vendor/lib.js': 'e.replaceChildren(...xs.map(f));\n',
         'web-tests/a_driver.mjs': 'e.replaceChildren(...xs.map(f));\n',
