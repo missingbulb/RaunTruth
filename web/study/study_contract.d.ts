@@ -97,6 +97,15 @@ export type MenuControl =
   | { readonly kind: "range"; readonly key: string; readonly label?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly value?: number;
       readonly readout?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
 
+// a colour and width the study draws over the image (req/setup/settings/looks)
+export interface StudyLook {
+  readonly key: string;
+  readonly part: "view" | "edit" | "cards" | "summary";
+  readonly label: string;
+  readonly colour?: string | { readonly dark: string; readonly light: string };
+  readonly width?: number;
+}
+
 // a study's study.json as written
 export interface StudyJson {
   readonly title: string;
@@ -117,6 +126,8 @@ export interface StudyJson {
   readonly view?: StudyView;
   readonly actions?: readonly ActionSpec[];
   readonly modelMenu?: readonly MenuControl[];
+  // req/setup/settings/looks: each colour and width the study draws over the image, with its default
+  readonly looks?: readonly StudyLook[];
   // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
   readonly logCodes?: { readonly [code: string]: string };
 }
@@ -137,6 +148,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   spacing?: { readonly um: number; readonly by: string | null } | null;
   // who marks an image's areas (req/shell/data/annotations)
   areasBy?: "owner" | "taggers" | null;
+  // what the settings file changed of the looks (req/setup/settings/looks)
+  looksSet?: { readonly [key: string]: { readonly colour?: string; readonly width?: number } };
 }
 
 // ---------- the image and the page's state ----------
@@ -553,6 +566,8 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   until(kind: `result:${string}`): Promise<ResultMessage>;
   call(action: string, args?: object, echo?: unknown): void;
   readJSON<T = Json>(key: string, fallback?: T): Json | T;
+  // req/setup/settings/looks: a look the study declares, as drawn now
+  look(key: string): { readonly colour: string | null; readonly width: number | null };
   writeJSON(key: string, value: unknown): void;
   readonly esc: typeof esc;
   saveFile(name: string, text: BlobPart, type?: string): Promise<void>;

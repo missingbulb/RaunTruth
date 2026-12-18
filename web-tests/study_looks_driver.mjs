@@ -1,0 +1,46 @@
+// Drives req/setup/settings/looks on the study page, in headless Chromium on TestStudy against the Drive fake of stand_in_drive.mjs:
+// each look TestStudy declares is a CSS property of the page, its default where the settings file changes nothing of it, the file's
+// where it does, in either theme. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/study_looks_driver.mjs ANSWERS ROOT
+import { standIn } from "./stand_in_drive.mjs";
+import { idle } from "./page_until.mjs";
+
+const [answers, rootDir] = process.argv.slice(2);
+const { studyFile, open, check, done } = await standIn({ answers, rootDir });
+// the looks' properties as the page resolves them in a theme
+const looks = (page, theme) => page.evaluate((t) => {
+  document.documentElement.dataset.theme = t;
+  const css = getComputedStyle(document.documentElement);
+  return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-chart"].map((k) => [k, css.getPropertyValue(k).trim()]));
+}, theme);
+
+// the file changes nothing: every look is study.json's, a colour given per theme the theme's
+{
+  studyFile({ stage: "Develop" });
+  const page = await open(true);
+  await idle(page);
+  const dark = await looks(page, "dark"), light = await looks(page, "light");
+  await check(dark["--look-fx-mark"] === "#112233" && light["--look-fx-mark"] === "#445566" && dark["--look-fx-mark-w"] === "1.5px",
+    "a look the file does not change is study.json's, its colour the theme's", { dark, light });
+  await check(dark["--look-fx-pen"] === "#ff00ff" && light["--look-fx-pen"] === "#ff00ff" && dark["--look-fx-pen-w"] === "",
+    "a look declared with one colour shows it in both themes, and one declared with no width has none", { dark, light });
+  await page.context().close();
+}
+
+// the file changes a colour and a width: those are drawn in both themes, the rest stay study.json's; what it says of a look not
+// declared, or a width of a look drawn at none, is read by nothing
+{
+  studyFile({ stage: "Develop", looks: { "fx-mark": { colour: "#abcdef" }, "fx-pen": { width: 3 }, "fx-chart": { colour: "red" }, gone: { colour: "#000000" } } });
+  const page = await open(true);
+  await idle(page);
+  const dark = await looks(page, "dark"), light = await looks(page, "light");
+  await check(dark["--look-fx-mark"] === "#abcdef" && light["--look-fx-mark"] === "#abcdef" && dark["--look-fx-mark-w"] === "1.5px",
+    "a colour the file changes is drawn in both themes, its width still study.json's", { dark, light });
+  await check(dark["--look-fx-pen-w"] === "" && dark["--look-fx-chart"] === "#00ff00",
+    "a width for a look drawn at none, and a colour the page cannot draw, are read by nothing", dark);
+  const gone = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--look-gone").trim());
+  await check(gone === "", "a look the study does not declare draws nothing", gone);
+  await page.context().close();
+}
+
+await done();

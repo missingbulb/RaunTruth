@@ -18,6 +18,7 @@
 import { storedPart } from "../formats/vsi.js";
 import { drag, dragging } from "../base/drag.js";
 import { svgEl } from "../base/svg.js";
+import { looksOf, looksSheet } from "../formats/looks.js";
 import { el } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
 import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
@@ -1715,6 +1716,9 @@ async function mountNow(id, read, address = false) {
   tasks.mount(manifest.groundTruth?.areas);
   // the colour of Edit History's ring, where the study's image or marks carry the shell's
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
+  // the study's colours and widths over the image, each the owner's where they set it (req/setup/settings/looks)
+  looksStyle.textContent = looksSheet(looksOf(manifest.looks, manifest.looksSet));
+  if (looksStyle.textContent) document.head.append(looksStyle);
   study = (await pageModule.mount?.(narrowed("page"))) || {};
   await mountParts(parts);
   watched.flush();
@@ -1965,6 +1969,7 @@ function leaveStudy() {
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
   for (const l of css || []) l.remove(); css = null;
+  looksStyle.remove(); looksStyle.textContent = "";
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
   // the dialog's own browser goes while the study's hooks are still there to say so
   remoteLeft();
@@ -1976,11 +1981,19 @@ function leaveStudy() {
   restoreLoaded();
 }
 
+// the study's looks as CSS properties, in the page while the study is on show
+const looksStyle = Object.assign(document.createElement("style"), { id: "study-looks" });
+
 /** @satisfies {Omit<StudyShell<{}, object, GtAction, ModelDoc>, "watched">} */
 const shell = {
   $, state: st,
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
+  // a look's colour and width as the page draws it now, in the theme on show, for what the study draws on a canvas
+  look(key) {
+    const css = getComputedStyle(document.documentElement), w = parseFloat(css.getPropertyValue(`--look-${key}-w`));
+    return { colour: css.getPropertyValue(`--look-${key}`).trim() || null, width: Number.isFinite(w) ? w : null };
+  },
   // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
   kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML, put,
   // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
