@@ -16,7 +16,7 @@ try {
   const got = await page.evaluate(async () => {
     const m = await import(`${location.origin}/web/base/redrawn.js`).catch((e) => ({ failed: e.message }));
     if (!m.redraw || !m.redrawHTML) return { failed: m.failed || "no redraw or no redrawHTML" };
-    const { redraw, redrawHTML } = m;
+    const { redraw, redrawHTML } = m, { html, attrs } = await import(`${location.origin}/web/base/dom.js`);
     const box = document.body.appendChild(document.createElement("div"));
     const row = (id, text, extra = {}) => Object.assign(document.createElement("a"), { textContent: text, ...extra }, id ? { id } : {});
     const out = {};
@@ -74,7 +74,7 @@ try {
 
     // a select drawn again from markup keeps its options, the choice following the markup
     box.replaceChildren();
-    const choice = (now) => `<select>${["a", "b"].map((o) => `<option value="${o}"${o === now ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+    const choice = (now) => html`<select>${["a", "b"].map((o) => html`<option value="${o}" ${attrs({ selected: o === now })}>${o}</option>`)}</select>`;
     redrawHTML(box, choice("a"));
     const options = [...box.querySelectorAll("option")];
     redrawHTML(box, choice("b"));
@@ -82,16 +82,16 @@ try {
 
     // from markup, read as an SVG parent reads it: its paths stay SVG and stay the same nodes
     const svg = document.body.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
-    redrawHTML(svg, `<path d="M0 0"/><path d="M1 1"/>`);
+    redrawHTML(svg, html`<path d="M0 0"/><path d="M1 1"/>`);
     const path = svg.firstChild;
-    redrawHTML(svg, `<path d="M0 0"/><path d="M2 2"/>`);
+    redrawHTML(svg, html`<path d="M0 0"/><path d="M2 2"/>`);
     out.svg = { kept: svg.firstChild === path, ns: path.namespaceURI, d: svg.lastChild.getAttribute("d"), n: svg.childNodes.length };
 
     // a child of one kind gone from before those of another: each that stays is the same node, matched among its kind
     box.replaceChildren();
-    redrawHTML(box, `<div>ask</div><p>why</p><a>where</a>`);
+    redrawHTML(box, html`<div>ask</div><p>why</p><a>where</a>`);
     const [why, where] = [box.querySelector("p"), box.querySelector("a")];
-    redrawHTML(box, `<p>why</p><a>where</a>`);
+    redrawHTML(box, html`<p>why</p><a>where</a>`);
     out.kinds = { p: box.firstChild === why, a: box.lastChild === where, n: box.childNodes.length };
 
     // replaceChanged: a child whose markup stands the same stays, every other is the new one
@@ -114,14 +114,18 @@ try {
     // what a part that said so puts on another's element stays: its child and its attribute, through a redraw of the element
     m.owning?.((el, what) => (typeof what === "string" ? what === "data-mine" : what.matches("kbd.mine")));
     box.replaceChildren();
-    redrawHTML(box, `<button>Go</button>`);
+    redrawHTML(box, html`<button>Go</button>`);
     const button = box.firstChild, mine = Object.assign(document.createElement("kbd"), { className: "mine", textContent: "G" });
     button.append(mine); button.setAttribute("data-mine", "1");
-    redrawHTML(box, `<button>Go!</button>`);
+    redrawHTML(box, html`<button>Go!</button>`);
+    // markup only from html: a string is refused, the part left as it was (req/shell/rendering/outside-text)
+    const before = box.innerHTML;
+    out.string = { threw: (() => { try { redrawHTML(box, /** @type {never} */ ("<img src=x>")); return false; } catch (e) { return e instanceof TypeError; } })(), same: box.innerHTML === before };
     out.owned = { button: box.firstChild === button, kbd: button.lastChild === mine, attr: button.getAttribute("data-mine"), text: button.firstChild.data };
     return out;
   });
   if (got.failed) { check(false, "the page's redraw loads", got); process.exit(1); }
+  check(got.string.threw && got.string.same, "redrawHTML takes markup made by html, never a string", got.string);
   check(got.same.kept && got.same.records === 0, "drawn again the same, every node stays and nothing changes", got.same);
   check(got.handler === "new a", "a node kept takes the new node's handler", got.handler);
   check(got.keyed.a && got.keyed.b && got.keyed.text === "A2" && got.keyed.cls === "on" && got.keyed.order.join() === "new,a,b" && got.keyed.tail === "A",

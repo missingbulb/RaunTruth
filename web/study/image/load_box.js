@@ -8,10 +8,11 @@ import { store as remote } from "../../storage/storage.js";
 import { STUDY_INDEX } from "./image_dialog.js";
 import { markOffline } from "../offline.js";
 import { CONNECTION } from "../../base/connection.js";
-import { el } from "../../base/dom.js";
+import { el, html, setHTML } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { RECENT } from "../../base/follows.js";
-import { agoWords, agoTag } from "../../base/text.js";
+import { agoWords } from "../../base/text.js";
+import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
 
@@ -19,7 +20,6 @@ export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}]
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
 export const RECENT_TAGS = "rauntruth-recent-tags";
 const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
-/** @import { esc } from "../../base/text.js" */
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -45,7 +45,6 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, name: string, sha: string) => Standing | null,
  *   notice: (text: string) => void,
- *   esc: typeof esc,
  *   drawSteps: () => void,
  *   keptIds: () => Promise<Set<string>>,
  *   manifest: StudyManifest,
@@ -61,7 +60,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds } = shell;
+  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -319,7 +318,7 @@ export function loadBox(shell) {
       b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.logo.id;
-      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`;
+      setHTML(b, html`<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span><span class="where">${where}</span></span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`);
       b.onclick = (e) => {
         // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
         // the row on the page, which a later draw may keep in place of this one

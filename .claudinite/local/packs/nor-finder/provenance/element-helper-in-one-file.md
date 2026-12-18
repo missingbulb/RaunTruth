@@ -9,3 +9,6 @@
 - **Rejected:** matching any `createElement` wrapper by shape - a one-off wrapper is not a copy, and
   every name a copy used today is covered. A `made here:` marker exempting a copy - any line could
   opt out by saying so.
+
+## 2026-12-17 · reworded · a study writes markup with shell.html, no longer escapes with esc (#1486)
+- **Reason:** the shell stopped lending esc to studies.

@@ -9,21 +9,21 @@ import * as C from "../model/nodes.js";
 export const panels = "summary.html", style = "summary.css";
 /** @param {NorPartShell} shell @returns {{}} */
 export function mount(shell) {
-  const { $ } = shell, st = shell.state, w = shell.watched, fmt = C.fmt;
+  const { $, html } = shell, st = shell.state, w = shell.watched, fmt = C.fmt;
 
   // a histogram with a count axis, the mean as a line and one SD either side of it as a band
   /** @param {string} label @param {SomeStats} s */
   function hist(label, s) {
     const W = 300, H = 70, L = 24, T = 6, bins = 20;
-    if (!s.n) return "";
+    if (!s.n) return null;
     const lo = s.min, hi = s.max === s.min ? s.min + 1 : s.max, cnt = new Array(bins).fill(0);
     for (const x of s.v) cnt[Math.min(bins - 1, Math.floor(((x - lo) / (hi - lo)) * bins))]++;
     const top = Math.max(...cnt), bw = W / bins, /** @type {(v: number) => number} */ X = (v) => L + Math.min(W, Math.max(0, ((v - lo) / (hi - lo)) * W)), /** @type {(c: number) => number} */ Y = (c) => T + H - (c / top) * H;
     const ticks = [...new Set([0, Math.round(top / 2), top])];
-    const axis = ticks.map((t) => `<line class="grid" x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t}</text>`).join("");
-    const bars = cnt.map((c, k) => `<rect class="bar" x="${L + k * bw + 0.5}" y="${Y(c)}" width="${bw - 1}" height="${T + H - Y(c)}"><title>${c}</title></rect>`).join("");
-    const sd = s.sd || 0, band = `<rect class="sd" x="${X(s.mean - sd)}" y="${T}" width="${X(s.mean + sd) - X(s.mean - sd)}" height="${H}"/>`;
-    return `<div class="hist"><div>${label}: mean <b>${fmt(s.mean)}</b> ± ${fmt(sd)} SD, n ${s.n}</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 14}">
+    const axis = ticks.map((t) => html`<line class="grid" x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t}</text>`);
+    const bars = cnt.map((c, k) => html`<rect class="bar" x="${L + k * bw + 0.5}" y="${Y(c)}" width="${bw - 1}" height="${T + H - Y(c)}"><title>${c}</title></rect>`);
+    const sd = s.sd || 0, band = html`<rect class="sd" x="${X(s.mean - sd)}" y="${T}" width="${X(s.mean + sd) - X(s.mean - sd)}" height="${H}"/>`;
+    return html`<div class="hist"><div>${label}: mean <b>${fmt(s.mean)}</b> ± ${fmt(sd)} SD, n ${s.n}</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 14}">
       ${axis}${band}<g>${bars}</g><line class="mean" x1="${X(s.mean)}" x2="${X(s.mean)}" y1="${T}" y2="${T + H}"/>
       <text x="${L}" y="${T + H + 12}">${fmt(lo)}</text><text x="${L + W}" y="${T + H + 12}" text-anchor="end">${fmt(hi)}</text></svg></div>`;
   }
@@ -35,9 +35,9 @@ export function mount(shell) {
     const scale = st.um ? `Pixel size: ${st.um.toFixed(4)} µm.` : "No scale in the file, so lengths are in pixels.";
     const D = density(passes.length, mask);
     shell.put($("#summary"), { classes: { dim: false } });
-    shell.replaceChangedHTML($("#summary"), `<div>${passes.length} NoRs${mask.length ? " inside the mask" : ""}. ${scale}</div>
+    shell.replaceChangedHTML($("#summary"), html`<div>${passes.length} NoRs${mask.length ? " inside the mask" : ""}. ${scale}</div>
       <div class="density">Density: <b>${fmt(D.value, 0)}</b> ${D.unit} (${passes.length} in ${fmt(D.area, 4)} ${D.areaUnit})</div>
-      <div class="hists">${rows.map(([l, s]) => hist(l, /** @type {SomeStats} */ (s))).join("")}</div>`);
+      <div class="hists">${rows.map(([l, s]) => hist(l, /** @type {SomeStats} */ (s)))}</div>`);
     // the summary as the shell's Download Summary saves it (req/shell/summary/download)
     shell.summary.set({ over: mask.length ? `a mask of ${mask.length} lassoed area${mask.length === 1 ? "" : "s"}` : "the whole image", rows: [
       { measurement: "Finalists", unit: "count", value: passes.length },

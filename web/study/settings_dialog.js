@@ -7,7 +7,8 @@
 // raw: the browser keeps the value as it is, not as JSON. get(key) is what the browser keeps under a key, null for
 // nothing; set(key, value) keeps it, null forgetting it.
 "use strict";
-import { esc } from "../base/text.js";
+import { html, attrs } from "../base/dom.js";
+/** @import { Markup } from "../base/dom.js" */
 import { redrawHTML } from "../base/redrawn.js";
 
 /**
@@ -37,31 +38,31 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
 
   /** @param {SettingField} f */
   function row(f) {
-    const v = parse(f), name = `name="${esc(f.key)}"`;
-    /** @type {(value: string, label: string, on: boolean) => string} */
-    const box = (value, label, on) => `<label class="tick"><input type="checkbox" ${name} value="${esc(value)}"${on ? " checked" : ""}> ${esc(label)}</label>`;
+    const v = parse(f), name = attrs({ name: f.key });
+    /** @type {(value: string, label: string, on: boolean) => Markup} */
+    const box = (value, label, on) => html`<label class="tick"><input type="checkbox" ${name} value="${value}" ${attrs({ checked: on })}> ${label}</label>`;
     let control;
     if (f.kind === "choice") {
       const now = v === undefined ? f.fallback : v;
-      control = `<select ${name} aria-label="${esc(f.label)}">${f.options.map(([o, l]) => `<option value="${esc(o)}"${o === now ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      control = html`<select ${name} aria-label="${f.label}">${f.options.map(([o, l]) => html`<option value="${o}" ${attrs({ selected: o === now })}>${l}</option>`)}</select>`;
     } else if (f.kind === "toggle") {
-      return `<div class="setting">${box("", f.label, (v === undefined ? f.fallback : v) === f.on)}</div>`;
+      return html`<div class="setting">${box("", f.label, (v === undefined ? f.fallback : v) === f.on)}</div>`;
     } else if (f.kind === "text") {
-      control = `<input type="text" ${name} aria-label="${esc(f.label)}" value="${esc(/** @type {string} */ (v || ""))}" spellcheck="false">`;
+      control = html`<input type="text" ${name} aria-label="${f.label}" value="${/** @type {string} */ (v || "")}" spellcheck="false">`;
     } else if (f.kind === "device") {
       const items = f.entries();
-      control = items.length ? items.map((e) => `<label class="tick"><input type="checkbox" ${name} value="${esc(e.key)}" checked> ${esc(e.label)} <span class="dim">${esc(e.size)}</span></label>`).join("") +
-        `<button type="button" class="link" data-clear="${esc(f.key)}">Clear all</button>` : `<span class="dim">None</span>`;
+      control = items.length ? html`${items.map((e) => html`<label class="tick"><input type="checkbox" ${name} value="${e.key}" checked> ${e.label} <span class="dim">${e.size}</span></label>`)}<button type="button" class="link" data-clear="${f.key}">Clear all</button>`
+        : html`<span class="dim">None</span>`;
     } else if (f.kind === "map") {
       const entries = Object.entries(/** @type {{ [study: string]: string }} */ (v || {}));
-      control = entries.length ? entries.map(([k, t]) => `<label class="sub">${esc(k)} <input type="text" ${name} data-study="${esc(k)}" value="${esc(t)}" spellcheck="false"></label>`).join("") : `<span class="dim">None yet</span>`;
+      control = entries.length ? entries.map(([k, t]) => html`<label class="sub">${k} <input type="text" ${name} data-study="${k}" value="${t}" spellcheck="false"></label>`) : html`<span class="dim">None yet</span>`;
     } else {
       const items = Array.isArray(v) ? v : [];
-      control = items.length ? items.map((e, i) => box(f.kind === "set" ? e : String(i), f.kind === "set" ? e : (/** @type {ListField} */ (f)).name(e), true)).join("") : `<span class="dim">None yet</span>`;
+      control = items.length ? items.map((e, i) => box(f.kind === "set" ? e : String(i), f.kind === "set" ? e : (/** @type {ListField} */ (f)).name(e), true)) : html`<span class="dim">None yet</span>`;
     }
     // an entry of a list holds what the user named or opened: logged by the list's name (req/shell/report/action-log)
-    const own = ["text", "choice"].includes(f.kind) ? "" : ` data-log-as="an entry of “${esc(f.label)}”"`;
-    return `<div class="setting"><span class="name">${esc(f.label)}</span><div class="control"${own}>${control}</div></div>`;
+    const own = attrs({ "data-log-as": ["text", "choice"].includes(f.kind) ? null : `an entry of “${f.label}”` });
+    return html`<div class="setting"><span class="name">${f.label}</span><div class="control" ${own}>${control}</div></div>`;
   }
 
   // what the dialog now says each field holds, as the browser would keep it: null to forget it
@@ -104,7 +105,7 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
   };
   // Clear all forgets what the device kept at once, with no Save, and says so
   function draw() {
-    redrawHTML($("#settings-list"), fields().map(row).join(""));
+    redrawHTML($("#settings-list"), html`${fields().map(row)}`);
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-clear]"))) b.onclick = () => {
       for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(/** @type {string} */ (b.dataset.clear))}"]`))) set(i.value, null);
       draw();

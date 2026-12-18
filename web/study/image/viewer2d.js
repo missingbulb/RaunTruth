@@ -554,11 +554,11 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     st.peek?.stop?.(); st.peeked = false;
     return (st.peek = painter(/** @type {HTMLCanvasElement} */ ($("#base")), shown, (W, H) => {
       st.img = null; st.plain = null; st.W = W; st.H = H; st.peeked = true; ruler.reset(); rows();
-      $("#overlay").innerHTML = ""; ringAt = null; $("#empty").hidden = true; $("#stage").hidden = false;
+      $("#overlay").replaceChildren(); ringAt = null; $("#empty").hidden = true; $("#stage").hidden = false;
       fit(); tools();
     }));
   }
-  function clear() { $("#overlay").innerHTML = ""; ringAt = null; closeMenu(); minimap.areas(null); }
+  function clear() { $("#overlay").replaceChildren(); ringAt = null; closeMenu(); minimap.areas(null); }
 
 
   page.watch("image", (im) => (im ? show(im) : blank()));

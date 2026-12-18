@@ -19,6 +19,7 @@ import { lockedFile, lockIcon } from "../../models/lock.js";
 import { lastBy } from "../../models/truth_actions.js";
 import { modelText, parseModel } from "../../models/model_file.js";
 import { put, redraw, redrawHTML } from "../../base/redrawn.js";
+import { html } from "../../base/dom.js";
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { Moved } from "../../models/truth_folders.js" */
 /** @import { TruthSubmission } from "../study_contract.js" */
@@ -34,7 +35,7 @@ export const OUTBOX = "rauntruth-gt-outbox";
 /** @param {AnalysisShell} shell */
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, step, working, saveFile, holdView, calls } = shell;
+    writeJSON, noteSaved, savedHere, maySave, mayManage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   // started: a model loaded (a draft, a file, the store's) carries the run it stands on, so whether the study's first step
   // was done in this visit matters only for one being made from the study's empty model
@@ -308,7 +309,7 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !!c?.id && (owner || c.locked);
     put(lock, { hidden: !shown }); put($("#gt-lock-help"), { hidden: !shown });
     if (!shown) return;
-    redrawHTML(lock, lockIcon(/** @type {Common} */ (c).locked));
+    redrawHTML(lock, lockIcon(html, /** @type {Common} */ (c).locked));
     const says = /** @type {Common} */ (c).locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
     put(lock, { disabled: locking || !owner, attrs: { "aria-pressed": String(/** @type {Common} */ (c).locked), "aria-label": says, "data-help": says } });
     tasks.stepped();
@@ -398,7 +399,7 @@ export function analysisBox(shell) {
     const n = gt.count, send = /** @type {HTMLButtonElement} */ ($("#gt-send")), why = () => truth.blocked();
     redraw($("#gt-problems"), ...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
-      li.innerHTML = icon(t.ok ? "done" : t.level === "error" ? "todo" : "part") + `<span>${esc(t.text)}</span>`;
+      li.append(icon(t.ok ? "done" : t.level === "error" ? "todo" : "part"), Object.assign(document.createElement("span"), { textContent: t.text }));
       return li;
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded

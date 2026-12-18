@@ -25,8 +25,9 @@ const page = await device.opensSetup("teststudy", { until: "title" });
 await page.evaluate(async () => {
   const gh = await import(location.origin + "/web/storage/github.js");
   const { networkCalls } = await import(location.origin + "/web/shell/network_calls.js");
-  document.querySelector("#logos").insertAdjacentHTML("afterbegin", gh.logo.symbol);
-  const calls = networkCalls({ bar: document.querySelector("#sb-calls"), servers: { github: { name: gh.label, logo: `<svg viewBox="0 0 16 16"><use href="#${gh.logo.id}"/></svg>` } } });
+  const { html, fragment } = await import(location.origin + "/web/base/dom.js");
+  document.querySelector("#logos").prepend(fragment(gh.logo.symbol, "svg"));
+  const calls = networkCalls({ bar: document.querySelector("#sb-calls"), servers: { github: { name: gh.label, logo: html`<svg viewBox="0 0 16 16"><use href="#${gh.logo.id}"/></svg>` } } });
   window.gh = gh; window.githubCalls = calls;
 });
 const read = (study) => page.evaluate((s) => gh.facts(s, { calls: githubCalls }).then((f) => ({ f }), (e) => ({ error: e.message })), study);

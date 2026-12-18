@@ -33,7 +33,8 @@ import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
 import { helps } from "../base/help.js";
-import { esc, sizeText } from "../base/text.js";
+import { sizeText } from "../base/text.js";
+import { html, fragment } from "../base/dom.js";
 import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
 import { membersView } from "./members_view.js";
@@ -81,11 +82,11 @@ function status(text, err) {
   if (err) log.toldRed(text);
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
-  github: { name: githubLabel, logo: `<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
-  site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
+  store: { name: remote.label, logo: html`<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
+  github: { name: githubLabel, logo: html`<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
+  site: { name: "rauntruth.com", logo: html`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>` },
 }, say: (text, err) => status(text, err) });
-$("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol + githubLogo.symbol);
+$("#logos").prepend(fragment(html`${remote.logo.symbol}${githubLogo.symbol}`, "svg"));
 
 // ---------- settings: the user's, as the account keeps them ----------
 /**
@@ -243,7 +244,7 @@ const studyOf = (/** @type {Location} */ loc) => new URLSearchParams(loc.search)
 const studyAddress = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
 // where the switcher takes this page: the other study's setup
 const addressOf = (/** @type {string} */ id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
-const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
+const stages = stagePopup({ $, place, current: () => manifest, may: () => ({ manager: !!storeRoles?.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
   stageHover: stages.hover, showStage: () => showStage($, /** @type {SetupStudy} */ (manifest)), stagePop: stages.pop, manages: true });
 studyRequest({ $, remote, signIn });
@@ -375,7 +376,7 @@ async function sha256(bytes) {
 // what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
 remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, channels: () => manifest?.channels || null, throttle: () => throttle() });
 /** @type {Lent} */
-const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
+const lent = { $, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => remote.previews(folder, f),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id

@@ -7,6 +7,7 @@ import * as tf from "../../models/truth_folders.js";
 import { byName, isHidden } from "../../formats/tags.js";
 import { work } from "../../base/pending.js";
 import { redraw } from "../../base/redrawn.js";
+import { html, setHTML } from "../../base/dom.js";
 /** @import { StudyAlgorithm } from "../study_contract.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */
@@ -22,13 +23,12 @@ import { redraw } from "../../base/redrawn.js";
  */
 /** @typedef {{status?: number, message?: string} | null | undefined} Failure */
 
-// $, esc: the page's selector and escaping; runner: the shell's batchRunner; remote, account, place: the store, the sign-in and the
+// $: the page's selector; runner: the shell's batchRunner; remote, account, place: the store, the sign-in and the
 // study's place in it; may(): whether the user may run it now (saves models, the stage opens it, the study can be run); manager():
 // whether they see the images the study hides; status(text): the page's line; calls: the page's calls to other servers
 /**
  * @param {object} deps
  * @param {Query} deps.$
- * @param {(text: string) => string} deps.esc
  * @param {BatchRunner} deps.runner
  * @param {typeof store} deps.remote
  * @param {Account} deps.account
@@ -38,7 +38,7 @@ import { redraw } from "../../base/redrawn.js";
  * @param {(text: string) => void} deps.status
  * @param {NetworkCalls} deps.calls
  */
-export function batchRun({ $, esc, runner, remote, account, place, may, manager, status, calls }) {
+export function batchRun({ $, runner, remote, account, place, may, manager, status, calls }) {
   const item = $("#open-batch-run"), dlg = /** @type {HTMLDialogElement} */ ($("#batch-run-dlg")), list = $("#batch-run-list"), msg = $("#batch-run-msg"), go = /** @type {HTMLButtonElement} */ ($("#batch-run-go")), close = /** @type {HTMLButtonElement} */ ($("#batch-run-close"));
   // the images listed, [{id, name, folder, sha}]; the file names of the study's images, by folder; the ids picked; the run under way
   // (its abort); what each image came to, by id
@@ -80,8 +80,8 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     picked = new Set([...picked].filter((id) => images.some((im) => im.id === id)));
     redraw(list, ...(images.length ? [{ label: "All images", items: byName(images) }] : []).map((g) => {
       const box = Object.assign(document.createElement("fieldset"), { className: "batch-group" });
-      box.innerHTML = `<legend><label><input type="checkbox" class="pick-group" autocomplete="off"> ${esc(g.label)} <span class="dim">(${g.items.length})</span></label></legend>` +
-        g.items.map((im) => `<label class="batch-image"><input type="checkbox" class="pick" autocomplete="off" data-id="${esc(im.id)}"><span class="name">${esc(im.name)}</span><span class="came dim"></span></label>`).join("");
+      setHTML(box, html`<legend><label><input type="checkbox" class="pick-group" autocomplete="off"> ${g.label} <span class="dim">(${g.items.length})</span></label></legend>${
+        g.items.map((im) => html`<label class="batch-image"><input type="checkbox" class="pick" autocomplete="off" data-id="${im.id}"><span class="name">${im.name}</span><span class="came dim"></span></label>`)}`);
       /** @type {HTMLInputElement} */ (box.querySelector("input.pick-group")).onchange = (e) => {
         // the group standing on the page: a redraw keeps it and drops the one made here
         const shown = /** @type {Element} */ (/** @type {Element} */ (e.target).closest("fieldset"));

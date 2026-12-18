@@ -9,7 +9,7 @@ import type { StudyPlace } from "../shell/study_stage.js";
 import type { Action } from "../shell/stages.js";
 import type { store } from "../storage/storage.js";
 import type { throttle } from "../storage/drive_throttle.js";
-import type { esc, sizeText } from "../base/text.js";
+import type { sizeText } from "../base/text.js";
 import type { still } from "../base/motion.js";
 
 // the study on show: its study.json completed, which the page changes in place as its settings are read and written
@@ -21,7 +21,6 @@ export type SetupStudy = { -readonly [K in keyof Omit<StudyManifest, "channels" 
 // what the page lends its parts
 export interface Lent {
   $: Query;
-  esc: typeof esc;
   sizeText: typeof sizeText;
   still: typeof still;
   status: (text: string, err?: boolean) => void;

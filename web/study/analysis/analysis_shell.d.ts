@@ -50,7 +50,7 @@ export interface TruthHooks {
 
 export interface AnalysisShell {
   readonly $: Query;
-  icon(name: string): string;
+  icon(name: string, cls?: string): SVGSVGElement;
   outline(text: string): DocumentFragment;
   status(text: string, err?: boolean): void;
   readonly REPO: string;
@@ -70,7 +70,6 @@ export interface AnalysisShell {
   writeJSON(key: string, value: unknown): void;
   noteSaved(sha: string): void;
   savedHere(): ReadonlySet<string>;
-  esc(text: string): string;
   maySave(): boolean;
   mayManage(): boolean;
   readStage(options: { fresh?: boolean }): Promise<Stage | null>;

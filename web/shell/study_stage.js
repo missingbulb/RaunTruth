@@ -8,6 +8,7 @@ import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { popup, closesOnLeave } from "../base/placement.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML } from "../base/dom.js";
 import { keepFiles } from "./remembered_files.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
@@ -142,9 +143,9 @@ export function showArticle($, manifest) {
 // what the page measures of the gate and a line for each action open to this user. current(): the study on show; may(): {manager, save,
 // manage}, what the store lets this user do in it.
 /**
- * @param {{ $: Query, esc: (text: string) => string, place: Pick<StudyPlace, "settings">, current: () => Pick<ShownStudy, "id" | "stage"> | null, may: () => { manager: boolean, save: boolean, manage: boolean } }} deps
+ * @param {{ $: Query, place: Pick<StudyPlace, "settings">, current: () => Pick<ShownStudy, "id" | "stage"> | null, may: () => { manager: boolean, save: boolean, manage: boolean } }} deps
  */
-export function stagePopup({ $, esc, place, current, may }) {
+export function stagePopup({ $, place, current, may }) {
   const pop = $("#stage-pop"), close = closesOnLeave(pop, () => pop.matches(":hover"));
   const at = popup(pop, { side: "right", gap: 8 });
   /**
@@ -155,7 +156,7 @@ export function stagePopup({ $, esc, place, current, may }) {
     const now = STAGES.indexOf(stage);
     redraw($("#stage-list"), ...STAGES.map((name, k) => {
       const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
-      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${esc(NAME[name])}</span><span class="what">${esc(WHAT[name])}</span>`;
+      setHTML(li, html`<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${NAME[name]}</span><span class="what">${WHAT[name]}</span>`);
       return li;
     }));
     $("#stage-next").textContent = NEXT[stage] || "";

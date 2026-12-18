@@ -7,7 +7,7 @@
 "use strict";
 import { PALETTES } from "./depth_palettes.js";
 import { popup } from "../../base/placement.js";
-import { el } from "../../base/dom.js";
+import { el, html } from "../../base/dom.js";
 import { redrawHTML } from "../../base/redrawn.js";
 /** @import { PaletteKey, Palette } from "./depth_palettes.js" */
 
@@ -24,7 +24,7 @@ export function depthPickers({ levels, changed, idPrefix = "" }) {
   const palettes = el("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
   const palettesAt = popup(palettes, { align: "end", gap: 4 });
-  redrawHTML(palettes, /** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join(""));
+  redrawHTML(palettes, html`${/** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => html`<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`)}`);
   let /** @type {C | null} */ choosing = null; // the channel whose palette the popup chooses
   palettes.onclick = (e) => {
     const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-palette]"));
