@@ -2194,6 +2194,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
+- `req/shell/image/cursor` A study declares the image's cursor as data, by the states it reports; the shell draws it, a tool's own icon as the pointer while that tool is on.
+  <details>
+
+  Asked by the owner on 2026-12-18: the pointer over the image looks like the tool in use, set by the study as data and
+  drawn by the shell. A study's `study.json` lists its `cursors`, each with `when`, the states it waits on as an
+  action's (`req/shell/image/keys`), the ones the study reports, and either `cursor`, a CSS keyword, or `icon`, a
+  selector of an `<svg>` on its page (a tool button's own icon), with `hotspot`, the point it acts at in the icon's
+  units. The first whose states all hold is the cursor over the 2D image and over every mark drawn on it; none holding
+  leaves the viewer's own. An icon is drawn 24 pixels across, white over a dark outline so it reads on dark and bright
+  images alike, a crosshair where a browser draws no such cursor; an icon its selector finds no `<svg>` for is a
+  crosshair, with an error naming it. No study's code or stylesheet sets the cursor of the shell's elements. Tests:
+  `web-tests/test_image_cursor_js.py`, `web-tests/test_study_contract.py`.
+  </details>
+
 - `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
   <details>
 

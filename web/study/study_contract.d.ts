@@ -75,6 +75,12 @@ export interface ActionSpec {
   readonly icons?: { readonly on: string; readonly off: string };
 }
 
+// req/shell/image/cursor: the image's cursor while every state of its `when` holds, a CSS keyword or an icon on the
+// page, a selector of its <svg>, drawn as the pointer at its hotspot, in the icon's own units
+export type StudyCursor =
+  | { readonly when: readonly string[]; readonly cursor: string }
+  | { readonly when: readonly string[]; readonly icon: string; readonly hotspot: readonly [x: number, y: number] };
+
 export type ActionPhase = "press" | "down" | "up" | "click";
 export type ActionHandler = (phase: ActionPhase, at: { event?: KeyboardEvent; control: Element | null }) => void;
 
@@ -116,6 +122,7 @@ export interface StudyJson {
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
   readonly view?: StudyView;
   readonly actions?: readonly ActionSpec[];
+  readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
   // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
   readonly logCodes?: { readonly [code: string]: string };

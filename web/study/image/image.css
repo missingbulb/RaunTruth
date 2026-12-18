@@ -81,6 +81,9 @@
 #scroller { flex: 1; display: grid; overflow: auto; position: relative; background: var(--bg); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 #scroller canvas, #scroller img { -webkit-user-drag: none; }
 #scroller.dragging, #scroller.dragging #overlay g[data-i] { cursor: grabbing; }
+/* the cursor a study declares (req/shell/image/cursor) wins over the viewer's and over its own marks', whose rules sit in
+   the later studies layer: important is how an earlier layer's declaration wins there */
+#scroller.study-cursor, #scroller.study-cursor #overlay * { cursor: var(--study-cursor) !important; }
 #empty { place-self: center; max-width: 34em; padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 #plug { margin: 0; font-size: var(--fs-10); }
 #plug a { color: var(--accent); }
