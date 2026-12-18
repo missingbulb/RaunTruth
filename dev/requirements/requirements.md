@@ -5286,6 +5286,23 @@ starting the longest of its tests first on two workers per core (set by the owne
   Test: `web-tests/test_harness.py`.
   </details>
 
+- `req/checks/host-matrix` Every place the page loads code from the package host has a test for each way the load fails when the host cannot be reached, or the owner's word that the case is not supported.
+  <details>
+
+  Set by the owner on 2026-12-17 (missingbulb/RaunTruth#1652, from #1639): the code the page loads from jsDelivr at
+  pinned versions (Pyodide and its Python packages, the HEIF and JPEG 2000 decoders) never changes behind the page, so
+  its cases are reachability alone, in a small table apart from the store matrix. One table,
+  `web-tests/host_matrix.json`, says for what the service worker holds (the file kept, or nothing) and each change to
+  the host's reach (offline, down, blocked, slow) whether a load succeeds or fails; a copy kept past its age still
+  answers while the host is offline or down. Every place in the shell's code that loads from the host does so inside
+  `hostLoad("<site>", …)`, found from the code itself, and a census fails on a load from the host outside one, and
+  while any cell on which the table says a load fails has neither a test that makes the change, drives that place's
+  load and shows the page saying it failed, nor an `unsupported` test, nor a `// kept away: <held> x <change>: <why>`
+  line above it. A study's own loads from the host are outside this table. A decoder whose load failed is loaded again
+  by the next file that needs it. `dev/requirements/host-matrix.GENERATED.md` shows the table and what claims each
+  cell. Test: `web-tests/test_host_cells_page.py`, `web-tests/test_host_census.py`.
+  </details>
+
 - `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
   <details>
 

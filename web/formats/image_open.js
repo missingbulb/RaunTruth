@@ -11,6 +11,7 @@ import { readTiff, fromPlanes } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
 import { MICRONS } from "./stack.js";
+import { hostLoad } from "./package_host.js";
 /** @import { FileChannel } from "./channels.js" */
 /** @import { Field, FileFormat } from "./file_fields.js" */
 /** @import { ImagePlanes, Rational } from "./tiff_file.js" */
@@ -112,7 +113,8 @@ async function openHeif(b, view) {
  * @returns {Promise<Rgba>}
  */
 async function heifPixels(b) {
-  libheif ||= import(LIBHEIF).then((m) => m.default());
+  // a load that failed is tried again by the next HEIC opened
+  libheif ||= hostLoad("heif", () => import(LIBHEIF)).then((m) => m.default(), (e) => { libheif = null; throw e; });
   const [im] = new (await libheif).HeifDecoder().decode(b);
   if (!im) throw new Error("This HEIC file holds no image.");
   const W = im.get_width(), H = im.get_height();
