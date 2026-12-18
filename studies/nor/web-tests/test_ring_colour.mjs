@@ -1,6 +1,7 @@
 // The ring Edit History draws round an action's node (study.json's groundTruth.ring) is in a colour neither the image's
 // channels nor anything the page draws over them carries: measured against the channels' own colours and each colour nor.css
-// and nor.js use (the added NoRs' yellow is the shell's own, which is why the ring is not yellow). An image's own colours are
+// and nor.js use, and each look the study declares with its default (the added NoRs' yellow is the look added, the shell's own
+// yellow by default, which is why the ring is not yellow). An image's own colours are
 // not guarded beyond its three channels. Run: node tests/test_ring_colour.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,6 +29,9 @@ for (const file of ['model-view-layer/layer.css', 'ground-truth-tasks/tasks.css'
     drawn.push([`${hex} of ${file}`, c]);
   }
 }
+// a look's default, in each theme it names
+const looks = (study.looks ?? []).flatMap((l) => (l.colour == null ? [] : typeof l.colour === 'string' ? [[l.key, l.colour]] : Object.values(l.colour).map((c) => [l.key, c])));
+for (const [key, hex] of looks) if (!rgb(hex).every((v) => v === 0)) drawn.push([`look ${key}`, rgb(hex)]);
 carried.push(...drawn);
 assert.ok(carried.length >= 10 && drawn.length >= 7, `the channels' and the page's colours were read: ${carried.length}, ${drawn.length}`);
 const near = carried.map(([what, c]) => [cos(ring, c), what]).sort((a, b) => b[0] - a[0]);

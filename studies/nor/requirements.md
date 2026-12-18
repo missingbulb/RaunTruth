@@ -263,6 +263,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 - `req/nor/show-menu` The Show menu switches each kind of marking on and off (remembered).
   <details>
 
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): the Finalists' and the rejected nodes' line width and
+  colour leave the menu: they are the study's looks, set on Study Setup (`req/setup/settings/looks`), and what a browser
+  kept of them is read by nothing. The menu switches the markings on and off alone.
+
   Changed by the owner on 2026-11-04: a menu above the image in every role, its rows named as the
   ground-truth tasks name them. Outside ground truth: Finalists and those the user rejected, each with
   its own line width and colour, the node numbers and the measuring lines. While the
