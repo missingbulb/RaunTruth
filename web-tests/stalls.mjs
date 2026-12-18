@@ -39,7 +39,7 @@ export async function watched(what, wait) {
       const at = performance.now();
       if (seen !== last || moving) { last = seen; since = at; }
       else if (at - since >= LONG && (!longest || at - since > longest.ms)) longest = { ms: at - since, held: open.map((a) => a.what), pages: seen };
-      let t; await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); clearTimeout(t); // DIAGNOSTIC sampling
+      let t; await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); clearTimeout(t); // waits on purpose (no event): the sampling interval, nothing in the page telling a change
     }
   })();
   let met = false;
