@@ -10,13 +10,13 @@
 // image's areas as last read or written, kept on this device), mask (the summary's mask, which draws the areas), calls, work,
 // status, log, ask(text) (whether the user agrees).
 "use strict";
-import { fileWriter, writeImage } from "../../storage/study_root.js";
-import { readAreas, saveAreas, outlinesOf, withArea, without } from "./image_areas.js";
+import { writeImage } from "../../storage/study_root.js";
+import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../storage/image_areas.js";
 import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
 import { put, redraw } from "../../base/redrawn.js";
 /** @import { ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
-/** @import { AreasChange, AreasDoc } from "./image_areas.js" */
+/** @import { AreasChange, AreasDoc } from "../../storage/image_areas.js" */
 /** @import { Account } from "../../shell/account.js" */
 /** @import { NetworkCalls } from "../../shell/network_calls.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -208,8 +208,15 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     setAreas(next);
     const run = work.counting("the image's areas saved", async () => {
       try {
-        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: fileWriter(sd), folder: /** @type {string} */ (where.folder),
-          image: { name: where.name, sha256: where.sha }, names: where.names, change }));
+        // a refusal fails the save, as said below and on the status bar
+        const r = await calls.saving("store", line, () => saveAreas({ reader: place.reader, writer: sd, folder: /** @type {string} */ (where.folder),
+          image: { name: where.name, sha256: where.sha }, names: where.names, change }).settle("areas.save", {
+          ok: ({ value }) => value,
+          missing: ({ error }) => { throw error; },
+          denied: ({ error }) => { throw error; },
+          changed: ({ error }) => { throw error; },
+          unknown: ({ error }) => { throw error; },
+        }));
         if ("refused" in r) throw new Error(REPEATED(remote.short));
         const now = outlines(r.doc);
         keep(id, now);

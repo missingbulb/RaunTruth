@@ -1,10 +1,11 @@
 // An image's areas file (req/shell/data/areas-file): its damaged areas and area of interest, kept in `<stem>_areas.json` in the
 // image's own folder, each area its outline with who marked it and when. Reading goes through `reader` (named(folder, names) as
-// the entries of those names, text(id), fresh: the same past the storage layer's cache); writing through `writer` (create(parent,
-// name, blob), replace(id, blob)). A kind with every area taken off is written empty, never trashed: the store lets only a file's
+// the entries of those names, text(id), fresh: the same past the storage layer's cache); writing through the signed-in user's
+// writer, the layer's own. A kind with every area taken off is written empty, never trashed: the store lets only a file's
 // owner trash it.
 "use strict";
-import { areasName, repeated } from "../../formats/image_names.js";
+import { areasName, repeated } from "../formats/image_names.js";
+import { Answer, Pending, ok, refusalOf } from "./outcomes.js";
 
 export const AREAS_FORMAT = "rauntruth-areas/1";
 const KINDS = /** @type {const} */ (["damaged", "interest"]);
@@ -15,7 +16,9 @@ const KINDS = /** @type {const} */ (["damaged", "interest"]);
 /** @typedef {{format: string, image?: {name: string, sha256?: string}, damaged: Area[], interest: Area[], [key: string]: unknown}} AreasDoc */
 /** @typedef {{id: string, name: string, folder?: boolean, modified?: string | null, sha?: string | null}} AreasEntry */
 /** @typedef {{named(folder: string, names: string[]): Promise<AreasEntry[]>, text(id: string): Promise<string>, fresh?: AreasReader}} AreasReader */
-/** @typedef {{create(parent: string, name: string, blob: Blob): Promise<{id: string, sha256Checksum?: string | null}>, replace(id: string, blob: Blob, options?: object): Promise<{id: string, sha256Checksum?: string | null}>}} AreasWriter */
+/** @typedef {Pick<import("./study_root.js").RootWriter, "create" | "replace">} AreasWriter */
+/** @typedef {{file: AreasFile | null, doc: AreasDoc} | {refused: "repeated"}} AreasSaved */
+/** @typedef {import("./study_root.js").SaveOutcome<AreasSaved>} AreasOutcome */
 /** @typedef {{name: string, sha256?: string | null}} AreasImage */
 /** @typedef {{id: string, sha: string | null, modified: string | null}} AreasFile */
 /** @typedef {(doc: AreasDoc) => AreasDoc} AreasChange */
@@ -109,6 +112,7 @@ export async function readAreas({ reader, folder, image, names }) {
 // The change applied to the image's areas file as it is now, read afresh, and written back, {file, doc}; the file is made only
 // where the change leaves an area in it, else nothing is written and file is null. The last write wins; the store keeps the one
 // replaced as a past version. {refused: "repeated"}, nothing asked or written, where another of names shares the image's name.
+// Answers an outcome (req/shell/drive/outcomes), the read's or the write's that failed.
 /**
  * @param {object} save
  * @param {AreasReader} save.reader
@@ -117,9 +121,12 @@ export async function readAreas({ reader, folder, image, names }) {
  * @param {AreasImage} save.image
  * @param {string[]} save.names
  * @param {AreasChange} save.change
- * @returns {Promise<{file: AreasFile | null, doc: AreasDoc} | {refused: "repeated"}>}
+ * @returns {Pending<AreasOutcome>}
  */
-export async function saveAreas({ reader, writer, folder, image, names, change }) {
+export const saveAreas = (save) => new Pending(areasWrite(save).then((v) => new Answer(/** @type {AreasOutcome} */ (ok(v))),
+  (e) => new Answer(/** @type {AreasOutcome} */ (refusalOf(e)))));
+/** @type {(save: Parameters<typeof saveAreas>[0]) => Promise<AreasSaved>} */
+async function areasWrite({ reader, writer, folder, image, names, change }) {
   if (repeated(names).includes(image.name)) return { refused: "repeated" };
   reader = reader.fresh ?? reader;
   const f = await fileOf(reader, folder, image);
@@ -127,7 +134,7 @@ export async function saveAreas({ reader, writer, folder, image, names, change }
   const doc = { ...change(was), image: { name: image.name, ...(image.sha256 ? { sha256: image.sha256 } : {}) } };
   if (!f && !doc.damaged.length && !doc.interest.length) return { file: null, doc };
   const blob = new Blob([areasText(doc)], { type: "application/json" });
-  const w = f ? await writer.replace(f.id, blob) : await writer.create(folder, areasName(image.name), blob);
+  const w = await (f ? writer.replace(f.id, blob) : writer.create(folder, areasName(image.name), blob)).orThrow();
   const sha = w.sha256Checksum ?? null;
   if (sha) held.set(w.id, { sha, doc });
   return { file: { id: w.id, sha, modified: null }, doc };

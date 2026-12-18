@@ -83,6 +83,7 @@ import { batchRun } from "./analysis/batch_run.js";
 import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
+import { hostLoad } from "../formats/package_host.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
 /** @import { StoreError, StoreSource, StoreFile } from "../storage/drive.js" */
@@ -669,12 +670,16 @@ async function keepPythonNow() {
   const id = manifest.id, python = manifest.python;
   st.unkept = false;
   try {
-    const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
-    const urls = [...CORE, ...packagesOf(/** @type {NonNullable<StudyManifest["python"]>} */ (python), lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
-    for (const u of urls) {
-      if (manifest?.id !== id || st.worker) return;
-      if (!(await caches.match(u))) await (await fetch(u, { priority: "low" })).arrayBuffer();
-    }
+    const stopped = await hostLoad("python.keep", async () => {
+      const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json", { priority: "low" }), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
+      const urls = [...CORE, ...packagesOf(/** @type {NonNullable<StudyManifest["python"]>} */ (python), lock, vendored, new URL("vendor/", location.href).href).map((w) => w.url)];
+      for (const u of urls) {
+        if (manifest?.id !== id || st.worker) return true;
+        if (!(await caches.match(u))) await (await fetch(u, { priority: "low" })).arrayBuffer();
+      }
+      return false;
+    });
+    if (stopped) return;
     if (st.notHere) { st.notHere = false; status(READY); }
   } catch (e) {
     // with no network, the study says it cannot run here yet; the network back, its files are kept then

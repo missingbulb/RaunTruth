@@ -425,14 +425,11 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   });
   const viewed = rootOf("Viewed root");
   await ready(viewed);
-  const before = await page.textContent("#request-msg");
-  // the message only the denied handler sets, Drive's refusal, in place of the message the Send before left
-  const refusedSaid = async () => { const now = await page.textContent("#request-msg"); return now !== before && /\(403\)/.test(now); };
   await covering(page, "request.start", "copy", "unshared", async () => {
     viewed.r.viewableOnly();
     await expecting(/403/, () => page.click("#request-send"));
     await sent("Send into a root now shared for viewing only says Drive's refusal and sends nothing");
-  }, { shown: { issue: 1656, why: "V8's count misses this handler now and then", by: refusedSaid } });
+  });
   const unsent = rootOf("Unsent root");
   await ready(unsent);
   const starting = held();
