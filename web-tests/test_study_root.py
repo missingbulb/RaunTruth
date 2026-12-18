@@ -187,6 +187,16 @@ def test_the_index_file_is_shared_by_link_as_it_is_made_and_one_found_unshared_i
     assert r['asked'] == [0, 1, 0]
 
 
+def test_an_index_file_deleted_behind_the_page_is_made_again_and_shared(out):
+    """req/shell/data/index: the settings file naming an index file Drive answers 404 for, the page forgets that id, and
+    the next ordinary write makes the index file anew and shares it; an index file Drive failed to give otherwise is kept."""
+    r = out['indexGone']
+    assert r['readIndexFile'] is None, r
+    assert r['writes'] == [['create', 'RaunTruth-images.json'], ['share', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']], r
+    assert (r['names'], r['shared'], r['images']) == (True, True, 1), r
+    assert (r['down'], r['downNamed']) == (1, 'id1'), r
+
+
 def test_writes_asked_for_at_once_each_keep_what_the_others_wrote(out):
     """req/shell/study/one-file: one write of the study's files after another, whoever asks"""
     assert {k: v for k, v in out['together'].items() if k != 'writes'} == {'group': 'g', 'hide': ['x'], 'title': 'T', 'requested': [True, None], 'sizes': [2, 2]}

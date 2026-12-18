@@ -11,6 +11,7 @@ import path from "node:path";
 import { pw } from "../../../web-tests/playwright.mjs";
 import { check, mustHold } from "../../../web-tests/checks.mjs";
 import { orMissed } from "../../../web-tests/page_until.mjs";
+import { writesToGoogle } from "./google_writes.mjs";
 
 const [site, out, ...only] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
@@ -30,7 +31,7 @@ async function attempt(study, n) {
   const page = await ctx.newPage();
   const a = { said: [], writes: 0, load: [] };
   await ctx.route(/static\.cloudflareinsights\.com/, (r) => r.abort());
-  await ctx.route(/googleapis\.com/, (r) => r.request().method() === "GET" ? r.continue() : (a.writes++, r.abort()));
+  await ctx.route(/googleapis\.com/, (r) => writesToGoogle(r.request().method(), r.request().url(), r.request().postData()) ? (a.writes++, r.abort()) : r.continue());
   page.on("console", (m) => {
     // the visit counting refused above says so, naming only where it was to load from
     if (["error", "warning"].includes(m.type()) && !/GL Driver Message/.test(m.text()) && !/cloudflareinsights/.test(m.location()?.url || ""))

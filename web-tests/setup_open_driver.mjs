@@ -13,7 +13,7 @@ import { expecting } from "./harness.mjs";
 import { covering } from "./store_cells.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, drive, open, visitedAgain, check: mustHold, done } = await standIn({ answers, studies, rootDir, gt: false });
 
 const data = root.folder("Data").public(), more = root.folder("More").public(), batch = data.folder("Batch");
 [data.holds(image.png("a1.png", { width: 40, seed: 1 })), data.holds(image.png("a2.png", { width: 40, seed: 2 })),
@@ -66,6 +66,17 @@ check(JSON.stringify(wrote) === JSON.stringify([["replace", "RaunTruth-images.js
 const indexWritten = after.find((c) => c.kind === "write" && c.id === indexFile.id);
 const relisted = after.filter((c) => c.kind === "list" && c.parent === root.id && indexWritten && c.began > indexWritten.answered);
 check(!!indexWritten && !relisted.length, "and the root is not listed again after the write, whose answer the page holds", relisted.map(what));
+// the index file deleted in Drive: the next open makes it anew, shared as a new one is, and the open after meets no file
+// Drive no longer holds (missingbulb/RaunTruth#1636)
+{
+  w.removeFile(drive.get(root.study().index_file));
+  const wroteFrom = drive.writes.length;
+  await expecting(/status of 404/, async () => (await opened(6)).context().close(), { maybe: true });
+  const wrote = drive.writes.slice(wroteFrom), made = drive.get(root.study().index_file);
+  check(JSON.stringify(wrote) === JSON.stringify([["create", "RaunTruth-images.json"], ["share", "RaunTruth-images.json"], ["replace", "rauntruth-study.json"]]) && !!made,
+    "an index file deleted in Drive is made again and shared, and the settings file names the new one", wrote);
+  await (await opened(6)).context().close();
+}
 // the store matrix's cell of the roles asked ahead (req/checks/store-matrix): a returning manager's open, the network gone under
 // its every read of Drive; the open's own read of the roles meets it too
 {

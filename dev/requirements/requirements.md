@@ -850,6 +850,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
 
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1636). An index file deleted behind the page, which Drive answers
+  as missing, is forgotten as the study's settings are read: the next ordinary write, Study Setup's open among them, makes
+  it anew and shares it as a new one is, and the settings file names the new one. An index file Drive failed to give for
+  any other reason is kept, never made twice. Test: `web-tests/test_study_root.py`, `web-tests/test_setup_page.py`.
+
   Changed by the owner on 2026-12-17. The index and its tags hold no areas: an image's areas are kept in its areas file
   (`req/shell/data/areas-file`). The `damaged` and `interest` an index file of before holds, on an index entry or an image's
   tags record, are not read, are not carried over, and leave the file with its next ordinary write, with no write of their

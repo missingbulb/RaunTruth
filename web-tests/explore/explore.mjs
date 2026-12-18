@@ -45,8 +45,8 @@ const say = (...m) => { if (!args.quiet) console.log(...m); };
 const worldFile = (w) => (fs.existsSync(w) ? path.resolve(w) : path.join(HERE, "worlds", `${w}.json`));
 
 // the ids the page's own lines changed since base: what a feature touched, to weight up
-function focusFromDiff(base) {
-  const diff = execFileSync("git", ["-C", REPO, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(REPO, "studies")).map((s) => `studies/${s}/web`)]).toString();
+export function focusFromDiff(base, repo = REPO) {
+  const diff = execFileSync("git", ["-C", repo, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(repo, "studies")).map((s) => `studies/${s}/web`)], { maxBuffer: 1 << 30 }).toString();
   const ids = new Set();
   for (const line of diff.split("\n")) {
     if (!/^[+-](?![+-])/.test(line)) continue;
@@ -253,8 +253,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
     const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: ownWrites(seen.writes), popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
-      // while its token is refused, the page renews it in the person's next click, whatever the click was for
-      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
+      // while its token is refused, the page renews it in the person's next click, Google's window included, whatever the click was for
+      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "popup", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
     if (fam.writes !== 0) for (const [, name] of seen.writes) written.add(name);
     const found = [];
     for (const [name, check] of Object.entries(ORACLES)) for (const f of check(s)) found.push({ ...f, oracle: name });
@@ -296,8 +296,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   return run;
 }
 
-// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own scale put back after
-async function ownerScreenshot(page, file) {
+// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own emulation put back after
+export async function ownerScreenshot(page, file) {
   try {
     const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize();
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
@@ -305,6 +305,9 @@ async function ownerScreenshot(page, file) {
     fs.writeFileSync(file, Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     await cdp.detach();
+    // the clear drops Playwright's own emulation too, which it sends afresh only for a viewport that changed
+    await page.setViewportSize({ width: width + 1, height });
+    await page.setViewportSize({ width, height });
     await frames(page);
     return true;
   } catch (e) {
