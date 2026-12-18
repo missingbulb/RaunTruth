@@ -39,9 +39,9 @@ const device = w.visitorWithLink(teststudy), ctx = await device.context();
 // the Drive fake's folder: N images whose bytes are never read here, in the study's index
 for (let k = 0; k < N; k++) IMAGES.push(teststudy.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
 teststudy.indexes(folderImages(w.drive.files, teststudy.id, "TestStudy"));
-// each thumbnail's request, in order, and how many are still unanswered (answered or aborted by the page leaves
-// them)
-const asked = [];
+// each thumbnail's request, in order, each one answered, in order, and how many are still unanswered (answered or
+// aborted by the page leaves them)
+const asked = [], answered = [];
 let inflight = 0;
 // while held, no thumbnail is answered, so the answers are slower than whatever the test does meanwhile: gates holds
 // each held answer's release by its row, and letGo(rows) lets those rows' answers go, every one held by default
@@ -63,7 +63,7 @@ await ctx.route(`${origin}/studies/teststudy/thumbs/*.jpg`, async (route) => {
   const gate = holdingAll && new Promise((ok) => gates.set(k, ok));
   note();
   if (gate) await gate;
-  try { await route.fulfill({ status: 200, contentType: "image/png", body: png(k + 1) }); } catch { /* aborted by the page */ }
+  try { await route.fulfill({ status: 200, contentType: "image/png", body: png(k + 1) }); answered.push(k); } catch { /* aborted by the page */ }
   inflight--; note();
 });
 // the thumbnails the page has asked for, counted as it asks, before any request reaches the stand-in
@@ -122,9 +122,10 @@ try {
   // every request the page has made held at the stand-in: it asks a few at a time, and while they are held asks no more
   await untilHeard(async () => gates.size > 0 && gates.size === await page.evaluate(() => window.thumbsAsked), () => next);
   for (const k of [...gates.keys()].sort((x, y) => y - x)) {
-    const left = inflight;
+    // that row's own answer: the page asks the next row in the slot it frees, so how many are on their way may not fall
+    const had = answered.length;
     letGo([k]);
-    await untilHeard(() => inflight < left, () => next);
+    await untilHeard(() => answered.slice(had).includes(k), () => next);
   }
   letGo();
   await quiet();
