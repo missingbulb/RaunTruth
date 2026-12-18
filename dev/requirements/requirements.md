@@ -2205,8 +2205,7 @@ nobody has decided: what the page does there is not a requirement yet.
   leaves the viewer's own. An icon is drawn 24 pixels across, white over a dark outline so it reads on dark and bright
   images alike, a crosshair where a browser draws no such cursor; an icon its selector finds no `<svg>` for is a
   crosshair, with an error naming it. No study's code or stylesheet sets the cursor of the shell's elements. Tests:
-  `web-tests/test_image_cursor_js.py`, and the Microglia Finder's Brush and Erase in
-  `studies/microglia/web-tests/test_microglia_truth_tasks_page.py`.
+  `web-tests/test_image_cursor_js.py`, `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
