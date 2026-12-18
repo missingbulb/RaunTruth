@@ -83,7 +83,7 @@ The redesign makes five things true, and the video is built to show each where i
 
 | Moment | By | Hold | Picture | Camera | Voice | Sound |
 |---|---|---|---|---|---|---|
-| people | both | 4 | **[UI]** `08-people-sharing`: People & sharing: who *sees*, who *hands in models*, who *manages*; the sharing check, with **Fix**. | `push@35,35` | "People & sharing shows who can see the study, who hands in models and who manages it, and checks Drive's sharing against what this stage needs." |  |
+| people | both | 4 | **[UI]** `08-people-sharing`: People & sharing: who *sees*, who *submits models*, who *manages*; the sharing check, with **Fix**. | `push@35,35` | "People & sharing shows who can see the study, who hands in models and who manages it, and checks Drive's sharing against what this stage needs." |  |
 | literature | both | 3.5 | **[UI]** `08-literature`: the papers in the study's Literature folder, each with its *summary*. | `push@40,35` | "Literature pairs each paper in the study's folder with its summary, written by your AI software engineer." | `sfx:typing` |
 | tagging settings | both | 4 | **[UI]** `08-tagging-settings`: under Tag & Optimize's yellow dot: *Areas per image* 4 × 4, *Ring colour*, and a preview. | `push@45,25` | "Tagging settings sit under the yellow of the next stage: how many areas each image is cut into, and the colour of the ring around what a tagger judges." |  |
 
