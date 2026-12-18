@@ -63,13 +63,13 @@ export function panel(lent, { section, part, rows: where }) {
       controls.append(c);
     }
     if (l.width != null) {
-      const w = width = Object.assign(document.createElement("input"), { type: "number", id: `look-${l.key}-w`, min: String(WIDTHS.min), max: String(WIDTHS.max), step: "0.25" });
+      const w = width = Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", autocomplete: "off", spellcheck: false, id: `look-${l.key}-w` });
       w.dataset.needsNetwork = ""; w.dataset.logAs = `the ${l.label} width`;
       w.setAttribute("aria-label", `${l.label} width`);
       if (!colour) label.htmlFor = w.id;
       w.onchange = () => {
-        const v = Number(w.value);
-        if (!isWidth(v)) return say().refuse(w, `A width is ${WIDTHS.min} to ${WIDTHS.max}.`);
+        const v = Number(w.value.trim());
+        if (!w.value.trim() || !isWidth(v)) return say().refuse(w, `A width is ${WIDTHS.min} to ${WIDTHS.max}.`);
         say().clear(w);
         change(changed(l.key, { ...set[l.key], width: v }), `Saved the ${l.label} width to the study.`);
       };
@@ -93,8 +93,7 @@ export function panel(lent, { section, part, rows: where }) {
       drawn.clear();
       const b = box();
       for (const r of b.querySelectorAll(".look-row")) r.remove();
-      const msg = b.querySelector(".looks-msg") ?? b.appendChild(Object.assign(document.createElement("p"), { className: "set-msg err looks-msg", role: "alert", hidden: true }));
-      msg.before(...looks.map(row));
+      /** @type {HTMLElement} */ (b.querySelector(".looks-msg")).before(...looks.map(row));
     }
     for (const l of looks) {
       const d = /** @type {NonNullable<ReturnType<typeof drawn.get>>} */ (drawn.get(l.key));
