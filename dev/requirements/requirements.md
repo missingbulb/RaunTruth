@@ -4714,7 +4714,9 @@ nobody has decided: what the page does there is not a requirement yet.
   when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
   double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
   list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
-  found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Test:
+  found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
+  owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
+  out, no hidden tag, nothing to open." Test:
   `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs`.
   </details>
 - `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
