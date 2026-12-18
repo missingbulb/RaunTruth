@@ -3090,10 +3090,12 @@ nobody has decided: what the page does there is not a requirement yet.
   Image Viewer, names no Python in its `study.json` (set by the owner on 2026-12-02): it has no algorithm package, and
   its offline copy keeps no Python. With no network and the
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
-  before any Run; once the network is back they are kept, with no reload. Python's importer asks the
+  before any Run; once the network is back they are kept, with no reload. Online, the server they come from not
+  answering (down, or refused on that network), it says that server did not answer, never that the internet cannot be
+  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). Python's importer asks the
   site only for a module the study's folders hold on the release (its offline list), never for a name they
   lack, as scipy's and scikit-image's optional imports are. Test: `web-tests/test_python_files.py`,
-  `web-tests/test_study_runs.py`.
+  `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
 - `req/shell/python/one-call` Python is reached through one generic call.

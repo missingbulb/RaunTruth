@@ -5,7 +5,7 @@
 // A module worker: its imports are fetched with CORS, so the service worker can cache them.
 import { bridge } from "./study/bridge.js";
 import { hostLoad } from "./formats/package_host.js";
-import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./study/python_files.js";
+import { CORE, PYODIDE, NOT_HERE, NOT_ANSWERED, packagesOf, studyModules, codeHash } from "./study/python_files.js";
 import { tiffCodecs } from "./formats/tiff_codecs.js";
 import { complete } from "./storage/study_layout.js";
 import { describeError, installErrorCapture } from "./base/error_capture.js";
@@ -135,7 +135,7 @@ study = importlib.import_module(entry)
  * @param {Promise<T>} p
  * @returns {Promise<T>}
  */
-const offline = (p) => p.catch((e) => { stage = null; throw navigator.onLine && !(e instanceof TypeError) ? e : new Error(NOT_HERE); });
+const offline = (p) => p.catch((e) => { stage = null; throw !navigator.onLine ? new Error(NOT_HERE) : e instanceof TypeError ? new Error(NOT_ANSWERED) : e; });
 // the study's own modules, fetched as they are imported: a request the network did not answer fails the import
 // with a NetworkError, from inside Python
 /**
@@ -143,7 +143,11 @@ const offline = (p) => p.catch((e) => { stage = null; throw navigator.onLine && 
  * @param {() => T} run
  * @returns {T}
  */
-const unreached = (run) => { try { return working(run); } catch (e) { throw !navigator.onLine || /NetworkError/.test(String(/** @type {{ message?: string } | null | undefined} */ (e)?.message || e)) ? new Error(NOT_HERE) : e; } };
+const unreached = (run) => {
+  try { return working(run); } catch (e) {
+    throw !navigator.onLine ? new Error(NOT_HERE) : /NetworkError/.test(String(/** @type {{ message?: string } | null | undefined} */ (e)?.message || e)) ? new Error(NOT_ANSWERED) : e;
+  }
+};
 
 // the packages' download, counted for the status bar while Python starts
 let /** @type {string | null} */ stage = "Downloading Python and packages", expected = Infinity, heads = 0, sized = true, got = 0, total = 0, shown = 0;
@@ -217,7 +221,7 @@ async function handle(m) {
 /** @param {Error & { type?: string }} err */
 function failed(err) {
   const python = err?.name === "PythonError";
-  post({ type: "error", text: String(err?.message || err), offline: err?.message === NOT_HERE,
+  post({ type: "error", text: String(err?.message || err), offline: err?.message === NOT_HERE || err?.message === NOT_ANSWERED,
     ...(python ? { pyType: String(err.type || ""), trace: String(err.message) } : {}), stack: String(err?.stack || "") });
 }
 // a message waits for the one before it: the first study loads before anything is asked of it

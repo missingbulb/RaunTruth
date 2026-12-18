@@ -63,16 +63,25 @@ async function decoders(page, heif, openjpeg) {
   }, { maybe: true });
 }
 
-// a Count starts Python, its code and the study's packages from the host
-async function count(claim) {
-  const { page } = await visit();
+// a Count starts Python, its code and the study's packages from the host: started online, its first file held until the
+// change is made, so that what fails is Python's own load; says: whether the status line gives the reason the change is
+// (only the network gone is the internet out of reach)
+const NO_INTERNET = /internet cannot be reached/;
+async function count(claim, says) {
+  const { page } = await visit(), python = held();
   await open(page, "squares.png", SQUARES);
   await page.waitForFunction(() => !$("#run").disabled, null, { timeout: STEP });
-  const failed = async () => /not on this device|Error|could not|failed/i.test((await said(page)).text);
+  cdnHolds(page.context(), (href) => (href.endsWith("/pyodide.mjs") ? python.hold() : null));
+  await unsettled(page).evaluate(() => $("#run").click());
+  await python.asked;
+  // the study's own files read first, from the site: a visitor's own service worker keeps those, this device none
+  await page.waitForFunction(() => /^Downloading Python/.test($("#status").textContent), null, { timeout: STEP });
+  // said plainly, not as an error
+  const failed = async () => { const { text, err } = await said(page); return /not on this device|did not answer/.test(text) && says(text) && !err; };
   await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_ABORTED|could not be read|dynamically imported module|Python|wasm instantiation|WebAssembly"), async () => {
     await claim(page, async () => {
-      await page.evaluate(() => $("#run").click());
-      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|Error|could not|failed/i.test($("#status").textContent), null, { timeout: STEP });
+      python.release();
+      await page.waitForFunction(() => !document.querySelector("#spin").classList.contains("on") && /not on this device|did not answer|Error/.test($("#status").textContent), null, { timeout: STEP });
     }, { shown: { by: failed } });
     await idle(page);
     // the host answering again, a start of Python still under way meets the fake's empty wasm and says so as it ends
@@ -163,9 +172,9 @@ try {
     check(await opened(page, "slow.vsi"), "the slow host answering, the pair opens", await said(page));
     await page.context().close();
   }
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "offline", b, o));
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "down", b, o));
-  await count((p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o));
+  await count((p, b, o) => hostCovering(p, "python", "uncached", "offline", b, o), (t) => NO_INTERNET.test(t));
+  await count((p, b, o) => hostCovering(p, "python", "uncached", "down", b, o), (t) => !NO_INTERNET.test(t));
+  await count((p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), (t) => !NO_INTERNET.test(t));
   await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "offline", b, o));
   await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "down", b, o));
   await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o));
