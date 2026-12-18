@@ -157,6 +157,7 @@ export function imageDialog(shell) {
   function remoteDialog() {
     $("#remote-title").textContent = "Open Image";
     $("#remote-throttle-say").textContent = remote.words.throttled;
+    $("#remote-open").hidden = !shell.opens;
     /** @type {(t: string, err?: boolean) => void} */
     const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
     let /** @type {DialogFile | null} */ chosen = null, listing = 0;
@@ -515,7 +516,6 @@ export function imageDialog(shell) {
       return { reset, watch, stop, later, cover };
     })();
     $("#remote-open").onclick = () => chosen && enter(chosen);
-    $("#remote-open").hidden = !shell.opens;
     // the study index read afresh and kept for working offline; offline, the one kept; with none, the images kept here
     const open = work.counting("the images dialog's listing", async () => {
       if (browser()) return /** @type {Required<PartHooks["image-browser"]>} */ (browser()).browserOpened();
