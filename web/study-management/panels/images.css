@@ -6,11 +6,7 @@
 #images-top h2 { margin: 0; font-size: var(--fs-10); }
 #images-count { color: var(--dim); font-size: var(--fs-8); border-bottom: 1px dotted var(--dim); cursor: help; }
 #images-count:empty { display: none; }
-#images-as { display: inline-flex; margin-left: auto; align-self: center; }
-#images-as button { border-radius: 0; }
-#images-as button:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); }
-#images-as button:last-child { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; margin-left: -1px; }
-#images-as button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#images-members { margin-left: auto; align-self: center; }
 #data-msg:empty { display: none; }
 #data-msg, #data-index { margin: 6px 16px 0; }
 
@@ -50,7 +46,6 @@
 #images-chips .n { font-variant-numeric: tabular-nums; color: var(--dim); }
 #batch-select { display: inline-flex; align-items: center; }
 #images-rows { min-width: 0; min-height: 0; }
-#data-col[data-as=members] #batch-select { display: none; }
 
 /* a folder's heading, held at the list's top while its cards scroll: its checkbox, its path and count, its tags, and at its right edge
    what is amiss, the way to it in the store and its menu; its banners and what it said under them */

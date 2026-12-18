@@ -36,6 +36,7 @@ import { helps } from "../base/help.js";
 import { esc, sizeText } from "../base/text.js";
 import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
+import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
 import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
@@ -270,7 +271,7 @@ function swap() {
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
     }
-    manifest = null; $("#notice").hidden = true; $("#tip").hidden = true;
+    manifest = null; members.left(); $("#notice").hidden = true; $("#tip").hidden = true;
     try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
   });
@@ -395,6 +396,9 @@ const setup = {
   leave() {},
 };
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
+// As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
+const members = membersView({ $, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
+$("#images-members").onclick = () => members.open();
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds

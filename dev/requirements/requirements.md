@@ -4625,8 +4625,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`, `web-tests/test_setup_images_page.py`, `web-tests/test_image_address_page.py`.
   </details>
 
-- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
+- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
+
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1644): As members see it is a button opening the study's
+  Open Image dialog over Setup (`req/setup/images-models/as-members`), no longer a switch redrawing the list, and By
+  folder is the list's only way. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-16. The detail pane shows the image's tags as the study page's tag field does: its
   chips inside one field, a folder's dashed and a hidden tag marked off the page, and a tag typed into the field and
@@ -4698,6 +4702,21 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
+- `req/setup/images-models/as-members` Images & Models' As members see it opens, over Study Setup, the study page's own Open Image dialog, listing what a member is shown, with no Open button.
+  <details>
+
+  Asked by the owner in the review of missingbulb/RaunTruth#1643 and built on 2026-12-18 (missingbulb/RaunTruth#1644), in place
+  of the switch that redrew the list (`req/setup/images-models`). **As members see it** is one button over the list,
+  with By folder gone from beside it. It opens the dialog the study page opens from Load (`req/shell/drive/dialog`,
+  `req/shell/load/study-images`), the same markup and the same code: the study index read afresh, the images its
+  hiding hides left out (`req/shell/data/hidden`), no hidden tag on a card or a chip (`req/shell/data/hidden-tags`),
+  flat by name, the chips, each card's thumbnail from its folder's previews, its model's icon, Wanted, its size and
+  when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
+  double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
+  list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs`.
+  </details>
 - `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
   <details>
 
