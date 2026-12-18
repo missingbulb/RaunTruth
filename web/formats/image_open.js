@@ -11,7 +11,7 @@ import { readTiff, fromPlanes } from "./tiff_file.js";
 import { fileFields } from "./file_fields.js";
 import { isVsiAlone, pairFiles, readPair } from "./vsi.js";
 import { MICRONS } from "./stack.js";
-import { hostLoad } from "./package_host.js";
+import { hostLoad, tryAgain } from "./package_host.js";
 /** @import { FileChannel } from "./channels.js" */
 /** @import { Field, FileFormat } from "./file_fields.js" */
 /** @import { ImagePlanes, Rational } from "./tiff_file.js" */
@@ -50,7 +50,7 @@ const isHeif = (/** @type {Uint8Array} */ b) => b.length >= 12 && String.fromCha
  * @typedef {{ HeifDecoder: new () => { decode(b: Uint8Array): HeifImage[] } }} Libheif
  */
 /** @type {Promise<Libheif> | null} */
-let libheif = null;
+let libheif = null, heifFailed = 0;
 
 const isTiff = (/** @type {Uint8Array} */ b) => b.length >= 4 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 42) ||
   (b[0] === 0x49 && b[1] === 0x49 && b[2] === 43) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 43));
@@ -114,7 +114,7 @@ async function openHeif(b, view) {
  */
 async function heifPixels(b) {
   // a load that failed is tried again by the next HEIC opened
-  libheif ||= hostLoad("heif", () => import(LIBHEIF)).then((m) => m.default(), (e) => { libheif = null; throw e; });
+  libheif ||= hostLoad("heif", () => import(tryAgain(LIBHEIF, heifFailed))).then((m) => m.default(), (e) => { libheif = null; heifFailed++; throw e; });
   const [im] = new (await libheif).HeifDecoder().decode(b);
   if (!im) throw new Error("This HEIC file holds no image.");
   const W = im.get_width(), H = im.get_height();

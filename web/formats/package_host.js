@@ -9,3 +9,12 @@
  * @returns {T}
  */
 export const hostLoad = (site, load) => { void site; return load(); };
+
+// The address a module is imported from on its tries-th try: an engine may keep an import that failed for the page's
+// whole life (the HTML module map), so a try after a failure asks under an address of its own, which the host serves alike
+/**
+ * @param {string} url
+ * @param {number} tries
+ * @returns {string}
+ */
+export const tryAgain = (url, tries) => (tries ? `${url}${url.includes("?") ? "&" : "?"}try=${tries}` : url);
