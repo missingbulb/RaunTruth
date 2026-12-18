@@ -430,7 +430,7 @@
                 }
               ]
             },
-            {"name": "Summary section", "select": "#summary-box", "box": true, "req": "req/shell/left-bar/shells",
+            {"name": "Summary", "select": "#summary-box", "box": true, "req": "req/shell/left-bar/shells",
               "rule": [
                 {"when": {"hasSteps": [false]}, "is": "hidden", "approval": "tentative"},
                 {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"},
@@ -867,9 +867,9 @@
                     }
                   ]
                 },
-                {"name": "Summary", "select": "#summary", "req": "req/setup/settings/looks",
+                {"name": "Summary section", "select": "#summary-looks", "req": "req/setup/settings/looks",
                   "children": [
-                    {"name": "Summary section's title", "select": "#summary-title", "req": "req/setup/settings/looks"}
+                    {"name": "Summary section's title", "select": "#summary-looks-title", "req": "req/setup/settings/looks"}
                   ]
                 },
                 {"name": "Algorithm", "select": "#algorithm", "req": "req/setup/algorithm",

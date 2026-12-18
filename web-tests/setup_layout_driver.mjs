@@ -24,7 +24,7 @@ w.github.serves("teststudy", { schema: { title: "Test model", description: "vers
 const SHARP = shots ? { scale: 2 } : {};
 const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 // the settings page's sections, in the order the page shows them, and the stages' groups they are in
-const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "results", "summary", "algorithm", "article"];
+const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "results", "summary-looks", "algorithm", "article"];
 const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings", "Model view", "Model edit"]],
   ["analyze", "Finalize & Analyze", ["Results", "Summary", "Algorithm"]], ["review", "Submitted & Published", ["Article"]]];
 const marked = (page) => page.evaluate(() => [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((a) => a.dataset.section));

@@ -632,7 +632,7 @@
     "parent": "Tasks"
    },
    {
-    "name": "Summary section",
+    "name": "Summary",
     "select": "#summary-box",
     "control": false,
     "box": true,
@@ -643,7 +643,7 @@
     "select": "#mask-row",
     "control": false,
     "box": false,
-    "parent": "Summary section"
+    "parent": "Summary"
    },
    {
     "name": "Define Area of Interest",
@@ -664,7 +664,7 @@
     "select": "#summary-dl",
     "control": true,
     "box": false,
-    "parent": "Summary section"
+    "parent": "Summary"
    },
    {
     "name": "Left bar gutter",
@@ -1500,18 +1500,18 @@
     "parent": "Results' box"
    },
    {
-    "name": "Summary",
-    "select": "#summary",
+    "name": "Summary section",
+    "select": "#summary-looks",
     "control": false,
     "box": false,
     "parent": "Settings page"
    },
    {
     "name": "Summary section's title",
-    "select": "#summary-title",
+    "select": "#summary-looks-title",
     "control": false,
     "box": false,
-    "parent": "Summary"
+    "parent": "Summary section"
    },
    {
     "name": "Algorithm",
@@ -1829,7 +1829,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -1953,7 +1953,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
@@ -2080,7 +2080,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -2204,7 +2204,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
@@ -2345,7 +2345,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -2469,7 +2469,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
@@ -2596,7 +2596,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -2720,7 +2720,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
@@ -2847,7 +2847,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -2971,7 +2971,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
@@ -3098,7 +3098,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary section": "gone",
+      "Summary": "gone",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -3222,7 +3222,7 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary": "gone",
+      "Summary section": "gone",
       "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
