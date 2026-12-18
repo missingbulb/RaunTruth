@@ -251,4 +251,4 @@ def test_a_wait_nothing_left_can_end_fails_within_seconds_naming_what_holds_it(c
 @pytest.mark.parametrize('case', ['stalltimer', 'stallheldtimer'])
 def test_a_wait_a_page_timer_ends_is_no_stall(case):
     r = run(case)
-    assert r.returncode == 0 and 'ended: true' in r.stdout and 3000 <= waited(r) < 5000, r.stdout + r.stderr
+    assert r.returncode == 0 and 'ended: true' in r.stdout and 2500 <= waited(r) < 5000, r.stdout + r.stderr

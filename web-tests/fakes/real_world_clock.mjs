@@ -39,8 +39,8 @@ export const CLOCK = () => {
   // page about to move (stalls.mjs); on the window's timers as they are when called, a test's installed clock included
   const due = new Map();
   const real = {
-    setTimeout(fn, ms, ...args) {
-      const id = globalThis.setTimeout((...a) => { due.delete(id); fn(...a); }, ms, ...args);
+    setTimeout(fn, ms, ...args) { // waits on purpose (no event): the page's own deadline (within, after), passed through
+      const id = globalThis.setTimeout((...a) => { due.delete(id); fn(...a); }, ms, ...args); // waits on purpose (no event): the page's own deadline, as it asked
       due.set(id, performance.now() + Math.max(0, Number(ms) || 0));
       return id;
     },

@@ -48,8 +48,7 @@ async function holding(call, wait, timer = null) {
   await page.evaluate(([call, timer]) => {
     window.shellForTests = { work: { pending: 1, started: 1, doing: [call ? "a listing" : "a save on its way"] } };
     if (call) fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0);
-    // a deadline of the page's, kept as its pacing keeps one (after, within)
-    if (timer) window.realWorldClock.real.setTimeout(() => { window.done = true; }, timer);
+    if (timer) window.realWorldClock.real.setTimeout(() => { window.done = true; }, timer); // waits on purpose (no event): a deadline of the page's, kept as its pacing keeps one
   }, [call, timer]);
   if (call) await kept.asked;
   const t0 = Date.now();
