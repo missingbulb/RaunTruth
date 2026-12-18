@@ -381,8 +381,10 @@ export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkEr
 
 // the contexts open now
 const live = new Set();
-// what a stalled wait looks at, and how it is said (stalls.mjs): every open page
-stallSources.pages = () => [...live].flatMap((c) => c.pages()).filter((p) => !p.isClosed() && !leaving.has(p));
+// what a stalled wait looks at, and how it is said (stalls.mjs): every open page of the site's, never another's window
+// (Google's sign-in, blank as it opens), which a look could disturb
+const ofTheSite = (p) => { const u = new URL(p.url()); return /^https?:$/.test(u.protocol) && !offSite(u); };
+stallSources.pages = () => [...live].flatMap((c) => c.pages()).filter((p) => !p.isClosed() && !leaving.has(p) && ofTheSite(p));
 stallSources.say = (text) => said("stall", text);
 // Every page of the site's still open has ended the work it was doing: what a case set off says its warnings and
 // errors while the case's declaration still stands, not into the case after it. A page a case leaves working for good
