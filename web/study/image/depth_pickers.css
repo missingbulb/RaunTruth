@@ -1,3 +1,4 @@
+@layer image {
 /* colour by depth, a channel's own, wherever the channels control shows it: a toggle button, stacked slices on it, beside the colour picker, which is a palette picker
    while it is on; the pair as wide and as tall as the spacing under it, so the column's edges line up */
 .channel > .v3-pickers { display: flex; align-items: stretch; justify-self: stretch; gap: 4px; height: 22px; }
@@ -24,3 +25,4 @@
 .v3-palettes button:not(:disabled):hover { background: var(--line); border-color: var(--dim); }
 .v3-palettes button:disabled { opacity: .4; }
 .v3-palettes .v3-swatch { width: 40px; height: 10px; border-radius: 2px; background: var(--scale); }
+}
