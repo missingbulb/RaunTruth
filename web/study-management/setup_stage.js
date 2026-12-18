@@ -1,13 +1,13 @@
 // Stage (req/setup/promote): the study's five stages across the top of Study Setup, the current one selected, each saying on hover what
 // it is and what moves the study on. The owner promotes the study and moves it back from the cogwheel's menu left of them; the
 // stage is one key of the study file (study_root.js setStudy), and promoting is always the owner's act, however the page measures the
-// gate. Promoting to Review asks to confirm, since that freezes locking and data (stages.js).
+// gate. Every change asks first, saying what the move means, gains and loses (stages.js).
 "use strict";
 import { setStudy } from "../storage/study_root.js";
 import { work } from "../base/pending.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
-import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, confirming } from "../shell/stages.js";
+import { STAGES, NAME, WHAT, NEXT, LIGHT, next, before, move } from "../shell/stages.js";
 import { redraw } from "../base/redrawn.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { Stage } from "../shell/stages.js" */
@@ -22,7 +22,7 @@ import { redraw } from "../base/redrawn.js";
  * @param {{ $: Query, reader: RootReader, writer: RootWriter, place: StudyPlace, changed: (stage: Stage) => void, calls: NetworkCalls }} deps
  */
 export function setupStage({ $, reader, writer, place, changed, calls }) {
-  const box = $("#stage-box"), dlg = /** @type {HTMLDialogElement} */ ($("#stage-freeze-dlg")), ask = /** @type {HTMLDialogElement} */ ($("#stage-change-dlg")), msg = $("#stage-msg"), steps = $("#stage-steps");
+  const box = $("#stage-box"), ask = /** @type {HTMLDialogElement} */ ($("#stage-change-dlg")), msg = $("#stage-msg"), steps = $("#stage-steps");
   const menu = /** @type {HTMLDetailsElement} */ ($("#stage-menu")), cog = /** @type {HTMLElement} */ (menu.querySelector(":scope > summary")), up = /** @type {HTMLButtonElement} */ ($("#stage-up")), back = /** @type {HTMLButtonElement} */ ($("#stage-back"));
   redraw(steps, ...STAGES.map((name) => {
     const li = document.createElement("li");
@@ -31,7 +31,6 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
     /** @type {HTMLElement} */ (li.querySelector(".stage-name")).textContent = NAME[name];
     return li;
   }));
-  $("#stage-freeze-title").textContent = `Promote to ${NAME.Review}`; $("#stage-freeze-name").textContent = NAME.Review;
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([box], holdOwns);
   let /** @type {SetupStudy | null} */ manifest = null, epoch = 0, busy = false;
@@ -68,15 +67,24 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
     draw();
   }
 
-  // a change asked first: the stage it goes to, what that is and what the change opens and closes; its button writes it
+  // a change asked first: the stage it goes to, what the move means and what it gains and loses, a list hidden with its heading when
+  // empty; its button writes it
   /** @type {Stage | null} */
   let asked = null;
+  /** @param {string} id @param {{ line: string }[]} items */
+  const list = (id, items) => {
+    const sec = $(id);
+    sec.hidden = !items.length;
+    redraw(/** @type {HTMLElement} */ (sec.querySelector("ul")), ...items.map(({ line }) => { const li = document.createElement("li"); li.textContent = line; return li; }));
+  };
   /** @param {Stage} to @param {string} verb */
   function confirm(to, verb) {
-    const [what, moves] = confirming(/** @type {Stage} */ (stage()), to);
+    const said = move(/** @type {Stage} */ (stage()), to);
+    if (!said) return;
     asked = to;
     $("#stage-change-title").textContent = `${verb} ${NAME[to]}`;
-    $("#stage-change-what").textContent = what; $("#stage-change-moves").textContent = moves;
+    $("#stage-change-means").textContent = said.means;
+    list("#stage-change-gains", said.gains); list("#stage-change-loses", said.loses);
     $("#stage-change-go").textContent = `${verb} ${NAME[to]}`;
     ask.showModal();
   }
@@ -85,16 +93,8 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
   $("#stage-change-cancel").onclick = () => ask.close();
   $("#stage-change-go").onclick = () => { const to = asked; ask.close(); if (to) work.during(write(to), "the study's stage changed"); };
 
-  async function promote() {
-    const to = next(/** @type {Stage} */ (stage()));
-    if (!to) return;
-    if (to !== "Review") return confirm(to, "Promote to");
-    dlg.showModal();
-  }
-  up.onclick = () => { chosen(); work.during(promote(), "the study's stage changed"); };
+  up.onclick = () => { chosen(); const to = next(/** @type {Stage} */ (stage())); if (to) confirm(to, "Promote to"); };
   back.onclick = () => { chosen(); const to = before(/** @type {Stage} */ (stage())); if (to) confirm(to, "Move back to"); };
-  $("#stage-freeze-cancel").onclick = () => dlg.close();
-  $("#stage-freeze").onclick = () => { dlg.close(); work.during(write("Review"), "the study's stage changed"); };
 
   return {
     // a study comes in: its stage, from the page's read of the study file
