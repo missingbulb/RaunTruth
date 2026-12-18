@@ -5552,6 +5552,15 @@ starting the longest of its tests first on two workers per core (set by the owne
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.
   </details>
 
+- `req/checks/test-browser` The page tests' browser keeps what it writes in memory.
+  <details>
+
+  Set by the owner on 2026-12-17. A test run's temporary files, which hold the browsers' profiles, caches and shared
+  memory, live on a memory filesystem with 2 GiB free that runs what a test writes there: the test image's `/tmp`
+  (`dev/tools/test-image/run.sh`), elsewhere `/dev/shm` where it is one; the run's header says where they went.
+  Test: `web-tests/test_test_browser.py`.
+  </details>
+
 - `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
   <details>
 

@@ -37,6 +37,8 @@ def explore(out, *args):
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())
     assert r.returncode in (0, 1), r.stdout + r.stderr
+    # an uncaught error also exits 1, before the walk is written
+    assert os.path.exists(os.path.join(out, 'steps.json')), r.stdout + r.stderr
     with open(os.path.join(out, 'steps.json'), encoding='utf-8') as f:
         return json.load(f)
 
