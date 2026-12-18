@@ -3,7 +3,7 @@
 // shell's watched state as the frame finds it. A frame is asked for only when what the canvas shows has changed, and the
 // view draws a run of asks once.
 import * as Mo from '../model/model.js';
-import { FLAT, SAMPLES, cameraOf, colour, unverified, dashesOf, marker, overlayColour, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, sure } from '../model/drawing.js';
+import { FLAT, SAMPLES, cameraOf, UNVERIFIED, dashesOf, marker, overlayLook, projection, runs, samples, screenOf, hoverRadius, shown, toWorld, waiting, SURE } from '../model/drawing.js';
 import { inBox } from '../model/model_items.js';
 import { drawOverlay, rim } from './overlay_look.js';
 /** @import { PageValues } from "../../../../web/study/study_contract.js" */
@@ -45,6 +45,8 @@ const shade = (/** @type {string} */ hex, /** @type {number} */ f) => `rgb(${[1,
  */
 export function modelCanvas(shell, cv, at) {
   const V = shell.viewer.three, signal = shell.signal;
+  // a look's colour as the shell gives it now
+  const colour = (/** @type {string} */ key) => shell.look(key).colour ?? '';
   // the frame's own: its canvas context, null where it paints none, its camera, projection and what it shows
   let pen = /** @type {CanvasRenderingContext2D | null} */ (null), cam = /** @type {Camera | null} */ (null), view = /** @type {View | null} */ (null), f = /** @type {CanvasFrame | null} */ (null);
   const slices = () => /** @type {{ shape: number[] }} */ (V.meta).shape[0];
@@ -189,23 +191,23 @@ export function modelCanvas(shell, cv, at) {
       const all = runs(m, /** @type {View} */ (view), new Set(order.filter((i) => !open(i)))), lit = (/** @type {Run} */ run) => run.segs.some((i) => hot.has(i)), palette = V.depthPalette();
       const layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
       const l = /** @type {CanvasRenderingContext2D} */ (layer.getContext('2d')); l.scale(dpr, dpr); l.lineCap = 'round'; l.lineJoin = 'round';
-      for (const run of all) if (!lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : sure()); }
+      for (const run of all) if (!lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : colour(SURE)); }
       c.globalAlpha = SURE_ALPHA; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
       const waits = runs(m, /** @type {View} */ (view), new Set(order.filter(open)));
-      for (const run of waits) if (!lit(run)) waitingLine(c, run.line, unverified(), dashOf(run.segs), nearness(run.line) * damageFade(run.segs));
+      for (const run of waits) if (!lit(run)) waitingLine(c, run.line, colour(UNVERIFIED), dashOf(run.segs), nearness(run.line) * damageFade(run.segs));
       c.globalAlpha = 1;
       for (const run of [...all, ...waits]) if (lit(run)) { c.globalAlpha = nearness(run.line); vessel(c, run, colour('highlighted')); }
       c.globalAlpha = 1;
     } else {
       // over the stack the lines stay thin and let the signal under them show through; how each vessel is drawn
       // follows its width on screen
-      const colour = overlayColour(V.depthKey()), curve = (/** @type {number} */ i) => /** @type {CurveAt[]} */ (/** @type {View} */ (view).curves.get(i));
+      const tint = colour(overlayLook(V.depthKey())), curve = (/** @type {number} */ i) => /** @type {CurveAt[]} */ (/** @type {View} */ (view).curves.get(i));
       drawOverlay(c, order.filter((i) => !open(i) || hot.has(i)).map((i) => {
         const line = curve(i), lit = hot.has(i);
-        return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : colour, width: lit ? 3 : 1.1,
+        return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : tint, width: lit ? 3 : 1.1,
           alpha: (lit ? 1 : OVER_ALPHA * damageFade([i])) * nearness(line) };
       }));
-      for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), unverified(), dashOf([i]), damageFade([i]) * nearness(curve(i)));
+      for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), colour(UNVERIFIED), dashOf([i]), damageFade([i]) * nearness(curve(i)));
     }
     c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash([6, 4]); c.strokeStyle = colour('dense'); c.lineWidth = 1.5;
     for (const b of /** @type {View} */ (view).boxes) { c.beginPath(); b.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.stroke(); }
@@ -223,7 +225,7 @@ export function modelCanvas(shell, cv, at) {
   // The area being checked, framed at the stack's middle depth, while the whole stack shows
   /** @param {CanvasRenderingContext2D} c */
   function areaFrame(c) {
-    const stroke = marker(c), area = /** @type {CanvasFrame} */ (f).area, m = /** @type {Model} */ (/** @type {CanvasFrame} */ (f).m);
+    const stroke = marker(c, colour('mark')), area = /** @type {CanvasFrame} */ (f).area, m = /** @type {Model} */ (/** @type {CanvasFrame} */ (f).m);
     if (area && !/** @type {CanvasFrame} */ (f).focused) {
       const q = [[area.x0, area.y0], [area.x1, area.y0], [area.x1, area.y1], [area.x0, area.y1]].map(([x, y]) => V.M.xf(/** @type {View} */ (view).vp, toWorld(m, /** @type {Camera} */ (cam), { x, y, z: (m.slices - 1) / 2 })));
       if (q.every((v) => v[3] > 0)) {

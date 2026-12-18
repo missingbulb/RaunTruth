@@ -3,13 +3,12 @@
 // under the pointer traced along its line.
 import * as Mo from '../model/model.js';
 import { umText } from '../model/widths.js';
-import { colour as look } from '../model/drawing.js';
 /** @import { svgEl } from "../../../../web/base/svg.js" */
 /** @import { CurvePoint, Model, Place, UmBox } from "../model/model.js" */
 
 /**
  * @typedef {{ layer(make: boolean): Element | null, el: typeof svgEl, pxPerUm(m: Model): number, zoom(): number,
- *   toImage(e: MouseEvent): number[], replaceChanged(parent: ParentNode & Node, ...nodes: (Node | string)[]): void }} WidthsCtx
+ *   toImage(e: MouseEvent): number[], replaceChanged(parent: ParentNode & Node, ...nodes: (Node | string)[]): void, look(key: string): string }} WidthsCtx
  */
 /** @typedef {{ readonly m: Model | null, readonly box?: UmBox | null, readonly bare?: boolean, readonly hover?: number | null, readonly zoom?: number }} WidthsAt */
 /** @typedef {{ n: number, segs: number[], path: CurvePoint[], points: number[], drawn: boolean }} WidthVessel */
@@ -26,10 +25,12 @@ const SAMPLES = 8;
 
 // ctx: {layer(make): the 2D viewer's group it draws in, made when asked to, else null until it is, el(tag, attrs): an SVG
 // element, pxPerUm(m): the image's pixels per µm of model m, zoom(): screen pixels per image pixel, toImage(event): [x, y]
-// in the image's pixels}. What it draws, at: {m, box, bare, hover}: the model, the part of the stack shown (µm), or null
-// for none; the picture alone; the number of the vessel under the pointer.
+// in the image's pixels, look(key): a look's colour as the shell gives it now}. What it draws, at: {m, box, bare, hover}:
+// the model, the part of the stack shown (µm), or null for none; the picture alone; the number of the vessel under the
+// pointer.
 /** @param {WidthsCtx} ctx */
 export function widthsLook(ctx) {
+  const look = ctx.look;
   /** @type {{ m: Model, box: UmBox, list: WidthVessel[] } | null} */
   let vessels = null;
 

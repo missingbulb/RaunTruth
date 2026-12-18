@@ -2,7 +2,6 @@
 // the shown slices, with the model drawn over it.
 import * as Mo from '../model/model.js';
 import { SAMPLES } from '../model/model_items.js';
-import { colour as look } from '../model/drawing.js';
 /** @import { StudyViewer } from "../../../../web/study/study_contract.js" */
 /** @import { CurvePoint, Model, Point } from "../model/model.js" */
 /** @import { EndKind, Junction, Vessel } from "../model/model_items.js" */
@@ -10,11 +9,12 @@ import { colour as look } from '../model/drawing.js';
 /** @typedef {(p: { readonly x: number, readonly y: number }) => [number, number]} ToCard */
 /** @typedef {(c: CanvasRenderingContext2D, at: ToCard, k: number, dpr: number) => void} Mark */
 
-// the shell's 3D view (viewer3d.js `three`)
+// the shell's 3D view (viewer3d.js `three`), and a look's colour as the shell gives it now
 /** @type {StudyViewer['three'] | null} */
 let V = null;
-/** @param {StudyViewer['three']} view */
-export function init(view) { V = view; }
+let look = (/** @type {string} */ _key) => '';
+/** @param {StudyViewer['three']} view @param {(key: string) => string} colour */
+export function init(view, colour) { V = view; look = colour; }
 
 const CARD_PX = 168;           // a picture, CSS pixels square, unless asked for another size
 const MIN_HALF_UM = 12;        // the least the picture shows around its item, each way

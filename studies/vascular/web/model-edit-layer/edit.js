@@ -5,7 +5,7 @@
 // item in the view's model edit layer (req/shell/image/layers), from the shell's watched state: a dragged point is a
 // preview of the model until it is let go (req/shell/study/drag-preview), and each correction one GT action.
 import * as Mo from '../model/model.js';
-import { FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, cameraOf, colour as look, width as lookWidth, sure, doubtAt, fromWorld, marker, overlayColour, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
+import { FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, SURE, cameraOf, doubtAt, fromWorld, marker, overlayLook, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
 import { current, dragged, focusOf, taskMark } from '../model/walk.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */
@@ -39,6 +39,8 @@ export const on3d = true;
  * @returns {PartHooks<Thing, ModelFile>['model-edit-layer']}
  */
 export function mount(shell) {
+  // a look's colour and width as the shell gives them now
+  const look = (/** @type {string} */ key) => shell.look(key).colour ?? '', lookWidth = (/** @type {string} */ key) => shell.look(key).width ?? 1;
   const signal = shell.signal, V = shell.viewer.three, w = shell.watched, viewer = shell.viewer, $ = (/** @type {string} */ id) => document.getElementById(id);
   const on = /** @returns {On} */ () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
   // the model view layer's canvas, which this layer paints its marks on and takes presses from
@@ -102,7 +104,7 @@ export function mount(shell) {
   function drawGlyphs(c, s, { m, view, cam }, mode) {
     const { pts } = view, deg = Mo.degrees(m), seenDeg = Mo.degrees(m, visible), moving = s.study.moving, hover = hot(s), focused = focusIn(s);
     const all = Mo.degrees(m, Mo.live), cand = Mo.degrees(m, (x) => Mo.kind(x) === 'doubt'), handles = handlesIn(s);
-    const tint = overlayColour(V.depthKey()), colour = () => (mode === 'overlay' ? tint : sure());
+    const tint = look(overlayLook(V.depthKey())), colour = () => (mode === 'overlay' ? tint : look(SURE));
     // a tube runs smoothly through its curve points, so only its ends are marked
     const tubes = mode === 'model' && s.study.showWidths;
     c.globalAlpha = 1; c.setLineDash([]);
@@ -145,7 +147,7 @@ export function mount(shell) {
    * @param {Seen} at
    */
   function taskMarks(c, s, { m, view, cam }) {
-    const stroke = marker(c), item = markIn(s);
+    const stroke = marker(c, look('mark')), item = markIn(s);
     if (item?.segments) for (const i of item.segments) {
       const line = view.curves.get(i); if (!line) continue;
       stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
