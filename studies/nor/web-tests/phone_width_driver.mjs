@@ -1,6 +1,6 @@
 // Drives the page (web/) in headless Chromium in a phone-sized window, 390 by 844, and records an unsupported case
 // (#1099): phones are not supported (req/shell/browsers/supported), and there NoR Finder's header, toolbar and status
-// bar, signed in, run past the window's right edge.
+// bar, signed in, in Public, run past the window's right edge.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/nor/web-tests/phone_width_driver.mjs
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
@@ -15,6 +15,8 @@ const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 const owner = w.user("owner@acme.example").named("Acme Owner");
+// in Public, so the header carries the Article link as a published study's does
+w.studies.edit("nor", (m) => ({ ...m, stage: "Public" }));
 const page = await w.device().signedInAs(owner).with({ viewport: { width: 390, height: 844 } }).opens("nor", { until: "title" });
 await idle(page);
 const past = await page.evaluate((sels) => sels.flatMap((sel) => {
