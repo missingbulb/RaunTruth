@@ -204,7 +204,7 @@ export function modelCanvas(shell, cv, at) {
       const tint = colour(overlayLook(V.depthKey())), curve = (/** @type {number} */ i) => /** @type {CurveAt[]} */ (/** @type {View} */ (view).curves.get(i));
       drawOverlay(c, order.filter((i) => !open(i) || hot.has(i)).map((i) => {
         const line = curve(i), lit = hot.has(i);
-        return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? '#fff' : tint, width: lit ? 3 : 1.1,
+        return { line, r: (fr.showWidths && /** @type {View} */ (view).widths.get(i)) || null, tint: lit ? colour('hover') : tint, width: lit ? 3 : 1.1,
           alpha: (lit ? 1 : OVER_ALPHA * damageFade([i])) * nearness(line) };
       }));
       for (const i of order) if (open(i) && !hot.has(i)) waitingLine(c, curve(i), colour(UNVERIFIED), dashOf([i]), damageFade([i]) * nearness(curve(i)));
@@ -219,7 +219,7 @@ export function modelCanvas(shell, cv, at) {
     if (w) {
       const [x, y] = screenOf(m, /** @type {View} */ (view), /** @type {Camera} */ (cam), hover), t = `⌀ ${(2 * w).toFixed(1)} µm`;
       c.font = '11px "IBM Plex Mono", monospace'; c.fillStyle = 'rgba(0,0,0,.6)';
-      c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = '#fff'; c.fillText(t, x + 12, y - 10);
+      c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = colour('hover'); c.fillText(t, x + 12, y - 10);
     }
   }
   // The area being checked, framed at the stack's middle depth, while the whole stack shows

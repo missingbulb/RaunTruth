@@ -132,7 +132,7 @@ export function widthsLook(ctx) {
         ...(s.kind === 'set' ? { stroke: look('widths-set'), 'stroke-width': px } : {}) }));
       const text = ctx.el('text', { x: t.at[0], y: t.at[1] + px, fill: colour, 'font-size': 11 * px, 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
       text.textContent = t.text; one.append(text);
-      if (hover === v.n) one.append(line(centre(v), { stroke: '#fff', opacity: .5, 'stroke-width': px, 'stroke-linejoin': 'round' }));
+      if (hover === v.n) one.append(line(centre(v), { stroke: look('hover2d'), opacity: .5, 'stroke-width': px, 'stroke-linejoin': 'round' }));
       kids.push(one);
     }
     ctx.replaceChanged(g, ...kids);
