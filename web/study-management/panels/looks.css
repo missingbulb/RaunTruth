@@ -1,0 +1,8 @@
+@layer setup {
+/* Study Setup's rows for a study's looks: a colour, a width, and the reset beside them */
+.look-rows { display: flex; flex-direction: column; gap: 8px; }
+.look-rows:not(:empty) { margin-top: var(--pad); }
+[data-looks="cards"]:has(.look-row) { border-top: 1px solid var(--line); padding-top: var(--pad); }
+.look-controls { display: inline-flex; align-items: center; gap: 10px; justify-self: start; }
+.look-controls input[type=number] { width: 6ch; }
+}

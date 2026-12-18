@@ -24,9 +24,9 @@ w.github.serves("teststudy", { schema: { title: "Test model", description: "vers
 const SHARP = shots ? { scale: 2 } : {};
 const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 // the settings page's sections, in the order the page shows them, and the stages' groups they are in
-const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "results", "algorithm", "article"];
-const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings"]],
-  ["analyze", "Finalize & Analyze", ["Results", "Algorithm"]], ["review", "Submitted & Published", ["Article"]]];
+const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "results", "summary", "algorithm", "article"];
+const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings", "Model view", "Model edit"]],
+  ["analyze", "Finalize & Analyze", ["Results", "Summary", "Algorithm"]], ["review", "Submitted & Published", ["Article"]]];
 const marked = (page) => page.evaluate(() => [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((a) => a.dataset.section));
 // the page's scroll ended at the section, whether it glided there or jumped
 const arrived = (page, id) => page.waitForFunction((id) => { const s = $("#setup-page"), r = document.getElementById(id).getBoundingClientRect();
@@ -102,7 +102,7 @@ await check(layout.dots.length === 4 && layout.dots.every(([dot, token]) => dot 
   "each group's dot, in the rail and on the page, is its stage's colour", { dots: layout.dots, heads: layout.heads });
 await check(layout.heads.map((h) => h[2]).join() === GROUPS.map((g) => g[1]).join(), "the page names its groups as the rail does", layout.heads);
 await check(!layout.subs && layout.sections.map((x) => x[0]).join() === SECTIONS.join() && layout.sections.every((x) => !x[1]),
-  "no sub-tab: the nine sections are one page, none of them hidden", layout);
+  "no sub-tab: the sections are one page, none of them hidden", layout);
 await check(layout.images && !layout.page && layout.current.join() === "images", "the page opens on Images & Models, the settings page hidden", layout);
 await check(layout.stages.map((s) => s[0]).join() === "Setup,Develop,Analyze,Review,Public" && layout.stages.filter((s) => s[1] === "step").length === 1,
   "the five stages run across the top, one of them the current", layout.stages);

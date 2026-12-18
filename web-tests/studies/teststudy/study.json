@@ -17,6 +17,7 @@
   "looks": [
     {"key": "fx-mark", "part": "view", "label": "Marks", "colour": {"dark": "#112233", "light": "#445566"}, "width": 1.5},
     {"key": "fx-pen", "part": "edit", "label": "Pen", "colour": "#ff00ff"},
+    {"key": "fx-card", "part": "cards", "label": "Card outline", "colour": "#0000ff"},
     {"key": "fx-chart", "part": "summary", "label": "Chart", "colour": "#00ff00"}
   ],
   "python": {

@@ -674,25 +674,18 @@
     "parent": "Tasks"
    },
    {
-    "name": "Summary",
+    "name": "Summary section",
     "select": "#summary-box",
     "control": false,
     "box": true,
     "parent": "Left bar"
    },
    {
-    "name": "The microglia summary",
-    "select": "#mg-summary",
-    "control": false,
-    "box": false,
-    "parent": "Summary"
-   },
-   {
     "name": "Mask buttons",
     "select": "#mask-row",
     "control": false,
     "box": false,
-    "parent": "Summary"
+    "parent": "Summary section"
    },
    {
     "name": "Define Area of Interest",
@@ -713,7 +706,7 @@
     "select": "#summary-dl",
     "control": true,
     "box": false,
-    "parent": "Summary"
+    "parent": "Summary section"
    },
    {
     "name": "Left bar gutter",
@@ -1465,6 +1458,34 @@
     "parent": "Tagging settings"
    },
    {
+    "name": "Model view section",
+    "select": "#model-view",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Model view section's title",
+    "select": "#model-view-title",
+    "control": false,
+    "box": false,
+    "parent": "Model view section"
+   },
+   {
+    "name": "Model edit section",
+    "select": "#model-edit",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Model edit section's title",
+    "select": "#model-edit-title",
+    "control": false,
+    "box": false,
+    "parent": "Model edit section"
+   },
+   {
     "name": "Analyze group's name",
     "select": "#group-analyze",
     "control": false,
@@ -1519,6 +1540,27 @@
     "control": false,
     "box": false,
     "parent": "Results' box"
+   },
+   {
+    "name": "Summary",
+    "select": "#summary",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "The microglia summary",
+    "select": "#mg-summary",
+    "control": false,
+    "box": false,
+    "parent": "Summary"
+   },
+   {
+    "name": "Summary section's title",
+    "select": "#summary-title",
+    "control": false,
+    "box": false,
+    "parent": "Summary"
    },
    {
     "name": "Algorithm",
@@ -1842,8 +1884,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary": "folded",
-      "The microglia summary": "gone",
+      "Summary section": "folded",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -1955,6 +1996,10 @@
       "Develop group's name": "gone",
       "Tagging settings": "gone",
       "Tagging settings's title": "gone",
+      "Model view section": "gone",
+      "Model view section's title": "gone",
+      "Model edit section": "gone",
+      "Model edit section's title": "gone",
       "Analyze group's name": "gone",
       "Results": "gone",
       "Results's title": "gone",
@@ -1963,6 +2008,9 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
+      "Summary": "gone",
+      "The microglia summary": "gone",
+      "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
       "Review group's name": "gone",
@@ -2094,8 +2142,7 @@
       "Update Common Model": "gone",
       "Lock the model": "gone",
       "What locking means": "gone",
-      "Summary": "folded",
-      "The microglia summary": "gone",
+      "Summary section": "folded",
       "Mask buttons": "gone",
       "Define Area of Interest": "gone",
       "Clear mask": "gone",
@@ -2207,6 +2254,10 @@
       "Develop group's name": "gone",
       "Tagging settings": "gone",
       "Tagging settings's title": "gone",
+      "Model view section": "gone",
+      "Model view section's title": "gone",
+      "Model edit section": "gone",
+      "Model edit section's title": "gone",
       "Analyze group's name": "gone",
       "Results": "gone",
       "Results's title": "gone",
@@ -2215,6 +2266,9 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
+      "Summary": "gone",
+      "The microglia summary": "gone",
+      "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
       "Review group's name": "gone",

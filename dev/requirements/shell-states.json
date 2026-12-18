@@ -430,7 +430,7 @@
                 }
               ]
             },
-            {"name": "Summary", "select": "#summary-box", "box": true, "req": "req/shell/left-bar/shells",
+            {"name": "Summary section", "select": "#summary-box", "box": true, "req": "req/shell/left-bar/shells",
               "rule": [
                 {"when": {"hasSteps": [false]}, "is": "hidden", "approval": "tentative"},
                 {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "Study Setup keeps the study page's layout hidden"},
@@ -831,6 +831,16 @@
                     {"name": "Tagging settings's title", "select": "#tagging-title", "req": "req/setup/settings/tagging"}
                   ]
                 },
+                {"name": "Model view section", "select": "#model-view", "req": "req/setup/settings/looks",
+                  "children": [
+                    {"name": "Model view section's title", "select": "#model-view-title", "req": "req/setup/settings/looks"}
+                  ]
+                },
+                {"name": "Model edit section", "select": "#model-edit", "req": "req/setup/settings/looks",
+                  "children": [
+                    {"name": "Model edit section's title", "select": "#model-edit-title", "req": "req/setup/settings/looks"}
+                  ]
+                },
                 {"name": "Analyze group's name", "select": "#group-analyze", "req": "req/setup/settings-page"},
                 {"name": "Results", "select": "#results", "req": "req/setup/results",
                   "children": [
@@ -855,6 +865,11 @@
                         {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"}
                       ]
                     }
+                  ]
+                },
+                {"name": "Summary", "select": "#summary", "req": "req/setup/settings/looks",
+                  "children": [
+                    {"name": "Summary section's title", "select": "#summary-title", "req": "req/setup/settings/looks"}
                   ]
                 },
                 {"name": "Algorithm", "select": "#algorithm", "req": "req/setup/algorithm",
