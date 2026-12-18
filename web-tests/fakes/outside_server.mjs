@@ -67,6 +67,10 @@ process.on("exit", () => {
     ...[...answers.open].map((a) => `  never answered, asked ${at(t - a.t0)} before the end: ${a.what}`)].join("\n"));
 });
 
+// the requests the servers of this process have not answered yet: each one's what, how long it has waited, and
+// whether its answer is under way (begun, or asked of the site's own server)
+export const unanswered = () => [...answers.open].map((a) => ({ what: a.what, ms: performance.now() - a.t0, answering: !!(a.upstream || a.r?.headersSent) }));
+
 export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) {
   const routes = [], sockets = new Set();
   const outside = {
@@ -128,6 +132,7 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
           return here(again, r);
         }
         // the site's own server, its answer passed on as it comes
+        if (r.asked) r.asked.upstream = true;
         const up = http.request(href, { method: q.method, headers: passed(q.headers) }, (res) => {
           const headers = passed(res.headers);
           // an address a fake answers when a test says so: asked anew each time, so that it can
@@ -147,12 +152,13 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
   const serve = (hrefOf) => (q, r) => {
     const href = hrefOf(q);
     q.on("error", () => {}); r.on("error", () => {});
-    const asked = { what: `${q.method} ${href.slice(0, 200)}`, t0: performance.now() };
+    const asked = { what: `${q.method} ${href.slice(0, 200)}`, t0: performance.now(), r };
+    r.asked = asked;
     answers.count++; answers.open.add(asked);
     r.on("close", () => {
       answers.open.delete(asked);
       const ms = performance.now() - asked.t0;
-      if (ms >= SLOW_MS) answers.slow.push({ ...asked, ms });
+      if (ms >= SLOW_MS) answers.slow.push({ what: asked.what, t0: asked.t0, ms });
     });
     answer(q, r, href).catch((e) => {
       console.error(`the outside server failed on ${q.method} ${href}: ${e?.stack || e}`);

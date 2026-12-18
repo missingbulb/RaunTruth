@@ -1,5 +1,6 @@
 import { spent, counted, waitedOn } from "./wait_ledger.mjs";
 import { STEP } from "./deadlines.mjs";
+import { watched } from "./stalls.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
@@ -73,7 +74,8 @@ export const orMissed = (wait) => wait.then((x) => x ?? true, (e) => { console.e
 // settles: something the test hears (a request reaching its stand-in, a page event), never a clock. The wake is asked
 // for before fn looks, so what comes while it looks wakes the next look. What fn gave, or false once timeout has
 // passed without it, for the check after it to say what is missing.
-export async function untilHeard(fn, wake, { timeout = STEP } = {}) {
+export const untilHeard = (fn, wake, o) => watched("untilHeard " + (new Error().stack.split("\n").find((l) => /_driver\.mjs/.test(l)) || "?").trim().replace(/^at .*\//, ""), () => heard(fn, wake, o));
+async function heard(fn, wake, { timeout = STEP } = {}) {
   const end = Date.now() + timeout;
   for (;;) {
     const woken = Promise.resolve(wake()).catch(() => {});

@@ -18,6 +18,7 @@ import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
 import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
+import { sources as stallSources } from "./stalls.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -379,6 +380,7 @@ export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkEr
 
 // the contexts open now
 const live = new Set();
+stallSources.pages = () => [...live].flatMap((c) => c.pages()).filter((p) => !p.isClosed());
 // Every page of the site's still open has ended the work it was doing: what a case set off says its warnings and
 // errors while the case's declaration still stands, not into the case after it. A page a case leaves working for good
 // (an answer its stand-in holds) fails the case, naming the work.
