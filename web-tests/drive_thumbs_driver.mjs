@@ -14,6 +14,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { orMissed, untilHeard } from "./page_until.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { STEP } from "./deadlines.mjs";
 
@@ -103,7 +104,8 @@ const quiet = async () => {
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
-  await pressDrive(page);
+  // the thumbnails held, the page is left working: the click does not wait for it
+  await pressDrive(unsettled(page));
   await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, N, { timeout: STEP }));
   check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N), "the dialog lists every image");
 };
