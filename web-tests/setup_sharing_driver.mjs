@@ -119,7 +119,7 @@ page = await opened();
 s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "everything right: Sharing is as this stage needs, and no correction", s);
 
-// Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Hands in models
+// Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models
 await page.context().close();
 seed({ members: [EMAIL, Z, Y], writers: [Y, Z], writersMore: [Y] });
 page = await open(true, { setup: true });
@@ -131,10 +131,10 @@ const table = await page.evaluate(() => ({
     Object.fromEntries([...tr.querySelectorAll("td[data-level]")].map((td) => [td.dataset.level, td.textContent.trim()]))])),
   corner: document.querySelector("#people-list table thead tr").firstElementChild.tagName,
   links: [...document.querySelectorAll("#people-list a")].map((a) => a.href), anyone: document.querySelectorAll("#people-list .people-link").length }));
-await check(JSON.stringify(table.heads.slice(-3)) === JSON.stringify(["Sees", "Hands in models", "Manages"]), "the table has the three column heads Sees, Hands in models, Manages", table.heads);
+await check(JSON.stringify(table.heads.slice(-3)) === JSON.stringify(["Sees", "Submits models", "Manages"]), "the table has the three column heads Sees, Submits models, Manages", table.heads);
 await check(JSON.stringify(Object.entries(table.rows).sort()) === JSON.stringify([
-  [EMAIL, { sees: "\u2713", hands: "", manages: "\u2713" }], [Y, { sees: "\u2713", hands: "\u2713", manages: "" }], [Z, { sees: "\u2713", hands: "1 of 2", manages: "" }]].sort()),
-  "one row per person holding a level, a mark where they hold it, and the number of folders for a part of Hands in models", table.rows);
+  [EMAIL, { sees: "\u2713", submits: "", manages: "\u2713" }], [Y, { sees: "\u2713", submits: "\u2713", manages: "" }], [Z, { sees: "\u2713", submits: "1 of 2", manages: "" }]].sort()),
+  "one row per person holding a level, a mark where they hold it, and the number of folders for a part of Submits models", table.rows);
 await check(table.links.includes(link(ROOT)) && table.links.includes(link(DATA)) && table.links.includes(link(MORE)), "and links to the sharing dialog of the root and of each data folder", table.links);
 await check(table.corner === "TD", "the table's corner, over the people, is no heading", table.corner);
 await clean(page, "the table of people");

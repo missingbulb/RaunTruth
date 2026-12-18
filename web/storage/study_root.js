@@ -100,7 +100,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * The index section a document holds; next the number the next image is given
  * @typedef {{ built_by?: string | null, built_at?: string | null, folders: IndexFolder[], images: IndexImage[], next?: number | null }} IndexSection
  */
-/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
+/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, show_article?: boolean, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
 /**
  * The index file's document
  * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
@@ -111,7 +111,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
 // who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
@@ -318,7 +318,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
-    title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
+    title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), showArticle: doc?.show_article === true, channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), looks: lookSetOf(doc?.looks), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { value, previews, summaries });

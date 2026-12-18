@@ -37,7 +37,7 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
     areasShown: !document.querySelector("#gt-areas-row").hidden,
   }));
   await check(got.title === "Renamed" && got.tab === "Renamed", "the study page's title and the tab's are the settings file's", got);
-  await check(got.articleShown && got.article === "https://example.org/a", "the Article pill is the settings file's", got);
+  await check(!got.articleShown, "before Public, the Article pill shows only where the owner asked for it", got);
   await check(got.channel[0] === "Dim" && got.channel[1] === "#00ff00", "the first channel row's name and colour are the settings file's", got);
   await check(got.ring === "#ff00ff" && got.areasShown && got.areas === "6", "the ground truth's ring colour and the Areas menu's count are the settings file's", got);
   // what the page read is kept with the sign-in, for the study opened offline
@@ -51,6 +51,21 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   await check(await read(off, "#title") === "Renamed", "a device that read the study before, its token run out, shows the file's name", await read(off, "#title"));
   await off.context().close();
 }
+
+// the article's link (req/shell/study/article): before Public only where the settings file says to show it, and from Public always
+for (const [settings, shown, why] of [
+  [{ stage: "Develop", show_article: true }, true, "before Public, the owner having ticked Show the article now, the Article pill is the settings file's"],
+  [{ stage: "Public", show_article: false }, true, "in Public the Article pill shows whatever the tick says"],
+  [{ stage: "Review", show_article: false }, false, "in Review, unticked, no Article pill"],
+]) {
+  studyFile({ article: "https://example.org/a", ...settings });
+  const page = await open(true);
+  await idle(page);
+  const got = await page.evaluate(() => { const a = document.querySelector("#article-link"); return { shown: a.getClientRects().length > 0, href: a.getAttribute("href"), target: a.target, rel: a.rel, text: a.textContent.trim() }; });
+  await check(got.shown === shown && got.href === (shown ? "https://example.org/a" : null) && got.target === "_blank" && /noopener/.test(got.rel) && got.text === "Article", why, { settings, got });
+  await page.context().close();
+}
+studyFile({ show_article: null });
 
 // the file lacks a key: study.json's stands in, and nothing is written for it; the next ordinary write carries it
 {

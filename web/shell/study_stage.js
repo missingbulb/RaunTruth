@@ -19,9 +19,9 @@ import { lookSetOf } from "../formats/looks.js";
 /** @import { DeclaredLook, LookSet } from "../formats/looks.js" */
 
 // what of the study on show (its study.json) this module reads, and the settings its study file puts on it
-/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null, looks?: readonly DeclaredLook[], looksSet?: LookSet }} ShownStudy */
+/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, showArticle?: boolean, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null, looks?: readonly DeclaredLook[], looksSet?: LookSet }} ShownStudy */
 // the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
-/** @typedef {{ title: string | null, description: string | null, article: string | null, channels: StudyChannel[] | null, truth: Truth, looks?: LookSet, stage?: string | null }} KeptSettings */
+/** @typedef {{ title: string | null, description: string | null, article: string | null, showArticle?: boolean, channels: StudyChannel[] | null, truth: Truth, looks?: LookSet, stage?: string | null }} KeptSettings */
 /** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
 
 // what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
@@ -52,6 +52,7 @@ export function applySettings(manifest, file) {
   if (!file) return;
   if (typeof file.title === "string" && file.title) manifest.title = file.title;
   for (const k of /** @type {const} */ (["description", "article"])) if (typeof file[k] === "string") manifest[k] = file[k];
+  if (typeof file.showArticle === "boolean") manifest.showArticle = file.showArticle;
   if (Array.isArray(file.channels) && file.channels.length) manifest.channels = file.channels;
   const truth = /** @type {Partial<Truth>} */ (file.truth ?? {});
   // what the owner changed of the study's looks (req/setup/settings/looks); a file saying none of them leaves every look its default
@@ -64,7 +65,7 @@ export function applySettings(manifest, file) {
  * @param {Partial<KeptSettings>} file
  * @returns {KeptSettings}
  */
-const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null,
+const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null, showArticle: file.showArticle ?? false,
   channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null }, looks: lookSetOf(file.looks) });
 
 // the study's stage from what its study file says, {stage}, as readStage gives it: none for a study with no stage
@@ -118,15 +119,27 @@ export function stageTag(tag, stage) {
   tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[/** @type {Stage} */ (stage)] || "";
 }
 
-// the page's stage drawn: on the page's root, and on the study's tag in the switcher
+// the page's stage drawn: on the page's root, on the study's tag in the switcher, and in whether the header shows the article
 /**
  * @param {Query} $
- * @param {Pick<ShownStudy, "id" | "stage">} manifest
+ * @param {Pick<ShownStudy, "id" | "stage" | "article" | "showArticle">} manifest
  */
 export function showStage($, manifest) {
   if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
   const tag = $(`#study-list a[data-id="${manifest.id}"] .stage-tag`);
   if (tag) stageTag(tag, manifest.stage);
+  showArticle($, manifest);
+}
+
+// the header's Article link (req/shell/study/article): shown from Public, or before it where the owner asked for it
+/**
+ * @param {Query} $
+ * @param {Pick<ShownStudy, "stage" | "article" | "showArticle">} manifest
+ */
+export function showArticle($, manifest) {
+  const link = /** @type {HTMLAnchorElement} */ ($("#article-link")), shown = !!manifest.article && (manifest.stage === "Public" || manifest.showArticle === true);
+  link.hidden = !shown;
+  if (shown) link.href = /** @type {string} */ (manifest.article); else link.removeAttribute("href");
 }
 
 // The stages, the given one highlighted and those before it crossed out, with what moves a study on from it; for the study on show also

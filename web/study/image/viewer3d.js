@@ -19,14 +19,13 @@ import { actionsOwn } from "../actions.js";
 import { drag } from "../../base/drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
+import { depthPickers } from "./depth_pickers.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
-import { popup } from "../../base/placement.js";
 import { el } from "../../base/dom.js";
 import { PAN_ICONS } from "./view_key_icons.js";
-import { redrawHTML } from "../../base/redrawn.js";
 /** @import { viewer, ViewChannel, ViewerHooks, ViewerShell, Look, RowsWith } from "./viewer2d.js" */
 /** @import { LayerKind } from "./image_layers.js" */
-/** @import { PaletteKey, Palette } from "./depth_palettes.js" */
+/** @import { PaletteKey } from "./depth_palettes.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
 /** @import { Box, PageImage, StudyActions } from "../study_contract.js" */
 
@@ -208,9 +207,6 @@ void main(){
   o = vec4(0.,0.,0.,1.);
 }`;
 
-/** @param {PaletteKey} key */
-const gradient = (key) => `linear-gradient(90deg, ${PALETTES[key].stops.map((c) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`).join(",")})`;
-
 // planes: C channel volumes of Z × H × W, channel by channel, binned in x and y by `bin` (block mean), slice by slice
 /**
  * @param {Uint8Array} planes
@@ -269,37 +265,8 @@ export function viewer3d(shell, flat) {
   const slicesRow = part("v3-slices");
   /** @type {Element} */ (slicesRow.querySelector("#v3-zs")).setAttribute("aria-valuemin", String(ZS.min));
   /** @type {Element} */ (slicesRow.querySelector("#v3-zs")).setAttribute("aria-valuemax", String(ZS.max));
-  // colour by depth, each channel's own: an icon tick beside its colour picker and, ticked, a palette picker in the
-  // colour picker's place; the palettes in one popup the picker opens
-  const palettes = el("div", { className: "v3-palettes", popover: "auto" });
-  palettes.setAttribute("aria-label", "Depth palettes");
-  const palettesAt = popup(palettes, { align: "end", gap: 4 });
-  redrawHTML(palettes, /** @type {[PaletteKey, Palette][]} */ (Object.entries(PALETTES)).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join(""));
-  let /** @type {ViewChannel | null} */ choosing = null; // the channel whose palette the popup chooses
-  palettes.onclick = (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-palette]")); if (!b || !choosing) return; choosing.depth = /** @type {string} */ (b.dataset.palette); palettes.hidePopover(); depthRows(); };
-  // a palette no other channel coloured by depth has, so two of them read apart
-  const freePalette = (/** @type {number} */ k) => { const used = flat.levels().filter((c, j) => j !== k && PALETTES[String(c.depth)]).map((c) => c.depth);
-    return Object.keys(PALETTES).find((p) => !used.includes(p)) || Object.keys(PALETTES)[k % Object.keys(PALETTES).length]; };
-  /** @type {RowsWith} */
-  function depthRow(c, k, { pick }) {
-    if (c.depth && !PALETTES[String(c.depth)]) c.depth = freePalette(k);
-    const tick = el("input", { type: "checkbox", id: `depth-${k}`, className: "v3-tick", help: "Colour by depth", checked: !!c.depth });
-    tick.setAttribute("aria-label", `${c.name}: colour by depth`);
-    tick.onchange = () => { c.depth = tick.checked ? freePalette(k) : null; depthRows(); };
-    let /** @type {HTMLElement} */ picker = pick;
-    if (c.depth) {
-      picker = el("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[/** @type {PaletteKey} */ (c.depth)].name}: choose its palette` });
-      picker.dataset.palette = /** @type {PaletteKey} */ (c.depth); picker.style.setProperty("--scale", gradient(/** @type {PaletteKey} */ (c.depth))); picker.setAttribute("aria-label", `${c.name} depth palette`);
-      picker.onclick = () => {
-        // a palette another channel coloured by depth has is not offered, so the two read apart
-        const others = flat.levels().filter((x) => x !== c && PALETTES[String(x.depth)]).map((x) => x.depth);
-        for (const o of /** @type {NodeListOf<HTMLButtonElement>} */ (palettes.querySelectorAll("[data-palette]"))) o.disabled = others.includes(/** @type {string} */ (o.dataset.palette));
-        choosing = c; palettes.showPopover(); palettesAt.at(picker); };
-    }
-    const end = el("span", { className: "v3-pickers" });
-    pick.replaceWith(end); end.append(tick, picker);
-    return [];
-  }
+  // colour by depth, each channel's own, as Study Setup sets it too
+  const { palettes, withRow: depthRow } = depthPickers({ levels: () => flat.levels(), changed: () => depthRows() });
   const depthRows = () => { flat.rowsWith(mode3d ? depthRow : null); redraw(); };
   const stage = el("div", { id: "v3-stage", hidden: true });
   const cv = el("canvas", { id: "v3-gl" }), hudCv = el("canvas", { id: "v3-hud" });

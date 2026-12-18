@@ -15,7 +15,7 @@ import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
-import { readStage as readStageOf, stageTag, showStage, stagePopup } from "../shell/study_stage.js";
+import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
@@ -326,7 +326,7 @@ async function mountNow(id, read) {
   selector.draw();
   document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  showArticle($, manifest);
   log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   showStage($, manifest);

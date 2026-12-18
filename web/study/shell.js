@@ -38,7 +38,7 @@ import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { STAGES, stageAllows as allows } from "../shell/stages.js";
-import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shell/study_stage.js";
+import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
@@ -63,6 +63,7 @@ import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
+import { imageCursor } from "./image/cursor.js";
 import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
@@ -1648,7 +1649,7 @@ async function mountNow(id, read, address = false) {
   selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  showArticle($, manifest);
   log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
@@ -1706,6 +1707,7 @@ async function mountNow(id, read, address = false) {
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
+  studyCursor.mount(manifest.cursors, lifetime.signal);
   gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
@@ -1894,6 +1896,9 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend, (id) => log.add("key", id));
+// the image's cursor the study declares, on the states it reports to its actions (req/shell/image/cursor)
+const studyCursor = imageCursor(/** @type {HTMLElement} */ ($("#scroller")));
+keys.states((holds) => studyCursor.paint(holds));
 // the service worker's errors, which it hands to the pages it serves
 navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "log-error") log.error(e.data.error, { src: "sw" }); });
 // the numbered views a viewer offers while the image open carries a model, hidden until it does

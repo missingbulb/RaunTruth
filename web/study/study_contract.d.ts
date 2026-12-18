@@ -75,6 +75,12 @@ export interface ActionSpec {
   readonly icons?: { readonly on: string; readonly off: string };
 }
 
+// req/shell/image/cursor: the image's cursor while every state of its `when` holds, a CSS keyword or an icon on the
+// page, a selector of its <svg>, drawn as the pointer at its hotspot, in the icon's own units
+export type StudyCursor =
+  | { readonly when: readonly string[]; readonly cursor: string }
+  | { readonly when: readonly string[]; readonly icon: string; readonly hotspot: readonly [x: number, y: number] };
+
 export type ActionPhase = "press" | "down" | "up" | "click";
 export type ActionHandler = (phase: ActionPhase, at: { event?: KeyboardEvent; control: Element | null }) => void;
 
@@ -125,6 +131,7 @@ export interface StudyJson {
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
   readonly view?: StudyView;
   readonly actions?: readonly ActionSpec[];
+  readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
   // req/setup/settings/looks: each colour and width the study draws over the image, with its default
   readonly looks?: readonly StudyLook[];
@@ -150,6 +157,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   areasBy?: "owner" | "taggers" | null;
   // what the settings file changed of the looks (req/setup/settings/looks)
   looksSet?: { readonly [key: string]: { readonly colour?: string; readonly width?: number } };
+  // whether the header shows the article before the study is Public (req/shell/study/article)
+  showArticle?: boolean;
 }
 
 // ---------- the image and the page's state ----------
