@@ -1,7 +1,7 @@
 // The ring Edit History draws round an action's book (study.json's groundTruth.ring) is in a colour neither the photo's
 // channels nor anything the page draws over it carries: measured against the channels' own colours and each colour
-// shelves.css, shelves.js, book_text.js, the edit layer and the task draw in (the current book's outline and corners are the shell's own yellow, which is why the
-// ring is not). A photo's own colours are not guarded: any cover can carry any. Run: node tests/test_ring_colour.mjs
+// shelves.css, shelves.js, book_text.js, the edit layer and the task draw in, and each look the study declares with its default
+// (the current book's outline and corners are the look current, the shell's own yellow by default, which is why the ring is not). A photo's own colours are not guarded: any cover can carry any. Run: node tests/test_ring_colour.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -28,6 +28,9 @@ for (const file of ['model-view-layer/layer.css', 'model-edit-layer/edit.css', '
     drawn.push([`${hex} of ${file}`, c]);
   }
 }
+// a look's default, in each theme it names
+const looks = (study.looks ?? []).flatMap((l) => (l.colour == null ? [] : typeof l.colour === 'string' ? [[l.key, l.colour]] : Object.values(l.colour).map((c) => [l.key, c])));
+for (const [key, hex] of looks) if (!rgb(hex).every((v) => v === 0)) drawn.push([`look ${key}`, rgb(hex)]);
 carried.push(...drawn);
 assert.ok(carried.length >= 8 && drawn.length >= 4, `the channels' and the page's colours were read: ${carried.length}, ${drawn.length}`);
 const near = carried.map(([what, c]) => [cos(ring, c), what]).sort((a, b) => b[0] - a[0]);
@@ -39,12 +42,13 @@ console.log(`ok the ring's colour is apart from all ${carried.length} colours th
 // req/shelves/truth/fields: the fields always shown, Title and Author, apart from each other and from the current book's
 // yellow, so the outline of where each was read is told from the other's and from the book's own; the other fields'
 // letters tell them, five colours all apart being more than the ring and the yellow leave room for
-const js = fs.readFileSync(new URL('../web/shelves.js', here), 'utf8');
-const field = (k) => rgb(new RegExp(`${k}: \\{[^}]*colour: "(#[0-9a-f]{6})"`, 'i').exec(js)?.[1] ?? '#000');
+const field = (k) => rgb(study.looks?.find((l) => l.key === `field-${k}`)?.colour ?? '#000');
+const yellow = rgb(study.looks?.find((l) => l.key === 'current')?.colour ?? '#000');
 const [title, author] = [field('title'), field('author')];
 assert.ok(title.some(Boolean) && author.some(Boolean), 'the title\'s and the author\'s colours were read');
-for (const [what, c] of [['each other', author], ['the current book\'s yellow', rgb('#ffd400')]]) {
+assert.ok(yellow.some(Boolean), 'the current book\'s colour was read');
+for (const [what, c] of [['each other', author], ['the current book\'s yellow', yellow]]) {
   assert.ok(cos(title, c) < APART, `the title's colour is too near ${what}`);
 }
-assert.ok(cos(author, rgb('#ffd400')) < APART, 'the author\'s colour is too near the current book\'s yellow');
+assert.ok(cos(author, yellow) < APART, 'the author\'s colour is too near the current book\'s yellow');
 console.log('ok the title\'s and the author\'s colours are apart from each other and from the current book\'s yellow');

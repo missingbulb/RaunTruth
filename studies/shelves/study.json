@@ -86,6 +86,15 @@
       "channels"
     ]
   },
+  "looks": [
+    {"key": "books", "part": "view", "label": "Books", "colour": "#ffffff", "width": 2},
+    {"key": "current", "part": "edit", "label": "Current book", "colour": "#ffd400"},
+    {"key": "field-title", "part": "cards", "label": "Title", "colour": "#2979ff"},
+    {"key": "field-author", "part": "cards", "label": "Author", "colour": "#ff1744"},
+    {"key": "field-publisher", "part": "cards", "label": "Publisher", "colour": "#00c853"},
+    {"key": "field-volume", "part": "cards", "label": "Volume", "colour": "#00e5ff"},
+    {"key": "field-library", "part": "cards", "label": "Library mark", "colour": "#ff9100"}
+  ],
   "actions": [
     {"id": "right", "label": "Right", "keys": ["Enter", "NumpadEnter"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"right\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item", "ownControl": true},
     {"id": "back", "label": "Back", "keys": ["Alt+ArrowLeft"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"back\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
