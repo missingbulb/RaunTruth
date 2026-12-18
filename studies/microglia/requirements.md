@@ -141,7 +141,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
   by the brightest paths from where it was clicked (`web/model/grow.js`). A third tool, Grow (a click on a process
   taking in what the soma's brightest path reaches there), was dropped by the owner on 2026-12-13 as not useful, and
   the two left became icons then, with one brush radius, 0.7 µm, and no slider or [ ] keys to change it; the history
-  still names an old Grow action as such. The tools' hover help approved by the owner on
+  still names an old Grow action as such. While a tool is on with the walk's cell to work on, the pointer over the image is
+  its icon, its tip where it paints, over the circle that shows the brush's reach (owner, 2026-12-18,
+  `req/shell/image/cursor`). The tools' hover help approved by the owner on
   2026-12-12.
   Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`, `web-tests/test_microglia_truth_tasks_page.py`.
   </details>

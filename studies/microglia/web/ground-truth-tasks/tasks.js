@@ -3,7 +3,7 @@
 // the ground truth is, its Save, and the image with no cell before the finder has run. Where the walk stands is the
 // shell's view state, moved by the patches model/walk.js works out; each control here draws its own share of it.
 import * as G from "../model/gt_actions.js";
-import { radius, fieldOf, imageOf, verdict, checked } from "../model/cells.js";
+import { radius, fieldOf, imageOf, verdict, checked, cell } from "../model/cells.js";
 import { decode } from "../model/masks.js";
 import { walk, nextOpen, goTo, moveOn, skip, back, goArea, goAreaStep, settle, areas, progress, restart } from "../model/walk.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
@@ -184,7 +184,11 @@ export function mount(shell) {
     const p = progressOf(s.model, steps(s), s.ui.areas), open = p.items.filter((t) => t.grade && !t.ok);
     return { image: !!s.page.image, state: p.state, title: (open.length ? open.map((t) => t.text + ".").join(" ") : "Every task is done.") + " Click to export or submit." };
   }, ({ image, state, title }) => shell.tasks.ready(image, image ? state : undefined, title), { same: w.shallow });
-  w.watch("report", (s) => ({ tagging: s.ui.tagging, step: !!s.ui.task }), (r) => shell.actions.report(r), { same: w.shallow });
+  // brush and erase: the tool on while it has the walk's cell to work on, the image's cursor its icon (study.json)
+  w.watch("report", (s) => {
+    const tool = s.ui.tagging && cell(s.model, s.ui.selected) ? s.study.tool : null;
+    return { tagging: s.ui.tagging, step: !!s.ui.task, brush: tool === "brush", erase: tool === "erase" };
+  }, (r) => shell.actions.report(r), { same: w.shallow });
 
   // the outline tools: one on at a time, its button pressed again turning it off
   const toolButtons = [.../** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#mg-outline-tools [data-tool]"))];
