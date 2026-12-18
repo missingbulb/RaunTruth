@@ -5025,14 +5025,14 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): a study's look is customization, the study owner's to
   change without a code change or a release, never a tagger's personalization. **Declared**: `study.json`'s `looks`
   lists each mark the study draws over the image, its `key`, its `part` (`view`, the model shown over the image;
-  `edit`, the tools that change a model; `cards`, the tagging cards; `summary`, the Summary box's charts), its
+  `edit`, the tools that change a model; `cards`, the tagging cards), its
   `label`, and its default `colour`, `width` or both; a colour that differs by theme is `{dark, light}`. **Kept**: the
   settings file's `looks`, `{key: {colour?, width?}}`, holds only what the owner changed, written in one write that
   keeps every other key (`req/shell/study/settings`); a key the study no longer declares is kept and read by nothing.
   **Set**: one row per declared mark, its label, a colour picker for a colour and a number for a width, and a reset
   back to the default shown while the mark is changed; `view` rows in a Model view section, `edit` rows in a Model
-  edit section, `cards` rows in Tagging settings (`req/setup/settings/tagging`), all three in the Tag & Optimize group,
-  and `summary` rows in a Summary section in the Finalize & Analyze group, after Results (`req/setup/settings-page`); a
+  edit section, `cards` rows in Tagging settings (`req/setup/settings/tagging`), all three in the Tag & Optimize group
+  (`req/setup/settings-page`); a summary's charts are not looks, until a study needs them to be (the owner, 2026-12-18); a
   section with no rows for the study is not shown. A width takes 0.25 to 8. Nothing can be changed in a stage that
   freezes the study's data. **Drawn**: the study page takes them the next time the study comes in, each mark's colour
   and width as the CSS properties `--look-<key>` and `--look-<key>-w`, and as the study's `shell.look(key)` for what it

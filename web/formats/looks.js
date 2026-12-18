@@ -12,7 +12,7 @@
  */
 /**
  * The section of Study Setup that sets a look
- * @typedef {"view" | "edit" | "cards" | "summary"} LookPart
+ * @typedef {"view" | "edit" | "cards"} LookPart
  */
 /**
  * What the owner changed of the looks, by key
@@ -23,7 +23,7 @@
  * @typedef {DeclaredLook & { set: { colour?: string, width?: number } }} Look
  */
 
-export const PARTS = /** @type {const} */ (["view", "edit", "cards", "summary"]);
+export const PARTS = /** @type {const} */ (["view", "edit", "cards"]);
 export const WIDTHS = /** @type {const} */ ({ min: 0.25, max: 8 });
 const HEX = /^#[0-9a-f]{6}$/i;
 

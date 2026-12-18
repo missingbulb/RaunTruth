@@ -11,7 +11,7 @@ const { studyFile, open, check, done } = await standIn({ answers, rootDir });
 const looks = (page, theme) => page.evaluate((t) => {
   document.documentElement.dataset.theme = t;
   const css = getComputedStyle(document.documentElement);
-  return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-chart"].map((k) => [k, css.getPropertyValue(k).trim()]));
+  return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-card"].map((k) => [k, css.getPropertyValue(k).trim()]));
 }, theme);
 
 // the file changes nothing: every look is study.json's, a colour given per theme the theme's
@@ -30,13 +30,13 @@ const looks = (page, theme) => page.evaluate((t) => {
 // the file changes a colour and a width: those are drawn in both themes, the rest stay study.json's; what it says of a look not
 // declared, or a width of a look drawn at none, is read by nothing
 {
-  studyFile({ stage: "Develop", looks: { "fx-mark": { colour: "#abcdef" }, "fx-pen": { width: 3 }, "fx-chart": { colour: "red" }, gone: { colour: "#000000" } } });
+  studyFile({ stage: "Develop", looks: { "fx-mark": { colour: "#abcdef" }, "fx-pen": { width: 3 }, "fx-card": { colour: "red" }, gone: { colour: "#000000" } } });
   const page = await open(true);
   await idle(page);
   const dark = await looks(page, "dark"), light = await looks(page, "light");
   await check(dark["--look-fx-mark"] === "#abcdef" && light["--look-fx-mark"] === "#abcdef" && dark["--look-fx-mark-w"] === "1.5px",
     "a colour the file changes is drawn in both themes, its width still study.json's", { dark, light });
-  await check(dark["--look-fx-pen-w"] === "" && dark["--look-fx-chart"] === "#00ff00",
+  await check(dark["--look-fx-pen-w"] === "" && dark["--look-fx-card"] === "#0000ff",
     "a width for a look drawn at none, and a colour the page cannot draw, are read by nothing", dark);
   const gone = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--look-gone").trim());
   await check(gone === "", "a look the study does not declare draws nothing", gone);

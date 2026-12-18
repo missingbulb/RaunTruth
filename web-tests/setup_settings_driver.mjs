@@ -324,7 +324,7 @@ await section("Looks", async () => {
   await aspect(page, "model-view");
   await idle(page);
   // each section's rows: label, colour, width, whether its reset shows; and whether the section and its rail entry show
-  const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging", "summary-looks"].map((id) => {
+  const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging"].map((id) => {
     const s = document.getElementById(id);
     return [id, { hidden: s.hidden, rail: !document.querySelector(`#setup-rail a[data-section="${id}"]`).hidden,
       rows: [...s.querySelectorAll(".look-row")].map((r) => [r.querySelector("label").textContent, r.querySelector("input[type=color]")?.value ?? null,
@@ -338,7 +338,6 @@ await section("Looks", async () => {
     "model-view": { hidden: false, rail: true, rows: [["Marks", mark, "1.5", false]] },
     "model-edit": { hidden: false, rail: true, rows: [["Pen", "#ff00ff", null, false]] },
     tagging: { hidden: false, rail: true, rows: [["Card outline", "#0000ff", null, false]] },
-    "summary-looks": { hidden: false, rail: true, rows: [["Chart", "#00ff00", null, false]] },
   }) && writes() === n, "each look is a row in its part's section, showing its default in the theme on show, none written", got);
   before = study();
   await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#abcdef"; c.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -363,7 +362,7 @@ await section("Looks", async () => {
   await aspect(page, "tagging");
   await idle(page);
   got = await looks();
-  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && got["summary-looks"].hidden && !got["summary-looks"].rail && !got.tagging.hidden && !got.tagging.rows.length,
+  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length,
     "a part the study declares no looks for has no section and no rail entry", got);
   await page.context().close();
 });

@@ -1528,20 +1528,6 @@
     "parent": "Results' box"
    },
    {
-    "name": "Summary section",
-    "select": "#summary-looks",
-    "control": false,
-    "box": false,
-    "parent": "Settings page"
-   },
-   {
-    "name": "Summary section's title",
-    "select": "#summary-looks-title",
-    "control": false,
-    "box": false,
-    "parent": "Summary section"
-   },
-   {
     "name": "Algorithm",
     "select": "#algorithm",
     "control": false,
@@ -1985,8 +1971,6 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary section": "gone",
-      "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
       "Review group's name": "gone",
@@ -2240,8 +2224,6 @@
       "Download the results": "gone",
       "The results' table": "gone",
       "Results' message": "gone",
-      "Summary section": "gone",
-      "Summary section's title": "gone",
       "Algorithm": "gone",
       "Algorithm's title": "gone",
       "Review group's name": "gone",

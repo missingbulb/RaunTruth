@@ -431,8 +431,7 @@ const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent)
   sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent),
   looks_view: looksPanel(lent, { section: "#model-view", part: "view", rows: "[data-looks=view]" }),
   looks_edit: looksPanel(lent, { section: "#model-edit", part: "edit", rows: "[data-looks=edit]" }),
-  looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }),
-  looks_summary: looksPanel(lent, { section: "#summary-looks", part: "summary", rows: "[data-looks=summary]" }) };
+  looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }) };
 for (const p of Object.values(panels)) attach(p);
 
 // the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze

@@ -138,13 +138,7 @@
     {"key": "drawing", "part": "edit", "label": "Line being drawn", "colour": "#ffffff", "width": 1.5},
     {"key": "junctions", "part": "edit", "label": "Junctions", "colour": "#ffffff"},
     {"key": "card-model", "part": "cards", "label": "Model", "colour": "#00ff00"},
-    {"key": "card-item", "part": "cards", "label": "Item", "colour": "#ffffff"},
-    {"key": "chart-1", "part": "summary", "label": "Chart colour 1", "colour": {"dark": "#338ced", "light": "#257de0"}},
-    {"key": "chart-2", "part": "summary", "label": "Chart colour 2", "colour": {"dark": "#e76624", "light": "#f47230"}},
-    {"key": "chart-3", "part": "summary", "label": "Chart colour 3", "colour": {"dark": "#00a888", "light": "#00b894"}},
-    {"key": "chart-grey", "part": "summary", "label": "Chart grey", "colour": {"dark": "#6b7079", "light": "#a3a9b2"}},
-    {"key": "chart-seq", "part": "summary", "label": "Chart scale", "colour": {"dark": "#338ced", "light": "#1b64be"}},
-    {"key": "histogram", "part": "summary", "label": "Histogram", "colour": "#ff69c8"}
+    {"key": "card-item", "part": "cards", "label": "Item", "colour": "#ffffff"}
   ],
   "actions": [
     {"id": "first", "label": "Keep, Junction or Agree", "title": "The box's first answer", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
