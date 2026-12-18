@@ -568,6 +568,8 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   readJSON<T = Json>(key: string, fallback?: T): Json | T;
   // req/setup/settings/looks: a look the study declares, as drawn now
   look(key: string): { readonly colour: string | null; readonly width: number | null };
+  // req/setup/settings/tagging: the Ring colour, the item being judged's, as drawn now
+  ring(): string;
   writeJSON(key: string, value: unknown): void;
   readonly esc: typeof esc;
   saveFile(name: string, text: BlobPart, type?: string): Promise<void>;

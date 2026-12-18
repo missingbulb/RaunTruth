@@ -27,8 +27,8 @@ export function mount(shell) {
 
   // a cell's state as the overlay styles it: the tagger's verdict, or todo; added by the tagger, or the finder's
   const kind = /** @param {Cell} c */ (c) => ["cell", G.isAdded(c.id) ? "added" : "found", c.verdict === "yes" ? "yes" : c.verdict === "no" ? "no" : "todo", c.mask ? "outlined" : ""].join(" ").trim();
-  // an outline's colour, which its image is drawn in: white, grey once rejected, magenta for a cell the tagger added
-  const colourOf = /** @param {Cell} c */ (c) => (G.isAdded(c.id) ? "#ff00ff" : c.verdict === "no" ? "#9aa0a6" : "#ffffff");
+  // an outline's colour, which its image is drawn in: the study's, rejected or added by the tagger in theirs (req/setup/settings/looks)
+  const colourOf = /** @param {Cell} c */ (c) => /** @type {string} */ (shell.look(G.isAdded(c.id) ? "added" : c.verdict === "no" ? "rejected" : "outlines").colour);
   const outline = /** @param {Cell} c */ (c) => (c.mask ? outlineImage(el, decode(c.mask), colourOf(c)) : null);
   // a cell's centre point: its nucleus, else its soma's centre
   const centreOf = /** @param {Cell} c @returns {[x: number, y: number]} */ (c) => (c.nucleus ? [c.nucleus[0] + 0.5, c.nucleus[1] + 0.5] : [c.x, c.y]);
@@ -87,7 +87,7 @@ export function mount(shell) {
   w.watch("ring", (s) => ({ c: cell(s.shown, s.ui.selected), zoom: s.ui.zoom }), ({ c, zoom }) => {
     if (!c) { ring?.remove(); ring = null; return; }
     const next = c.mask ? el("g", { class: "mg-ring mg-ring-outline" }) : el("circle", { class: "mg-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
-    if (c.mask) next.append(/** @type {SVGImageElement} */ (outlineImage(el, decode(c.mask), "#ff00ff", { edge: 1, fill: 0.18 })));
+    if (c.mask) next.append(/** @type {SVGImageElement} */ (outlineImage(el, decode(c.mask), shell.ring(), { edge: 1, fill: 0.18 })));
     if (ring?.isConnected) ring.replaceWith(next); else if (into?.isConnected) into.after(next); else drawing().append(next);
     ring = next;
   }, { same: w.shallow });
@@ -110,7 +110,7 @@ export function mount(shell) {
       m.cells.forEach((c, k) => {
         const t = el("text", { x: c.x + radius(c) + 1, y: c.y - radius(c) });
         t.textContent = String(k + 1);
-        g.append(c.mask ? /** @type {SVGImageElement} */ (outlineImage(el, decode(c.mask), "#ff00ff")) : el("circle", { cx: c.x, cy: c.y, r: radius(c) }), dot(c), t);
+        g.append(c.mask ? /** @type {SVGImageElement} */ (outlineImage(el, decode(c.mask), /** @type {string} */ (shell.look("cells").colour))) : el("circle", { cx: c.x, cy: c.y, r: radius(c) }), dot(c), t);
       });
       drawing().append(g);
       const added = m.cells.filter((c) => G.isAdded(c.id)).length;

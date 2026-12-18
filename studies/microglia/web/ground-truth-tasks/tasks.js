@@ -111,7 +111,7 @@ export function mount(shell) {
     ctx.setTransform(s * dpr, 0, 0, s * dpr, -sx * s * dpr, -sy * s * dpr);
     const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(st.W, sx + 2 * halfW) - cx0, ch = Math.min(st.H, sy + 2 * halfH) - cy0;
     if (st.plain && cw > 0 && ch > 0) ctx.drawImage(st.plain, cx0, cy0, cw, ch, cx0, cy0, cw, ch);
-    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = ctx.fillStyle = "#ff00ff";
+    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = ctx.fillStyle = shell.ring();
     const o = c.mask ? decode(c.mask) : null;
     if (o) {
       // the outline's edge pixels, each a pixel of the crop

@@ -1989,6 +1989,10 @@ const shell = {
   $, state: st,
  page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl, el, timing,
+  // the Ring colour, the item being judged's, as the page draws it now (req/setup/settings/tagging)
+  ring() {
+    return getComputedStyle($("#view")).getPropertyValue("--gt-ring").trim() || getComputedStyle(document.documentElement).getPropertyValue("--mark").trim();
+  },
   // a look's colour and width as the page draws it now, in the theme on show, for what the study draws on a canvas
   look(key) {
     const css = getComputedStyle(document.documentElement), w = parseFloat(css.getPropertyValue(`--look-${key}-w`));
