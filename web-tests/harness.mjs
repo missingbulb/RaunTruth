@@ -301,10 +301,11 @@ async function install(ctx, world, outside) {
 // a page's loads, sleeps, actions and calls into it told in the run's wait ledger (wait_ledger.mjs)
 const ACTS = ["click", "dblclick", "fill", "press", "check", "uncheck", "setInputFiles", "selectOption", "tap", "type", "hover", "dragAndDrop", "focus"];
 function ledgered(page) {
-  const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a)); } };
+  const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a), a); } };
   as(page, ["goto", "reload", "goBack", "goForward"], (m, f) => timed("load", f, m));
   as(page, ["waitForTimeout"], (m, f) => timed("sleep", f, m));
-  as(page, ["waitForFunction", "waitForSelector"], (m, f) => waitedOn(page, "page-wait", f, m));
+  // its bound as Playwright reads it: the options last, or its own default
+  as(page, ["waitForFunction", "waitForSelector"], (m, f, a) => waitedOn(page, "page-wait", f, m, a[m === "waitForSelector" ? 1 : 2]?.timeout ?? 30000));
   as(page, ACTS, (m, f) => stepped(page, "act", f, m));
   as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (m, f) => stepped(page, "act", f, "mouse." + m));
   as(page.keyboard, ["press", "type", "insertText", "down", "up"], (m, f) => stepped(page, "act", f, "keyboard." + m));
@@ -380,7 +381,9 @@ export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkEr
 
 // the contexts open now
 const live = new Set();
-stallSources.pages = () => [...live].flatMap((c) => c.pages()).filter((p) => !p.isClosed());
+// what a stalled wait looks at, and how it is said (stalls.mjs): every open page
+stallSources.pages = () => [...live].flatMap((c) => c.pages()).filter((p) => !p.isClosed() && !leaving.has(p));
+stallSources.say = (text) => said("stall", text);
 // Every page of the site's still open has ended the work it was doing: what a case set off says its warnings and
 // errors while the case's declaration still stands, not into the case after it. A page a case leaves working for good
 // (an answer its stand-in holds) fails the case, naming the work.

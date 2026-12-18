@@ -5582,6 +5582,18 @@ starting the longest of its tests first on two workers per core (set by the owne
   Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
   </details>
 
+- `req/checks/test-waits/stalls` A test's wait fails within seconds once nothing left can make it hold.
+  <details>
+
+  Set by the owner on 2026-12-18. While a page test waits (`idle()`, `until()`, `untilHeard()`, `waitForFunction`,
+  `waitForSelector`), the harness watches every open page and the outside server's requests. The wait fails, and the
+  run with it unless the case declares it, once for 2 s no page has changed (its work under way, its calls on the
+  wire, its document, its clock) and no page timer falls due before the wait's bound, where either the test holds a
+  request the page made (a deadlock of the test's own: what it waits for comes only once it lets that request go),
+  or a page has work under way with no call on its way (work waiting on what never comes). The failure names the
+  held requests and the page's work. Test: `web-tests/test_harness.py`.
+  </details>
+
 - `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.
   <details>
 

@@ -1,52 +1,76 @@
-// DIAGNOSTIC (not for merge as is): while a test waits, how long nothing could move: every open page unchanged (its work,
-// its calls on the wire, its document, the clock's held spells) and no answer of the outside server under way. Each
-// stretch of 1 s or more is said on stderr as STALL, with whether the wait it fell in was then met.
-import fs from "node:fs";
+// A test's wait that nothing left can end fails within seconds (req/checks/test-waits/stalls), rather than running to
+// its bound: while it waits, every open page and every request at the outside server, which all of the browser's pass
+// through, are looked at, and once for
+// STILL nothing has changed, no request is being answered and none of the page's deadlines falls due within the wait's bound, the wait
+// fails where the test holds a request the page made (what it waits for comes only once it lets that go) or where a
+// page has work under way with no call on its way. The harness gives what is open (sources), and says the failure.
+//   const got = await watched("until", () => wait(), timeout);
 import { unanswered } from "./fakes/outside_server.mjs";
+import { STEP } from "./deadlines.mjs";
 
-export const sources = { pages: () => [] };
-const EVERY = 200, LONG = 1000;
-let watching = 0;
+// what is open, and how a stall is said: set by the harness
+export const sources = { pages: () => [], say: (text) => console.error(text) };
+const EVERY = 200, STILL = 2000;
+// a request the outside server has had this long with no answer begun is one a test holds: a fake answers at once
+const HELD_MS = 100;
 
-// read with no user gesture, as a Playwright evaluate gives one, which would keep the page's user activation alive
-const PROBE = `(() => {
-  window.__changes ??= (() => {
+// read with no user gesture, as a Playwright evaluate gives one: a stall's look keeps no user activation alive
+const LOOK = `(() => {
+  window.__stallChanges ??= (() => {
     let n = 0;
     new MutationObserver(() => { n++; }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
     return () => n;
   })();
   const w = window.shellForTests?.work;
-  return JSON.stringify([location.href, w?.started, w?.doing, [...(window.callsOnTheWire || [])], window.__changes(), window.realWorldClock?.waiting]);
+  return { at: location.href, started: w?.started ?? null, doing: w ? [...w.doing] : null, wire: [...(window.callsOnTheWire || [])],
+    changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
 })()`;
 const sessions = new WeakMap();
-const look = async (page) => {
+async function look(page) {
   try {
     if (!sessions.has(page)) sessions.set(page, page.context().newCDPSession(page));
-    const cdp = await sessions.get(page);
-    const r = await cdp.send("Runtime.evaluate", { expression: PROBE, returnByValue: true, userGesture: false });
-    return r.result?.value ?? "?";
-  } catch { return "gone"; }
-};
+    const r = await (await sessions.get(page)).send("Runtime.evaluate", { expression: LOOK, returnByValue: true, userGesture: false });
+    return r.result?.value ?? null;
+  } catch { return null; }
+}
+const lookable = (page) => page.context().browser()?.browserType().name() === "chromium";
 
-export async function watched(what, wait) {
+// where in the drivers the wait was called from: each of their lines on the way, innermost first
+export const calledFrom = () => new Error().stack.split("\n").filter((l) => /_driver\.mjs/.test(l)).slice(0, 3)
+  .map((l) => l.trim().replace(/^at .*\//, "").replace(/\)$/, "").replace(/:\d+$/, "")).join(" < ") || "?";
+
+let watching = 0;
+export async function watched(what, wait, timeout = STEP) {
+  // a wait within a wait is watched by the outer one
   if (watching) return wait();
   watching++;
-  let done = false, stop, stopped = new Promise((ok) => { stop = ok; }), last = null, since = performance.now(), longest = null;
-  const loop = (async () => {
-    while (!done) {
-      const pages = sources.pages();
-      const seen = (await Promise.all(pages.map(look))).join("|");
-      const open = unanswered(), moving = open.some((a) => a.answering) || /"Python /.test(seen);
-      const at = performance.now();
-      if (seen !== last || moving) { last = seen; since = at; }
-      else if (at - since >= LONG && (!longest || at - since > longest.ms)) longest = { ms: at - since, held: open.map((a) => a.what), pages: seen };
-      let t; await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); clearTimeout(t); // waits on purpose (no event): the sampling interval, nothing in the page telling a change
+  const end = performance.now() + timeout;
+  let stop, last = null, since = performance.now(), done = false;
+  const stopped = new Promise((ok) => { stop = ok; });
+  const stalled = (async () => {
+    for (;;) {
+      let t;
+      await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); // waits on purpose (no event): the next look, nothing in the page telling a change
+      clearTimeout(t);
+      if (!watching || done) return new Promise(() => {});
+      const pages = sources.pages().filter(lookable), seen = (await Promise.all(pages.map(look))).filter(Boolean);
+      if (done) return new Promise(() => {});
+      const open = unanswered(), held = open.filter((a) => !a.answering && a.ms >= HELD_MS).map((a) => a.what);
+      const now = performance.now(), left = end - now;
+      // an answer under way, a request just come, or a page's call not yet at the server
+      const moving = open.some((a) => a.answering || a.ms < HELD_MS) || seen.reduce((n, p) => n + p.wire.length, 0) > open.length
+        || seen.some((p) => (p.due !== null && p.due < left) || p.doing?.some((d) => /^Python /.test(d)));
+      const state = JSON.stringify([seen.map(({ due, ...p }) => p), held]);
+      if (moving || state !== last) { last = state; since = now; continue; }
+      if (now - since < STILL) continue;
+      const working = seen.filter((p) => p.doing?.length && !p.wire.length);
+      if (!held.length && !working.length) continue;
+      return `${what}: nothing could move for ${STILL} ms, so nothing would end the wait: ` + (held.length
+        ? `the test holds ${held.join(", ")}, and the page's work (${seen.flatMap((p) => p.doing || []).join(", ") || "none"}) waits on it`
+        : `the page's work (${working.flatMap((p) => p.doing).join(", ")}) has no call on its way and no timer due`);
     }
   })();
-  let met = false;
-  try { const got = await wait(); met = !!got; return got; } finally {
-    done = true; stop(); watching--;
-    if (longest && process.env.STALL_LOG) fs.appendFileSync(process.env.STALL_LOG, `${process.argv[1].split("/").pop()} STALL ${Math.round(longest.ms)} ms ${met ? "then met" : "never met"} at ${what}: held ${JSON.stringify(longest.held)} pages ${longest.pages.slice(0, 600)}\n`);
-    if (longest) console.error(`STALL ${Math.round(longest.ms)} ms ${met ? "then met" : "never met"} at ${what}: held ${JSON.stringify(longest.held)} pages ${longest.pages.slice(0, 600)}`);
-  }
+  try {
+    return await Promise.race([wait(), stalled.then((why) => { sources.say(why); throw new Error(why); })]);
+  } finally { done = true; stop(); watching--; }
 }
