@@ -146,13 +146,21 @@ def replayed(tmp_path, world, steps):
 
 
 def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
-    # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
+    # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press.
+    # On a later visit, the next save asks by the site's key whether the index file is still shared by link; Drive answers
+    # 404 for the one the unsharing took its link from, and the page shares it again: the browser's line for that 404 is
+    # no finding (missingbulb/RaunTruth#1666)
     run = replayed(tmp_path, 'owner-setup', [
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(2)', 'text': 'People & sharing'},
         {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'},
+        {'kind': 'event', 'event': 'reload', 'family': 'navigation'},
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(1)', 'text': 'About'},
+        {'kind': 'fill', 'key': '#set-name', 'text': 'TestStudy', 'value': 'Renamed', 'enter': True, 'family': "Study Setup's settings and sources"}])
     assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
+    assert ['share', 'RaunTruth-images.json'] in run['steps'][5]['writes'], 'the save asked nothing of the index file, so the case proves nothing'
     assert not run['findings'], run['findings']
+
 
 def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path):
     # offline, a study's file not kept cannot be fetched: the address names it, the page still shows the study before
