@@ -232,3 +232,23 @@ def test_a_bound_on_a_page_that_answers_nothing_says_so_and_ends():
     r = run('boundstuck')
     said = r.stdout + r.stderr
     assert 'an evaluate on a stuck page gave no answer in 300 ms' in r.stdout and 'the page answered nothing' in r.stdout, said
+
+
+def waited(r):
+    return int(r.stdout.split('waited ')[1].split()[0])
+
+
+@pytest.mark.parametrize('case,named', [('stallheld', 'GET https://www.googleapis.com/drive/v3/files?q=slow'),
+                                        ('stallheard', 'GET https://www.googleapis.com/drive/v3/files?q=slow'),
+                                        ('stallwork', 'a save on its way')])
+def test_a_wait_nothing_left_can_end_fails_within_seconds_naming_what_holds_it(case, named):
+    """req/checks/test-waits/stalls"""
+    r = run(case)
+    assert r.returncode == 1 and named in r.stderr.partition('no case expected')[2], r.stdout + r.stderr
+    assert waited(r) < 5000, r.stdout
+
+
+@pytest.mark.parametrize('case', ['stalltimer', 'stallheldtimer'])
+def test_a_wait_a_page_timer_ends_is_no_stall(case):
+    r = run(case)
+    assert r.returncode == 0 and 'ended: true' in r.stdout and 2500 <= waited(r) < 5000, r.stdout + r.stderr

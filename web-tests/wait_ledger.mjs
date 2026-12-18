@@ -1,3 +1,4 @@
+import { watched, calledFrom } from "./stalls.mjs";
 // Where a driver's time goes, by reason (req/checks/test-waits): what the run spent waiting on a clock (a sleep, a poll's
 // interval, a debounce the page held while nothing else was under way) apart from what it spent on work (the
 // browser's launch, a page's load, the page's own work by the module that began it). One JSON line per driver,
@@ -101,7 +102,7 @@ const depth = new WeakMap();
 let within = 0;
 // the page's clock runs while any wait on it is under way, in whatever document it holds by then
 const running = (page, n) => evaluate(page, (n) => window.realWorldClock?.flow(n), n).catch(() => {});
-export async function waitedOn(page, rest, fn, method) {
+export async function waitedOn(page, rest, fn, method, timeout) {
   const n = (depth.get(page) || 0) + 1, outer = n === 1;
   depth.set(page, n);
   const t0 = performance.now(), told0 = within, at = outer ? here() : null;
@@ -109,7 +110,7 @@ export async function waitedOn(page, rest, fn, method) {
   const again = () => running(page, depth.get(page));
   page.on("domcontentloaded", again);
   let framed = 0;
-  try { return await fn((t) => { framed += t; }); } finally {
+  try { return await watched(`${method} ${calledFrom()}`, () => fn((t) => { framed += t; }), timeout); } finally {
     page.off("domcontentloaded", again);
     const left = depth.get(page) - 1;
     depth.set(page, left);

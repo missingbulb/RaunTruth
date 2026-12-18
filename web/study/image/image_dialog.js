@@ -464,7 +464,7 @@ export function imageDialog(shell) {
         for (const want = wanted(); running < AT_ONCE && want.length; ) {
           const r = /** @type {ThumbRow} */ (want.shift()), signal = ctl.signal;
           r.asked = true; running++; asked++;
-          job(r, signal).catch((e) => { if (e.throttled) throttle(); })
+          work.during(job(r, signal), "a thumbnail").catch((e) => { if (e.throttled) throttle(); })
             .finally(() => { if (signal.aborted) return; r.done = true; running--; done++; tell(); next(); });
         }
         tell();
