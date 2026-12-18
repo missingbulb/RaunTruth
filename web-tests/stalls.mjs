@@ -1,6 +1,7 @@
 // DIAGNOSTIC (not for merge as is): while a test waits, how long nothing could move: every open page unchanged (its work,
 // its calls on the wire, its document, the clock's held spells) and no answer of the outside server under way. Each
 // stretch of 1 s or more is said on stderr as STALL, with whether the wait it fell in was then met.
+import fs from "node:fs";
 import { unanswered } from "./fakes/outside_server.mjs";
 
 export const sources = { pages: () => [] };
@@ -45,6 +46,7 @@ export async function watched(what, wait) {
   let met = false;
   try { const got = await wait(); met = !!got; return got; } finally {
     done = true; stop(); watching--;
+    if (longest && process.env.STALL_LOG) fs.appendFileSync(process.env.STALL_LOG, `${process.argv[1].split("/").pop()} STALL ${Math.round(longest.ms)} ms ${met ? "then met" : "never met"} at ${what}: held ${JSON.stringify(longest.held)} pages ${longest.pages.slice(0, 600)}\n`);
     if (longest) console.error(`STALL ${Math.round(longest.ms)} ms ${met ? "then met" : "never met"} at ${what}: held ${JSON.stringify(longest.held)} pages ${longest.pages.slice(0, 600)}`);
   }
 }
