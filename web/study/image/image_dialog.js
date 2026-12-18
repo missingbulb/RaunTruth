@@ -21,6 +21,8 @@ import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
 import { modelName } from "../../formats/image_names.js";
 import { imageCards } from "../../shell/image_cards.js";
+import { analysisName, marksOf } from "../../models/truth_folders.js";
+import { lockedFile } from "../../models/lock.js";
 
 /** @import { esc } from "../../base/text.js" */
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
@@ -42,6 +44,12 @@ export const STUDY_INDEX = "rauntruth-study-index";
 
 // an image's standing in the study: ground truth wanted, its model saved from here, its model locked
 /** @typedef {{ needed: boolean | null, locked: boolean, saved: boolean }} Standing */
+// an image's standing from the study's models (TruthReader's status and marks) and the SHA-256s of the models saved from here; null for none
+/** @type {(map: Map<string, { needed: boolean }>, marks: Marks, name: string, sha: string, saved: Set<string>) => Standing | null} */
+export function standingOf(map, marks, name, sha, saved) {
+  const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: saved.has(sha) };
+  return g.needed || g.saved || g.locked ? g : null;
+}
 // what the study's models are read through (truth_tagger.js): by analysis name, whether ground truth is wanted; the study file's marks
 /** @typedef {{ status(): Promise<Map<string, { needed: boolean }>>, marks(): Promise<Marks> }} TruthReader */
 // a painter of an image's bytes as they arrive: whether it drew them
@@ -60,7 +68,8 @@ export const STUDY_INDEX = "rauntruth-study-index";
 /** @typedef {{ modified: string | null, by: string | null }} FoundModel */
 // the previews a row is shown from: one file's, or each image's folder's
 /** @typedef {Promise<Previews | null> | ((f: DialogFile) => Promise<Previews | null> | undefined)} Cover */
-// what the dialog needs of the shell
+// what the dialog needs of the shell; opens: whether an image chosen opens, false where the dialog only shows what a member is
+// shown (req/setup/images-models/as-members), which has no Open button and never calls what opens an image
 /**
  * @typedef {ReturnType<typeof imageKeeping>} Keeping
  * @typedef {ReturnType<typeof loadBox>} LoadBox
@@ -98,6 +107,7 @@ export const STUDY_INDEX = "rauntruth-study-index";
  *   base: string,
  *   study: PartHooks["image-browser"] | null,
  *   studyIn: Promise<unknown>,
+ *   opens: boolean,
  * }} DialogShell
  */
 
@@ -109,7 +119,6 @@ export function imageDialog(shell) {
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
   function openRemote() {
-    /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false;
     const dlg = /** @type {HTMLDialogElement} */ ($("#remote-dlg"));
     dlg.showModal();
     // a study still coming in may bring its own browser: what the dialog lists is chosen once it is in
@@ -146,6 +155,8 @@ export function imageDialog(shell) {
   const imageBrowser = /** @type {ImageBrowser} */ ({});
 
   function remoteDialog() {
+    $("#remote-title").textContent = "Open Image";
+    $("#remote-throttle-say").textContent = remote.words.throttled;
     /** @type {(t: string, err?: boolean) => void} */
     const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
     let /** @type {DialogFile | null} */ chosen = null, listing = 0;
@@ -238,7 +249,7 @@ export function imageDialog(shell) {
     };
     // a row opened: an image opens, a folder the study's own browser lists
     /** @param {DialogFile} f */
-    const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : f.kept ? take(f.id, f.name, /** @type {string[]} */ (f.path), undefined, true) : take(f.id, f.name, f.path || [], f.sha));
+    const enter = (f) => (f.folder ? browser()?.browserOpened?.(f) : !shell.opens ? undefined : f.kept ? take(f.id, f.name, /** @type {string[]} */ (f.path), undefined, true) : take(f.id, f.name, f.path || [], f.sha));
     const clear = () => { groupsSeen?.disconnect(); thumbs.stop(); listing++; refilter = null; cards.clear(); chipList.set([]); choose(null); msg(""); };
     // offline: the images kept on this device, the study's own first (req/shell/offline/default)
     showKept = work.counting("the images dialog's listing", async () => {
@@ -504,10 +515,7 @@ export function imageDialog(shell) {
       return { reset, watch, stop, later, cover };
     })();
     $("#remote-open").onclick = () => chosen && enter(chosen);
-    if (!remote.ready) {
-      const d = /** @type {HTMLButtonElement} */ ($("#load-remote"));
-      d.disabled = true; d.dataset.help = remote.words.unready;
-    }
+    $("#remote-open").hidden = !shell.opens;
     // the study index read afresh and kept for working offline; offline, the one kept; with none, the images kept here
     const open = work.counting("the images dialog's listing", async () => {
       if (browser()) return /** @type {Required<PartHooks["image-browser"]>} */ (browser()).browserOpened();
