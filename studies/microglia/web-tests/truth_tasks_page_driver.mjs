@@ -68,6 +68,19 @@ try {
     await page.$eval("#mg-outline-tools", (e) => e.innerHTML));
   check(!(await page.$("#mg-tool-grow")), "Grow is gone");
   check(!(await page.$("#mg-outline-tools input")) && !(await page.$("#mg-brush")), "the brush has one size, no slider for it");
+  // req/shell/image/cursor: a tool on, the pointer over the image is that tool's icon, over the cell's own outline too
+  const cursors = () => page.evaluate(() => [$("#scroller"), document.querySelector('#overlay .mg-cells .cell[data-cell="c1"]')].map((e) => getComputedStyle(e).cursor));
+  const plain = await cursors();
+  await press("KeyB");
+  const brush = await cursors();
+  await press("KeyE");
+  const erase = await cursors();
+  await press("KeyE");
+  const off = await cursors();
+  const icon = (c) => /^url\("data:image\/svg\+xml,.+"\) \d+ \d+, crosshair$/.test(c);
+  check(plain[0] === "grab" && icon(brush[0]) && brush[1] === brush[0] && icon(erase[0]) && erase[1] === erase[0] && erase[0] !== brush[0]
+    && JSON.stringify(off) === JSON.stringify(plain),
+    "Brush on, the pointer is the paintbrush, over the cell too; Erase, the eraser; neither, the viewer's own again", { plain, brush, erase, off });
   await shot("1-cell.png");
 
   // a verdict moves the walk on by itself; a key does as its button does

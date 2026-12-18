@@ -94,6 +94,16 @@ await section("About and Article", async () => {
     "two fields changed one straight after the other are both kept, the second written after the first", { writes: writes() - n, now: without(study(), "marks") });
   await page.fill("#set-description", ""); await page.press("#set-description", "Enter"); await idle(page);
   await check(study().description === "", "a description emptied is written as empty", study().description);
+  // Show the article now: before Public the header's Article pill shows only while it is ticked, and the tick is written to the file
+  await check(await page.evaluate(() => document.querySelector("#article-link").hidden) && !(await page.isChecked("#set-show-article")),
+    "before Public, unticked, the header shows no Article pill");
+  n = writes();
+  await page.check("#set-show-article"); await idle(page);
+  await check(writes() === n + 1 && study().show_article === true && study().article === "https://example.org/gizmos" && await page.evaluate(() => !document.querySelector("#article-link").hidden && document.querySelector("#article-link").getAttribute("href") === "https://example.org/gizmos"),
+    "ticked, Show the article now is written to the settings file and the header shows the Article pill at once", { show: study().show_article });
+  await page.uncheck("#set-show-article"); await idle(page);
+  await check(writes() === n + 2 && study().show_article === false && await page.evaluate(() => document.querySelector("#article-link").hidden),
+    "unticked, it is written and the pill goes", study().show_article);
   await page.context().close();
 
   studyFile({ stage: "Review" });
@@ -101,6 +111,7 @@ await section("About and Article", async () => {
   await aspect(page, "about");
   await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
     "in Review the fields show their values and cannot be changed");
+  await check(await page.evaluate(() => document.querySelector("#set-show-article").disabled), "and Show the article now cannot be changed either");
   await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
 });
 await page.context().close();
@@ -118,16 +129,18 @@ await section("Image View Defaults", async () => {
     const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { resolve } = await import(new URL("../formats/channels.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
+    const { depthPickers } = await import(new URL("../study/image/depth_pickers.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const defs = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
     const bare = document.createElement("div"); document.body.append(bare);
-    channelRows({ host: bare, el, channels: resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } })) });
+    const channels = resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
+    channelRows({ host: bare, el, channels, withRow: depthPickers({ levels: () => channels, changed: () => {} }).withRow });
     const strip = (h) => h.replace(/ (id|for|data-help-id|aria-describedby)="[^"]*"/g, "");
     const mine = [...document.querySelectorAll("[data-panel=view_defaults] .channel")].map((r) => strip(r.outerHTML)).join("");
     const theirs = [...bare.querySelectorAll(".channel")].map((r) => strip(r.outerHTML)).join("");
     bare.remove();
     return { equal: mine === theirs, mine, theirs };
   });
-  await check(same.equal, "its rows are the channel control's own markup, drawn by channel_rows.js", same);
+  await check(same.equal, "its rows are the channel control's own markup, drawn by channel_rows.js with the 3D view's colour by depth", same);
   const clash = await page.evaluate(async () => {
     const { channelRows } = await import(new URL("../formats/channel_rows.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
     const { el } = await import(new URL("../base/dom.js", document.querySelector('script[type=module][src*="setup.js"]').src).href);
@@ -183,6 +196,18 @@ await section("Image View Defaults", async () => {
   first.release(); drive.hold = () => null; await idle(page);
   await check(study().channels?.[0]?.white === 251 && study().channels?.[1]?.name === "Gamma" && study().channels?.[1]?.white === 200,
     "a channel named while a moved point is being written: both are kept", study().channels);
+  // colour by depth, ticked on the second channel: one write naming the palette its row shows, the rest of the file kept, and taken off again
+  n = writes();
+  before = study();
+  await page.check("#view-depth-1"); await idle(page);
+  await check(writes() === n + 1 && study().channels?.[1]?.depth === "turbo" && study().channels?.[1]?.name === "Gamma" && !study().channels?.[0]?.depth
+    && JSON.stringify(without(study(), "channels")) === JSON.stringify(without(before, "channels")),
+    "Colour by depth ticked writes the channel's depth, the palette its row shows, and keeps the rest", study().channels);
+  await check(await page.getAttribute('[data-panel=view_defaults] .channel:nth-child(2) .v3-palette', "data-palette") === "turbo", "and the row's colour picker is that palette's picker");
+  await page.click('[data-panel=view_defaults] .v3-palette'); await page.click('.v3-palettes [data-palette="viridis"]'); await idle(page);
+  await check(writes() === n + 2 && study().channels?.[1]?.depth === "viridis", "another palette chosen is written in its place", study().channels?.[1]);
+  await page.uncheck("#view-depth-1"); await idle(page);
+  await check(writes() === n + 3 && study().channels?.[1]?.depth === null, "unticked, the channel is coloured by depth no more", study().channels?.[1]);
   // another study chosen and this one again, its channel fields drawn a second time over the ones it drew: a description typed is saved
   for (const id of [OTHER, "teststudy"]) { await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page); }
   n = writes();

@@ -40,6 +40,21 @@ const FAILED = (remote, why) => `${remote.label} did not say whether you may sav
 /** @param {{label: string}} remote */
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
 
+// what the study's models are read through, from its place in the store: by analysis name, the images the study index says were
+// requested for ground truth (req/shell/extractions/marks-shown); and the study file's marks, {<image's SHA-256>: {locked}}, as read
+// in the minute
+/** @param {Pick<ReturnType<typeof studyPlace>, "index" | "settings">} place */
+export function truthReader(place) {
+  return {
+    async status() {
+      const index = await place.index().catch(() => null), out = /** @type {Map<string, {needed: true}>} */ (new Map());
+      for (const im of index?.images ?? []) if (im.requested && im.sha) out.set(analysisName(im.name, im.sha), { needed: true });
+      return out;
+    },
+    async marks() { return (await place.settings().catch(() => null))?.marks || {}; },
+  };
+}
+
 // account: the sign-in; remote: the remote store; place: the study's place in it (study_root.js studyPlace); image() the image open, {name, sha256, source} or null; on() whether the user makes ground truth now;
 // may() whether the store lets this user save to the study's data folders, as far as last read: true, false, null while that
 // waits for the user to sign back in (req/shell/account/sign-in-again), undefined where the store did not answer
@@ -62,9 +77,6 @@ export function truthTagger({ account, remote, place, image, on, may }) {
   let access = /** @type {Access | null} */ (null), why = "", epoch = 0;
   // the access lines as the page loaded, put back when the study leaves
   const asStarted = asLoaded([...document.querySelectorAll("#left .gt-access")]);
-  // the study's marks, from its root's study file
-  /** @param {{fresh?: boolean}} [opts] */
-  const studyFile = (opts) => place.settings(opts).catch(() => null);
   // the folder an image is in, from the study index's entry for it or else its source's own word; null where neither says
   /** @type {(im: TaggedImage | null) => Promise<string | null>} */
   const folderOfImage = async (im) => {
@@ -124,14 +136,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
   return {
     draw, paint,
     leave() { access = null; epoch++; asStarted(); },
-    // Map(analysis name -> {needed}) of the images the study index says were requested for ground truth (req/shell/extractions/marks-shown)
-    async status() {
-      const index = await place.index().catch(() => null), out = /** @type {Map<string, {needed: true}>} */ (new Map());
-      for (const im of index?.images ?? []) if (im.requested && im.sha) out.set(analysisName(im.name, im.sha), { needed: true });
-      return out;
-    },
-    // the study file's marks, {<image's SHA-256>: {locked}}, as read in the minute
-    async marks() { return (await studyFile())?.marks || {}; },
+    ...truthReader(place),
     // the image's model locked by its owner, file its id and sha256 its SHA-256 as locked where known, or the lock taken off with
     // null: one write to the study file (req/shell/extractions/lock)
     /**

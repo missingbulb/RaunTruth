@@ -37,7 +37,7 @@ import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { STAGES, stageAllows as allows } from "../shell/stages.js";
-import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shell/study_stage.js";
+import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
@@ -53,8 +53,7 @@ import { focusReturn } from "../base/focus_return.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
 import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
-import { analysisName, marksOf } from "../models/truth_folders.js";
-import { lockedFile, lockIcon } from "../models/lock.js";
+import { lockIcon } from "../models/lock.js";
 import { studyPlace, readFolders } from "../storage/study_root.js";
 import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
@@ -62,12 +61,13 @@ import { openImage, inOrder } from "../formats/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
+import { imageCursor } from "./image/cursor.js";
 import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
-import { imageDialog, STUDY_INDEX } from "./image/image_dialog.js";
+import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
@@ -233,8 +233,6 @@ function pythonLoads(on, failed) {
 // the remote store's name, words and logo, where the page shows them
 $("#logos").prepend(fragment(remote.logo.symbol, "svg"));
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
-$("#remote-title").textContent = "Open Image";
-$("#remote-throttle-say").textContent = remote.words.throttled;
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
 const place = studyPlace(remote, () => manifest);
@@ -1000,8 +998,7 @@ const noteSaved = (/** @type {string} */ sha) => {
  * @returns {{ needed: boolean | null, locked: boolean, saved: boolean } | null}
  */
 function standing(map, marks, name, sha) {
-  const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: savedHere().has(sha) };
-  return g.needed || g.saved || g.locked ? g : null;
+  return standingOf(map, marks, name, sha, savedHere());
 }
 // an image's tag, [text, title, state], from its standing: its model locked (the lock alone), else saved from here, else GT wanted
 /**
@@ -1027,7 +1024,7 @@ const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, rem
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; },
-  get studyIn() { return studyIn; } });
+  get studyIn() { return studyIn; }, opens: true });
 
 const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
 
@@ -1650,7 +1647,7 @@ async function mountNow(id, read, address = false) {
   selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  showArticle($, manifest);
   log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
@@ -1708,6 +1705,7 @@ async function mountNow(id, read, address = false) {
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
+  studyCursor.mount(manifest.cursors, lifetime.signal);
   gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
   watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
@@ -1893,6 +1891,9 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend, (id) => log.add("key", id));
+// the image's cursor the study declares, on the states it reports to its actions (req/shell/image/cursor)
+const studyCursor = imageCursor(/** @type {HTMLElement} */ ($("#scroller")));
+keys.states((holds) => studyCursor.paint(holds));
 // the service worker's errors, which it hands to the pages it serves
 navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "log-error") log.error(e.data.error, { src: "sw" }); });
 // the numbered views a viewer offers while the image open carries a model, hidden until it does

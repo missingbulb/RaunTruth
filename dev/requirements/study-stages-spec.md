@@ -111,7 +111,7 @@ Each answering a review finding, accepted by the owner:
   with "Edit this annotation", which saves as mine and records its base.
 - **Outsiders** (not members) are listed only GT and official extractions, labelled by algorithm version or "by
   hand", with no person's name.
-- **The article link** shows from Public, or earlier when the owner ticks "show the article".
+- **The article link** shows from Public, or earlier when the owner ticks "Show the article now" (built 2026-12-18).
 - **One GT mark per image.** The lab scores GT marks only, never official ones; the metrics record which
   algorithm version each GT file started from. (Changed 2026-12-07: one lock per image, and the lab scores the locked
   models only.)

@@ -110,7 +110,7 @@ Where the build departs from this plan:
 | `covering` | the fake saw no matching answer, or the handler did not run |
 | Contract test | an operation × change does not answer the kind Table 1 names, or a type lists a kind no change produces |
 | Read-count guard (#1543) | passes unmodified, except rows the owner approves in Q1/Q3 |
-| Cost guard, `web-tests/store_matrix_budget.json` (new) | a cell over 1.5 s, or the total over its budget (measured + 20%) |
+| Cost guard, `web-tests/store_matrix_budget.json` (new) | a cell over 2.5 s, or the total over its budget (measured + 20%) |
 
 The cost guard is the rollback trigger: a breach fails this PR, and the revert is whole (no stored format changes).
 

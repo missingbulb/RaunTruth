@@ -45,8 +45,8 @@ const say = (...m) => { if (!args.quiet) console.log(...m); };
 const worldFile = (w) => (fs.existsSync(w) ? path.resolve(w) : path.join(HERE, "worlds", `${w}.json`));
 
 // the ids the page's own lines changed since base: what a feature touched, to weight up
-function focusFromDiff(base) {
-  const diff = execFileSync("git", ["-C", REPO, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(REPO, "studies")).map((s) => `studies/${s}/web`)]).toString();
+export function focusFromDiff(base, repo = REPO) {
+  const diff = execFileSync("git", ["-C", repo, "diff", "-U0", base, "--", "web", ...fs.readdirSync(path.join(repo, "studies")).map((s) => `studies/${s}/web`)], { maxBuffer: 1 << 30 }).toString();
   const ids = new Set();
   for (const line of diff.split("\n")) {
     if (!/^[+-](?![+-])/.test(line)) continue;
@@ -168,6 +168,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // the browser's own line for a refused load of a Drive file the world no longer holds, or holds in its bin: what a
   // change behind the page causes (Table 1's missing), not a finding; what the page says of it is still judged
   const goneFile = (line) => { const id = /status of 404 \(Not Found\).*\/files\/([^/?\s)]+)/.exec(line)?.[1]; return !!id && (!drive.get(id) || drive.binned(drive.get(id))); };
+  // the browser's own line for the site's key asking whether a file is shared by link, which Drive answers 404 where it is not
+  const notByLink = (line) => /status of 404 \(Not Found\).*\/files\/[^/?\s)]+\?fields=id&supportsAllDrives=true&key=/.test(line);
   for (let i = 0; i < budget; i++) {
     const offered = possible(before, { events: w.events, world, focus, tried, effects: EFFECTS, fresh: new Set(steps.at(-1)?.change.controls.added || []) });
     if (replay) {
@@ -217,7 +219,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // signed out, a folder shared with its members alone is refused the site's key, which the page tells the person
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
-    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
+    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || notByLink(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
       || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
@@ -253,8 +255,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
     const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: ownWrites(seen.writes), popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
-      // while its token is refused, the page renews it in the person's next click, whatever the click was for
-      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
+      // while its token is refused, the page renews it in the person's next click, Google's window included, whatever the click was for
+      always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "popup", "settings", "storage.rauntruth-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
     if (fam.writes !== 0) for (const [, name] of seen.writes) written.add(name);
     const found = [];
     for (const [name, check] of Object.entries(ORACLES)) for (const f of check(s)) found.push({ ...f, oracle: name });
@@ -296,8 +298,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   return run;
 }
 
-// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own scale put back after
-async function ownerScreenshot(page, file) {
+// a screenshot meant for the owner: two device pixels to a CSS pixel, the page's own emulation put back after
+export async function ownerScreenshot(page, file) {
   try {
     const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize();
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
@@ -305,6 +307,9 @@ async function ownerScreenshot(page, file) {
     fs.writeFileSync(file, Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     await cdp.detach();
+    // the clear drops Playwright's own emulation too, which it sends afresh only for a viewport that changed
+    await page.setViewportSize({ width: width + 1, height });
+    await page.setViewportSize({ width, height });
     await frames(page);
     return true;
   } catch (e) {

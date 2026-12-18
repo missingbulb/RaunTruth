@@ -55,8 +55,8 @@ def test_the_selected_images_are_hidden(answers, three):
 
 
 def test_the_owner_promotes_freezes_and_moves_back(answers, three):
-    """setup/promote: the stage written into the study file, no image's extractions listed for it, Freeze closing locking and data, a
-    move back reopening them, and the main app's Save after the freeze labelled."""
+    """setup/promote: the stage written into the study file, no image's extractions listed for it, each move asked by what it means,
+    gains and loses, promoting to Review closing locking and data, a move back reopening them, and the main app's Save after the freeze labelled."""
     run('setup_stage_driver.mjs', answers[0], answers[1], str(three))
 
 

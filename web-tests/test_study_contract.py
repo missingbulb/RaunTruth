@@ -55,6 +55,27 @@ def test_a_studys_stylesheet_is_one_block_of_the_studies_layer():
     assert not wrong, 'not one @layer studies block:\n' + '\n'.join(wrong)
 
 
+def test_a_study_sets_the_images_cursor_only_as_data():
+    """req/shell/image/cursor: no study's stylesheet sets the cursor of the image's scroller, the shell's element; a study
+    declares it in its study.json's cursors, and every icon one names is an <svg> its page parts hold."""
+    sheets = [f for d in build.study_dirs() for f in glob.glob(os.path.join(d, 'web', '**', '*.css'), recursive=True)]
+    assert len(sheets) >= 10, f'read only {len(sheets)} study stylesheets'
+    wrong = []
+    for f in sheets:
+        text = re.sub(r'/\*.*?\*/', '', open(f, encoding='utf8').read(), flags=re.S)
+        for sel, body in re.findall(r'([^{}]+)\{([^{}]*)\}', text):
+            if '#scroller' in sel and re.search(r'(^|;)\s*cursor\s*:', body):
+                wrong.append(f'{os.path.relpath(f, ROOT)}: {sel.strip()}')
+    assert not wrong, "a study's stylesheet sets the scroller's cursor:\n" + '\n'.join(wrong)
+    icons = [(path, c['icon']) for path in STUDIES for c in own(path).get('cursors', []) if 'icon' in c]
+    assert len(icons) >= 2, f'found only {len(icons)} declared cursor icons'
+    for path, sel in icons:
+        base = os.path.join(os.path.dirname(path), 'web')
+        html = ''.join(open(f, encoding='utf8').read() for f in glob.glob(os.path.join(base, '**', '*.html'), recursive=True))
+        ident = re.fullmatch(r'#([\w-]+) > svg', sel)
+        assert ident and re.search(r'id="%s"[^>]*>\s*<svg' % re.escape(ident.group(1)), html), f'{path}: cursor icon {sel} is no <svg> of its page'
+
+
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
     assert {'viewer', 'teststudy'} <= set(ids), ids

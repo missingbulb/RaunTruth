@@ -67,6 +67,8 @@ export function actions(legend, acted = () => {}) {
   const left = new Set();
 
   const down = new Set();
+  /** @type {((holds: (c: string) => boolean) => void)[]} */
+  const hearing = [];
   // a declared condition, "name" or "!name", over the states reported
   const holds = (/** @type {string} */ c) => (c[0] === "!" ? !state[c.slice(1)] : !!state[c]);
   // every action says whether it is a state of the view, listed in the legend, or not, its key only on its control
@@ -191,14 +193,17 @@ export function actions(legend, acted = () => {}) {
     mount(declared, signal) {
       handlers = {}; state = {};
       (declared || []).forEach((spec, k) => add(spec, k, signal));
-      signal.addEventListener("abort", () => { handlers = {}; state = {}; paint(); });
+      signal.addEventListener("abort", () => { handlers = {}; state = {}; paint(); for (const fn of hearing) fn(holds); });
     },
     // for the study: its handlers by action id, and its states as they change
     /** @type {Pick<StudyActions, "handle" | "report">} */
     api: {
       handle(fns) { handlers = { ...handlers, ...fns }; paint(); },
-      report(s) { state = { ...state, ...s }; paint(); },
+      report(s) { state = { ...state, ...s }; paint(); for (const fn of hearing) fn(holds); },
     },
     refresh: () => paint(),
+    // fn(holds) as the states the study reports change, holds(c) over them as a declared condition reads
+    /** @param {(holds: (c: string) => boolean) => void} fn */
+    states(fn) { hearing.push(fn); },
   };
 }

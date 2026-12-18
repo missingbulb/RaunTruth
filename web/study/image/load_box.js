@@ -11,6 +11,8 @@ import { CONNECTION } from "../../base/connection.js";
 import { el, html, setHTML } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { RECENT } from "../../base/follows.js";
+import { agoWords } from "../../base/text.js";
+import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
 
@@ -170,7 +172,11 @@ export function loadBox(shell) {
     }
     openLocal(handle);
   };
-  $("#load-remote").onclick = () => { signIn.renew(); shell.openRemote(); };
+  $("#load-remote").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; signIn.renew(); shell.openRemote(); };
+  if (!remote.ready) {
+    const d = /** @type {HTMLButtonElement} */ ($("#load-remote"));
+    d.disabled = true; d.dataset.help = remote.words.unready;
+  }
   $("#image-pick").addEventListener("click", () => signIn.renew());
 
   // Unload: no image open, the study starting over as one that has just come in
@@ -301,24 +307,6 @@ export function loadBox(shell) {
     if (!h) return notice(`${r.name} is no longer known to this browser: open it again with the computer's button.`);
     openLocal(h, r.id);
   }
-  // how long since an image was last opened, "<1h", "3h", "6d", "2mo" or "1y"; "" when that is not known
-  /** @param {number | null | undefined} at */
-  function ago(at) {
-    if (at == null) return "";
-    const h = (Date.now() - at) / 3600000, d = h / 24;
-    return h < 1 ? "<1h" : h < 24 ? `${Math.floor(h)}h` : d < 30 ? `${Math.floor(d)}d` : d < 365 ? `${Math.floor(d / 30)}mo` : `${Math.floor(d / 365)}y`;
-  }
-
-  // how long ago, in words: "within the hour", "3 hours ago", "6 days ago"
-  /** @param {number} at */
-  function agoWords(at) {
-    const h = (Date.now() - at) / 3600000, d = h / 24;
-    const n = (/** @type {number} */ k, /** @type {string} */ unit) => `${k} ${unit}${k === 1 ? "" : "s"} ago`;
-    return h < 1 ? "within the hour" : h < 24 ? n(Math.floor(h), "hour") : d < 30 ? n(Math.floor(d), "day") : d < 365 ? n(Math.floor(d / 30), "month") : n(Math.floor(d / 365), "year");
-  }
-  // when an image was opened, short ("6d") or in words with a clock (Open Image's rows)
-  /** @type {(at: number | null | undefined, long?: boolean) => import("../../base/dom.js").Markup | null} */
-  const agoTag = (at, long = false) => (at == null ? null : html`<span class="${long ? "age long" : "age"}" data-help="Opened ${new Date(at).toLocaleString()}">${long ? agoWords(at) : ago(at)}</span>`);
   function showRecent() {
     const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
     const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;

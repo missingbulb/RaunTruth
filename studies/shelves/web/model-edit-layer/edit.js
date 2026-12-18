@@ -44,8 +44,8 @@ export function mount(shell, { FIELD }) {
   w.watch("drawing", (s) => s.study.drawing, (pts, was) => {
     line?.remove(); line = null;
     if (pts?.length) glyphs().append(line = el("polyline", { class: "bs-book current", points: pts.map((p) => p.join(",")).join(" "), fill: "none" }));
-    if (pts && !was) { /** @type {HTMLElement} */ ($("#scroller")).classList.add("bs-drawing"); shell.hint("Click the book's four corners", () => w.set({ drawing: null })); }
-    else if (!pts && was) { /** @type {HTMLElement} */ ($("#scroller")).classList.remove("bs-drawing"); shell.hint(null); }
+    if (pts && !was) shell.hint("Click the book's four corners", () => w.set({ drawing: null }));
+    else if (!pts && was) shell.hint(null);
   });
   // a book the finder missed: one more book on the photo, open now, and read
   /** @param {readonly Point[]} corners */

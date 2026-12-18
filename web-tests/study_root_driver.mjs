@@ -13,6 +13,7 @@ const WRITTEN = new Set(["writeIndex", "writeStudyData"]);
 const valueOf = (name) => (a) => { const o = a.peek(); return WRITTEN.has(name) && o.kind === "denied" && o.why === "not-ours" ? "not ours" : a.orThrow(); };
 const sr = Object.fromEntries(Object.entries(root).map(([k, v]) => [k, typeof v === "function" ? (/** @type {any[]} */ ...a) => { const r = v(...a); return typeof r?.answer === "function" ? r.answer().then(valueOf(k)) : r; } : v]));
 const { answering } = await import("./answers.mjs");
+const { Answer } = await import(path.join(repo, "web", "storage", "outcomes.js"));
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
 function memory({ publicly = false } = {}) {
@@ -21,14 +22,26 @@ function memory({ publicly = false } = {}) {
   const add = (f) => { const g = { id: "id" + n++, ...f }; files.push(g); return g; };
   const reader = {
     all: async (parent) => { calls.push(["all", parent]); return files.filter((f) => f.parent === parent && !f.trashed).map((f) => ({ id: f.id, name: f.name, folder: !!f.folder })); },
-    text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
+    text: async (id) => {
+      calls.push(["text", id]);
+      const f = files.find((g) => g.id === id);
+      if (!f) new Answer({ kind: "missing", message: "File not found", error: new Error("File not found") }).orThrow();
+      if (f.failing) throw new Error("Drive is down");
+      return f.body;
+    },
     exists: async (id) => { calls.push(["exists", id]); return files.some((f) => f.id === id && !f.trashed); },
   };
   if (publicly) reader.publicly = async (id) => { calls.push(["publicly", id]); return !!files.find((f) => f.id === id)?.shared; };
   const writer = answering({
     folder: async (parent, name) => { calls.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { calls.push(["create", name]); return { id: add({ parent, name, body: await blob.text(), ours: true }).id }; },
-    replace: async (id, blob) => { calls.push(["replace", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).body = await blob.text(); return { id }; },
+    replace: async (id, blob) => {
+      const f = files.find((g) => g.id === id);
+      calls.push(["replace", f?.name ?? id]);
+      if (!f) throw Object.assign(new Error("File not found"), { status: 404 });
+      f.body = await blob.text();
+      return { id };
+    },
     share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).shared = true; },
     trash: async (id) => { calls.push(["trash", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).trashed = true; },
     ours: async (id) => !!files.find((f) => f.id === id)?.ours,
@@ -376,6 +389,27 @@ await attempt("roles", async () => {
   const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
   const roles = [await both.place.roles().orThrow(), await oneOnly.place.roles().orThrow(), await signedOut.place.roles().orThrow()];
   out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
+});
+
+// an index file deleted behind the page is forgotten and made again, shared as a new one is (missingbulb/RaunTruth#1636);
+// one that could not be read for another reason is kept, never doubled
+await attempt("indexGone", async () => {
+  const writes = (m) => m.calls.filter(([k]) => ["create", "replace", "share"].includes(k)).map(([k, n]) => [k, n]);
+  const setUp = (failing) => {
+    const m = memory({ publicly: true }), data = m.add({ parent: "ROOT", name: "Data", folder: true });
+    const index = failing ? m.add({ parent: "ROOT", name: IMAGES, ours: true, shared: true, failing: true, body: "{}" }).id : "GONE";
+    m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: index }) });
+    return { m, data };
+  };
+  const built = (data) => ({ folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] });
+  const gone = setUp(false);
+  const read = await sr.read(gone.m.reader, "ROOT", { fresh: true });
+  await sr.writeStudyData({ reader: gone.m.reader, writer: gone.m.writer, root: "ROOT", index: built(gone.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
+  const made = gone.m.files.find((f) => f.name === IMAGES), settings = JSON.parse(gone.m.files.find((f) => f.name === sr.SETTINGS).body);
+  const down = setUp(true);
+  await sr.writeStudyData({ reader: down.m.reader, writer: down.m.writer, root: "ROOT", index: built(down.data), tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT }).catch(() => null);
+  out.indexGone = { readIndexFile: read.indexFile, writes: writes(gone.m), names: settings.index_file === made?.id, shared: !!made?.shared,
+    images: JSON.parse(made?.body ?? "{}").images?.length ?? null, down: down.m.files.filter((f) => f.name === IMAGES).length, downNamed: JSON.parse(down.m.files.find((f) => f.name === sr.SETTINGS).body).index_file };
 });
 
 // the index file is shared by link as it is made, as the settings file is shared for readers with no sign-in (req/shell/study/one-file), and

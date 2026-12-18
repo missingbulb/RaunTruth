@@ -42,6 +42,10 @@
     {"id": "brush", "label": "Brush", "keys": ["KeyB"], "kind": "toggle", "legend": false, "control": "#mg-tool-brush", "when": ["tagging", "step"]},
     {"id": "erase", "label": "Erase", "keys": ["KeyE"], "kind": "toggle", "legend": false, "control": "#mg-tool-erase", "when": ["tagging", "step"]}
   ],
+  "cursors": [
+    {"when": ["brush"], "icon": "#mg-tool-brush > svg", "hotspot": [3, 21]},
+    {"when": ["erase"], "icon": "#mg-tool-erase > svg", "hotspot": [5, 19]}
+  ],
   "modelMenu": [
     {"kind": "toggle", "key": "mg-show-cells", "label": "Cells", "on": true, "shows": "viewing"},
     {"kind": "toggle", "key": "mg-show-rejected", "label": "Rejected by you", "on": true, "shows": "viewing"},

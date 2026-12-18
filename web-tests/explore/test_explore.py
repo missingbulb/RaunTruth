@@ -37,6 +37,8 @@ def explore(out, *args):
     if r.returncode == 2:
         pytest.skip(r.stderr.strip())
     assert r.returncode in (0, 1), r.stdout + r.stderr
+    # an uncaught error also exits 1, before the walk is written
+    assert os.path.exists(os.path.join(out, 'steps.json')), r.stdout + r.stderr
     with open(os.path.join(out, 'steps.json'), encoding='utf-8') as f:
         return json.load(f)
 
@@ -144,13 +146,21 @@ def replayed(tmp_path, world, steps):
 
 
 def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
-    # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
+    # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press.
+    # On a later visit, the next save asks by the site's key whether the index file is still shared by link; Drive answers
+    # 404 for the one the unsharing took its link from, and the page shares it again: the browser's line for that 404 is
+    # no finding (missingbulb/RaunTruth#1666)
     run = replayed(tmp_path, 'owner-setup', [
         {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(2)', 'text': 'People & sharing'},
         {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'},
+        {'kind': 'event', 'event': 'reload', 'family': 'navigation'},
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(2) > a:nth-of-type(1)', 'text': 'About'},
+        {'kind': 'fill', 'key': '#set-name', 'text': 'TestStudy', 'value': 'Renamed', 'enter': True, 'family': "Study Setup's settings and sources"}])
     assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
+    assert ['share', 'RaunTruth-images.json'] in run['steps'][5]['writes'], 'the save asked nothing of the index file, so the case proves nothing'
     assert not run['findings'], run['findings']
+
 
 def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path):
     # offline, a study's file not kept cannot be fetched: the address names it, the page still shows the study before
@@ -540,3 +550,63 @@ def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
     enter, download, reconnect, elsewhere, log_out, google_window = json.loads(r.stdout)
     assert enter == [] and download == [] and reconnect == [] and log_out == [] and google_window == [], (enter, download, reconnect, log_out, google_window)
     assert elsewhere == ['unexplained a control download'], elsewhere
+
+
+@pytest.mark.chromium_only
+def test_an_owner_screenshot_puts_the_walks_own_scale_back(tmp_path):
+    # the shot takes two device pixels to a CSS pixel whatever the walk's scale, and every step after it runs at the
+    # walk's own: here a walk at 2, which falling back to the browser's default would leave at 1
+    script = """
+    import { ownerScreenshot } from './explore.mjs';
+    import { pw } from '../playwright.mjs';
+    const [out] = process.argv.slice(1);
+    const browser = await pw.chromium.launch();
+    const page = await (await browser.newContext({ viewport: { width: 300, height: 200 }, deviceScaleFactor: 2 })).newPage();
+    await page.setContent('<p>a page</p>');
+    const before = await page.evaluate(() => devicePixelRatio);
+    const shot = await ownerScreenshot(page, out + '/owner.png');
+    console.log(JSON.stringify({ before, shot, after: await page.evaluate(() => devicePixelRatio), width: await page.evaluate(() => innerWidth) }));
+    await browser.close();
+    """
+    r = run_driver(None, str(tmp_path), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    said = json.loads(r.stdout.strip().split('\n')[-1])
+    from PIL import Image
+    assert said['shot'] and Image.open(tmp_path / 'owner.png').size[0] == 600, said
+    assert (said['before'], said['after'], said['width']) == (2, 2, 300), said
+
+
+def test_a_diff_past_a_megabyte_still_names_the_ids_it_touched(tmp_path):
+    # a restructure that rewrites most of the page makes a diff of many megabytes, which the walk's focus reads whole
+    repo = tmp_path / 'repo'
+    (repo / 'web').mkdir(parents=True)
+    (repo / 'studies' / 'one' / 'web').mkdir(parents=True)
+    git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True, capture_output=True)
+    git('init', '-q')
+    (repo / 'web' / 'page.html').write_text('<p>before</p>\n')
+    git('add', '-A')
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'base')
+    (repo / 'web' / 'page.html').write_text('<p id="kept">after</p>\n' + ''.join(f'<i>{"x" * 60} {k}</i>\n' for k in range(40000)))
+    script = """
+    import { focusFromDiff } from './explore.mjs';
+    console.log(JSON.stringify(focusFromDiff('HEAD', process.argv[1])));
+    """
+    r = run_driver(None, str(repo), node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads(r.stdout.strip().split('\n')[-1]) == ['#kept']
+
+
+def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
+    # a stage change met an expired token and Google's no; the sign-in that then gets a token finishes the change, its
+    # write and the stage it shows included, which the click's own family is held to as the work it resumes
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'event', 'event': 'expireToken', 'n': 0},
+        {'kind': 'event', 'event': 'googleAnswers', 'n': 1},
+        {'kind': 'click', 'key': '#stage-menu > summary', 'text': "Change the study's stage"},
+        {'kind': 'click', 'key': '#stage-up', 'text': 'Promote'},
+        {'kind': 'click', 'key': '#stage-change-go', 'text': 'Promote'},
+        {'kind': 'event', 'event': 'googleAnswers', 'n': 0},
+        {'kind': 'click', 'key': '#sign-in-again', 'text': 'Click in to sign back in'}])
+    assert [s['error'] for s in run['steps']] == [None] * 7, [(s['action'].get('key'), s['error']) for s in run['steps']]
+    assert 'html.stage' in run['steps'][6]['change']['categories'], run['steps'][6]['change']
+    assert not [f for f in run['findings'] if '#sign-in-again' in f['what']], run['findings']

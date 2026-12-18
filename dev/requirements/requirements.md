@@ -850,6 +850,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags and description, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
 
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1636). An index file deleted behind the page, which Drive answers
+  as missing, is forgotten as the study's settings are read: the next ordinary write, Study Setup's open among them, makes
+  it anew and shares it as a new one is, and the settings file names the new one. An index file Drive failed to give for
+  any other reason is kept, never made twice. Test: `web-tests/test_study_root.py`, `web-tests/test_setup_page.py`.
+
   Changed by the owner on 2026-12-17. The index and its tags hold no areas: an image's areas are kept in its areas file
   (`req/shell/data/areas-file`). The `damaged` and `interest` an index file of before holds, on an index entry or an image's
   tags record, are not read, are not carried over, and leave the file with its next ordinary write, with no write of their
@@ -862,7 +867,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/images-models`). What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The index leaves the settings file,
-  which stays small, for a second file at the top of the study's root, the index file (**Tentative**: named
+  which stays small, for a second file at the top of the study's root, the index file (Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): named
   `RaunTruth-images.json`, format `rauntruth-images/1`), which the settings file names by its id; the page and the lab reach it through that id, at once with everything else the settings file names
   (`req/shell/study/reads`), so it is shared by link as the settings file is (`req/shell/study/one-file`). It holds the
   listed folders, every image with its id in the store, name, folder, path, size, SHA-256 and time of last change, and
@@ -1489,7 +1494,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): GT and official marks are gone, so an image's tag
   is the lock icon where its model is locked, its tooltip "Its model is locked by the study's owner"; else "yours:
-  saved" where this device saved its model; else "GT wanted" where its Needs GT marker is. **Tentative**: the dialog's
+  saved" where this device saved its model; else "GT wanted" where its Needs GT marker is. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the dialog's
   line counting what is yours and what another's is marked is gone with the marks. What follows is the requirement
   before it, kept for the record.
 
@@ -1636,7 +1641,7 @@ nobody has decided: what the page does there is not a requirement yet.
   The summary is derived and never the truth: the model's file is. An image whose model is newer than its entry, or
   has no entry, is shown by what the listing and the settings file say alone (`req/setup/images-models`). The summary
   is never listed as an image (`req/shell/data/hidden-files`). The lock is not in it: locks are the settings file's.
-  **Tentative**: the file's name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study
+  Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the file's name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study
   that gives none shows a small mark that the image has a model; Update previews keeps its name while it updates both.
   Test: `web-tests/test_setup_images_page.py`, `web-tests/test_gt_drive_page.py` (a save touches no summary).
   </details>
@@ -1651,7 +1656,7 @@ nobody has decided: what the page does there is not a requirement yet.
   image's mark on Study Setup
   (`req/setup/images-models/repeated-names`): "Another image in this folder has this name. Rename one in Drive so each
   can have its own model." Load Common Model loads nothing for such an image. The owner renames the images in Drive
-  first; once the names differ the page saves as for any image. **Tentative**: two images share a name when their
+  first; once the names differ the page saves as for any image. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the owner asking, on that day, that such names be pointed out in Study Setup as names repeated whole are, which `req/setup/images-models/repeated-names` already does by this same rule: two images share a name when their
   names are equal once the extension is dropped, letter case kept, since `<stem>_model.json` is then the same file for
   both (`r_4.tif` and `r_4.png`). Test: `web-tests/test_truth_folders.py`, `web-tests/test_gt_drive_page.py`.
   </details>
@@ -2152,7 +2157,7 @@ nobody has decided: what the page does there is not a requirement yet.
   device and are offered again. Opening an address that names an image loads it as choosing it in Load study images
   would, and with `+model` loads its common model as Load Common Model would; someone the store does not let read the
   study's images is told so as for any image, as today. Unloading
-  by the page's own controls leaves the address naming what is still open. **Tentative**: Forward loads again what Back unloaded; an image the index does not hold yet
+  by the page's own controls leaves the address naming what is still open. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): Forward loads again what Back unloaded; an image the index does not hold yet
   (one from this computer, the Image Viewer's, or one added since the index was last written) has no address of its
   own, the address staying `/app/<study>`; an address naming an
   image the index does not hold loads nothing: an image already open stays open, and the address is replaced by what
@@ -2187,6 +2192,20 @@ nobody has decided: what the page does there is not a requirement yet.
   and the next Load offers `.ets` files alone, opening at the `.vsi`'s folder where the browser's own picker can; the two
   then open as one image. Test:
   `web-tests/test_cellsens.py`.
+  </details>
+
+- `req/shell/image/cursor` A study declares the image's cursor as data, by the states it reports; the shell draws it, a tool's own icon as the pointer while that tool is on.
+  <details>
+
+  Asked by the owner on 2026-12-18: the pointer over the image looks like the tool in use, set by the study as data and
+  drawn by the shell. A study's `study.json` lists its `cursors`, each with `when`, the states it waits on as an
+  action's (`req/shell/image/keys`), the ones the study reports, and either `cursor`, a CSS keyword, or `icon`, a
+  selector of an `<svg>` on its page (a tool button's own icon), with `hotspot`, the point it acts at in the icon's
+  units. The first whose states all hold is the cursor over the 2D image and over every mark drawn on it; none holding
+  leaves the viewer's own. An icon is drawn 24 pixels across, white over a dark outline so it reads on dark and bright
+  images alike, a crosshair where a browser draws no such cursor; an icon its selector finds no `<svg>` for is a
+  crosshair, with an error naming it. No study's code or stylesheet sets the cursor of the shell's elements. Tests:
+  `web-tests/test_image_cursor_js.py`, `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
@@ -3598,8 +3617,15 @@ nobody has decided: what the page does there is not a requirement yet.
   shell still names no study (`req/shell/study/knows-none`). Test: `web-tests/test_storage_page.py`.
   </details>
 
-- `req/shell/study/article` A study naming an article shows a link to it in the header.
+- `req/shell/study/article` A study naming an article shows a link to it in the header from Public, or earlier where its owner ticks Show the article now.
   <details>
+
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The header's Article link shows from Public, and
+  before Public only while the settings file's `show_article` is true, set by the tick **Show the article now** in
+  Study Setup's Article section, under the article's field, with the hover help "Shows the Article link in the
+  study's header before the study is Public." (both approved by the owner on 2026-12-18). The tick is written in one
+  write and the header follows at once; it is closed where the article's field is. The note below that it is not
+  built yet no longer holds. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The owner names the article in Study Setup's Article section, last on the
   settings page, in the Submitted & Published group (`req/setup/settings`, `req/setup/settings-page`). What follows is the requirement before it, kept for the record.
@@ -3619,6 +3645,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.
   <details>
+
+  Confirmed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the freshness described below is the one
+  wanted, names and stages on another device lagging until one of the reads it names; the lag is recorded as an
+  unsupported case in `web-tests/test_study_settings_page.py`.
 
   Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The owner's design of 2026-12-10, in place of the
   release reading each study's settings file with an id kept in a repository secret: "when the user loads the page for
@@ -3648,7 +3678,7 @@ nobody has decided: what the page does there is not a requirement yet.
   reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what the site says
   of its studies is deployed with it. The directory is `studies.json` beside the page, written by the build at each
   release and never committed. (Its names, stages and descriptions were then read at the release from each study's
-  settings file by an id the release held; that is replaced by the paragraph above.) **Tentative**: a study with no
+  settings file by an id the release held; that is replaced by the paragraph above.) Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): a study with no
   root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`,
   `web-tests/test_study_directory_page.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_published_site.py`,
   `web-tests/test_study_members_page.py`.
@@ -4031,7 +4061,7 @@ nobody has decided: what the page does there is not a requirement yet.
   carries every such value with it, every other key kept, unknown ones included, but for the keys no page reads any more, which the owner listed on 2026-12-13 to be dropped on that save: `extractions`, `curated`, `submissions` and `review`. The fallback is what the study's `study.json` holds while
   it still holds the key, which the studies of today do until each one's settings file is seen to hold them all, the
   keys then leaving `study.json`; after that, and for a study set up from then on: its id as its name, no
-  description, no article, the channels its files name, 4 areas, a green ring, and each measure labelled by its key. **Tentative**: a study with
+  description, no article, the channels its files name, 4 areas, a green ring, and each measure labelled by its key. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): a study with
   no root, the Image Viewer, keeps `title`, `description` and `channels` in `study.json`, having no settings file.
   Test: `web-tests/test_study_root.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_study_contract.py`.
   </details>
@@ -4064,7 +4094,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the algorithm: each version's precision and recall is recorded."; Analyze, "Locked models replace the algorithm's
   answer in the study's numbers."; Review, "The results are frozen: the locked models are committed and the scores
   published. Locking and data are closed." The phrase a stage change's dialog uses for the action is "locking an image's
-  model". **Tentative**: locking stays closed in Setup, as marking was; and the batch run closes in Review and Public.
+  model". Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): locking stays closed in Setup, as marking was; and the batch run closes in Review and Public.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-map.md`, `dev/requirements/study-stages-spec.md`, WP6), in place of PreGT, GT,
   PostGT and Published. The stage is a key of the study file (`req/shell/study/one-file`), read, signed in or not (a visitor who never signs in reads the link-shared study file by the site's key, once on load, the one read the page makes of Google signed out; the switcher lists the study on show by the stage so read, Public listed and Review not, and `study.json`'s stage stands in until the read answers or if it fails), when the study comes in, when the user signs in
@@ -4403,7 +4433,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/images-models`), filling the window's height with its own scrolling. Below it the rail is the table of
   contents of the one scrolling page of settings (`req/setup/settings-page`), and choosing one of its sections swaps
   the main column to that page. Each of the two keeps its scroll while the other shows. Literature and Results are
-  sections of the settings page, no longer tabs. **Tentative**: the page opens on Images & Models, every folder's
+  sections of the settings page, no longer tabs. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the page opens on Images & Models, every folder's
   images listed. The page still has no image viewer and no left bar. Test: `web-tests/test_setup_page.py` with
   `web-tests/setup_layout_driver.mjs`. What follows is the requirement before it, kept for the record.
 
@@ -4419,7 +4449,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Images held is Images & Models', Sources' and Image View Defaults'; Ground Truth's set-up of Analysis Files is gone
   (`req/shell/ground-truth/setup`) and its counts are Models'; People is Permissions. Results is as it was, its layout
   still open, only placed under the new rail (`req/setup/results`). No row carries a badge saying where its value
-  lives: Sources says it once. **Tentative**: the page opens on Images & Models, every folder's images listed, as it
+  lives: Sources says it once. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the page opens on Images & Models, every folder's images listed, as it
   opened on Images; choosing a tab with sub-tabs chooses its first. What follows is the layout before it, kept for the
   record. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
 
@@ -4623,7 +4653,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
   model (`#<sha>+model`). Each is copied by a click, the status line saying "Link copied." (approved by the owner, 2026-12-09).
-  A refused copy says "Could not copy the link." (tentative). **Tentative**: each is a link-shaped control showing its address; an image the index does not hold yet has no Open ↗ and no links until the
+  A refused copy says "Could not copy the link." (tentative). Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): each is a link-shaped control showing its address; an image the index does not hold yet has no Open ↗ and no links until the
   index is written, which the page does as it lists the folder.
 
   Set by the owner on 2026-11-24 and 2026-11-25, and changed on 2026-12-08 (missingbulb/RaunTruth#1320, step 2): the image dialog is
@@ -4634,8 +4664,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`, `web-tests/test_setup_images_page.py`, `web-tests/test_image_address_page.py`.
   </details>
 
-- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
+- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
+
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1644): As members see it is a button opening the study's
+  Open Image dialog over Setup (`req/setup/images-models/as-members`), no longer a switch redrawing the list, and By
+  folder is the list's only way. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-16. The detail pane shows the image's tags as the study page's tag field does: its
   chips inside one field, a folder's dashed and a hidden tag marked off the page, and a tag typed into the field and
@@ -4673,7 +4707,7 @@ nobody has decided: what the page does there is not a requirement yet.
   grouped by the grouping tag, no hidden tag, no checkbox. **The rail's folders** scroll the list to the folder.
   **Removed**: the Study images heading, Group Load by and Hide images tagged as controls (`req/setup/tags-panel`),
   and the Study index line while all is well, its sentence now the hover help on the image count; an index not
-  written, or not made by this page, stays a visible line. **Tentative**: the rail's folders no longer filter the
+  written, or not made by this page, stays a visible line. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the rail's folders no longer filter the
   list, so a selection survives choosing one; the phone layout folds the tags pane above the list and the detail
   pane under it. Approved by the owner on 2026-12-15: the new words and hover help. Test:
   `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs` and
@@ -4701,12 +4735,29 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/extractions/summary`), one read per folder, sent with the others once the settings file is in
   (`req/shell/study/reads`). A row whose model is newer than its summary entry, or has none, shows what is known and
   nothing else: its thumbnail with no drawing, its lock and its last edit, and "—" for the count, with no mark and no
-  line about it; opened, its model's facts show "—" the same way. **A row opened comes into view**, with what it opens, when it is opened below the fold, by a click. **Nothing in the list moves once it is shown**: the settings file gives the Study images section, its hide rule included, before the rows are listed, so the section is drawn from it whether or not the index is written, and the list's head waits for it; a study hiding no tag keeps no blank room for tags, and offline the section is not drawn, the study's settings being unknown. Updating the folder's previews brings it up to date. **Tentative**: Unlocked counts the images with a model that
+  line about it; opened, its model's facts show "—" the same way. **A row opened comes into view**, with what it opens, when it is opened below the fold, by a click. **Nothing in the list moves once it is shown**: the settings file gives the Study images section, its hide rule included, before the rows are listed, so the section is drawn from it whether or not the index is written, and the list's head waits for it; a study hiding no tag keeps no blank room for tags, and offline the section is not drawn, the study's settings being unknown. Updating the folder's previews brings it up to date. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): Unlocked counts the images with a model that
   is not locked; the thumbnail of an image with no preview is the store's own small picture or none;  an image's tags and description are edited in the row opened, as the Tags box did; Update
   previews is a button at the head of a folder's rows, while the stage lets the study's data change. Test:
   `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
+- `req/setup/images-models/as-members` Images & Models' As members see it opens, over Study Setup, the study page's own Open Image dialog, listing what a member is shown, with no Open button.
+  <details>
+
+  Asked by the owner in the review of missingbulb/RaunTruth#1643 and built on 2026-12-18 (missingbulb/RaunTruth#1644), in place
+  of the switch that redrew the list (`req/setup/images-models`). **As members see it** is one button over the list,
+  with By folder gone from beside it. It opens the dialog the study page opens from Load (`req/shell/drive/dialog`,
+  `req/shell/load/study-images`), the same markup and the same code: the study index read afresh, the images its
+  hiding hides left out (`req/shell/data/hidden`), no hidden tag on a card or a chip (`req/shell/data/hidden-tags`),
+  flat by name, the chips, each card's thumbnail from its folder's previews, its model's icon, Wanted, its size and
+  when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
+  double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
+  list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
+  owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
+  out, no hidden tag, nothing to open." Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs`.
+  </details>
 - `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
   <details>
 
@@ -4873,8 +4924,11 @@ nobody has decided: what the page does there is not a requirement yet.
   extractions folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
-- `req/setup/permissions` Study Setup's People & sharing section shows the sharing corrections as one-line cards, above a table of people against Sees, Hands in models and Manages.
+- `req/setup/permissions` Study Setup's People & sharing section shows the sharing corrections as one-line cards, above a table of people against Sees, Submits models and Manages.
   <details>
+
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). The middle level is named **Submits models**, in
+  the table's head and wherever the page says it, in place of Hands in models. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-15. The sub-tab is the People & sharing section of the settings page, in the
   Initialize group (`req/setup/settings-page`); what it shows and reads is unchanged. What follows is the requirement before it, kept for the record.
@@ -4885,7 +4939,7 @@ nobody has decided: what the page does there is not a requirement yet.
   sharing check finds (`req/setup/sharing-check`) is a card of one line: the item, what to change, and its Fix or its
   link; a card unfolds to the picture of Drive's own dialog. Below, a table with a row per person and the three levels
   as columns, a mark where the person holds the level; a person who holds none is not listed; anyone with the link is
-  said once, beside the table. **Tentative**: someone who may write some of the data folders and not all holds Hands
+  said once, beside the table. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): someone who may write some of the data folders and not all holds Hands
   in models in part, the mark saying how many of the folders, a folder whose sharing could not be read being one they
   are not known to write; the links to Drive's sharing forms are one for the root
   and one per data folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
@@ -4893,6 +4947,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/promote` Study Setup promotes the study to the next stage and moves it back, and promoting to Review freezes locking and data.
   <details>
+
+  Changed by the owner on 2026-12-17: every stage change, promoting to Review included, asks in one dialog of three parts: a line
+  saying what the move means (at most 15 words), then Gained and Lost, a short list each of what the owner ("You"), members or
+  everyone can do or see after the move and could not before, or could before and no longer can. A list with nothing in it shows no
+  heading. The texts are the owner's, one per move between neighbouring stages, in `web/shell/stages.js`; every action the stage
+  table opens or closes by a move stands in its lists. Promoting to Review's own freeze dialog and its Freeze button are gone, the
+  freeze told by its Lost list. This replaces the dialog's two sentences of 2026-11-25 below.
 
   Changed by the owner on 2026-12-09: the strip carries less. Each stage is a block in its own colour holding its name alone,
   centred; the current one is taller, in larger type and outlined in white, the others dimmed. Hovering a stage, anywhere on its
@@ -4943,7 +5004,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `study.json`; the settings file's `measures` labels are not read (`req/shell/study/settings`). The hint line is
   hover help on Show results. Approved by the owner on 2026-12-15: that hover help's words. What follows is the requirement before it, kept for the record.
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Results' layout is still open. It is
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Results' layout is still open; on 2026-12-18 the owner chose to decide it once a study reaches that phase (missingbulb/RaunTruth#1668). It is
   as it was, only placed under the new rail (`req/setup/aspects`) as the fourth tab. Each locked model is read from
   its file beside its image, by the id the lock names. The label of each measure is the settings file's
   (`req/shell/study/settings`); what a measure counts stays `study.json`'s.
@@ -4990,7 +5051,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `study.json`'s standing in only where the file says nothing. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
   changed. The refusals read "A study needs a name." and "An article is a link, starting https://."
   (approved by the owner on 2026-12-09, who minds text that is always on show, not a line that explains an error).
-  **Tentative**: the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
+  Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.
@@ -5045,6 +5106,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/view-defaults` Study Setup's Image view defaults section holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
   <details>
 
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1422). Depth colouring is built: each channel's row has
+  the 3D view's Colour by depth tick and, ticked, its palette picker in the colour picker's place, the same code
+  (`web/study/image/depth_pickers.js`), on every channel whether or not the study's images are stacks. A tick or a
+  palette chosen writes the channel's `depth`, the palette's key, or `null` unticked, as a moved point is written; the
+  study page's 3D view then starts that channel coloured by depth in that palette. The note below that it is not built
+  yet no longer holds. What follows is the requirement before it, kept for the record.
+
   Changed by the owner on 2026-12-15. The sub-tab is the Image view defaults section of the settings page, in the
   Initialize group (`req/setup/settings-page`); what it holds is unchanged. What follows is the requirement before it, kept for the record.
 
@@ -5056,7 +5124,7 @@ nobody has decided: what the page does there is not a requirement yet.
   projection stays a matter of the code, in `study.json`. The control is as narrow as on the study page, not the width
   of the column. What is set there is what an image first shows with on the study page: it is written to the settings
   file's `channels` (`req/shell/study/settings`), in one write a moment after the last change, and said on the status
-  line; a point moved and put back where it was writes nothing. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). **Tentative**: with no
+  line; a point moved and put back where it was writes nothing. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): with no
   image open the control has no pixels to show, so it shows the rows alone; a channel's name and description are
   edited in fields under the control, the control itself having none; a study that hides its channel rows
   (`view.hide`) shows the z-distance alone. Test: `web-tests/test_setup_settings_page.py`,
@@ -5147,7 +5215,7 @@ nobody has decided: what the page does there is not a requirement yet.
   folder in the repo, its `study.json`, its algorithm, its model format and its scorer (`req/setup/github-facts`), and
   its UI controls (its page part), as rows of plain names, with one Open ↗, to the study's folder on GitHub. The
   folders the study's images come from are added and taken out here (`req/shell/data/folders`), in the Google Drive
-  section, while the stage lets the study's data change. **Tentative**: the sections' heads read Google Drive and
+  section, while the stage lets the study's data change. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
   with Remove from study, except the study's top Data folder, which has none, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
@@ -5552,6 +5620,15 @@ starting the longest of its tests first on two workers per core (set by the owne
   while both are here. Writing a record splits it, a study left with no part losing its file; reading
   joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.
+  </details>
+
+- `req/checks/test-browser` The page tests' browser keeps what it writes in memory.
+  <details>
+
+  Set by the owner on 2026-12-17. A test run's temporary files, which hold the browsers' profiles, caches and shared
+  memory, live on a memory filesystem with 2 GiB free that runs what a test writes there: the test image's `/tmp`
+  (`dev/tools/test-image/run.sh`), elsewhere `/dev/shm` where it is one; the run's header says where they went.
+  Test: `web-tests/test_test_browser.py`.
   </details>
 
 - `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.

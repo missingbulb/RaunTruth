@@ -313,9 +313,9 @@ VIEWS.push(["setup-analyze", async () => {
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
   await page.click("#stage-menu > summary");
   await page.click("#stage-up");
-  await page.waitForFunction(() => document.querySelector("#stage-freeze-dlg").open);
+  await page.waitForFunction(() => document.querySelector("#stage-change-dlg").open);
   opens.opener++;
-  await read(page, "setup-analyze~open-stage-freeze-dlg");
+  await read(page, "setup-analyze~open-stage-change-dlg");
   return page;
 }]);
 VIEWS.push(["setup-folder", async () => {

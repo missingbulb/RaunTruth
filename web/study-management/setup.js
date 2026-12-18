@@ -15,7 +15,7 @@ import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { stageAllows as allows, STAGES, NAME } from "../shell/stages.js";
-import { readStage as readStageOf, stageTag, showStage, stagePopup } from "../shell/study_stage.js";
+import { readStage as readStageOf, stageTag, showStage, showArticle, stagePopup } from "../shell/study_stage.js";
 import { welcome } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
@@ -37,6 +37,7 @@ import { sizeText } from "../base/text.js";
 import { html, fragment } from "../base/dom.js";
 import { throttle } from "../storage/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
+import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
 import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
@@ -271,7 +272,7 @@ function swap() {
         return status("Error: " + (/** @type {Error} */ (e).message || e), true);
       }
     }
-    manifest = null; $("#notice").hidden = true; $("#tip").hidden = true;
+    manifest = null; members.left(); $("#notice").hidden = true; $("#tip").hidden = true;
     try { await mountStudy(id, read); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
   });
@@ -326,7 +327,7 @@ async function mountNow(id, read) {
   selector.draw();
   document.title = `Study Setup · ${manifest.title}`; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  showArticle($, manifest);
   log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   showStage($, manifest);
@@ -396,6 +397,9 @@ const setup = {
   leave() {},
 };
 const dm = dataMode({ ...lent, setup, menus: menusIn, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
+// As members see it: the study page's Open Image dialog, over Setup (req/setup/images-models/as-members)
+const members = membersView({ $, readJSON, writeJSON, signIn, manifest: () => manifest, offline: () => net.isOffline() });
+$("#images-members").onclick = () => members.open();
 attach(dm);
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds

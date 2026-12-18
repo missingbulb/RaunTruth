@@ -84,9 +84,9 @@
             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
           ]
         },
-        {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article",
+        {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article", "steady": "hidden: it shows from Public, which no path reaches, or where the owner ticks Show the article now, which no path does",
           "rule": [
-            {"when": {"namesArticle": [false]}, "is": "hidden"}
+            {"is": "hidden", "about": "before Public it shows only where the owner ticked Show the article now (approved by the owner on 2026-12-18)"}
           ]
         },
         {"name": "Dark/light switch", "select": "#theme", "control": true, "req": "req/shell/header", "steady": "always shown"},
@@ -679,7 +679,7 @@
                     {"name": "The images' title bar", "select": "#images-top", "req": "req/setup/images-models",
                       "children": [
                         {"name": "How many images", "select": "#images-count", "req": "req/setup/images-models"},
-                        {"name": "By folder or as members see it", "select": "#images-as", "req": "req/setup/images-models"}
+                        {"name": "As members see it", "select": "#images-members", "control": true, "req": "req/setup/images-models/as-members"}
                       ]
                     },
                     {"name": "Folders' message", "select": "#data-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/mode",
