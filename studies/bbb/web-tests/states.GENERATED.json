@@ -1458,6 +1458,20 @@
     "parent": "Model view section"
    },
    {
+    "name": "2D view section",
+    "select": "#model-view-2d",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "2D view section's title",
+    "select": "#model-view-2d-title",
+    "control": false,
+    "box": false,
+    "parent": "2D view section"
+   },
+   {
     "name": "Model edit section",
     "select": "#model-edit",
     "control": false,
@@ -1470,6 +1484,20 @@
     "control": false,
     "box": false,
     "parent": "Model edit section"
+   },
+   {
+    "name": "Areas section",
+    "select": "#areas-looks",
+    "control": false,
+    "box": false,
+    "parent": "Settings page"
+   },
+   {
+    "name": "Areas section's title",
+    "select": "#areas-looks-title",
+    "control": false,
+    "box": false,
+    "parent": "Areas section"
    },
    {
     "name": "Analyze group's name",
@@ -1961,8 +1989,12 @@
       "Tagging settings's title": "gone",
       "Model view section": "gone",
       "Model view section's title": "gone",
+      "2D view section": "gone",
+      "2D view section's title": "gone",
       "Model edit section": "gone",
       "Model edit section's title": "gone",
+      "Areas section": "gone",
+      "Areas section's title": "gone",
       "Analyze group's name": "gone",
       "Results": "gone",
       "Results's title": "gone",
@@ -2214,8 +2246,12 @@
       "Tagging settings's title": "gone",
       "Model view section": "gone",
       "Model view section's title": "gone",
+      "2D view section": "gone",
+      "2D view section's title": "gone",
       "Model edit section": "gone",
       "Model edit section's title": "gone",
+      "Areas section": "gone",
+      "Areas section's title": "gone",
       "Analyze group's name": "gone",
       "Results": "gone",
       "Results's title": "gone",

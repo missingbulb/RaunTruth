@@ -1,6 +1,7 @@
 // A study's looks (req/setup/settings/looks): each colour and line width it draws over the image, declared in its study.json with
-// a default, and what the owner changed of them, kept in the settings file's `looks`.
+// a default, beside the shell's own that every study draws, and what the owner changed of them, kept in the settings file's `looks`.
 "use strict";
+import shellLooks from "./shell_looks.json" with { type: "json" };
 
 /**
  * A theme's colours, or one colour for both
@@ -12,7 +13,7 @@
  */
 /**
  * The section of Study Setup that sets a look
- * @typedef {"view" | "edit" | "cards"} LookPart
+ * @typedef {"view" | "view2d" | "edit" | "cards" | "areas"} LookPart
  */
 /**
  * What the owner changed of the looks, by key
@@ -23,7 +24,9 @@
  * @typedef {DeclaredLook & { set: { colour?: string, width?: number } }} Look
  */
 
-export const PARTS = /** @type {const} */ (["view", "edit", "cards"]);
+export const PARTS = /** @type {const} */ (["view", "view2d", "edit", "cards", "areas"]);
+// the looks of what the shell draws over every study's image, its areas
+const SHELL = /** @type {readonly DeclaredLook[]} */ (shellLooks);
 export const WIDTHS = /** @type {const} */ ({ min: 0.25, max: 8 });
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -47,11 +50,11 @@ export function lookSetOf(v) {
   return out;
 }
 
-// the study's declared looks with what the settings file set of each; what it sets of a look not declared, or a width of one drawn
-// at no width, is left out
+// the shell's looks and the study's declared ones, with what the settings file set of each; what it sets of a look not declared, or a
+// width of one drawn at no width, is left out
 /** @param {readonly DeclaredLook[] | undefined} declared @param {LookSet | undefined} set @returns {Look[]} */
 export function looksOf(declared, set) {
-  return (declared ?? []).map((d) => {
+  return [...SHELL, ...(declared ?? [])].map((d) => {
     const s = set?.[d.key] ?? {};
     return { ...d, set: { ...(d.colour != null && s.colour ? { colour: s.colour } : {}), ...(d.width != null && s.width != null ? { width: s.width } : {}) } };
   });

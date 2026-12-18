@@ -430,7 +430,9 @@ const literature = setupLiterature({ $, reader, place, calls, study: () => manif
 const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), tagging: taggingPanel(lent), algorithm: algorithmPanel(lent),
   sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent),
   looks_view: looksPanel(lent, { section: "#model-view", part: "view", rows: "[data-looks=view]" }),
+  looks_view2d: looksPanel(lent, { section: "#model-view-2d", part: "view2d", rows: "[data-looks=view2d]" }),
   looks_edit: looksPanel(lent, { section: "#model-edit", part: "edit", rows: "[data-looks=edit]" }),
+  looks_areas: looksPanel(lent, { section: "#areas-looks", part: "areas", rows: "[data-looks=areas]" }),
   looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }) };
 for (const p of Object.values(panels)) attach(p);
 

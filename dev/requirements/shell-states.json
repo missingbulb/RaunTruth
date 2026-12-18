@@ -836,9 +836,19 @@
                     {"name": "Model view section's title", "select": "#model-view-title", "req": "req/setup/settings/looks"}
                   ]
                 },
+                {"name": "2D view section", "select": "#model-view-2d", "req": "req/setup/settings/looks",
+                  "children": [
+                    {"name": "2D view section's title", "select": "#model-view-2d-title", "req": "req/setup/settings/looks"}
+                  ]
+                },
                 {"name": "Model edit section", "select": "#model-edit", "req": "req/setup/settings/looks",
                   "children": [
                     {"name": "Model edit section's title", "select": "#model-edit-title", "req": "req/setup/settings/looks"}
+                  ]
+                },
+                {"name": "Areas section", "select": "#areas-looks", "req": "req/setup/settings/looks",
+                  "children": [
+                    {"name": "Areas section's title", "select": "#areas-looks-title", "req": "req/setup/settings/looks"}
                   ]
                 },
                 {"name": "Analyze group's name", "select": "#group-analyze", "req": "req/setup/settings-page"},

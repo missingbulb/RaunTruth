@@ -107,7 +107,7 @@
 .mask-marks .fill { fill: var(--white); fill-opacity: .07; stroke: none; }
 @keyframes mask-pulse { from { stroke-opacity: 1; } to { stroke-opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .mask-marks .edge { animation-duration: 6s; } }
-.lasso-live { fill: var(--fill-faint); stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.lasso-live { fill: var(--fill-faint); stroke: var(--look-area-drawing, var(--white)); stroke-width: var(--look-area-drawing-w, 1.5px); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 #mask-3d .lasso-live { fill: none; }
 #mask-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: var(--z-image-draw); overflow: visible; }
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }

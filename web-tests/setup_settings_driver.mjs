@@ -254,7 +254,8 @@ await section("Tagging settings", async () => {
     measures: document.querySelectorAll("[id^=set-measure-], .set-measures").length }));
   await check(!gone.said && !gone.measures, "no Images with a model, no Locked, no Label of a measure on the settings page", gone);
   // the preview: n × n areas, one framed, the ring in its colour, following a change before the write is in
-  const preview = () => page.evaluate(() => { const p = document.querySelector("[data-panel=tagging] .tagging-preview"); return { cells: p.querySelectorAll(".cells rect").length, framed: !!p.querySelector(".framed[width]"), ring: getComputedStyle(p.querySelector(".ring")).stroke }; });
+  const preview = () => page.evaluate(() => { const p = document.querySelector("[data-panel=tagging] .tagging-preview"), f = p.querySelector(".framed");
+    return { cells: p.querySelectorAll(".cells rect").length, framed: !!f.getAttribute("width"), at: ["x", "y"].map((k) => Math.round(+f.getAttribute(k))), picture: !!p.querySelector(".picture svg"), ring: getComputedStyle(p.querySelector(".picture .ring") ?? p.querySelector(".ring")).stroke }; });
   const rgb = (hex) => `rgb(${[1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(", ")})`;
   // nothing set in the study's file or its code: the controls and the preview show what a tagger gets, the whole field and the
   // page's own ring colour, and nothing is written
@@ -266,7 +267,8 @@ await section("Tagging settings", async () => {
   before = study(); n = writes();
   await unsettled(page).selectOption("#set-areas", "6");
   await w8.asked;
-  await check((await preview()).cells === 36 && (await preview()).framed, "areas per image set to 6 × 6, the preview draws 36 areas, one framed, before the write is in", await preview());
+  await check((await preview()).cells === 36 && (await preview()).framed && (await preview()).picture && (await preview()).at.join() === "80,20",
+    "areas per image set to 6 × 6, the preview draws 36 areas over the study's picture, the one holding its ring framed, before the write is in", await preview());
   drive.hold = () => null; w8.release();
   await idle(page);
   await check(writes() === n + 1 && study().truth?.areas === 6 && JSON.stringify(without(study(), "truth")) === JSON.stringify(without(before, "truth")), "changing areas per image makes one write", study().truth);
@@ -324,7 +326,7 @@ await section("Looks", async () => {
   await aspect(page, "model-view");
   await idle(page);
   // each section's rows: label, colour, width, whether its reset shows; and whether the section and its rail entry show
-  const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging"].map((id) => {
+  const looks = () => page.evaluate(() => Object.fromEntries(["model-view", "model-edit", "tagging", "areas-looks"].map((id) => {
     const s = document.getElementById(id);
     return [id, { hidden: s.hidden, rail: !document.querySelector(`#setup-rail a[data-section="${id}"]`).hidden,
       rows: [...s.querySelectorAll(".look-row")].map((r) => [r.querySelector("label").textContent, r.querySelector("input[type=color]")?.value ?? null,
@@ -338,7 +340,15 @@ await section("Looks", async () => {
     "model-view": { hidden: false, rail: true, rows: [["Marks", mark, "1.5", false]] },
     "model-edit": { hidden: false, rail: true, rows: [["Pen", "#ff00ff", null, false]] },
     tagging: { hidden: false, rail: true, rows: [["Card outline", "#0000ff", null, false]] },
-  }) && writes() === n, "each look is a row in its part's section, showing its default in the theme on show, none written", got);
+    "areas-looks": { hidden: false, rail: true, rows: [["Area of interest", "#ffffff", "1.5", false], ["Damaged areas", "#ffffff", "1.5", false], ["Area being drawn", "#ffffff", "1.5", false]] },
+  }) && writes() === n, "each look is a row in its part's section, the shell's areas in every study's, showing its default in the theme on show, none written", got);
+  // each of the part's pictures beside the rows of the looks it draws, and drawn in a colour as it is chosen, before any write
+  const figure = () => page.evaluate(() => { const f = document.querySelector("#model-view .look-figure"), c = f?.querySelector(".look-picture svg circle");
+    return f && { rows: [...f.querySelectorAll(".look-figure-rows .look-row")].map((r) => r.dataset.look), stroke: c && getComputedStyle(c).stroke }; });
+  const pictured = await figure();
+  await check(pictured?.rows.join() === "fx-mark" && pictured.stroke === (mark === "#445566" ? "rgb(68, 85, 102)" : "rgb(17, 34, 51)"), "the part's picture stands beside its own rows, drawn in their colours", pictured);
+  await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#00ff00"; c.dispatchEvent(new Event("input", { bubbles: true })); });
+  await check((await figure())?.stroke === "rgb(0, 255, 0)" && writes() === n, "a colour being chosen redraws the picture at once, nothing written", await figure());
   before = study();
   await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#abcdef"; c.dispatchEvent(new Event("change", { bubbles: true })); });
   await idle(page);
@@ -362,8 +372,8 @@ await section("Looks", async () => {
   await aspect(page, "tagging");
   await idle(page);
   got = await looks();
-  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length,
-    "a part the study declares no looks for has no section and no rail entry", got);
+  await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length && !got["areas-looks"].hidden,
+    "a part the study declares no looks for has no section and no rail entry; the shell's areas stay", got);
   await page.context().close();
 });
 

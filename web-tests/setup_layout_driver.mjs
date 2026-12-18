@@ -24,8 +24,8 @@ w.github.serves("teststudy", { schema: { title: "Test model", description: "vers
 const SHARP = shots ? { scale: 2 } : {};
 const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 // the settings page's sections, in the order the page shows them, and the stages' groups they are in
-const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "results", "algorithm", "article"];
-const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings", "Model view", "Model edit"]],
+const SECTIONS = ["about", "people", "sources", "image-view", "literature", "tagging", "model-view", "model-edit", "areas-looks", "results", "algorithm", "article"];
+const GROUPS = [["setup", "Initialize", ["About", "People & sharing", "Folders & sources", "Image view defaults", "Literature"]], ["develop", "Tag & Optimize", ["Tagging settings", "Model view", "Model edit", "Areas"]],
   ["analyze", "Finalize & Analyze", ["Results", "Algorithm"]], ["review", "Submitted & Published", ["Article"]]];
 const marked = (page) => page.evaluate(() => [...document.querySelectorAll("#setup-rail [aria-current=location]")].map((a) => a.dataset.section));
 // the page's scroll ended at the section, whether it glided there or jumped
@@ -79,7 +79,7 @@ await idle(page);
 const layout = await page.evaluate(() => {
   const rail = document.querySelector("#setup-rail");
   const items = [...rail.children].map((e) => e.matches("a[data-section]") ? ["entry", e.dataset.section, e.firstChild.textContent.trim()] : e.id === "rail-folders" ? ["folders", e.querySelectorAll("[data-folder]").length]
-    : ["group", e.dataset.stage, e.querySelector(".rail-stage")?.textContent.trim(), [...e.querySelectorAll("a[data-section]")].map((a) => a.textContent.trim())]);
+    : ["group", e.dataset.stage, e.querySelector(".rail-stage")?.textContent.trim(), [...e.querySelectorAll("a[data-section]:not([hidden])")].map((a) => a.textContent.trim())]);
   // a stage's colour, as its token gives it
   const token = (stage) => { const p = document.createElement("span"); p.style.color = `var(--stage-${stage})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
   const dots = [...rail.querySelectorAll(".rail-group")].map((g) => [getComputedStyle(g.querySelector(".rail-stage"), "::before").backgroundColor, token(g.dataset.stage)]);
@@ -101,8 +101,8 @@ await check(JSON.stringify(layout.items.slice(2)) === JSON.stringify(GROUPS.map(
 await check(layout.dots.length === 4 && layout.dots.every(([dot, token]) => dot === token) && layout.heads.every(([dot, token]) => dot === token),
   "each group's dot, in the rail and on the page, is its stage's colour", { dots: layout.dots, heads: layout.heads });
 await check(layout.heads.map((h) => h[2]).join() === GROUPS.map((g) => g[1]).join(), "the page names its groups as the rail does", layout.heads);
-await check(!layout.subs && layout.sections.map((x) => x[0]).join() === SECTIONS.join() && layout.sections.every((x) => !x[1]),
-  "no sub-tab: the sections are one page, none of them hidden", layout);
+await check(!layout.subs && layout.sections.filter((x) => !x[1]).map((x) => x[0]).join() === SECTIONS.join() && layout.sections.filter((x) => x[1]).map((x) => x[0]).join() === "model-view-2d",
+  "no sub-tab: the sections are one page, none of them hidden but 2D view, of which the study declares no looks", layout);
 await check(layout.images && !layout.page && layout.current.join() === "images", "the page opens on Images & Models, the settings page hidden", layout);
 await check(layout.stages.map((s) => s[0]).join() === "Setup,Develop,Analyze,Review,Public" && layout.stages.filter((s) => s[1] === "step").length === 1,
   "the five stages run across the top, one of them the current", layout.stages);
@@ -290,7 +290,7 @@ await shot(page, "5-phone");
 // a narrow window: the rail is one row across the top, the view under it
 await page.setViewportSize({ width: 600, height: 900 });
 const row = await page.evaluate(() => {
-  const entries = [...document.querySelectorAll("#setup-rail a[data-section]")].map((a) => a.getBoundingClientRect()), view = document.querySelector("#setup-page:not([hidden]), #images-view:not([hidden])").getBoundingClientRect();
+  const entries = [...document.querySelectorAll("#setup-rail a[data-section]:not([hidden])")].map((a) => a.getBoundingClientRect()), view = document.querySelector("#setup-page:not([hidden]), #images-view:not([hidden])").getBoundingClientRect();
   return { tops: [...new Set(entries.map((r) => Math.round(r.top)))], under: entries.every((r) => r.bottom <= view.top + 1), wide: document.documentElement.scrollWidth <= innerWidth };
 });
 await check(row.tops.length === 1 && row.under && row.wide, "at 600 px the rail is one row above the view, the page no wider than the window", row);
