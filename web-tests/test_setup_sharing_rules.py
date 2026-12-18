@@ -60,8 +60,8 @@ def test_the_stage_is_the_study_files_when_it_is_one_of_the_five_and_else_develo
     assert out['stageOf'] == {'fileFive': 'Analyze', 'todayGT': 'Develop', 'todayNull': 'Develop', 'todayOther': 'Develop'}
 
 
-def test_people_hold_the_three_levels_by_what_drive_lists_and_a_part_of_the_data_folders_is_a_part_of_hands_in_models(out):
-    held = {m['email']: (m['sees'], m['hands'], m['manages']) for m in out['holders']['members']}
+def test_people_hold_the_three_levels_by_what_drive_lists_and_a_part_of_the_data_folders_is_a_part_of_submits_models(out):
+    held = {m['email']: (m['sees'], m['submits'], m['manages']) for m in out['holders']['members']}
     assert held == {'m@example.com': (True, None, True), 'v@example.com': (True, {'of': 2, 'holds': 2}, False),
                     'o@example.com': (False, {'of': 2, 'holds': 2}, False), 'b@example.com': (True, {'of': 2, 'holds': 1}, False)}
     assert out['holders']['link'] is True

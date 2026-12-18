@@ -33,7 +33,7 @@ import { redraw } from "../base/redrawn.js";
  */
 /**
  * A person named on the root or the data folders, and which levels they hold
- * @typedef {{ email: string, name: string | null, sees: boolean, hands: { of: number, holds: number } | null, manages: boolean }} Holder
+ * @typedef {{ email: string, name: string | null, sees: boolean, submits: { of: number, holds: number } | null, manages: boolean }} Holder
  */
 
 export { STAGES, stageOf };
@@ -59,7 +59,7 @@ const WHY = {
   named: `Before ${NAME.Review} the root is for the study's named people: anyone with a link could open its files.`,
   link: `From ${NAME.Review} on the study opens by its address, so its root is shared by link.`,
   linked: "Visitors and the lab read it with no sign-in, so it is shared by link.",
-  writer: "In this stage people hand in models: someone besides the link must be able to add files to this folder.",
+  writer: "In this stage people submit models: someone besides the link must be able to add files to this folder.",
   linkEdit: "Anyone with the link may edit it, which no stage allows; a link that only reads is offered once this is off.",
   unread: "This account may not read its sharing from here, so the page cannot check it.",
 };
@@ -95,7 +95,7 @@ export function corrections(stage, items, sharing) {
 }
 
 // Who holds which of the three levels (req/shell/data/roles), from the root's and the data folders' items: {members: [{email, name,
-// sees, hands, manages}], link}. sees: reads the root; hands: null, or {of, holds}, the data folders there are and the ones the person
+// sees, submits, manages}], link}. sees: reads the root; submits: null, or {of, holds}, the data folders there are and the ones the person
 // is known to write (a folder whose sharing was not read is one of them and held by no one); manages: writes the root; link whether the
 // root is shared by link
 /**
@@ -113,8 +113,8 @@ export function holders(items) {
   };
   for (const p of root?.perms || []) { const m = person(p); if (m) { m.sees = true; m.manages = WRITES.includes(p.role); } }
   for (const it of data) for (const p of it.perms || []) { const m = person(p); if (m && WRITES.includes(p.role)) m.wrote++; }
-  return { members: [...found.values()].map((m) => ({ email: m.email, name: m.name, sees: m.sees, hands: m.wrote ? { of: data.length, holds: m.wrote } : null, manages: m.manages }))
-    .filter((m) => m.sees || m.hands || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
+  return { members: [...found.values()].map((m) => ({ email: m.email, name: m.name, sees: m.sees, submits: m.wrote ? { of: data.length, holds: m.wrote } : null, manages: m.manages }))
+    .filter((m) => m.sees || m.submits || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
 }
 
 // c.then: the item whose link went with this one's, which the same Confirm then shares by link itself
@@ -192,7 +192,7 @@ export function sharingPanel(ctx) {
   }
 
   const MARK = "\u2713";
-  /** @param {Holder} m @param {"sees" | "hands" | "manages"} key */
+  /** @param {Holder} m @param {"sees" | "submits" | "manages"} key */
   const level = (m, key) => {
     const v = m[key];
     const text = !v ? "" : v === true || v.holds === v.of ? MARK : `${v.holds} of ${v.of}`;
@@ -213,9 +213,9 @@ export function sharingPanel(ctx) {
     folks.setAttribute("aria-label", "Permissions");
     redraw(folks, .../** @type {HTMLLIElement[]} */ ([
       members.length ? el("li", { className: "people-table" }, el("table", { id: "people-table" },
-        el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Hands in models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
+        el("thead", {}, el("tr", {}, el("td"), ...["Sees", "Submits models", "Manages"].map((t) => el("th", { scope: "col", textContent: t })))),
         el("tbody", {}, ...members.map((m) => el("tr", { "data-email": m.email }, el("th", { scope: "row", className: "who", textContent: m.name ? `${m.name} (${m.email})` : m.email }),
-          level(m, "sees"), level(m, "hands"), level(m, "manages")))))) : null,
+          level(m, "sees"), level(m, "submits"), level(m, "manages")))))) : null,
       link ? el("li", { className: "people-link", textContent: "Anyone with the link reads the root." }) : null,
       members.length || link ? null : el("li", { className: "hint", textContent: "No one is named on the root or the data folders." }),
       el("li", { className: "people-where" }, ...places.flatMap((i) =>

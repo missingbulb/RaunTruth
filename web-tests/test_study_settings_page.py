@@ -13,3 +13,10 @@ def test_the_pages_read_a_studys_settings_from_its_file_and_the_switcher_reads_t
     root = tmp_path / 'drive'
     folder(root)
     run('study_settings_driver.mjs', answers[0], str(root), png)
+
+
+@pytest.mark.unsupported(issue=1422, why="a study renamed elsewhere keeps the name a device last read in its switcher until one of the directory's reads")
+def test_a_device_shows_a_study_by_the_name_it_last_read(answers, tmp_path):
+    root = tmp_path / 'drive'
+    folder(root)
+    run('study_list_lag_driver.mjs', answers[0], str(root))

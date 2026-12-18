@@ -144,6 +144,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   spacing?: { readonly um: number; readonly by: string | null } | null;
   // who marks an image's areas (req/shell/data/annotations)
   areasBy?: "owner" | "taggers" | null;
+  // whether the header shows the article before the study is Public (req/shell/study/article)
+  showArticle?: boolean;
 }
 
 // ---------- the image and the page's state ----------
