@@ -1,0 +1,17 @@
+{
+  "about": "The package host's matrix (req/checks/host-matrix): the page's code that comes from jsDelivr at pinned versions, which never changes behind the page, so that what a load meets is the host's reach alone. held: whether the site's service worker holds a copy of the files a load asks for; changes: what happened to the host's reach; cells: what a load meets for each pair, ok (it loads, at once or late) or fails. The census (dev/tools/build/host_census.py) lists each place in the shell's code that loads from the host, hostLoad(\"<site>\", ...), and holds each site's cell that fails to a test's claim (hostCovering, web-tests/host_cells.mjs), a kept-away reason or the owner's unsupported mark. A study's own loads from the host are its own, outside this table.",
+  "held": {
+    "cached": "a copy the service worker keeps, of any age: it answers from it at once while the copy is fresh, and in place of the host's failure once it is not",
+    "uncached": "no copy kept: the load asks the host"
+  },
+  "changes": {
+    "offline": { "says": "the network went", "knob": "setOffline" },
+    "down": { "says": "the host answers every request with a server error", "knob": "down" },
+    "blocked": { "says": "a network or firewall refuses the host: its requests fail with no answer", "knob": "blocked" },
+    "slow": { "says": "the host answers, late", "knob": "slow" }
+  },
+  "cells": {
+    "cached": { "offline": "ok", "down": "ok", "blocked": "ok", "slow": "ok" },
+    "uncached": { "offline": "fails", "down": "fails", "blocked": "fails", "slow": "ok" }
+  }
+}

@@ -105,10 +105,8 @@ process.on("exit", (code) => {
   if (!check(total <= BUDGET.total_seconds, `the store cells take the budget's ${BUDGET.total_seconds} s at most together`, total) && code === 0) process.exitCode = 1;
 });
 
-// shown: { issue, why, by }, for a cell whose handler the engine's count misses: what the page shows, by() true, proves it ran
-export async function covering(subject, site, held, change, body, { shown } = {}) {
+export async function covering(subject, site, held, change, body) {
   const s = await siteNamed(site), cell = `${site} / ${held} x ${change}`;
-  if (shown && (!Number.isInteger(shown.issue) || shown.issue <= 0 || !String(shown.why ?? "").trim())) throw new Error(`store cell ${cell}: a claim shown by the page names its issue and why`);
   const op = MATRIX.operations[s.op] ?? MATRIX.composed?.[s.op], holds = s.holds ?? op?.holds ?? [];
   if (!op || !holds.includes(held) || !(change in MATRIX.changes)) throw new Error(`store cell ${cell}: the site (op ${s.op}) holds ${holds.join(", ") || "nothing the table names"}; the census says what is wrong`);
   const kind = met(held, change, op);
@@ -121,8 +119,7 @@ export async function covering(subject, site, held, change, body, { shown } = {}
   const began = performance.now(), counted = await counting(subject);
   let value, ran = null, answered = false;
   // what Drive answered read before the count ends: Chromium's ending its DevTools session lifts the page's offline
-  let seen = false;
-  try { value = await body(); if (shown) seen = await shown.by(); answered = await answeredAs(kind, change, theCase(), subject, google); } finally { ran = await counted?.(); }
+  try { value = await body(); answered = await answeredAs(kind, change, theCase(), subject, google); } finally { ran = await counted?.(); }
   const took = (performance.now() - began) / 1000, calls = theCase();
   cells[`${site}/${held}/${change}`] = +took.toFixed(3);
   if (!ran) { console.log(`store cell ${cell}: run with no proof, as this engine counts no calls`); return value; }
@@ -130,8 +127,7 @@ export async function covering(subject, site, held, change, body, { shown } = {}
   const handler = s.handlers[kind] && ran(s.file, s.handlers[kind]);
   // every handler's count, so a failure says which outcome the site met instead
   const each = Object.fromEntries(Object.entries(s.handlers).map(([k, at]) => [k, ran(s.file, at)?.calls ?? null]));
-  if (shown) check(seen, `store cell ${cell}: the ${kind} handler of "${site}" ran, as the page shows (#${shown.issue}: ${shown.why})`, { counted: handler?.calls ?? null });
-  else check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each, drive: calls.map((c) => `${c.method} ${c.kind} ${c.id ?? c.parent ?? ""} ${c.status ?? "no answer"}`) } : "the handler is not written at the site");
+  check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each, drive: calls.map((c) => `${c.method} ${c.kind} ${c.id ?? c.parent ?? ""} ${c.status ?? "no answer"}`) } : "the handler is not written at the site");
   check(took <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s`, { took });
   return value;
 }

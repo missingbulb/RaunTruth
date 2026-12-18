@@ -1,4 +1,4 @@
-// Runs an image's areas file (web/study/image/image_areas.js) under Node against an in-memory Drive, case by case, and
+// Runs an image's areas file (web/storage/image_areas.js) under Node against an in-memory Drive, case by case, and
 // prints each case's outcome as one JSON object for test_image_areas.py to judge.
 //   node web-tests/image_areas_driver.mjs
 import path from "node:path";
@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ia = await import(path.join(repo, "web", "study", "image", "image_areas.js"));
+const ia = await import(path.join(repo, "web", "storage", "image_areas.js"));
 
 // an in-memory Drive: the public reader's calls (named, text, and fresh: the same, past any cache) and the signed-in
 // writer's (create, replace, trash), each counted
@@ -21,16 +21,18 @@ function memoryDrive() {
     text: async (id) => (calls.push(["text", id]), files.find((f) => f.id === id).body),
   };
   reader.fresh = reader;
+  // the layer's writer answers an outcome; these cases meet ok alone
+  const answers = (f) => (...a) => ({ orThrow: () => f(...a) });
   const writer = {
-    create: async (parent, name, blob) => {
+    create: answers(async (parent, name, blob) => {
       writes.push(["create", name]); const g = add({ parent, name, body: await blob.text() });
       return { id: g.id, sha256Checksum: sha(g.body) };
-    },
-    replace: async (id, blob) => {
+    }),
+    replace: answers(async (id, blob) => {
       const f = files.find((g) => g.id === id);
       writes.push(["replace", f.name]); f.body = await blob.text(); f.modified = new Date(clock += 1000).toISOString();
       return { id, sha256Checksum: sha(f.body) };
-    },
+    }),
     trash: async (id) => { writes.push(["trash", files.find((g) => g.id === id).name]); files.find((g) => g.id === id).trashed = true; },
   };
   return { files, calls, writes, add, reader, writer };
@@ -47,7 +49,7 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
 // a first area creates the file beside the image; a second is added to what the file holds; one another writer added
 // meanwhile is kept (req/shell/data/areas-file)
 await attempt("save", async () => {
-  const d = memoryDrive(), save = (change) => ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change });
+  const d = memoryDrive(), save = (change) => ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change }).orThrow();
   const first = await save(ia.withArea("damaged", SQ, "ada@acme.example", "2026-12-17T10:00:00.000Z"));
   const created = { writes: [...d.writes], parent: d.files[0].parent, body: body(d), file: first.file?.id === d.files[0].id, doc: first.doc };
   d.calls.length = 0;
@@ -63,13 +65,13 @@ await attempt("save", async () => {
 // emptying a kind writes the file with that kind empty, the other kept, never trashing it; where there is no file
 // nothing is written
 await attempt("empty", async () => {
-  const d = memoryDrive(), save = (change) => ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change });
+  const d = memoryDrive(), save = (change) => ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change }).orThrow();
   await save(ia.withArea("damaged", SQ, "ada@acme.example", "2026-12-17T10:00:00.000Z"));
   await save(ia.withArea("interest", BIG, "ada@acme.example", "2026-12-17T10:00:01.000Z"));
   d.writes.length = 0;
   const emptied = await save(ia.without("damaged"));
   const none = memoryDrive();
-  const nothing = await ia.saveAreas({ reader: none.reader, writer: none.writer, folder: "D", image: IMG, names: NAMES, change: ia.without("interest") });
+  const nothing = await ia.saveAreas({ reader: none.reader, writer: none.writer, folder: "D", image: IMG, names: NAMES, change: ia.without("interest") }).orThrow();
   out.empty = { writes: d.writes, body: body(d), files: d.files.filter((f) => !f.trashed).length, outlines: ia.outlinesOf(emptied.doc),
     nothing: { writes: none.writes, files: none.files.length, file: nothing.file ?? null, outlines: ia.outlinesOf(nothing.doc) } };
 });
@@ -83,14 +85,14 @@ await attempt("parse", async () => {
     interest: "no" }));
   const d = memoryDrive();
   d.add({ parent: "D", name: NAME, body: ia.areasText(doc) });
-  await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change: ia.withArea("interest", BIG, "ada@acme.example", "2026-12-17T10:00:00.000Z") });
+  await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change: ia.withArea("interest", BIG, "ada@acme.example", "2026-12-17T10:00:00.000Z") }).orThrow();
   out.parse = { bad, kept: ia.outlinesOf(doc), rewritten: body(d) };
 });
 
 // an image whose name another in its folder shares once the extension is dropped has no areas file: nothing asked or written
 await attempt("repeated", async () => {
   const d = memoryDrive(), twins = [IMG.name, "acme.tif"];
-  const saved = await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: twins, change: ia.withArea("damaged", SQ, "a", "b") });
+  const saved = await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: twins, change: ia.withArea("damaged", SQ, "a", "b") }).orThrow();
   const read = await ia.readAreas({ reader: d.reader, folder: "D", image: IMG, names: twins });
   out.repeated = { saved, read: { file: read.file, outlines: ia.outlinesOf(read.doc) }, calls: d.calls, writes: d.writes };
 });
@@ -101,7 +103,7 @@ await attempt("twins", async () => {
   const older = d.add({ parent: "D", name: NAME, body: ia.areasText(ia.withArea("damaged", SQ, "a", "b")(ia.parseAreas("{}"))) });
   const newer = d.add({ parent: "D", name: NAME, body: ia.areasText(ia.withArea("damaged", TRI, "a", "b")(ia.parseAreas("{}"))) });
   const read = await ia.readAreas({ reader: d.reader, folder: "D", image: IMG, names: NAMES });
-  await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change: ia.withArea("interest", BIG, "a", "b") });
+  await ia.saveAreas({ reader: d.reader, writer: d.writer, folder: "D", image: IMG, names: NAMES, change: ia.withArea("interest", BIG, "a", "b") }).orThrow();
   out.twins = { read: read.file?.id === newer.id, outlines: ia.outlinesOf(read.doc), writes: d.writes,
     older: ia.outlinesOf(ia.parseAreas(older.body)), newer: ia.outlinesOf(ia.parseAreas(newer.body)) };
 });

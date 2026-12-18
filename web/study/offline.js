@@ -14,6 +14,7 @@ import { every, within } from "../base/pacing.js";
 import { studyPlace } from "../storage/study_root.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { redraw } from "../base/redrawn.js";
+import { hostLoad } from "../formats/package_host.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -151,8 +152,9 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   let listing = null;
   /** @returns {Promise<StudyFiles[]>} */
   const studyFiles = () => (listing ||= (async () => {
-    const [listed, lock, vendored] = await Promise.all([new URL("../studies.json", import.meta.url), /** @type {string} */ (CORE.at(-1)), new URL("../vendor/wheels.json", import.meta.url)]
-      .map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }));
+    const json = async (/** @type {string | URL} */ u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); };
+    const [listed, lock, vendored] = await Promise.all([json(new URL("../studies.json", import.meta.url)), hostLoad("offline.listing", () => json(/** @type {string} */ (CORE.at(-1)))),
+      json(new URL("../vendor/wheels.json", import.meta.url))]);
     return Promise.all(/** @type {ListedStudy[]} */ (listed).map(async (s) => {
       const m = /** @type {StudyManifest} */ (complete(/** @type {StudyJson} */ (await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json()), s.id));
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
@@ -361,7 +363,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
         const end = calls?.begin("python", "Python and its packages");
         let got = 0;
         try {
-          for (const url of python) {
+          await hostLoad("offline.python", async () => { for (const url of python) {
             if (signal.aborted) break;
             const r = await fetch(url, { signal });
             if (!r.ok) throw new Error(`${url.split("/").pop()}: HTTP ${r.status}`);
@@ -373,7 +375,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
               end?.says?.(`Python and its packages · ${Math.min(100, Math.floor((100 * got) / (pythonBytes || 1)))}%`);
               say();
             }
-          }
+          } });
           end?.(); if (!signal.aborted) rowState(pyRow, "done");
         } catch (e) { end?.(/** @type {Error} */ (e).name === "AbortError" ? undefined : e); throw e; }
       }

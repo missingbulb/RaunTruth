@@ -1,6 +1,7 @@
 // An Olympus cellSens image (req/shell/image/cellsens): a .vsi, whose tag tree says what the image is, and beside it
 // _<name>_/stack1/frame_t_0.ets, whose tiles hold its pixels, one per channel and slice. The page keeps the two as one
 // stored zip, the .vsi first (pairBytes), so the image is one file to everything that holds one.
+import { hostLoad, tryAgain } from "./package_host.js";
 
 // OpenJPEG's WebAssembly build, fetched the first time a JPEG 2000 tile is decoded
 const OPENJPEG = "https://cdn.jsdelivr.net/npm/@cornerstonejs/codec-openjpeg@1.3.6/dist/";
@@ -147,7 +148,7 @@ function details(vsi) {
  * @typedef {{ J2KDecoder: new () => J2KDecoder }} OpenJpeg
  */
 /** @type {Promise<OpenJpeg> | null} */
-let openjpeg = null;
+let openjpeg = null, openjpegFailed = 0;
 /**
  * @param {Uint8Array} tile
  * @param {number} w
@@ -155,10 +156,11 @@ let openjpeg = null;
  * @returns {Promise<Uint8Array>}
  */
 async function decodeJ2k(tile, w, h) {
-  openjpeg ||= Promise.all([import(OPENJPEG + "openjpegwasm_decode.js/+esm"), fetch(OPENJPEG + "openjpegwasm_decode.wasm").then((r) => {
+  // a load that failed is tried again by the next tile
+  openjpeg ||= hostLoad("openjpeg", () => Promise.all([import(tryAgain(OPENJPEG + "openjpegwasm_decode.js/+esm", openjpegFailed)), fetch(OPENJPEG + "openjpegwasm_decode.wasm").then((r) => {
     if (!r.ok) throw new Error(`The JPEG 2000 decoder could not be fetched (${r.status}).`);
     return r.arrayBuffer();
-  })]).then(([m, wasm]) => m.default({ wasmBinary: wasm, print: () => {}, printErr: () => {} }));
+  })])).then(([m, wasm]) => m.default({ wasmBinary: wasm, print: () => {}, printErr: () => {} }), (e) => { openjpeg = null; openjpegFailed++; throw e; });
   const codec = await openjpeg, d = new codec.J2KDecoder();
   try {
     d.getEncodedBuffer(tile.length).set(tile);

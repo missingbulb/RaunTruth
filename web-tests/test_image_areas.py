@@ -1,5 +1,5 @@
 """req/shell/data/areas-file: an image's damaged areas and area of interest, kept in `<stem>_areas.json` beside it
-(web/study/image/image_areas.js, under Node by image_areas_driver.mjs against an in-memory Drive). The in-memory Drive stands in for
+(web/storage/image_areas.js, under Node by image_areas_driver.mjs against an in-memory Drive). The in-memory Drive stands in for
 Google's, so these cases cannot catch Drive refusing a write the page sends; the page tests against the stand-in Drive do."""
 import json
 import os
