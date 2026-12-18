@@ -84,11 +84,7 @@
             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
           ]
         },
-        {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article",
-          "rule": [
-            {"when": {"namesArticle": [false]}, "is": "hidden"}
-          ]
-        },
+        {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article", "steady": "hidden: it shows from Public, which no path reaches, or where the owner ticks Show the article now, which no path does"},
         {"name": "Dark/light switch", "select": "#theme", "control": true, "req": "req/shell/header", "steady": "always shown"},
         {"name": "You (the user menu)", "select": "#user-menu", "req": "req/shell/account/sign-in", "steady": "always shown, signed in or not"}
       ]

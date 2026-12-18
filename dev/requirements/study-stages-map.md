@@ -60,7 +60,8 @@ Requirements, tests and build plan: [`study-stages-spec.md`](study-stages-spec.m
 - Entering **Review** shares the settings file as "anyone with the link": the study opens at its address, signed
   out, but is not listed, so paper reviewers stay anonymous and need no Google account (unlisted, not secret).
   **Public** lists it; the page tells the two apart by the stage in the settings file.
-- A study naming an article shows a link to it in the header, with some fanfare, in any stage.
+- A study naming an article shows a link to it in the header, with some fanfare, from Public, or earlier where the owner
+  ticks "Show the article now" (changed by the owner on 2026-12-18, missingbulb/RaunTruth#1422).
 
 ### The stages
 

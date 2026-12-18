@@ -3,6 +3,7 @@
 // or no link.
 "use strict";
 import { refusal, settingsWriter } from "../settings_rows.js";
+import { showArticle } from "../../shell/study_stage.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 
 /**
@@ -61,7 +62,7 @@ export function fieldsPanel(lent, name, FIELDS) {
       const name = $(`#study-list a[data-id="${/** @type {SetupStudy} */ (manifest).id}"] .name`);
       if (name) name.textContent = value;
     }
-    if (key === "article") { $("#article-link").hidden = !value; if (value) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = value; else $("#article-link").removeAttribute("href"); }
+    if (key === "article") showArticle($, /** @type {SetupStudy} */ (manifest));
   };
   /** @param {StudyField} f */
   async function commit(f) {

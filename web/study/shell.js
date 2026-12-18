@@ -37,7 +37,7 @@ import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { STAGES, stageAllows as allows } from "../shell/stages.js";
-import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shell/study_stage.js";
+import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
 import { helps } from "../base/help.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
@@ -1647,7 +1647,7 @@ async function mountNow(id, read, address = false) {
   selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
-  $("#article-link").hidden = !manifest.article; if (manifest.article) /** @type {HTMLAnchorElement} */ ($("#article-link")).href = manifest.article; else $("#article-link").removeAttribute("href");
+  showArticle($, manifest);
   log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,

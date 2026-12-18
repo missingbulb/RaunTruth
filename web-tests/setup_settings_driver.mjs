@@ -94,6 +94,16 @@ await section("About and Article", async () => {
     "two fields changed one straight after the other are both kept, the second written after the first", { writes: writes() - n, now: without(study(), "marks") });
   await page.fill("#set-description", ""); await page.press("#set-description", "Enter"); await idle(page);
   await check(study().description === "", "a description emptied is written as empty", study().description);
+  // Show the article now: before Public the header's Article pill shows only while it is ticked, and the tick is written to the file
+  await check(await page.evaluate(() => document.querySelector("#article-link").hidden) && !(await page.isChecked("#set-show-article")),
+    "before Public, unticked, the header shows no Article pill");
+  n = writes();
+  await page.check("#set-show-article"); await idle(page);
+  await check(writes() === n + 1 && study().show_article === true && study().article === "https://example.org/gizmos" && await page.evaluate(() => !document.querySelector("#article-link").hidden && document.querySelector("#article-link").getAttribute("href") === "https://example.org/gizmos"),
+    "ticked, Show the article now is written to the settings file and the header shows the Article pill at once", { show: study().show_article });
+  await page.uncheck("#set-show-article"); await idle(page);
+  await check(writes() === n + 2 && study().show_article === false && await page.evaluate(() => document.querySelector("#article-link").hidden),
+    "unticked, it is written and the pill goes", study().show_article);
   await page.context().close();
 
   studyFile({ stage: "Review" });
@@ -101,6 +111,7 @@ await section("About and Article", async () => {
   await aspect(page, "about");
   await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
     "in Review the fields show their values and cannot be changed");
+  await check(await page.evaluate(() => document.querySelector("#set-show-article").disabled), "and Show the article now cannot be changed either");
   await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
 });
 await page.context().close();

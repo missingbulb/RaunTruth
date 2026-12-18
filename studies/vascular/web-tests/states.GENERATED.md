@@ -14,7 +14,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
 | &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
-| &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;Article link | ● | ● | ● | ● |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
 | Layout | ● | ● | ● | ● |
@@ -267,7 +267,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
 | &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
-| &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;Article link | ● | ● | ● | ● |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
 | Layout | ● | ● | ● | ● |
