@@ -159,7 +159,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 .tip-bubble::before { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 22px) - 6px), calc(100% - 20px)); top: -7px; width: 12px; height: 12px;
   background: var(--panel); border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
 .tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
-.tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+.tip-bubble .x { display: inline-grid; place-items: center; min-width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 0; line-height: 0; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }
 .tip-bubble .x:not(:disabled):hover { border-color: var(--dim); }
 #tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
@@ -188,7 +188,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 #whats-new[data-side=bottom]::after { bottom: auto; top: -7px; transform: rotate(225deg); }
 #whats-new-open { flex: 1; min-width: 0; white-space: normal; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 #whats-new-open:hover { color: var(--accent); }
-#whats-new .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+#whats-new .x { display: inline-grid; place-items: center; min-width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 0; line-height: 0; cursor: pointer; }
 #whats-new .x:hover { color: var(--text); }
 /* req/shell/account/flicker: slides open and shut as the disk, memory, network and CPU unfold, hidden once shut; while it
    slides shut it gives back the flex gap beside it */

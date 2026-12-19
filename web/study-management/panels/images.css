@@ -16,15 +16,18 @@
 #hidden-tags-title { margin-top: 16px !important; }
 #tags-list, #hidden-tags-list { display: flex; flex-direction: column; gap: 1px; }
 #tags-msg:empty { display: none; }
-.tag-row { display: flex; align-items: center; min-width: 0; border-radius: var(--r-chip); }
+.tag-row { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--r-chip); }
 .tag-row:hover, .tag-row:focus-within { background: var(--bg); }
-.tag-row .tag-pick, #tags-pane .tag-none { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border: 0; background: none; color: var(--text); text-align: left; font-size: inherit; }
-.tag-row .tag-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-row .tag-pick, #tags-pane .tag-none { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 6px; border: 0; background: none; color: var(--text); text-align: left; font-size: inherit; line-height: 1.3; }
+/* a long tag wraps whole rather than being cut; the counts stand in one column at the row's end */
+.tag-row .tag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tag-row:has(.tag-kind[aria-pressed=true]) .tag-pick { padding-right: 32px; }
 .tag-row .tag-name.off-page::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1px dashed var(--dim); border-radius: 2px; vertical-align: 0; }
 .tag-row .n, #tags-pane .tag-none .n { flex: none; color: var(--dim); font-variant-numeric: tabular-nums; }
 /* a tag's pencil, bin and eye, icons free of a button's frame, shown on the row under the pointer or the keyboard; the eye of a hidden tag
    always, as it marks the tag */
-.tag-row .tag-tool { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
+.tag-row .tag-tool { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-chip); background: var(--bg); color: var(--dim); }
+.tag-row .tag-kind { right: 4px; } .tag-row .tag-take-off { right: 28px; } .tag-row .tag-rename { right: 52px; }
 .tag-row .tag-tool:hover, .tag-row .tag-tool:focus-visible { color: var(--text); background: var(--panel); }
 .tag-row .tag-take-off:hover { color: var(--err); }
 .tag-row:not(:hover, :focus-within) .tag-tool:not(.tag-kind[aria-pressed=true]) { visibility: hidden; }
@@ -114,7 +117,8 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .tags-list { display: flex; flex-wrap: wrap; gap: 4px; }
 #detail-pane .tags-list:empty { display: none; }
 #detail-pane .tag-chip .of { color: var(--dim); font-size: var(--fs-4); }
-#detail-pane .give-rest { border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
+#detail-pane .give-rest { position: relative; border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
+#detail-pane .give-rest::after { content: ""; position: absolute; inset: -4px; }
 #detail-pane .tag-field { margin: 0; }
 #detail-pane .tags-add:placeholder-shown + .tags-add-go { visibility: hidden; }
 /* what is set on the images selected: Hidden from members and Request a model, each a flag */

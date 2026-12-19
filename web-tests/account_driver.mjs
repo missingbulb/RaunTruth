@@ -287,7 +287,7 @@ try {
   await shows(b.page, () => document.documentElement.dataset.theme === "light", undefined, 10000);
   check(await local(b.page, "rauntruth-theme") === "light" && await askedNow() === 0 && file()["rauntruth-theme"] === "dark", "a change no user made asks Google for nothing");
   const calls = await googleCalls(b.page);
-  await b.page.mouse.click(700, 500);
+  await b.page.mouse.click(8, 8);
   check(await askedNow() === 0 && await googleCalls(b.page) === calls && seen().length === before, "with the token run out, neither the page's own writes nor a click beside the overlay open anything or reach Drive");
   await b.page.click("#sign-in-again");
   check(await until(() => file()?.["rauntruth-theme"] === "light"), "signing back in renews the token in that click and saves the setting changed meanwhile");
