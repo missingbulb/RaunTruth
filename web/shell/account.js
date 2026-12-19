@@ -8,7 +8,7 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { everyPage, multipart } from "../storage/drive.js";
+import { everyPage, multipart, touches } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -58,13 +58,15 @@ const UNVERIFIED = [
   { text: html`If Google says it hasn't verified this site, click <b>Advanced</b>.`, shot: shot("advanced"), from: IFUNPLAY },
   { text: html`Then click <b>Go to rauntruth.com (unsafe)</b> at the bottom.`, shot: shot("unsafe"), from: IFUNPLAY },
 ];
+// a (?) saying where the log shows what the site asked of Drive (req/shell/report/drive-log)
+const driveLogged = (/** @type {string} */ words) => html`<span class="help" tabindex="0" data-help="${words}">?</span>`;
 /** @type {Guide} */
 const SIGN_IN_GUIDE = {
   title: "Signing in with Google", go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   steps: [
     { text: "Choose your Google account." },
     ...UNVERIFIED,
-    { text: html`Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.`,
+    { text: html`Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.${driveLogged("Every file and folder this site reads or changes in your Drive is listed by name in Log & usage, in the avatar menu: Timeline, Drive only.")}`,
       shot: shot("consent-read"), from: "Google's example screen, from developers.google.com, CC BY 4.0" },
     { text: html`One of them lets the site <b>see, edit, create and delete only the specific Google Drive files you use with this app</b>.`,
       shot: shot("consent-file"), from: IFUNPLAY },
@@ -113,7 +115,7 @@ async function pick({ ids, token, key, client }) {
 // the guide to Google's picker, on the files a save writes that someone else's page made (req/shell/data/drive-access)
 const PICK_GUIDE = {
   title: "Saving over someone else's file", go: "Open Google's window", wait: "Waiting for Google: follow the step in Google's window.",
-  steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.` }],
+  steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.${driveLogged("Each file this site saves over is listed by name in Log & usage, in the avatar menu: Timeline, Drive only, with everything else it reads or changes in your Drive.")}` }],
 };
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
 // as Google listed it), fileId, changed, noted, learned}, changed the keys whose settings this device changed since Drive last
@@ -151,7 +153,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   let line = Promise.resolve();
   /** @param {() => Promise<void>} fn */
   const inTurn = (fn) => { const run = line.then(() => (me ? fn() : undefined)); line = run.catch(() => {}); return run; };
-  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(() => save()).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
+  // a sync that came first may have saved every change already
+  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(async () => { if (me?.changed?.length) await save(); }).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
@@ -207,7 +210,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     /** @param {string} t */
     const send = async (t) => {
       const end = watched(!!init.method && init.method !== "GET");
-      try { const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } }); end(); return r; } catch (e) { end(e); throw e; }
+      try {
+        const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
+        end(); touches.answered(url, init, r, FILE_NAME);
+        return r;
+      } catch (e) { end(e); throw e; }
     };
     let r = await send(await token());
     if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); r = await send(await token()); }

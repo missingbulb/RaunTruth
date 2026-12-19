@@ -126,13 +126,13 @@ const same = (p, q) => !!p && !!q && p.every((v, k) => Math.abs(v - q[k]) < 1e-6
 // req/shell/ground-truth/tagging: found, annotating, the walk is open at its first item
 const ring = () => page.$eval("#overlay .ring", (r) => ({ shown: r.style.display !== "none" && getComputedStyle(r).display !== "none", stroke: getComputedStyle(r).stroke })).catch(() => ({ shown: false }));
 const frame = () => page.evaluate(() => { const f = document.querySelector("#overlay .area-frame"); return f && f.style.display !== "none" && getComputedStyle(f).display !== "none" ? ["x", "y", "width", "height"].map((k) => +f.getAttribute(k)) : null; });
-const tagRows = () => page.evaluate(() => ["show-gt-frame"].map((id) => $("#" + id).disabled));
+const tagRows = () => page.evaluate(() => ["show-gt-frame"].map((id) => $("#" + id).disabled || $("#" + id).closest("label").hidden));
 let s = await now();
 mustHold(W[0].cy != null, "the walk's first step is a node's, so a card opens with it", W[0]);
 mustHold(await page.evaluate(() => !document.querySelector("#gt-start")), "there is no Start GT tagging: annotating is the walk");
 mustHold(s.cur === W[0].key && !s.back && s.open === "a" + W[0].a && s.step === W[0].t && (W[0].cy == null || (await ring()).shown) && same(await frame(), rectOf(W[0].a)),
   "found, annotating opens the walk's first item in its framed area (ringed when it is a node), with nothing to go back to", s);
-mustHold(!(await tagRows()).some(Boolean), "and the Show menu's Frame row is on", await tagRows());
+mustHold(!(await tagRows()).some(Boolean), "and the Model menu's Frame row is there and on", await tagRows());
 // req/nor/truth/tasks: the open area's row alone, then Submit; its steps at its head, each saying how far it has come
 const inFirst = W.filter((x) => x.a === W[0].a && x.t === "pass").length;
 mustHold(s.rows.length === 2 && s.rows[0] === `Area ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
@@ -222,21 +222,17 @@ mustHold(same(await frame(), rectOf(first.a)), "the area the walk is in is frame
 // req/nor/summary/mask: the mask shows with the summary, which shows beside the tasks while the image carries a model
 mustHold(await page.evaluate(() => nor.state.mask.length === 1 && !!document.querySelector("#overlay .mask-marks")), "the summary's mask is kept and drawn, the summary showing beside the tasks");
 
-// req/nor/show-menu, req/shell/image/toolbar: above the image the viewer's Show, with the walk's frame, and the Model
-// menu, its rows named for the tasks' markings
-mustHold(await shown(page, "#show") && await shown(page, "#model"), "the Show and Model menus are above the image");
+// req/nor/show-menu, req/shell/image/toolbar: above the image the Model menu, the walk's frame first, then its rows named
+// for the tasks' markings; no Show menu
+mustHold(!(await page.$("#show")) && await shown(page, "#model"), "the Model menu is above the image, and no Show menu");
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
-await page.click("#show summary");
-const shows = await rowsOf("#show");
-mustHold(JSON.stringify(shows) === JSON.stringify(["Markings", "Frame the area"]), "Show's rows: Markings, Frame the area", shows);
-await page.click("#show summary");
 await page.click("#model summary");
 const rows = await rowsOf("#model");
-mustHold(JSON.stringify(rows) === JSON.stringify(["Finalists", "Added NoRs"]), "Model's rows: Finalists, Added NoRs", rows);
+mustHold(JSON.stringify(rows) === JSON.stringify(["Frame the area", "Finalists", "Added NoRs"]), "Model's rows: Frame the area, Finalists, Added NoRs", rows);
 await page.click("#model summary");
 // a row clicked as a person clicks it, its menu opened first and closed after
 const toggle = async (label) => {
-  const menu = label === "Frame the area" ? "#show" : "#model";
+  const menu = "#model";
   await page.click(`${menu} summary`);
   await page.locator(`${menu} .pop label:visible`, { hasText: label }).locator("input").click();
   await page.click(`${menu} summary`);
@@ -519,8 +515,8 @@ await page.close();
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----
 page = await open("Review", { article: null });
 mustHold(!(await shown(page, "#article-link")), "a study naming no article shows no link to one");
-mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && await shown(page, "#show") && await shown(page, "#model"),
-  "a Review study has its summary and its Show and Model menus, no tasks");
+mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && !(await page.$("#show")) && await shown(page, "#model"),
+  "a Review study has its summary and its Model menu, no tasks");
 mustHold(await page.evaluate(() => !!document.querySelector("#overlay .mask-marks .edge")), "the summary's mask is drawn with the summary");
 await page.click("#model summary");
 const vrows = await page.$$eval("#model .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));

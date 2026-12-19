@@ -48,12 +48,12 @@ def walked(run):
 
 
 def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path, worlds_prepared_once):
-    first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '7', '--steps', '12')
+    first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '5', '--steps', '12')
     assert len(first['steps']) == 12
     assert os.path.exists(tmp_path / 'one' / 'summary.md') and os.path.exists(tmp_path / 'one' / first['finalShot'])
     # a walk explores: more than one kind of thing done, and more than one control
     assert len({s['action']['kind'] for s in first['steps']}) > 1 and len({s['action'].get('key') for s in first['steps']}) > 2
-    again = explore(tmp_path / 'two', '--world', 'visitor', '--seed', '7', '--steps', '12')
+    again = explore(tmp_path / 'two', '--world', 'visitor', '--seed', '5', '--steps', '12')
     assert walked(again) == walked(first)
     other = explore(tmp_path / 'three', '--world', 'visitor', '--seed', '8', '--steps', '12')
     assert walked(other) != walked(first)
@@ -307,7 +307,7 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     run = replayed(tmp_path, 'member', [
         {'kind': 'click', 'key': '#sb-res-icon', 'text': 'Resources'},
         {'kind': 'event', 'event': 'offline'},
-        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(4) > summary > button', 'text': 'Make Available Offline'},
+        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(2) > summary > button', 'text': 'Make Available Offline'},
         {'kind': 'event', 'event': 'accessRemoved'},
         {'kind': 'event', 'event': 'online'}])
     assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'the world refused nothing, so the case proves nothing'

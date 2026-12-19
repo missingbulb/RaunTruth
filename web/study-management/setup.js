@@ -11,6 +11,7 @@ import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
 import { account, FLICKER_WHY } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
+import { STORE_CODES } from "../base/log_codes.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -20,6 +21,7 @@ import { welcome } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
+import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -69,7 +71,8 @@ const DEFAULT_STUDY = "viewer";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "setup", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+const log = actionLog({ page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
 log.watch();
 
 // ---------- the status line and the calls in flight ----------
@@ -241,6 +244,7 @@ $("#open-setup").onclick = (e) => {
 };
 
 // ---------- problems: a report of what went wrong (problem_report.js) ----------
+logView({ $, log, page: "Study Setup", store: remote.short });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
   ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],

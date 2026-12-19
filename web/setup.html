@@ -61,6 +61,7 @@
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
       <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
       <a class="item" id="open-setup" href="./" data-needs-network hidden><span class="word">Leave Study Setup…</span></a>
+      <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
       <div class="legal"><a href="../privacy">Privacy policy</a> · <a href="../terms">Terms</a> · <a href="../license">License</a></div>
@@ -92,7 +93,7 @@
     <!-- the rail (req/setup/aspects, req/setup/settings-page): Images & Models and its folders, then the settings page's groups and sections, drawn from the page's own sections -->
     <nav id="setup-rail" aria-label="Study Setup">
       <a href="#images" data-section="images" aria-current="location">Images &amp; Models<span id="rail-count"></span></a>
-      <div id="rail-folders" role="group" aria-label="Images &amp; Models" hidden></div>
+      <div id="rail-folders" class="scrolls" role="group" aria-label="Images &amp; Models" hidden></div>
     </nav>
     <div id="images-view" data-panel="images">
       <div id="data-col" aria-label="The study's images" data-needs-network hidden>
@@ -101,7 +102,7 @@
         <p id="data-msg" class="hint" role="status"></p>
         <p id="data-index" class="hint err" role="alert" hidden></p>
         <div id="images-panes">
-          <aside id="tags-pane"><h3>Tags</h3><div id="tags-list"></div><h3 id="hidden-tags-title">Hidden tags<span class="help" tabindex="0" data-help="Kept off the study page: taggers never see these. For batch analysis.">?</span></h3><div id="hidden-tags-list"></div><p id="tags-msg" class="hint" role="status"></p></aside>
+          <aside id="tags-pane" class="scrolls"><h3>Tags</h3><div id="tags-list"></div><h3 id="hidden-tags-title">Hidden tags<span class="help" tabindex="0" data-help="Kept off the study page: taggers never see these. For batch analysis.">?</span></h3><div id="hidden-tags-list"></div><p id="tags-msg" class="hint" role="status"></p></aside>
           <div id="list-pane">
             <div id="images-head"><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" disabled aria-label="Select all the images listed" data-log-as="Select all"></label>
               <div id="images-chips" role="group" aria-label="Show the images by their model">
@@ -110,9 +111,9 @@
                 <button type="button" data-chip="unlocked" aria-pressed="false">Unlocked <span class="n">0</span></button>
                 <button type="button" data-chip="none" aria-pressed="false">No model <span class="n">0</span></button>
               </div></div>
-            <div id="images-rows" class="image-cards" role="grid" aria-multiselectable="true" data-log-as="an image in the list"></div>
+            <div id="images-rows" class="image-cards scrolls" role="grid" aria-multiselectable="true" data-log-as="an image in the list"></div>
           </div>
-          <aside id="detail-pane" aria-label="The images selected"></aside>
+          <aside id="detail-pane" class="scrolls" aria-label="The images selected"></aside>
         </div>
       </div>
     </div>
@@ -207,6 +208,16 @@
     <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
   </form>
 </dialog>
+<dialog id="log-dlg" aria-labelledby="log-title">
+  <form method="dialog">
+    <h2 id="log-title">Log &amp; usage</h2>
+    <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
+    <section role="tabpanel" data-tab="usage" hidden></section>
+    <section role="tabpanel" data-tab="timeline" hidden data-log-as="the log's timeline"></section>
+    <section role="tabpanel" data-tab="errors" hidden data-log-as="the log's errors"></section>
+    <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
+  </form>
+</dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
   <h2 id="report-title">Report a problem</h2>
   <ul>
@@ -221,7 +232,7 @@
 <dialog id="history-dlg" aria-labelledby="history-title">
   <form method="dialog">
     <h2 id="history-title">Version history</h2>
-    <div id="history-list"></div>
+    <div id="history-list" class="scrolls"></div>
     <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary" autofocus>Close</button></div>
   </form>
 </dialog>
@@ -267,7 +278,7 @@
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
     <div id="remote-chips" role="group" aria-label="Show only the images with these tags"></div>
-    <div id="remote-list" class="image-cards" data-log-as="an item in the remote list"></div>
+    <div id="remote-list" class="image-cards scrolls" data-log-as="an item in the remote list"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>
   </form>

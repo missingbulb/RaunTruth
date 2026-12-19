@@ -50,6 +50,19 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
+  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); A slow computer (Animations, Unload Python
+  after each run); Little disk space (Auto-save images, on this device, and Manage storage…, which opens the Storage tab
+  in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
+  images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
+  Tips you missed (one fold, Popups and tips you dismissed: each tip by its words, the low-memory popup, the popup after
+  updates, the answer to the opening question, the answer to installing the site as an app, and the version whose news
+  was last shown, Show all again clearing every tick). A fold is folded shut, a line with its name, how many it holds
+  and one action, opening onto a tick for each, cleared to forget it on Save; one with nothing in it says None and
+  offers no action. No setting is a text box. Show thumbnails is gone: the Google Drive dialog always shows them, and
+  what a device or a user's settings file kept of it is forgotten.
+  Test: `web-tests/test_account_page.py`.
+
   Set by the owner on 2026-11-26, after the walk: Clear all, under what is kept on this device only, forgets those at
   once, with no Save, the dialog staying open, and the status line says "Cleared what this device alone kept."; a single
   tick cleared is still forgotten on Save. Edit History's window is no longer among the settings: it is the visit's
@@ -86,7 +99,7 @@ nobody has decided: what the page does there is not a requirement yet.
   next click on a Drive control, Google then asking for it.
   Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
-  popup turned off, the last Drive link (in each study too), Show thumbnails,
+  popup turned off, the last Drive link (in each study too),
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
   Auto-save images, and everything kept for images. Google's token lasts about an hour and is kept on
   this device for that hour. A new one can be asked for only in the user's own click or key press, so
@@ -1183,8 +1196,7 @@ nobody has decided: what the page does there is not a requirement yet.
   arrive in. One fetched stays for the page's life: closing the dialog stops the rest, and reopening it shows those at
   once and fetches what the rows in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from
   Drive saves its own in the browser (the latest 100), shown from then on without a download; set by the owner on
-  2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). Show
-  thumbnails in Settings (on at first, `req/shell/account/settings`) turns the downloads off. The status bar's message
+  2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). The status bar's message
   says, while they load ("Thumbnails 3 of 10 · 1.2 MB"), how many have arrived and their size; once they are in, the
   message says again what it said before (set by the owner on 2026-11-05). It needs the site's Google API key, kept
   in the repository variable `GOOGLE_API_KEY` and written into `web/config.js` at deploy; without one the option is off
@@ -1303,7 +1315,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Each TIFF row in the Google Drive dialog says what the file holds, "3D · 24 slices" for a stack
   ("3D · 30 slices · 2 channels" when it has more than one channel) and "2D · 3 channels" for a flat
   image, read from the file's first 64 KB (its ImageJ header), for the
-  rows in view and the next 10 as the thumbnails are (`req/shell/drive/dialog`) and only while Show thumbnails is on.
+  rows in view and the next 10 as the thumbnails are (`req/shell/drive/dialog`).
   What each file holds is remembered in the browser, so it is read once. A file whose header says
   neither shows nothing. When a stack is opened from Drive, its thumbnail is a small 3D picture of
   the whole stack, turned a little to show its depth, as deep as `req/shell/drive/previews` draws a stack's mini-volume, its channels in their own colours (two in green
@@ -2279,11 +2291,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
   an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`), and the toolbar's Show and Model menus (`req/shell/image/toolbar`) are greyed out whole,
-  its summary opening nothing, rather than opening on greyed-out items. The empty viewer's middle holds the tip card
-  (`req/shell/image/tips`); with tips turned off, it holds one line asking a little shamelessly for support, a link to
-  star RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit, and no
-  instruction. Test: `web-tests/test_idle_view_page.py`.
+  (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
+  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
+  viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
+  one line asking a little shamelessly for support, a link to star RaunTruth on GitHub or a nudge to tell others about
+  it, one of a few, chosen afresh on each visit, and no instruction. Test: `web-tests/test_idle_view_page.py`.
   </details>
 
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
@@ -2376,7 +2388,7 @@ nobody has decided: what the page does there is not a requirement yet.
   says where the walk is with the model turned off. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
-- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it; the Show menu's Markings is the same toggle.
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it.
   <details>
 
   Changed by the owner on 2026-11-30: the legend's tile is named Markings, rimmed blue while the markings show, like
@@ -2456,6 +2468,21 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/shell/image/model-preview` The Model menu opens before an image too, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
+  <details>
+
+  Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
+  dropdown, just one that allows the user to see if they disable the width/cells how a sample image would look like
+  (even before one is loaded). [...] This is just to allow show/hide of model elements, not changing the colors, etc."
+  Asked for one sample picture rather than one per row, in this change, then: "I think the options should be to the
+  right of the image, not below." The picture is the first of the study's view
+  looks pictures (`req/setup/settings/looks`), drawn in the study's looks as Study Setup draws it; an element toggles
+  govern carries `data-control` naming their keys, hidden while any is off, and one drawn only while it is off
+  carries `data-off`. Each toggle the menu shows while viewing governs some element of the picture. While annotating
+  the menu shows no picture. The Model menu is not greyed out before an image (`req/shell/image/idle`): what is set
+  there holds once one opens. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -2564,8 +2591,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
   </details>
 
-- `req/shell/image/toolbar` The toolbar's Show menu is the viewer's, the same in every study; beside it the shell's Model menu holds the controls a study declares as data; its right is the viewer's tools.
+- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the area while areas are tagged; its right is the viewer's tools.
   <details>
+
+  Changed by the owner on 2026-12-19, looking at every study's Show and Model menus: "you can drop the '2d/3d' option
+  unless a 3d image is showing", then "I don't think we need fancier words and random disabled buttons. And if there are
+  only different views in that menu - we don't need them - it's already on the bottom left of the viewer." The Show
+  menu is gone: its Markings, Model and 3D or 2D were the keys legend's tiles 2, 1 and 3 (`req/shell/image/markings-key`,
+  `req/shell/image/views-2d`), which stay. Its last item, Frame the area, is not a view: it moves to the top of the
+  Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
+  out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
+  `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
+
+  What follows was set before, kept for the record.
 
   Changed by the owner on 2026-11-29: "The 'Show' button on the image viewer top bar should not be from a study, it
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
@@ -2941,8 +2979,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-02, nothing in it happening until the user asks. The Storage tab
-  (`req/shell/storage/manage`) opens with an **Offline Settings** block holding **Install as an app** (set by the owner on
-  2026-11-07): only on the user's click does the page offer the
+  (`req/shell/storage/manage`) opens with **Install as an app** beside its total (the owner's look of 2026-12-19; an
+  **Offline Settings** block held it from 2026-11-07): only on the user's click does the page offer the
   browser's install, an icon that opens the site in its own window, offline too; until then the
   page names no app manifest, so the browser offers none unprompted. Where the browser has no install
   button of its own to call, the tab says where that browser's own menu has it. Each study's section
@@ -3217,6 +3255,10 @@ nobody has decided: what the page does there is not a requirement yet.
   200 entries in the browser, so a report filed after a reload still has them; Settings lists it among what is
   kept on this device only, with its size, to clear (`req/shell/account/settings`). The privacy policy says it is kept. Test:
   `web-tests/test_problem_report_page.py`.
+
+  Changed by the owner on 2026-12-19: the requests to Google Drive are logged by the item's own name and id
+  (`req/shell/report/drive-log`); Drive's sharing guards the names, and the user sees the log a report attaches. The
+  controls that show a name are still logged by what they are.
   </details>
 
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
@@ -3263,6 +3305,39 @@ nobody has decided: what the page does there is not a requirement yet.
   reads what was filled in and submits it themselves; the page sends nothing. The title starts "Problem: ",
   or "Unsupported browser: " in a browser not supported. Offline both are held, as everything that
   needs the internet (`req/shell/offline/default`). Test: `web-tests/test_problem_report_page.py`.
+  </details>
+
+- `req/shell/report/drive-log` The log tells every request the page makes to Google Drive, by what it did and the exact item, so the user can see that the page touches nothing else; the Timeline's Drive only shows them alone.
+  <details>
+
+  Set by the owner on 2026-12-19, to help the user trust that the page does not misuse its access to their Drive.
+  Every request is told, whatever it is for (the study's image, its study file, its tags, a folder listed, the
+  settings file in the site's own hidden folder): a folder listed, an item's details read, a file's contents read,
+  who can see an item read, an item created, a file's contents written anew, a file's properties set, an item moved
+  to the bin or deleted, an item shared or a sharing taken off. Each call of a batch request is told as its own. The
+  item is named by its id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
+  Drive nothing more for the telling. A request Drive refused is told with Drive's answer; one refused for a token
+  run out is not, as it touched nothing and is sent again. A request repeated straight after is one record counting
+  the repeats, and the log keeps them as long as its other records (`req/shell/report/action-log`). Test:
+  `web-tests/test_drive_touches.py`, `web-tests/test_log_view_page.py`.
+
+  Set by the owner on 2026-12-19, after the first version: the small picture Drive draws of a file, which the page
+  shows from the link a listing gave, is told too, by the file's name, each time the browser fetches it; one the
+  browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
+  </details>
+
+- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
+  <details>
+
+  Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
+  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
+  for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
+  device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
+  device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
+  first, as a report quotes them. Errors: each error kept, the newest first, a line with its kind, message, how often and
+  when last, opening onto its whole text as a report gives it. Each tab with nothing to show says "Nothing yet". Below
+  the tabs, Copy log and Download log do what the report's links do, and Close. It reads the page's own log alone,
+  sends nothing and keeps nothing more. Test: `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
   </details>
 
 - `req/shell/resources-dialog` Storage, memory, network and CPU are four tabs of one dialog, alike.
@@ -3620,6 +3695,19 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/storage/manage` The user sees, and can clear, what this device keeps, study by study.
   <details>
+
+  Changed by the owner on 2026-12-19, its look (`numbers-as-widgets`): the tab opens on one bar of all the site keeps,
+  a segment for each study keeping anything, in that study's colour, then Shared and Settings in greys, each
+  segment's hover saying its name and size; beside the bar the total, its hover saying what the browser allows; a
+  (?) beside it whose hover says what the total does not count (Python's files in the browser's cache, as below);
+  and Install as an app, its hover saying what the app is. Under the bar a legend names each segment, its Settings
+  opening Settings in the dialog's place. The sections follow in one list with no headings: the studies keeping
+  anything, by title, then Shared, then the studies keeping nothing, dimmed, with nothing to unfold. A section's
+  line has its colour, its title (with its offline mark, its hover saying what being offline takes) and a thin bar
+  of its size against the largest section, the bar's hover saying how many entries and how much; Make Available
+  Offline and Clear cache are icon buttons, each named in its hover. The entries inside keep their sizes as text.
+  The Offline Settings block, the Studies and Shared headings and the tab's sentences are gone.
+  Test: `web-tests/test_storage_page.py`, `web-tests/test_offline_page.py`.
 
   Set by the owner on 2026-11-26, after the walk: in the total's line Settings is a link that opens Settings in the
   dialog's place, and a line under it says what the total does not count: Python's files, about 50 MB, in the browser's

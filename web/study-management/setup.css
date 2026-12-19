@@ -23,7 +23,7 @@
 #rail-count { margin-left: auto; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
 #setup-rail [role=group] { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 14px; }
 /* many folders scroll in a place of their own, leaving the settings' entries in the rail's sight */
-#setup-rail #rail-folders { flex: none; max-height: 40vh; overflow-y: auto; }
+#setup-rail #rail-folders { flex: none; max-height: 40vh; overflow-y: auto; --scroll-bg: var(--bg); }
 #setup-rail [role=group] button { padding: 5px 10px; font-size: var(--fs-8); font-weight: 500; }
 .rail-group { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 10px; }
 .rail-group:first-of-type { border-top: 1px solid var(--line); }

@@ -1,5 +1,5 @@
 // The NoR Finder's model view layer (req/shell/study/parts): the nodes' outlines, numbers and measuring lines over the
-// image, the NoRs added by hand, the selection ring, a node's tip under the pointer, the Show menu's look of all
+// image, the NoRs added by hand, the selection ring, a node's tip under the pointer, the Model menu's look of all
 // these, and a curated ground truth's NoRs. Each is drawn from the shell's watched state (req/shell/study/watched), a
 // node alone as its verdict or lines change.
 import * as N from "../model/gt_actions.js";
@@ -181,7 +181,7 @@ export function mount(shell, { SHOW }) {
   $("#overlay").addEventListener("mousemove", tip, here);
   $("#overlay").addEventListener("mouseleave", () => ($("#tip").hidden = true), here);
 
-  // ---------- the Show menu, remembered in this browser ----------
+  // ---------- the Model menu, remembered in this browser ----------
   // the overlay in the mode the study is in, the tasks' markings while it makes ground truth, the finder's while not:
   // the menu switches the tasks' own markings then, the finder's otherwise
   w.watch("show", (s) => ({ show: /** @type {Readonly<ShowSettings>} */ (s.study.show), tagging: s.ui.tagging }), ({ show: v, tagging }) => {
@@ -193,7 +193,7 @@ export function mount(shell, { SHOW }) {
   {
     /** @type {Record<string, keyof ShowSettings>} */
     const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines" };
-    // the Model menu holds the controls of viewing or of annotating, as study.json says, and Show the frame
+    // the Model menu holds the controls of viewing or of annotating, as study.json says, and the shell's frame
     const show = /** @type {Readonly<ShowSettings>} */ (w.get().study.show);
     for (const [id, k] of Object.entries(bind)) {
       const inp = /** @type {HTMLInputElement | null} */ ($("#" + id));

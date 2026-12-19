@@ -116,9 +116,9 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   function showApp(text) {
     const b = /** @type {HTMLButtonElement} */ ($("#offline-install")), t = $("#offline-app-text");
     b.hidden = installed(); b.disabled = false;
-    if (installed()) t.textContent = "The site is installed as an app on this device.";
-    else if (text) t.textContent = text;
-    else t.textContent = "An icon that opens the site in its own window, offline too.";
+    b.dataset.help = "An icon that opens the site in its own window, offline too.";
+    t.textContent = installed() ? "The site is installed as an app on this device." : text || "";
+    t.hidden = !t.textContent;
   }
   $("#offline-install").onclick = async () => {
     try { localStorage.setItem(APP_ASKED, "true"); } catch { /* no storage */ }

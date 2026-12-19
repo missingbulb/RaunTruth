@@ -55,6 +55,23 @@ details.fold[open] > summary::before, .box.foldable:not(.folded) > .sec-head h2:
 button.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: var(--fs-6); }
 button.link:not(:disabled):hover { text-decoration: underline; }
 button.link:disabled { color: var(--dim); }
+/* a small control's reach: what a press lands on grown to at least 24px round it, its look and place unchanged */
+:is(button.link, .help, .tag-chip .untag) { position: relative; }
+:is(button.link:not(.working), .help, .tag-chip .untag)::after { content: ""; position: absolute; inset: -5px -3px; }
+/* a box that scrolls says so: its bar always drawn, and a shade along an edge with more beyond it, which the box's own
+   colour covers at the end it has reached */
+.scrolls { --scroll-bg: var(--panel); background-color: var(--scroll-bg);
+  background-image: linear-gradient(var(--scroll-bg) 40%, transparent), linear-gradient(transparent, var(--scroll-bg) 60%),
+    radial-gradient(farthest-side at 50% 0, var(--shadow-soft), transparent), radial-gradient(farthest-side at 50% 100%, var(--shadow-soft), transparent);
+  background-position: top, bottom, top, bottom; background-size: 100% 28px, 100% 28px, 100% 12px, 100% 12px; background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll; }
+.scrolls::-webkit-scrollbar { width: 10px; height: 10px; }
+.scrolls::-webkit-scrollbar-track { background: transparent; }
+.scrolls::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--dim) 55%, transparent) padding-box; }
+.scrolls::-webkit-scrollbar-thumb:hover { background-color: var(--dim); }
+@supports not selector(::-webkit-scrollbar) { .scrolls { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent; } }
+/* a focus ring inside a box that clips: drawn within its control, so the box's edge never cuts it */
+:is(.scrolls, .menu .seg) :focus-visible { outline-offset: -2px; }
 .hint { color: var(--dim); font-size: var(--fs-6); margin: 4px 0 8px; }
 .hint.slow { color: var(--warn); margin-bottom: 0; }
 
@@ -70,7 +87,7 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu summary::after { content: " ▾"; color: var(--dim); }
 .menu[aria-disabled=true] > summary { opacity: .45; cursor: default; }
 .menu .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: 8px; min-width: 170px;
-  padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
+  padding: 10px 14px; background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
 .menu .pop.right { left: auto; right: 0; }
 .menu .pop label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .menu .opt { display: flex; align-items: center; gap: 8px; }
@@ -104,9 +121,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 @keyframes spin { to { transform: rotate(360deg); } }
 /* a hover popup leaving: the moment the pointer may come back in, which ends in its closing */
 .hover-pop.leaving { opacity: 0; transition: opacity 0s 300ms; }
-#remote-dlg, #memory-dlg, #history-dlg, #flicker-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#remote-dlg, #memory-dlg, #history-dlg, #flicker-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg, #log-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
-#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: var(--scrim); }
+#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop, #log-dlg::backdrop { background: var(--scrim); }
 .dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
 #gt-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg { width: var(--dlg-small); padding: 18px; color: var(--text); background: var(--panel);
@@ -126,10 +143,16 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 /* tags and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */
-.tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: var(--fs-6); white-space: nowrap; }
+/* a tag longer than its place wraps inside its chip, its × kept beside it */
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-width: 0; padding: 1px 3px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip);
+  font-size: var(--fs-6); white-space: normal; overflow-wrap: anywhere; }
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
-.tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: var(--fs-8); line-height: 1; }
-.tag-chip .untag:hover { color: var(--err); }
+.tag-chip .untag { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; padding: 0;
+  color: var(--dim); font-size: 0; line-height: 0; --x-size: 8px; }
+/* every × that closes or takes off: drawn centred on its button, its character kept for what reads the button */
+:is(.tag-chip .untag, #recent .forget, #storage-list .del, .tip-bubble .x, #whats-new .x)::before { content: ""; display: block; width: var(--x-size, 10px); height: var(--x-size, 10px);
+  background: currentColor; -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; }
+.tag-chip .untag:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
 /* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */
 .tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
   border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
@@ -137,7 +160,6 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .tag-field .tag-chip { font-size: var(--fs-7); padding: 2px 3px 2px 9px; background: var(--panel); }
 .tag-field .tag-chip { margin: 3px 0; }
 .tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
-.tag-field .tag-chip .untag { font-size: var(--fs-10); padding: 0 4px; }
 .tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
 /* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
    dim while hidden, as a password field's show toggle is: an area's, a channel's */

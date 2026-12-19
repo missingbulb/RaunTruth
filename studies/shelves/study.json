@@ -86,6 +86,9 @@
       "channels"
     ]
   },
+  "modelMenu": [
+    {"kind": "toggle", "key": "bs-show-text", "label": "Book text", "on": true}
+  ],
   "looks": [
     {"key": "books", "part": "view", "label": "Books", "colour": "#ffffff", "width": 2},
     {"key": "current", "part": "edit", "label": "Current book", "colour": "#ffd400"},

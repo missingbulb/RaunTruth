@@ -17,6 +17,7 @@ import { Answer, Pending, ok } from "./outcomes.js";
 import { throttle } from "./drive_throttle.js";
 /** @import { IndexImage } from "./study_root.js" */
 /** @import { Ok, Missing, Denied, Unknown, Refusal } from "./outcomes.js" */
+/** @import { StoreKind } from "../base/log_codes.js" */
 
 /**
  * The sign-in the store reads as (account.js)
@@ -157,6 +158,164 @@ export async function everyPage(read, url, { key = "files", token = "" } = {}) {
   }
 }
 
+// the names kept of the items the page has met, by id, the oldest let go past this many
+const TOLD_NAMES = 5000;
+// the most entries kept while no log listens yet, the page still starting
+const TOLD_EARLY = 200;
+// the log keeps 80 characters of a value; the id is never the part cut
+const TOLD_VALUE = 80;
+// how much of a request's body is read for what it names: a batch request's calls, an upload's details
+const TOLD_HEAD = 64 * 1024;
+const BATCH_CALL = /^(GET|POST|PATCH|DELETE) (\/drive\/v3\/\S+) HTTP\/1\.1/gm;
+
+/** @typedef {(kind: StoreKind, v: string) => void} Tell */
+/** @typedef {{ kind: StoreKind, id: string, name?: string, made?: boolean, plain?: string }} Touch */
+// what one of Drive's answers, or a body the page sent, says of an item
+/** @typedef {{ id?: unknown, name?: unknown, files?: unknown, trashed?: unknown }} Said */
+
+// What the page asks of Drive, request by request, for the log (req/shell/report/drive-log): what each request did and to
+// which item, by the item's id and the name Drive's own answers gave it. The names come from the answers the page reads
+// anyway, and from what the page sends; nothing is asked of Drive for them. Its kinds are the log's STORE_CODES'.
+export const touches = (() => {
+  /** @type {Map<string, string>} */
+  const names = new Map();
+  /** @type {Tell | null} */
+  let tell = null;
+  /** @type {[StoreKind, string][]} */
+  let early = [];
+  /** @type {Promise<void>} */
+  let queue = Promise.resolve();
+
+  /** @param {unknown} id @param {unknown} name */
+  const learn = (id, name) => {
+    if (typeof id !== "string" || !id || typeof name !== "string" || !name) return;
+    names.delete(id); names.set(id, name);
+    if (names.size > TOLD_NAMES) names.delete(/** @type {string} */ (names.keys().next().value));
+  };
+  /** @param {Said | null} body */
+  const learnFrom = (body) => {
+    if (!body) return;
+    learn(body.id, body.name);
+    for (const f of Array.isArray(body.files) ? body.files : []) if (f && typeof f === "object") learn(f.id, f.name);
+  };
+  // an item as the log names it: “its name” (its id), or the id alone where no answer has named it
+  /** @param {string} id @param {string} [name] */
+  const item = (id, name = names.get(id)) => {
+    if (!name) return id;
+    const room = TOLD_VALUE - id.length - 5;
+    return `“${name.length > room ? name.slice(0, Math.max(room - 1, 1)) + "…" : name}” (${id})`;
+  };
+  /** @param {StoreKind} kind @param {string} v */
+  const say = (kind, v) => {
+    if (tell) tell(kind, v);
+    else if (early.length < TOLD_EARLY) early.push([kind, v]);
+  };
+
+  // the small pictures Drive draws, by the link a listing gave, each its file's id: the browser fetches one itself, so
+  // each fetch is read off the browser's own record of what it loaded; one shown from its memory is fetched by none
+  /** @type {Map<string, string>} */
+  const pictures = new Map();
+  let watching = false;
+  const watchPictures = () => {
+    if (watching || typeof PerformanceObserver === "undefined") return;
+    watching = true;
+    try {
+      new PerformanceObserver((list) => { for (const e of list.getEntries()) { const id = pictures.get(e.name); if (id) say("picture", item(id)); } }).observe({ type: "resource" });
+    } catch { /* a browser that records no loads tells none */ }
+  };
+
+  // what a request does, read off its address, method and body: {kind, id, name, made, plain}; made: the item is new, its
+  // id in the answer; plain: the words for a place that has no id of its own; null for an address that is not Drive's files
+  /** @param {URL} u @param {string} method @param {string} body @returns {Touch | null} */
+  function kindOf(u, method, body) {
+    const m = u.pathname.match(/\/drive\/v3\/files(?:\/([^/]+))?(\/permissions(?:\/[^/]+)?)?$/);
+    if (!m) return null;
+    const id = m[1] ? decodeURIComponent(m[1]) : "", upload = u.pathname.startsWith("/upload/");
+    if (m[2]) return { kind: method === "GET" ? "sharing" : method === "DELETE" ? "unshare" : "share", id };
+    if (upload) return id ? { kind: "write", id } : { kind: "create", id: "", name: said(detailsIn(body)?.name), made: true };
+    if (!id) {
+      if (method === "POST") return { kind: "create", id: "", name: said(parsed(body)?.name), made: true };
+      if (u.searchParams.get("spaces") === "appDataFolder") return { kind: "list", id: "", plain: "the site's own hidden folder in your Drive" };
+      return { kind: "list", id: (u.searchParams.get("q") || "").match(/'([^']+)' in parents/)?.[1] || "" };
+    }
+    if (method === "PATCH") return { kind: parsed(body)?.trashed ? "trash" : "mark", id };
+    if (method === "DELETE") return { kind: "delete", id };
+    return { kind: u.searchParams.get("alt") === "media" ? "read" : "details", id };
+  }
+  /** @param {string} s @returns {Said | null} */
+  const parsed = (s) => { try { const o = JSON.parse(s); return o && typeof o === "object" ? o : null; } catch { return null; } };
+  const said = (/** @type {unknown} */ x) => (typeof x === "string" ? x : undefined);
+  // a multipart upload's details, the first part's JSON
+  /** @param {string} s */
+  const detailsIn = (s) => parsed(s.split(/\r?\n\r?\n/)[1]?.split(/\r?\n--/)[0] ?? "");
+  /** @param {BodyInit | null | undefined} b */
+  const text = (b) => {
+    if (typeof b === "string") return b;
+    const bytes = b instanceof ArrayBuffer ? new Uint8Array(b) : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : null;
+    return bytes ? new TextDecoder().decode(bytes.subarray(0, TOLD_HEAD)) : "";
+  };
+
+  /** @param {Touch} k @param {number} status @param {Said | null} answer @param {string} [hint] */
+  function told(k, status, answer, hint) {
+    const made = said(answer?.id);
+    if (k.made && made) { learn(made, k.name); k = { ...k, id: made }; }
+    const v = k.plain ? k.plain : k.id ? item(k.id, k.name ?? names.get(k.id) ?? hint) : k.name ? `“${k.name}”` : "an item";
+    say(k.kind, status >= 200 && status < 300 ? v : `${v.slice(0, TOLD_VALUE - 20)}, Drive answered ${status}`);
+  }
+  // a batch request's parts: [{status, body}] by Content-ID, in the order of its calls
+  /** @param {string} answer @param {number} count */
+  function parts(answer, count) {
+    const by = new Map(answer.split(/^--[^\r\n]*/m).filter((p) => /HTTP\/1\.1 \d+/.test(p)).map((p, k) => [
+      p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k),
+      { status: +(/** @type {RegExpMatchArray} */ (p.match(/HTTP\/1\.1 (\d+)/)))[1], body: parsed(p.slice(p.search(/HTTP\/1\.1 \d+/)).split(/\r?\n\r?\n/).slice(1).join("\n\n")) }]));
+    return Array.from({ length: count }, (_, k) => by.get(String(k)) ?? { status: 0, body: null });
+  }
+
+  return {
+    // fn told each entry, (kind, v), those met before it first
+    /** @param {Tell} fn */
+    listen(fn) { tell = fn; for (const [c, v] of early) fn(c, v); early = []; },
+    // a request to Drive answered r: told once its answer is read, in the order the answers came; hint: the item's name,
+    // where the caller knows it and no answer may say it
+    /** @param {string | URL} url @param {RequestInit} init @param {Response} r @param {string} [hint] */
+    answered(url, init, r, hint) {
+      // a token Google refused touched nothing, and the request goes again
+      if (r.status === 401) return;
+      let u;
+      try { u = new URL(String(url)); } catch { return; }
+      const method = (init.method || "GET").toUpperCase(), body = text(/** @type {BodyInit} */ (init.body));
+      const type = r.headers.get("content-type") || "";
+      const reading = /json|multipart\/mixed/.test(type) ? r.clone().text().catch(() => "") : Promise.resolve("");
+      queue = queue.then(async () => {
+        const answer = await reading;
+        if (u.pathname.startsWith("/batch/")) {
+          const calls = [...body.matchAll(BATCH_CALL)].map(([, m, p]) => ({ method: m, url: new URL(p, u.origin) }));
+          const got = parts(answer, calls.length);
+          got.forEach((g) => learnFrom(g.body));
+          calls.forEach((c, k) => { const touch = kindOf(c.url, c.method, ""); if (touch) told(touch, r.ok ? got[k].status : r.status, got[k].body); });
+          return;
+        }
+        const touch = kindOf(u, method, body);
+        if (!touch) return;
+        const json = parsed(answer);
+        learnFrom(json);
+        told(touch, r.status, json, hint);
+      });
+      work.during(queue, "the Drive log", { quiet: true });
+    },
+    // the link of the small picture Drive draws of the file id, as the page will show it, its fetches told
+    /** @param {string} id @param {string} link */
+    pictured(id, link) {
+      pictures.delete(link); pictures.set(link, id);
+      if (pictures.size > TOLD_NAMES) pictures.delete(/** @type {string} */ (pictures.keys().next().value));
+      watchPictures();
+      return link;
+    },
+    // settled once every answer met so far is told
+    settled: () => queue,
+  };
+})();
+
 export const remote = (() => {
   const key = GOOGLE.apiKey || "";
   const API = "https://www.googleapis.com/drive/v3/files";
@@ -199,6 +358,7 @@ export const remote = (() => {
       if (!navigator.onLine) lost();
       const r = await fetch(url, { ...init, signal });
       end();
+      touches.answered(url, init, r);
       return r;
     } catch (e) {
       const why = cut.signal.aborted ? gone : e;
@@ -354,8 +514,8 @@ export const remote = (() => {
   // names, a study's files.accept (".tif,.tiff,.png"); size in bytes (null for a folder), created a Date, preview the link of Drive's own small
   // picture of the file or null, served for every image but a TIFF (Drive draws a multi-channel TIFF grey, and a TIFF
   // may be a stack, which the page pictures in 3D), sha its SHA-256 or null when Drive gives none
-  /** @param {{ name: string, thumbnailLink?: string }} f */
-  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? f.thumbnailLink : null);
+  /** @param {{ id: string, name: string, thumbnailLink?: string }} f */
+  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? touches.pictured(f.id, f.thumbnailLink) : null);
   /** @param {string} id @param {string} accept @returns {Promise<ListedFile[]>} */
   async function list(id, accept) {
     need();
@@ -700,6 +860,8 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
+    // fn told each request to Drive, (kind, v), for the log; told(): settled once every answer met so far is told
+    tells: touches.listen, told: touches.settled,
     use: (/** @type {StoreSignIn | null} */ s) => { signIn = s; }, watched: (/** @type {StoreWatch} */ w) => { watch = w; }, signedIn, parse, indexed, namedQuery, namedEntries, writer, study,
     file: answering("store read file", file), guessed: answering("store read guessed", guessed), head: answering("store read head", head),
     checksum: answering("store read checksum", checksum), list: answering("store read list", list), all: answering("store read all", all),

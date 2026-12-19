@@ -79,8 +79,8 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
-    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
-  check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
+    alone: !!$("#alone-key")?.checkVisibility() }));
+  check(!before.model && !before.tasks && !before.alone, `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
 
   // what the box shows each time the busy veil lifts, and which of its controls took the keyboard
   await page.evaluate(() => {
@@ -102,7 +102,7 @@ try {
     "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-    mode: window.vascular.model().view, show: !$("#show").hidden, button: !!$("#vm-focus"),
+    mode: window.vascular.model().view, show: !$("#model").hidden, button: !!$("#vm-focus"),
     area: (() => { const b = $("#area-key"); return b?.checkVisibility() ? { label: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", key: b.nextElementSibling?.textContent.trim() } : null; })(),
     analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
@@ -124,7 +124,7 @@ try {
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
   check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "4",
-    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
+    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
@@ -473,7 +473,7 @@ try {
     await page.keyboard.press("Control+y");
     check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
   } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
-  check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
+  check(await page.evaluate(() => !/Cut out/i.test($("#model").textContent)), "the Model menu offers no Cut out what is done");
   await page.click("#area-key");
   v = await view(); t = await tasks();
   check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "clicked again it returns to the area alone, its row blue", { area: v.area, at: t.area });

@@ -721,7 +721,7 @@ try {
       const r = g.querySelector("rect"), s = r && getComputedStyle(r), t = g.querySelector("text");
       return { lines: [...g.querySelectorAll("text")].map((x) => x.textContent), angle: +(/rotate\((-?[\d.]+)/.exec(g.getAttribute("transform"))?.[1] ?? NaN),
         back: s?.fill, opaque: !!s && +s.fillOpacity === 1 && +s.opacity === 1, ink: t && getComputedStyle(t).fill,
-        shown: getComputedStyle(g.closest("#overlay > g[data-kind]")).display !== "none" };
+        shown: getComputedStyle(g.closest("#overlay > g[data-kind]")).display !== "none" && getComputedStyle(g).display !== "none" };
     }));
     let drawnText = await labels(page);
     check(drawnText.length === 3 && drawnText.map((l) => l.lines[0]).join() === "Title 240x35,Title 260x40,Title 180x180" && drawnText.every((l) => l.shown && l.opaque && l.back && l.ink !== l.back),
@@ -732,6 +732,13 @@ try {
     check((await labels(page)).every((l) => !l.shown), "key 2 held hides the text with the outlines, to show the photo", await labels(page));
     await page.keyboard.up("Digit2");
     check((await labels(page)).every((l) => l.shown), "and let go shows it again");
+    // req/shelves/books/text-toggle: the Model menu's Book text hides the text and leaves each book's outline
+    const outlined = () => page.$$eval('#overlay g[data-layer="bs"] g.bs-book polygon.over', (ps) => ps.length === 3 && ps.every((p) => getComputedStyle(p).display !== "none"));
+    const bookText = async () => { await page.click("#model summary"); await page.locator("#model .pop label", { hasText: "Book text" }).locator("input").click(); await page.click("#model summary"); };
+    await bookText();
+    check((await labels(page)).every((l) => !l.shown) && await outlined(), "Book text off: each book's outline alone, no text over it", await labels(page));
+    await bookText();
+    check((await labels(page)).every((l) => l.shown), "and on again, the text is back");
     const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
     // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
     const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);

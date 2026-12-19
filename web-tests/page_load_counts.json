@@ -164,7 +164,7 @@
    "imageBox": 15,
    "analysisBox": 15,
    "summaryBox": 9,
-   "toolbar": 7,
+   "toolbar": 6,
    "imageView": 12,
    "status": 4
   },
@@ -272,7 +272,7 @@
    "studyMenu": 5,
    "userMenu": 2,
    "imageBox": 5,
-   "analysisBox": 4,
+   "analysisBox": 3,
    "summaryBox": 3,
    "toolbar": 4,
    "imageView": 6,
