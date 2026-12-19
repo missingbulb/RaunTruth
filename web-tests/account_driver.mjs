@@ -263,6 +263,15 @@ try {
   check(await shows(b.page, () => !document.querySelector("#sign-out").hidden), "a page opened within the hour stays signed in");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
+  // second-visit-in-test: a visit that changes a setting as it opens (the version it shows) writes the file once
+  {
+    await idle(b.page);
+    const writes = () => google.calls.filter((c) => /^PATCH /.test(c)).length, before = writes();
+    await b.page.evaluate(() => localStorage.removeItem("rauntruth-seen-version"));
+    await b.dev.visits(b.page.url().slice(origin.length), { in: b.page, until: "none" });
+    await idle(b.page);
+    check(writes() - before === 1 && !!file()["rauntruth-seen-version"], "a visit that changes a setting as it opens saves the file once", { writes: writes() - before });
+  }
 
   // the hour is up: a page opened then asks to sign back in (req/shell/account/sign-in-again), Google asked only in that click,
   // silently, for the same user
