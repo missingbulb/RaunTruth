@@ -5075,7 +5075,8 @@ nobody has decided: what the page does there is not a requirement yet.
   per picture, each drawn as the real page draws it with `var(--look-<key>)` and `var(--look-<key>-w)`; every look of
   the part is drawn in one of them. Each picture stands beside the rows of the looks it draws first, a picture with
   none of its own not shown, and is drawn again in a colour or width as it is being chosen, before it is written; the
-  Areas section's picture is the shell's. A study's `web/looks/ring.svg` is its item ringed, the ring's element of
+  Areas section's picture is the shell's. The pictures are Study Setup's alone, not kept for working offline
+  (`req/setup/page`). A study's `web/looks/ring.svg` is its item ringed, the ring's element of
   class `ring` drawn in `var(--gt-ring)`, Tagging settings' preview (`req/setup/settings/tagging`); a summary's charts are not looks, until a study needs them to be (the owner, 2026-12-18); a
   section with no rows for the study is not shown. A width takes 0.25 to 8. Nothing can be changed in a stage that
   freezes the study's data. **Drawn**: the study page takes them the next time the study comes in, each mark's colour

@@ -177,8 +177,12 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
     # each section's panel, a module and mostly a stylesheet of its own, is Study Setup's alone; the Article shares the About's
     panels = {f'study-management/panels/{n}.{ext}' for n in ('study', 'view_defaults', 'tagging', 'looks', 'algorithm', 'sources', 'permissions', 'images') for ext in ('js', 'css')}
     panels.add('study-management/panels/article.js')
+    panels.add('study-management/panels/looks_areas.svg')
     assert {f[len('web/'):] for f in published() if f.startswith('web/study-management/panels/')} == panels
     assert not listed & panels, listed
+    # the studies' pictures of their looks are Study Setup's alone too (req/setup/settings/looks)
+    looks = [p for p in listed if p.startswith('../studies/') and '/web/looks/' in p]
+    assert not looks and (tmp_path / 'studies' / 'nor' / 'web' / 'looks' / 'view.svg').is_file(), looks
     assert {'index.html', 'study/shell.js'} <= listed
 
 
@@ -363,7 +367,8 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     files = json.load(open(app / 'offline.json'))['files']
     on_disk = {os.path.relpath(os.path.join(d, f), app).replace(os.sep, '/') for top in ('app', 'studies')
                for d, _, fs in os.walk(tmp_path / top) for f in fs}
-    assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT)
+    setup_only = {p for p in on_disk if p.startswith('../studies/') and p.split('/', 3)[-1].startswith(build.STUDY_LOOKS)}
+    assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT) - setup_only
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
     listed = {f['path'] for f in files}
