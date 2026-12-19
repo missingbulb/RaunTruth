@@ -71,6 +71,7 @@ import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
+import { DRIVE_CODES, driveTouches } from "../storage/drive_touches.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
 import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
@@ -174,6 +175,7 @@ const READY = "Ready. Load an image.";
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog({ page: "study", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+driveTouches.listen((kind, v) => log.add(DRIVE_CODES[kind], v));
 log.watch();
 // the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
 const studyLog = log.forStudy();

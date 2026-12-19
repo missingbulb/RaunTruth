@@ -1,7 +1,7 @@
 // The page's log of what the user does and what goes wrong (req/shell/report/action-log), as a page keeps it: its clientLog,
 // fed by the page's controls, the errors nothing caught, and what its code warns of. A control's name is logged as the user
 // reads it; one inside an element marked data-log-as shows the user's own content (an image's name, a folder's) and is
-// logged by that mark instead, so no file name reaches the log.
+// logged by that mark instead.
 import { clientLog } from "./client_log.js";
 import { installErrorCapture, redact } from "./error_capture.js";
 import { SHELL_CODES } from "./log_codes.js";

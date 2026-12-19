@@ -7,6 +7,7 @@
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { idle } from "./page_until.mjs";
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -84,6 +85,29 @@ try {
     await page.click("#log-copy");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     await mustHold(/"session"/.test(copied) && /"usage"/.test(copied), "Copy log puts the whole log on the clipboard", copied.slice(0, 120));
+    await page.context().close();
+  }
+
+  // ---- what the page asked of Drive (req/shell/report/drive-log): the Timeline's Drive filter ----
+  {
+    w.site.withGoogle();
+    const ada = w.user("ada@acme.example").named("Ada").savedSettings({ "rauntruth-theme": "dark" }).annotates("teststudy");
+    const page = await w.device().signedInAs(ada).keepsItsLog().opens("teststudy", { until: "none" });
+    await page.keyboard.press("Escape");
+    await idle(page);
+    await openView(page);
+    await tab(page, "timeline");
+    const pressed = () => page.$eval("#log-drive", (b) => b.getAttribute("aria-pressed"));
+    await mustHold(await pressed() === "false", "the Timeline opens on every record, its Drive filter off");
+    await page.click("#log-drive");
+    await page.waitForFunction(() => $("#log-drive")?.getAttribute("aria-pressed") === "true");
+    const lines = await page.$$eval('#log-dlg [data-tab="timeline"] li', (li) => li.map((l) => l.textContent.trim()));
+    await mustHold(lines.length > 0 && lines.every((l) => /^\S+( [AP]M)? Drive: /.test(l)), "Drive only shows the requests to Drive alone", lines.slice(0, 8));
+    await mustHold(lines.some((l) => /rauntruth-settings\.json/.test(l)), "the settings file the sign-in read is among them, by name", lines);
+    await page.click("#log-drive");
+    await page.waitForFunction(() => $("#log-drive")?.getAttribute("aria-pressed") === "false");
+    const all = await page.$$eval('#log-dlg [data-tab="timeline"] li', (li) => li.map((l) => l.textContent.trim()));
+    await mustHold(all.some((l) => / Clicked /.test(l)), "pressed again, the Timeline shows every record", all.slice(0, 4));
     await page.context().close();
   }
 

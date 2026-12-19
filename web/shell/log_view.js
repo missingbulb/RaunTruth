@@ -18,6 +18,9 @@ export function logView({ $, log, page }) {
   const dialog = /** @type {HTMLDialogElement} */ ($("#log-dlg"));
   const panel = (/** @type {LogTab} */ t) => /** @type {HTMLElement} */ (dialog.querySelector(`[role=tabpanel][data-tab="${t}"]`));
   const file = logFile(log, page);
+  // the Timeline showing only what the page asked of Google Drive (req/shell/report/drive-log)
+  let driveOnly = false;
+  const isDrive = (/** @type {{ s: string, c: string }} */ l) => l.s === "sh" && l.c.startsWith("drive.");
   const when = (/** @type {number} */ ms, /** @type {Intl.DateTimeFormatOptions} */ o) => new Date(ms).toLocaleString(undefined, o);
 
   /** @type {{ [t in LogTab]: () => Promise<import("../base/dom.js").Markup> }} */
@@ -28,9 +31,10 @@ export function logView({ $, log, page }) {
         html`<tr><td>${r.label}</td><td>${r.week}</td><td>${r.weeks}</td><td>${r.life}</td></tr>`)}</tbody></table>` : NOTHING;
     },
     async timeline() {
-      const visits = (await log.visits()).filter((v) => v.lines.length);
-      return visits.length ? html`${visits.map((v) => html`<p class="visit">${v.head.session === log.head.session ? "This visit" : "A visit"}, ${when(v.head.at,
-        { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, version ${v.head.version || "unknown"}</p><ol>${v.lines.map((l) => html`<li>${l.text}</li>`)}</ol>`)}` : NOTHING;
+      const visits = (await log.visits()).map((v) => (driveOnly ? { ...v, lines: v.lines.filter(isDrive) } : v)).filter((v) => v.lines.length);
+      const filter = html`<div class="log-filter"><button type="button" id="log-drive" aria-pressed="${String(driveOnly)}">Drive only</button></div>`;
+      return visits.length ? html`${filter}${visits.map((v) => html`<p class="visit">${v.head.session === log.head.session ? "This visit" : "A visit"}, ${when(v.head.at,
+        { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, version ${v.head.version || "unknown"}</p><ol>${v.lines.map((l) => html`<li>${l.text}</li>`)}</ol>`)}` : html`${filter}${NOTHING}`;
     },
     async errors() {
       const errors = log.errors().reverse();
@@ -44,6 +48,11 @@ export function logView({ $, log, page }) {
     for (const x of TABS) panel(x).hidden = x !== t;
     redrawHTML(panel(t), await draw[t]());
   }
+  panel("timeline").addEventListener("click", (e) => {
+    if (!/** @type {Element} */ (e.target).closest("#log-drive")) return;
+    driveOnly = !driveOnly;
+    show("timeline");
+  });
   /** @type {HTMLElement} */ (dialog.querySelector(".tab-row")).onclick = (e) => {
     const t = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[role=tab]"));
     if (t) show(/** @type {LogTab} */ (t.dataset.tab));
@@ -53,10 +62,19 @@ export function logView({ $, log, page }) {
   };
   $("#log-download").onclick = async () => { await file.download(); $("#log-download").textContent = WORDS.download[1]; };
   $("#log-close").onclick = () => dialog.close();
-  $("#open-log").onclick = async () => {
+  /** @param {LogTab} t @param {boolean} [drive] */
+  async function open(t, drive = false) {
     /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false;
     $("#log-copy").textContent = WORDS.copy[0]; $("#log-download").textContent = WORDS.download[0];
-    await show("usage");
-    dialog.showModal();
-  };
+    driveOnly = drive;
+    await show(t);
+    if (!dialog.open) dialog.showModal();
+  }
+  $("#open-log").onclick = () => open("usage");
+  // a link elsewhere on the page to what it asked of Drive
+  document.addEventListener("click", (e) => {
+    if (!/** @type {Element} */ (e.target).closest?.("[data-open-log=drive]")) return;
+    e.preventDefault();
+    open("timeline", true);
+  });
 }

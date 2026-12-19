@@ -68,4 +68,16 @@ export const SHELL_CODES = Object.freeze({
   "log.rejected": "A code no one declared",
   // what the status line said in red: a line, never an error
   "status.red": "The status line said: {v}",
+  // each request to Google Drive, by what it did and to which item (req/shell/report/drive-log)
+  "drive.list": "Drive: listed the folder {v}",
+  "drive.details": "Drive: read the details of {v}",
+  "drive.read": "Drive: read the contents of {v}",
+  "drive.sharing": "Drive: read who can see {v}",
+  "drive.create": "Drive: created {v}",
+  "drive.write": "Drive: wrote new contents to {v}",
+  "drive.mark": "Drive: set the properties of {v}",
+  "drive.trash": "Drive: moved {v} to the bin",
+  "drive.delete": "Drive: deleted {v}",
+  "drive.share": "Drive: shared {v} with anyone with its link",
+  "drive.unshare": "Drive: took a sharing off {v}",
 });

@@ -3202,20 +3202,10 @@ nobody has decided: what the page does there is not a requirement yet.
   200 entries in the browser, so a report filed after a reload still has them; Settings lists it among what is
   kept on this device only, with its size, to clear (`req/shell/account/settings`). The privacy policy says it is kept. Test:
   `web-tests/test_problem_report_page.py`.
-  </details>
 
-- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
-  <details>
-
-  Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
-  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
-  for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
-  device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
-  device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
-  first, as a report quotes them. Errors: each error kept, the newest first, a line with its kind, message, how often and
-  when last, opening onto its whole text as a report gives it. Each tab with nothing to show says "Nothing yet". Below
-  the tabs, Copy log and Download log do what the report's links do, and Close. It reads the page's own log alone,
-  sends nothing and keeps nothing more. Test: `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
+  Changed by the owner on 2026-12-19: the requests to Google Drive are logged by the item's own name and id
+  (`req/shell/report/drive-log`); Drive's sharing guards the names, and the user sees the log a report attaches. The
+  controls that show a name are still logged by what they are.
   </details>
 
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
@@ -3262,6 +3252,35 @@ nobody has decided: what the page does there is not a requirement yet.
   reads what was filled in and submits it themselves; the page sends nothing. The title starts "Problem: ",
   or "Unsupported browser: " in a browser not supported. Offline both are held, as everything that
   needs the internet (`req/shell/offline/default`). Test: `web-tests/test_problem_report_page.py`.
+  </details>
+
+- `req/shell/report/drive-log` The log tells every request the page makes to Google Drive, by what it did and the exact item, so the user can see that the page touches nothing else; the Timeline's Drive only shows them alone.
+  <details>
+
+  Set by the owner on 2026-12-19, to help the user trust that the page does not misuse its access to their Drive.
+  Every request is told, whatever it is for (the study's image, its study file, its tags, a folder listed, the
+  settings file in the site's own hidden folder): a folder listed, an item's details read, a file's contents read,
+  who can see an item read, an item created, a file's contents written anew, a file's properties set, an item moved
+  to the bin or deleted, an item shared or a sharing taken off. Each call of a batch request is told as its own. The
+  item is named by its id, and by its name where Drive's own answers, or what the page sent, gave it: the page asks
+  Drive nothing more for the telling. A request Drive refused is told with Drive's answer; one refused for a token
+  run out is not, as it touched nothing and is sent again. A request repeated straight after is one record counting
+  the repeats, and the log keeps them as long as its other records (`req/shell/report/action-log`). Test:
+  `web-tests/test_drive_touches.py`, `web-tests/test_log_view_page.py`.
+  </details>
+
+- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
+  <details>
+
+  Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
+  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
+  for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
+  device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
+  device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
+  first, as a report quotes them. Errors: each error kept, the newest first, a line with its kind, message, how often and
+  when last, opening onto its whole text as a report gives it. Each tab with nothing to show says "Nothing yet". Below
+  the tabs, Copy log and Download log do what the report's links do, and Close. It reads the page's own log alone,
+  sends nothing and keeps nothing more. Test: `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
   </details>
 
 - `req/shell/resources-dialog` Storage, memory, network and CPU are four tabs of one dialog, alike.

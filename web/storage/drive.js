@@ -15,6 +15,7 @@ import { work } from "../base/pending.js";
 import { html } from "../base/dom.js";
 import { Answer, Pending, ok } from "./outcomes.js";
 import { throttle } from "./drive_throttle.js";
+import { driveTouches } from "./drive_touches.js";
 /** @import { IndexImage } from "./study_root.js" */
 /** @import { Ok, Missing, Denied, Unknown, Refusal } from "./outcomes.js" */
 
@@ -199,6 +200,7 @@ export const remote = (() => {
       if (!navigator.onLine) lost();
       const r = await fetch(url, { ...init, signal });
       end();
+      driveTouches.answered(url, init, r);
       return r;
     } catch (e) {
       const why = cut.signal.aborted ? gone : e;

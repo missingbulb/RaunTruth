@@ -334,7 +334,7 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
       for (const c of chunks) { const s = by.get(c.s) || { head: c.head, recs: [] }; s.recs.push(...c.recs); by.set(c.s, s); }
       if (!by.has(head.session)) by.set(head.session, { head, recs: [...recs] });
       return [...by.values()].sort((a, b) => b.head.at - a.head.at)
-        .map((s) => ({ head: s.head, lines: s.recs.sort((a, b) => b.q - a.q).map((r) => ({ q: r.q, text: line(r, s.head) })) }));
+        .map((s) => ({ head: s.head, lines: s.recs.sort((a, b) => b.q - a.q).map((r) => ({ q: r.q, s: r.s, c: r.c, text: line(r, s.head) })) }));
     },
     // the counts as rows: each code in its words without its value, a study's named with it, the most done first
     usageRows() {

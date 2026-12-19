@@ -37,6 +37,7 @@ import { helps } from "../base/help.js";
 import { sizeText } from "../base/text.js";
 import { html, fragment } from "../base/dom.js";
 import { throttle } from "../storage/drive_throttle.js";
+import { DRIVE_CODES, driveTouches } from "../storage/drive_touches.js";
 import { dataMode } from "./data_mode.js";
 import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
@@ -71,6 +72,7 @@ const DEFAULT_STUDY = "viewer";
 const READY = "Ready.";
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog({ page: "setup", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+driveTouches.listen((kind, v) => log.add(DRIVE_CODES[kind], v));
 log.watch();
 
 // ---------- the status line and the calls in flight ----------

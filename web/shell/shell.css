@@ -287,7 +287,6 @@ html:not(.offline) #welcome-offline { display: none; }
 #sign-in-again { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
 #sign-in-again .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 #sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
-}
 
 /* tabs alike in Resource Usage and Log & usage (req/shell/report/log-view) */
 :is(#usage-dlg, #log-dlg) .tab-row { display: flex; gap: 4px; margin: -4px 0 10px; border-bottom: 1px solid var(--line); }
@@ -310,3 +309,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #log-dlg summary { cursor: pointer; overflow-wrap: anywhere; }
 #log-dlg pre { margin: 6px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-4); color: var(--dim); }
 #log-dlg .empty { color: var(--dim); }
+#log-dlg .log-filter { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; background: var(--panel); padding-bottom: 4px; }
+#log-dlg .log-filter + .visit { margin-top: 0; }
+#log-dlg #log-drive { font-size: var(--fs-6); padding: 2px 10px; border-radius: 999px; }
+#log-dlg #log-drive[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+}
