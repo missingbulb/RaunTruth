@@ -50,6 +50,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Changed by the owner on 2026-12-19, the dialog's order: the settings a person sets stand open in three groups under
+  their headings, Appearance (the theme, Animations, auto-hiding the status bar's resources), Google Drive (Show
+  thumbnails, Auto-save images, on this device) and Running (Unload Python after each run). What the page only
+  remembers is folded shut below them, each fold a line with its name, how many it holds and one action, opening onto
+  a tick for each, cleared to forget it on Save: Popups and tips you dismissed (each tip by its words, the low-memory
+  popup, the popup after updates, the answer to the opening question, the answer to installing the site as an app,
+  and the version whose news was last shown), Show all again clearing every tick; Remembered from your work (the last
+  Google Drive link and the recent images), Clear clearing every tick; and Kept on this device only, as before, its
+  Clear all forgetting at once. A fold with nothing in it says None and offers no action. No setting is a text box.
+  Test: `web-tests/test_account_page.py`.
+
   Set by the owner on 2026-11-26, after the walk: Clear all, under what is kept on this device only, forgets those at
   once, with no Save, the dialog staying open, and the status line says "Cleared what this device alone kept."; a single
   tick cleared is still forgotten on Save. Edit History's window is no longer among the settings: it is the visit's
@@ -3193,17 +3204,6 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_problem_report_page.py`.
   </details>
 
-- `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
-  <details>
-
-  Set by the owner on 2026-12-17: the report quotes the log's last 15 lines (`req/shell/report/action-log`) and the
-  newest error whole, with the 15 records before it, and a line for each earlier one; the whole address is kept within
-  6,500 characters, the oldest lines going first, and says when it was cut. A link cannot attach a file, so the dialog
-  offers Copy full log and Download log, the whole log as JSON lines, to paste or drag into the issue. An error met since
-  the last report puts a red dot on the icon, kept across visits, until Continue
-  opens a report or Dismiss errors, shown in the dialog only then, takes it away. Test: `web-tests/test_problem_report_page.py`.
-
-  Changed by the owner on 2026-12-17, the dialog's words: short sentences as bullet points, in one size and colour, no hint lines,
 - `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
   <details>
 
@@ -3218,6 +3218,17 @@ nobody has decided: what the page does there is not a requirement yet.
   sends nothing and keeps nothing more. Test: `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
   </details>
 
+- `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state, the log's last lines and the newest error whole; a red mark on it says an error was met since.
+  <details>
+
+  Set by the owner on 2026-12-17: the report quotes the log's last 15 lines (`req/shell/report/action-log`) and the
+  newest error whole, with the 15 records before it, and a line for each earlier one; the whole address is kept within
+  6,500 characters, the oldest lines going first, and says when it was cut. A link cannot attach a file, so the dialog
+  offers Copy full log and Download log, the whole log as JSON lines, to paste or drag into the issue. An error met since
+  the last report puts a red dot on the icon, kept across visits, until Continue
+  opens a report or Dismiss errors, shown in the dialog only then, takes it away. Test: `web-tests/test_problem_report_page.py`.
+
+  Changed by the owner on 2026-12-17, the dialog's words: short sentences as bullet points, in one size and colour, no hint lines,
   saying that Continue opens GitHub to submit an issue, that it can be read before submitting and is public, that
   submitting needs a GitHub sign-in, and that attaching the log helps, its "download it" and "copy it" link buttons in
   that sentence. Dismiss errors is about the errors met so far, so it sits beside Cancel and closes the dialog.

@@ -84,7 +84,8 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
 
 try {
   // device A: used before, never signed in; it answered the sign-in popup (req/shell/account/welcome) and closed its tip
-  const a = await device(w.device().keepsStudyDirectory().keeps({ "rauntruth-theme": "dark", "rauntruth-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "rauntruth-bars-v1": JSON.stringify({ left: 300 }) }));
+  const a = await device(w.device().keepsStudyDirectory().keeps({ "rauntruth-theme": "dark", "rauntruth-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "rauntruth-bars-v1": JSON.stringify({ left: 300 }),
+    "rauntruth-drive-link": JSON.stringify("https://drive.google.com/drive/folders/acmeold") }));
   // the one read a visitor's page makes: the study's root, by the site's key, to read the study file's stage (a visitor's study file is link-shared)
   await a.page.waitForFunction(() => window.googleCalls >= 1);
   await idle(a.page);
@@ -155,21 +156,33 @@ try {
     const d = document.querySelector("#settings-dlg"), v = (sel) => d.querySelector(sel);
     return { title: document.getElementById(d.getAttribute("aria-labelledby"))?.textContent, where: v("#settings-where").textContent,
       theme: v('select[name="rauntruth-theme"]').value, tip: v('input[name="rauntruth-tips-closed"][value="recent-files"]')?.checked,
-      thumbs: v('input[name="rauntruth-drive-thumbs"]')?.checked, memory: v('input[name="rauntruth-memory-tip-off"]')?.checked,
-      motion: v('input[name="rauntruth-motion"]')?.checked, link: !!v('input[name="rauntruth-drive-link"]'), seen: !!v('input[name="rauntruth-seen-version"]') };
+      thumbs: v('input[name="rauntruth-drive-thumbs"]')?.checked, memory: !!v('input[name="rauntruth-memory-tip-off"]'),
+      motion: v('input[name="rauntruth-motion"]')?.checked, link: v('input[name="rauntruth-drive-link"]')?.checked, seen: !!v('input[name="rauntruth-seen-version"]'),
+      groups: [...d.querySelectorAll(".settings-group")].map((g) => [g.querySelector("h3").textContent, [...g.querySelectorAll("[name]")].map((i) => i.name).join()]),
+      folds: [...d.querySelectorAll("details.settings-fold")].map((f) => ({ name: f.querySelector(".name").textContent, open: f.open, count: f.querySelector(".count").textContent,
+        action: f.querySelector("summary button")?.textContent ?? null })),
+      text: !!v('input[type="text"]'), tips: [...d.querySelectorAll('input[name="rauntruth-tips-closed"]')].map((i) => i.closest("label").textContent.trim()) };
   });
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
-  check(listed.theme === "light" && listed.tip === true && listed.thumbs === true && listed.memory === true
-    && listed.motion === true && listed.link && listed.seen,
-    "it lists every setting that follows the user, as this device holds it");
+  check(listed.theme === "light" && listed.tip === true && listed.thumbs === true && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
+    "it lists every setting that follows the user, as this device holds it, a popup never dismissed not among them", listed);
+  check(JSON.stringify(listed.groups) === JSON.stringify([["Appearance", "rauntruth-theme,rauntruth-motion,rauntruth-resources"],
+    ["Google Drive", "rauntruth-drive-thumbs,rauntruth-drive-autosave"], ["Running", "rauntruth-unload-python"]]),
+    "the settings a person sets stand open in Appearance, Google Drive and Running", listed.groups);
+  check(listed.folds.map((f) => f.name).join("|") === "Popups and tips you dismissed|Remembered from your work|Kept on this device only" && listed.folds.every((f) => !f.open)
+    && listed.folds[0].action === "Show all again" && listed.folds[1].action === "Clear" && /^\d+$/.test(listed.folds[0].count),
+    "what the page only remembers is folded shut below them, each fold with how many it holds and one action", listed.folds);
+  check(!listed.text && listed.tips.length === 2 && listed.tips.every((t) => /^Tip: /.test(t) && !/recent-files|sign-in/.test(t)),
+    "no setting is a text box, and a tip is named by its words, not its id", listed.tips);
   if (shots) await a.page.locator("#settings-dlg").screenshot({ path: path.join(shots, "settings.png") });
   await a.page.selectOption('#settings-dlg select[name="rauntruth-theme"]', "dark");
+  await a.page.click("#settings-dlg details.settings-fold:nth-of-type(1) > summary .name");
   await a.page.uncheck('#settings-dlg input[name="rauntruth-tips-closed"][value="recent-files"]');
-  await a.page.fill('#settings-dlg input[name="rauntruth-drive-link"]', "https://drive.google.com/drive/folders/acmenew");
+  await a.page.click("#settings-dlg details.settings-fold:nth-of-type(2) > summary .name");
+  await a.page.uncheck('#settings-dlg input[name="rauntruth-drive-link"]');
   await a.page.click("#settings-save");
-  check(await until(() => file()?.["rauntruth-theme"] === "dark" && file()["rauntruth-tips-closed"] === JSON.stringify(["sign-in"])
-    && file()["rauntruth-drive-link"] === JSON.stringify("https://drive.google.com/drive/folders/acmenew")),
-    "Save writes what changed and saves the user's settings file");
+  check(await until(() => file()?.["rauntruth-theme"] === "dark" && file()["rauntruth-tips-closed"] === JSON.stringify(["sign-in"]) && !file()["rauntruth-drive-link"]),
+    "Save writes what changed, a tick cleared forgetting it, and saves the user's settings file", file());
   check(await a.page.evaluate(() => document.documentElement.dataset.theme === "dark" && !document.querySelector("#settings-dlg").open), "the theme changes at once, and the dialog closes");
   await openSettings(a.page);
   await a.page.selectOption('#settings-dlg select[name="rauntruth-theme"]', "light");

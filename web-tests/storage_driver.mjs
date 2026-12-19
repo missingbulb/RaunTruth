@@ -204,6 +204,7 @@ try {
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
   check(local.some((e) => e.key === "teststudy-show-v1" && /Show menu/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "rauntruth-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
+  await page.click('#settings-dlg details[data-id="device"] > summary .name');
   await page.uncheck('#settings-dlg input[name="device-only"][value="teststudy-show-v1"]');
   await page.click("#settings-save");
   check(await page.evaluate(() => localStorage.getItem("teststudy-show-v1") === null && localStorage.getItem("rauntruth-theme") === "dark"), "clearing one there forgets it on Save, and only it");
@@ -215,7 +216,7 @@ try {
   await page.click("#storage-settings");
   check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the total's Settings opens Settings in the dialog's place");
   const before = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => i.value));
-  await page.click('#settings-dlg [data-clear="device-only"]');
+  await page.click('#settings-dlg [data-fold-action="device"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
     listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
   check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && after.listed <= 1,

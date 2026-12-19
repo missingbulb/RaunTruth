@@ -1238,32 +1238,49 @@ $("#manage-storage").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#us
 // the settings kept on this device only, the shell's and the study on show's, each {key, label, size}; who is signed
 // in is Sign out's to forget
 /** @returns {{ key: string, label: string, size: string }[]} */
+// each tip by its words, as Settings lists those closed
+/** @type {{ [id: string]: string }} */
+const TIP_WORDS = { "recent-files": "recent files", "sign-in": "signing in with Google", "renewal-flicker": "why the flicker" };
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && k !== SIGNED_IN && k !== AUTO_SAVE ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![SIGNED_IN, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
-  fields: () => [
-    { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
-    { key: THUMBS, label: `Show thumbnails in the ${remote.label} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
-    { key: MEMORY_TIP, label: "Show the low-memory popup", kind: "toggle", on: false, off: true, fallback: false },
-    { key: UPDATE_BUBBLE, label: "Show the popup after updates", kind: "toggle", on: false, off: true, fallback: false },
-    { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
-    { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
-    { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
-    { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
-    { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
-    { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
-    { key: SEEN_VERSION, label: "Version you saw last", kind: "text" },
-    { key: AUTO_SAVE, label: `Auto-save images from ${remote.label}, on this device`, kind: "toggle", on: "on", off: "off", fallback: "on" },
-    { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+  sections: () => [
+    { title: "Appearance", fields: [
+      { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
+      { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
+      { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
+    ] },
+    { title: remote.label, fields: [
+      { key: THUMBS, label: `Show thumbnails in the ${remote.short} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
+      { key: AUTO_SAVE, label: "Auto-save images, on this device", kind: "toggle", on: "on", off: "off", fallback: "on" },
+    ] },
+    { title: "Running", fields: [
+      { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
+    ] },
+    { title: "Popups and tips you dismissed", fold: { id: "dismissed", action: "Show all again", clears: "all" }, fields: [
+      { key: TIPS, label: "Tips you closed", kind: "set", name: (id) => `Tip: ${TIP_WORDS[id] ?? id.replace(/-/g, " ")}` },
+      { key: MEMORY_TIP, label: "Low-memory popup", kind: "remembered", value: (v) => (v === true ? "The low-memory popup" : null) },
+      { key: UPDATE_BUBBLE, label: "Popup after updates", kind: "remembered", value: (v) => (v === true ? "The popup after updates" : null) },
+      { key: WELCOME, label: "The opening question", kind: "remembered", value: (v) => `The opening question: ${(/** @type {{ choice?: string }} */ (v)).choice === "anonymous" ? "go on anonymously" : "sign in"}` },
+      { key: APP_ASKED, label: "Installing the site as an app", kind: "remembered", raw: true, value: () => "The offer to install the site as an app" },
+      { key: SEEN_VERSION, label: "Version you saw last", kind: "remembered", value: (v) => `What's new, last shown for version ${v}` },
+    ] },
+    { title: "Remembered from your work", fold: { id: "remembered", action: "Clear", clears: "all" }, fields: [
+      { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
+      { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+    ] },
+    { title: "Kept on this device only", fold: { id: "device", action: "Clear all", clears: "device" }, fields: [
+      { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+    ] },
   ],
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => {
@@ -1354,6 +1371,7 @@ function pageNow() {
     ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
   ];
 }
+logView({ $, log, page: "Study page" });
 problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------
@@ -1371,7 +1389,6 @@ $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out
 
 // ---------- the left bar's boxes ----------
 // Load, Analysis and Summary (req/shell/left-bar/folding): a box waits, folded to its title and inert, until the stage before it
-logView({ $, log, page: "Study page" });
 // is done, opens as that ends, and between those stays as the user left it; Load folds once an image is in.
 const boxes = () => /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable"));
 const waits = (/** @type {HTMLElement} */ b) => (b.id === "analysis-box" ? !page.get("image") : b.id === "summary-box" ? !page.get("image") || !hasModel() : false);

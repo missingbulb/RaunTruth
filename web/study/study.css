@@ -118,9 +118,16 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
 #settings-dlg .setting > .tick { grid-column: 1 / -1; }
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-#settings-dlg .control input[type=text], #settings-dlg .control select { width: 100%; min-width: 0; }
-#settings-dlg .tick, #settings-dlg .sub { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-#settings-dlg .sub input { flex: 1; }
+#settings-dlg .control select { width: 100%; min-width: 0; }
+#settings-dlg .tick { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+#settings-list { gap: 0; }
+#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#settings-dlg .settings-group h3 { margin: 0; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+#settings-dlg .settings-fold { border-top: 1px solid var(--line); padding: 6px 0; }
+#settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
+#settings-dlg .settings-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#settings-dlg .settings-fold > summary .count { flex: 1; }
+#settings-dlg .fold-body { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px 22px; }
 @media (max-width: 520px) { #settings-dlg .setting { grid-template-columns: 1fr; gap: 4px; } }
 /* storage, memory, network and CPU: one dialog, a tab each, every tab a total and rows alike */
 #usage-dlg .grow { flex: 1; }
