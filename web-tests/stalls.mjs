@@ -35,6 +35,8 @@ async function look(page) {
   } catch { return null; }
 }
 // only Chromium gives a session that reads without a gesture; the other engines read by an ordinary evaluate
+// a page of a persistent context has no browser to name its engine, and none of those were ever watched
+const watchable = (page) => !page.isClosed() && page.context().browser() !== null;
 const lookable = (page) => page.context().browser()?.browserType().name() === "chromium";
 
 // where in the drivers the wait was called from: each of their lines on the way, innermost first
@@ -55,7 +57,7 @@ export async function watched(what, wait, timeout = STEP) {
       await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); // waits on purpose (no event): the next look, nothing in the page telling a change
       clearTimeout(t);
       if (!watching || done) return new Promise(() => {});
-      const pages = sources.pages().filter((p) => !p.isClosed()), seen = (await Promise.all(pages.map(look))).filter(Boolean);
+      const pages = sources.pages().filter(watchable), seen = (await Promise.all(pages.map(look))).filter(Boolean);
       if (done) return new Promise(() => {});
       const open = unanswered(), held = open.filter((a) => !a.answering && a.ms >= HELD_MS).map((a) => a.what);
       const now = performance.now(), left = end - now;
