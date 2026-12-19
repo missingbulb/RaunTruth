@@ -17,4 +17,6 @@
 .bs-label { pointer-events: none; }
 .bs-label text { font-family: system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
 .bs-label text.first { font-weight: 700; }
+/* the Model menu's Book text off (req/shelves/books/text-toggle): the outlines alone */
+#overlay.bs-no-text .bs-label { display: none; }
 }
