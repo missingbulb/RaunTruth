@@ -587,7 +587,7 @@ export function itemsAt(m, h, on) {
   return STEPS.flatMap((k) => stepItems(m, a, k, on).filter((x) => x.key === thing.key).map((x) => ({ task: keyOf(a), step: k, item: x.key, done: x.answered })));
 }
 // The answers only the cards gave, on the view's right-click menu too (req/vascular/truth/menu): what was clicked, {node}
-// or {segment, t}, given each as its card words it, greyed saying why where it does not apply; items as the shell's menu
+// or {segment, t}, given each as its card words it; items as the shell's menu
 // takes them, {label, run} or {label, why}
 /**
  * @param {Io} io
@@ -603,24 +603,24 @@ export function menuAnswers(io, on, h) {
   const j = h.node != null ? itemsOf(m, on).junctions.find((x) => x.id === h.node) ?? null : null;
   const p = h.node != null ? m.nodes.get(h.node) : Mo.curvePoint(m, h.segment, h.t);
   const a = p ? areaOf(m, p, on) : null, ready = a != null && !done(m, a, on) && STEPS.every((k) => stepDone(m, a, k, on));
-  const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
-  /** @returns {MenuItem} */
-  const opt = (/** @type {string} */ label, /** @type {(() => void) | false | null | undefined} */ fn, /** @type {string} */ why) => (fn ? { label, run: fn } : { label, why });
+  // an answer is listed where it fits what was clicked (a low-confidence vessel, a junction, a vessel, a place in an area),
+  // greyed saying why where it fits but does not apply now
+  /** @returns {MenuItem[]} */
+  const opt = (/** @type {unknown} */ fits, /** @type {string} */ label, /** @type {(() => void) | false | null | undefined} */ fn, /** @type {string} */ why) =>
+    (!fits ? [] : [fn ? { label, run: fn } : { label, why }]);
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
   // the width card's answers, on any vessel; Nothing else missing, in the area clicked
   const kept = v && v.verdict !== 'rejected', measured = kept && v.points.some((id) => pointNow(m, v, id, walk, on).um != null);
-  const onWidth = v ? 'Not on a vessel declined' : 'Only on a vessel';
   const missing = a != null && !stepDone(m, a, 'missed', on);
   return [
-    opt('Keep', doubt && (() => answer(io, on, doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), onDoubt),
-    opt('Reject', doubt && (() => answer(io, on, doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), onDoubt),
-    opt('Junction', j && !checked && (() => answer(io, on, j.key, { type: 'check-junction', node: j.id, on: true })), j ? 'Found right already' : onJunction),
-    opt("Can't tell", j && !unclear && (() => answer(io, on, j.key, { type: 'unclear-junction', node: j.id, on: true })), j ? "Said can't tell already" : onJunction),
-    opt('Take back the verdict', j && (checked || unclear) && (() => io.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })),
-      j ? 'Not judged yet' : onJunction),
-    opt('Agree with this width', measured && (() => agreed(io, on, m, /** @type {VesselItem} */ (v))), kept ? 'No width to agree with yet' : onWidth),
-    opt("Can't tell this width", kept && (() => cannotTell(io, on, m, /** @type {VesselItem} */ (v))), onWidth),
-    opt('Nothing else missing', missing && (() => missedChecked(io, on, m, /** @type {number} */ (a))), a == null ? 'Only inside an area' : 'Said of this area already'),
-    opt('Area done', ready && (() => areaDone(io, on, m, /** @type {number} */ (a))), a != null && done(m, a, on) ? 'This area is done already' : 'A step of this area is not done yet'),
+    ...opt(doubt, 'Keep', doubt && (() => answer(io, on, doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), ''),
+    ...opt(doubt, 'Reject', doubt && (() => answer(io, on, doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), ''),
+    ...opt(j, 'Junction', j && !checked && (() => answer(io, on, j.key, { type: 'check-junction', node: j.id, on: true })), 'Found right already'),
+    ...opt(j, "Can't tell", j && !unclear && (() => answer(io, on, j.key, { type: 'unclear-junction', node: j.id, on: true })), "Said can't tell already"),
+    ...opt(j, 'Take back the verdict', j && (checked || unclear) && (() => io.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })), 'Not judged yet'),
+    ...opt(v, 'Agree with this width', measured && (() => agreed(io, on, m, /** @type {VesselItem} */ (v))), kept ? 'No width to agree with yet' : 'Not on a vessel declined'),
+    ...opt(v, "Can't tell this width", kept && (() => cannotTell(io, on, m, /** @type {VesselItem} */ (v))), 'Not on a vessel declined'),
+    ...opt(a != null, 'Nothing else missing', missing && (() => missedChecked(io, on, m, /** @type {number} */ (a))), 'Said of this area already'),
+    ...opt(a != null, 'Area done', ready && (() => areaDone(io, on, m, /** @type {number} */ (a))), a != null && done(m, a, on) ? 'This area is done already' : 'A step of this area is not done yet'),
   ];
 }

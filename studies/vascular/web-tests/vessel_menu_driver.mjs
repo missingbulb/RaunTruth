@@ -2,7 +2,7 @@
 // Execute answers with a model fixture. Checks req/vascular/truth/menu: in edit mode the view's right-click menu offers the
 // answers only the tasks gave before, Keep and Reject on a low-confidence vessel, Junction, Can't tell and Take back the
 // verdict on a junction, Agree with this width and Can't tell this width on any vessel, Nothing else missing in any area
-// at any time, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
+// at any time, and Area done, each on what it fits alone, greyed saying why where it fits but does not apply now, each the GT action its card makes,
 // one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_menu_driver.mjs STUDIES
@@ -73,11 +73,11 @@ try {
   const [, , cw, ch] = await canvas();
   const onScreen = (p) => p && p[0] > 20 && p[0] < cw - 20 && p[1] > 20 && p[1] < ch - 20 && !covers.some(([l, t, r, b]) => p[0] > l - 8 && p[0] < r + 8 && p[1] > t - 8 && p[1] < b + 8);
   let s = await shown();
-  const any = Object.keys(s.kinds).find((k) => onScreen(s.points[k]));
-  const viewMenu = await menuAt(any);
-  check(!viewMenu.some((x) => ANSWERS.includes(x.label)), `in view mode the menu offers none of the tasks' answers: ${viewMenu.map((x) => x.label)}`);
-  // nor any edit of the model (req/shell/image/edits): what is left is the look from the side
-  check(viewMenu.length && viewMenu.every((x) => x.label.startsWith("Look at it from the side")), `in view mode the menu offers no edit of the model: ${viewMenu.map((x) => x.label)}`);
+  // the menus at points on screen: in view mode no point is picked, only the lines, and on a line the menu has nothing
+  // that fits, no edit of the model (req/shell/image/edits) and none of the tasks' answers
+  const tried = Object.keys(s.kinds).filter((k) => onScreen(s.points[k])).slice(0, 8), viewLabels = [];
+  for (const k of tried) viewLabels.push(...(await menuAt(k)).map((x) => x.label));
+  check(tried.length === 8 && !viewLabels.length, `in view mode the menu offers nothing on the model, at ${tried.length} points: ${viewLabels}`);
   await page.keyboard.press("Escape");
   // a low-confidence vessel hovered: its A approves nothing in view mode, and a right-drag between two points connects nothing
   const before0 = JSON.stringify(await doc());
@@ -101,12 +101,12 @@ try {
   s = await shown();
   const ids = Object.keys(s.kinds), n0 = await actions();
 
-  // a low-confidence vessel's curve point: Keep and Reject, the junction's answers greyed
+  // a low-confidence vessel's curve point: Keep and Reject, no junction's answer, Area done greyed
   const bend = ids.find((k) => s.kinds[k] === "doubt-curve" && onScreen(s.points[k]) && inArea(s.at[k]));
   check(!!bend, "a low-confidence vessel's curve point in the area, on screen");
   let m = await menuAt(bend);
-  check(ANSWERS.every((l) => item(m, l)) && !item(m, "Keep").off && !item(m, "Reject").off && item(m, "Junction").off && !!item(m, "Junction").why && item(m, "Area done").off && !!item(m, "Area done").why,
-    `in edit mode the menu lists the tasks' answers, Keep and Reject on for a low-confidence vessel, the others greyed with why: ${JSON.stringify(m.slice(-6))}`);
+  check(item(m, "Keep")?.off === false && item(m, "Reject")?.off === false && !item(m, "Junction") && !item(m, "Take back the verdict") && item(m, "Area done")?.off && !!item(m, "Area done").why,
+    `in edit mode the menu lists the answers that fit, Keep and Reject on a low-confidence vessel, no junction's, Area done greyed with why: ${JSON.stringify(m.slice(-6))}`);
   const via = (d, id) => d.edges.find((e) => e.via?.some((p) => Math.hypot(p.x - s.at[id].x, p.y - s.at[id].y) < 1e-6 && p.z === s.at[id].z));
   await choose(bend, "Keep");
   let d = await doc();
@@ -120,7 +120,7 @@ try {
   const j = (await tasks()).junctions.map((x) => x.key.slice(1)).find((k) => onScreen(s.points[k]));
   check(!!j, "a junction of the area on screen");
   m = await menuAt(j);
-  check(!item(m, "Junction").off && !item(m, "Can't tell").off && item(m, "Take back the verdict").off && item(m, "Keep").off,
+  check(!item(m, "Junction").off && !item(m, "Can't tell").off && item(m, "Take back the verdict").off && !item(m, "Keep"),
     `on a junction not yet judged, Junction and Can't tell: ${JSON.stringify(m.slice(-6))}`);
   await choose(j, "Junction");
   check((await doc()).checked_junctions?.includes(+j) && await actions() === n0 + 3 && await latest() === "Found a junction right", `Junction marks it found right: ${await latest()}`);
