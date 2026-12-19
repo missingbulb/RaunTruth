@@ -58,6 +58,18 @@ button.link:disabled { color: var(--dim); }
 /* a small control's reach: what a press lands on grown to at least 24px round it, its look and place unchanged */
 :is(button.link, .help, .tag-chip .untag) { position: relative; }
 :is(button.link:not(.working), .help, .tag-chip .untag)::after { content: ""; position: absolute; inset: -5px -3px; }
+/* a box that scrolls says so: its bar always drawn, and a shade along an edge with more beyond it, which the box's own
+   colour covers at the end it has reached */
+.scrolls { --scroll-bg: var(--panel); background-color: var(--scroll-bg);
+  background-image: linear-gradient(var(--scroll-bg) 40%, transparent), linear-gradient(transparent, var(--scroll-bg) 60%),
+    radial-gradient(farthest-side at 50% 0, var(--shadow-soft), transparent), radial-gradient(farthest-side at 50% 100%, var(--shadow-soft), transparent);
+  background-position: top, bottom, top, bottom; background-size: 100% 28px, 100% 28px, 100% 12px, 100% 12px; background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll; }
+.scrolls::-webkit-scrollbar { width: 10px; height: 10px; }
+.scrolls::-webkit-scrollbar-track { background: transparent; }
+.scrolls::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--dim) 55%, transparent) padding-box; }
+.scrolls::-webkit-scrollbar-thumb:hover { background-color: var(--dim); }
+@supports not selector(::-webkit-scrollbar) { .scrolls { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent; } }
 .hint { color: var(--dim); font-size: var(--fs-6); margin: 4px 0 8px; }
 .hint.slow { color: var(--warn); margin-bottom: 0; }
 
@@ -73,7 +85,7 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu summary::after { content: " ▾"; color: var(--dim); }
 .menu[aria-disabled=true] > summary { opacity: .45; cursor: default; }
 .menu .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: 8px; min-width: 170px;
-  padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
+  padding: 10px 14px; background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow-soft); }
 .menu .pop.right { left: auto; right: 0; }
 .menu .pop label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .menu .opt { display: flex; align-items: center; gap: 8px; }
