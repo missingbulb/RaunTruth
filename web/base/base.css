@@ -70,6 +70,8 @@ button.link:disabled { color: var(--dim); }
 .scrolls::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--dim) 55%, transparent) padding-box; }
 .scrolls::-webkit-scrollbar-thumb:hover { background-color: var(--dim); }
 @supports not selector(::-webkit-scrollbar) { .scrolls { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent; } }
+/* a focus ring inside a box that clips: drawn within its control, so the box's edge never cuts it */
+:is(.scrolls, .menu .seg) :focus-visible { outline-offset: -2px; }
 .hint { color: var(--dim); font-size: var(--fs-6); margin: 4px 0 8px; }
 .hint.slow { color: var(--warn); margin-bottom: 0; }
 
