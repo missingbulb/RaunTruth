@@ -83,10 +83,11 @@ check(!!indexWritten && !relisted.length, "and the root is not listed again afte
   const page = await opened(6);
   const h = held();
   await expecting(/not read|not synced|offline|disconnected|failed/i, async () => {
+    // the open and its held read begun before the cell: the cell is the network going under a read on its way
+    drive.hold = () => h.hold();
+    await visitedAgain(page, { until: "sent" });
+    await h.asked;
     await covering(page, "setup.roles-ahead", "verdict", "offline", async () => {
-      drive.hold = () => h.hold();
-      await visitedAgain(page, { until: "sent" });
-      await h.asked;
       await page.context().setOffline(true, { cutting: true });
       await idle(page);
       check(await page.evaluate(() => document.querySelector("#open-setup").hidden), "the open's reads gone with the network: no manager's link is shown on a guess");
