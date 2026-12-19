@@ -72,9 +72,10 @@ import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
-import { tips } from "../base/tips.js";
+import { tips, addTips } from "../base/tips.js";
+import { idleTips } from "./image/idle_tips.js";
 import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
@@ -272,8 +273,16 @@ function readJSON(key, fallback = /** @type {T} */ ({})) {
  * @param {unknown} v
  */
 function writeJSON(key, v) {
-  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
+  keepHere(key, v);
   signIn.changed(key);
+}
+// a setting written on this device alone, saved for the user only with the next save of their settings
+/**
+ * @param {string} key
+ * @param {unknown} v
+ */
+function keepHere(key, v) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
 }
 // signed out, the study indexes and study list kept as read signed in go, and those kept with no word of how they were
 // read: only what the site's key read stays on show (req/shell/drive/dialog)
@@ -1039,7 +1048,7 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [TIPS_OFF]: "Tips in the empty viewer turned off", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1256,6 +1265,7 @@ const settings = settingsDialog({
     { key: UPDATE_BUBBLE, label: "Show the popup after updates", kind: "toggle", on: false, off: true, fallback: false },
     { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
     { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
+    { key: TIPS_OFF, label: "Tips in the empty viewer", kind: "toggle", on: false, off: true, fallback: false },
     { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
     { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
     { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
@@ -1280,7 +1290,7 @@ function reapply() {
   let t = null;
   try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess();
+  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess(); idle.redraw();
 }
 $("#open-settings").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
@@ -1385,6 +1395,9 @@ function drawBoxes() {
 // from this computer; Analysis red in edit mode on a model another person saved last (req/shell/analysis/others-model), else
 // green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
 // red where the area it counts is not the study's, green otherwise; none where there is nothing to say
+addTips([
+  { n: 23, title: "Coloured edges", text: "A box's coloured left edge says how its work stands; point at it to read why." },
+]);
 function drawEdges() {
   if (!manifest) return;
   const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
@@ -1468,19 +1481,13 @@ function foldable() {
   });
   unfoldFirst();
 }
-// the empty view's word for the project, one of these chosen on each visit (req/shell/image/idle): text, and the words
-// of it that link to the project on GitHub
-const PLUGS = [
-  ["Did you Star this project on GitHub yet?", "Star this project on GitHub"],
-  ["Have you told your supervisor, colleagues, friends and, most importantly, family about RaunTruth?"],
-  ["RaunTruth is open source. Star it on GitHub so the next lab finds it too.", "Star it on GitHub"],
-  ["Found it useful? Tell the colleague at the next bench."],
-];
-{
-  const [text, linked] = PLUGS[Math.floor(Math.random() * PLUGS.length)], at = linked ? text.indexOf(linked) : -1, p = $("#plug");
-  if (at < 0) p.textContent = text;
-  else p.append(text.slice(0, at), Object.assign(document.createElement("a"), { href: `https://github.com/${REPO}`, target: "_blank", rel: "noopener", textContent: linked }), text.slice(at + linked.length));
-}
+// the words for the project among the empty viewer's tips, one standing alone when tips are off (req/shell/image/idle)
+addTips([
+  { n: 30, plug: true, text: "Did you Star this project on GitHub yet?", link: { words: "Star this project on GitHub", href: `https://github.com/${REPO}` } },
+  { n: 31, plug: true, text: "Have you told your supervisor, colleagues, friends and, most importantly, family about RaunTruth?" },
+  { n: 32, plug: true, text: "RaunTruth is open source. Star it on GitHub so the next lab finds it too.", link: { words: "Star it on GitHub", href: `https://github.com/${REPO}` } },
+  { n: 33, plug: true, text: "Found it useful? Tell the colleague at the next bench." },
+]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle)
 // and one a study moves out of it is its own again
 function toolbarMenus() {
@@ -1500,6 +1507,9 @@ function showImage() { /** @type {StudyViewer} */ (view).minimapView(); }
   const foot = $('#gt-tasks > li[data-task="submit"]');
   if (foot) new ResizeObserver(() => $("#left").style.setProperty("--foot", `${foot.offsetHeight}px`)).observe(foot);
 }
+addTips([
+  { n: 22, title: "Room for the left bar", text: "Drag the left bar's edge to widen it; double-click the edge to put it back." },
+]);
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
 // It stays open (req/shell/left-bar/static).
 {
@@ -1711,6 +1721,7 @@ async function mountNow(id, read, address = false) {
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
+  idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   gtSession.mount(own.actions ? await own.actions : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
@@ -1899,7 +1910,19 @@ imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner:
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
-const keys = actions(legend, (id) => log.add("key", id));
+const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
+// the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
+const idle = idleTips({ $, readJSON, writeJSON, keepHere, has: {
+  model: () => !!manifest?.python,
+  areas: () => !!manifest?.groundTruth?.areas,
+  annotating: () => !!manifest?.groundTruth?.actions,
+  drive: () => !!manifest && remote.study(manifest).opens,
+  keyboard: () => matchMedia("(any-pointer: fine)").matches,
+  "signed-out": () => !signIn.signedIn(),
+} });
+idle.study(null);
+// tips only while no image is open, never while one opens
+page.watch("opening", (o) => { $("#empty").classList.toggle("opening", !!o); });
 // the image's cursor the study declares, on the states it reports to its actions (req/shell/image/cursor)
 const studyCursor = imageCursor(/** @type {HTMLElement} */ ($("#scroller")));
 keys.states((holds) => studyCursor.paint(holds));
@@ -1948,6 +1971,16 @@ const area = (() => {
     get framed() { return framed; },
   };
 })();
+// the view keys' tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 1, title: "The model alone", text: "Hold [1] to see the model alone; let go and the image is back. A click on its key keeps it.", needs: ["model", "keyboard"], retires: { keys: ["alone-key"] }, demo: "alone" },
+  { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
+  { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] } },
+  { n: 4, title: "The whole image", text: "While you work an area, hold [4] to see the whole image; let go to come back to your area.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] } },
+  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the image's bottom left, and each can be clicked too.", needs: ["model"] },
+  { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
+  { n: 9, title: "Where am I?", text: "Lost inside an area? Tap [4] for the whole image, and straight back.", needs: ["areas", "keyboard"] },
+]);
 for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
@@ -1987,6 +2020,7 @@ function leaveStudy() {
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
   tasks.leave(); gtSession.leave(); area.current(null); batch?.leave();
+  idle.study(null);
   restoreLoaded();
 }
 

@@ -39,6 +39,8 @@ const { drive, google } = w;
 const ada = w.user("ada@acme.example").named("Ada Lovelace").pictured(origin + "/web/logo.svg");
 const settings = () => google.settings[0] || null;
 const file = () => (settings() ? JSON.parse(settings().body) : null);
+// the tips closed in the file, among them any a click on the page retired by itself (req/shell/image/tips)
+const closedTips = () => JSON.parse(file()?.["rauntruth-tips-closed"] ?? "[]");
 const seen = () => [...google.calls, ...drive.calls.map((c) => `${c.method} ${c.url}`)];
 // what Google holds changes only as a request reaches it: a wait on it looks again at each one
 const until = async (fn, ms = STEP) => !!(await untilHeard(fn, () => Promise.race([google.next(), drive.next()]), { timeout: ms }));
@@ -167,7 +169,7 @@ try {
   await a.page.uncheck('#settings-dlg input[name="rauntruth-tips-closed"][value="recent-files"]');
   await a.page.fill('#settings-dlg input[name="rauntruth-drive-link"]', "https://drive.google.com/drive/folders/acmenew");
   await a.page.click("#settings-save");
-  check(await until(() => file()?.["rauntruth-theme"] === "dark" && file()["rauntruth-tips-closed"] === JSON.stringify(["sign-in"])
+  check(await until(() => file()?.["rauntruth-theme"] === "dark" && closedTips().includes("sign-in") && !closedTips().includes("recent-files")
     && file()["rauntruth-drive-link"] === JSON.stringify("https://drive.google.com/drive/folders/acmenew")),
     "Save writes what changed and saves the user's settings file");
   check(await a.page.evaluate(() => document.documentElement.dataset.theme === "dark" && !document.querySelector("#settings-dlg").open), "the theme changes at once, and the dialog closes");

@@ -4,6 +4,7 @@
 "use strict";
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
+import { addTips } from "../../base/tips.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
@@ -87,3 +88,8 @@ export function imageMenus($) {
   };
   return api;
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 10, title: "Edits at the pointer", text: "In edit mode, right-click the image: the edits the tasks can make are all in that menu, at the point you clicked.", needs: ["annotating"] },
+]);

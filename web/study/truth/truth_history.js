@@ -10,6 +10,7 @@ import { editHistory } from "./edit_history.js";
 import { work } from "../../base/pending.js";
 import { settle } from "../../base/pacing.js";
 import { put } from "../../base/redrawn.js";
+import { addTips } from "../../base/tips.js";
 /** @import { GtAction, NewAction, TruthStudy, CheckResult, WrittenHistory, StoredHistory } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @import { GtRun, GtBaseFrom, GtWhy, ViewerActionSpec } from "../study_contract.js" */
@@ -382,3 +383,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   addEventListener("beforeunload", (e) => { if (makesTruth() && unsaved() > 0) { flush(); e.preventDefault(); e.returnValue = ""; } });
   return session;
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 5, title: "Undo, redo", text: "[Ctrl]+[Z] undoes your last edit, [Ctrl]+[Y] redoes it, all the way back to the algorithm's run.", needs: ["annotating", "keyboard"], retires: { keys: ["gt-undo", "gt-redo"] } },
+]);

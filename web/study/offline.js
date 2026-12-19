@@ -16,6 +16,7 @@ import { connection, CONNECTION } from "../base/connection.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML } from "../base/dom.js";
 import { hostLoad } from "../formats/package_host.js";
+import { addTips } from "../base/tips.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -422,3 +423,8 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   showApp();
   return { keepSite, siteCache: () => siteCache, offline: isOffline, studyFiles, available, makeAvailable, core: CORE };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online" },
+]);

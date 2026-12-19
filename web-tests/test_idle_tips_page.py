@@ -1,0 +1,10 @@
+"""req/shell/image/tips: the tips of the empty viewer, on TestStudy in headless Chromium with a stand-in worker
+(idle_tips_driver.mjs)."""
+from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
+import pytest
+
+pytestmark = pytest.mark.full
+
+
+def test_the_tips_of_the_empty_viewer(png, answers):
+    run('idle_tips_driver.mjs', answers[0], png, answers[1])

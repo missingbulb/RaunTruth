@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, and checks the page before
 // an image (req/shell/image/idle, req/shell/load/from): from the first paint, the study's file held back, the
-// viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view holds one plug
-// for the project and no instruction; once the study's file is read, the Image box takes the study's form with Drive
+// viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view, tips off, holds
+// one plug for the project and no instruction; once the study's file is read, the Image box takes the study's form with Drive
 // still held; and a menu in the toolbar is greyed out whole until an image opens, and usable once one has.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_view_driver.mjs ANSWERS IMAGE.png STUDIES
@@ -38,7 +38,8 @@ const tagger = w.tagger("teststudy");
 // Drive answers nothing until the test lets it
 const drive = held();
 w.drive.hold = () => drive.hold();
-const device = w.device().signedInAs(tagger);
+// tips turned off, so the empty viewer holds the plug alone (req/shell/image/tips is idle_tips_driver.mjs's)
+const device = w.device().signedInAs(tagger).keeps({ "rauntruth-tips-off": "true" });
 
 const page = await device.opens("teststudy", { until: "none" });
 await studyFile.asked;

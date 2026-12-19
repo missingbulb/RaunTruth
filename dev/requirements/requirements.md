@@ -2271,16 +2271,16 @@ nobody has decided: what the page does there is not a requirement yet.
   between the whole image and the area is immediate in every study. Test: `web-tests/test_image_point_page.py`.
   </details>
 
-- `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a word for the project.
+- `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a tip (`req/shell/image/tips`).
   <details>
 
-  Set by the owner on 2026-11-27. From the page's first paint, before any study has arrived, until an image is open:
-  the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
+  Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
+  an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
   (`req/shell/image/minimap`), and the toolbar's Show and Model menus (`req/shell/image/toolbar`) are greyed out whole,
-  its summary opening nothing, rather than opening on greyed-out items. The empty viewer's middle holds no
-  instruction and no word about Python: it holds one line asking a little shamelessly for support, a link to star
-  RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit. Test:
-  `web-tests/test_idle_view_page.py`.
+  its summary opening nothing, rather than opening on greyed-out items. The empty viewer's middle holds the tip card
+  (`req/shell/image/tips`); with tips turned off, it holds one line asking a little shamelessly for support, a link to
+  star RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit, and no
+  instruction. Test: `web-tests/test_idle_view_page.py`.
   </details>
 
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
@@ -2538,6 +2538,27 @@ nobody has decided: what the page does there is not a requirement yet.
   Anything else drawn over the image area, outside the image's own layers (`req/shell/image/layers`), is a fault:
   the shell-states sweep looks for it in every state it reaches. Test: `web-tests/test_shell_states_page.py`,
   `web-tests/test_study_contract.py`.
+  </details>
+
+- `req/shell/image/tips` While no image is open, the viewer's middle shows one tip, chosen from the page's tips and the study's own, which anyone can page through, close for good or turn off.
+  <details>
+
+  Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
+  or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
+  catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip
+  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, a keyboard, being
+  signed out), and shows only where that holds. A tip about a feature retires on its own the first time the feature is
+  used (a key, a control), kept on this device alone: unlike a tip closed by its button, it sets off no save of the
+  user's settings, so another device may still show it (unsupported, issue 1693:
+  `web-tests/test_tip_closed_by_use_page.py`). The tip on show when the page opens stays while it still fits as the
+  study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
+  tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
+  me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
+  "Don't show this again" and "Turn tips off". A tip with a demo shows a short loop drawn in the page's own style, still
+  while animations are off. Closed tips are the list the other tips keep ("Tips you have seen"); tips turned off is
+  Settings' "Tips in the empty viewer", and both follow the user, but for the tips closed by use. Shown only before an image opens, never while one
+  loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
+  `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
   </details>
 
 - `req/shell/image/toolbar` The toolbar's Show menu is the viewer's, the same in every study; beside it the shell's Model menu holds the controls a study declares as data; its right is the viewer's tools.

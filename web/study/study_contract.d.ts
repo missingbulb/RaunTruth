@@ -132,6 +132,8 @@ export interface StudyJson {
   readonly actions?: readonly ActionSpec[];
   readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
+  // req/shell/image/tips: the study's own tips for the empty viewer, numbered from 101
+  readonly tips?: readonly import("../base/tips.js").Tip[];
   // req/setup/settings/looks: each colour and width the study draws over the image, with its default
   readonly looks?: readonly StudyLook[];
   // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value

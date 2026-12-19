@@ -14,6 +14,7 @@ import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
+import { addTips } from "../base/tips.js";
 /** @import { Guide, GuideDialog } from "./guide.js" */
 
 // what the page knows of the user from Google
@@ -520,3 +521,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     writes: () => holds(DRIVE_FILE),
   };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#sign-in" },
+]);

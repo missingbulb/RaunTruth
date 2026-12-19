@@ -11,6 +11,7 @@ import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML, nodeOf } from "../base/dom.js";
 import { throttled } from "../storage/drive_throttle.js";
+import { addTips } from "../base/tips.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
 /** @import { Account } from "./account.js" */
@@ -268,3 +269,12 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, showIcon, markCurrent,
     get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 25, title: "A study of your own", text: "Have images and a question to ask of them? The study menu ends with Submit New Study Request.", show: "#study-menu > summary" },
+  { n: 26, title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images, in Study Setup › Looks, with live pictures." },
+  { n: 27, title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it." },
+  { n: 28, title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place." },
+  { n: 29, title: "Who is in a study", text: "Who opens a study, hands in work or manages it is decided by sharing its Google Drive folder; there is no other list." },
+]);

@@ -87,6 +87,38 @@
 #empty { place-self: center; max-width: 34em; padding: 40px; color: var(--dim); text-align: center; text-wrap: balance; }
 #plug { margin: 0; font-size: var(--fs-10); }
 #plug a { color: var(--accent); }
+/* the tip card of the empty viewer (req/shell/image/tips) */
+#idle-tip { width: min(30em, 100%); padding: 16px 18px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel);
+  box-shadow: var(--shadow); color: var(--text); text-align: start; cursor: default; user-select: text; -webkit-user-select: text; }
+#empty.opening #idle-tip { visibility: hidden; }
+#idle-tip .tip-head { font-size: var(--fs-6); color: var(--dim); }
+#idle-tip h3 { margin: 4px 0 6px; font-size: var(--fs-10); }
+#idle-tip p { margin: 0; line-height: 1.5; text-wrap: pretty; }
+#idle-tip p a { color: var(--accent); }
+#idle-tip .tip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+#idle-tip .tip-nav, #idle-tip .tip-acts { display: flex; gap: 10px; align-items: center; }
+#idle-tip button { cursor: pointer; }
+/* a demo: one picture, each loop a key pressed and what it shows; still, with the markings on, while animations are off */
+#idle-tip-demo { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.tip-pic { width: 160px; height: 96px; border-radius: 6px; flex: none; }
+.tip-bg { fill: #0b1210; }
+.tip-cells { fill: #2f9e58; }
+.tip-marks { fill: none; stroke: #f59e0b; stroke-width: 1.4; }
+.tip-model { fill: #fff; opacity: 0; }
+.tip-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
+#idle-tip-demo[data-demo="alone"] .tip-key::after { content: "1"; }
+#idle-tip-demo[data-demo="markings"] .tip-key::after, #idle-tip-demo[data-demo="blink"] .tip-key::after { content: "2"; }
+#idle-tip-demo[data-demo="alone"] .tip-model { animation: tip-on 2.4s infinite; }
+#idle-tip-demo[data-demo="alone"] .tip-cells, #idle-tip-demo[data-demo="alone"] .tip-marks { animation: tip-off 2.4s infinite; }
+#idle-tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
+#idle-tip-demo[data-demo="blink"] .tip-marks { animation: tip-off .5s infinite; }
+#idle-tip-demo[data-demo="alone"] .tip-key, #idle-tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
+#idle-tip-demo[data-demo="blink"] .tip-key { animation: tip-press .5s infinite; }
+@keyframes tip-on { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tip-off { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tip-press { 0%, 45% { transform: none; background: none; } 50%, 95% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+/* Show me: the control a tip points at, rung for a moment */
+.tip-ringed { outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 20%, transparent); border-radius: var(--r-ctl); }
 #image-box:not([data-placed]) #load { visibility: hidden; }
 #stage { position: relative; margin: auto; }
 #base { image-rendering: pixelated; display: block; }

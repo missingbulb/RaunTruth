@@ -15,6 +15,7 @@ import { agoWords } from "../../base/text.js";
 import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
+import { addTips } from "../../base/tips.js";
 
 export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
@@ -366,3 +367,10 @@ export function loadBox(shell) {
   addEventListener(CONNECTION, () => keptRecents());
   return { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 14, title: "Your recent images", text: "The images you opened lately are one click away in the Image box, with how long ago. [↑] [↓] and [Enter] work there too.", needs: ["drive"], show: "#image-pick", retires: { clicks: ["#image-pick"] } },
+  { n: 17, title: "What the file says", text: "Click the image's name in the Image box to see what its file says about it: size, channels, pixel size and more.", retires: { clicks: ["#file-name"] } },
+  { n: 18, title: "The original file", text: "The download icon on the Image box saves the image's own file, never a preview.", needs: ["drive"] },
+]);
