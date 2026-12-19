@@ -11,6 +11,7 @@ import { complete } from "../storage/study_layout.js";
 import { menusIn } from "../base/placement.js";
 import { account, FLICKER_WHY } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
+import { STORE_CODES } from "../base/log_codes.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -37,7 +38,6 @@ import { helps } from "../base/help.js";
 import { sizeText } from "../base/text.js";
 import { html, fragment } from "../base/dom.js";
 import { throttle } from "../storage/drive_throttle.js";
-import { DRIVE_CODES, driveTouches } from "../storage/drive_touches.js";
 import { dataMode } from "./data_mode.js";
 import { membersView } from "./members_view.js";
 import { setupStage } from "./setup_stage.js";
@@ -71,8 +71,8 @@ const DEFAULT_STUDY = "viewer";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "setup", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
-driveTouches.listen((kind, v) => log.add(DRIVE_CODES[kind], v));
+const log = actionLog({ page: "setup", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
 log.watch();
 
 // ---------- the status line and the calls in flight ----------
@@ -235,7 +235,7 @@ $("#open-setup").onclick = (e) => {
 };
 
 // ---------- problems: a report of what went wrong (problem_report.js) ----------
-logView({ $, log, page: "Study Setup" });
+logView({ $, log, page: "Study Setup", store: remote.short });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
   ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],

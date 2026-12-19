@@ -34,11 +34,11 @@ function placeOf(el) {
 /** @param {string} text */
 const gist = (text) => redact(text.split(/[:\n]/)[0]).replace(/[^\s"“”]+\.[A-Za-z][\w]{1,4}\b/g, "…").slice(0, 60);
 
-/** @param {{ page: LogPage, version?: string }} o */
-export function actionLog({ page, version = "" }) {
+/** @param {{ page: LogPage, version?: string, store?: string }} o store: the remote store's short name, as its codes say it */
+export function actionLog({ page, version = "", store = "" }) {
   try { localStorage.removeItem(RETIRED); } catch { /* no storage */ }
   const browser = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Safari)\/(\d+)/) || []).slice(1).join(" ");
-  const log = clientLog({ page, codes: SHELL_CODES, version, browser, track: (p) => work.during(p, "the log's write", { quiet: true }) });
+  const log = clientLog({ page, codes: SHELL_CODES, store, version, browser, track: (p) => work.during(p, "the log's write", { quiet: true }) });
   installErrorCapture((thrown, src) => log.error(thrown, { src }));
   // what the page's code warns of, by its first words, which name no file: the detail after them stays in the console
   for (const level of /** @type {const} */ (["warn", "error"])) {

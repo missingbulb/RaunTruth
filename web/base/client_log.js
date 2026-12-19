@@ -66,12 +66,14 @@ function openDb(idb, name) {
 }
 
 /**
- * page: whose log; codes: the shell's codes, {code: text}; version: the site's; track: counts a write as the page's work
- * @param {{ page: LogPage, codes: { [code: string]: string }, version?: string, browser?: string, idb?: IDBFactory | null,
+ * page: whose log; codes: the shell's codes, {code: text}, {store} in their words the remote store's short name, store;
+ * version: the site's; track: counts a write as the page's work
+ * @param {{ page: LogPage, codes: { [code: string]: string }, store?: string, version?: string, browser?: string, idb?: IDBFactory | null,
  *   now?: () => number, track?: <T>(p: Promise<T>) => Promise<T>, locks?: LockManager | null }} o
  */
-export function clientLog({ page, codes, version = "", browser = "", idb = globalThis.indexedDB ?? null, now = Date.now,
+export function clientLog({ page, codes: given, store = "", version = "", browser = "", idb = globalThis.indexedDB ?? null, now = Date.now,
   track = (p) => p, locks = globalThis.navigator?.locks ?? null }) {
+  const codes = Object.fromEntries(Object.entries(given).map(([c, t]) => [c, t.replaceAll("{store}", store)]));
   const start = now();
   /** @type {SessionHead} */
   const head = { session: Math.random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };

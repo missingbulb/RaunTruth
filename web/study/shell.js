@@ -34,6 +34,7 @@ import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
 import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
+import { STORE_CODES } from "../base/log_codes.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -71,7 +72,6 @@ import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
-import { DRIVE_CODES, driveTouches } from "../storage/drive_touches.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
 import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
@@ -174,8 +174,8 @@ const READY = "Ready. Load an image.";
 /** @type {ReturnType<typeof batchRun> | null} */
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "study", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
-driveTouches.listen((kind, v) => log.add(DRIVE_CODES[kind], v));
+const log = actionLog({ page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
 log.watch();
 // the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
 const studyLog = log.forStudy();
@@ -1259,7 +1259,7 @@ $("#manage-storage").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#us
 /** @returns {{ key: string, label: string, size: string }[]} */
 // each tip by its words, as Settings lists those closed
 /** @type {{ [id: string]: string }} */
-const TIP_WORDS = { "recent-files": "recent files", "sign-in": "signing in with Google", "renewal-flicker": "why the flicker" };
+const TIP_WORDS = { "recent-files": "recent files", "sign-in": "signing in", "renewal-flicker": "why the flicker" };
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
@@ -1390,7 +1390,7 @@ function pageNow() {
     ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
   ];
 }
-logView({ $, log, page: "Study page" });
+logView({ $, log, page: "Study page", store: remote.short });
 problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------

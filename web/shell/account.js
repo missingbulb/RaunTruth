@@ -8,8 +8,7 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { everyPage, multipart } from "../storage/drive.js";
-import { driveTouches } from "../storage/drive_touches.js";
+import { everyPage, multipart, touches } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
@@ -211,7 +210,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
       const end = watched(!!init.method && init.method !== "GET");
       try {
         const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
-        end(); driveTouches.answered(url, init, r, FILE_NAME);
+        end(); touches.answered(url, init, r, FILE_NAME);
         return r;
       } catch (e) { end(e); throw e; }
     };

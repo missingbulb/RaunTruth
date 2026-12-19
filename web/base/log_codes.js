@@ -68,16 +68,22 @@ export const SHELL_CODES = Object.freeze({
   "log.rejected": "A code no one declared",
   // what the status line said in red: a line, never an error
   "status.red": "The status line said: {v}",
-  // each request to Google Drive, by what it did and to which item (req/shell/report/drive-log)
-  "drive.list": "Drive: listed the folder {v}",
-  "drive.details": "Drive: read the details of {v}",
-  "drive.read": "Drive: read the contents of {v}",
-  "drive.sharing": "Drive: read who can see {v}",
-  "drive.create": "Drive: created {v}",
-  "drive.write": "Drive: wrote new contents to {v}",
-  "drive.mark": "Drive: set the properties of {v}",
-  "drive.trash": "Drive: moved {v} to the bin",
-  "drive.delete": "Drive: deleted {v}",
-  "drive.share": "Drive: shared {v} with anyone with its link",
-  "drive.unshare": "Drive: took a sharing off {v}",
+  // each request to the remote store, by what it did and to which item (req/shell/report/drive-log); {store} its short name
+  "store.list": "{store}: listed the folder {v}",
+  "store.details": "{store}: read the details of {v}",
+  "store.read": "{store}: read the contents of {v}",
+  "store.sharing": "{store}: read who can see {v}",
+  "store.create": "{store}: created {v}",
+  "store.write": "{store}: wrote new contents to {v}",
+  "store.mark": "{store}: set the properties of {v}",
+  "store.trash": "{store}: moved {v} to the bin",
+  "store.delete": "{store}: deleted {v}",
+  "store.share": "{store}: shared {v} with anyone with its link",
+  "store.unshare": "{store}: took a sharing off {v}",
 });
+
+// the log's code for each kind of request the remote store tells of
+export const STORE_CODES = /** @type {const} */ ({ list: "store.list", details: "store.details", read: "store.read", sharing: "store.sharing",
+  create: "store.create", write: "store.write", mark: "store.mark", trash: "store.trash", delete: "store.delete", share: "store.share",
+  unshare: "store.unshare" });
+/** @typedef {keyof typeof STORE_CODES} StoreKind */

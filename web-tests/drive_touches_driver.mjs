@@ -14,11 +14,11 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web")
 const OWNER = "owner@acme.example";
 const { drive, signIn } = driveUnderNode({ apiKey: "stand-in-key" });
 const { remote } = await import(pathToFileURL(path.join(WEB, "storage", "drive.js")).href);
-const { DRIVE_CODES, driveTouches } = await import(pathToFileURL(path.join(WEB, "storage", "drive_touches.js")).href);
+const { STORE_CODES } = await import(pathToFileURL(path.join(WEB, "base", "log_codes.js")).href);
 
 /** @type {{ code: string, v: string }[]} */
 const told = [];
-driveTouches.listen((kind, v) => told.push({ code: DRIVE_CODES[kind], v }));
+remote.tells((kind, v) => told.push({ code: STORE_CODES[kind], v }));
 
 const token = signIn.signedIn({ email: OWNER }).token;
 const account = { signedIn: () => true, email: () => OWNER, writes: () => true, token: () => token, forRead: async () => token };
@@ -37,7 +37,7 @@ async function telling(run) {
   // an operation's outcome, as the storage layer answers it; a refusal is told as well
   const outcome = /** @type {any} */ (run());
   await outcome.orThrow().catch(() => {});
-  await driveTouches.settled();
+  await remote.told();
   return { entries: told.slice(from), requests: drive.calls.length - calls };
 }
 // the entry of code among entries, naming the item by id and, where given, by name
@@ -45,48 +45,48 @@ async function telling(run) {
 const names = (entries, code, id, name) => entries.some((e) => e.code === code && e.v.includes(id) && (!name || e.v.includes(`“${name}”`)));
 
 const listed = await telling(() => remote.list(folder.id, ".json"));
-check(names(listed.entries, "drive.list", folder.id), "a folder's listing is told by the folder", listed.entries);
+check(names(listed.entries, "store.list", folder.id), "a folder's listing is told by the folder", listed.entries);
 check(listed.entries.length === listed.requests, "one entry for each request, and no request for the telling", listed);
 
 const read = await telling(() => remote.file(doc.id, "doc.json"));
-check(names(read.entries, "drive.read", doc.id, "doc.json"), "a file read is told by the file, named as the listing named it", read.entries);
+check(names(read.entries, "store.read", doc.id, "doc.json"), "a file read is told by the file, named as the listing named it", read.entries);
 check(read.entries.length === read.requests, "one entry for each request of a read", read);
 
 const details = await telling(() => remote.name(doc.id));
-check(names(details.entries, "drive.details", doc.id, "doc.json"), "a look at a file's details is told by the file", details.entries);
+check(names(details.entries, "store.details", doc.id, "doc.json"), "a look at a file's details is told by the file", details.entries);
 
 const sharing = await telling(() => remote.permissions(folder.id));
-check(names(sharing.entries, "drive.sharing", folder.id), "a look at who can see an item is told by the item", sharing.entries);
+check(names(sharing.entries, "store.sharing", folder.id), "a look at who can see an item is told by the item", sharing.entries);
 
 const batched = await telling(() => remote.batched([`files?${remote.namedQuery(folder.id, ["doc.json"])}`, `files/${doc.id}?fields=name`]));
-check(names(batched.entries, "drive.list", folder.id) && names(batched.entries, "drive.details", doc.id, "doc.json"),
+check(names(batched.entries, "store.list", folder.id) && names(batched.entries, "store.details", doc.id, "doc.json"),
   "each call of a batch request is told as its own", batched.entries);
 
 const created = await telling(() => writer.create(folder.id, "new.json", blob()));
 const made = drive.calls.at(-1);
-check(created.entries.some((e) => e.code === "drive.create" && e.v.includes("“new.json”") && /[\w-]{10,}/.test(e.v)), "a new file is told by its name and the id Drive gave it", created.entries);
+check(created.entries.some((e) => e.code === "store.create" && e.v.includes("“new.json”") && /[\w-]{10,}/.test(e.v)), "a new file is told by its name and the id Drive gave it", created.entries);
 check(created.entries.length === created.requests, "one entry for the new file's request", { created, made: made?.kind });
 
 const madeFolder = await telling(() => writer.folder(folder.id, "New"));
-check(madeFolder.entries.some((e) => e.code === "drive.create" && e.v.includes("“New”")), "a new folder is told by its name", madeFolder.entries);
+check(madeFolder.entries.some((e) => e.code === "store.create" && e.v.includes("“New”")), "a new folder is told by its name", madeFolder.entries);
 
 const replaced = await telling(() => writer.replace(doc.id, blob()));
-check(names(replaced.entries, "drive.write", doc.id, "doc.json"), "a file's contents written anew are told by the file", replaced.entries);
+check(names(replaced.entries, "store.write", doc.id, "doc.json"), "a file's contents written anew are told by the file", replaced.entries);
 
 const marked = await telling(() => writer.mark(doc.id, { seen: "yes" }));
-check(names(marked.entries, "drive.mark", doc.id, "doc.json"), "a file's properties set are told by the file", marked.entries);
+check(names(marked.entries, "store.mark", doc.id, "doc.json"), "a file's properties set are told by the file", marked.entries);
 
 const shared = await telling(() => writer.share(folder.id));
-check(names(shared.entries, "drive.share", folder.id), "an item shared is told by the item", shared.entries);
+check(names(shared.entries, "store.share", folder.id), "an item shared is told by the item", shared.entries);
 
 const unshared = await telling(() => writer.unshare(folder.id, "anyoneWithLink"));
-check(names(unshared.entries, "drive.unshare", folder.id), "an item's sharing taken off is told by the item", unshared.entries);
+check(names(unshared.entries, "store.unshare", folder.id), "an item's sharing taken off is told by the item", unshared.entries);
 
 const trashed = await telling(() => writer.trash(doc.id));
-check(names(trashed.entries, "drive.trash", doc.id, "doc.json"), "a file to the bin is told by the file", trashed.entries);
+check(names(trashed.entries, "store.trash", doc.id, "doc.json"), "a file to the bin is told by the file", trashed.entries);
 
 const missing = await telling(() => remote.name("nobodyHoldsThisId1234"));
-check(missing.entries.some((e) => e.code === "drive.details" && e.v.includes("nobodyHoldsThisId1234") && /404/.test(e.v)),
+check(missing.entries.some((e) => e.code === "store.details" && e.v.includes("nobodyHoldsThisId1234") && /404/.test(e.v)),
   "a request Drive refused is told with Drive's answer", missing.entries);
 
 check(told.every((e) => e.v.length <= 80), "no entry longer than the log keeps, so none loses its id", told.filter((e) => e.v.length > 80));
