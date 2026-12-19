@@ -50,15 +50,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
-  Changed by the owner on 2026-12-19, the dialog's order: the settings a person sets stand open in three groups under
-  their headings, Appearance (the theme, Animations, auto-hiding the status bar's resources), Google Drive (Show
-  thumbnails, Auto-save images, on this device) and Running (Unload Python after each run). What the page only
-  remembers is folded shut below them, each fold a line with its name, how many it holds and one action, opening onto
-  a tick for each, cleared to forget it on Save: Popups and tips you dismissed (each tip by its words, the low-memory
-  popup, the popup after updates, the answer to the opening question, the answer to installing the site as an app,
-  and the version whose news was last shown), Show all again clearing every tick; Remembered from your work (the last
-  Google Drive link and the recent images), Clear clearing every tick; and Kept on this device only, as before, its
-  Clear all forgetting at once. A fold with nothing in it says None and offers no action. No setting is a text box.
+  Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
+  its heading: Looks (the theme, auto-hiding the status bar's resources); A slow computer (Animations, Unload Python
+  after each run); Little disk space (Auto-save images, on this device, and Manage storage…, which opens the Storage tab
+  in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
+  images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
+  Tips you missed (one fold, Popups and tips you dismissed: each tip by its words, the low-memory popup, the popup after
+  updates, the answer to the opening question, the answer to installing the site as an app, and the version whose news
+  was last shown, Show all again clearing every tick). A fold is folded shut, a line with its name, how many it holds
+  and one action, opening onto a tick for each, cleared to forget it on Save; one with nothing in it says None and
+  offers no action. No setting is a text box. Show thumbnails is gone: the Google Drive dialog always shows them, and
+  what a device or a user's settings file kept of it is forgotten.
   Test: `web-tests/test_account_page.py`.
 
   Set by the owner on 2026-11-26, after the walk: Clear all, under what is kept on this device only, forgets those at
@@ -97,7 +99,7 @@ nobody has decided: what the page does there is not a requirement yet.
   next click on a Drive control, Google then asking for it.
   Signed in, the avatar is the user's picture, the menu names them and offers Sign out. These
   settings follow the user: dark or light, the tips closed, the version last seen, the low-memory
-  popup turned off, the last Drive link (in each study too), Show thumbnails,
+  popup turned off, the last Drive link (in each study too),
   the images opened from Drive lately, whether animations are on (`req/shell/resources-dialog/animations`) and how the status bar shows its resources (`req/shell/status-bar/resources`). These stay with the device: the left bar's width,
   Auto-save images, and everything kept for images. Google's token lasts about an hour and is kept on
   this device for that hour. A new one can be asked for only in the user's own click or key press, so
@@ -1189,8 +1191,7 @@ nobody has decided: what the page does there is not a requirement yet.
   arrive in. One fetched stays for the page's life: closing the dialog stops the rest, and reopening it shows those at
   once and fetches what the rows in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from
   Drive saves its own in the browser (the latest 100), shown from then on without a download; set by the owner on
-  2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). Show
-  thumbnails in Settings (on at first, `req/shell/account/settings`) turns the downloads off. The status bar's message
+  2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). The status bar's message
   says, while they load ("Thumbnails 3 of 10 · 1.2 MB"), how many have arrived and their size; once they are in, the
   message says again what it said before (set by the owner on 2026-11-05). It needs the site's Google API key, kept
   in the repository variable `GOOGLE_API_KEY` and written into `web/config.js` at deploy; without one the option is off
@@ -1309,7 +1310,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Each TIFF row in the Google Drive dialog says what the file holds, "3D · 24 slices" for a stack
   ("3D · 30 slices · 2 channels" when it has more than one channel) and "2D · 3 channels" for a flat
   image, read from the file's first 64 KB (its ImageJ header), for the
-  rows in view and the next 10 as the thumbnails are (`req/shell/drive/dialog`) and only while Show thumbnails is on.
+  rows in view and the next 10 as the thumbnails are (`req/shell/drive/dialog`).
   What each file holds is remembered in the browser, so it is read once. A file whose header says
   neither shows nothing. When a stack is opened from Drive, its thumbnail is a small 3D picture of
   the whole stack, turned a little to show its depth, as deep as `req/shell/drive/previews` draws a stack's mini-volume, its channels in their own colours (two in green

@@ -1,6 +1,8 @@
 // The Settings dialog (req/shell/account/settings): every setting that follows the user, each with a control, saved together. It knows the
-// settings only as the sections the shell hands it, [{title, fields, fold?}]: a section with a fold is folded shut under a line with
-// its title, how many it holds and its action ("all": clears every tick, "device": forgets at once); fields are {key, label, kind, ...}, kind one of
+// settings only as the groups the shell hands it, [{title, fields?, link?, folds?}], each under its heading: its fields, then a link
+// ({id, label, open()}: closes Settings and opens what it names), then its folds ({id, title, action, clears, fields}), each folded shut under
+// a line with its title, how many it holds and its action ("all": clears every tick, "device": forgets at once); fields are
+// {key, label, kind, ...}, kind one of
 //   choice     options [[value, label]], fallback: a select;           toggle  on, off, fallback, label: a checkbox;
 //   remembered value(v): its words, absent when nothing is kept: a tick, cleared to forget it;
 //   set        [string], name(entry): a tick per entry, cleared to drop it; list  [object], name(entry): the same;
@@ -22,16 +24,17 @@ import { redrawHTML } from "../base/redrawn.js";
  * @typedef {FieldBase & { kind: "list", name(entry: { readonly [key: string]: unknown }): string }} ListField
  * @typedef {FieldBase & { kind: "device", entries(): { key: string, label: string, size: string }[] }} DeviceField
  * @typedef {ChoiceField | ToggleField | RememberedField | SetField | ListField | DeviceField} SettingField
- * @typedef {{ title: string, fields: SettingField[], fold?: { id: string, action: string, clears: "all" | "device" } }} SettingSection
+ * @typedef {{ id: string, title: string, action: string, clears: "all" | "device", fields: SettingField[] }} SettingFold
+ * @typedef {{ title: string, fields?: SettingField[], link?: { id: string, label: string, open(): void }, folds?: SettingFold[] }} SettingGroup
  */
 
 /**
- * @param {{ dialog: HTMLDialogElement, sections: () => SettingSection[], get: (key: string) => string | null,
+ * @param {{ dialog: HTMLDialogElement, groups: () => SettingGroup[], get: (key: string) => string | null,
  *   set: (key: string, value: string | null) => void, where: () => string, saved: () => void, cleared: () => void }} deps
  */
-export function settingsDialog({ dialog, sections, get, set, where, saved, cleared }) {
+export function settingsDialog({ dialog, groups, get, set, where, saved, cleared }) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (dialog.querySelector(s));
-  const fields = () => sections().flatMap((s) => s.fields);
+  const fields = () => groups().flatMap((g) => [...(g.fields ?? []), ...(g.folds ?? []).flatMap((f) => f.fields)]);
   /** @type {(f: SettingField) => unknown} */
   const parse = (f) => {
     const raw = get(f.key);
@@ -64,13 +67,15 @@ export function settingsDialog({ dialog, sections, get, set, where, saved, clear
     if (f.kind === "list") return (Array.isArray(v) ? v : []).map((e, i) => own(box(f.key, String(i), f.name(e), true)));
     return [];
   }
-  /** @param {SettingSection} s */
-  function section(s) {
-    if (!s.fold) return html`<div class="settings-group"><h3>${s.title}</h3>${s.fields.map(row)}</div>`;
-    const items = s.fields.flatMap(ticks);
-    return html`<details class="settings-fold" data-id="${s.fold.id}"><summary><span class="name">${s.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
-      items.length ? html`<button type="button" class="link" data-fold-action="${s.fold.id}">${s.fold.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
+  /** @param {SettingFold} f */
+  function fold(f) {
+    const items = f.fields.flatMap(ticks);
+    return html`<details class="settings-fold" data-id="${f.id}"><summary><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
+      items.length ? html`<button type="button" class="link" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
   }
+  /** @param {SettingGroup} g */
+  const group = (g) => html`<div class="settings-group"><h3>${g.title}</h3>${(g.fields ?? []).map(row)}${
+    g.link ? html`<div class="setting"><button type="button" class="link" data-settings-link="${g.link.id}">${g.link.label}</button></div>` : ""}${(g.folds ?? []).map(fold)}</div>`;
 
   // what the dialog now says each field holds, as the browser would keep it: null to forget it
   /**
@@ -105,13 +110,17 @@ export function settingsDialog({ dialog, sections, get, set, where, saved, clear
   };
   // a fold's action: clears its ticks, for Save; the device's forgets them at once, with no Save, and says so
   function draw() {
-    const all = sections();
-    redrawHTML($("#settings-list"), html`${all.map(section)}`);
+    const all = groups(), folds = all.flatMap((g) => g.folds ?? []);
+    redrawHTML($("#settings-list"), html`${all.map(group)}`);
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-settings-link]"))) b.onclick = () => {
+      dialog.close();
+      /** @type {NonNullable<SettingGroup["link"]>} */ (all.find((g) => g.link?.id === b.dataset.settingsLink)?.link).open();
+    };
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-fold-action]"))) b.onclick = (e) => {
       e.preventDefault();
-      const s = /** @type {SettingSection} */ (all.find((x) => x.fold?.id === b.dataset.foldAction));
+      const f = /** @type {SettingFold} */ (folds.find((x) => x.id === b.dataset.foldAction));
       const boxes = /** @type {NodeListOf<HTMLInputElement>} */ (/** @type {HTMLElement} */ (b.closest("details")).querySelectorAll("input[type=checkbox]"));
-      if (s.fold?.clears === "device") {
+      if (f.clears === "device") {
         for (const i of boxes) set(i.value, null);
         draw();
         cleared();

@@ -74,7 +74,7 @@ import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
@@ -947,10 +947,12 @@ function peek() {
   return study.painter ? /** @type {StudyViewer} */ (view).preview(study.painter) : () => false;
 }
 // settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
-// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
+// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog), and Show thumbnails, the thumbnails
+// now always shown (req/shell/account/settings)
 const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
-try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+const RETIRED_THUMBS = "rauntruth-drive-thumbs";
+try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });
@@ -1042,7 +1044,7 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1272,33 +1274,36 @@ function deviceSettings() {
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
-  sections: () => [
-    { title: "Appearance", fields: [
+  groups: () => [
+    { title: "Looks", fields: [
       { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
-      { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
       { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
     ] },
-    { title: remote.label, fields: [
-      { key: THUMBS, label: `Show thumbnails in the ${remote.short} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
-      { key: AUTO_SAVE, label: "Auto-save images, on this device", kind: "toggle", on: "on", off: "off", fallback: "on" },
-    ] },
-    { title: "Running", fields: [
+    { title: "A slow computer", fields: [
+      { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
       { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
     ] },
-    { title: "Popups and tips you dismissed", fold: { id: "dismissed", action: "Show all again", clears: "all" }, fields: [
-      { key: TIPS, label: "Tips you closed", kind: "set", name: (id) => `Tip: ${TIP_WORDS[id] ?? id.replace(/-/g, " ")}` },
-      { key: MEMORY_TIP, label: "Low-memory popup", kind: "remembered", value: (v) => (v === true ? "The low-memory popup" : null) },
-      { key: UPDATE_BUBBLE, label: "Popup after updates", kind: "remembered", value: (v) => (v === true ? "The popup after updates" : null) },
-      { key: WELCOME, label: "The opening question", kind: "remembered", value: (v) => `The opening question: ${(/** @type {{ choice?: string }} */ (v)).choice === "anonymous" ? "go on anonymously" : "sign in"}` },
-      { key: APP_ASKED, label: "Installing the site as an app", kind: "remembered", raw: true, value: () => "The offer to install the site as an app" },
-      { key: SEEN_VERSION, label: "Version you saw last", kind: "remembered", value: (v) => `What's new, last shown for version ${v}` },
+    { title: "Little disk space", fields: [
+      { key: AUTO_SAVE, label: "Auto-save images, on this device", kind: "toggle", on: "on", off: "off", fallback: "on" },
+    ], link: { id: "storage", label: "Manage storage…", open: () => usage("storage") } },
+    { title: "Privacy", folds: [
+      { id: "remembered", title: "Remembered from your work", action: "Clear", clears: "all", fields: [
+        { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
+        { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+      ] },
+      { id: "device", title: "Kept on this device only", action: "Clear all", clears: "device", fields: [
+        { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+      ] },
     ] },
-    { title: "Remembered from your work", fold: { id: "remembered", action: "Clear", clears: "all" }, fields: [
-      { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
-      { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
-    ] },
-    { title: "Kept on this device only", fold: { id: "device", action: "Clear all", clears: "device" }, fields: [
-      { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+    { title: "Tips you missed", folds: [
+      { id: "dismissed", title: "Popups and tips you dismissed", action: "Show all again", clears: "all", fields: [
+        { key: TIPS, label: "Tips you closed", kind: "set", name: (id) => `Tip: ${TIP_WORDS[id] ?? id.replace(/-/g, " ")}` },
+        { key: MEMORY_TIP, label: "Low-memory popup", kind: "remembered", value: (v) => (v === true ? "The low-memory popup" : null) },
+        { key: UPDATE_BUBBLE, label: "Popup after updates", kind: "remembered", value: (v) => (v === true ? "The popup after updates" : null) },
+        { key: WELCOME, label: "The opening question", kind: "remembered", value: (v) => `The opening question: ${(/** @type {{ choice?: string }} */ (v)).choice === "anonymous" ? "go on anonymously" : "sign in"}` },
+        { key: APP_ASKED, label: "Installing the site as an app", kind: "remembered", raw: true, value: () => "The offer to install the site as an app" },
+        { key: SEEN_VERSION, label: "Version you saw last", kind: "remembered", value: (v) => `What's new, last shown for version ${v}` },
+      ] },
     ] },
   ],
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },

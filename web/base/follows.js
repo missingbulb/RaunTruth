@@ -12,9 +12,7 @@ export const MOTION = "rauntruth-motion"; // false: the user turned the page's a
 export const RESOURCES = "rauntruth-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
 // the last remote link pasted in the Image Viewer's own browser
 export const REMOTE_LINK = "rauntruth-drive-link";
-// "on" | "off": whether the remote files dialog shows thumbnails
-export const THUMBS = "rauntruth-drive-thumbs";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "rauntruth-drive-recent";
 
-export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, THUMBS, RECENT, MOTION, RESOURCES];
+export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, REMOTE_LINK, RECENT, MOTION, RESOURCES];

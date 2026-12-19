@@ -4,7 +4,7 @@
 // entry removes exactly what it lists, and a study's Clear cache purges it but what other studies use; a thumbnail
 // saved from now on is listed by its image's name. req/shell/account/settings: Settings lists the settings kept on this device only, to
 // clear. req/shell/offline/mark: the study switcher and the Drive dialog mark what is available offline. Then req/shell/drive/kept-images: the Drive
-// dialog holds no Show thumbnails, Auto-save images or storage size, Settings holds Auto-save images; an image
+// dialog holds no Show thumbnails, Auto-save images or storage size, Settings holds Auto-save images and Manage storage…; an image
 // downloaded while Auto-save is on opens again with no download, one downloaded while it is off is not kept.
 // Then req/shell/load/selector: the image selector lists the images opened from Drive, newest first, once each, two of one name told
 // apart by their folder; a recent one opens from this device when it is kept there, and is downloaded when not.
@@ -232,9 +232,9 @@ try {
     listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
   check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && !after.kept.length && after.listed <= 1,
     "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
-  await page.click("#settings-cancel");
-  await page.click("#user-menu summary"); await page.click("#manage-storage");
-  await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
+  // and Settings' Manage storage… is the way back
+  await page.click('#settings-dlg [data-settings-link="storage"]');
+  await page.waitForFunction(() => $("#usage-dlg").open && !$("#settings-dlg").open && !/Reading/.test($("#storage-list").textContent));
 
   // a thumbnail saved from now on is a JPEG in the cache, keeping its image's name, and no key in the settings' storage
   await page.evaluate(async () => {

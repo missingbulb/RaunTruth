@@ -117,6 +117,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; margin: 10px 0; }
 #settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
 #settings-dlg .setting > .tick { grid-column: 1 / -1; }
+#settings-dlg .setting > .link { grid-column: 1 / -1; justify-self: start; padding: 0; }
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #settings-dlg .control select { width: 100%; min-width: 0; }
 #settings-dlg .tick { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
