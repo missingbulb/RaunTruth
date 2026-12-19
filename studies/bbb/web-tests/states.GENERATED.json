@@ -709,13 +709,6 @@
     "parent": "Layout"
    },
    {
-    "name": "Show",
-    "select": "#show",
-    "control": false,
-    "box": false,
-    "parent": "Main view"
-   },
-   {
     "name": "Model",
     "select": "#model",
     "control": false,
@@ -1882,7 +1875,6 @@
       "Download Summary": "gone",
       "Left bar gutter": "on",
       "Main view": "on",
-      "Show": "on",
       "Model": "on",
       "Ruler": "off",
       "Reset view group": "gone",
@@ -2139,7 +2131,6 @@
       "Download Summary": "gone",
       "Left bar gutter": "on",
       "Main view": "on",
-      "Show": "on",
       "Model": "on",
       "Ruler": "on",
       "Reset view group": "gone",

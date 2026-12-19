@@ -2288,8 +2288,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27. From the page's first paint, before any study has arrived, until an image is open:
   the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`), and the toolbar's Show and Model menus (`req/shell/image/toolbar`) are greyed out whole,
-  its summary opening nothing, rather than opening on greyed-out items. The empty viewer's middle holds no
+  (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
+  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty viewer's middle holds no
   instruction and no word about Python: it holds one line asking a little shamelessly for support, a link to star
   RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit. Test:
   `web-tests/test_idle_view_page.py`.
@@ -2385,7 +2385,7 @@ nobody has decided: what the page does there is not a requirement yet.
   says where the walk is with the model turned off. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
-- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it; the Show menu's Markings is the same toggle.
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it.
   <details>
 
   Changed by the owner on 2026-11-30: the legend's tile is named Markings, rimmed blue while the markings show, like
@@ -2465,6 +2465,21 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/shell/image/model-preview` The Model menu opens before an image too, and while viewing shows the study's sample picture of its model to the left of its toggles, each of its toggles hiding and showing that picture's elements of it as it hides and shows them on the image.
+  <details>
+
+  Set by the owner on 2026-12-19: "there might be an argument for showing a similar SVG to the management in the Model
+  dropdown, just one that allows the user to see if they disable the width/cells how a sample image would look like
+  (even before one is loaded). [...] This is just to allow show/hide of model elements, not changing the colors, etc."
+  Asked for one sample picture rather than one per row, in this change, then: "I think the options should be to the
+  right of the image, not below." The picture is the first of the study's view
+  looks pictures (`req/setup/settings/looks`), drawn in the study's looks as Study Setup draws it; an element toggles
+  govern carries `data-control` naming their keys, hidden while any is off, and one drawn only while it is off
+  carries `data-off`. Each toggle the menu shows while viewing governs some element of the picture. While annotating
+  the menu shows no picture. The Model menu is not greyed out before an image (`req/shell/image/idle`): what is set
+  there holds once one opens. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_study_looks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -2552,8 +2567,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_contract.py`.
   </details>
 
-- `req/shell/image/toolbar` The toolbar's Show menu is the viewer's, the same in every study; beside it the shell's Model menu holds the controls a study declares as data; its right is the viewer's tools.
+- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the area while areas are tagged; its right is the viewer's tools.
   <details>
+
+  Changed by the owner on 2026-12-19, looking at every study's Show and Model menus: "you can drop the '2d/3d' option
+  unless a 3d image is showing", then "I don't think we need fancier words and random disabled buttons. And if there are
+  only different views in that menu - we don't need them - it's already on the bottom left of the viewer." The Show
+  menu is gone: its Markings, Model and 3D or 2D were the keys legend's tiles 2, 1 and 3 (`req/shell/image/markings-key`,
+  `req/shell/image/views-2d`), which stay. Its last item, Frame the area, is not a view: it moves to the top of the
+  Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
+  out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
+  `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
+
+  What follows was set before, kept for the record.
 
   Changed by the owner on 2026-11-29: "The 'Show' button on the image viewer top bar should not be from a study, it
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study

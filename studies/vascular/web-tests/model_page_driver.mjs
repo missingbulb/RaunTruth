@@ -152,16 +152,15 @@ try {
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view, req/shell/image/toolbar: the views are in the viewer's Show, Vessel widths and Everything,
-  // Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own (outside a
-  // ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
-    inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
+  // req/vascular/model/view, req/shell/image/toolbar: the views are the keys legend's, with no Show menu; Vessel widths
+  // and Everything, Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own
+  // (outside a ground-truth stage the tasks' Back to image button is not shown)
+  const menu = await page.evaluate(() => ({ show: !!$("#show"), model: $("#model summary").textContent.trim(),
     inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
     hider: !!$("#m-candidates"),  // word-ban waived: the id of the option that hid them, asserted gone
     loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
-  check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
-    `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
+  check(!menu.show && menu.model === "Model" && !menu.inModel.length && !menu.loose.length,
+    `no Show menu; Model holds Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
   check(!menu.hider, "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
   const inMenu = async (sel) => {
@@ -172,11 +171,10 @@ try {
   };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", over: true }), "the model opens over the stack");
-  await page.click(await inMenu("#show-markings"));
-  check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings unticked shows the stack alone");
-  await page.click(await inMenu("#show-markings"));
-  check(!(await page.$('#model-mode [data-v="side"]')), "the Show menu's Views has no side by side");
-  await page.click(await inMenu('#model-mode [data-v="alone"]'));
+  await page.click("#markings-key");
+  check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings off shows the stack alone");
+  await page.click("#markings-key");
+  await page.click("#alone-key");
   const alone = await drawn();
   check(alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
   // CD31's Colour by depth, its tick in the image box (req/shell/viewer-3d), paints the model as it paints the stack
@@ -218,7 +216,7 @@ try {
   const thin = await drawn();
   check(thin.thick < alone.thick * 0.2, `Vessel widths off draws the vessels as lines: ${alone.thick} → ${thin.thick} thick pixels`);
   await page.check(await inMenu("#m-widths"));
-  await page.click(await inMenu('#model-mode [data-v="alone"]'));
+  await page.click("#alone-key");
   check((await shown()).pressed === "overlay", "Model clicked again shows the model over the stack");
 
   // what the 3D view draws needs WebGL2, which a headless browser may lack
@@ -235,7 +233,7 @@ try {
   check(await page.isHidden("#tasks-box") && await page.isHidden("#gt-submit") && await page.isHidden("#m-draw") && !(await page.$("#m-lasso")),
     "outside a ground-truth stage there are no tasks, no Submit and no Draw a missed vessel, a ground-truth task; no damaged area is marked on the model, which Data Management does");
   // req/shell/image/toolbar: how the model shows is the toolbar's left, and the left bar holds none of it
-  const where = await page.evaluate(() => ["#model-mode", "#m-widths", "#review-mode", "#reach"].map((s) => !!$(s)?.closest(".toolbar") && !$(s).closest("#left")));
+  const where = await page.evaluate(() => ["#m-widths", "#review-mode", "#reach"].map((s) => !!$(s)?.closest(".toolbar") && !$(s).closest("#left")));
   check(where.every(Boolean), `what the model shows and how sit at the toolbar's left: ${where}`);
   // the study's options and the viewer's tools together never push one out of the toolbar (a menu's popup hangs below it)
   const out = await page.evaluate(() => { const t = $("#view .toolbar").getBoundingClientRect();

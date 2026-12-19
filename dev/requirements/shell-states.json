@@ -463,7 +463,6 @@
         {"name": "Left bar gutter", "select": "#gutter-left", "req": "req/shell/left-bar/width"},
         {"name": "Main view", "select": "#view", "req": "req/shell/image/minimap",
           "children": [
-            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar"},
             {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
               "rule": [
                 {"when": {"declaresModel": [false]}, "is": "hidden"}

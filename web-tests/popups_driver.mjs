@@ -28,7 +28,6 @@ const ANCHORED = {
   "#image-menu > .pop": "#image-menu",
   "#analysis-dl-menu": "#analysis-dl",
   "#algorithm-pop": "#algorithm-help",
-  "#show-pop": "#show",
   "#model-pop": "#model",
   "#whats-new": "#sb-version",
   "#stage-menu > .pop": "#stage-menu",

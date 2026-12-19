@@ -87,6 +87,7 @@ import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
+import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
 /** @import { StoreError, StoreSource, StoreFile } from "../storage/drive.js" */
@@ -98,7 +99,6 @@ import { hostLoad } from "../formats/package_host.js";
  * @import { BridgeMessage, ServiceReply } from "./bridge.js"
  * @import { Viewing, StoreList, Route, Listed } from "./analysis/analysis_shell.js"
  * @import { ModelDoc } from "../models/model_file.js"
- * @import { ViewToggle } from "./image/image_layers.js"
  */
 /**
  * The shell's own fields, as the page's tests read them
@@ -471,6 +471,8 @@ let /** @type {Viewing | null} */ viewing = null, /** @type {StoreList | null} *
 let editBase = null;
 
 const makesTruth = () => !!manifest && stageAllows("annotate") && annotating;
+// the walk's frame is offered while the study tags areas (req/shell/image/toolbar)
+const framing = () => !!manifest?.groundTruth?.areas && tasks.tagging();
 // The analysis's mode (req/shell/analysis/modes): "none", no model on the image; "view", a model drawn on it; "edit", the model
 // being edited. The page state holds it, and the toolbar's Enter Edit Mode / Back to View Mode is drawn from it.
 function analysisNow() {
@@ -1367,7 +1369,7 @@ const icon = (/** @type {string} */ name, /** @type {string} */ cls = "") => {
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
 const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
-  holdView: (on, text) => busy(on, text), held: (patch) => watched?.setByShell(patch), get manifest() { return manifest; }, get steps() { return steps; },
+  holdView: (on, text) => busy(on, text), held: (patch) => { if ("tagging" in patch) menus.framing(framing()); watched?.setByShell(patch); }, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
   get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
@@ -1524,11 +1526,12 @@ const PLUGS = [
   if (at < 0) p.textContent = text;
   else p.append(text.slice(0, at), Object.assign(document.createElement("a"), { href: `https://github.com/${REPO}`, target: "_blank", rel: "noopener", textContent: linked }), text.slice(at + linked.length));
 }
-// a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle)
+// a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
+// menu apart (req/shell/image/model-preview)
 // and one a study moves out of it is its own again
 function toolbarMenus() {
   for (const m of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll("#view .toolbar details.menu, details.menu[aria-disabled]"))) {
-    const off = !page.get("image") && !!m.closest("#view .toolbar");
+    const off = !page.get("image") && !!m.closest("#view .toolbar") && m.id !== "model";
     m.inert = off; if (off) { m.setAttribute("aria-disabled", "true"); m.open = false; } else m.removeAttribute("aria-disabled");
   }
 }
@@ -1731,16 +1734,9 @@ async function mountNow(id, read, address = false) {
     }
   }
   if (panelsOf.length) menusIn(document);
-  // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
-  menus.draw({ model: manifest.modelMenu, annotating: makesTruth() });
-  // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
-  if ($("#show-markings")) {
-    /** @type {HTMLInputElement} */ ($("#show-markings")).checked = page.get("modelShown");
-    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: /** @type {HTMLInputElement} */ (e.target).checked }));
-    /** @type {HTMLInputElement} */ ($("#show-markings")).disabled = !runs();
-  }
-  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = /** @type {Element} */ (e.target).closest("button"); if (b && !b.disabled) views.act(/** @type {ViewToggle} */ (b.dataset.v), "click"); });
-  $("#show-pop #model-dim")?.addEventListener("click", (e) => { const b = /** @type {Element} */ (e.target).closest("button"); if (b && !b.disabled) views.set({ flat: b.dataset.v === "2d" }); });
+  // the toolbar's Model menu, what the study declares (req/shell/image/toolbar)
+  menus.draw({ model: manifest.modelMenu, annotating: makesTruth(), picture: own.picture ?? undefined });
+  menus.framing(framing());
   drawViews();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
@@ -1821,8 +1817,12 @@ function studyFiles(m, at) {
   const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
   /** @type {Record<string, Promise<Response>>} */
   const algorithms = Object.fromEntries((m.algorithms ? [m.algorithms.list, m.algorithms.metrics] : []).filter(Boolean).map((rel) => [rel, fetch(at + rel)]));
-  for (const p of [page, panels, actions, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
-  return { page, panels, actions, algorithms };
+  // the picture of its model the Model menu shows (req/shell/image/model-preview)
+  const picture = m.modelMenu?.length
+    ? calls.during("site", "the study's picture of its model", () => fetch(at + layout.looks.replace("{part}", "view"))).then((r) => (r.ok ? r.text() : null))
+    : null;
+  for (const p of [page, panels, actions, picture, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
+  return { page, panels, actions, algorithms, picture };
 }
 /** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
 async function mountParts(named) {
@@ -1955,10 +1955,10 @@ const imageOpen = () => !!manifest && !!page.get("image");
 keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
-page.watch("modelShown", (on) => { if ($("#show-markings")) /** @type {HTMLInputElement} */ ($("#show-markings")).checked = on; keys.refresh(); });
+page.watch("modelShown", () => keys.refresh());
 // key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d),
-// and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D
-// or 2D the same; each image opens with neither. The page's imageView and flat are the view on show, which the viewers
+// and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; each image opens with
+// neither. The page's imageView and flat are the view on show, which the viewers
 // draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
@@ -1971,8 +1971,6 @@ keys.add({ id: "swap-key", label: "2D", title: "Hold 3 to flip 3D | 2D while hel
   keys: ["Digit3", "Numpad3"], kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", /** @type {"down" | "up" | "click"} */ (phase)) });
 function drawViews() {
-  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#show-pop #model-mode button"))) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
-  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#show-pop #model-dim button"))) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
   const swap = $("#swap-key .key-label");
   if (swap) swap.textContent = page.get("flat") ? "3D" : "2D";
   drawViewIcon("swap-key", { flat: !!page.get("flat") });

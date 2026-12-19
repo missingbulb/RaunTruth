@@ -180,9 +180,11 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
     panels.add('study-management/panels/looks_areas.svg')
     assert {f[len('web/'):] for f in published() if f.startswith('web/study-management/panels/')} == panels
     assert not listed & panels, listed
-    # the studies' pictures of their looks are Study Setup's alone too (req/setup/settings/looks)
-    looks = [p for p in listed if p.startswith('../studies/') and '/web/looks/' in p]
-    assert not looks and (tmp_path / 'studies' / 'nor' / 'web' / 'looks' / 'view.svg').is_file(), looks
+    # the studies' pictures of their looks are Study Setup's alone too (req/setup/settings/looks), but the view's, which the
+    # study page's Model menu shows (req/shell/image/model-preview)
+    looks = [p for p in listed if p.startswith('../studies/') and '/web/looks/' in p and not p.endswith('/web/looks/view.svg')]
+    assert not looks and (tmp_path / 'studies' / 'nor' / 'web' / 'looks' / 'ring.svg').is_file(), looks
+    assert '../studies/nor/web/looks/view.svg' in listed, 'the view picture is kept for working offline'
     assert {'index.html', 'study/shell.js'} <= listed
 
 
@@ -367,7 +369,7 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     files = json.load(open(app / 'offline.json'))['files']
     on_disk = {os.path.relpath(os.path.join(d, f), app).replace(os.sep, '/') for top in ('app', 'studies')
                for d, _, fs in os.walk(tmp_path / top) for f in fs}
-    setup_only = {p for p in on_disk if p.startswith('../studies/') and p.split('/', 3)[-1].startswith(build.STUDY_LOOKS)}
+    setup_only = {p for p in on_disk if p.startswith('../studies/') and p.split('/', 3)[-1].startswith(build.STUDY_LOOKS) and p.split('/', 3)[-1] != build.STUDY_VIEW_LOOKS}
     assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT) - setup_only
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
