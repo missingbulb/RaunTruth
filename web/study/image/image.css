@@ -60,6 +60,7 @@
 /* the image's tags in the study, over its details; a value the details name without spelling its bytes out */
 #file-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 10px; }
 #file-tags .tag-chip { font-size: var(--fs-7); padding: 2px 9px; }
+#file-tags .tag-chip:has(.untag) { padding-right: 3px; }
 #file-box dd.unsaid { color: var(--dim); font-style: italic; }
 #file-box { margin: 10px 0 0; }
 #file-name { display: flex; align-items: center; gap: 0; word-break: break-all; font-size: var(--fs-8); cursor: pointer; list-style: none; }

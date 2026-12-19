@@ -126,10 +126,13 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 /* tags and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */
-.tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: var(--fs-6); white-space: nowrap; }
+/* a tag longer than its place wraps inside its chip, its × kept beside it */
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-width: 0; padding: 1px 3px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip);
+  font-size: var(--fs-6); white-space: normal; overflow-wrap: anywhere; }
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
-.tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: var(--fs-8); line-height: 1; }
-.tag-chip .untag:hover { color: var(--err); }
+.tag-chip .untag { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; padding: 0;
+  color: var(--dim); font-size: var(--fs-11); line-height: 1; }
+.tag-chip .untag:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
 /* an image's tags as one field, its chips and the text to add one inside it: the study page's and Study Setup's */
 .tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
   border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
@@ -137,7 +140,6 @@ kbd { font: var(--fs-6) ui-monospace, monospace; padding: 1px 5px; border: 1px s
 .tag-field .tag-chip { font-size: var(--fs-7); padding: 2px 3px 2px 9px; background: var(--panel); }
 .tag-field .tag-chip { margin: 3px 0; }
 .tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
-.tag-field .tag-chip .untag { font-size: var(--fs-10); padding: 0 4px; }
 .tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
 /* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
    dim while hidden, as a password field's show toggle is: an area's, a channel's */
