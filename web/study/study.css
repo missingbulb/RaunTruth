@@ -149,6 +149,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .entry { padding-left: 15px; }
 #storage-list .del { border: 0; background: none; padding: 0 4px; color: var(--dim); font-size: var(--fs-11); line-height: 1; }
 #storage-list .del:not(:disabled):hover { color: var(--no); }
+#storage-list .del { position: relative; }
+#storage-list .del::after { content: ""; position: absolute; inset: -4px; }
 /* the keys legend (req/shell/image/keys): at the image's bottom left, a chip for each key that acts now and is no numbered
    view, filled blue while held or on, its key beside it faded grey (the 3D view's Panning); under them the numbered
    views as tiles on no background of their own, an icon of the view with its label on the icon's lower edge and its key

@@ -50,6 +50,8 @@
 #recent .forget { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
   color: var(--dim); font-size: var(--fs-9); line-height: 1; visibility: hidden; }
 #recent .item:hover .forget, #recent .item:focus .forget { visibility: visible; }
+#recent .forget { position: relative; }
+#recent .forget::after { content: ""; position: absolute; inset: -4px; }
 #recent .forget:hover { color: var(--text); background: color-mix(in srgb, var(--text) 12%, transparent); }
 .remote-logo, .computer-logo { width: 14px; height: 12px; flex: none; }
 /* how long since an image was opened: "3h", "6d" */

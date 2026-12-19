@@ -117,7 +117,8 @@ a:hover > .store-icon { opacity: 1; }
 #detail-pane .tags-list { display: flex; flex-wrap: wrap; gap: 4px; }
 #detail-pane .tags-list:empty { display: none; }
 #detail-pane .tag-chip .of { color: var(--dim); font-size: var(--fs-4); }
-#detail-pane .give-rest { border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
+#detail-pane .give-rest { position: relative; border: 0; background: none; padding: 0 3px; color: var(--accent); font-weight: 700; }
+#detail-pane .give-rest::after { content: ""; position: absolute; inset: -4px; }
 #detail-pane .tag-field { margin: 0; }
 #detail-pane .tags-add:placeholder-shown + .tags-add-go { visibility: hidden; }
 /* what is set on the images selected: Hidden from members and Request a model, each a flag */
