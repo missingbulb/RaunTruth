@@ -186,10 +186,11 @@ try {
     await unsettled(a.page).click("#theme");
     await realWorldClock(a.page).past();
     await until(() => writes() > before);
-    // changed while that save is held, and saved after it, held too
+    // changed while that save is held: saved after it, nothing sent meanwhile
     await unsettled(a.page).click("#theme");
     await realWorldClock(a.page).past();
-    await until(() => writes() > before + 1);
+    await shows(a.page, () => shellForTests.work.doing.filter((d) => d === "your settings to save").length === 2);
+    check(writes() === before + 1, "a setting changed while the save before it is on its way waits for that save", { writes: writes() - before });
     gates.shift()();
     await until(() => file()?.["rauntruth-theme"] === "dark");
     // opened from the page, as a user opens another tab, which starts from this one's session

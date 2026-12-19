@@ -1,0 +1,4 @@
+# Every file under web/ that marks markup trusted(), which reaches the page without html's escaping.
+# One line per call, added only once the owner approved that one place:
+# <file>: <what the markup is and where it comes from> (approved by the owner on <YYYY-MM-DD>, <where>)
+web/study/shell.js: the study's panels file, from the page's own deploy (approved by the owner on 2026-12-18, missingbulb/RaunTruth#1486)

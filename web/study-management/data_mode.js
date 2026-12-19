@@ -20,7 +20,7 @@ import { lockedFile } from "../models/lock.js";
 import { modelName, repeated, stemOf } from "../formats/image_names.js";
 import * as tf from "../models/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags } from "../storage/study_root.js";
-import { parseTag, addTag, effective, isHidden, hiddenImage, byName, tagCounts, renameTag, removeTag, setKind, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
+import { parseTag, addTag, effective, isHidden, tagCounts, renameTag, removeTag, setKind, heldAs, studyKind, HIDDEN_TAGS } from "../formats/tags.js";
 import { imagesList, lockState } from "./images_list.js";
 import { tagsPanel } from "./tags_panel.js";
 import { detailPane } from "./detail_pane.js";
@@ -28,7 +28,7 @@ import { tagDialog } from "./tag_dialog.js";
 import { setupBatch } from "./setup_batch.js";
 import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyReading } from "./model_summary.js";
 /** @import { Lent, SetupStudy } from "./setup_parts.js" */
-/** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel, ListedAs } from "./images_list.js" */
+/** @import { Chip, ImageRow, FolderSection, TagTarget, Said, GivenTag, RowModel } from "./images_list.js" */
 /** @import { TagKind } from "../formats/tags.js" */
 /** @import { SummaryEntry, SummaryFile, StudyRead } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
@@ -131,7 +131,7 @@ export async function studyOrder(base, page) {
 // ctx: what the shell lends it, named below where it is used
 /** @param {DataContext} ctx */
 export function dataMode(ctx) {
-  const { $, esc, remote, account, place, sizeText, calls } = ctx;
+  const { $, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours, trash: sd.trash };
@@ -165,8 +165,8 @@ export function dataMode(ctx) {
   // the previews files asked for as the study came in, by folder: {id, sha, read}
   /** @type {Map<string, { id: string, sha: string, read: Promise<Previews | null> }>} */
   let early = new Map();
-  // what the list shows: the chip, by folder or as the members see it, and what was said of the images selected
-  let /** @type {Chip} */ chip = "all", /** @type {ListedAs} */ as = "folder", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
+  // what the list shows: the chip, and what was said of the images selected
+  let /** @type {Chip} */ chip = "all", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
   // the study's reading of a model, once its module is loaded: undefined before, null for a study giving none
   /** @type {StudyRead | null | undefined} */
   let reading;
@@ -642,12 +642,8 @@ export function dataMode(ctx) {
     const either = tagCounts(all.map((r) => ({ tags: [...r.visible, ...r.hiddenAll] }))), untagged = all.filter((r) => !r.visible.length).length;
     const visible = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) !== HIDDEN_TAGS)), hidden = new Map([...either].filter(([t]) => studyKind(tagsDoc, t) === HIDDEN_TAGS));
     const pass = (/** @type {ImageRow} */ r) => chip === "all" || kinds(r) === chip;
-    // as a member sees it: the hidden images gone, flat by name, the tags as the index gives them
-    const members = byName(all.filter((r) => !hiddenImage({ hidden: r.hiddenFromMembers, tags: r.visible }, look.hide)));
-    const groups = as === "members"
-      ? (members.length ? [{ key: "as:members", label: "", flat: true, rows: members, folder: null }] : [])
-      : built.map((b) => ({ key: b.n.id, label: b.section.path, flat: false, rows: b.rows, folder: b.section }));
-    list.draw({ groups, as, pass, chip, counts });
+    const groups = built.map((b) => ({ key: b.n.id, label: b.section.path, flat: false, rows: b.rows, folder: b.section }));
+    list.draw({ groups, pass, chip, counts });
     $("#images-count").textContent = images(all.length); $("#rail-count").textContent = String(all.length);
     listedIds = list.order();
     batch.keep([...rowsById.keys()]);
@@ -658,16 +654,15 @@ export function dataMode(ctx) {
   // the ids listed now, in order, which the selection ranges over
   /** @type {string[]} */
   let listedIds = [];
-  // the selection drawn: on the cards, the folders' checkboxes, the bar and the detail pane; as the members see it, nothing is selected
+  // the selection drawn: on the cards, the folders' checkboxes, the bar and the detail pane
   function paint() {
-    const picking = as === "folder";
-    list.select((id) => batch.has(id), picking);
-    batch.draw(picking ? listedIds : []);
-    const picked = picking ? batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r) : [];
+    list.select((id) => batch.has(id));
+    batch.draw(listedIds);
+    const picked = batch.ids().map((id) => rowsById.get(id)).filter(/** @returns {r is ImageRow} */ (r) => !!r);
     detail.draw(picked, { editable: editable(), said: imageSays?.ids === picked.map((r) => r.id).join(",") ? imageSays : null });
   }
-  const list = imagesList({ $, esc, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
-    choose(id, e) { if (as === "folder") batch.click(id, e); },
+  const list = imagesList({ $, short: remote.short, menus: ctx.menus, selected: (id) => batch.has(id), pictured: (id) => { if (batch.has(id)) paint(); }, on: {
+    choose(id, e) { batch.click(id, e); },
     check(id, e) { batch.check(id, e); },
     folderCheck(id) { batch.some(listedIds.filter((x) => rowsById.get(x)?.folder === id)); },
     untag, update: (id, btn) => update(id, btn),
@@ -693,7 +688,7 @@ export function dataMode(ctx) {
     untagMany, hide: (ids, on) => setHidden(ids, on), request: (ids, on) => requestModels(ids, on),
   } });
   const dialog = tagDialog({ $ });
-  const batch = setupBatch({ $, order: () => (as === "folder" ? listedIds : []), changed: () => { imageSays = null; paint(); }, focus: (id) => list.focus(id) });
+  const batch = setupBatch({ $, order: () => listedIds, changed: () => { imageSays = null; paint(); }, focus: (id) => list.focus(id) });
   // the list scrolled to a folder's heading, or to its top
   /** @param {string | null} id */
   function scrollTo(id) {
@@ -702,14 +697,6 @@ export function dataMode(ctx) {
     if (!head) { rows.scrollTo({ top: 0, behavior: ctx.still() ? "instant" : "smooth" }); return; }
     rows.scrollTo({ top: rows.scrollTop + head.getBoundingClientRect().top - rows.getBoundingClientRect().top, behavior: ctx.still() ? "instant" : "smooth" });
   }
-  // By folder, or as the members see it (req/setup/images-models)
-  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ ($("#images-as").querySelectorAll("button[data-as]"))) b.onclick = () => {
-    as = /** @type {ListedAs} */ (b.dataset.as);
-    if (as === "members") batch.none();
-    for (const x of /** @type {NodeListOf<HTMLElement>} */ ($("#images-as").querySelectorAll("button[data-as]"))) x.setAttribute("aria-pressed", String(x === b));
-    $("#data-col").dataset.as = as;
-    draw();
-  };
 
   // ---------- the folder's actions ----------
   // the images given hidden from members, or shown to them again (req/shell/data/hidden): a property of each image's record, in one save;

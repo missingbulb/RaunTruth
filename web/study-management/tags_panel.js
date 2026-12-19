@@ -3,7 +3,7 @@
 // or Shift beside the selection; beside it a pencil renames it, a bin takes it off every image and an eye makes it a hidden tag, or a tag
 // members see again. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
-import { el } from "../base/dom.js";
+import { el, html, setHTML } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
 import { HIDDEN_TAGS } from "../formats/tags.js";
 /** @import { Query } from "../shell/page.js" */
@@ -19,11 +19,11 @@ import { HIDDEN_TAGS } from "../formats/tags.js";
  * @typedef {{ tags: Map<string, number>, hidden: Map<string, number>, either: Map<string, number>, untagged: number, editable: boolean }} TagsShown
  */
 
-const svg = (/** @type {string} */ body) => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-const PENCIL = svg('<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/>');
-const BIN = svg('<path d="M2.5 4.5h11"/><path d="M6 4.5V2.5h4v2"/><path d="M4 4.5l.7 9h6.6l.7-9"/>');
-const EYE = svg('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>');
-const EYE_OFF = svg('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/>');
+const svg = (/** @type {import("../base/dom.js").Markup} */ body) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const PENCIL = svg(html`<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/>`);
+const BIN = svg(html`<path d="M2.5 4.5h11"/><path d="M6 4.5V2.5h4v2"/><path d="M4 4.5l.7 9h6.6l.7-9"/>`);
+const EYE = svg(html`<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>`);
+const EYE_OFF = svg(html`<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/>`);
 
 /**
  * @param {{ $: Query, on: TagActions }} deps
@@ -32,10 +32,10 @@ export function tagsPanel({ $, on }) {
   const lists = { tags: $("#tags-list"), [HIDDEN_TAGS]: $("#hidden-tags-list") };
   const add = (/** @type {MouseEvent} */ e) => e.ctrlKey || e.metaKey || e.shiftKey;
 
-  /** @param {string} cls @param {string} icon @param {string} label @param {() => void} act */
+  /** @param {string} cls @param {import("../base/dom.js").Markup} icon @param {string} label @param {() => void} act */
   const tool = (cls, icon, label, act) => {
     const b = el("button", { type: "button", className: "tag-tool " + cls, "aria-label": label, help: label });
-    b.innerHTML = icon;
+    setHTML(b, icon);
     b.onclick = act;
     return b;
   };

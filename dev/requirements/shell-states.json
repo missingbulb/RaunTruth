@@ -679,7 +679,7 @@
                     {"name": "The images' title bar", "select": "#images-top", "req": "req/setup/images-models",
                       "children": [
                         {"name": "How many images", "select": "#images-count", "req": "req/setup/images-models"},
-                        {"name": "By folder or as members see it", "select": "#images-as", "req": "req/setup/images-models"}
+                        {"name": "As members see it", "select": "#images-members", "control": true, "req": "req/setup/images-models/as-members"}
                       ]
                     },
                     {"name": "Folders' message", "select": "#data-msg", "steady": "empty, and so not shown, until it has something to say, which no path makes it", "req": "req/shell/data/mode",

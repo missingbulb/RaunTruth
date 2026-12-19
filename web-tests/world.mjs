@@ -66,7 +66,7 @@ import { install as installCounts } from "./page_counts.mjs";
 import { modelText } from "../web/models/model_file.js";
 import { modelOf, writeHistory } from "../web/models/truth_actions.js";
 import { modelName, areasName } from "../web/formats/image_names.js";
-import { AREAS_FORMAT, areasText } from "../web/study/image/image_areas.js";
+import { AREAS_FORMAT, areasText } from "../web/storage/image_areas.js";
 import { effective } from "../web/formats/tags.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -112,6 +112,8 @@ export function foldersOn(drive) {
       readableBy(...users) { record.access = "private"; drive.readers.set(record.id, new Set([...(drive.readers.get(record.id) ?? []), ...users.map((u) => u.email ?? u)])); return f; },
       sharedWithUserAlone() { drive.sharedWithUserAlone(record); return f; },
       viewableOnly() { drive.viewableOnly(record); return f; },
+      // its sharing lets the user edit it again, after viewableOnly
+      editableAgain() { drive.viewOnly.delete(record.id); return f; },
       writableBy(...users) { drive.writableBy(record, ...users.map((u) => u.email ?? u)); return f; },
       writableByAnyone() { drive.writableByAnyone(record); return f; },
       // these users alone may add to it, whoever could before

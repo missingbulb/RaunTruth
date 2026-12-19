@@ -740,14 +740,6 @@ const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, name
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
-// What writes a file beside an image, for a save the page makes of a file of its own there (an image's areas)
-/** @param {RootWriter} writer */
-export const fileWriter = (writer) => ({
-  /** @param {string} parent @param {string} name @param {Blob} blob */
-  create: (parent, name, blob) => writer.create(parent, name, blob).orThrow(),
-  /** @param {string} id @param {Blob} blob */
-  replace: (id, blob) => writer.replace(id, blob).orThrow(),
-});
 
 // An index's entries with no hidden tags key, which the page never writes there and a file edited by hand may hold
 /** @template {{ images: IndexImage[] }} I @param {I} ix @returns {I} */

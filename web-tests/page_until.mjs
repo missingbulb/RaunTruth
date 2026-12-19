@@ -1,9 +1,10 @@
 import { spent, counted, waitedOn } from "./wait_ledger.mjs";
 import { STEP } from "./deadlines.mjs";
+import { watched, calledFrom } from "./stalls.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
-export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o), "until");
+export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o), "until", o?.timeout);
 async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
   const end = Date.now() + timeout;
   let threw;
@@ -25,7 +26,7 @@ async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
 // Its time is told in the run's wait ledger (wait_ledger.mjs) by what the page was doing meanwhile.
 export async function idle(page, { timeout = STEP } = {}) {
   counted("idle");
-  return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing), "idle");
+  return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing), "idle", timeout);
 }
 
 // The whole settle in one call into the page, frame by frame: work done, the started count read, two frames drawn, then
@@ -73,7 +74,8 @@ export const orMissed = (wait) => wait.then((x) => x ?? true, (e) => { console.e
 // settles: something the test hears (a request reaching its stand-in, a page event), never a clock. The wake is asked
 // for before fn looks, so what comes while it looks wakes the next look. What fn gave, or false once timeout has
 // passed without it, for the check after it to say what is missing.
-export async function untilHeard(fn, wake, { timeout = STEP } = {}) {
+export const untilHeard = (fn, wake, o) => watched("untilHeard " + calledFrom(), () => heard(fn, wake, o), o?.timeout);
+async function heard(fn, wake, { timeout = STEP } = {}) {
   const end = Date.now() + timeout;
   for (;;) {
     const woken = Promise.resolve(wake()).catch(() => {});

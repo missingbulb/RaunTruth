@@ -31,6 +31,10 @@ Silent cases, each with the owner's decision:
 
 | Site | File | Operation | Holds | Cell | Met by | Claimed by |
 |---|---|---|---|---|---|---|
+| `areas.save` | `web/study/image/image_study_data.js` | saveAreas (write) | id | missing | id x deleted, id x trashed | web-tests/image_study_data_driver.mjs |
+| `areas.save` | `web/study/image/image_study_data.js` | saveAreas (write) | id | denied | id x unshared, id x signed-out | web-tests/image_study_data_driver.mjs |
+| `areas.save` | `web/study/image/image_study_data.js` | saveAreas (write) | id | unknown | id x offline | web-tests/image_study_data_driver.mjs |
+| `areas.save` | `web/study/image/image_study_data.js` | saveAreas (write) | id | changed |  | cannot arise |
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | unknown | verdict x offline, sign-in x offline | web-tests/data_cells_driver.mjs |
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | missing |  | cannot arise |
 | `data.access` | `web/study-management/data_mode.js` | accessOf (read) | verdict, sign-in | denied |  | cannot arise |

@@ -427,12 +427,32 @@
     "id": "element-helper-in-one-file",
     "on_fail": "block",
     "failureMessage": "an element helper or esc copied into each file drifts: one assigns properties, the next sets attributes, one escapes a quote the next leaves, and nobody can say which the page means",
-    "fix": "import el from web/base/dom.js and esc from web/base/text.js; a study takes shell.el and shell.esc; code in a folder that may not reach web/base/ takes el from its caller",
+    "fix": "import el from web/base/dom.js and esc from web/base/text.js; a study takes shell.el, and writes markup with shell.html; code in a folder that may not reach web/base/ takes el from its caller",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/(dom|text)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/(\\b(const|let|var)\\s+|,\\s*)(el_?|h|html|esc)\\s*=\\s*(\\([^()]*\\)|\\w+)\\s*=>|\\bfunction\\s+(el_?|h|html|esc)\\s*\\(/",
         "what": "makes its own element helper or esc: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
+    "id": "raw-html-sink",
+    "on_fail": "block",
+    "since": "2026-12-17",
+    "failureMessage": "markup built as a string is as safe as the esc its author remembered: one miss lets whoever names a file put script on the page of everyone who opens it",
+    "fix": "write it with html`…` from web/base/dom.js (a study: shell.html), set it with setHTML or redrawHTML, or build nodes with el; the page's own markup takes trusted(), listed in trusted-markup.txt",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/dom\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b|\\bsrcdoc\\b/",
+        "what": "puts a string on the page as markup: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "match": "/\\bhtml\\s*\\(/",
+        "what": "calls html as a function, where its static parts could be any string: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
@@ -517,7 +537,7 @@
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
-        "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\.innerHTML\\s*=(?!=)[^;]*\\.map\\([^;]*\\.join\\(/",
+        "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
         "what": "rebuilds a list whole: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }

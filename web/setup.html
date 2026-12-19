@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11217.266">
+<meta name="version" id="site-version" title="version 0.11218.267">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="base/base.css">
 <link rel="stylesheet" href="shell/shell.css">
 <link rel="stylesheet" href="shell/image_cards.css">
+<link rel="stylesheet" href="study/image/image_dialog.css">
 <link rel="stylesheet" href="formats/channels.css">
 <link rel="stylesheet" href="study/image/depth_pickers.css">
 <link rel="stylesheet" href="study-management/setup.css">
@@ -96,7 +97,7 @@
     <div id="images-view" data-panel="images">
       <div id="data-col" aria-label="The study's images" data-needs-network hidden>
         <header id="images-top"><h2>Images &amp; Models</h2><span id="images-count" tabindex="0"></span>
-          <div id="images-as" role="group"><button type="button" data-as="folder" aria-pressed="true">By folder</button><button type="button" data-as="members" aria-pressed="false" data-help="The list as Open Image shows it to the study's members: hide rules applied, grouped by the grouping tag.">As members see it</button></div></header>
+          <button type="button" id="images-members" data-help="Open Image as the study's members see it: the images it hides left out, no hidden tag, nothing to open.">As members see it</button></header>
         <p id="data-msg" class="hint" role="status"></p>
         <p id="data-index" class="hint err" role="alert" hidden></p>
         <div id="images-panes">
@@ -261,6 +262,16 @@
 <div id="icons" hidden><svg class="study" viewBox="0 0 16 16"><path d="M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z"/></svg><svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><svg class="part" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>
 <slot-here data-slot-for="body"></slot-here>
 <div id="notice" data-screen="notice" role="alertdialog" aria-labelledby="notice-text" hidden><p id="notice-text"></p><button id="notice-sign-out" type="button" hidden>Sign out</button><button id="notice-ok" class="primary" type="button">OK</button></div>
+<dialog id="remote-dlg">
+  <form method="dialog">
+    <h2 id="remote-title"></h2>
+    <slot-here data-slot-for="image-browser"></slot-here>
+    <div id="remote-chips" role="group" aria-label="Show only the images with these tags"></div>
+    <div id="remote-list" class="image-cards" data-log-as="an item in the remote list"></div>
+    <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
+    <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>
+  </form>
+</dialog>
 <script src="config.js"></script>
 <script type="module" src="study-management/setup.js"></script>
 </body>

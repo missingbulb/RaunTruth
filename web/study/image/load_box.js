@@ -8,9 +8,11 @@ import { store as remote } from "../../storage/storage.js";
 import { STUDY_INDEX } from "./image_dialog.js";
 import { markOffline } from "../offline.js";
 import { CONNECTION } from "../../base/connection.js";
-import { el } from "../../base/dom.js";
+import { el, html, setHTML } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { RECENT } from "../../base/follows.js";
+import { agoWords } from "../../base/text.js";
+import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
 
@@ -18,7 +20,6 @@ export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}]
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
 export const RECENT_TAGS = "rauntruth-recent-tags";
 const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of those references
-/** @import { esc } from "../../base/text.js" */
 /** @import { Json, PageState, ShellState, StudyManifest, ImageSource } from "../study_contract.js" */
 /** @import { StoreSource } from "../../storage/drive.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -44,7 +45,6 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   truth: TruthReader,
  *   standing: (map: Map<string, { needed: boolean }>, marks: import("../../storage/study_root.js").Marks, name: string, sha: string) => Standing | null,
  *   notice: (text: string) => void,
- *   esc: typeof esc,
  *   drawSteps: () => void,
  *   keptIds: () => Promise<Set<string>>,
  *   manifest: StudyManifest,
@@ -60,7 +60,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds } = shell;
+  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -172,7 +172,11 @@ export function loadBox(shell) {
     }
     openLocal(handle);
   };
-  $("#load-remote").onclick = () => { signIn.renew(); shell.openRemote(); };
+  $("#load-remote").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#image-menu")).open = false; signIn.renew(); shell.openRemote(); };
+  if (!remote.ready) {
+    const d = /** @type {HTMLButtonElement} */ ($("#load-remote"));
+    d.disabled = true; d.dataset.help = remote.words.unready;
+  }
   $("#image-pick").addEventListener("click", () => signIn.renew());
 
   // Unload: no image open, the study starting over as one that has just come in
@@ -303,24 +307,6 @@ export function loadBox(shell) {
     if (!h) return notice(`${r.name} is no longer known to this browser: open it again with the computer's button.`);
     openLocal(h, r.id);
   }
-  // how long since an image was last opened, "<1h", "3h", "6d", "2mo" or "1y"; "" when that is not known
-  /** @param {number | null | undefined} at */
-  function ago(at) {
-    if (at == null) return "";
-    const h = (Date.now() - at) / 3600000, d = h / 24;
-    return h < 1 ? "<1h" : h < 24 ? `${Math.floor(h)}h` : d < 30 ? `${Math.floor(d)}d` : d < 365 ? `${Math.floor(d / 30)}mo` : `${Math.floor(d / 365)}y`;
-  }
-
-  // how long ago, in words: "within the hour", "3 hours ago", "6 days ago"
-  /** @param {number} at */
-  function agoWords(at) {
-    const h = (Date.now() - at) / 3600000, d = h / 24;
-    const n = (/** @type {number} */ k, /** @type {string} */ unit) => `${k} ${unit}${k === 1 ? "" : "s"} ago`;
-    return h < 1 ? "within the hour" : h < 24 ? n(Math.floor(h), "hour") : d < 30 ? n(Math.floor(d), "day") : d < 365 ? n(Math.floor(d / 30), "month") : n(Math.floor(d / 365), "year");
-  }
-  // when an image was opened, short ("6d") or in words with a clock (Open Image's rows)
-  /** @type {(at: number | null | undefined, long?: boolean) => string} */
-  const agoTag = (at, long = false) => (at == null ? "" : `<span class="age${long ? " long" : ""}" data-help="Opened ${esc(new Date(at).toLocaleString())}">${long ? agoWords(at) : ago(at)}</span>`);
   function showRecent() {
     const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
     const on = remote.owns(open) && list.some((r) => r.id === /** @type {StoreSource} */ (open).id) ? /** @type {StoreSource} */ (open).id : list[0]?.id;
@@ -332,7 +318,7 @@ export function loadBox(shell) {
       b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.logo.id;
-      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`;
+      setHTML(b, html`<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${r.name}</span><span class="where">${where}</span></span>${r.local ? "" : html`<span class="gt-tag"></span><span class="kept"></span>`}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`);
       b.onclick = (e) => {
         // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
         // the row on the page, which a later draw may keep in place of this one

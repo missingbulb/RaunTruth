@@ -9,6 +9,7 @@ import { members, memberCalls, readable, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML, nodeOf } from "../base/dom.js";
 import { throttled } from "../storage/drive_throttle.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
@@ -167,7 +168,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (!row) {
       const a = document.createElement("a");
       a.dataset.id = s.id;
-      a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
+      setHTML(a, html`<span class="name"></span><span class="stage-tag"></span>`);
       a.prepend(...studyIcon(s.id, s.icon));
       stageHover(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")));
       a.onclick = (e) => {
@@ -189,8 +190,13 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     stageTag(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")), s.stage);
     return a;
   }
+  // a new copy of the page's own icon n
   /** @param {string} n */
-  const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
+  const glyph = (n) => {
+    const svg = /** @type {Element} */ (nodeOf(html`<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"></svg>`));
+    svg.append(...$(`#icons .${n}`).cloneNode(true).childNodes);
+    return svg;
+  };
   // a study's own icon (its study.json's, relative to its folder), the generic one standing while it is missing or fails to load
   /**
    * @param {string} id
@@ -198,7 +204,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
    * @returns {Element[]}
    */
   function studyIcon(id, icon) {
-    const generic = /** @type {Element} */ (Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild);
+    const generic = glyph("study");
     if (!icon) return [generic];
     const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
     // on the image that loads, the one a redraw kept or this one: the generic glyph beside it is hidden once it shows

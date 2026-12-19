@@ -1,9 +1,9 @@
 // Study Setup's list of images (req/setup/images-models, req/shell/image-cards): the study's images as Open Image's cards, under a sticky
-// heading per folder (its checkbox, tags, access, stale previews and menu), or as the members see them; each card with its checkbox, the
+// heading per folder (its checkbox, tags, access, stale previews and menu); each card with its checkbox, the
 // model's last edit and count, and two grey icon links, Open on the study page and Show in the store; the chips that filter them by model
 // state; and the rail's folders with their progress. It draws what Data Management hands it and says what the person did through `on`.
 "use strict";
-import { el } from "../base/dom.js";
+import { el, html, setHTML } from "../base/dom.js";
 import { redraw } from "../base/redrawn.js";
 import { imageCards } from "../shell/image_cards.js";
 /** @import { Lent } from "./setup_parts.js" */
@@ -13,10 +13,6 @@ import { imageCards } from "../shell/image_cards.js";
 /**
  * The chips, by what each lists
  * @typedef {"all" | "locked" | "unlocked" | "none"} Chip
- */
-/**
- * How the list is drawn: by folder, or as the study's members see it in Open Image
- * @typedef {"folder" | "members"} ListedAs
  */
 /**
  * An image's model as its folder lists it; lock is the owner's
@@ -72,8 +68,8 @@ const dash = (/** @type {unknown} */ v) => (v == null || v === "" ? NONE : Strin
 export const CHIPS = [["all", "All"], ["locked", "Locked"], ["unlocked", "Unlocked"], ["none", "No model"]];
 /** @type {(row: Pick<ImageRow, "model">) => Chip} */
 export const lockState = (row) => (row.model ? row.model.lock : "none");
-export const OPEN_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-8a.5.5 0 0 1 .5-.5H7"/></svg>';
-export const STORE_ICON = '<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>';
+const OPEN_ICON = html`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-8a.5.5 0 0 1 .5-.5H7"/></svg>`;
+const STORE_ICON = html`<svg class="store-icon" viewBox="0 0 24 21" width="16" height="14" aria-hidden="true"><use href="#remote-logo"/></svg>`;
 export const day = (/** @type {string | null} */ iso) => { const d = new Date(/** @type {string} */ (iso)); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
 
 // a tag's chip: a folder's in words beside it (req/shell/data/tags), a hidden tag marked off the study page (req/shell/data/hidden-tags)
@@ -96,13 +92,13 @@ export function ownChip(tag, untag, hidden) {
 /** @param {string} href @param {string} short */
 export const inStore = (href, short) => {
   const a = el("a", { className: "in-store icon-link", href, target: "_blank", rel: "noopener", "aria-label": `Show in ${short}`, help: `Show in ${short}` });
-  a.innerHTML = STORE_ICON;
+  setHTML(a, STORE_ICON);
   return a;
 };
 /** @param {string} href */
 export const openPage = (href) => {
   const a = el("a", { className: "open-page icon-link", href, target: "_blank", rel: "noopener", "aria-label": "Open on the study page", help: "Open on the study page" });
-  a.dataset.logAs = "an image's link to the study page"; a.innerHTML = OPEN_ICON;
+  a.dataset.logAs = "an image's link to the study page"; setHTML(a, OPEN_ICON);
   return a;
 };
 
@@ -110,12 +106,12 @@ export const openPage = (href) => {
 /** @param {"t" | "f" | "h" | "hf"} kind @param {string} tag @param {string} [from] */
 const cardTag = (kind, tag, from = "") => `${kind}|${tag}|${from}`;
 
-// ctx: $, esc; short: what the page calls the store; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
+// ctx: $; short: what the page calls the store; menus(root): its ⋯ menus placed; selected(id); pictured(id): an image's thumbnail read;
 // on: what the person did
 /**
- * @param {Pick<Lent, "$" | "esc"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
+ * @param {Pick<Lent, "$"> & { short: string, menus: (root: ParentNode) => void, selected: (id: string) => boolean, pictured: (id: string) => void, on: ListActions }} ctx
  */
-export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
+export function imagesList({ $, short, menus, selected, pictured, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   /** @type {Map<string, string | null>} */
@@ -123,13 +119,12 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
   // the model's icon, its help and the Wanted strip each card was last given
   /** @type {Map<string, { model: "model" | "locked" | null, help?: string, wanted: boolean }>} */
   const marked = new Map();
-  // what the list shows now: the images by id, the folders by id, how it is drawn, and the ids passing, in order
-  let /** @type {Map<string, ImageRow>} */ rows = new Map(), /** @type {Map<string, FolderSection>} */ folders = new Map(), /** @type {ListedAs} */ as = "folder", /** @type {string[]} */ order = [];
+  // what the list shows now: the images by id, the folders by id, and the ids passing, in order
+  let /** @type {Map<string, ImageRow>} */ rows = new Map(), /** @type {Map<string, FolderSection>} */ folders = new Map(), /** @type {string[]} */ order = [];
 
   const cards = imageCards(rowsEl, {
     folds: false, select: "many",
     leading: (f) => {
-      if (as !== "folder") return null;
       const r = /** @type {ImageRow} */ (rows.get(f.id));
       const pick = el("input", { className: "pick", type: "checkbox", checked: selected(f.id), "aria-label": `Select ${r.name}` });
       pick.dataset.id = f.id; pick.dataset.needsNetwork = "";
@@ -213,7 +208,7 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     const lead = part("folder-lead", "first"), chips = part("folder-tags", "last"), end = part("folder-end", "last"), notes = part("folder-notes", "last");
     const pick = el("input", { className: "pick-folder", type: "checkbox", "aria-label": `Select the images of ${s.name}` });
     pick.dataset.needsNetwork = ""; pick.onclick = (e) => { e.stopPropagation(); on.folderCheck(s.id); };
-    redraw(lead, ...(as === "folder" ? [pick] : []));
+    redraw(lead, pick);
     redraw(chips, ...s.tags.map((t) => ownChip(t, () => on.untag({ kind: "folder", id: s.id }, t))), ...s.inherited.map((x) => tagChip(x.tag, { from: x.from })),
       ...s.hidden.map((t) => ownChip(t, () => on.untag({ kind: "folder", id: s.id }, t, { hidden: true }), true)), ...s.hiddenInherited.map((x) => tagChip(x.tag, { from: x.from, hidden: true })));
     const access = s.access.key === "write" ? null : el("span", { className: "access", help: s.access.help }, s.access.text);
@@ -238,23 +233,21 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
 
   // how far the model's tasks are, as the study reads it: 100% once final, else its progress, else nothing
   /** @param {SummaryEntry | null} entry */
-  const doneOf = (entry) => (entry?.final ? `<span class="model-final" data-help="Final: the study's tasks are done on it">100%</span>`
-    : typeof entry?.progress === "number" ? `<span class="model-progress" data-help="How much of the study's tasks are done on it">${Math.floor(entry.progress * 100)}%</span>` : "");
+  const doneOf = (entry) => (entry?.final ? html`<span class="model-final" data-help="Final: the study's tasks are done on it">100%</span>`
+    : typeof entry?.progress === "number" ? html`<span class="model-progress" data-help="How much of the study's tasks are done on it">${Math.floor(entry.progress * 100)}%</span>` : null);
 
   /** @param {ImageRow} r @returns {CardFile} */
   function cardOf(r) {
-    const tags = as === "members" ? r.visible.map((t) => cardTag("t", t))
-      : [...r.tags.map((t) => cardTag("t", t)), ...r.inherited.map((x) => cardTag("f", x.tag, x.from)), ...r.hidden.map((t) => cardTag("h", t)), ...r.hiddenInherited.map((x) => cardTag("hf", x.tag, x.from))];
+    const tags = [...r.tags.map((t) => cardTag("t", t)), ...r.inherited.map((x) => cardTag("f", x.tag, x.from)), ...r.hidden.map((t) => cardTag("h", t)), ...r.hiddenInherited.map((x) => cardTag("hf", x.tag, x.from))];
     const m = r.model;
     return { id: r.id, name: r.name, tags, description: r.description || undefined, size: r.size,
-      ago: m ? `<time class="edited" datetime="${esc(m.modified || "")}">${esc(day(m.modified) || "")}</time><span class="count">${r.entry ? esc(dash(r.count)) : NONE}</span>${doneOf(r.entry)}` : "" };
+      ago: m ? html`<time class="edited" datetime="${m.modified || ""}">${day(m.modified) || ""}</time><span class="count">${r.entry ? dash(r.count) : NONE}</span>${doneOf(r.entry)}` : null };
   }
 
   return {
-    // the groups listed and the chips: every image is a card, those pass() leaves out hidden; as: by folder or as the members see it
-    /** @param {{ groups: ListGroup[], as: ListedAs, pass: (r: ImageRow) => boolean, chip: Chip, counts: Record<Chip, number> }} shown */
-    draw({ groups, as: listedAs, pass, chip, counts }) {
-      as = listedAs;
+    // the groups listed and the chips: every image is a card, those pass() leaves out hidden
+    /** @param {{ groups: ListGroup[], pass: (r: ImageRow) => boolean, chip: Chip, counts: Record<Chip, number> }} shown */
+    draw({ groups, pass, chip, counts }) {
       rows = new Map(groups.flatMap((g) => g.rows.map((r) => [r.id, r])));
       folders = new Map(groups.filter((g) => g.folder).map((g) => [g.key, /** @type {FolderSection} */ (g.folder)]));
       cards.set(groups.map((g) => ({ key: g.key, label: g.label, flat: g.flat, items: g.rows.map(cardOf) })));
@@ -280,11 +273,11 @@ export function imagesList({ $, esc, short, menus, selected, pictured, on }) {
     // the ids listed now, in order
     order: () => order,
     // the selection drawn on the cards and on each folder's checkbox: all, some or none of its images listed
-    /** @param {(id: string) => boolean} has @param {boolean} picking */
-    select(has, picking) {
+    /** @param {(id: string) => boolean} has */
+    select(has) {
       const listed = new Set(order);
       for (const id of rows.keys()) {
-        const card = cards.card(id), on = has(id) && picking;
+        const card = cards.card(id), on = has(id);
         if (!card) continue;
         card.setAttribute("aria-selected", String(on));
         const pick = /** @type {HTMLInputElement | null} */ (card.querySelector(".pick"));

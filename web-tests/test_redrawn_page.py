@@ -1,5 +1,6 @@
 """The page's redraw (web/base/redrawn.js, req/shell/rendering/no-rebuild): a part drawn again from new nodes or markup
-keeps what stands the same and changes only what differs (redrawn_driver.mjs, in headless Chromium)."""
+keeps what stands the same and changes only what differs, and takes only markup html made
+(req/shell/rendering/outside-text; redrawn_driver.mjs, in headless Chromium)."""
 import os
 
 import pytest

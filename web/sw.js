@@ -100,6 +100,8 @@ async function cached(req, id) {
     if (kept) return kept;
     throw err;
   }
+  // the host down: an expired copy beats its error
+  if (!res.ok && res.type !== "opaque" && hit) return hit;
   if (res.ok && res.type !== "opaque") {
     const headers = new Headers(res.headers);
     headers.set(STAMP, String(Date.now()));

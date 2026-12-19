@@ -103,8 +103,8 @@ const tick = async (page, k, on) => {
   if ((await page.getAttribute(`#areas-${k}-show`, "data-shown")) !== String(on)) await page.click(`#areas-${k}-show`);
   await idle(page);
 };
-// a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
-async function lasso(page, x0, y0, x1, y1) {
+// a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels, the page done with it where settled
+async function lasso(page, x0, y0, x1, y1, settled = true) {
   const pts = await page.evaluate(([x0, y0, x1, y1]) => {
     const r = $("#base").getBoundingClientRect(), at = (x, y) => [r.left + x * st.zoom, r.top + y * st.zoom];
     return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
@@ -112,7 +112,7 @@ async function lasso(page, x0, y0, x1, y1) {
   await page.mouse.move(...pts[0]); await page.mouse.down();
   for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
   await page.mouse.up();
-  await idle(page);
+  if (settled) await idle(page);
 }
 // a removal asked: what the page asked, the answer given (accept or not), the page done with what followed
 async function answered(page, accept, act) {
@@ -384,6 +384,66 @@ await expecting(/areas|ERR_FAILED|Failed to (fetch|load)|NetworkError|Load faile
   await page.context().close();
 });
 drive.fails = () => false;
+
+// req/shell/drive/outcomes: an area marked once the image's folder has changed behind the page, or once the page cannot reach
+// Drive: not saved, taken off the image again, and the status says why
+{
+  const data = FILES.find((f) => f.id === DATA), name = areasName("beta.png");
+  const files = () => drive.files.filter((f) => f.parent === DATA && f.name === name);
+  page = await open(true, { study: masked });
+  await opened(page, "beta.png");
+  const before = areasFile("beta.png")?.damaged.length ?? 0;
+  const lost = async () => ({ files: files().length, file: areasFile("beta.png")?.damaged.length ?? 0, count: (await box(page)).damaged.count, said: await page.textContent("#status") });
+  const mark = async () => { await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20); };
+  await expecting(/404|not found/i, () => covering(page, "areas.save", "id", "deleted", async () => { w.removeFile(data); await mark(); }), { maybe: true });
+  w.restoreFile(data);
+  let gone = await lost();
+  check(gone.files === 1 && gone.file === before && gone.count === `(${before})` && gone.said !== "Damaged area marked.",
+    "an area marked once the image's folder is deleted elsewhere is not saved, is taken off again, and the status says why", gone);
+  const had = files()[0];
+  await covering(page, "areas.save", "id", "trashed", async () => { w.trashFile(data); await mark(); });
+  w.restoreFile(data);
+  // Drive makes the file in the binned folder, binned with it; a person restoring the folder would find it there
+  for (const f of files()) if (f !== had) w.removeFile(f);
+  gone = await lost();
+  check(gone.count === `(${before})` && gone.said !== "Damaged area marked.", "an area marked once the image's folder is binned elsewhere is taken off again, and the status says why", gone);
+  // a first area, which makes the file: Drive keeps an owner's rights to a file they made (S11), so a later one would still save
+  w.removeFile(had);
+  await opened(page, "acme.png"); await opened(page, "beta.png");
+  await expecting(/403|permission/i, () => covering(page, "areas.save", "id", "unshared", async () => { w.of(DATA).viewableOnly(); await mark(); }), { maybe: true });
+  w.of(DATA).editableAgain();
+  gone = await lost();
+  check(!gone.files && gone.count === "(0)" && gone.said !== "Damaged area marked.",
+    "a first area marked once the image's folder is shared for viewing only is not saved, is taken off again, and the status says why", gone);
+  const saving = held();
+  w.drive.hold = () => saving.hold();
+  await expecting(NETWORK_GONE, async () => {
+    await covering(page, "areas.save", "id", "offline", async () => {
+      await page.click("#areas-damaged-mark"); await lasso(unsettled(page), 4, 4, 20, 20, false);
+      await saving.asked;
+      await page.context().setOffline(true, { cutting: true });
+      await idle(page);
+    });
+    w.drive.hold = () => null; saving.release();
+  }, { maybe: true });
+  await page.context().setOffline(false);
+  gone = await lost();
+  check(!gone.files && gone.count === "(0)" && /offline|internet|network/i.test(gone.said), "an area marked as the network goes is not saved, is taken off again, and the status says so", gone);
+  const signing = held();
+  w.drive.hold = () => signing.hold();
+  await expecting(/401|webmanifest|sign/i, async () => {
+    await covering(page, "areas.save", "id", "signed-out", async () => {
+      await page.click("#areas-damaged-mark"); await lasso(unsettled(page), 4, 4, 20, 20, false);
+      await signing.asked;
+      await w.device().signedOutElsewhere(page, { cutting: true });
+      w.drive.hold = () => null; signing.release();
+      await idle(page);
+    });
+  }, { maybe: true });
+  gone = await lost();
+  check(!gone.files && gone.count === "(0)" && /sign/i.test(gone.said), "an area marked as the sign-in goes elsewhere is not saved, is taken off again, and the status says it needs a sign-in", gone);
+  await page.context().close();
+}
 
 // a stage that freezes the study's data: the owner sees what the image carries and edits none of it
 studyFile({ stage: "Review" });

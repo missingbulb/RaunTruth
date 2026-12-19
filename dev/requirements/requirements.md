@@ -3104,10 +3104,12 @@ nobody has decided: what the page does there is not a requirement yet.
   Image Viewer, names no Python in its `study.json` (set by the owner on 2026-12-02): it has no algorithm package, and
   its offline copy keeps no Python. With no network and the
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
-  before any Run; once the network is back they are kept, with no reload. Python's importer asks the
+  before any Run; once the network is back they are kept, with no reload. Online, the server they come from not
+  answering (down, or refused on that network), it says that server did not answer, never that the internet cannot be
+  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). Python's importer asks the
   site only for a module the study's folders hold on the release (its offline list), never for a name they
   lack, as scipy's and scikit-image's optional imports are. Test: `web-tests/test_python_files.py`,
-  `web-tests/test_study_runs.py`.
+  `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
 - `req/shell/python/one-call` Python is reached through one generic call.
@@ -3138,6 +3140,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `data-redraws` with its name, only once the owner approved that place, each listed with the approval in the
   nor-finder pack's `redraws-approved.txt`. Tests: `web-tests/test_study_switcher_icons_page.py`,
   `web-tests/test_redrawn_page.py`, and every page test.
+  </details>
+
+- `req/shell/rendering/outside-text` Text the page did not write itself, such as a file's name, a tag or a description, shows as that text wherever the page puts it, and never as markup that changes the page or runs.
+  <details>
+
+  Set by the owner in #1486: every place that built markup as a string had to remember to escape what it took in,
+  and one forgotten escape let whoever names a file put script on the page of everyone who opens the study. Markup
+  is written only through the shell's `html` template, which escapes each value by where it stands: as text, in a
+  quoted attribute, as a link's address (a web address only), as a style, or as a set of attributes; a value is
+  refused in a tag's or an attribute's name, an unquoted attribute, an event handler, and inside script, style or
+  textarea. Only markup made so reaches the page; markup the page itself holds is marked `trusted`, each place
+  listed with the owner's approval in the nor-finder pack's `trusted-markup.txt`, and a study writes its markup with
+  the `html` the shell lends it. Tests: `web-tests/test_markup_js.py`, `web-tests/test_dom_helper_page.py`,
+  `web-tests/test_image_dialog_page.py`, `web-tests/test_redrawn_page.py`.
   </details>
 
 - `req/shell/report/action-log` Each page keeps a log on this device of what the user did, the errors it met in full and how often each thing was done, within a budget, for a problem report, and sends it nowhere.
@@ -4650,8 +4666,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_layout_driver.mjs`, `web-tests/test_setup_images_page.py`, `web-tests/test_image_address_page.py`.
   </details>
 
-- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a switch lists the images as members see them.
+- `req/setup/images-models` Images & Models is three panes: the study's tags, its images as Open Image's cards under their folders, and what is selected; chips filter by model state, and a button shows the images as members see them (`req/setup/images-models/as-members`).
   <details>
+
+  Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1644): As members see it is a button opening the study's
+  Open Image dialog over Setup (`req/setup/images-models/as-members`), no longer a switch redrawing the list, and By
+  folder is the list's only way. What follows is the requirement before it, kept for the record.
 
   Changed by the owner on 2026-12-16. The detail pane shows the image's tags as the study page's tag field does: its
   chips inside one field, a folder's dashed and a hidden tag marked off the page, and a tag typed into the field and
@@ -4723,6 +4743,23 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
+- `req/setup/images-models/as-members` Images & Models' As members see it opens, over Study Setup, the study page's own Open Image dialog, listing what a member is shown, with no Open button.
+  <details>
+
+  Asked by the owner in the review of missingbulb/RaunTruth#1643 and built on 2026-12-18 (missingbulb/RaunTruth#1644), in place
+  of the switch that redrew the list (`req/setup/images-models`). **As members see it** is one button over the list,
+  with By folder gone from beside it. It opens the dialog the study page opens from Load (`req/shell/drive/dialog`,
+  `req/shell/load/study-images`), the same markup and the same code: the study index read afresh, the images its
+  hiding hides left out (`req/shell/data/hidden`), no hidden tag on a card or a chip (`req/shell/data/hidden-tags`),
+  flat by name, the chips, each card's thumbnail from its folder's previews, its model's icon, Wanted, its size and
+  when this person last opened it on the study page. **Nothing opens**: the Open button is not shown, and a
+  double-click or Enter on a card does nothing and reads nothing of the image. Cancel closes it; the selection in the
+  list stays as it was. **Tentative**: the dialog keeps its title, Open Image; a model saved from this device but not
+  found in the store shows no icon here, as Setup keeps no record of the saves the study page made. Approved by the
+  owner on 2026-12-18: the button's hover help, "Open Image as the study's members see it: the images it hides left
+  out, no hidden tag, nothing to open." Test:
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_images_driver.mjs`.
+  </details>
 - `req/setup/images-models/model-column` An image's card in Images & Models says its model's state: the cube where it has one, locked or not; Wanted where one was requested and none is saved; 100% where it is final, else how much of the study's tasks are done.
   <details>
 
@@ -5359,6 +5396,23 @@ starting the longest of its tests first on two workers per core (set by the owne
   Test: `web-tests/test_harness.py`.
   </details>
 
+- `req/checks/host-matrix` Every place the page loads code from the package host has a test for each way the load fails when the host cannot be reached, or the owner's word that the case is not supported.
+  <details>
+
+  Set by the owner on 2026-12-17 (missingbulb/RaunTruth#1652, from #1639): the code the page loads from jsDelivr at
+  pinned versions (Pyodide and its Python packages, the HEIF and JPEG 2000 decoders) never changes behind the page, so
+  its cases are reachability alone, in a small table apart from the store matrix. One table,
+  `web-tests/host_matrix.json`, says for what the service worker holds (the file kept, or nothing) and each change to
+  the host's reach (offline, down, blocked, slow) whether a load succeeds or fails; a copy kept past its age still
+  answers while the host is offline or down. Every place in the shell's code that loads from the host does so inside
+  `hostLoad("<site>", …)`, found from the code itself, and a census fails on a load from the host outside one, and
+  while any cell on which the table says a load fails has neither a test that makes the change, drives that place's
+  load and shows the page saying it failed, nor an `unsupported` test, nor a `// kept away: <held> x <change>: <why>`
+  line above it. A study's own loads from the host are outside this table. A decoder whose load failed is loaded again
+  by the next file that needs it. `dev/requirements/host-matrix.GENERATED.md` shows the table and what claims each
+  cell. Test: `web-tests/test_host_cells_page.py`, `web-tests/test_host_census.py`.
+  </details>
+
 - `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
   <details>
 
@@ -5674,6 +5728,18 @@ starting the longest of its tests first on two workers per core (set by the owne
   Chromium page test's page plays at 20 times a person's pace (`web-tests/fakes/motion_pace.mjs`), so no action waits
   for a moving target to come to rest at a person's pace. Each motion still starts, runs and ends, with its events;
   Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
+  </details>
+
+- `req/checks/test-waits/stalls` A test's wait fails within seconds once nothing left can make it hold.
+  <details>
+
+  Set by the owner on 2026-12-18. While a page test waits (`idle()`, `until()`, `untilHeard()`, `waitForFunction`,
+  `waitForSelector`), the harness watches every open page and the outside server's requests. The wait fails, and the
+  run with it unless the case declares it, once for 2 s no page has changed (its work under way, its calls on the
+  wire, its document, its clock) and no page timer falls due before the wait's bound, where either the test holds a
+  request the page made (a deadlock of the test's own: what it waits for comes only once it lets that request go),
+  or a page has work under way with no call on its way (work waiting on what never comes). The failure names the
+  held requests and the page's work. Test: `web-tests/test_harness.py`.
   </details>
 
 - `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.
