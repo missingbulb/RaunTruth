@@ -3,6 +3,7 @@
 // file's `history` holds them, `count` how many of them are the tagger's, `model` the study's document of the model.
 // Every method rejects when the browser's storage fails, for the caller to say.
 "use strict";
+import { addTips } from "../../base/tips.js";
 /** @import { StoredHistory, CheckResult } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
 /** @typedef {{study: string, sha256: string, name: string, saved: string, log?: StoredHistory, count?: number, model: ModelDoc, replay?: CheckResult["replay"], common?: string | null, shared?: number}} Draft */
@@ -50,3 +51,8 @@ export function truthDrafts() {
     all: () => through("readonly", (s) => s.getAll()).then((r) => r ?? []),
   };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 11, title: "Your work keeps itself", text: "Your annotations are kept on this device a moment after each edit. Open the image again and Continue picks up where you stopped.", needs: ["annotating"] },
+]);

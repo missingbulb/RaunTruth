@@ -51,7 +51,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-19, the dialog groups what it holds by what a person comes to it for, each group under
-  its heading: Looks (the theme, auto-hiding the status bar's resources); A slow computer (Animations, Unload Python
+  its heading: Looks (the theme, auto-hiding the status bar's resources, the empty viewer's tips); A slow computer (Animations, Unload Python
   after each run); Little disk space (Auto-save images, on this device, and Manage storage…, which opens the Storage tab
   in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
   images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
@@ -107,10 +107,13 @@ nobody has decided: what the page does there is not a requirement yet.
   the user, opening Drive's button or the image selector, or any click that reads Drive (`req/shell/drive/renewal`). Google's window then opens and closes by itself while
   Google still remembers the consent; any other click opens nothing. Whenever
   the page has a token it syncs: the file's settings replace this device's, the theme at once, except
-  each one this device changed since it last synced, which is kept and saved over the file's; with no
+  each one this device changed since it last synced, which is kept and saved over the file's, and each one the page
+  wrote by itself, not the user (the version last seen, the images opened from Drive lately, a tip closed by using what
+  it teaches), which is kept and saved only with the next save (set by the owner on 2026-12-19; test:
+  `web-tests/test_settings_noted_page.py`); with no
   file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
   looked up again, or made, by the next sync or save, with no warning. While it has a token,
-  each change to a setting that follows the user saves the whole file. Sign out forgets the user and
+  each change the user makes to a setting that follows them saves the whole file. Sign out forgets the user and
   the token on this device and leaves its settings as they are. A visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one
   thing the page reads from Google signed out is the study's link-shared study file, by the site's key, for the study's stage
@@ -2283,16 +2286,16 @@ nobody has decided: what the page does there is not a requirement yet.
   between the whole image and the area is immediate in every study. Test: `web-tests/test_image_point_page.py`.
   </details>
 
-- `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a word for the project.
+- `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a tip (`req/shell/image/tips`).
   <details>
 
-  Set by the owner on 2026-11-27. From the page's first paint, before any study has arrived, until an image is open:
-  the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
+  Set by the owner on 2026-11-27, changed on 2026-12-19. From the page's first paint, before any study has arrived, until
+  an image is open: the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
   (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
-  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty viewer's middle holds no
-  instruction and no word about Python: it holds one line asking a little shamelessly for support, a link to star
-  RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit. Test:
-  `web-tests/test_idle_view_page.py`.
+  (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
+  viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
+  one line asking a little shamelessly for support, a link to star RaunTruth on GitHub or a nudge to tell others about
+  it, one of a few, chosen afresh on each visit, and no instruction. Test: `web-tests/test_idle_view_page.py`.
   </details>
 
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
@@ -2565,6 +2568,27 @@ nobody has decided: what the page does there is not a requirement yet.
   Anything else drawn over the image area, outside the image's own layers (`req/shell/image/layers`), is a fault:
   the shell-states sweep looks for it in every state it reaches. Test: `web-tests/test_shell_states_page.py`,
   `web-tests/test_study_contract.py`.
+  </details>
+
+- `req/shell/image/tips` While no image is open, the viewer's middle shows one tip, chosen from the page's tips and the study's own, which anyone can page through, close for good or turn off.
+  <details>
+
+  Set by the owner on 2026-12-19, its texts approved that day. Every tip goes to anyone: none is chosen by who the user is
+  or the role they have in the study, since a tagger here may run a study elsewhere. A tip is data: the page's in its
+  catalog, numbered 1 up and never renumbered, and a study's in its `study.json` under `tips`, numbered 101 up. A tip
+  says what it needs of the study or the device (a model, areas, annotating, opening from Google Drive, a keyboard, being
+  signed out), and shows only where that holds. A tip about a feature retires on its own the first time the feature is
+  used (a key, a control), which, unlike a tip closed by its button, waits for the user's next save of their settings
+  (`req/shell/account/sign-in`), so another device may still show it (unsupported, issue 1693:
+  `web-tests/test_tip_closed_by_use_page.py`). The tip on show when the page opens stays while it still fits as the
+  study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
+  tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
+  me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
+  "Don't show this again" and "Turn tips off". A tip with a demo shows a short loop drawn in the page's own style, still
+  while animations are off. Closed tips are the list the other tips keep ("Tips you have seen"); tips turned off is
+  Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
+  loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
+  `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
   </details>
 
 - `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the area while areas are tagged; its right is the viewer's tools.

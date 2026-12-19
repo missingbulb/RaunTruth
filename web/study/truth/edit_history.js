@@ -5,6 +5,7 @@
 // nothing but the log's place, through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
 import { put, replaceChanged } from "../../base/redrawn.js";
+import { addTips } from "../../base/tips.js";
 /** @import { GtAction } from "../../models/truth_actions.js" */
 /** @import { Box } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -250,3 +251,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
 
   return { paint };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 12, title: "Going back in time", text: "Edit History lists every edit, the Common Model's in blue and this device's in orange; click a row to go back to it.", needs: ["annotating"] },
+]);

@@ -15,6 +15,7 @@ import { agoWords } from "../../base/text.js";
 import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
+import { addTips } from "../../base/tips.js";
 
 export const LOCAL_RECENT = "rauntruth-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
@@ -35,6 +36,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
  *   $: Query,
  *   readJSON: <T = Json>(key: string, fallback?: T) => Json | T,
  *   writeJSON: (key: string, value: unknown) => void,
+ *   noteJSON: (key: string, value: unknown) => void,
  *   page: Pick<PageState, "get" | "watch">,
  *   st: Pick<ShellState, "kept" | "source" | "img">,
  *   peek: () => PeekPush,
@@ -60,7 +62,7 @@ const FILE_HANDLES = "rauntruth-file-handles-v1"; // the IndexedDB database of t
 
 /** @param {LoadShell} shell */
 export function loadBox(shell) {
-  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, drawSteps, keptIds } = shell;
+  const { $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds } = shell;
   // what the file says about the image ([label, text] rows); null clears it
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   /**
@@ -214,7 +216,7 @@ export function loadBox(shell) {
   function remember(id, name, path) {
     const study = shell.manifest.id, rest = /** @type {Recent[]} */ (readJSON(RECENT, [])).filter((r) => r.study && !(r.id === id && r.study === study));
     const mine = [{ id, name, path, study, at: Date.now() }, ...rest.filter((r) => r.study === study)].slice(0, RECENT_KEEP);
-    writeJSON(RECENT, [...mine, ...rest.filter((r) => r.study !== study)]);
+    noteJSON(RECENT, [...mine, ...rest.filter((r) => r.study !== study)]);
     showRecent();
   }
   // the SHA-256 of an image the recents list, which names its Analysis Files
@@ -224,7 +226,7 @@ export function loadBox(shell) {
    */
   function noteSha(id, sha) {
     const all = /** @type {Recent[]} */ (readJSON(RECENT, [])), r = all.find((x) => x.id === id && x.study === shell.manifest.id);
-    if (r && r.sha !== sha) { r.sha = sha; writeJSON(RECENT, all); }
+    if (r && r.sha !== sha) { r.sha = sha; noteJSON(RECENT, all); }
   }
   // the recents' extraction tags, as the remote files dialog's (req/shell/extractions/marks-shown); an image whose SHA-256
   // this device never learned carries none
@@ -348,7 +350,7 @@ export function loadBox(shell) {
     if (local) {
       writeJSON(LOCAL_RECENT, /** @type {LocalRecent[]} */ (readJSON(LOCAL_RECENT, [])).filter((r) => !gone(r)));
       if (!/** @type {LocalRecent[]} */ (readJSON(LOCAL_RECENT, [])).some((r) => r.id === id)) work.during(handles("readwrite", (s) => s.delete(/** @type {string} */ (id))).catch((e) => console.warn("a file's reference not let go:", e)), "a file's reference let go");
-    } else writeJSON(RECENT, /** @type {Recent[]} */ (readJSON(RECENT, [])).filter((r) => !gone(r)));
+    } else noteJSON(RECENT, /** @type {Recent[]} */ (readJSON(RECENT, [])).filter((r) => !gone(r)));
     showRecent();
     const rows = /** @type {HTMLElement[]} */ ([...$("#recent").querySelectorAll(".recent")]);
     (rows[Math.min(at, rows.length - 1)] || $("#image-pick")).focus();
@@ -366,3 +368,10 @@ export function loadBox(shell) {
   addEventListener(CONNECTION, () => keptRecents());
   return { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 14, title: "Your recent images", text: "The images you opened lately are one click away in the Image box, with how long ago. [↑] [↓] and [Enter] work there too.", needs: ["store"], show: "#image-pick", retires: { clicks: ["#image-pick"] } },
+  { n: 17, title: "What the file says", text: "Click the image's name in the Image box to see what its file says about it: size, channels, pixel size and more.", retires: { clicks: ["#file-name"] } },
+  { n: 18, title: "The original file", text: "The download icon on the Image box saves the image's own file, never a preview.", needs: ["store"] },
+]);

@@ -533,7 +533,27 @@
                         {"when": {"image": ["local", "original"]}, "is": "hidden"}
                       ],
                       "children": [
-                        {"name": "The plug for the project", "select": "#plug", "req": "req/shell/image/idle"}
+                        {"name": "The tip card", "select": "#idle-tip", "req": "req/shell/image/tips",
+                          "children": [
+                            {"name": "The tip's number", "select": "#idle-tip-n", "req": "req/shell/image/tips"},
+                            {"name": "The tip's title", "select": "#idle-tip-title", "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "the project's own lines have none, and the tip is chosen at random"}]},
+                            {"name": "The tip's demo", "select": "#idle-tip-demo", "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only the tips that have one show it, and the tip is chosen at random"}]},
+                            {"name": "The tip's text", "select": "#idle-tip-text", "req": "req/shell/image/tips"},
+                            {"name": "Previous tip", "select": "#idle-tip-prev", "control": true, "req": "req/shell/image/tips"},
+                            {"name": "Next tip", "select": "#idle-tip-next", "control": true, "req": "req/shell/image/tips"},
+                            {"name": "Show me", "select": "#idle-tip-show", "control": true, "req": "req/shell/image/tips",
+                              "rule": [{"is": "shown", "approval": "undecided", "req": "req/shell/image/tips", "why": "only a tip whose control is on view shows it, and the tip is chosen at random"}]},
+                            {"name": "Don't show this again", "select": "#idle-tip-close", "control": true, "req": "req/shell/image/tips"},
+                            {"name": "Turn tips off", "select": "#idle-tip-off", "control": true, "req": "req/shell/image/tips"}
+                          ]
+                        },
+                        {"name": "The plug for the project", "select": "#plug", "req": "req/shell/image/idle", "steady": "hidden while tips are on, as in every state here",
+                          "rule": [
+                            {"is": "hidden", "approval": "tentative", "req": "req/shell/image/tips"}
+                          ]
+                        }
                       ]
                     },
                     {"name": "Image", "select": "#stage", "req": "req/shell/image/minimap",

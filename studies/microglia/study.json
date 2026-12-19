@@ -63,5 +63,10 @@
     {"kind": "toggle", "key": "mg-show-nums", "label": "cell numbers", "on": true, "shows": "viewing"},
     {"kind": "toggle", "key": "mg-show-gt-cands", "label": "To decide", "on": true, "shows": "annotating", "title": "The cells waiting for your verdict, each a faint ring"},
     {"kind": "toggle", "key": "mg-show-gt-added", "label": "Added cells", "on": true, "shows": "annotating", "title": "The cells you added where the finder missed one"}
+  ],
+  "tips": [
+    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a microglia, [J] says it is not, and [Space] says none was missed in this area.", "needs": ["keyboard"], "retires": {"keys": ["yes", "no", "none-missed"]}},
+    {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "needs": ["keyboard"], "retires": {"keys": ["back", "skip"]}},
+    {"n": 103, "title": "Brush and erase", "text": "[B] brushes, [E] erases; press again to put the tool down.", "needs": ["keyboard"], "retires": {"keys": ["brush", "erase"]}}
   ]
 }

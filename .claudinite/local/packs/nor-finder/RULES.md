@@ -207,6 +207,13 @@ the Claudinite canon instead, where every repo gets it.
   bar, a gauge or a mini chart, with the exact figure in its hover help, rather than a line of text
   carrying it, wherever a widget says it as well. (numbers-as-widgets)
 
+## The empty viewer's tips
+
+- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - add or update its
+  tip in the same change, in an `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered
+  next and never renumbered, its words put to the owner like any page text; `test_tips_cover_keys.py` fails a key left
+  without one. (feature-brings-tip)
+
 ## The studies' storage
 
 - **Needing a fact from a study's Drive storage** (its settings file, its folders' listings, a

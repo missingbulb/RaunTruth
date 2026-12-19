@@ -15,6 +15,7 @@ import { readAreas, saveAreas, outlinesOf, withArea, without } from "../../stora
 import { repeated } from "../../formats/image_names.js";
 import { parseTag, addTag, effective } from "../../formats/tags.js";
 import { put, redraw } from "../../base/redrawn.js";
+import { addTips } from "../../base/tips.js";
 /** @import { ImageRecord, IndexImage, studyPlace } from "../../storage/study_root.js" */
 /** @import { AreasChange, AreasDoc } from "../../storage/image_areas.js" */
 /** @import { Account } from "../../shell/account.js" */
@@ -320,3 +321,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, tag
     left() { of = null; at = null; own = null; areas = none(); reading = Promise.resolve(); draw(); },
   };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 19, title: "Torn or out of focus?", text: "Where the study lets you, mark a spoiled part as a damaged area: no algorithm reads it, and everyone sees it marked.", needs: ["store"] },
+]);

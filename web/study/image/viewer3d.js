@@ -23,6 +23,7 @@ import { depthPickers } from "./depth_pickers.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 import { el } from "../../base/dom.js";
 import { PAN_ICONS } from "./view_key_icons.js";
+import { addTips } from "../../base/tips.js";
 /** @import { viewer, ViewChannel, ViewerHooks, ViewerShell, Look, RowsWith } from "./viewer2d.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 /** @import { PaletteKey } from "./depth_palettes.js" */
@@ -1025,3 +1026,8 @@ export function viewer3d(shell, flat) {
     get overlay() { return flat.overlay; }, get scroller() { return flat.scroller; },
   };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 6, title: "Turning in 3D", text: "In the 3D view, hold [Shift] to pan instead of turning, and press [R] to look from the top again.", needs: ["keyboard"], retires: { keys: ["v3-pan", "v3-reset-key"] } },
+]);

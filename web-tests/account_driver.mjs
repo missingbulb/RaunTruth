@@ -39,6 +39,8 @@ const { drive, google } = w;
 const ada = w.user("ada@acme.example").named("Ada Lovelace").pictured(origin + "/web/logo.svg");
 const settings = () => google.settings[0] || null;
 const file = () => (settings() ? JSON.parse(settings().body) : null);
+// the tips closed in the file, among them any a click on the page retired by itself (req/shell/image/tips)
+const closedTips = () => JSON.parse(file()?.["rauntruth-tips-closed"] ?? "[]");
 const seen = () => [...google.calls, ...drive.calls.map((c) => `${c.method} ${c.url}`)];
 // what Google holds changes only as a request reaches it: a wait on it looks again at each one
 const until = async (fn, ms = STEP) => !!(await untilHeard(fn, () => Promise.race([google.next(), drive.next()]), { timeout: ms }));
@@ -167,14 +169,15 @@ try {
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
   check(listed.theme === "light" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
     "it lists every setting that follows the user, as this device holds it, a popup never dismissed and Show thumbnails not among them", listed);
-  check(JSON.stringify(listed.groups) === JSON.stringify([["Looks", "rauntruth-theme,rauntruth-resources"],
+  check(JSON.stringify(listed.groups) === JSON.stringify([["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
     ["A slow computer", "rauntruth-motion,rauntruth-unload-python"], ["Little disk space", "rauntruth-drive-autosave,storage"],
     ["Privacy", "Remembered from your work,Kept on this device only"], ["Tips you missed", "Popups and tips you dismissed"]]),
     "Settings groups what it holds by what a person comes for: looks, a slow computer, little disk space, privacy, tips missed", listed.groups);
   check(listed.folds.map((f) => f.name).join("|") === "Remembered from your work|Kept on this device only|Popups and tips you dismissed" && listed.folds.every((f) => !f.open)
     && listed.folds[2].action === "Show all again" && listed.folds[0].action === "Clear" && /^\d+$/.test(listed.folds[2].count),
     "what the page only remembers is folded shut, each fold with how many it holds and one action", listed.folds);
-  check(!listed.text && listed.tips.length === 2 && listed.tips.every((t) => /^Tip: /.test(t) && !/recent-files|sign-in/.test(t)),
+  // the tips closed: the two the device was seeded with, and the theme's, retired by the switch used above
+  check(!listed.text && listed.tips.length === 3 && listed.tips.every((t) => /^Tip: /.test(t) && !/recent-files|sign-in/.test(t)),
     "no setting is a text box, and a tip is named by its words, not its id", listed.tips);
   if (shots) await a.page.locator("#settings-dlg").screenshot({ path: path.join(shots, "settings.png") });
   await a.page.selectOption('#settings-dlg select[name="rauntruth-theme"]', "dark");
@@ -183,7 +186,7 @@ try {
   await a.page.click("#settings-dlg details.settings-fold[data-id=remembered] > summary .name");
   await a.page.uncheck('#settings-dlg input[name="rauntruth-drive-link"]');
   await a.page.click("#settings-save");
-  check(await until(() => file()?.["rauntruth-theme"] === "dark" && file()["rauntruth-tips-closed"] === JSON.stringify(["sign-in"]) && !file()["rauntruth-drive-link"]),
+  check(await until(() => file()?.["rauntruth-theme"] === "dark" && closedTips().includes("sign-in") && !closedTips().includes("recent-files") && !file()["rauntruth-drive-link"]),
     "Save writes what changed, a tick cleared forgetting it, and saves the user's settings file", file());
   check(await a.page.evaluate(() => document.documentElement.dataset.theme === "dark" && !document.querySelector("#settings-dlg").open), "the theme changes at once, and the dialog closes");
   await openSettings(a.page);
@@ -263,14 +266,15 @@ try {
   check(await shows(b.page, () => !document.querySelector("#sign-out").hidden), "a page opened within the hour stays signed in");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
-  // second-visit-in-test: a visit that changes a setting as it opens (the version it shows) writes the file once
+  // second-visit-in-test: a visit that writes a setting by itself as it opens (the version it shows) writes no file:
+  // it waits for the user's next save (req/shell/account/sign-in)
   {
     await idle(b.page);
     const writes = () => google.calls.filter((c) => /^PATCH /.test(c)).length, before = writes();
     await b.page.evaluate(() => localStorage.removeItem("rauntruth-seen-version"));
     await b.dev.visits(b.page.url().slice(origin.length), { in: b.page, until: "none" });
     await idle(b.page);
-    check(writes() - before === 1 && !!file()["rauntruth-seen-version"], "a visit that changes a setting as it opens saves the file once", { writes: writes() - before });
+    check(writes() - before === 0, "a visit that writes the version it shows saves no file", { writes: writes() - before });
   }
 
   // the hour is up: a page opened then asks to sign back in (req/shell/account/sign-in-again), Google asked only in that click,

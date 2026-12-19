@@ -23,6 +23,7 @@ import { modelName } from "../../formats/image_names.js";
 import { imageCards } from "../../shell/image_cards.js";
 import { analysisName, marksOf } from "../../models/truth_folders.js";
 import { lockedFile } from "../../models/lock.js";
+import { addTips } from "../../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../../storage/drive.js" */
@@ -545,3 +546,8 @@ export function imageDialog(shell) {
   }
   return { throttle, throttled, openRemote, openRecent: (/** @type {[r: Recent]} */ ...a) => openRecent(...a), openStored: (/** @type {[id: string, path?: string[], name?: string]} */ ...a) => openStored(...a), remoteLeft: (/** @type {[]} */ ...a) => remoteLeft(...a), remoteDialog, imageBrowser };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 15, title: "Find by tag", text: "Open Image filters the study's images by their tags: click a tag above the list to narrow it.", needs: ["store"], show: "#load-remote" },
+]);

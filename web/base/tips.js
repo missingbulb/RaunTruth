@@ -1,11 +1,29 @@
 // Tips: a bubble below its anchor, pointing at it, until the user closes it, after which it never shows again on any page.
-// readJSON and writeJSON: the page's settings, under the key that follows the user.
+// readJSON and writeJSON: the page's settings, under the key that follows the user. And the tips of the empty viewer
+// (req/shell/image/tips), each added by the module of the feature it teaches, with addTips([...]) beside that feature: a
+// literal array, which the tips' check reads.
 "use strict";
 import { popup } from "./placement.js";
 import { TIPS } from "./follows.js";
 import { html, setHTML } from "./dom.js";
 
 /** @import { Anchor } from "./placement.js" */
+
+// a tip of the empty viewer: numbered for good, the page's 1 to 100; its text writes a key as [Key]
+//   needs: what the study or device must have for it to show; retires: the keys (action ids) and controls whose first
+//   use closes it for good; show: the control "Show me" rings; demo: the loop its card draws; link: the words of the
+//   text that link, and where; plug: a word for the project, which also stands alone when tips are off
+/** @typedef {"model" | "areas" | "annotating" | "store" | "keyboard" | "signed-out"} TipNeed */
+/**
+ * @typedef {{ n: number, title?: string, text: string, needs?: TipNeed[], retires?: { keys?: string[], clicks?: string[] },
+ *   show?: string, demo?: "alone" | "markings" | "blink", link?: { words: string, href: string }, plug?: boolean }} Tip
+ */
+/** @type {Tip[]} */
+const added = [];
+/** @param {Tip[]} list */
+export function addTips(list) { added.push(...list); }
+/** @returns {readonly Tip[]} the page's tips, by number */
+export const pageTips = () => [...added].sort((a, b) => a.n - b.n);
 
 /**
  * @param {{readJSON: (key: string, fallback: string[]) => unknown, writeJSON: (key: string, v: string[]) => void}} settings

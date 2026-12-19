@@ -1,6 +1,6 @@
 // The site's version in the status bar, on both pages (req/shell/version-history, req/shell/site/out-of-date): the release stamps it into the page's <meta name="version">;
 // it lights up once a newer one is published, opens the version history, and after an update a bubble points at it. readJSON and
-// writeJSON: the page's settings, under the key that follows the user; calls, the page's network calls.
+// writeJSON: the page's settings, under the key that follows the user, and noteJSON those the page writes by itself; calls, the page's network calls.
 "use strict";
 import { every } from "../base/pacing.js";
 import { popup } from "../base/placement.js";
@@ -13,10 +13,10 @@ import { SEEN_VERSION, UPDATE_BUBBLE } from "../base/follows.js";
 /** @typedef {{ version: string, changes: string[] }} Release */
 
 /**
- * @param {{ $: Query, calls: NetworkCalls, readJSON: (key: string, fallback: null) => unknown, writeJSON: (key: string, value: unknown) => void }} deps
+ * @param {{ $: Query, calls: NetworkCalls, readJSON: (key: string, fallback: null) => unknown, writeJSON: (key: string, value: unknown) => void, noteJSON: (key: string, value: unknown) => void }} deps
  * @returns {string} the page's version
  */
-export function siteVersion({ $, calls, readJSON, writeJSON }) {
+export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON }) {
   const VERSION = $("#site-version").title.replace(/^version /, "");
   $("#sb-version").textContent = "v" + VERSION;
   // every 5 minutes while the tab is shown, compare this page's version with the one now published; a newer one
@@ -73,7 +73,7 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
     const v = $("#sb-version"), bubble = $("#whats-new");
     popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
     const seen = /** @type {string | null} */ (readJSON(SEEN_VERSION, null));
-    const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
+    const dismiss = () => { bubble.hidden = true; noteJSON(SEEN_VERSION, VERSION); };
     v.onclick = () => {
       if (v.classList.contains("stale")) return location.reload();
       const since = bubble.hidden ? null : seen;
@@ -84,11 +84,11 @@ export function siteVersion({ $, calls, readJSON, writeJSON }) {
     $("#whats-new-x").onclick = dismiss;
     $("#history-bubble-off").onchange = () => writeJSON(UPDATE_BUBBLE, /** @type {HTMLInputElement} */ ($("#history-bubble-off")).checked);
     // a first visit has nothing to compare with, and a user who turned the bubble off is never pointed at the history
-    if (!seen || readJSON(UPDATE_BUBBLE, null)) { if (seen !== VERSION) writeJSON(SEEN_VERSION, VERSION); }
+    if (!seen || readJSON(UPDATE_BUBBLE, null)) { if (seen !== VERSION) noteJSON(SEEN_VERSION, VERSION); }
     else if (seen !== VERSION && build(VERSION) > build(seen)) {
       // only an update that changed something the history names earns the bubble
       loadHistory().then((releases) => {
-        if (!releases.some((r) => build(r.version) > build(seen))) return writeJSON(SEEN_VERSION, VERSION);
+        if (!releases.some((r) => build(r.version) > build(seen))) return noteJSON(SEEN_VERSION, VERSION);
         $("#whats-new-open").textContent = `Click here to see what was updated since v${seen}.`;
         bubble.hidden = false;
       }).catch(() => { historyLoad = null; /* no history to point at: ask again on the next visit */ });
