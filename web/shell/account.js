@@ -19,7 +19,7 @@ import { addTips } from "../base/tips.js";
 
 // what the page knows of the user from Google
 /** @typedef {{ name: string, email: string, picture: string | null }} GoogleUser */
-/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], learned?: Record<string, unknown> }} SignedIn */
+/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
 // the little of Google's sign-in script the page uses (accounts.google.com/gsi/client)
 /** @typedef {{ access_token: string, expires_in: number, scope?: string, error?: string }} TokenResponse */
 /** @typedef {{ requestAccessToken(options?: { prompt?: string, login_hint?: string }): void }} TokenClient */
@@ -116,8 +116,8 @@ const PICK_GUIDE = {
   steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.` }],
 };
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
-// as Google listed it), fileId, changed, learned}, changed the keys whose settings this device changed since Drive last
-// had them, learned {name: what the page last learned from Google for this user under it}
+// as Google listed it), fileId, changed, noted, learned}, changed the keys whose settings this device changed since Drive last
+// had them, noted those of them the page wrote by itself, learned {name: what the page last learned from Google for this user under it}
 // why renewing a sign-in flashes Google's window, as "Why the flicker?" says it (req/shell/account/flicker)
 export const FLICKER_WHY = [
   "This site has no server: your Drive is reached only from your own browser, so your files and your Google access never pass through anyone else.",
@@ -271,10 +271,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
     const now = here();
-    /** @type {SignedIn} */ (me).changed = (/** @type {SignedIn} */ (me).changed || []).filter((k) => now[k] !== sent[k]); keep();
+    for (const list of /** @type {const} */ (["changed", "noted"])) /** @type {SignedIn} */ (me)[list] = (/** @type {SignedIn} */ (me)[list] || []).filter((k) => now[k] !== sent[k]);
+    keep();
   }
-  // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it;
-  // with no file, this device's start it
+  // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it, and
+  // those the page wrote by itself, which are kept and wait for the next save; with no file, this device's start it
   /** @returns {Promise<void>} */
   async function sync(again = true) {
     const who = me, id = await fileId();
@@ -283,7 +284,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     try { const got = await (await google(`${FILES}/${id}?alt=media`)).json(); record = window.renamedStorage?.record(got) ?? got; }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
     const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
-    for (const k of changed) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
+    for (const k of [...changed, .../** @type {SignedIn} */ (me).noted || []]) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
     apply(record);
     if (changed.length) return save();
     keep();
@@ -468,6 +469,13 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
       me.changed = [...new Set([...(me.changed || []), key])]; keep();
       if (!live()) return void renew();
       saving();
+    },
+    // a setting the page wrote by itself, not one the user changed (the version last seen, the images opened lately,
+    // a tip closed by use): kept over the file's by a sync and saved with the next save, which it never starts
+    /** @param {string} key */
+    noted(key) {
+      if (!me || !keys.includes(key)) return;
+      me.noted = [...new Set([...(me.noted || []), key])]; keep();
     },
     signedIn: () => !!(me && me.user),
     // what the welcome popup keeps as the choice of signing in

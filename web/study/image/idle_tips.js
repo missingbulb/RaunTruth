@@ -24,23 +24,22 @@ const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-$
  *   $: Query,
  *   readJSON: (key: string, fallback?: unknown) => unknown,
  *   writeJSON: (key: string, value: unknown) => void,
- *   keepHere: (key: string, value: unknown) => void,
+ *   noteJSON: (key: string, value: unknown) => void,
  *   has: Record<TipNeed, () => boolean>,
  * }} shell
  */
-export function idleTips({ $, readJSON, writeJSON, keepHere, has }) {
+export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null, /** @type {Tip | null} */ plugged = null;
   const closed = () => new Set(/** @type {string[]} */ (readJSON(TIPS, [])));
   const off = () => readJSON(TIPS_OFF, false) === true;
   const all = () => [...pageTips().map((t) => ({ t, id: idOf(t, null) })), ...studyTips.map((t) => ({ t, id: idOf(t, study) }))];
 
-  // a tip closed by its button follows the user; one closed by using what it teaches is kept on this device alone, and
-  // reaches the user's other devices only with the next save of their settings
+  // a tip closed by its button is saved for the user at once; one closed by using what it teaches waits for their next save
   /** @param {string} id @param {boolean} follows */
   function close(id, follows) {
     const was = closed();
     if (was.has(id)) return;
-    (follows ? writeJSON : keepHere)(TIPS, [...was, id]);
+    (follows ? writeJSON : noteJSON)(TIPS, [...was, id]);
   }
   // the tips that fit now, in their order, paged round and round: what each needs is asked afresh each time, as a
   // sign-in may end after the card is drawn

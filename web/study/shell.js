@@ -273,16 +273,17 @@ function readJSON(key, fallback = /** @type {T} */ ({})) {
  * @param {unknown} v
  */
 function writeJSON(key, v) {
-  keepHere(key, v);
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
 }
-// a setting written on this device alone, saved for the user only with the next save of their settings
+// a setting the page writes by itself, not the user: saved with their next save, never starting one
 /**
  * @param {string} key
  * @param {unknown} v
  */
-function keepHere(key, v) {
+function noteJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
+  signIn.noted(key);
 }
 // signed out, the study indexes and study list kept as read signed in go, and those kept with no word of how they were
 // read: only what the site's key read stays on show (req/shell/drive/dialog)
@@ -900,7 +901,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -1536,7 +1537,7 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON });
 
 const inView = pauseOffscreen();
 
@@ -1912,7 +1913,7 @@ const legend = Object.assign(document.createElement("div"), { id: "keys-legend",
 screen.dock(legend, "bottom-left");
 const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
-const idle = idleTips({ $, readJSON, writeJSON, keepHere, has: {
+const idle = idleTips({ $, readJSON, writeJSON, noteJSON, has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,

@@ -107,6 +107,15 @@ function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
 }
+// a setting the page writes by itself, not the user: saved with their next save, never starting one
+/**
+ * @param {string} key
+ * @param {unknown} v
+ */
+function noteJSON(key, v) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
+  signIn.noted(key);
+}
 // the settings that follow the user, drawn again once the account's have replaced this device's
 function reapply() {
   let t = null;
@@ -146,7 +155,7 @@ helps($);
 pauseOffscreen();
 header({ $, signIn });
 const { tip, closeTip } = tips({ readJSON, writeJSON });
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON });
 const net = connection({ online: $("#sb-online"), says: { online: "Online.", offline: "Offline: no internet. Study Setup needs the internet." } });
 
 // ---------- notices: a short message, at the top of the page ----------

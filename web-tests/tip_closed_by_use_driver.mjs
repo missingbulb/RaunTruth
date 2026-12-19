@@ -1,6 +1,5 @@
 // An unsupported case (req/checks/unsupported, req/shell/image/tips): a tip closed by using the key it teaches is kept
-// on the device, and the signed-in user's settings file in Drive never hears of it, so their other devices still show
-// it. Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, against a stand-in Google.
+// on the device and waits for the user's next save of their settings, so until then their other devices still show it. Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, against a stand-in Google.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/tip_closed_by_use_driver.mjs ANSWERS IMAGE.png STUDIES
 import { EARLY } from "./early_messages.mjs";

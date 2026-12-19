@@ -87,11 +87,6 @@
     "asked": [
      "list first_areas.json in Data"
     ]
-   },
-   {
-    "asked": [
-     "app folder: PATCH the settings file"
-    ]
    }
   ],
   "usable": 2,
@@ -158,11 +153,6 @@
    {
     "asked": [
      "list second_areas.json in Data"
-    ]
-   },
-   {
-    "asked": [
-     "app folder: PATCH the settings file"
     ]
    }
   ],
