@@ -1186,30 +1186,38 @@ async function listStorage(fresh) {
     if (items.some((e) => e.held)) held();
     storageTab(false);
   };
-  let total = settings + overhead;
-  const heading = (/** @type {string} */ text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
-  redraw(list, ...sections.flatMap((x, k) => {
-    const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
-    total += size;
-    const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
-    setHTML(box, html`<summary><span class="title">${x.title}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`);
+  // each study's colour follows its place among the studies, never its size; Shared and Settings are greys
+  const studyIds = sections.filter((x) => x.study).map((x) => x.id);
+  const colour = (/** @type {StoredSection} */ x) => (x.study ? `var(--series-${(studyIds.indexOf(x.id) % 8) + 1})` : "var(--dim)");
+  const sizeOf = (/** @type {StoredSection} */ x) => x.entries.reduce((a, e) => a + e.size, 0);
+  const largest = Math.max(1, ...sections.map(sizeOf));
+  const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
+  const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
+  redraw(list, ...ordered.map((x) => {
+    const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
+    const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
+    box.classList.toggle("empty", !items.length);
+    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
+    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
+    setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
     if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
-      const make = Object.assign(document.createElement("button"), { type: "button", className: "link make-offline", textContent: "Make Available Offline" });
+      const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
+      setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
       make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
       /** @type {HTMLElement} */ (box.firstChild).append(make);
     }
     if (gone.length) {
-      const clear = Object.assign(document.createElement("button"), { type: "button", className: "link clear", textContent: "Clear cache" });
+      const clear = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn clear" });
+      setHTML(clear, icon(BIN)); clear.setAttribute("aria-label", "Clear cache"); clear.dataset.help = "Clear cache: delete what this device keeps here";
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
       clear.onclick = (e) => { e.preventDefault(); act(gone, ask); };
       /** @type {HTMLElement} */ (box.firstChild).append(clear);
     }
-    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
-    if (about) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       setHTML(row, html`<span class="label"><span class="name"></span>${e.what ? html`<span class="what"></span>` : ""}</span><span class="size">${sizeText(e.size)}</span>${
@@ -1219,17 +1227,26 @@ async function listStorage(fresh) {
       if (e.del) /** @type {HTMLElement} */ (row.querySelector(".del")).onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
       box.append(row);
     }
-    if (!x.study) return [heading("Shared"), box];
-    return k === 0 ? [heading("Studies"), box] : [box];
+    return box;
   }));
+  // one bar of all the site keeps: a segment per section keeping anything, then Settings, each named in its hover and the legend
+  const parts = [...ordered.filter((x) => x.entries.length).map((x) => ({ name: x.title, size: sizeOf(x), colour: colour(x) })), { name: "Settings", size: settings + overhead, colour: "color-mix(in srgb, var(--dim) 45%, transparent)" }];
+  const total = parts.reduce((a, p) => a + p.size, 0);
   const est = await navigator.storage?.estimate?.().catch(() => null);
   showDisk(total);
-  const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings", textContent: "Settings" });
-  link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
-  redraw($("#storage-total"), `This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
-    (est?.quota ? `; the browser allows it up to ${sizeText(est.quota)}.` : "."));
-  $("#storage-cache").textContent = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
+  redrawHTML($("#storage-bar"), html`${parts.map((p) => html`<span class="seg" style="flex-grow: ${Math.max(p.size, total / 200)}; background: ${p.colour}" data-help="${p.name}: ${sizeText(p.size)}"></span>`)}`);
+  const totalEl = $("#storage-total");
+  totalEl.textContent = sizeText(total);
+  totalEl.dataset.help = est?.quota ? `All this site keeps on this device; the browser allows it up to ${sizeText(est.quota)}.` : "All this site keeps on this device.";
+  $("#storage-cache").dataset.help = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
     "The site can neither measure nor clear that cache; the browser's own \"clear browsing data\" for cached files does.";
+  const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings" });
+  link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
+  redraw($("#storage-legend"), ...parts.map((p) => {
+    const chip = p.name === "Settings" ? link : document.createElement("span");
+    setHTML(chip, html`<i style="background: ${p.colour}"></i>${p.name}`);
+    return chip;
+  }));
 }
 // the menu's avatar lies over the header's: a click on it closes the menu, as one on the header's would
 $("#who-avatar").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };

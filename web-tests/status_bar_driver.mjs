@@ -345,7 +345,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await page.evaluate(async () => (await caches.open("third-party-v1")).put(new URL("vendor/acme-0-py3-none-any.whl", location.href).href, new Response(new Uint8Array(300000))));
   await page.click("#sb-disk");
   await tabIs(page, "storage");
-  const total = (await page.textContent("#storage-total")).match(/keeps (.+?) on/)[1];
+  await page.waitForFunction(() => $("#storage-bar .seg"));
+  const total = (await page.textContent("#storage-total")).trim();
   await mustHold((await page.textContent("#sb-disk")) === total, "the disk is the Storage tab's total", [total, await page.textContent("#sb-disk")]);
   for (const g of await page.$$("#storage-list .group > summary")) await g.click();
   if (shots) await page.screenshot({ path: path.join(shots, "7-storage.png") });

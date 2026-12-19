@@ -2926,8 +2926,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-02, nothing in it happening until the user asks. The Storage tab
-  (`req/shell/storage/manage`) opens with an **Offline Settings** block holding **Install as an app** (set by the owner on
-  2026-11-07): only on the user's click does the page offer the
+  (`req/shell/storage/manage`) opens with **Install as an app** beside its total (the owner's look of 2026-12-19; an
+  **Offline Settings** block held it from 2026-11-07): only on the user's click does the page offer the
   browser's install, an icon that opens the site in its own window, offline too; until then the
   page names no app manifest, so the browser offers none unprompted. Where the browser has no install
   button of its own to call, the tab says where that browser's own menu has it. Each study's section
@@ -3619,6 +3619,19 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/storage/manage` The user sees, and can clear, what this device keeps, study by study.
   <details>
+
+  Changed by the owner on 2026-12-19, its look (`numbers-as-widgets`): the tab opens on one bar of all the site keeps,
+  a segment for each study keeping anything, in that study's colour, then Shared and Settings in greys, each
+  segment's hover saying its name and size; beside the bar the total, its hover saying what the browser allows; a
+  (?) beside it whose hover says what the total does not count (Python's files in the browser's cache, as below);
+  and Install as an app, its hover saying what the app is. Under the bar a legend names each segment, its Settings
+  opening Settings in the dialog's place. The sections follow in one list with no headings: the studies keeping
+  anything, by title, then Shared, then the studies keeping nothing, dimmed, with nothing to unfold. A section's
+  line has its colour, its title (with its offline mark, its hover saying what being offline takes) and a thin bar
+  of its size against the largest section, the bar's hover saying how many entries and how much; Make Available
+  Offline and Clear cache are icon buttons, each named in its hover. The entries inside keep their sizes as text.
+  The Offline Settings block, the Studies and Shared headings and the tab's sentences are gone.
+  Test: `web-tests/test_storage_page.py`, `web-tests/test_offline_page.py`.
 
   Set by the owner on 2026-11-26, after the walk: in the total's line Settings is a link that opens Settings in the
   dialog's place, and a line under it says what the total does not count: Python's files, about 50 MB, in the browser's

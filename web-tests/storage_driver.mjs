@@ -149,11 +149,17 @@ try {
     [...g.querySelectorAll(".entry")].map((e) => ({ kind: e.dataset.kind, name: e.querySelector(".name").textContent, what: e.querySelector(".what")?.textContent || "", size: e.querySelector(".size").textContent, del: !!e.querySelector(".del") }))])));
   let g = await groups();
   const names = (k, kind) => (g[k] || []).filter((e) => !kind || e.kind === kind).map((e) => e.name);
-  check(Object.keys(g).join() === [...ORDER.map((m) => "study:" + m.id), "shared"].join(), `a section per study, by title, then the shared: ${Object.keys(g)}`);
-  const heads = await page.$$eval("#storage-list > *", (es) => es.map((e) => (e.matches("h3") ? "# " + e.textContent : e.dataset.group + " " + e.querySelector(".title")?.textContent)));
-  check(heads.join("|") === ["# Studies", ...ORDER.map((m) => `study:${m.id} ${m.title}`), "# Shared", "shared Shared"].join("|"), `the studies under Studies, then Shared under Shared: ${heads.join("|")}`);
-  const clears = await page.$$eval("#storage-list .clear", (bs) => bs.map((b) => b.textContent));
-  check(clears.length && clears.every((t) => t === "Clear cache"), `each section's button to clear it says Clear cache: ${clears}`);
+  const keeping = ORDER.filter((m) => g["study:" + m.id]?.length), idle = ORDER.filter((m) => !g["study:" + m.id]?.length);
+  const heads = await page.$$eval("#storage-list > *", (es) => es.map((e) => `${e.dataset.group} ${e.querySelector(".title")?.textContent}${e.classList.contains("empty") ? " (empty)" : ""}`));
+  check(keeping.length && idle.length && heads.join("|") === [...keeping.map((m) => `study:${m.id} ${m.title}`), "shared Shared", ...idle.map((m) => `study:${m.id} ${m.title} (empty)`)].join("|"),
+    `one list with no headings: the studies keeping anything, by title, then Shared, then those keeping nothing, dimmed: ${heads.join("|")}`);
+  const lines = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, bar: s.querySelector(".bar")?.dataset.help ?? null,
+    fill: s.querySelector(".bar > i")?.style.width ?? null, swatch: !!s.querySelector(".swatch"), words: [...s.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() })));
+  const keptLines = lines.filter((l) => l.group === "study:teststudy" || l.group === "shared");
+  check(keptLines.length === 2 && keptLines.every((l) => l.swatch && /\d+ entr.*\d.*B/.test(l.bar ?? "") && /%$/.test(l.fill ?? "")) && keptLines.some((l) => l.fill === "100%") && lines.every((l) => !/\d/.test(l.words)),
+    "a section's line draws its size as a bar against the largest, its figures in the bar's hover, and carries no number as text", lines);
+  const clears = await page.$$eval("#storage-list .clear", (bs) => bs.map((b) => [b.getAttribute("aria-label"), b.dataset.help, b.textContent.trim()]));
+  check(clears.length && clears.every(([a, h, t]) => a === "Clear cache" && h && !t), `each section's Clear cache is an icon button named in its hover: ${JSON.stringify(clears)}`);
   const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
   const titled = (id) => titles.find((t) => t.group === "study:" + id) || {};
   check(titled("viewer").mark && !titled("teststudy").mark && /Image Viewer/.test(titled("viewer").text) && /TestStudy/.test(titled("teststudy").text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
@@ -171,7 +177,12 @@ try {
   check(!all.some((e) => ["Theme", "Last Google Drive link", "Show menu of the image view"].includes(e.name)), "no setting is listed: Settings keeps them");
   check(!all.some((e) => e.name === "acme-key"), "what nobody names is not listed");
   check(all.length === 9 && all.every((e) => /\d/.test(e.size)), `every entry, ${all.length} of 9, shows its size`);
-  check(/\d/.test(await page.textContent("#storage-total")) && /settings/i.test(await page.textContent("#storage-total")), "the dialog says how much the site keeps in all, settings included: " + (await page.textContent("#storage-total")));
+  const sum = await page.evaluate(() => ({ total: $("#storage-total").textContent, quota: $("#storage-total").dataset.help,
+    segs: [...document.querySelectorAll("#storage-bar .seg")].map((x) => x.dataset.help), legend: [...document.querySelectorAll("#storage-legend > *")].map((x) => x.textContent.trim()),
+    install: !!$("#offline-install").closest(".storage-sum"), sentences: [...document.querySelectorAll('#usage-dlg [data-tab="storage"] p')].filter((p) => !p.hidden && p.textContent.trim()).map((p) => p.textContent) }));
+  check(/^\d.*B$/.test(sum.total) && /allows/.test(sum.quota ?? "") && sum.segs.length === 3 && sum.segs.every((h) => /: \d.*B$/.test(h)) && /^TestStudy/.test(sum.segs[0]) && /^Settings/.test(sum.segs.at(-1))
+    && sum.legend.join() === "TestStudy,Shared,Settings" && sum.install && !sum.sentences.length,
+    "one bar draws all the site keeps, a segment per study keeping anything, Shared and Settings, each named in its hover and in the legend, the total beside it, and no sentence", sum);
 
   // deleting one image's selections removes its keys only
   page.once("dialog", (d) => d.accept());
@@ -210,11 +221,11 @@ try {
   check(await page.evaluate(() => localStorage.getItem("teststudy-show-v1") === null && localStorage.getItem("rauntruth-theme") === "dark"), "clearing one there forgets it on Save, and only it");
   // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
   await page.click("#user-menu summary"); await page.click("#manage-storage");
-  await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
-  const cache = await page.textContent("#storage-cache");
+  await page.waitForFunction(() => $("#usage-dlg").open && $("#storage-bar .seg"));
+  const cache = await page.$eval("#storage-cache", (q) => q.dataset.help);
   check(/50 MB/.test(cache) && /browser/.test(cache) && /cache/.test(cache) && /clear/i.test(cache), "the Storage tab says Python's files sit in the browser's own cache, uncounted, and how that is cleared: " + cache);
   await page.click("#storage-settings");
-  check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the total's Settings opens Settings in the dialog's place");
+  check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the legend's Settings opens Settings in the dialog's place");
   const before = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => i.value));
   await page.click('#settings-dlg [data-fold-action="device"]');
   const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
