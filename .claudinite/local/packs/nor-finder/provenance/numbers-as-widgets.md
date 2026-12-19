@@ -5,3 +5,4 @@
 - **Model:** claude-opus-5-5
 - **Mechanism:** prose in the local pack's page-controls rules; a judgment over each number shown,
   which no check can make.
+- **Reason:** the rule's modality brought back to the owner's own words.

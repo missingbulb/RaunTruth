@@ -204,8 +204,8 @@ the Claudinite canon instead, where every repo gets it.
   (ui-text-approved)
 
 - **Showing a number on the page** (a size, a count, a share, a total) - draw it as a small widget, a
-  bar, a gauge or a mini chart, with the exact figure in its hover help, never as a line of text
-  carrying it; a number stays words only where no widget says it better. (numbers-as-widgets)
+  bar, a gauge or a mini chart, with the exact figure in its hover help, rather than a line of text
+  carrying it, wherever a widget says it as well. (numbers-as-widgets)
 
 ## The studies' storage
 
