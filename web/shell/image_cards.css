@@ -4,7 +4,7 @@
 .image-cards { display: flex; flex-direction: column; }
 /* a row as a card, its text not selectable: the Wanted strip's place at its left edge, the thumbnail, the tags over the name
    and description, and at its right edge the kept mark and size over when it was opened and the model */
-.image-cards .item { display: grid; grid-template-columns: 14px 48px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; flex: none;
+.image-cards .item { display: grid; grid-template-columns: 14px 48px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; flex: none;
   text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 10px 7px 0; user-select: none; -webkit-user-select: none; }
 .image-cards .item .strip { align-self: stretch; margin: -7px 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg);
   font-size: var(--fs-2); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--on-accent); }
