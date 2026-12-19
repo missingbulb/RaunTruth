@@ -273,7 +273,7 @@ kbd.key-on { display: none; }
 .dock > .dock-top:has(> :not([hidden])) { margin-bottom: 12px; }
 .dock > .dock-bottom { flex: 0 1 auto; margin-top: auto; justify-content: flex-end; }
 .dock > div > * { pointer-events: auto; }
-}
 /* the Storage tab's bar and legend stay while its list scrolls */
 #usage-dlg [role=tabpanel][data-tab=storage]:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
 #storage-list { flex: 1; min-height: 0; overflow: auto; }
+}

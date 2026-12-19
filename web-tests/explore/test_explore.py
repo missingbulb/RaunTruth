@@ -307,7 +307,7 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     run = replayed(tmp_path, 'member', [
         {'kind': 'click', 'key': '#sb-res-icon', 'text': 'Resources'},
         {'kind': 'event', 'event': 'offline'},
-        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(4) > summary > button', 'text': 'Make Available Offline'},
+        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(2) > summary > button', 'text': 'Make Available Offline'},
         {'kind': 'event', 'event': 'accessRemoved'},
         {'kind': 'event', 'event': 'online'}])
     assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'the world refused nothing, so the case proves nothing'
