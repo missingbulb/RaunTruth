@@ -108,7 +108,7 @@ export function mount(shell) {
     ctx.setTransform(s * dpr, 0, 0, s * dpr, -sx * s * dpr, -sy * s * dpr);
     const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(st.W, sx + 2 * halfW) - cx0, ch = Math.min(st.H, sy + 2 * halfH) - cy0;
     if (st.plain && cw > 0 && ch > 0) ctx.drawImage(st.plain, cx0, cy0, cw, ch, cx0, cy0, cw, ch);
-    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = "#ff00ff";
+    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = shell.ring();
     ctx.beginPath(); ctx.arc(c.x, c.y, r + 2 / s, 0, 2 * Math.PI); ctx.stroke();
     const v = document.createElement("div");
     v.className = "verdict"; v.setAttribute("role", "group"); v.setAttribute("aria-label", "Your verdict");

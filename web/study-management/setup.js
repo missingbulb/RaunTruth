@@ -46,6 +46,7 @@ import { label as githubLabel, logo as githubLogo, REPO } from "../storage/githu
 import { panel as studyPanel } from "./panels/study.js";
 import { panel as viewDefaultsPanel } from "./panels/view_defaults.js";
 import { panel as taggingPanel } from "./panels/tagging.js";
+import { panel as looksPanel } from "./panels/looks.js";
 import { panel as articlePanel } from "./panels/article.js";
 import { sectionRail } from "./section_rail.js";
 import { panel as algorithmPanel } from "./panels/algorithm.js";
@@ -432,7 +433,12 @@ const literature = setupLiterature({ $, reader, place, calls, study: () => manif
 
 // the settings page's sections, by their data-panel, each drawn by its part
 const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), tagging: taggingPanel(lent), algorithm: algorithmPanel(lent),
-  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent) };
+  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), article: articlePanel(lent), images: imagesPanel(lent),
+  looks_view: looksPanel(lent, { section: "#model-view", part: "view", rows: "[data-looks=view]" }),
+  looks_view2d: looksPanel(lent, { section: "#model-view-2d", part: "view2d", rows: "[data-looks=view2d]" }),
+  looks_edit: looksPanel(lent, { section: "#model-edit", part: "edit", rows: "[data-looks=edit]" }),
+  looks_areas: looksPanel(lent, { section: "#areas-looks", part: "areas", rows: "[data-looks=areas]" }),
+  looks_cards: looksPanel(lent, { section: "#tagging", part: "cards", rows: "[data-looks=cards]" }) };
 for (const p of Object.values(panels)) attach(p);
 
 // the settings page's groups, named as the stages are; the last holds the two stages after Finalize & Analyze

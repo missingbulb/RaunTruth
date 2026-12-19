@@ -1,15 +1,15 @@
 @layer studies {
 /* The BBB Leakage study's marks over the image: the run's maps, pixel for pixel, while viewing; each fragment a thin ring,
-   white or grey, and an added vessel's in magenta, colours the image's own CD31 green and IgG red never carry. */
+   in the study's colours, and an added vessel's in the Ring colour (req/setup/settings/looks). */
 #overlay .bbb-maps image { image-rendering: pixelated; pointer-events: none; }
 #overlay.no-vessels .bbb-vessels, #overlay.no-igg-in .bbb-igg-in, #overlay.no-igg-out .bbb-igg-out { display: none; }
-#overlay { --bbb-c: #ff00ff; }
+#overlay { --bbb-c: var(--gt-ring); }
 #overlay .bbb-items circle, #overlay .bbb-truth circle, #overlay .bbb-ring { fill: none; vector-effect: non-scaling-stroke; }
-#overlay .bbb-items circle { stroke: #fff; stroke-width: 1px; stroke-opacity: .6; cursor: pointer; }
-#overlay .bbb-items .no { stroke: #9aa0a6; stroke-opacity: .5; }
+#overlay .bbb-items circle { stroke: var(--look-fragments); stroke-width: var(--look-fragments-w); stroke-opacity: .6; cursor: pointer; }
+#overlay .bbb-items .no { stroke: var(--look-rejected); stroke-opacity: .5; }
 #overlay .bbb-items .added { stroke: var(--bbb-c); stroke-opacity: .85; }
 #overlay.no-fragments .bbb-items .found { display: none; }
-#overlay .bbb-ring { stroke: #fff; stroke-width: 1.25; pointer-events: none; }
+#overlay .bbb-ring { stroke: var(--look-selection); stroke-width: var(--look-selection-w); pointer-events: none; }
 #overlay .bbb-truth circle { stroke: var(--bbb-c); stroke-width: 1.5; }
 /* annotating: the maps go; a fragment waiting is a faint thin white ring, a decided one's goes; an added vessel keeps
    its magenta ring; the walk's item has a magenta ring, dashed where the run gave a hint on it, and its area a dashed

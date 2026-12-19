@@ -1,0 +1,5 @@
+[
+  {"key": "area-interest", "part": "areas", "label": "Area of interest", "colour": "#ffffff", "width": 1.5},
+  {"key": "area-damaged", "part": "areas", "label": "Damaged areas", "colour": "#ffffff", "width": 1.5},
+  {"key": "area-drawing", "part": "areas", "label": "Area being drawn", "colour": "#ffffff", "width": 1.5}
+]

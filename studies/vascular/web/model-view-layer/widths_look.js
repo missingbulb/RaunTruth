@@ -8,15 +8,13 @@ import { umText } from '../model/widths.js';
 
 /**
  * @typedef {{ layer(make: boolean): Element | null, el: typeof svgEl, pxPerUm(m: Model): number, zoom(): number,
- *   toImage(e: MouseEvent): number[], replaceChanged(parent: ParentNode & Node, ...nodes: (Node | string)[]): void }} WidthsCtx
+ *   toImage(e: MouseEvent): number[], replaceChanged(parent: ParentNode & Node, ...nodes: (Node | string)[]): void, look(key: string): string }} WidthsCtx
  */
 /** @typedef {{ readonly m: Model | null, readonly box?: UmBox | null, readonly bare?: boolean, readonly hover?: number | null, readonly zoom?: number }} WidthsAt */
 /** @typedef {{ n: number, segs: number[], path: CurvePoint[], points: number[], drawn: boolean }} WidthVessel */
 /** @typedef {{ kind: 'set' | 'cannot' | 'estimate' | 'none', um: number | null, range: number[] | null, rims: boolean }} WidthShape */
 
-// magenta: the algorithm's estimate, apart from the channels' red and blue; amber: set by the person; grey dotted: it cannot
-// be told
-const ESTIMATE = '#ff4fd8', SET = '#ffb020', CANNOT = '#a8a8a8';
+// the study's looks: the algorithm's estimate, set by the person, and grey dotted where it cannot be told
 const RIM_PX = 2;
 // the rims stop this short of each end, where a vessel meets a junction or fades into a tip
 const END_UM = 2;
@@ -27,10 +25,12 @@ const SAMPLES = 8;
 
 // ctx: {layer(make): the 2D viewer's group it draws in, made when asked to, else null until it is, el(tag, attrs): an SVG
 // element, pxPerUm(m): the image's pixels per µm of model m, zoom(): screen pixels per image pixel, toImage(event): [x, y]
-// in the image's pixels}. What it draws, at: {m, box, bare, hover}: the model, the part of the stack shown (µm), or null
-// for none; the picture alone; the number of the vessel under the pointer.
+// in the image's pixels, look(key): a look's colour as the shell gives it now}. What it draws, at: {m, box, bare, hover}:
+// the model, the part of the stack shown (µm), or null for none; the picture alone; the number of the vessel under the
+// pointer.
 /** @param {WidthsCtx} ctx */
 export function widthsLook(ctx) {
+  const look = ctx.look;
   /** @type {{ m: Model, box: UmBox, list: WidthVessel[] } | null} */
   let vessels = null;
 
@@ -122,17 +122,17 @@ export function widthsLook(ctx) {
     const g = /** @type {Element} */ (ctx.layer(true));
     const kids = /** @type {Element[]} */ ([]), px = onScreen(1);
     for (const v of list(m, box)) {
-      const s = shape(m, v), lines = rims(v, s), colour = { set: SET, cannot: CANNOT, estimate: ESTIMATE, none: ESTIMATE }[s.kind];
+      const s = shape(m, v), lines = rims(v, s), colour = look({ set: 'widths-set', cannot: 'widths-cannot', estimate: 'widths-estimate', none: 'widths-estimate' }[s.kind]);
       const one = ctx.el('g', { 'data-vessel': v.n, 'data-kind': s.kind });
       if (lines) for (const l of lines) one.append(line(l, { stroke: colour, 'stroke-width': RIM_PX * px, 'stroke-linejoin': 'round', ...(s.kind === 'cannot' ? { 'stroke-dasharray': `${2 * px} ${3 * px}` } : {}) }));
       // a vessel the person drew with no width: its line alone
-      if (s.kind === 'none') one.append(line(centre(v), { stroke: ESTIMATE, 'stroke-width': px }));
+      if (s.kind === 'none') one.append(line(centre(v), { stroke: look('widths-estimate'), 'stroke-width': px }));
       const t = label(v, s), tw = (textWidth(t.text) + 8) * px;
       one.append(ctx.el('rect', { x: t.at[0] - tw / 2, y: t.at[1] - 8 * px, width: tw, height: 16 * px, fill: 'rgba(0,0,0,.65)',
-        ...(s.kind === 'set' ? { stroke: SET, 'stroke-width': px } : {}) }));
+        ...(s.kind === 'set' ? { stroke: look('widths-set'), 'stroke-width': px } : {}) }));
       const text = ctx.el('text', { x: t.at[0], y: t.at[1] + px, fill: colour, 'font-size': 11 * px, 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
       text.textContent = t.text; one.append(text);
-      if (hover === v.n) one.append(line(centre(v), { stroke: '#fff', opacity: .5, 'stroke-width': px, 'stroke-linejoin': 'round' }));
+      if (hover === v.n) one.append(line(centre(v), { stroke: look('hover2d'), opacity: .5, 'stroke-width': px, 'stroke-linejoin': 'round' }));
       kids.push(one);
     }
     ctx.replaceChanged(g, ...kids);

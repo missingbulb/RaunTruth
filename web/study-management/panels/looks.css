@@ -1,0 +1,15 @@
+@layer setup {
+/* Study Setup's rows for a study's looks: a colour, a width, and the reset beside them */
+.look-rows { display: flex; flex-direction: column; gap: 8px; }
+.look-rows:has(.look-row) { margin-top: var(--pad); }
+[data-looks="cards"]:has(.look-row) { border-top: 1px solid var(--line); padding-top: var(--pad); }
+.look-controls { display: inline-flex; align-items: center; gap: 10px; justify-self: start; }
+.look-controls input[type=text] { width: 7ch; }
+/* a picture of what the looks beside it change, on the image's black, or the cards' panel */
+.look-figure { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--pad); align-items: start; }
+.look-figure + .look-figure { border-top: 1px solid var(--line); padding-top: var(--pad); }
+.look-figure-rows { display: flex; flex-direction: column; gap: 8px; }
+.look-picture { width: 140px; height: 140px; border-radius: var(--r-ctl); background: var(--black); overflow: hidden; color: color-mix(in srgb, var(--white) 90%, var(--black)); }
+.look-picture.panel { background: color-mix(in srgb, var(--black) 88%, var(--white)); }
+.look-picture svg { display: block; width: 100%; height: 100%; }
+}

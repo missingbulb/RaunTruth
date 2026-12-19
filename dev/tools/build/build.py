@@ -69,11 +69,14 @@ OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_shari
 # what only Study Setup's Literature loads (req/setup/literature)
 OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
 # what only Study Setup's sections load: a module and a stylesheet most panels have, under study-management/panels, and its rail
-PANELS = ('study', 'view_defaults', 'tagging', 'algorithm', 'sources', 'permissions', 'images')
+PANELS = ('study', 'view_defaults', 'tagging', 'looks', 'algorithm', 'sources', 'permissions', 'images')
 OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ext in ('js', 'css'))
 OFFLINE_NOT += ('study-management/panels/article.js', 'study-management/section_rail.js')
 # what Study Settings' sub-tabs share (req/setup/settings)
 OFFLINE_NOT += ('study-management/settings_rows.js',)
+# the pictures of the looks Study Setup sets (req/setup/settings/looks): the shell's, and the folder of them in each study
+OFFLINE_NOT += ('study-management/panels/looks_areas.svg',)
+STUDY_LOOKS = os.path.dirname(study_layout.LAYOUT['looks']) + '/'
 
 
 def wheels():
@@ -330,7 +333,7 @@ def offline_list(out):
             for f in fs:
                 path = os.path.join(d, f)
                 rel = os.path.relpath(path, app).replace(os.sep, '/')
-                if rel != OFFLINE and rel not in OFFLINE_NOT:
+                if rel != OFFLINE and rel not in OFFLINE_NOT and not rel.split('/', 3)[-1].startswith(STUDY_LOOKS):
                     files.append({'path': rel, 'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest()})
     for name in OFFLINE_FILES:
         path = os.path.join(out, name)

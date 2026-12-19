@@ -36,7 +36,14 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
       return g;
     }));
     entries = /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll("a[data-section]")]);
+    shownAsCards();
   };
+  // a section the study has nothing for is hidden, and its entry with it
+  const shown = () => cards.filter((c) => !c.hidden);
+  const shownAsCards = () => {
+    for (const a of entries) { const off = !!cards.find((c) => c.id === a.dataset.section)?.hidden; if (a.hidden !== off) a.hidden = off; }
+  };
+  new MutationObserver(shownAsCards).observe(scroller, { subtree: true, attributeFilter: ["hidden"] });
 
   // the section the rail marks; the one chosen, until the page has brought it to its top; whether the mark stays on the one chosen until
   // the reader scrolls, and where the page came to rest with it
@@ -56,11 +63,12 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
   const atEnd = () => scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
   // the last section whose top has passed the reading line; the last of all once the page is at its end, the first while it is at its top
   function reading() {
-    if (atEnd()) return cards[cards.length - 1]?.id ?? null;
-    if (scroller.scrollTop <= 1) return cards[0]?.id ?? null;
+    const on = shown();
+    if (atEnd()) return on[on.length - 1]?.id ?? null;
+    if (scroller.scrollTop <= 1) return on[0]?.id ?? null;
     const line = scroller.getBoundingClientRect().top + scroller.clientHeight * READING_LINE;
-    let at = cards[0]?.id ?? null;
-    for (const c of cards) if (c.getBoundingClientRect().top <= line) at = c.id;
+    let at = on[0]?.id ?? null;
+    for (const c of on) if (c.getBoundingClientRect().top <= line) at = c.id;
     return at;
   }
   function spy() {
@@ -95,7 +103,7 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
    * @param {{ focus?: boolean }} [options]
    */
   function go(id, { focus = true } = {}) {
-    if (!ids.has(id)) { held = null; onView("images"); mark("images"); return; }
+    if (!ids.has(id) || cards.find((c) => c.id === id)?.hidden) { held = null; onView("images"); mark("images"); return; }
     held = id; pinned = true; mark(id);
     onView("page");
     const card = /** @type {HTMLElement} */ (scroller.querySelector(`#${CSS.escape(id)}`));

@@ -42,6 +42,11 @@
     "areas": 4,
     "ring": "#ff00ff"
   },
+  "looks": [
+    {"key": "fragments", "part": "view", "label": "Fragments", "colour": "#ffffff", "width": 1},
+    {"key": "rejected", "part": "view", "label": "Rejected fragments", "colour": "#9aa0a6"},
+    {"key": "selection", "part": "view", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
+  ],
   "actions": [
     {"id": "yes", "label": "A vessel", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},
     {"id": "no", "label": "Not a vessel", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#bbb-task-card .verdict .down", "when": ["tagging", "step"]},

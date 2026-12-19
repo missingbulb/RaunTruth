@@ -4,12 +4,12 @@
 /* a crop narrower than its box shrinks as a whole: its height follows its width */
 .card .crop canvas { display: block; image-rendering: pixelated; border-radius: var(--r-chip); max-width: 100%; height: auto; }
 .card .marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.card .marks line { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.card .marks line { stroke: var(--look-card-lines); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .card .marks line.r { stroke-width: 2.5; }
-.card .marks text { fill: #fff; text-anchor: middle; paint-order: stroke; stroke: #000; font-family: system-ui, sans-serif; }
-.card .marks text.r { fill: #ffb3b3; }
-.card .marks .handle { fill: #fff; stroke: #000; cursor: move; touch-action: none; }
-.card .marks .handle.r { fill: #ff6b6b; }
+.card .marks text { fill: var(--look-card-lines); text-anchor: middle; paint-order: stroke; stroke: #000; font-family: system-ui, sans-serif; }
+.card .marks text.r { fill: var(--look-card-width); }
+.card .marks .handle { fill: var(--look-card-lines); stroke: #000; cursor: move; touch-action: none; }
+.card .marks .handle.r { fill: var(--look-card-width); }
 .card .head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 /* the user's verdict: a thumbs up and a thumbs down side by side, quiet until pointed at or chosen */
 .card .verdict { margin-left: auto; display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
@@ -55,8 +55,8 @@
 #selected .crop-wrap .stepper { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: .85; box-shadow: 0 2px 8px #0008; }
 #selected .crop-wrap .stepper:hover { opacity: 1; }
 #selected-box > .stepper { display: none; }
-.card.added { border-color: #ffd40080; }
-.card .num.added { display: inline-flex; align-items: center; gap: 2px; color: #d4a800; }
+.card.added { border-color: color-mix(in srgb, var(--look-card-added) 50%, transparent); }
+.card .num.added { display: inline-flex; align-items: center; gap: 2px; color: var(--look-card-added); }
 .card .num.added svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .card .verdict .remove { font-size: 18px; line-height: 1; color: var(--dim); }
 .card .verdict .remove:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }

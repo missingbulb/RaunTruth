@@ -26,8 +26,8 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   /** @param {NodeItem} c @param {number} size @param {NorSnapshot} s */
   function crop(c, size, s) {
     if (cropsOf !== s.study.run) { crops = new Map(); cropsOf = s.study.run; }
-    const m = s.model, o = /** @type {Readonly<CardOptions>} */ (s.study.opt), show = /** @type {Readonly<ShowSettings>} */ (s.study.show), r = C.result(m, c.i);
-    const key = JSON.stringify([size, o, (c.added ? c.lines : C.edits(m).get(c.i)) || null, show.passC, show.failC, r === null]);
+    const m = s.model, o = /** @type {Readonly<CardOptions>} */ (s.study.opt), r = C.result(m, c.i);
+    const key = JSON.stringify([size, o, (c.added ? c.lines : C.edits(m).get(c.i)) || null, r === null]);
     const hit = crops.get(c.i + "|" + size);
     if (hit && hit.key === key) return hit.node;
     const L = C.linesOf(m, c), pad = o.pad;
@@ -60,7 +60,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     const sw = Math.min(st.W, Math.ceil(cx + R)) - sx, sh = Math.min(st.H, Math.ceil(cy + R)) - sy;
     ctx.drawImage(/** @type {HTMLCanvasElement} */ (st.plain), sx, sy, sw, sh, sx, sy, sw, sh);
     if (o.borders) {
-      ctx.lineWidth = 1 / sc; ctx.strokeStyle = r === null ? show.passC : show.failC;
+      ctx.lineWidth = 1 / sc; ctx.strokeStyle = /** @type {string} */ (shell.look(r === null ? "finalists" : "rejected").colour);
       for (const [val, alpha] of [[1, 0.5], [2, 0.7]]) { ctx.globalAlpha = alpha; ctx.stroke(new Path2D(C.outline(c, c.blk, val))); }
       ctx.globalAlpha = 1;
     }
@@ -180,7 +180,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   // a card's look: the node, the model's own of it, its number, the options and the colours
   /** @param {NorSnapshot} s @param {NodeItem | null} c */
   const looks = (s, c) => ({ c, mc: c && !c.added ? C.modelNode(s.model, c.i) : null, n: c ? C.numOf(s.study.run, c) : null,
-    opt: s.study.opt, passC: /** @type {Readonly<ShowSettings>} */ (s.study.show).passC, failC: /** @type {Readonly<ShowSettings>} */ (s.study.show).failC });
+    opt: s.study.opt });
 
   // ---------- selection ----------
   // the selected node's card over the image's corner, shown only while one is selected and the study does not make

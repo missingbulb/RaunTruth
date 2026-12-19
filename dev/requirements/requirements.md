@@ -5056,6 +5056,40 @@ nobody has decided: what the page does there is not a requirement yet.
   Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
+- `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
+  <details>
+
+  Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): a study's look is customization, the study owner's to
+  change without a code change or a release, never a tagger's personalization. **Declared**: `study.json`'s `looks`
+  lists each mark the study draws over the image, its `key`, its `part` (`view`, the model shown over the image;
+  `view2d`, the model drawn flat beside the image; `edit`, the tools that change a model; `cards`, the tagging cards), its
+  `label`, and its default `colour`, `width` or both; a colour that differs by theme is `{dark, light}`. **Kept**: the
+  settings file's `looks`, `{key: {colour?, width?}}`, holds only what the owner changed, written in one write that
+  keeps every other key (`req/shell/study/settings`); a key the study no longer declares is kept and read by nothing.
+  **Set**: one row per declared mark, its label, a colour picker for a colour and a number for a width, and a reset
+  back to the default shown while the mark is changed; `view` rows in a Model view section, `view2d` rows in a 2D view
+  section, `edit` rows in a Model edit section, `cards` rows in Tagging settings (`req/setup/settings/tagging`), and
+  the shell's own looks, every study's areas of interest, damaged areas and the area being drawn (part `areas`), in an
+  Areas section, all in the Tag & Optimize group (`req/setup/settings-page`); a study's keys never repeat the shell's.
+  **Pictured**: a study gives each part a picture file, `web/looks/<part>.svg`, one `<svg>` holding a nested `<svg>`
+  per picture, each drawn as the real page draws it with `var(--look-<key>)` and `var(--look-<key>-w)`; every look of
+  the part is drawn in one of them. Each picture stands beside the rows of the looks it draws first, a picture with
+  none of its own not shown, and is drawn again in a colour or width as it is being chosen, before it is written; the
+  Areas section's picture is the shell's. The pictures are Study Setup's alone, not kept for working offline
+  (`req/setup/page`). A study's `web/looks/ring.svg` is its item ringed, the ring's element of
+  class `ring` drawn in `var(--gt-ring)`, Tagging settings' preview (`req/setup/settings/tagging`); a summary's charts are not looks, until a study needs them to be (the owner, 2026-12-18); a
+  section with no rows for the study is not shown. A width takes 0.25 to 8. Nothing can be changed in a stage that
+  freezes the study's data. **Drawn**: the study page takes them the next time the study comes in, each mark's colour
+  and width as the CSS properties `--look-<key>` and `--look-<key>-w`, and as the study's `shell.look(key)` for what it
+  draws on a canvas; an override shows in both themes. The item being judged, its area's frame and the tagging cards'
+  outline of it are drawn in the Ring colour (`req/setup/settings/tagging`), never a look of their own. A marking a
+  person used to set for themselves in a study's own menu (nor's Finalists and Rejected colour and width) is a look,
+  and the menu no longer offers it; what a browser kept of it is read by nothing. Dark rims, halos and plates under a
+  mark, which keep it readable over any colour, and the page's own controls are not looks. **Tentative**: the rows
+  carry no hover help; the labels and the sections' names wait for the owner's review. Test:
+  `web-tests/test_setup_settings_page.py`, `web-tests/test_study_looks_page.py`, `web-tests/test_study_looks_figures.py`.
+  </details>
+
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.
   <details>
 
@@ -5088,6 +5122,11 @@ nobody has decided: what the page does there is not a requirement yet.
   key, the status line then saying "Saved who marks the areas to the study."; where the file says none it shows unticked and
   nothing is written. It cannot be changed in a stage that freezes the study's data. Test:
   `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_page.py`.
+
+  Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): the preview draws the study's own picture of an item
+  ringed, its `web/looks/ring.svg` (`req/setup/settings/looks`), filling the preview, its ring in the colour chosen and
+  its other marks in the study's looks; the grid lies over it and the area holding the ring's middle is the one framed.
+  A study with no such picture keeps the ring alone in the first area. Test: `web-tests/test_setup_settings_page.py`.
 
   Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
 
@@ -5144,8 +5183,8 @@ nobody has decided: what the page does there is not a requirement yet.
   laid out. Groups, in the stages' order, and their sections: **Initialize**: About (Name, Description), People &
   sharing (`req/setup/permissions`, `req/setup/sharing-check`), Folders & sources (`req/setup/sources`), Image view
   defaults (`req/setup/settings/view-defaults`), Literature (`req/setup/literature`). **Tag & Optimize**: Tagging
-  settings (`req/setup/settings/tagging`). **Finalize & Analyze**: Results (`req/setup/results`), Algorithm
-  (`req/setup/algorithm`). **Submitted & Published**: Article (`req/setup/settings`). The owner chose no group of its
+  settings (`req/setup/settings/tagging`), Model view and Model edit (`req/setup/settings/looks`). **Finalize & Analyze**:
+  Results (`req/setup/results`), Summary (`req/setup/settings/looks`), Algorithm (`req/setup/algorithm`). **Submitted & Published**: Article (`req/setup/settings`). The owner chose no group of its
   own for the study's name and description, which are Initialize's About. A group carries its stage's colour (the
   stages' own, `req/setup/promote`) as a dot beside its name, in the rail and on the page, and a line down the left of
   its sections; the group is named in words, so colour is never the only sign. A section is a card on the page's
