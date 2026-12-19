@@ -51,6 +51,13 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/correct` A stack's vessel model, to correct by hand over the stack or beside it.
   <details>
 
+  Changed by the owner on 2026-12-19: the right-click menu lists only the options that fit what was clicked: a line's
+  edits and its Approve and Decline on a line, a point's delete on a point, Remove this point on a point between two
+  lines, the look from the side and Wrong junction on a junction. One that fits but does not apply now stays, greyed,
+  saying why (Approve and Decline on a vessel decided already). In view mode no point is picked, so a right-click on
+  the model opens nothing. Where what follows says one menu on every vessel, every option greyed and never hidden, or
+  the look from the side in view mode, it no longer holds. Test: `studies/vascular/web-tests/test_vessel_menu.mjs`.
+
   Changed by the owner on 2026-11-29 (`req/shell/image/edits`): the model is corrected in edit mode alone. In view mode
   the right-click menu on a vessel or a point offers none of the edits below, only the look from the side at a
   junction; a click on a faded vessel opens nothing, its A and D approve and decline nothing, and a right-drag connects
@@ -601,6 +608,14 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
+
+  Changed by the owner on 2026-12-19: an answer is on the menu only where it fits what was clicked: Keep and Reject on
+  a low-confidence vessel, Junction, Can't tell and Take back the verdict on a junction of the area, the width's two
+  answers on a vessel, Nothing else missing and Area done on a place in an area. One that fits but does not apply now
+  stays, greyed, saying why: Junction or Can't tell given already, Take back before a verdict, a width on a vessel
+  declined or with no width yet, Nothing else missing said already, Area done with a step open or done already. Where
+  what follows says each that does not apply stays greyed, it holds for these alone. Test:
+  `studies/vascular/web-tests/test_vessel_menu.mjs`.
 
   Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): Keep and Reject apply on a
   vessel not yet approved whose probability is under one half, as the Doubts card's do; Reject takes the vessel out of

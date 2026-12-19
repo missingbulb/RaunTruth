@@ -90,7 +90,7 @@ export function mount(shell) {
         h = pick(at.m, at.view, at.cam, e.clientX - r.left, e.clientY - r.top, { handles: handlesIn(s) });
       }
       if (!h) return offerDrawing(e, s, at);
-      const items = menuItems(h, { model: at.m, zScale: V.S.zs, editing: () => editing(s), handles: () => handlesIn(s),
+      const items = menuItems(h, { model: at.m, zScale: V.S.zs, editing: () => editing(s),
         waiting: (x) => waiting(at.m, x), act, ref: (x) => ref(at.m, x), lookAt, splitAt,
         answers: (x) => menuAnswers(io, onOf(shell), x) }).map(acting);
       if (items.length) w.set({ lit: Object.freeze(h) });
