@@ -67,7 +67,14 @@ def viewing_toggles(items):
             yield x['key']
 
 
-@pytest.mark.parametrize('path', [p for p in STUDIES if own(p).get('modelMenu')], ids=lambda p: os.path.basename(os.path.dirname(p)))
+WITH_MODEL_MENU = [p for p in STUDIES if own(p).get('modelMenu')]
+
+
+def test_the_model_menu_picture_sweep_covers_the_studies_with_a_model_menu():
+    assert len(WITH_MODEL_MENU) >= 5, [os.path.relpath(p, ROOT) for p in WITH_MODEL_MENU]
+
+
+@pytest.mark.parametrize('path', WITH_MODEL_MENU, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_each_model_toggle_shown_while_viewing_governs_part_of_the_studys_sample_picture(path):
     """req/shell/image/model-preview: the Model menu's picture is the first of the study's view pictures, and each toggle the
     menu shows while viewing hides or shows some element of it, named by data-control (each toggle that must be on)
@@ -77,5 +84,6 @@ def test_each_model_toggle_shown_while_viewing_governs_part_of_the_studys_sample
     first = ET.fromstring(pictures(f)[0])
     marked = {k for e in first.iter() for a in ('data-control', 'data-off') for k in (e.get(a) or '').split()}
     keys = set(viewing_toggles(own(path)['modelMenu']))
+    assert keys, 'the Model menu shows no toggle while viewing'
     assert keys <= marked, f'{os.path.relpath(f, ROOT)} has nothing governed by {sorted(keys - marked)}'
     assert marked <= keys, f'{os.path.relpath(f, ROOT)} marks {sorted(marked - keys)}, no toggle the Model menu shows while viewing'
