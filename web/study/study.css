@@ -147,7 +147,7 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #storage-list .group > summary .count { flex: 1; color: var(--dim); font-weight: 400; font-size: var(--fs-6); }
 #storage-list .group > p { margin: 0 0 4px 15px; }
 #storage-list .entry { padding-left: 15px; }
-#storage-list .del { border: 0; background: none; padding: 0 4px; color: var(--dim); font-size: var(--fs-11); line-height: 1; }
+#storage-list .del { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 0; background: none; padding: 0; color: var(--dim); font-size: 0; line-height: 0; }
 #storage-list .del:not(:disabled):hover { color: var(--no); }
 #storage-list .del { position: relative; }
 #storage-list .del::after { content: ""; position: absolute; inset: -4px; }
