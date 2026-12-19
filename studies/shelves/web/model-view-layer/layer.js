@@ -133,6 +133,11 @@ export function mount(shell) {
     if ((lengths.get(key) ?? NaN) > room) { t.setAttribute("textLength", String(room)); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
   }
 
+  // the Model menu's Book text (req/shelves/books/text-toggle): off, the outlines alone
+  const textShown = () => shell.$("#overlay")?.classList.toggle("bs-no-text", !(/** @type {HTMLInputElement | null} */ (shell.$("#bs-show-text"))?.checked ?? true));
+  textShown();
+  shell.$("#bs-show-text")?.addEventListener("input", textShown, { signal: shell.signal });
+
   return {
     // a curated ground truth's final results (req/shell/ground-truth/view): the books a person approved, each boxed, with
     // none of the task's marks

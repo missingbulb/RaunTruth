@@ -419,12 +419,12 @@ def test_the_runner_is_the_shells():
 MODEL_KINDS = {'toggle', 'choice', 'range', 'colour', 'group'}
 
 
-def test_the_toolbar_menus_are_the_viewers_and_the_shells():
-    """req/shell/image/toolbar: Show is the viewer's and Model the shell's, both in the toolbar; a study puts no menu of
-    its own there, and declares what Model holds as data."""
+def test_the_toolbar_menu_is_the_shells():
+    """req/shell/image/toolbar: the toolbar has the shell's Model menu and no Show menu, the views being the keys
+    legend's; a study puts no menu of its own there, and declares what Model holds as data."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
     bar = page[page.index('<div class="toolbar">'):page.index('data-slot-for="toolbar-end"')]
-    assert re.search(r'<details[^>]*\bid="show"', bar), 'the toolbar holds the viewer\'s Show'
+    assert not re.search(r'\bid="show"', bar), 'the toolbar holds no Show menu: its views are the keys legend\'s'
     assert re.search(r'<details[^>]*\bid="model"', bar), 'the toolbar holds the shell\'s Model'
 
     def items(xs, where):

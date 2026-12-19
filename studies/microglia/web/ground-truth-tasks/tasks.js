@@ -213,8 +213,7 @@ export function mount(shell) {
     itemsOf: (id) => steps(w.get()).filter((x) => x.c?.id === id).map((x) => ({ task: areaKey(x.a), step: x.t, item: x.key, done: x.done })),
     go: (x) => move((m, f, ui, study) => goTo(walk(m, f), /** @type {string} */ (x.item), ui, study)),
     current: () => { const s = w.get(); return s.ui.task ? { task: areaKey(/** @type {number} */ (s.ui.area)), step: stepOf(s)?.t ?? "missed", item: s.ui.task } : null; },
-    tagging: (on) => {
-      $("#show-gt-frame") && (/** @type {HTMLInputElement} */ ($("#show-gt-frame")).disabled = !on);
+    tagging: () => {
       w.set({ ...restart, area: null, selected: null });
     },
   });

@@ -61,6 +61,7 @@
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
       <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
       <a class="item" id="open-setup" href="./" data-needs-network hidden><span class="word">Leave Study Setup…</span></a>
+      <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
       <div class="legal"><a href="../privacy">Privacy policy</a> · <a href="../terms">Terms</a> · <a href="../license">License</a></div>
@@ -205,6 +206,16 @@
     </ul>
     <p id="request-msg" role="status"></p>
     <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
+  </form>
+</dialog>
+<dialog id="log-dlg" aria-labelledby="log-title">
+  <form method="dialog">
+    <h2 id="log-title">Log &amp; usage</h2>
+    <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
+    <section role="tabpanel" data-tab="usage" hidden></section>
+    <section role="tabpanel" data-tab="timeline" hidden data-log-as="the log's timeline"></section>
+    <section role="tabpanel" data-tab="errors" hidden data-log-as="the log's errors"></section>
+    <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
   </form>
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">

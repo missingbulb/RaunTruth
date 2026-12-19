@@ -56,6 +56,8 @@ const throughGuide = async (page) => {
   const look = await page.evaluate(() => ({ width: $("#guide-dlg").getBoundingClientRect().width,
     steps: $("#guide-steps").children.length, marker: getComputedStyle($("#guide-steps li")).listStyleType }));
   await check(look.steps === 1 && look.width <= 460 && look.marker === "none", "the picker's guide, one step, is a small dialog with no number", look);
+  const pointer = await page.evaluate(() => $("#guide-steps .help")?.dataset.help ?? "");
+  await check(/Log & usage/.test(pointer) && /Drive only/.test(pointer), "its step's (?) says where Log & usage lists each file the site saves over (req/shell/report/drive-log)", pointer);
   await page.click("#guide-go");
 };
 const upload = async (page, guided = false) => {

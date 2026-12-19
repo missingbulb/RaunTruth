@@ -9,7 +9,7 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 
 // the controls the explorer's phone world finds cut off, each by its place on the page
-const CONTROLS = ["#user-menu > summary", "#theme", "#show > summary", "#ruler-btn", "#zoom-in", "#sb-net", "#sb-version"];
+const CONTROLS = ["#user-menu > summary", "#theme", "#ruler-btn", "#zoom-in", "#sb-net", "#sb-version"];
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -25,6 +25,6 @@ const past = await page.evaluate((sels) => sels.flatMap((sel) => {
   const over = Math.round(e.getBoundingClientRect().right - innerWidth);
   return over > 1 ? [`${sel} ${over}px`] : [];
 }), CONTROLS);
-check(past.length === CONTROLS.length, "at 390px wide, the account, theme, Show, Ruler, Zoom in, network and version controls run past the window's right edge", past);
+check(past.length === CONTROLS.length, "at 390px wide, the account, theme, Ruler, Zoom in, network and version controls run past the window's right edge", past);
 await browser.close();
 server.close();

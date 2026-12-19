@@ -47,18 +47,12 @@ await check(/tools, model, edit/.test(await refused(page, "nameless") ?? "") && 
   "a layer asked for with no kind, or another, is refused, the error naming the three", [await refused(page, "nameless"), await refused(page, "odd", "glyphs")]);
 await check(await shownKinds(page) === "tools model", "in view mode the tools and the model show, the edit glyphs do not", await kinds(page));
 
-// the Show menu's Markings turns the model off: the tools stay
-await page.click("#show summary");
-await check(await page.evaluate(() => $("#show-markings").closest("label").textContent.trim()) === "Markings", "the Show menu's first item is Markings");
-await page.click("#show-markings");
-await check(await shownKinds(page) === "tools", "with the markings turned off, only the tools show", await kinds(page));
-await page.click("#show-markings");
-await page.click("#show summary");
-await check(await shownKinds(page) === "tools model", "turned on again, the model shows", await kinds(page));
+// the toolbar has no Show menu: its views are the keys legend's (req/shell/image/toolbar)
+await check(!(await page.$("#show")) && !(await page.$("#show-markings")), "the toolbar has no Show menu");
 
 // the numbered views (req/shell/image/keys, req/shell/image/views-2d): 1 Model alone and 2 Markings, the shell's in the
 // 2D viewer, and no side by side; each held shows its view until let go, and a click on its row keeps it
-const ticked = () => page.evaluate(() => $("#show-markings").checked);
+const ticked = () => page.evaluate(() => window.shellForTests.page.get("modelShown"));
 const look = () => page.evaluate(() => ({ image: getComputedStyle($("#base")).visibility !== "hidden" && getComputedStyle($("#shrunk")).visibility !== "hidden",
   canvases: document.querySelectorAll("#stage canvas").length }));
 let rows = await legend(page);
@@ -79,10 +73,10 @@ await page.click("#alone-key");
 await check(!keptAlone.image && (await look()).image, "a click on Model keeps the model alone, another shows the image again", keptAlone);
 const one = await look();
 await page.keyboard.down("Digit3");
-const side = { look: await look(), kinds: await shownKinds(page), menu: await page.evaluate(() => [...document.querySelectorAll('#model-mode [data-v]')].map((b) => b.dataset.v).join()) };
+const side = { look: await look(), kinds: await shownKinds(page) };
 await page.keyboard.up("Digit3");
-await check(side.look.image && side.look.canvases === one.canvases && side.kinds === "tools model" && side.menu === "alone" && !(await page.$("#side-key")),
-  "there is no side by side: 3 on a flat image shows nothing else, and the Show menu's Views has Model alone", side);
+await check(side.look.image && side.look.canvases === one.canvases && side.kinds === "tools model" && !(await page.$("#side-key")),
+  "there is no side by side: 3 on a flat image shows nothing else", side);
 await page.keyboard.down("Digit2");
 const bare = { kinds: await shownKinds(page), ticked: await ticked(), lit: (await legend(page))[1].lit };
 await page.keyboard.up("Digit2");
@@ -92,9 +86,9 @@ await page.keyboard.press("Numpad2");
 await check(await shownKinds(page) === "tools model", "2 pressed and let go on the number pad leaves the markings as they were", await kinds(page));
 await page.click("#markings-key");
 rows = await legend(page);
-await check(await shownKinds(page) === "tools" && !rows[1].lit && !(await ticked()), "clicking Markings hides the model, its tile off and the Show menu's Markings unticked", { kinds: await kinds(page), rows });
+await check(await shownKinds(page) === "tools" && !rows[1].lit && !(await ticked()), "clicking Markings hides the model, its tile off", { kinds: await kinds(page), rows });
 await page.click("#markings-key");
-await check(await shownKinds(page) === "tools model" && (await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, tile and menu with it", await kinds(page));
+await check(await shownKinds(page) === "tools model" && (await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, its tile with them", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "and again hides them", await kinds(page));
 
@@ -110,8 +104,7 @@ await page.mouse.click(...center);
 k = await kinds(page);
 await check(k.find((x) => x.kind === "edit").layers.includes("fx-edit") && await page.evaluate(() => !!document.querySelector('#overlay g[data-kind="edit"] [data-selected]')),
   "the selected mark's ring is TestStudy's edit glyph", k);
-await page.click("#show summary");
-await page.click("#show-markings");
+await page.click("#markings-key");
 await check(await shownKinds(page) === "tools", "in edit mode too, the markings turned off hide the model and its edit glyphs", await kinds(page));
 
 await done();
