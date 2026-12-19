@@ -104,9 +104,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 @keyframes spin { to { transform: rotate(360deg); } }
 /* a hover popup leaving: the moment the pointer may come back in, which ends in its closing */
 .hover-pop.leaving { opacity: 0; transition: opacity 0s 300ms; }
-#remote-dlg, #memory-dlg, #history-dlg, #flicker-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#remote-dlg, #memory-dlg, #history-dlg, #flicker-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg, #log-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px var(--shadow); }
-#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: var(--scrim); }
+#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #flicker-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop, #log-dlg::backdrop { background: var(--scrim); }
 .dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
 #gt-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg, #tag-dlg { width: var(--dlg-small); padding: 18px; color: var(--text); background: var(--panel);

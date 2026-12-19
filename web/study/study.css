@@ -117,35 +117,59 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 #settings-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; margin: 10px 0; }
 #settings-dlg .setting { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: start; }
 #settings-dlg .setting > .tick { grid-column: 1 / -1; }
+#settings-dlg .setting > .link { grid-column: 1 / -1; justify-self: start; padding: 0; }
 #settings-dlg .control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-#settings-dlg .control input[type=text], #settings-dlg .control select { width: 100%; min-width: 0; }
-#settings-dlg .tick, #settings-dlg .sub { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-#settings-dlg .sub input { flex: 1; }
+#settings-dlg .control select { width: 100%; min-width: 0; }
+#settings-dlg .tick { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+#settings-list { gap: 0; }
+#settings-dlg .settings-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#settings-dlg .settings-group h3 { margin: 0; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+#settings-dlg .settings-fold { border-top: 1px solid var(--line); padding: 6px 0; }
+#settings-dlg .settings-fold:last-child { border-bottom: 1px solid var(--line); }
+#settings-dlg .settings-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#settings-dlg .settings-fold > summary .count { flex: 1; }
+#settings-dlg .fold-body { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px 22px; }
 @media (max-width: 520px) { #settings-dlg .setting { grid-template-columns: 1fr; gap: 4px; } }
 /* storage, memory, network and CPU: one dialog, a tab each, every tab a total and rows alike */
 #usage-dlg .grow { flex: 1; }
-#usage-dlg .tab-row { display: flex; gap: 4px; margin: -4px 0 10px; border-bottom: 1px solid var(--line); }
-#usage-dlg [role=tab] { padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; margin-bottom: -1px; }
-#usage-dlg [role=tab]:hover { color: var(--text); }
-#usage-dlg [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
 #usage-dlg .total { margin: 0 0 6px; }
 #usage-dlg .motion { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 #usage-dlg .motion label, #usage-dlg .unload label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 #usage-dlg .unload { margin-top: 6px; }
 #usage-dlg :is(.motion, .unload) .hint { margin: 2px 0 0 22px; }
 #usage-dlg:not([data-tab=storage]) [data-for=storage], #usage-dlg:not([data-tab=memory]) [data-for=memory] { display: none; }
-#storage-list .group { border-top: 1px solid var(--line); padding: 6px 0; }
-#storage-list .storage-head + .group { border-top: 0; }
+#storage-list .group { border-top: 1px solid var(--line); padding: 2px 0; }
+#storage-list .group:first-child { border-top: 0; }
 #usage-dlg h3 { margin: 12px 0 2px; font-size: var(--fs-6); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
-#usage-dlg .offline-settings { margin-bottom: 8px; }
-#usage-dlg .offline-settings h3 { margin-top: 0; }
+/* the Storage tab (req/shell/storage/manage): one bar of all the site keeps, its total, a (?) and Install, then the legend */
+#usage-dlg .storage-sum { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#storage-bar { flex: 1; display: flex; gap: 2px; height: 12px; min-width: 0; }
+#storage-bar .seg { min-width: 3px; border-radius: 2px; }
+#storage-bar .seg:first-child { border-radius: 4px 2px 2px 4px; } #storage-bar .seg:last-child { border-radius: 2px 4px 4px 2px; }
+#storage-total { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#usage-dlg .storage-sum .help { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid currentColor;
+  border-radius: 50%; font-size: var(--fs-2); font-weight: 700; color: var(--dim); cursor: help; flex: none; }
+#offline-install { white-space: nowrap; }
+#offline-app-text { margin: 0 0 6px; }
+#storage-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: var(--fs-6); color: var(--dim); }
+#storage-legend > * { display: inline-flex; align-items: center; gap: 5px; }
+#storage-legend i { width: 8px; height: 8px; border-radius: 2px; }
+#storage-legend button { font-size: inherit; }
 #storage-list .group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; padding: 4px 0; }
 #storage-list .group > summary::-webkit-details-marker { display: none; }
 #storage-list .group > summary::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
   border-color: transparent transparent transparent var(--dim); transition: transform var(--t-quick); }
 #storage-list .group[open] > summary::before { transform: rotate(90deg); }
-#storage-list .group > summary .count { flex: 1; color: var(--dim); font-weight: 400; font-size: var(--fs-6); }
-#storage-list .group > p { margin: 0 0 4px 15px; }
+#storage-list .group.empty > summary { cursor: default; font-weight: 400; color: var(--dim); }
+#storage-list .group.empty > summary::before { visibility: hidden; }
+#storage-list .group.empty > summary .bar { visibility: hidden; }
+#storage-list .swatch { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+#storage-list .group > summary .title { flex: 0 1 auto; min-width: 0; }
+#storage-list .group > summary .bar { flex: 1; display: block; height: 4px; margin: 0 6px; border-radius: 2px; background: color-mix(in srgb, var(--line) 60%, transparent); }
+#storage-list .group > summary .bar > i { display: block; height: 100%; border-radius: 2px; background: var(--dim); }
+#storage-list .icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--dim); }
+#storage-list .icon-btn:hover { color: var(--accent); }
+#storage-list .icon-btn.clear:hover { color: var(--no); }
 #storage-list .entry { padding-left: 15px; }
 #storage-list .del { border: 0; background: none; padding: 0 4px; color: var(--dim); font-size: var(--fs-11); line-height: 1; }
 #storage-list .del:not(:disabled):hover { color: var(--no); }
@@ -250,4 +274,7 @@ kbd.key-on { display: none; }
 .dock > .dock-top:has(> :not([hidden])) { margin-bottom: 12px; }
 .dock > .dock-bottom { flex: 0 1 auto; margin-top: auto; justify-content: flex-end; }
 .dock > div > * { pointer-events: auto; }
+/* the Storage tab's bar and legend stay while its list scrolls */
+#usage-dlg [role=tabpanel][data-tab=storage]:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+#storage-list { flex: 1; min-height: 0; overflow: auto; }
 }

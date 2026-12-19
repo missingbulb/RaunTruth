@@ -170,11 +170,11 @@ try {
   await page.click("#manage-storage");
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
   const studies = JSON.parse(fs.readFileSync(path.join(site, "app", "studies.json"))).map((s) => s.id);
-  const offers = await page.$$eval("#storage-list .group[data-group^='study:']", (gs) => gs.map((g) => ({ id: g.dataset.group.slice(6), offer: g.querySelector(".make-offline")?.textContent || "" })));
+  const offers = await page.$$eval("#storage-list .group[data-group^='study:']", (gs) => gs.map((g) => ({ id: g.dataset.group.slice(6), offer: g.querySelector(".make-offline")?.getAttribute("aria-label") || "" })));
   check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === ID).offer === "Make Available Offline" && !offers.find((o) => o.id === "teststudy")?.offer,
     "the Storage tab has a section per listed study, each not available offline offering Make Available Offline: " + JSON.stringify(offers));
-  const settingsBlock = await page.evaluate(() => { const b = document.querySelector("#offline-install")?.closest(".offline-settings"); return b ? b.querySelector("h3")?.textContent : null; });
-  check(settingsBlock === "Offline Settings", "Install as an app sits in the Offline Settings block: " + settingsBlock);
+  const install = await page.evaluate(() => { const b = document.querySelector("#offline-install"); return { top: !!b?.closest(".storage-sum"), help: b?.dataset.help ?? "" }; });
+  check(install.top && /own window/.test(install.help), "Install as an app sits beside the total, its hover saying what the app is", install);
   await page.click(GROUP + " .make-offline");
   await page.waitForSelector("#offline-dlg[open]");
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: LOAD }));

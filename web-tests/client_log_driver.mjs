@@ -93,6 +93,12 @@ try {
     await second.ready;
     second.add("study.open", "other");
     out.visit = second.lines(8);
+    // ---- every visit the device keeps, whole, for the log's view; the counts as rows in words ----
+    const visits = await second.visits();
+    out.visits = { n: visits.length, newestFirst: visits[0].head.session === second.head.session, own: visits[0].lines.map((l) => l.text),
+      earlier: visits[1]?.lines.length, order: visits[1] && visits[1].lines[0].q > visits[1].lines.at(-1).q };
+    second.study("acme", { "mark.add": "Added a mark of {v}" });
+    out.rows = second.usageRows();
     const setup = clientLog({ page: "setup", codes, now });
     await setup.ready;
     setup.add("click", "“in setup”");
@@ -172,6 +178,12 @@ try {
     `a storm of ten thousand events and 250 errors leaves ${out.storm.bytes} bytes (budget ${BUDGET}) and ${out.storm.errors} errors (most ${MAX_ERRORS})`, out.storm);
   holds(/^\d.*Opened the study other$/.test(out.visit.at(-1)) && out.visit.some((l) => /^— an earlier visit/.test(l)) && out.visit.length <= 8,
     "a second visit's lines end with its own, the first's last before them under a line of their own", out.visit);
+  holds(out.visits.n === 2 && out.visits.newestFirst && /Opened the study other$/.test(out.visits.own[0]) && out.visits.earlier > 30 && out.visits.order,
+    "the visits the device keeps are read whole for the log's view, the newest first and each one's records newest first, not only the 30 a report quotes", out.visits);
+  const row = (label) => out.rows.find((r) => r.label === label);
+  holds(row("Clicked")?.life >= 3334 && row("Clicked").week === row("Clicked").life && row("Edited the annotation")?.life >= 3333
+    && row("acme: Added a mark of")?.life === 1 && out.rows.every((r, i) => i === 0 || out.rows[i - 1].life >= r.life),
+    "the counts are rows in the codes' words without their value, a study's named with it, the most done first", out.rows.slice(0, 8));
   holds(out.apart.setup.length === 1 && !out.apart.studyHasSetup, "Study Setup's log is its own, apart from the Study page's", out.apart);
   holds(out.expired.chunks === 0 && out.expired.errors === 0 && out.expired.lines.length === 0, "past its days, the log is gone at the next start", out.expired);
   holds(out.url.length <= out.url.budget && out.url.cut && /^TypeError/.test(out.url.error), `a report's address keeps to its budget (${out.url.length} of ${out.url.budget}), saying it was cut, the newest error first`, out.url);

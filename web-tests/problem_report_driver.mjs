@@ -230,6 +230,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   // listed in Settings, kept on this device only, and cleared there
   await page.click("#user-menu summary");
   await page.click("#open-settings");
+  await page.click('#settings-dlg details[data-id="device"] > summary .name');
   const listed = page.locator("#settings-dlg label.tick", { hasText: "Your actions, errors and usage counts here" });
   await mustHold(await listed.count() === 1, "Settings lists the log among what is kept on this device only");
   await listed.locator("input").uncheck();

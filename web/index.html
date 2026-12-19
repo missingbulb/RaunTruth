@@ -58,6 +58,7 @@
       <button class="item" id="open-batch-run" type="button" data-needs-network hidden>Batch run…</button>
       <button class="item" id="open-settings" type="button">Settings…</button>
       <button class="item" id="manage-storage" type="button">Manage storage…</button>
+      <button class="item" id="open-log" type="button">Log &amp; usage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
       <button class="item" id="sign-out" type="button" hidden>Sign out</button>
       <div class="legal"><a href="../privacy">Privacy policy</a> · <a href="../terms">Terms</a> · <a href="../license">License</a></div>
@@ -253,6 +254,16 @@
     <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
   </form>
 </dialog>
+<dialog id="log-dlg" aria-labelledby="log-title">
+  <form method="dialog">
+    <h2 id="log-title">Log &amp; usage</h2>
+    <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
+    <section role="tabpanel" data-tab="usage" hidden></section>
+    <section role="tabpanel" data-tab="timeline" hidden data-log-as="the log's timeline"></section>
+    <section role="tabpanel" data-tab="errors" hidden data-log-as="the log's errors"></section>
+    <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
+  </form>
+</dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
   <h2 id="report-title">Report a problem</h2>
   <ul>
@@ -324,7 +335,7 @@
   <form method="dialog">
     <h2 id="usage-title">Resource Usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="storage">Storage</button><button type="button" role="tab" data-tab="memory">Memory</button><button type="button" role="tab" data-tab="network">Network</button><button type="button" role="tab" data-tab="cpu">CPU</button></div></div>
-    <section role="tabpanel" data-tab="storage" hidden><div class="offline-settings"><h3>Offline Settings</h3><div class="install-row"><span class="hint" id="offline-app-text"></span><button type="button" class="link" id="offline-install">Install as an app</button></div></div><p class="hint total" id="storage-total"></p><p class="hint" id="storage-cache"></p><div id="storage-list" class="rows" data-log-as="an entry in the Storage tab"></div></section>
+    <section role="tabpanel" data-tab="storage" hidden><div class="storage-sum"><div id="storage-bar" class="stack" role="img" aria-label="What this device keeps, by study"></div><span id="storage-total" class="total"></span><span id="storage-cache" class="help" tabindex="0" role="note" aria-label="What the total does not count">?</span><button type="button" class="link" id="offline-install">Install as an app</button></div><p class="hint" id="offline-app-text" hidden></p><div id="storage-legend" class="legend"></div><div id="storage-list" class="rows" data-log-as="an entry in the Storage tab"></div></section>
     <section role="tabpanel" data-tab="memory" hidden><p class="hint total" id="ram-total"></p><div id="ram-list" class="rows"></div></section>
     <section role="tabpanel" data-tab="network" hidden><p class="hint total" id="net-total"></p><div id="net-list" class="rows"></div></section>
     <section role="tabpanel" data-tab="cpu" hidden><p class="hint total" id="cpu-total"></p><div id="cpu-list" class="rows"></div><div class="motion"><label><input id="motion" type="checkbox"> Animations</label><p class="hint">Stop animations if the website is slow</p></div><div class="unload"><label><input id="unload-python" type="checkbox"> Unload Python after each run</label><p class="hint">Unloading python saves memory between algorithm runs, but the following run will take as long as the first run</p></div></section>

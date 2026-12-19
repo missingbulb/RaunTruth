@@ -34,6 +34,7 @@ import { pageState } from "./page_state.js";
 import { watchedState } from "./watched_state.js";
 import { account, FLICKER_WHY, SIGNED_IN, SIGNED_IN_LABEL } from "../shell/account.js";
 import { store as remote } from "../storage/storage.js";
+import { STORE_CODES } from "../base/log_codes.js";
 import { networkCalls } from "../shell/network_calls.js";
 import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
@@ -48,6 +49,7 @@ import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
+import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -72,7 +74,7 @@ import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../base/follows.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, REMOTE_LINK, RECENT } from "../base/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips } from "../base/tips.js";
 import { siteVersion } from "../shell/site_version.js";
@@ -172,7 +174,8 @@ const READY = "Ready. Load an image.";
 /** @type {ReturnType<typeof batchRun> | null} */
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
-const log = actionLog({ page: "study", version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+const log = actionLog({ page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
+remote.tells((kind, v) => log.add(STORE_CODES[kind], v));
 log.watch();
 // the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
 const studyLog = log.forStudy();
@@ -944,10 +947,12 @@ function peek() {
   return study.painter ? /** @type {StudyViewer} */ (view).preview(study.painter) : () => false;
 }
 // settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
-// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
+// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog), and Show thumbnails, the thumbnails
+// now always shown (req/shell/account/settings)
 const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
-try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+const RETIRED_THUMBS = "rauntruth-drive-thumbs";
+try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });
@@ -1039,7 +1044,7 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1185,30 +1190,38 @@ async function listStorage(fresh) {
     if (items.some((e) => e.held)) held();
     storageTab(false);
   };
-  let total = settings + overhead;
-  const heading = (/** @type {string} */ text) => Object.assign(document.createElement("h3"), { className: "storage-head", textContent: text });
-  redraw(list, ...sections.flatMap((x, k) => {
-    const items = x.entries, size = items.reduce((a, e) => a + e.size, 0), gone = items.filter((e) => e.del);
-    total += size;
-    const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
-    setHTML(box, html`<summary><span class="title">${x.title}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`);
+  // each study's colour follows its place among the studies, never its size; Shared and Settings are greys
+  const studyIds = sections.filter((x) => x.study).map((x) => x.id);
+  const colour = (/** @type {StoredSection} */ x) => (x.study ? `var(--series-${(studyIds.indexOf(x.id) % 8) + 1})` : "var(--dim)");
+  const sizeOf = (/** @type {StoredSection} */ x) => x.entries.reduce((a, e) => a + e.size, 0);
+  const largest = Math.max(1, ...sections.map(sizeOf));
+  const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
+  const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
+  redraw(list, ...ordered.map((x) => {
+    const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
+    const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
+    box.classList.toggle("empty", !items.length);
+    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
+    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
+    setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
     if (x.mark) markOffline(/** @type {Element} */ (box.querySelector(".title")), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
-      const make = Object.assign(document.createElement("button"), { type: "button", className: "link make-offline", textContent: "Make Available Offline" });
+      const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
+      setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
       make.onclick = (e) => { e.preventDefault(); offlineCopy.makeAvailable(/** @type {string} */ (x.study), () => storageTab(false)); };
       /** @type {HTMLElement} */ (box.firstChild).append(make);
     }
     if (gone.length) {
-      const clear = Object.assign(document.createElement("button"), { type: "button", className: "link clear", textContent: "Clear cache" });
+      const clear = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn clear" });
+      setHTML(clear, icon(BIN)); clear.setAttribute("aria-label", "Clear cache"); clear.dataset.help = "Clear cache: delete what this device keeps here";
       const ask = x.study ? `Delete everything kept for ${x.title} on this device? What other studies use stays, and so do its pages, kept with the site.`
         : `Delete all ${gone.length} of "${x.title}" from this device?`;
       clear.onclick = (e) => { e.preventDefault(); act(gone, ask); };
       /** @type {HTMLElement} */ (box.firstChild).append(clear);
     }
-    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
-    if (about) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       setHTML(row, html`<span class="label"><span class="name"></span>${e.what ? html`<span class="what"></span>` : ""}</span><span class="size">${sizeText(e.size)}</span>${
@@ -1218,17 +1231,26 @@ async function listStorage(fresh) {
       if (e.del) /** @type {HTMLElement} */ (row.querySelector(".del")).onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
       box.append(row);
     }
-    if (!x.study) return [heading("Shared"), box];
-    return k === 0 ? [heading("Studies"), box] : [box];
+    return box;
   }));
+  // one bar of all the site keeps: a segment per section keeping anything, then Settings, each named in its hover and the legend
+  const parts = [...ordered.filter((x) => x.entries.length).map((x) => ({ name: x.title, size: sizeOf(x), colour: colour(x) })), { name: "Settings", size: settings + overhead, colour: "color-mix(in srgb, var(--dim) 45%, transparent)" }];
+  const total = parts.reduce((a, p) => a + p.size, 0);
   const est = await navigator.storage?.estimate?.().catch(() => null);
   showDisk(total);
-  const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings", textContent: "Settings" });
-  link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
-  redraw($("#storage-total"), `This site keeps ${sizeText(total)} on this device, ${sizeText(settings)} of it settings, which `, link, " clears" +
-    (est?.quota ? `; the browser allows it up to ${sizeText(est.quota)}.` : "."));
-  $("#storage-cache").textContent = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
+  redrawHTML($("#storage-bar"), html`${parts.map((p) => html`<span class="seg" style="flex-grow: ${Math.max(p.size, total / 200)}; background: ${p.colour}" data-help="${p.name}: ${sizeText(p.size)}"></span>`)}`);
+  const totalEl = $("#storage-total");
+  totalEl.textContent = sizeText(total);
+  totalEl.dataset.help = est?.quota ? `All this site keeps on this device; the browser allows it up to ${sizeText(est.quota)}.` : "All this site keeps on this device.";
+  $("#storage-cache").dataset.help = "Not counted here: Python's files, about 50 MB, which the browser keeps in its own cache for 30 days. " +
     "The site can neither measure nor clear that cache; the browser's own \"clear browsing data\" for cached files does.";
+  const link = Object.assign(document.createElement("button"), { type: "button", className: "link", id: "storage-settings" });
+  link.onclick = () => { /** @type {HTMLDialogElement} */ ($("#usage-dlg")).close(); $("#open-settings").click(); };
+  redraw($("#storage-legend"), ...parts.map((p) => {
+    const chip = p.name === "Settings" ? link : document.createElement("span");
+    setHTML(chip, html`<i style="background: ${p.colour}"></i>${p.name}`);
+    return chip;
+  }));
 }
 // the menu's avatar lies over the header's: a click on it closes the menu, as one on the header's would
 $("#who-avatar").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#user-menu")).open = false; };
@@ -1237,32 +1259,52 @@ $("#manage-storage").onclick = () => { /** @type {HTMLDetailsElement} */ ($("#us
 // the settings kept on this device only, the shell's and the study on show's, each {key, label, size}; who is signed
 // in is Sign out's to forget
 /** @returns {{ key: string, label: string, size: string }[]} */
+// each tip by its words, as Settings lists those closed
+/** @type {{ [id: string]: string }} */
+const TIP_WORDS = { "recent-files": "recent files", "sign-in": "signing in", "renewal-flicker": "why the flicker" };
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && k !== SIGNED_IN && k !== AUTO_SAVE ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![SIGNED_IN, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [])).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
-  fields: () => [
-    { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
-    { key: THUMBS, label: `Show thumbnails in the ${remote.label} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
-    { key: MEMORY_TIP, label: "Show the low-memory popup", kind: "toggle", on: false, off: true, fallback: false },
-    { key: UPDATE_BUBBLE, label: "Show the popup after updates", kind: "toggle", on: false, off: true, fallback: false },
-    { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
-    { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
-    { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
-    { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
-    { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
-    { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
-    { key: SEEN_VERSION, label: "Version you saw last", kind: "text" },
-    { key: AUTO_SAVE, label: `Auto-save images from ${remote.label}, on this device`, kind: "toggle", on: "on", off: "off", fallback: "on" },
-    { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+  groups: () => [
+    { title: "Looks", fields: [
+      { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
+      { key: RESOURCES, label: "Autohide the status bar's disk, memory, network and CPU", kind: "toggle", on: "auto", off: "open", fallback: "auto" },
+    ] },
+    { title: "A slow computer", fields: [
+      { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
+      { key: UNLOAD_PYTHON, label: "Unload Python after each run", kind: "toggle", on: true, off: false, fallback: false },
+    ] },
+    { title: "Little disk space", fields: [
+      { key: AUTO_SAVE, label: "Auto-save images, on this device", kind: "toggle", on: "on", off: "off", fallback: "on" },
+    ], link: { id: "storage", label: "Manage storage…", open: () => usage("storage") } },
+    { title: "Privacy", folds: [
+      { id: "remembered", title: "Remembered from your work", action: "Clear", clears: "all", fields: [
+        { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "remembered", value: (v) => (v ? `Last ${remote.short} link: ${v}` : null) },
+        { key: RECENT, label: `Recent images from ${remote.label}`, kind: "list", name: (/** @type {{ study?: string, path?: string[], name?: unknown }} */ r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
+      ] },
+      { id: "device", title: "Kept on this device only", action: "Clear all", clears: "device", fields: [
+        { key: "device-only", label: "Kept on this device only", kind: "device", entries: deviceSettings },
+      ] },
+    ] },
+    { title: "Tips you missed", folds: [
+      { id: "dismissed", title: "Popups and tips you dismissed", action: "Show all again", clears: "all", fields: [
+        { key: TIPS, label: "Tips you closed", kind: "set", name: (id) => `Tip: ${TIP_WORDS[id] ?? id.replace(/-/g, " ")}` },
+        { key: MEMORY_TIP, label: "Low-memory popup", kind: "remembered", value: (v) => (v === true ? "The low-memory popup" : null) },
+        { key: UPDATE_BUBBLE, label: "Popup after updates", kind: "remembered", value: (v) => (v === true ? "The popup after updates" : null) },
+        { key: WELCOME, label: "The opening question", kind: "remembered", value: (v) => `The opening question: ${(/** @type {{ choice?: string }} */ (v)).choice === "anonymous" ? "go on anonymously" : "sign in"}` },
+        { key: APP_ASKED, label: "Installing the site as an app", kind: "remembered", raw: true, value: () => "The offer to install the site as an app" },
+        { key: SEEN_VERSION, label: "Version you saw last", kind: "remembered", value: (v) => `What's new, last shown for version ${v}` },
+      ] },
+    ] },
   ],
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => {
@@ -1353,6 +1395,7 @@ function pageNow() {
     ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
   ];
 }
+logView({ $, log, page: "Study page", store: remote.short });
 problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------
