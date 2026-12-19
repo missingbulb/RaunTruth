@@ -80,10 +80,11 @@ export const SHELL_CODES = Object.freeze({
   "store.delete": "{store}: deleted {v}",
   "store.share": "{store}: shared {v} with anyone with its link",
   "store.unshare": "{store}: took a sharing off {v}",
+  "store.picture": "{store}: sent its small picture of {v}",
 });
 
 // the log's code for each kind of request the remote store tells of
 export const STORE_CODES = /** @type {const} */ ({ list: "store.list", details: "store.details", read: "store.read", sharing: "store.sharing",
   create: "store.create", write: "store.write", mark: "store.mark", trash: "store.trash", delete: "store.delete", share: "store.share",
-  unshare: "store.unshare" });
+  unshare: "store.unshare", picture: "store.picture" });
 /** @typedef {keyof typeof STORE_CODES} StoreKind */
