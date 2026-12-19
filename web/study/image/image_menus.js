@@ -1,28 +1,16 @@
-// The image toolbar's two menus (req/shell/image/toolbar): Show, the viewers', the same items in every study; and Model,
-// the shell's, holding the controls a study declares as data in its study.json (`modelMenu`). A study declaring none has
-// no Model menu. Each control keeps the id its key names, which the study's code listens on.
+// The image toolbar's menu (req/shell/image/toolbar): Model, the shell's, holding the controls a study declares as data in
+// its study.json (`modelMenu`), after the walk's frame, there while the study tags areas. The views are the keys
+// legend's, so there is no Show menu. The Model menu shows while it holds a control. Each control keeps the id its key
+// names, which the study's code listens on.
 "use strict";
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
-// the viewers' own items: first the markings over the image, on or off, key 2's (req/shell/image/markings-key); then the
-// model alone, on 1, greyed out until there is a model to show; then the
-// walk's frame (req/shell/ground-truth/area-map), greyed out until the study turns it on while it is tagged; then a stack
-// in 3D or in 2D, key 3's, greyed out until a stack is open
+// the walk's frame (req/shell/ground-truth/area-map)
 /** @type {MenuControl} */
-const MARKINGS = { kind: "toggle", key: "show-markings", label: "Markings", on: true, title: "What is drawn over the image; off, the image alone (2)" };
-/** @type {MenuControl[]} */
-const SHOW = [
-  MARKINGS,
-  { kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
-    { value: "alone", label: "Model", title: "The model alone; click again for the model over the image (1)" }] },
-  { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, disabled: true, title: "The area you are working on, framed" },
-  { kind: "choice", key: "model-dim", label: "3D or 2D", value: "3d", disabled: true, options: [
-    { value: "3d", label: "3D", title: "The stack in 3D (3)" },
-    { value: "2d", label: "2D", title: "The stack in the 2D viewer, its slices flattened (3)" }] },
-];
+const FRAME = { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, title: "The area you are working on, framed" };
 
 // one declared control, as the menu draws it
 /**
@@ -65,25 +53,66 @@ function control(x) {
   return label;
 }
 
-// The two menus filled for the study on show: model, its declared controls, every one drawn
-// once; annotating: whether the person annotates rather than views, for a control the study shows in one of the two alone,
-// which mode(annotating) follows as the mode changes
+// The Model menu filled for the study on show: model, its declared controls, every one drawn once; annotating: whether
+// the person annotates rather than views, for a control the study shows in one of the two alone, which mode(annotating)
+// follows as the mode changes; framing(on): whether the study tags areas now, the walk's frame there while it does;
+// picture: the study's view pictures, as the site serves the file, whose first is drawn at the menu's top while viewing,
+// each of its elements a toggle governs shown as the toggle is (req/shell/image/model-preview)
 /** @param {Query} $ */
 export function imageMenus($) {
+  let annotating = false, framing = false, drawn = 0;
+  const frame = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > [data-frame]"));
+  const preview = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > .model-preview"));
+  // each element of the picture the toggles govern, shown while all of them are on, or while one is off where it is drawn
+  // only then
+  function sync() {
+    const pic = preview();
+    if (!pic) return;
+    for (const e of /** @type {NodeListOf<SVGElement>} */ (pic.querySelectorAll("[data-control], [data-off]"))) {
+      const ticked = (/** @type {string} */ key) => /** @type {HTMLInputElement | null} */ ($("#model-pop").querySelector(`#${CSS.escape(key)}`))?.checked ?? true;
+      const shown = e.dataset.control ? e.dataset.control.split(" ").every(ticked) : !ticked(/** @type {string} */ (e.dataset.off));
+      e.toggleAttribute("hidden", !shown);
+    }
+  }
+  $("#model-pop").addEventListener("change", sync);
+  $("#model").addEventListener("toggle", sync);
   const api = {
-    /** @param {{ model?: readonly MenuControl[], annotating?: boolean }} opts */
-    draw({ model = [], annotating = false }) {
-      redraw($("#show-pop"), ...SHOW.map(control));
-      redraw($("#model-pop"), ...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
-      api.mode(annotating);
+    /** @param {{ model?: readonly MenuControl[], annotating?: boolean, picture?: Promise<string | null> }} opts */
+    draw({ model = [], annotating: a = false, picture }) {
+      const f = control(FRAME);
+      f.dataset.frame = "";
+      redraw($("#model-pop"), f, ...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
+      api.mode(a);
+      const mine = ++drawn;
+      picture?.then((text) => {
+        if (mine !== drawn || !text) return;
+        const svg = [...new DOMParser().parseFromString(text, "image/svg+xml").documentElement.children].find((k) => k.localName === "svg");
+        if (!svg) return;
+        const pic = el("div", { className: "model-preview" });
+        pic.setAttribute("aria-hidden", "true");
+        pic.dataset.shows = "viewing";
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        pic.append(document.importNode(svg, true));
+        $("#model-pop").prepend(pic);
+        api.mode(annotating);
+        sync();
+      }, () => {});
     },
-    /** @param {boolean} annotating */
-    mode(annotating) {
+    /** @param {boolean} a */
+    mode(a) {
+      annotating = !!a;
       const all = /** @type {HTMLElement[]} */ ([...$("#model-pop").children]);
-      for (const c of all) if (c.dataset.shows) c.hidden = (c.dataset.shows === "annotating") !== !!annotating;
-      $("#model").hidden = !all.some((c) => !c.hidden);
+      for (const c of all) if (c.dataset.shows) c.hidden = (c.dataset.shows === "annotating") !== annotating;
+      api.framing(framing);
     },
-    clear() { $("#show-pop").replaceChildren(); $("#model-pop").replaceChildren(); $("#model").hidden = true; for (const m of /** @type {HTMLDetailsElement[]} */ ([$("#show"), $("#model")])) m.open = false; },
+    /** @param {boolean} on */
+    framing(on) {
+      framing = !!on;
+      const f = frame();
+      if (f) f.hidden = !framing;
+      $("#model").hidden = ![...$("#model-pop").children].some((c) => !(/** @type {HTMLElement} */ (c)).hidden && !c.classList.contains("model-preview"));
+    },
+    clear() { drawn++; $("#model-pop").replaceChildren(); $("#model").hidden = true; /** @type {HTMLDetailsElement} */ ($("#model")).open = false; },
   };
   return api;
 }

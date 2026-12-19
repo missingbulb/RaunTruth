@@ -84,9 +84,7 @@ const home = async (page) => {
   await frames(page);
 };
 const dim = async (page, d) => {
-  await page.evaluate(() => { $("#show").open = true; });
-  await page.click(`#model-dim [data-v="${d}"]`);
-  await page.evaluate(() => { $("#show").open = false; });
+  if (await page.evaluate((d) => (d === "2d") !== !!window.shellForTests.page.get("flat"), d)) await page.click("#swap-key");
   await page.mouse.move(...REST);
   await idle(page);
   await frames(page);

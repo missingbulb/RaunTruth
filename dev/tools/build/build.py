@@ -74,9 +74,11 @@ OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ex
 OFFLINE_NOT += ('study-management/panels/article.js', 'study-management/section_rail.js')
 # what Study Settings' sub-tabs share (req/setup/settings)
 OFFLINE_NOT += ('study-management/settings_rows.js',)
-# the pictures of the looks Study Setup sets (req/setup/settings/looks): the shell's, and the folder of them in each study
+# the pictures of the looks Study Setup sets (req/setup/settings/looks): the shell's, and the folder of them in each study,
+# but the view's, which the study page's Model menu shows (req/shell/image/model-preview)
 OFFLINE_NOT += ('study-management/panels/looks_areas.svg',)
 STUDY_LOOKS = os.path.dirname(study_layout.LAYOUT['looks']) + '/'
+STUDY_VIEW_LOOKS = study_layout.LAYOUT['looks'].replace('{part}', 'view')
 
 
 def wheels():
@@ -333,7 +335,7 @@ def offline_list(out):
             for f in fs:
                 path = os.path.join(d, f)
                 rel = os.path.relpath(path, app).replace(os.sep, '/')
-                if rel != OFFLINE and rel not in OFFLINE_NOT and not rel.split('/', 3)[-1].startswith(STUDY_LOOKS):
+                if rel != OFFLINE and rel not in OFFLINE_NOT and (not rel.split('/', 3)[-1].startswith(STUDY_LOOKS) or rel.split('/', 3)[-1] == STUDY_VIEW_LOOKS):
                     files.append({'path': rel, 'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest()})
     for name in OFFLINE_FILES:
         path = os.path.join(out, name)

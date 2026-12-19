@@ -43,4 +43,27 @@ const looks = (page, theme) => page.evaluate((t) => {
   await page.context().close();
 }
 
+// req/shell/image/model-preview: before an image, the Model menu opens on the study's sample picture of its model, drawn in its
+// looks, and each toggle hides what it governs there
+{
+  studyFile({ stage: "Develop" });
+  const page = await open(true);
+  await idle(page);
+  const pic = () => page.evaluate(() => {
+    const svg = document.querySelector("#model-pop .model-preview svg");
+    const probe = Object.assign(document.createElement("i"), { style: "color: var(--look-fx-mark)" }); document.body.append(probe);
+    const look = getComputedStyle(probe).color; probe.remove();
+    return svg && { look, marks: [...svg.querySelectorAll('[data-control="fx-show-marks"]')].map((e) => getComputedStyle(e).display !== "none" && getComputedStyle(e).stroke) };
+  });
+  const enabled = await page.evaluate(() => !$("#model").hidden && $("#model").getAttribute("aria-disabled") !== "true" && !$("#model").inert);
+  await page.click("#model summary");
+  const on = await pic();
+  await check(enabled && on?.marks.length === 2 && on.marks.every((m) => m === on.look),
+    "before an image the Model menu opens on the sample picture, its marks in the study's look", { enabled, on });
+  await page.click("#fx-show-marks");
+  const off = await pic();
+  await check(off?.marks.every((m) => m === false), "Marks unticked hides the marks in the picture", off);
+  await page.context().close();
+}
+
 await done();

@@ -260,8 +260,11 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Test: `studies/nor/web-tests/test_gt_actions.mjs`, `studies/nor/web-tests/test_nor_gt_actions.py`, `studies/nor/web-tests/test_gt_actions_page.py`, `studies/nor/web-tests/test_ground_truth_page.py`.
   </details>
 
-- `req/nor/show-menu` The Show menu switches each kind of marking on and off (remembered).
+- `req/nor/show-menu` The Model menu switches each kind of marking on and off (remembered).
   <details>
+
+  Changed by the owner on 2026-12-19 (`req/shell/image/toolbar`): the toolbar has no Show menu; its Frame the area is
+  the Model menu's first row while areas are tagged, and the rows below are as before.
 
   Changed by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): the Finalists' and the rejected nodes' line width and
   colour leave the menu: they are the study's looks, set on Study Setup (`req/setup/settings/looks`), and what a browser

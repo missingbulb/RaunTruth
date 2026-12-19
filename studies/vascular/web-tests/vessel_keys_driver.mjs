@@ -57,9 +57,8 @@ const state = async () => { const t = await tasks(), m = await doc(); return { a
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // what the main view shows; a row of the keys legend by its key
 const mode = () => page.evaluate(() => window.vascular.model().view);
-// the view toggles as the Show menu and the keys legend each draw them: label and pressed, in order
+// the view toggles as the keys legend draws them: label and pressed, in order
 const toggles = () => page.evaluate(() => ({
-  menu: [...document.querySelectorAll("#model-mode button, #model-dim button")].map((b) => `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(" "),
   legend: ["#alone-key", "#markings-key", "#swap-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; }).join(" "),
 }));
 // a tile's look while its key is held: its picture's dashed ring, rimmed as on or not
@@ -94,14 +93,14 @@ try {
   await page.keyboard.up("Numpad2");
   check(padBare === "image" && (await mode()) === "overlay", `2 on the number pad does the same: ${padBare}`);
   await page.click("#markings-key");
-  const keptBare = await mode(), unticked = await page.evaluate(() => !$("#show-markings").checked);
+  const keptBare = await mode(), unticked = await page.evaluate(() => !window.shellForTests.page.get("modelShown"));
   await page.click("#markings-key");
-  check(keptBare === "image" && unticked && (await mode()) === "overlay" && await page.evaluate(() => $("#show-markings").checked),
-    `clicking the 2 row keeps the lines hidden, the Show menu's Markings unticked, again shows them: ${keptBare} → ${await mode()}`);
+  check(keptBare === "image" && unticked && (await mode()) === "overlay" && await page.evaluate(() => window.shellForTests.page.get("modelShown")),
+    `clicking the 2 row keeps the lines hidden, again shows them: ${keptBare} → ${await mode()}`);
   check(!(await press("Digit2", { on: "#gt-areas" })) && (await mode()) === "overlay", "2 typed in a field does nothing");
-  await page.evaluate(() => { $("#show").open = true; });
-  check(!(await press("Digit2")) && (await mode()) === "overlay", "2 with the Show menu open does nothing");
-  await page.evaluate(() => { $("#show").open = false; });
+  await page.evaluate(() => { $("#model").open = true; });
+  check(!(await press("Digit2")) && (await mode()) === "overlay", "2 with the Model menu open does nothing");
+  await page.evaluate(() => { $("#model").open = false; });
   // 1 held hides the stack for the model alone, its box black as the 2D viewer's image is, and shows it again once let go
   const stackLit = () => page.evaluate(() => {
     const gl = $("#v3-gl"), c = document.createElement("canvas"); c.width = gl.width; c.height = gl.height;
@@ -115,7 +114,7 @@ try {
   await page.keyboard.up("1"); await frames(page);
   check(hid.lit === 0 && hid.box > 0 && (await stackLit()).lit > 0, `and hides the stack for the model alone, its box black, showing it again once let go: ${JSON.stringify(hid)}`);
   // no side by side (owner, 2026-12-08)
-  check(!(await page.$("#side-key")) && !(await page.$('#model-mode [data-v="side"]')), "there is no side by side, in the legend or the Show menu");
+  check(!(await page.$("#side-key")), "there is no side by side in the legend");
   // 3 is the 2D viewer with the widths of the whole stack drawn over it, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
   const w0 = await page.evaluate(() => $("#m-widths").checked);
   const seen = [];
@@ -131,16 +130,13 @@ try {
   const after5 = await in2d();
   check(!after5.flat && after5.in3d && !after5.shown, `letting 3 go shows the 3D view, the 2D widths with the 2D viewer gone: ${JSON.stringify(after5)}`);
 
-  // req/vascular/model/view, 2026-11-18: the Show menu and the legend hold the same toggles, a click on either
-  // keeps one for both, and a held number flips its toggle over what is kept, whatever the view
+  // req/vascular/model/view, req/shell/image/toolbar: the legend holds the views, a click on one keeps it, and a held
+  // number flips its toggle over what is kept, whatever the view
   let t = await toggles();
-  check(t.menu === "Model 3D* 2D" && t.legend === "Model Markings* 2D",
-    `the Show menu and the keys legend hold the same toggles, 3D shown: ${JSON.stringify(t)}`);
-  await page.evaluate(() => { $("#show").open = true; });
-  await page.click('#model-dim [data-v="2d"]');
-  await page.evaluate(() => { $("#show").open = false; });
+  check(t.legend === "Model Markings* 2D", `the keys legend holds the views, 3D shown: ${JSON.stringify(t)}`);
+  await page.click("#swap-key");
   t = await toggles();
-  check((await mode()) === "widths" && t.legend.endsWith("Markings* 3D") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's tile on 3 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
+  check((await mode()) === "widths" && t.legend.endsWith("Markings* 3D"), `2D clicked on the legend shows 2D, its tile on 3 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
   // in 2D the widths are the 2D viewer's layer: zoomed, they stay on the vessels and their labels keep their size on screen
   {
     const kept = await in2d();
@@ -166,14 +162,12 @@ try {
   await page.keyboard.up("1");
   check(over1 === "wmodel" && ring1.held && ring1.pressed === "true" && (await mode()) === "widths" && alone2d.flat && alone2d.shown && alone2d.vessels > 0,
     `holding 1 over what is kept shows the model alone in 2D, its widths: ${over1} ${JSON.stringify(alone2d)} → ${await mode()}`);
-  await page.evaluate(() => { $("#show").open = true; });
-  await page.click('#model-mode [data-v="alone"]');
+  await page.click("#alone-key");
   const menuOn = await mode();
-  await page.click('#model-mode [data-v="alone"]');
+  await page.click("#alone-key");
   const menuOff = await mode();
-  await page.click('#model-dim [data-v="3d"]');
-  await page.evaluate(() => { $("#show").open = false; });
-  check(menuOn === "wmodel" && menuOff === "widths" && (await mode()) === "overlay", `clicking an on toggle in the Show menu turns it off, as in the legend: ${menuOn} → ${menuOff} → ${await mode()}`);
+  await page.click("#swap-key");
+  check(menuOn === "wmodel" && menuOff === "widths" && (await mode()) === "overlay", `clicking an on tile turns it off: ${menuOn} → ${menuOff} → ${await mode()}`);
   const offer3 = (await toggles()).legend;
   await page.click("#swap-key");
   const flat2 = await mode(), offer2 = (await toggles()).legend;
@@ -186,10 +180,8 @@ try {
     return JSON.stringify({ chip: c.backgroundColor, thumb: [t.backgroundColor, t.padding, t.width, t.borderColor], label: [l.backgroundColor, l.color, l.padding] });
   }));
   check(looks[0] === looks[1], `the tile on 3 looks as the off tile on 1 does: ${looks[0]} | ${looks[1]}`);
-  // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
-  await page.evaluate(() => { $("#show").open = true; });
-  await page.click('#model-mode [data-v="alone"]');
-  await page.evaluate(() => { $("#show").open = false; });
+  // the model alone is 1: kept from its tile, the markings hidden over it show the stack alone
+  await page.click("#alone-key");
   const alone = await mode(), aloneRow = await row("1");
   await page.keyboard.down("3");
   const over3 = await mode();
