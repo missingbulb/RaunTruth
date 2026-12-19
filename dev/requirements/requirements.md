@@ -1153,7 +1153,9 @@ nobody has decided: what the page does there is not a requirement yet.
   clock, and one model icon: a cube where the image has a model, a gold cube with a lock where its model is locked
   (`req/shell/extractions/lock`), its tooltip saying who last edited the model, where Drive says, and when. An image
   whose ground truth is wanted (`req/setup/batch`) draws the eye: its row shines as a step's button does when it is
-  next (`req/shell/steps`), and a strip down its left edge reads "Wanted". The dialog no longer says what a file holds
+  next (`req/shell/steps`), and a strip down its left edge reads "Wanted". Set by the owner on 2026-12-19: Wanted is
+  drawn in the warning's amber, the strip, a faint tint and a frame, never in the blue a selected row takes, so a row
+  that is both keeps the selection's fill inside the amber frame. The dialog no longer says what a file holds
   (2D, 3D, slices, channels): a study's images are alike in that. The rows' text is not selectable. Whether each image
   has a model is read by one batch request per open, a search of each image folder for its images' model files
   (approved by the owner on 2026-12-15). Test: `web-tests/test_image_dialog_page.py`.
