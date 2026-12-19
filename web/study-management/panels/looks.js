@@ -161,7 +161,7 @@ export function panel(lent, { section, part, rows: where }) {
       for (const i of [d.colour, d.width, d.reset]) if (i) i.disabled = !editable();
     }
     paint();
-    if (part !== "cards") el.hidden = !looks.length;
+    if (part !== "cards" && el.hidden !== !looks.length) el.hidden = !looks.length;
   }
 
   return {

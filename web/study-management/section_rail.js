@@ -40,7 +40,9 @@ export function sectionRail({ rail, scroller, still, onView, onSection, onSeen }
   };
   // a section the study has nothing for is hidden, and its entry with it
   const shown = () => cards.filter((c) => !c.hidden);
-  const shownAsCards = () => { for (const a of entries) a.hidden = !!cards.find((c) => c.id === a.dataset.section)?.hidden; };
+  const shownAsCards = () => {
+    for (const a of entries) { const off = !!cards.find((c) => c.id === a.dataset.section)?.hidden; if (a.hidden !== off) a.hidden = off; }
+  };
   new MutationObserver(shownAsCards).observe(scroller, { subtree: true, attributeFilter: ["hidden"] });
 
   // the section the rail marks; the one chosen, until the page has brought it to its top; whether the mark stays on the one chosen until
