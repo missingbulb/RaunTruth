@@ -276,5 +276,4 @@ addTips([
   { n: 26, title: "How a study looks", text: "A study's owner sets the colours and widths drawn over its images, in Study Setup › Looks, with live pictures." },
   { n: 27, title: "Tag a whole folder", text: "In Study Setup, a tag put on a folder applies to every image in it." },
   { n: 28, title: "Hide, don't delete", text: "A study's owner can hide an image from the study's members in Study Setup, and it stays in place." },
-  { n: 29, title: "Who is in a study", text: "Who opens a study, hands in work or manages it is decided by sharing its Google Drive folder; there is no other list." },
 ]);

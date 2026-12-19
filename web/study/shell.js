@@ -1916,7 +1916,7 @@ const idle = idleTips({ $, readJSON, writeJSON, keepHere, has: {
   model: () => !!manifest?.python,
   areas: () => !!manifest?.groundTruth?.areas,
   annotating: () => !!manifest?.groundTruth?.actions,
-  drive: () => !!manifest && remote.study(manifest).opens,
+  store: () => !!manifest && remote.study(manifest).opens,
   keyboard: () => matchMedia("(any-pointer: fine)").matches,
   "signed-out": () => !signIn.signedIn(),
 } });

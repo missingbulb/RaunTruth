@@ -8,6 +8,7 @@ import { html, el } from "../../base/dom.js";
 import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
+import { after } from "../../base/pacing.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -105,13 +106,13 @@ export function idleTips({ $, readJSON, writeJSON, keepHere, has }) {
   };
   $("#idle-tip-off").onclick = () => { writeJSON(TIPS_OFF, true); draw(); };
   // Show me: the control rung for a few seconds, nothing darkened
-  let /** @type {ReturnType<typeof setTimeout> | undefined} */ ringing;
+  let unring = () => {};
   $("#idle-tip-show").onclick = () => {
     const t = shown, target = t?.show && /** @type {HTMLElement | null} */ (document.querySelector(t.show));
     if (!target) return;
     document.querySelector(".tip-ringed")?.classList.remove("tip-ringed");
     target.classList.add("tip-ringed"); target.scrollIntoView({ block: "nearest" });
-    clearTimeout(ringing); ringing = setTimeout(() => target.classList.remove("tip-ringed"), RING_MS);
+    unring(); unring = after(RING_MS, () => target.classList.remove("tip-ringed"));
   };
   // a control a tip teaches, used for the first time, closes that tip
   document.addEventListener("click", (e) => {

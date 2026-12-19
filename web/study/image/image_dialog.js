@@ -549,5 +549,5 @@ export function imageDialog(shell) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 15, title: "Find by tag", text: "Open Image filters the study's images by their tags: click a tag above the list to narrow it.", needs: ["drive"], show: "#load-remote" },
+  { n: 15, title: "Find by tag", text: "Open Image filters the study's images by their tags: click a tag above the list to narrow it.", needs: ["store"], show: "#load-remote" },
 ]);

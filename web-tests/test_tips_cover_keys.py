@@ -5,11 +5,11 @@ import glob
 import json
 import os
 import re
-import subprocess
 
 import pytest
+from drivers import run_driver
 
-# it drives Node to read the page's tips
+# it runs Node to read the page's tips
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,7 +48,7 @@ console.log(JSON.stringify(out));
 
 
 def page_tips():
-    out = subprocess.run(['node', '-e', READ_TIPS, os.path.join(ROOT, 'web')], capture_output=True, text=True, check=True)
+    out = run_driver(None, os.path.join(ROOT, 'web'), node_args=['-e', READ_TIPS])
     return json.loads(out.stdout)
 
 
