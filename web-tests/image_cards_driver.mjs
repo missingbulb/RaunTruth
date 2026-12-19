@@ -7,7 +7,7 @@ import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 
-const { origin, server } = await serveSite({ "/web/blank.html": '<!doctype html><meta charset=utf-8><title>blank</title><link rel="stylesheet" href="shell/image_cards.css">' });
+const { origin, server } = await serveSite({ "/web/blank.html": '<!doctype html><meta charset=utf-8><title>blank</title><link rel="stylesheet" href="base/tokens.css"><link rel="stylesheet" href="base/base.css"><link rel="stylesheet" href="shell/image_cards.css">' });
 const browser = await launch(pw), w = world(browser, origin);
 const page = await w.device().visits("/web/blank.html", { until: "none" });
 
@@ -50,6 +50,16 @@ try {
     a.mark("f1", { model: "locked", help: "Its model is locked" }); a.mark("f2", { wanted: true }); a.mark("f3", { model: "model" }); a.mark("f3", { model: null });
     const icon = (id) => { const i = a.card(id).querySelector(".model"); return { state: i.dataset.state ?? null, help: i.dataset.help ?? null, svg: !!i.querySelector("svg"), label: i.getAttribute("aria-label") }; };
     out.marks = { locked: icon("f1"), cleared: icon("f3"), wanted: [a.card("f2").classList.contains("wanted"), a.card("f2").querySelector(".strip").textContent] };
+    // Wanted in the warning's colour, apart from the selection's: a card both wanted and selected keeps the selection's fill
+    const color = (v) => { const s = document.body.appendChild(document.createElement("span")); s.style.color = `var(${v})`; const c = getComputedStyle(s).color; s.remove(); return c; };
+    const fill = (id) => getComputedStyle(a.card(id)).backgroundColor;
+    a.card("f0").setAttribute("aria-selected", "true");
+    const selectedFill = fill("f0");
+    a.card("f2").setAttribute("aria-selected", "true");
+    out.wantedLook = { strip: getComputedStyle(a.card("f2").querySelector(".strip")).backgroundColor === color("--warn"),
+      notAccent: color("--warn") !== color("--accent"), bothFill: fill("f2") === selectedFill,
+      framed: ["on", "off"].map((m) => { document.documentElement.dataset.motion = m; const c = getComputedStyle(a.card("f2")); return c.outlineStyle === "solid" && c.outlineColor === color("--warn"); }) };
+    delete document.documentElement.dataset.motion;
     a.clear();
     out.cleared = plain.children.length;
     // Study Setup's shape: slots, heads that stand, several selected
@@ -89,6 +99,8 @@ try {
   check(same(got.fold, [["sick", false]]), "a head clicked asks its host to fold or unfold it", got.fold);
   check(same(got.marks, { locked: { state: "locked", help: "Its model is locked", svg: true, label: "Locked model" }, cleared: { state: null, help: null, svg: false, label: null }, wanted: [true, "Wanted"] }),
     "mark draws the model's icon, locked or not, takes it off, and puts up the Wanted strip", got.marks);
+  check(same(got.wantedLook, { strip: true, notAccent: true, bothFill: true, framed: [true, true] }),
+    "the Wanted strip is drawn in the warning's colour, not the selection's, framed in it with motion on or off, and a card both wanted and selected keeps the selection's fill", got.wantedLook);
   check(got.cleared === 0, "clear empties the list", got.cleared);
   check(same(got.slotted, { root: "DIV", role: "row", list: ["grid", "true"], parts: ["strip", "lead", "pic", "label", "side", "trail"], lead: true, trail: true, tabs: [0, -1, -1], head: ["DIV", true, true] }),
     "with slots a card is a focusable row: the leading slot before the thumbnail, the trailing after the side; the list one tab stop; heads stand, with the host's own parts", got.slotted);
