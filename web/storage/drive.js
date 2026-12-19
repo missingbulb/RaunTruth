@@ -211,6 +211,19 @@ export const touches = (() => {
     else if (early.length < TOLD_EARLY) early.push([kind, v]);
   };
 
+  // the small pictures Drive draws, by the link a listing gave, each its file's id: the browser fetches one itself, so
+  // each fetch is read off the browser's own record of what it loaded; one shown from its memory is fetched by none
+  /** @type {Map<string, string>} */
+  const pictures = new Map();
+  let watching = false;
+  const watchPictures = () => {
+    if (watching || typeof PerformanceObserver === "undefined") return;
+    watching = true;
+    try {
+      new PerformanceObserver((list) => { for (const e of list.getEntries()) { const id = pictures.get(e.name); if (id) say("picture", item(id)); } }).observe({ type: "resource" });
+    } catch { /* a browser that records no loads tells none */ }
+  };
+
   // what a request does, read off its address, method and body: {kind, id, name, made, plain}; made: the item is new, its
   // id in the answer; plain: the words for a place that has no id of its own; null for an address that is not Drive's files
   /** @param {URL} u @param {string} method @param {string} body @returns {Touch | null} */
@@ -289,6 +302,14 @@ export const touches = (() => {
         told(touch, r.status, json, hint);
       });
       work.during(queue, "the Drive log", { quiet: true });
+    },
+    // the link of the small picture Drive draws of the file id, as the page will show it, its fetches told
+    /** @param {string} id @param {string} link */
+    pictured(id, link) {
+      pictures.delete(link); pictures.set(link, id);
+      if (pictures.size > TOLD_NAMES) pictures.delete(/** @type {string} */ (pictures.keys().next().value));
+      watchPictures();
+      return link;
     },
     // settled once every answer met so far is told
     settled: () => queue,
@@ -493,8 +514,8 @@ export const remote = (() => {
   // names, a study's files.accept (".tif,.tiff,.png"); size in bytes (null for a folder), created a Date, preview the link of Drive's own small
   // picture of the file or null, served for every image but a TIFF (Drive draws a multi-channel TIFF grey, and a TIFF
   // may be a stack, which the page pictures in 3D), sha its SHA-256 or null when Drive gives none
-  /** @param {{ name: string, thumbnailLink?: string }} f */
-  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? f.thumbnailLink : null);
+  /** @param {{ id: string, name: string, thumbnailLink?: string }} f */
+  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? touches.pictured(f.id, f.thumbnailLink) : null);
   /** @param {string} id @param {string} accept @returns {Promise<ListedFile[]>} */
   async function list(id, accept) {
     need();

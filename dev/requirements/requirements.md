@@ -3296,6 +3296,10 @@ nobody has decided: what the page does there is not a requirement yet.
   run out is not, as it touched nothing and is sent again. A request repeated straight after is one record counting
   the repeats, and the log keeps them as long as its other records (`req/shell/report/action-log`). Test:
   `web-tests/test_drive_touches.py`, `web-tests/test_log_view_page.py`.
+
+  Set by the owner on 2026-12-19, after the first version: the small picture Drive draws of a file, which the page
+  shows from the link a listing gave, is told too, by the file's name, each time the browser fetches it; one the
+  browser shows from its own memory touched nothing and is not told. Test: `web-tests/test_drive_touches.py`.
   </details>
 
 - `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.

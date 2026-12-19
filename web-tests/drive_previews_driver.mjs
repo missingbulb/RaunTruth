@@ -4,7 +4,8 @@
 // preview and what they hold with no read of their own, a stack turning while the pointer is over its row; one
 // it lacks, or one changed since it was made, is read as without it; a page opened with the copy kept reads it, and
 // a new file on Drive is downloaded again; Manage storage counts it with its study's thumbnails. Drive's own small picture
-// (req/shell/drive/dialog) shows for every photo, the file's picture of one ignored, and never for a TIFF, which may be a stack.
+// (req/shell/drive/dialog) shows for every photo, the file's picture of one ignored, and never for a TIFF, which may be a stack;
+// the log tells each one fetched (req/shell/report/drive-log).
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_previews_driver.mjs IMAGES [SHOTS]
 import { createHash } from "node:crypto";
@@ -112,6 +113,16 @@ try {
   check(!readsOf("b stack.tif"), "turning reads nothing");
 
   await page.click("#remote-dlg button[value=close]");
+
+  // req/shell/report/drive-log: each small picture of Drive's the browser fetched is told, by its file's name
+  await page.click("#user-menu summary"); await page.click("#open-log");
+  await page.waitForFunction(() => $("#log-dlg").open);
+  await page.click('#log-dlg [role=tab][data-tab="timeline"]');
+  await page.click("#log-store");
+  const pictured = await page.$$eval('#log-dlg [data-tab="timeline"] li', (li) => li.map((l) => l.textContent.trim()).filter((l) => / small picture /.test(l)));
+  check(["e photo.jpg", "f covered.png"].every((n) => pictured.some((l) => l.includes(`small picture of “${n}”`))) && pictured.every((l) => !/\.tif/.test(l)),
+    "the log tells each of Drive's small pictures the page showed, by its file's name", pictured);
+  await page.click("#log-close");
 
   // the copy kept on this device; a page opened with it reads it, and a new previews file on Drive is downloaded again
   const kept = await page.evaluate(async () => {
