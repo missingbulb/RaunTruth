@@ -14,15 +14,17 @@ import * as Mo from '../model/model.js';
 /** @typedef {ReturnType<typeof networks>} Net */
 /** @typedef {ReturnType<typeof summarize> & { nearest: ReturnType<typeof nearestVessel> }} Numbers */
 /** @typedef {Stats & { readonly p90?: number, readonly p95?: number }} HistStats */
-/** @typedef {{ readonly key: string, readonly [attr: string]: string }} GroupItem */
+/** @typedef {import("../../../../web/base/dom.js").Markup} Markup */
+/** @typedef {{ readonly key: string, readonly paths: Markup, readonly 'data-c': string, readonly class: string, readonly 'data-help': string }} GroupItem */
+/** @typedef {{ readonly key: string, readonly m: Markup }} Keyed */
 /**
  * @template T
  * @typedef {{ first(): Element | undefined, set(items: readonly T[]): void }} Kept
  */
 /**
  * @typedef {{ note: Element, tiles: Element, nets: HTMLElement, svg: Element, field: Element, route: Element, shares: Element,
- *   head: Element, paths: Element, none: Element, rest: Element, heat: Element, groups: Kept<GroupItem>, rows: Kept<string>,
- *   masks: Kept<string> }} Frame
+ *   head: Element, paths: Element, none: Element, rest: Element, heat: Element, groups: Kept<GroupItem>, rows: Kept<Keyed>,
+ *   masks: Kept<Keyed> }} Frame
  */
 
 /** @type {Map<number, Intl.NumberFormat>} */
@@ -34,7 +36,7 @@ const pct = (/** @type {number | null | undefined} */ v, d = 0) => (Number.isFin
 const COLOURED = 3;
 const tone = (/** @type {Component} */ c) => (/** @type {number} */ (c.rank) <= COLOURED ? `c${c.rank}` : 'c0');
 
-let /** @type {StudyViewer['three']} */ V, /** @type {VascularPart} */ shell, /** @type {() => Model | null} */ model = () => null,
+let /** @type {StudyViewer['three']} */ V, /** @type {VascularPart} */ shell, /** @type {VascularPart['html']} */ html, /** @type {() => Model | null} */ model = () => null,
   /** @type {[number, number][][]} */ mask = [], /** @type {[number, number][][]} */ damaged = [],
   /** @type {{ readonly [measure: string]: unknown } | null} */ last = null, /** @type {Net | null} */ net = null,
   /** @type {Numbers['nearest'] | null} */ near = null;
@@ -49,7 +51,7 @@ const $ = (/** @type {string} */ id) => document.getElementById(id);
  * @param {(s: VascularSnapshot) => Model | null} current
  */
 export function init(sh, current) {
-  shell = sh; V = sh.viewer.three; model = () => current(sh.watched.get());
+  shell = sh; html = sh.html; V = sh.viewer.three; model = () => current(sh.watched.get());
   V.onSpacing(render, shell.signal);
   sh.watched.watch('numbers', (s) => ({ m: current(s), mask: s.ui.mask }), render, { same: sh.watched.shallow });
   // the model in a line, over the box; with none, once a stack is open, how to get one
@@ -106,23 +108,22 @@ function framed(box) {
   /** @type {Element} */ (box.querySelector('#vm-far')).setAttribute('value', String(farUm));
   const q = (/** @type {string} */ sel) => /** @type {Element} */ (box.querySelector(sel)), svg = q('#vm-net-map'), route = q('.route');
   // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
-  const groups = shell.kept(svg, (/** @type {GroupItem} */ g) => /** @type {Element} */ (parsed(`<svg>${group(g)}</svg>`).firstChild), { anchor: () => route,
-    refresh: (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); } });
+  const groups = shell.kept(svg, (/** @type {GroupItem} */ g) => /** @type {Element} */ (shell.nodeOf(group(g), 'svg')), { anchor: () => route,
+    refresh: (n, g, was) => { for (const k of /** @type {const} */ (['data-c', 'class', 'data-help'])) if (g[k] !== was[k]) n.setAttribute(k, g[k]); } });
   frame = {
     note: q('.note'), tiles: q('.vm-tiles'), nets: /** @type {HTMLElement} */ (q('[data-s="nets"]')), svg, field: q('.field'), route, shares: q('[data-s="shares"]'),
     head: q('thead'), paths: q('[data-s="paths"]'), none: q('[data-s="none"]'), rest: q('[data-s="rest"]'), heat: q('[data-s="heat"]'),
-    groups, rows: shell.kept(q('tbody'), (/** @type {string} */ h) => /** @type {Element} */ (parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr'))),
-    masks: shell.kept(svg, (/** @type {string} */ h) => /** @type {Element} */ (parsed(`<svg>${h}</svg>`).firstChild), { anchor: () => groups.first() ?? route }),
+    groups, rows: shell.kept(q('tbody'), (/** @type {Keyed} */ r) => /** @type {Element} */ (shell.nodeOf(r.m, 'tbody'))),
+    masks: shell.kept(svg, (/** @type {Keyed} */ k) => /** @type {Element} */ (shell.nodeOf(k.m, 'svg')), { anchor: () => groups.first() ?? route }),
   };
   return frame;
 }
-/** @type {HTMLTemplateElement | null} */
-let tpl = null;
-const parsed = (/** @type {string} */ html) => { (tpl ||= document.createElement('template')).innerHTML = html; return /** @type {Element} */ (tpl.content.firstChild); };
+// a list item keyed by its markup
+const keyed = (/** @type {Markup} */ m) => ({ key: m.text, m });
 // el's markup written only where it is not the same
 /** @type {WeakMap<Element, string>} */
 const wrote = new WeakMap();
-const write = (/** @type {Element} */ el, /** @type {string} */ html) => { if (wrote.get(el) !== html) { wrote.set(el, html); shell.replaceChangedHTML(el, html); } };
+const write = (/** @type {Element} */ el, /** @type {Markup} */ m) => { if (wrote.get(el) !== m.text) { wrote.set(el, m.text); shell.replaceChangedHTML(el, m); } };
 const attr = (/** @type {Element} */ el, /** @type {string} */ k, /** @type {string} */ v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
 
 function render() {
@@ -138,8 +139,8 @@ function render() {
   const dmg = m.excluded_regions?.length || damaged.length ? ', damaged areas left out' : '';
   shell.summary.set({ over: `${mask.length ? `a mask of ${mask.length} area${mask.length === 1 ? '' : 's'}` : 'the whole field'}${dmg}`, rows: rows(s, net) });
   const C = net.components, big = C[0], border = C.filter((c) => c.touchesBorder).length, f = framed(box);
-  write(f.note, `Confirmed vessels ${where}${dmg}: ${fmt(s.tissueMm3 * 1e9 / 1e6, 2)} × 10⁶ µm³ of tissue, all ${m.slices} slices at ${fmt(V.S.zs, 2)} µm.`);
-  write(f.tiles, `
+  write(f.note, html`Confirmed vessels ${where}${dmg}: ${fmt(s.tissueMm3 * 1e9 / 1e6, 2)} × 10⁶ µm³ of tissue, all ${m.slices} slices at ${fmt(V.S.zs, 2)} µm.`);
+  write(f.tiles, html`
       ${tile('Vascular volume fraction', pct(s.volumeFraction, 2), '', 'the model\'s tubes, πr² along each vessel')}
       ${tile('Vessel length density', fmt(s.lengthDensity, 0), 'mm/mm³', `${fmt(s.lengthUm / 1000, 2)} mm in all`)}
       ${tile('Junction density', fmt(s.junctionDensity, 0), '/mm³', `${s.junctions} junctions · ${fmt(s.junctionsPerMm, 1)} per mm of vessel`)}
@@ -147,12 +148,12 @@ function render() {
       ${tile('Mean branch length', fmt(s.branchLength.mean), 'µm', `junction to junction, n ${s.branchLength.n}`)}
       ${tile('Sub-networks', String(C.length), '', big ? `the largest holds ${pct(big.share)} of the length · ${border} touch the border` : 'none')}`);
   if (f.nets.hidden !== !C.length) f.nets.hidden = !C.length;
-  write(f.none, C.length ? '' : '<p class="dim">No confirmed vessels to group.</p>');
+  write(f.none, C.length ? html`` : html`<p class="dim">No confirmed vessels to group.</p>`);
   map(m, f);
-  write(f.shares, C.length ? shares(C) : '');
+  write(f.shares, C.length ? shares(C) : html``);
   table(C, f);
-  write(f.paths, C.length ? hist('Longest shortest path per sub-network, µm', stats(C.map((c) => c.longestPathUm)), { d: 0, unit: 'sub-networks' }) : '');
-  write(f.rest, `<h4>Junctions and branching</h4>
+  write(f.paths, C.length ? hist('Longest shortest path per sub-network, µm', stats(C.map((c) => c.longestPathUm)), { d: 0, unit: 'sub-networks' }) : html``);
+  write(f.rest, html`<h4>Junctions and branching</h4>
     ${degreeChart(net.degrees)}
     ${hist('3D branching angle between branches at a junction, °', net.angles, { d: 0, lo: 0, hi: 180, bins: 18, unit: 'pairs' })}
     <h4>Per branch</h4>
@@ -194,7 +195,7 @@ function focus(id) {
 // a sub-network's figures, the tooltip of its place on the map
 const about = (/** @type {Component} */ c) => `${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
 
-const tile = (/** @type {string} */ label, /** @type {string} */ value, /** @type {string} */ unit, /** @type {string} */ sub) => `<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
+const tile = (/** @type {string} */ label, /** @type {string} */ value, /** @type {string} */ unit, /** @type {string} */ sub) => html`<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
 
 // the counted network from straight above, each sub-network in its colour, the largest drawn last
 /**
@@ -204,11 +205,13 @@ const tile = (/** @type {string} */ label, /** @type {string} */ value, /** @typ
 function map(m, f) {
   const W = (m.size_px[0] * m.um_per_px).toFixed(1), H = (m.size_px[1] * m.um_per_px).toFixed(1);
   attr(f.svg, 'viewBox', `0 0 ${W} ${H}`); attr(f.field, 'width', W); attr(f.field, 'height', H);
-  f.masks.set(mask.map((p) => `<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`));
-  f.groups.set(/** @type {Net} */ (net).components.slice().reverse().map((c) => ({ key: c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join(''),
-    'data-c': /** @type {string} */ (c.id), class: tone(c), 'data-help': about(c) })));
+  f.masks.set(mask.map((p) => keyed(html`<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`)));
+  f.groups.set(/** @type {Net} */ (net).components.slice().reverse().map((c) => {
+    const paths = html`${c.branchList.map((b) => html`<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`)}`;
+    return { key: paths.text, paths, 'data-c': /** @type {string} */ (c.id), class: tone(c), 'data-help': about(c) };
+  }));
 }
-const group = (/** @type {GroupItem} */ g) => `<g data-c="${shell.esc(g['data-c'])}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
+const group = (/** @type {GroupItem} */ g) => html`<g data-c="${g['data-c']}" class="${g.class}" data-help="${g['data-help']}">${g.paths}</g>`;
 
 // how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest
 /** @param {readonly Component[]} C */
@@ -216,16 +219,16 @@ function shares(C) {
   const top = C.slice(0, COLOURED), rest = C.slice(COLOURED), restShare = rest.reduce((t, c) => t + /** @type {number} */ (c.share), 0);
   /** @type {{ cls: string, share: number, label: string, id?: string }[]} */
   const parts = [...top.map((c) => ({ cls: tone(c), share: /** @type {number} */ (c.share), label: '', id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more ` }] : [])];
-  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${shell.esc(p.id)}"` : ''} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`).join('');
-  const legend = parts.map((p) => `<span${p.id ? ` data-c="${shell.esc(p.id)}"` : ''}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
-  return `<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
+  const bar = parts.map((p) => html`<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}" ${shell.attrs({ 'data-c': p.id ?? null })} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`);
+  const legend = parts.map((p) => html`<span ${shell.attrs({ 'data-c': p.id ?? null })}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`);
+  return html`<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
 }
 
-/** @type {[key: string, title: string, cell: (c: Component) => string | number][]} */
+/** @type {[key: string, title: string, cell: (c: Component) => Markup | string | number][]} */
 const COLS = [
-  ['lengthUm', 'Length µm', (c) => `<i class="${tone(c)}"></i>${fmt(c.lengthUm, 0)} <span class="dim">${pct(c.share, /** @type {number} */ (c.share) < 0.1 ? 1 : 0)}</span>`],
+  ['lengthUm', 'Length µm', (c) => html`<i class="${tone(c)}"></i>${fmt(c.lengthUm, 0)} <span class="dim">${pct(c.share, /** @type {number} */ (c.share) < 0.1 ? 1 : 0)}</span>`],
   ['junctions', 'Junct.', (c) => c.junctions],
-  ['tips', 'Tips', (c) => `${c.tips}${c.borderTips ? ` <span class="dim">(${c.borderTips} at border)</span>` : ''}`],
+  ['tips', 'Tips', (c) => html`${c.tips}${c.borderTips ? html` <span class="dim">(${c.borderTips} at border)</span>` : ''}`],
   ['branches', 'Branches', (c) => c.branches],
   ['longestPathUm', 'Longest shortest path µm', (c) => fmt(c.longestPathUm, 0)],
   ['longestTrailUm', 'Longest trail µm', (c) => `${c.trailExact ? '' : '≥ '}${fmt(c.longestTrailUm, 0)}`],
@@ -243,8 +246,8 @@ const key = (/** @type {Component} */ c, /** @type {string} */ k) => /** @type {
  */
 function table(C, f) {
   const order = C.slice().sort((a, b) => { const x = key(a, sortBy), y = key(b, sortBy), u = Number.isFinite(x) ? /** @type {number} */ (x) : -Infinity, w = Number.isFinite(y) ? /** @type {number} */ (y) : -Infinity; return sortDown ? w - u : u - w; });
-  write(f.head, C.length ? `<tr>${COLS.map(([k, t]) => `<th data-sort="${k}"${k === sortBy ? ` class="sorted ${sortDown ? 'down' : 'up'}"` : ''}>${t}</th>`).join('')}</tr>` : '');
-  f.rows.set(order.map((c) => `<tr data-c="${shell.esc(c.id)}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
+  write(f.head, C.length ? html`<tr>${COLS.map(([k, t]) => html`<th data-sort="${k}" ${shell.attrs({ class: k === sortBy ? `sorted ${sortDown ? 'down' : 'up'}` : null })}>${t}</th>`)}</tr>` : html``);
+  f.rows.set(order.map((c) => keyed(html`<tr data-c="${c.id}">${COLS.map(([, , g]) => html`<td>${g(c)}</td>`)}</tr>`)));
 }
 
 // how many confirmed vessels meet at each point: tips, points along a vessel, junctions of three and of four or more
@@ -252,18 +255,18 @@ function table(C, f) {
 function degreeChart(d) {
   const ks = [['1', 'tips'], ['2', 'along a vessel'], ['3', 'junctions'], ['4+', 'junctions']], top = Math.max(1, ...ks.map(([k]) => d[k]));
   const W = 300, H = 60, L = 6, T = 14, bw = W / ks.length;
-  const bars = ks.map(([k, what], i) => { const h = (d[k] / top) * H, x = L + i * bw + 8; return `<rect class="bar${k === '2' ? ' quiet' : ''}" x="${x}" y="${T + H - h}" width="${bw - 16}" height="${Math.max(h, 0.5)}" rx="2"><title>${d[k]} points with ${k} vessel${k === '1' ? '' : 's'} (${what})</title></rect>
+  const bars = ks.map(([k, what], i) => { const h = (d[k] / top) * H, x = L + i * bw + 8; return html`<rect class="bar${k === '2' ? ' quiet' : ''}" x="${x}" y="${T + H - h}" width="${bw - 16}" height="${Math.max(h, 0.5)}" rx="2"><title>${d[k]} points with ${k} vessel${k === '1' ? '' : 's'} (${what})</title></rect>
     <text x="${x + (bw - 16) / 2}" y="${T + H - h - 3}" text-anchor="middle" class="val">${d[k].toLocaleString('en-US')}</text>
-    <text x="${x + (bw - 16) / 2}" y="${T + H + 12}" text-anchor="middle">${k}</text><text x="${x + (bw - 16) / 2}" y="${T + H + 23}" text-anchor="middle" class="dimt">${what}</text>`; }).join('');
-  return `<div class="hist"><div>Node degree: vessels meeting at each of the model's points</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 27}">${bars}<line class="grid" x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}"/></svg></div>`;
+    <text x="${x + (bw - 16) / 2}" y="${T + H + 12}" text-anchor="middle">${k}</text><text x="${x + (bw - 16) / 2}" y="${T + H + 23}" text-anchor="middle" class="dimt">${what}</text>`; });
+  return html`<div class="hist"><div>Node degree: vessels meeting at each of the model's points</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 27}">${bars}<line class="grid" x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}"/></svg></div>`;
 }
 
 // Spatial heterogeneity: vessel length density in each cell of the grid from above, darker where denser
 /** @param {Net['grid']} g */
 function heat(g) {
   const top = Math.max(1e-9, ...g.cells.map((c) => c.density || 0)), s = g.cellUm;
-  const cells = g.cells.map((c) => (c.tissue > 0 ? `<rect x="${c.i * s}" y="${c.j * s}" width="${s}" height="${s}" class="cell${c.tissue < 0.5 ? ' part' : ''}" style="fill-opacity:${(0.06 + 0.94 * ((c.density || 0) / top)).toFixed(3)}"><title>${fmt(c.density, 0)} mm/mm³ (${fmt(c.lengthUm, 0)} µm of vessel)${c.tissue < 0.5 ? ', under half tissue: left out of the CV' : ''}</title></rect>` : '')).join('');
-  return `<div class="hist"><div>Vessel length density in ${s} µm squares from above: CV <b>${fmt(g.cv, 2)}</b> <span class="dim">over ${g.density.n} squares at least half tissue, ${fmt(g.density.min, 0)}–${fmt(g.density.max, 0)} mm/mm³</span></div>
+  const cells = g.cells.map((c) => (c.tissue > 0 ? html`<rect x="${c.i * s}" y="${c.j * s}" width="${s}" height="${s}" class="cell${c.tissue < 0.5 ? ' part' : ''}" style="fill-opacity:${(0.06 + 0.94 * ((c.density || 0) / top)).toFixed(3)}"><title>${fmt(c.density, 0)} mm/mm³ (${fmt(c.lengthUm, 0)} µm of vessel)${c.tissue < 0.5 ? ', under half tissue: left out of the CV' : ''}</title></rect>` : ''));
+  return html`<div class="hist"><div>Vessel length density in ${s} µm squares from above: CV <b>${fmt(g.cv, 2)}</b> <span class="dim">over ${g.density.n} squares at least half tissue, ${fmt(g.density.min, 0)}–${fmt(g.density.max, 0)} mm/mm³</span></div>
     <svg class="vm-heat" viewBox="0 0 ${g.nx * s} ${g.ny * s}">${cells}</svg>
     <div class="vm-scale"><span>0</span><i></i><span>${fmt(top, 0)} mm/mm³</span></div></div>`;
 }
@@ -276,21 +279,21 @@ function heat(g) {
  */
 function hist(label, s, { d = 1, lo: lo0, hi: hi0, bins = 20, marks, unit = 'branches' } = {}) {
   const W = 300, H = 60, L = 30, T = 6;
-  if (!s.n) return `<div class="hist"><div>${label}: none</div></div>`;
+  if (!s.n) return html`<div class="hist"><div>${label}: none</div></div>`;
   const lo = lo0 ?? /** @type {number} */ (s.min), hi = hi0 ?? (s.max === s.min ? /** @type {number} */ (s.min) + 1 : /** @type {number} */ (s.max)), cnt = new Array(bins).fill(0);
   for (const x of s.v) cnt[Math.max(0, Math.min(bins - 1, Math.floor(((x - lo) / (hi - lo)) * bins)))]++;
   const top = Math.max(...cnt), bw = W / bins, X = (/** @type {number} */ v) => L + Math.min(W, Math.max(0, ((v - lo) / (hi - lo)) * W)), Y = (/** @type {number} */ c) => T + H - (c / top) * H;
-  const ticks = [...new Set([0, top])].map((t) => `<line class="grid" x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t >= 1e4 ? Math.round(t / 1e3) + 'k' : t}</text>`).join('');
-  const bars = cnt.map((c, k) => `<rect class="bar" x="${L + k * bw + 0.5}" y="${Y(c)}" width="${bw - 1}" height="${T + H - Y(c)}"><title>${c} ${unit}, ${fmt(lo + (k * (hi - lo)) / bins, d)}–${fmt(lo + ((k + 1) * (hi - lo)) / bins, d)}</title></rect>`).join('');
+  const ticks = [...new Set([0, top])].map((t) => html`<line class="grid" x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t >= 1e4 ? Math.round(t / 1e3) + 'k' : t}</text>`);
+  const bars = cnt.map((c, k) => html`<rect class="bar" x="${L + k * bw + 0.5}" y="${Y(c)}" width="${bw - 1}" height="${T + H - Y(c)}"><title>${c} ${unit}, ${fmt(lo + (k * (hi - lo)) / bins, d)}–${fmt(lo + ((k + 1) * (hi - lo)) / bins, d)}</title></rect>`);
   const sd = s.sd || 0, mid = (lo + hi) / 2;
   // under the bars the SD band; over them the mean, or the marks asked for, each named
-  const under = marks ? '' : `<rect class="sd" x="${X(/** @type {number} */ (s.mean) - sd)}" y="${T}" width="${X(/** @type {number} */ (s.mean) + sd) - X(/** @type {number} */ (s.mean) - sd)}" height="${H}"/>`;
+  const under = marks ? '' : html`<rect class="sd" x="${X(/** @type {number} */ (s.mean) - sd)}" y="${T}" width="${X(/** @type {number} */ (s.mean) + sd) - X(/** @type {number} */ (s.mean) - sd)}" height="${H}"/>`;
   const over = marks
-    ? marks.map(([name, v], k) => `<line class="mark" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + H}"/><text class="marktext" x="${X(v) + (v > mid ? -2 : 2)}" y="${T + 8 + 9 * k}" text-anchor="${v > mid ? 'end' : 'start'}">${name}</text>`).join('')
-    : `<line class="mean" x1="${X(/** @type {number} */ (s.mean))}" x2="${X(/** @type {number} */ (s.mean))}" y1="${T}" y2="${T + H}"/>`;
-  const head = marks ? `median <b>${fmt(s.med, d)}</b>, 90th ${fmt(s.p90, d)}, 95th ${fmt(s.p95, d)}, mean ${fmt(s.mean, d)}, n ${s.n.toLocaleString('en-US')}`
-    : `mean <b>${fmt(s.mean, d)}</b> ± ${fmt(sd, d)} SD, median ${fmt(s.med, d)}, n ${s.n.toLocaleString('en-US')}`;
-  return `<div class="hist"><div>${label}: ${head}</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 14}">
+    ? marks.map(([name, v], k) => html`<line class="mark" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + H}"/><text class="marktext" x="${X(v) + (v > mid ? -2 : 2)}" y="${T + 8 + 9 * k}" text-anchor="${v > mid ? 'end' : 'start'}">${name}</text>`)
+    : html`<line class="mean" x1="${X(/** @type {number} */ (s.mean))}" x2="${X(/** @type {number} */ (s.mean))}" y1="${T}" y2="${T + H}"/>`;
+  const head = marks ? html`median <b>${fmt(s.med, d)}</b>, 90th ${fmt(s.p90, d)}, 95th ${fmt(s.p95, d)}, mean ${fmt(s.mean, d)}, n ${s.n.toLocaleString('en-US')}`
+    : html`mean <b>${fmt(s.mean, d)}</b> ± ${fmt(sd, d)} SD, median ${fmt(s.med, d)}, n ${s.n.toLocaleString('en-US')}`;
+  return html`<div class="hist"><div>${label}: ${head}</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 14}">
     ${ticks}${under}<g>${bars}</g>${over}
     <text x="${L}" y="${T + H + 12}">${fmt(lo, d)}</text><text x="${L + W}" y="${T + H + 12}" text-anchor="end">${fmt(hi, d)}</text></svg></div>`;
 }

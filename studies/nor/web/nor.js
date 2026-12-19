@@ -18,7 +18,7 @@ import * as summaryBox from "./summary-box/summary.js";
 /** @import { StepType } from "./model/walk.js" */
 /** @import { StoreSource } from "../../../web/storage/drive.js" */
 /**
- * @typedef {{ pass: boolean, fails: boolean, nums: boolean, lines: boolean, passW: number, passC: string, failW: number, failC: string, gtPass: boolean, gtAdded: boolean, gtFrame: boolean }} ShowSettings the Show menu
+ * @typedef {{ pass: boolean, fails: boolean, nums: boolean, lines: boolean, gtPass: boolean, gtAdded: boolean, gtFrame: boolean }} ShowSettings the Show menu
  * @typedef {{ pad: number, align: boolean, borders: boolean, bars: boolean, lenImg: boolean, lenCard: boolean, adjust: boolean }} CardOptions the cards' options
  * @typedef {{ run: Run | null, back: readonly string[], dir: number, went: number, show: Readonly<ShowSettings> | null, opt: Readonly<CardOptions> | null }} NorView
  * @typedef {{ selected: NodeIndex, hover: unknown, task: string, area: number }} NorKeys
@@ -43,7 +43,7 @@ export function mount(shell) {
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
   // the gt keys switch the markings of the ground-truth tasks (req/nor/truth/marks)
-  const SHOW_DEFAULTS = { pass: true, fails: true, nums: true, lines: true, passW: 1, passC: "#ff69c8", failW: 1, failC: "#008cff",
+  const SHOW_DEFAULTS = { pass: true, fails: true, nums: true, lines: true,
     gtPass: true, gtAdded: true, gtFrame: true };
   // the cards open with everything needed to check and adjust lengths
   const CARD_DEFAULTS = { pad: 4, align: true, borders: true, bars: true, lenImg: true, lenCard: false, adjust: true };

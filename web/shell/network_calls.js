@@ -5,10 +5,11 @@
 "use strict";
 import { after } from "../base/pacing.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML } from "../base/dom.js";
 
 const RECORDED = 200;
 
-/** @typedef {{ name: string, logo: string, own?: boolean }} Server */
+/** @typedef {{ name: string, logo: import("../base/dom.js").Markup, own?: boolean }} Server */
 /** @typedef {"painted" | "superseded" | "failed"} Outcome */
 /** @typedef {{ server: string, what: string, into: string, outcome: Outcome }} Filled */
 // what ends a call, with the error it failed with if it did; says(what) renames what it reads
@@ -17,7 +18,7 @@ const RECORDED = 200;
 /** @typedef {{ readonly current: boolean, done(): boolean, failed(err?: unknown): boolean, superseded(): boolean }} Slot */
 /** @typedef {ReturnType<typeof networkCalls>} NetworkCalls */
 
-// bar: the element the calls in flight show in; servers: {key: {name, logo: SVG markup, own}}, own for a server whose client tells
+// bar: the element the calls in flight show in; servers: {key: {name, logo: SVG Markup, own}}, own for a server whose client tells
 // each of its requests itself (begin), so that what the page waits on from it shows only while a request is out
 // (req/shell/drive/storage), not while an answer comes from memory or this device; failedFor: how long a failure stays said, ms;
 // say(text, err): the page's status line
@@ -53,7 +54,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     if (c) return c;
     c = document.createElement("span");
     c.className = "net-call"; c.dataset.server = key; c.setAttribute("role", "status");
-    c.innerHTML = `<span class="net-logo" aria-hidden="true">${servers[key].logo}</span><span class="net-text"></span>`;
+    setHTML(c, html`<span class="net-logo" aria-hidden="true">${servers[key].logo}</span><span class="net-text"></span>`);
     chips.set(key, c); bar.append(c);
     return c;
   }
@@ -127,7 +128,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
   function waitIn(el, says) {
     const wait = document.createElement("div");
     wait.className = "net-wait";
-    wait.innerHTML = '<span class="net-bar"></span><span class="net-say"></span>';
+    setHTML(wait, html`<span class="net-bar"></span><span class="net-say"></span>`);
     /** @type {Element} */ (wait.querySelector(".net-say")).textContent = says;
     wait.setAttribute("role", "progressbar"); wait.setAttribute("aria-label", says.replace(/…$/, ""));
     redraw(el, wait);

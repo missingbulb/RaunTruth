@@ -9,6 +9,7 @@
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id), and, where it offers it, together(ids): the files a save writes together.
 "use strict";
+import { lookSetOf } from "../formats/looks.js";
 import { locksOf } from "../formats/marks.js";
 import { AT_ONCE, limiter } from "./in_flight.js";
 import { rulesWithoutHidden, withoutHidden } from "../formats/tags.js";
@@ -85,6 +86,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * @typedef {{ um: number, by: string | null }} Spacing
  */
 /** @typedef {{ areas: number | null, ring: string | null }} Truth */
+/** @import { LookSet } from "../formats/looks.js" */
 /**
  * The study's hide rules (req/shell/data/hidden)
  * @typedef {{ hide: string[] }} Look
@@ -109,7 +111,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean }} ReadOptions */
 // who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
@@ -317,7 +319,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
     stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
     spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), showArticle: doc?.show_article === true, channels: Array.isArray(doc?.channels) ? doc.channels : null,
-    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), previewFiles, summaryFiles, previewShas,
+    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), looks: lookSetOf(doc?.looks), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { value, previews, summaries });
   if (value.file) settingsSeen.set(root, value.file);
@@ -738,14 +740,6 @@ const readsOf = (r) => ({ all: (id) => r.all(id).orThrow(), named: (folder, name
   ...(r.name ? { exists: (id) => /** @type {NonNullable<ReadingStore["name"]>} */ (r.name)(id).answer().then((a) => { const o = a.peek(); if (o.kind === "ok" || o.kind === "missing") return o.kind === "ok"; a.orThrow(); return false; }) } : {}) });
 /** @type {(remote: ReadingStore & { fresh?: ReadingStore }) => RootReader} */
 export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
-// What writes a file beside an image, for a save the page makes of a file of its own there (an image's areas)
-/** @param {RootWriter} writer */
-export const fileWriter = (writer) => ({
-  /** @param {string} parent @param {string} name @param {Blob} blob */
-  create: (parent, name, blob) => writer.create(parent, name, blob).orThrow(),
-  /** @param {string} id @param {Blob} blob */
-  replace: (id, blob) => writer.replace(id, blob).orThrow(),
-});
 
 // An index's entries with no hidden tags key, which the page never writes there and a file edited by hand may hold
 /** @template {{ images: IndexImage[] }} I @param {I} ix @returns {I} */

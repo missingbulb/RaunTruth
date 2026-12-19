@@ -9,16 +9,16 @@ import { SAMPLES } from '../model/model_items.js';
 /** @typedef {(p: { readonly x: number, readonly y: number }) => [number, number]} ToCard */
 /** @typedef {(c: CanvasRenderingContext2D, at: ToCard, k: number, dpr: number) => void} Mark */
 
-// the shell's 3D view (viewer3d.js `three`)
+// the shell's 3D view (viewer3d.js `three`), and a look's colour as the shell gives it now
 /** @type {StudyViewer['three'] | null} */
 let V = null;
-/** @param {StudyViewer['three']} view */
-export function init(view) { V = view; }
+let look = (/** @type {string} */ _key) => '';
+/** @param {StudyViewer['three']} view @param {(key: string) => string} colour */
+export function init(view, colour) { V = view; look = colour; }
 
 const CARD_PX = 168;           // a picture, CSS pixels square, unless asked for another size
 const MIN_HALF_UM = 12;        // the least the picture shows around its item, each way
-// the model in green and the item in white, as the overlay draws them
-const MODEL = 'rgba(0,255,0,.75)', ITEM = '#fff';
+// the model and the item in the study's looks card-model and card-item
 
 // ---------- a card's picture ----------
 // image µm to volume pixels: the model's own size against the volume's, so binning never matters
@@ -66,7 +66,7 @@ function picture(cv, m, box, mark, px = CARD_PX, byDepth = false) {
   const k = cv.width / (w / sx), at = /** @returns {[number, number]} */ (/** @type {{ readonly x: number, readonly y: number }} */ p) => [(p.x - x0 / sx) * k, (p.y - y0 / sy) * k];
   c.lineCap = 'round'; c.lineJoin = 'round';
   // the rest of the model, thin, so the item's neighbours are in view too
-  c.strokeStyle = MODEL; c.lineWidth = dpr;
+  c.strokeStyle = look('card-model'); c.lineWidth = dpr;
   m.segments.forEach((s, i) => {
     if (!Mo.live(s)) return;
     const a = /** @type {Point} */ (m.nodes.get(s.a)), b = /** @type {Point} */ (m.nodes.get(s.b));
@@ -91,7 +91,7 @@ export function vesselPicture(cv, m, v, px) {
     // drawn opaque apart and laid on once, so the band's pieces never stack into beads
     if (v.width != null) {
       const band = document.createElement('canvas'); band.width = c.canvas.width; band.height = c.canvas.height;
-      const b = /** @type {CanvasRenderingContext2D} */ (band.getContext('2d')); b.lineCap = 'round'; b.strokeStyle = '#fff';
+      const b = /** @type {CanvasRenderingContext2D} */ (band.getContext('2d')); b.lineCap = 'round'; b.strokeStyle = look('card-item');
       for (let i = 1; i < v.path.length; i++) {
         const p = v.path[i - 1], q = v.path[i], r = ((p.r ?? q.r ?? 0) + (q.r ?? p.r ?? 0)) / 2;
         b.lineWidth = Math.max(2 * r * k, dpr);
@@ -99,12 +99,12 @@ export function vesselPicture(cv, m, v, px) {
       }
       c.globalAlpha = .18; c.drawImage(band, 0, 0); c.globalAlpha = 1;
     }
-    c.strokeStyle = ITEM; c.globalAlpha = .85; c.lineWidth = dpr;
+    c.strokeStyle = look('card-item'); c.globalAlpha = .85; c.lineWidth = dpr;
     c.beginPath(); c.moveTo(...at(v.path[0])); for (const p of v.path) c.lineTo(...at(p)); c.stroke(); c.globalAlpha = 1;
     for (const [p, e] of /** @type {[CurvePoint, EndKind][]} */ ([[v.path[0], v.ends[0]], [v.path.at(-1), v.ends[1]]])) {
       const [x, y] = at(p); c.beginPath();
-      if (e === 'junction') { c.arc(x, y, 4 * dpr, 0, 2 * Math.PI); c.strokeStyle = ITEM; c.lineWidth = 1.5 * dpr; c.stroke(); }
-      else { c.arc(x, y, 2.5 * dpr, 0, 2 * Math.PI); c.fillStyle = ITEM; c.fill(); }
+      if (e === 'junction') { c.arc(x, y, 4 * dpr, 0, 2 * Math.PI); c.strokeStyle = look('card-item'); c.lineWidth = 1.5 * dpr; c.stroke(); }
+      else { c.arc(x, y, 2.5 * dpr, 0, 2 * Math.PI); c.fillStyle = look('card-item'); c.fill(); }
     }
   }, px);
 }
@@ -154,7 +154,7 @@ export function junctionPicture(cv, m, j, px, byDepth = false) {
   const r = junctionHalf(j) / 1.15;
   picture(cv, m, [j.x - r, j.y - r, j.x + r, j.y + r], (c, at, k, dpr) => {
     // its branches as far as their next point, in white
-    c.strokeStyle = ITEM; c.lineWidth = 1.5 * dpr;
+    c.strokeStyle = look('card-item'); c.lineWidth = 1.5 * dpr;
     m.segments.forEach((s, i) => {
       if (!Mo.live(s) || (s.a !== j.id && s.b !== j.id)) return;
       const pts = Mo.sampleSegment(m, i, SAMPLES).map(at);

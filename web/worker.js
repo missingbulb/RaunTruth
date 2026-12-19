@@ -4,7 +4,8 @@
 // Messages out while a study loads: progress {text}, ready {info}, error {text}; the rest are the bridge's.
 // A module worker: its imports are fetched with CORS, so the service worker can cache them.
 import { bridge } from "./study/bridge.js";
-import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./study/python_files.js";
+import { hostLoad } from "./formats/package_host.js";
+import { CORE, PYODIDE, NOT_HERE, NOT_ANSWERED, packagesOf, studyModules, codeHash } from "./study/python_files.js";
 import { tiffCodecs } from "./formats/tiff_codecs.js";
 import { complete } from "./storage/study_layout.js";
 import { describeError, installErrorCapture } from "./base/error_capture.js";
@@ -36,7 +37,7 @@ let /** @type {Python | undefined} */ py, /** @type {LoadedStudy | undefined} */
 const first = new URL(self.location.href).searchParams.get("study");
 // Python itself starts once, while the first study's packages download
 /** @type {Promise<Python>} */
-const python = import(PYODIDE + "pyodide.mjs").then(({ loadPyodide }) => loadPyodide({ indexURL: PYODIDE }));
+const python = hostLoad("python", () => import(PYODIDE + "pyodide.mjs").then(({ loadPyodide }) => loadPyodide({ indexURL: PYODIDE })));
 python.catch(() => {}); // reported where it is awaited
 const unpacked = new Set(); // the wheels already in Python's site-packages, by URL
 // the release's files, from which the importer knows the study's modules; none where the site has no list
@@ -65,13 +66,13 @@ async function loading(id) {
   // up front, about 100 MB more memory. A package missing here fails loudly as an ImportError.
   // They download while Python itself downloads and starts.
   stage = "Downloading Python and packages"; expected = Infinity; heads = 0; sized = true; got = 0; total = 0;
-  const wheels = (async () => {
+  const wheels = hostLoad("python", async () => {
     const [lock, vendored] = await Promise.all([fetch(PYODIDE + "pyodide-lock.json"), fetch("vendor/wheels.json")].map(async (r) => (await r).json()));
     const list = packagesOf(m.python, lock, vendored, new URL("vendor/", self.location.href).href).filter((w) => !unpacked.has(w.url));
     expected = list.length;
     if ((await kept([...(py ? [] : CORE), ...list.map((w) => w.url)])) && stage) stage = py ? "Reading the packages" : "Starting Python and reading its packages";
     return Promise.all(list.map(async (w) => ({ url: w.url, buf: await fetchWheel(w) })));
-  })();
+  });
   wheels.catch(() => {}); // a failed download is reported where it is awaited, after Python starts
   py = await offline(python);
   if (stage) stage = stage.startsWith("Downloading") ? "Downloading packages" : "Reading the packages";
@@ -134,7 +135,7 @@ study = importlib.import_module(entry)
  * @param {Promise<T>} p
  * @returns {Promise<T>}
  */
-const offline = (p) => p.catch((e) => { stage = null; throw navigator.onLine && !(e instanceof TypeError) ? e : new Error(NOT_HERE); });
+const offline = (p) => p.catch((e) => { stage = null; throw !navigator.onLine ? new Error(NOT_HERE) : e instanceof TypeError ? new Error(NOT_ANSWERED) : e; });
 // the study's own modules, fetched as they are imported: a request the network did not answer fails the import
 // with a NetworkError, from inside Python
 /**
@@ -142,7 +143,11 @@ const offline = (p) => p.catch((e) => { stage = null; throw navigator.onLine && 
  * @param {() => T} run
  * @returns {T}
  */
-const unreached = (run) => { try { return working(run); } catch (e) { throw !navigator.onLine || /NetworkError/.test(String(/** @type {{ message?: string } | null | undefined} */ (e)?.message || e)) ? new Error(NOT_HERE) : e; } };
+const unreached = (run) => {
+  try { return working(run); } catch (e) {
+    throw !navigator.onLine ? new Error(NOT_HERE) : /NetworkError/.test(String(/** @type {{ message?: string } | null | undefined} */ (e)?.message || e)) ? new Error(NOT_ANSWERED) : e;
+  }
+};
 
 // the packages' download, counted for the status bar while Python starts
 let /** @type {string | null} */ stage = "Downloading Python and packages", expected = Infinity, heads = 0, sized = true, got = 0, total = 0, shown = 0;
@@ -216,7 +221,7 @@ async function handle(m) {
 /** @param {Error & { type?: string }} err */
 function failed(err) {
   const python = err?.name === "PythonError";
-  post({ type: "error", text: String(err?.message || err), offline: err?.message === NOT_HERE,
+  post({ type: "error", text: String(err?.message || err), offline: err?.message === NOT_HERE || err?.message === NOT_ANSWERED,
     ...(python ? { pyType: String(err.type || ""), trace: String(err.message) } : {}), stack: String(err?.stack || "") });
 }
 // a message waits for the one before it: the first study loads before anything is asked of it

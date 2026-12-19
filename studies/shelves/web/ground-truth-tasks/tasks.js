@@ -229,10 +229,10 @@ export function mount(shell, { FIELD }) {
       const [x0, y0, x1, y1] = turned(r, b.turn || 0), X = x0 * cv.width, Y = y0 * cv.height, w = (x1 - x0) * cv.width, h = (y1 - y0) * cv.height;
       const thick = k === focused ? 2 : 1;
       g.lineWidth = lw * thick + 2; g.strokeStyle = "#000"; g.strokeRect(X, Y, w, h);
-      g.lineWidth = lw * thick; g.strokeStyle = FIELD[k].colour; g.strokeRect(X, Y, w, h);
+      g.lineWidth = lw * thick; g.strokeStyle = /** @type {string} */ (shell.look(`field-${k}`).colour); g.strokeRect(X, Y, w, h);
       const fs = Math.max(10, lw * 5);
       g.font = `bold ${fs}px sans-serif`; g.fillStyle = "#000"; g.fillRect(X, Y, fs * 0.9, fs * 1.1);
-      g.fillStyle = FIELD[k].colour; g.fillText(FIELD[k].letter, X + fs * 0.12, Y + fs * 0.92);
+      g.fillStyle = /** @type {string} */ (shell.look(`field-${k}`).colour); g.fillText(FIELD[k].letter, X + fs * 0.12, Y + fs * 0.92);
     }
   }
   let painting = 0;
@@ -290,7 +290,7 @@ export function mount(shell, { FIELD }) {
         rows.append(sw);
       }
       const row = /** @type {HTMLElement} */ (shell.template("bs-field").firstElementChild);
-      row.style.setProperty("--field", FIELD[k].colour);
+      row.style.setProperty("--field", `var(--look-field-${k})`);
       /** @type {Element} */ (row.querySelector(".bs-chip")).textContent = FIELD[k].letter;
       const t = /** @type {HTMLInputElement} */ (row.querySelector("input"));
       Object.assign(t, { value: valueOf(b, k), placeholder: k === "title" ? "The title, as printed" : `${FIELD[k].name}, as printed` });

@@ -102,6 +102,24 @@ await check(JSON.stringify(await rows()) === '["a.tif"]' && JSON.stringify(await
 await chip("damaged-slide");
 await close();
 
+// req/shell/rendering/outside-text: a file, a tag and a description named with markup show as the text they are, and
+// nothing in them runs
+const named = 'x&<img src=x onerror="window.__pwned=1">.tif', tagged = "<i>tag</i>", described = "<b>d</b> & 'q'";
+const nasty = data.holds(image.bytes(named, 103));
+root.indexes([...three, entry(nasty, [tagged], { description: described })]);
+await opened();
+await orMissed(page.waitForFunction((n) => [...document.querySelectorAll("#remote-list .item .name")].some((e) => e.textContent === n), named, { timeout: STEP }));
+const shown = await page.evaluate((n) => {
+  const row = [...document.querySelectorAll("#remote-list .item")].find((r) => r.querySelector(".name")?.textContent === n);
+  return { desc: row?.querySelector(".desc")?.textContent, tags: [...(row?.querySelectorAll(".tag-chip") ?? [])].map((c) => c.textContent),
+    chips: [...document.querySelectorAll("#remote-chips .chip")].map((c) => c.textContent),
+    made: document.querySelectorAll("#remote-list img, #remote-list i, #remote-list b, #remote-chips i").length, ran: "__pwned" in window };
+}, named);
+await check(shown.desc === described && JSON.stringify(shown.tags) === JSON.stringify([tagged]) && shown.chips.includes(tagged) && shown.made === 0 && !shown.ran,
+  "a name, a tag and a description holding markup show as their text: no element is made of them and nothing in them runs", shown);
+await close();
+root.indexes(three);
+
 // an image indexed since the dialog last opened is listed on the next open, read by one request for the index file
 const d = data.holds(image.bytes("d.tif", 100));
 root.indexes([...three, entry(d, ["group:sick"])]);

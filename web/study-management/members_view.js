@@ -6,7 +6,8 @@
 import { store as remote } from "../storage/storage.js";
 import { studyPlace } from "../storage/study_root.js";
 import { RECENT } from "../base/follows.js";
-import { agoTag, agoWords, esc, sizeText } from "../base/text.js";
+import { agoWords, sizeText } from "../base/text.js";
+import { agoTag } from "../base/age_tag.js";
 import { imageDialog, standingOf } from "../study/image/image_dialog.js";
 import { imageKeeping } from "../study/image/image_keeping.js";
 import { truthReader } from "../study/truth/truth_tagger.js";
@@ -29,7 +30,7 @@ export function membersView({ $, readJSON, writeJSON, signIn, manifest, offline 
   const keeping = imageKeeping({ st: { W: 0, H: 0, pictured: null }, diskBar: () => {}, view: null, get manifest() { return manifest(); } });
   // what opens an image, which a dialog that opens nothing never calls
   const opensNothing = () => { throw new Error("As members see it opens no image"); };
-  const dialog = imageDialog({ $, readJSON, writeJSON, signIn, place, esc, sizeText, agoTag, agoWords, RECENT,
+  const dialog = imageDialog({ $, readJSON, writeJSON, signIn, place, sizeText, agoTag, agoWords, RECENT,
     idOf: keeping.idOf, thumbUrl: keeping.thumbUrl, keptIds: keeping.keptIds, turning: keeping.turning,
     recentHere: (list) => list.filter((r) => r.study === manifest()?.id),
     truth: truthReader(place),

@@ -4,6 +4,8 @@ export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
 // what the page says when a study's Python is needed and not all on this device with no network to fetch it
 // (req/shell/offline/default)
 export const NOT_HERE = "This study's Python is not on this device, and the internet cannot be reached. Open the study once online, or use Make Available Offline in Manage storage.";
+// ...and online, the server it comes from not answering (down, or refused on this network)
+export const NOT_ANSWERED = "This study's Python is not on this device, and the server it comes from did not answer. Try again in a while, or on another network.";
 // Python itself: what loadPyodide fetches before any package
 /** @type {string[]} */
 export const CORE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"].map((f) => PYODIDE + f);

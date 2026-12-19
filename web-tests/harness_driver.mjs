@@ -10,7 +10,7 @@ import path from "node:path";
 import { pw, launch, expecting, siteOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
-import { until, idle } from "./page_until.mjs";
+import { until, idle, untilHeard } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { bounded } from "./page_bound.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -40,7 +40,32 @@ const working = (ms) => {
   if (ms !== null) setTimeout(window.finishWork, ms); // waits on purpose (no event): the work's own end, after the test's next step
 };
 const got = (u) => page.evaluate((u) => fetch(u).then((r) => r.text()), u);
+// the page's work under way, waiting on a Drive call the test holds (call) or on nothing, and done set once timer ms have
+// passed on a deadline of the page's where timer is given; then wait, saying how long it took and how it ended
+async function holding(call, wait, timer = null) {
+  const drive = googleDrive(page.context()), kept = held();
+  drive.hold = () => kept.hold();
+  await page.evaluate(([call, timer]) => {
+    window.shellForTests = { work: { pending: 1, started: 1, doing: [call ? "a listing" : "a save on its way"] } };
+    if (call) fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0);
+    if (timer) window.realWorldClock.real.setTimeout(() => { window.done = true; }, timer); // waits on purpose (no event): a deadline of the page's, kept as its pacing keeps one
+  }, [call, timer]);
+  if (call) await kept.asked;
+  const t0 = Date.now();
+  try { console.log("ended: " + await wait()); } catch (e) { console.log("ended: " + String(e.message).split("\n")[0]); } finally {
+    console.log("waited " + (Date.now() - t0));
+    drive.hold = () => null; kept.release();
+    await expecting(/status of 401/, () => page.evaluate(() => { shellForTests.work.pending = 0; shellForTests.work.doing = []; }), { maybe: true });
+  }
+}
 const CASES = {
+  // a wait nothing left can end (req/checks/test-waits/stalls): the test holding the call the page's work waits on, or
+  // the page's work waiting on nothing on its way; and one a page timer ends, with and without a call held
+  stallheld: () => holding(true, () => until(page, () => window.never)),
+  stallheard: () => holding(true, () => untilHeard(() => false, () => new Promise(() => {}))),
+  stallwork: () => holding(false, () => until(page, () => window.never)),
+  stalltimer: () => holding(false, () => until(page, () => window.done), 3000),
+  stallheldtimer: () => holding(true, () => until(page, () => window.done), 3000),
   settings: async () => {
     console.log("unset: " + (await got("/web/config.js")).slice(0, 15));
     siteOf(browser).settings.env = { GOOGLE_API_KEY: "the-key", GOOGLE_CLIENT_ID: "the-client" };

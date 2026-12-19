@@ -14,11 +14,10 @@ export const panels = "tasks.html", style = "tasks.css";
 /** @import { Step, StepKind, WalkUi, WalkView, WalkPatch, AreaProgress } from "../model/walk.js" */
 /** @import { MgPartShell, MgSnapshot, Tool } from "../microglia.js" */
 
-// thumbs up and down (Lucide, ISC licence): the tagger's verdict on a cell
-const THUMB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
-
 /** @param {MgPartShell} shell @returns {PartHooks<string, import("../model/gt_actions.js").Doc>["ground-truth-tasks"]} */
 export function mount(shell) {
+  // thumbs up and down (Lucide, ISC licence): the tagger's verdict on a cell
+  const THUMB = shell.html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
   const { $ } = shell, st = shell.state, el = shell.svg, AREAS = shell.tasks.areas, w = shell.watched;
   const areaKey = /** @param {number} a */ (a) => "a" + a;
   const countOf = /** @param {number | null} n */ (n) => (n ?? 0) ** 2;
@@ -111,7 +110,7 @@ export function mount(shell) {
     ctx.setTransform(s * dpr, 0, 0, s * dpr, -sx * s * dpr, -sy * s * dpr);
     const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(st.W, sx + 2 * halfW) - cx0, ch = Math.min(st.H, sy + 2 * halfH) - cy0;
     if (st.plain && cw > 0 && ch > 0) ctx.drawImage(st.plain, cx0, cy0, cw, ch, cx0, cy0, cw, ch);
-    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = ctx.fillStyle = "#ff00ff";
+    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = ctx.fillStyle = shell.ring();
     const o = c.mask ? decode(c.mask) : null;
     if (o) {
       // the outline's edge pixels, each a pixel of the crop
@@ -127,7 +126,7 @@ export function mount(shell) {
       ["down", c.verdict === "no", added ? "Not a microglia: remove it" : c.verdict === "no" ? "You said this is not a microglia. Click to undo" : "Not a microglia", c.verdict === "no" ? null : "no"],
     ])) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = cls + (on ? " on" : ""); b.innerHTML = THUMB;
+      b.type = "button"; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
       b.dataset.help = help; b.setAttribute("aria-label", help); b.setAttribute("aria-pressed", String(on));
       // a verdict moves the walk on to its next step not done
       b.onclick = (e) => { e.stopPropagation(); if (!act(verdict(c.id, say))) return; if (say) move(moveOn); };

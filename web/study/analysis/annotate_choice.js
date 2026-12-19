@@ -4,6 +4,7 @@
 "use strict";
 import { lockIcon } from "../../models/lock.js";
 import { put, redrawHTML } from "../../base/redrawn.js";
+import { html } from "../../base/dom.js";
 /** @import { Query } from "../../shell/page.js" */
 /**
  * @typedef {object} ChoiceView
@@ -62,7 +63,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);
       const lead = differs ? local : !load.hidden ? load : v.draft ? local : $("#annotate-scratch");
       for (const b of [local, load, $("#annotate-scratch")]) put(b, { classes: { primary: b === lead }, attrs: { "data-lead": b === lead } });
-      put(badge, { hidden: !v.common?.locked }); redrawHTML(badge, v.common?.locked ? lockIcon() : "");
+      put(badge, { hidden: !v.common?.locked }); redrawHTML(badge, v.common?.locked ? lockIcon(html) : html``);
       title(load, `Load Common Model: the image's model on ${remote.short}${v.common?.locked ? ", locked by the study's owner" : ""}`);
       put($("#annotate-file"), { hidden: !v.loads });
       const say = v.annotating ? v.say : v.viewing;

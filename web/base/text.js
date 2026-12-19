@@ -24,6 +24,3 @@ export function agoWords(at) {
   const n = (/** @type {number} */ k, /** @type {string} */ unit) => `${k} ${unit}${k === 1 ? "" : "s"} ago`;
   return h < 1 ? "within the hour" : h < 24 ? n(Math.floor(h), "hour") : d < 30 ? n(Math.floor(d), "day") : d < 365 ? n(Math.floor(d / 30), "month") : n(Math.floor(d / 365), "year");
 }
-// when an image was opened, short ("6d") or in words with a clock (Open Image's rows)
-/** @type {(at: number | null | undefined, long?: boolean) => string} */
-export const agoTag = (at, long = false) => (at == null ? "" : `<span class="age${long ? " long" : ""}" data-help="Opened ${esc(new Date(at).toLocaleString())}">${long ? agoWords(at) : ago(at)}</span>`);

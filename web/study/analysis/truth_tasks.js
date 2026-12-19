@@ -6,7 +6,8 @@
 import * as Areas from "./gt_areas.js";
 import { countLabel } from "../../models/area_counts.js";
 import { keptChildren } from "../../base/kept_children.js";
-import { redraw, redrawHTML } from "../../base/redrawn.js";
+import { redraw } from "../../base/redrawn.js";
+import { html, setHTML } from "../../base/dom.js";
 /** @import { TaskDef, TaskHooks, TaskItem, TaskNow, TaskStep } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @typedef {HTMLLIElement & {dataset: {task: string}}} TaskElement */
@@ -27,7 +28,7 @@ export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? nu
 /**
  * @param {object} deps
  * @param {Query} deps.$
- * @param {(name: string) => string} deps.icon
+ * @param {(name: string, cls?: string) => SVGSVGElement} deps.icon
  * @param {() => boolean} deps.started
  * @param {(on: boolean) => void} deps.heardBy
  * @param {() => void} deps.restated
@@ -69,7 +70,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   /** @param {string} key */
   const part = (key) => [.../** @type {HTMLCollectionOf<TaskElement>} */ ($("#gt-bar").children)].find((p) => p.dataset.task === key);
   const ico = $("#gt-submit .gt-ico");
-  redrawHTML(ico, ["done", "part", "todo"].map((n) => icon(n).replace("<svg ", `<svg class="${n}" `)).join(""));
+  redraw(ico, ...["done", "part", "todo"].map((n) => icon(n, n)));
 
   $("#gt-submit").onclick = () => submit?.();
   $("#gt-tasks").addEventListener("click", (e) => {
@@ -116,12 +117,13 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       for (const t of tasks) {
         const li = document.createElement("li");
         li.dataset.task = t.key;
-        li.innerHTML = `<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`;
+        setHTML(li, html`<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`);
         const b = /** @type {HTMLElement} */ (li.querySelector(".t"));
         b.append(t.name);
         if (t.title) b.dataset.help = t.title;
         $('#gt-tasks > li[data-task="submit"]').before(li);
-        const c = Object.assign(document.createElement("button"), { type: "button", innerHTML: `<span class="n"></span> ` });
+        const c = Object.assign(document.createElement("button"), { type: "button" });
+        setHTML(c, html`<span class="n"></span> `);
         c.dataset.task = t.key; c.hidden = true; c.append(t.name, Object.assign(document.createElement("span"), { className: "tick", ariaHidden: "true" }));
         if (t.title) c.dataset.help = t.title;
         $("#gt-counters").append(c);

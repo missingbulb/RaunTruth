@@ -3,6 +3,7 @@
 "use strict";
 import { popup } from "./placement.js";
 import { TIPS } from "./follows.js";
+import { html, setHTML } from "./dom.js";
 
 /** @import { Anchor } from "./placement.js" */
 
@@ -22,7 +23,7 @@ export function tips({ readJSON, writeJSON }) {
     if (!t) {
       t = Object.assign(document.createElement("div"), { className: "tip-bubble" });
       t.dataset.tip = id; t.dataset.screen = "menu"; t.setAttribute("role", "status");
-      t.innerHTML = `<span></span><button type="button" class="x" aria-label="Close">×</button>`;
+      setHTML(t, html`<span></span><button type="button" class="x" aria-label="Close">×</button>`);
       /** @type {HTMLElement} */ (t.querySelector(".x")).onclick = () => closeTip(id);
       document.body.append(t);
     }

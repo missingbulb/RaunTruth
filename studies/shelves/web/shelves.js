@@ -27,7 +27,7 @@ import * as summaryBox from "./summary-box/summary.js";
  * @property {BookRef | null} selectFor
  * @property {readonly BookRef[]} reading
  * @typedef {{ selected: BookRef, hover: unknown, task: unknown, area: unknown }} ShelvesKeys
- * @typedef {{ readonly name: string, readonly letter: string, readonly colour: string }} FieldLook
+ * @typedef {{ readonly name: string, readonly letter: string }} FieldLook
  * @typedef {{ readonly FIELD: { readonly [K in Field]: FieldLook } }} Shared
  * @typedef {StudyShell<ShelvesView, Model, Action, Doc, ShelvesKeys, ShownBook>} Shell
  * @typedef {PartShell<ShelvesView, Model, Action, Doc, ShelvesKeys, ShownBook>} Part
@@ -67,16 +67,15 @@ function engines() {
   };
 }
 
-// each field of a book's text as the task shows it: its name, the letter on its box and on where it was read, and its
-// colour there. Title and Author, the fields always shown, are the two colours kept apart from each other and from the
-// current book's yellow; the letter tells the others
+// each field of a book's text as the task shows it: its name, and the letter on its box and on where it was read; its
+// colour there is the study's look field-<key> (req/setup/settings/looks)
 /** @type {Shared["FIELD"]} */
 const FIELD = {
-  title: { name: "Title", letter: "T", colour: "#2979ff" },
-  author: { name: "Author", letter: "A", colour: "#ff1744" },
-  publisher: { name: "Publisher", letter: "P", colour: "#00c853" },
-  volume: { name: "Volume", letter: "V", colour: "#00e5ff" },
-  library: { name: "Library mark", letter: "L", colour: "#ff9100" },
+  title: { name: "Title", letter: "T" },
+  author: { name: "Author", letter: "A" },
+  publisher: { name: "Publisher", letter: "P" },
+  volume: { name: "Volume", letter: "V" },
+  library: { name: "Library mark", letter: "L" },
 };
 
 /**

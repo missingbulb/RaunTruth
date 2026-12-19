@@ -138,6 +138,7 @@
     "writeTags": { "door": "write", "holds": ["copy"], "made": true },
     "writeImage": { "door": "write", "holds": ["copy"], "made": true },
     "writeRequested": { "door": "write", "holds": ["copy"], "made": true },
-    "writeIndex": { "door": "write", "holds": ["copy"], "made": true }
+    "writeIndex": { "door": "write", "holds": ["copy"], "made": true },
+    "saveAreas": { "door": "write", "holds": ["id"] }
   }
 }

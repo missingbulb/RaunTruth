@@ -12,6 +12,7 @@
 import { accepts, isTiff, previewedHere } from "../formats/accepts.js";
 import { isVsi, pairBytes } from "../formats/vsi.js";
 import { work } from "../base/pending.js";
+import { html } from "../base/dom.js";
 import { Answer, Pending, ok } from "./outcomes.js";
 import { throttle } from "./drive_throttle.js";
 /** @import { IndexImage } from "./study_root.js" */
@@ -674,7 +675,7 @@ export const remote = (() => {
     // what the page calls the store, in full and short
     label: "Google Drive", short: "Drive",
     // the store's logo, an SVG <symbol> the page's sprite takes in, of this id
-    logo: { id: "remote-logo", symbol: '<symbol id="remote-logo" viewBox="0 0 24 21"><path fill="#0f9d58" d="M8 0l4 7-8 14-4-7z"/><path fill="#ffba00" d="M8 0h8l8 14h-8z"/><path fill="#4285f4" d="M8 14h16l-4 7H4z"/></symbol>' },
+    logo: { id: "remote-logo", symbol: html`<symbol id="remote-logo" viewBox="0 0 24 21"><path fill="#0f9d58" d="M8 0l4 7-8 14-4-7z"/><path fill="#ffba00" d="M8 0h8l8 14h-8z"/><path fill="#4285f4" d="M8 14h16l-4 7H4z"/></symbol>` },
     // the words the page shows about the store
     words: {
       /** @type {(signed: boolean) => string} */

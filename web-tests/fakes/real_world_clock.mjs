@@ -35,6 +35,17 @@ export const CLOCK = () => {
       pump();
     });
   };
+  // the page's deadlines on real time (within, after), each kept with when it falls due, for a stalled wait to tell a
+  // page about to move (stalls.mjs); on the window's timers as they are when called, a test's installed clock included
+  const due = new Map();
+  const real = {
+    setTimeout(fn, ms, ...args) { // waits on purpose (no event): the page's own deadline (within, after), passed through
+      const id = globalThis.setTimeout((...a) => { due.delete(id); fn(...a); }, ms, ...args); // waits on purpose (no event): the page's own deadline, as it asked
+      due.set(id, performance.now() + Math.max(0, Number(ms) || 0));
+      return id;
+    },
+    clearTimeout(id) { due.delete(id); globalThis.clearTimeout(id); },
+  };
   const hold = (fn, ms = 0, ...args) => { const id = ++seq; timers.set(id, { at: now + Math.max(0, Number(ms) || 0), fn, args }); pump(); return id; };
   window.realWorldClock = {
     setTimeout: hold,
@@ -53,6 +64,9 @@ export const CLOCK = () => {
     // how many of the test's waits are under way on the page: while any is, the clock runs
     flow(n) { flowing = n; pump(); },
     get waiting() { return timers.size; },
+    real,
+    // how long until the soonest of the page's deadlines on real time falls due, or null with none
+    get due() { return due.size ? Math.max(0, Math.min(...due.values()) - performance.now()) : null; },
   };
 };
 
@@ -60,17 +74,17 @@ const PACING = "**/web/base/pacing.js*";
 // what the page's pacing exports: settle on the test's clock, every on real time unless a test holds it still, the rest as they are
 export const HELD = ["settle", "every"], REAL = ["within", "after"];
 const WRAPPER = `export { ${REAL.join(", ")} } from "./pacing.js?real";\nexport { ${HELD.join(", ")} } from "./pacing.js?held";\n`;
+const REAL_PRELUDE = "const { setTimeout, clearTimeout } = globalThis.realWorldClock?.real ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis) };\n";
 export const PRELUDE = "const { setTimeout, clearTimeout, setInterval, clearInterval } = globalThis.realWorldClock ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis), setInterval: globalThis.setInterval.bind(globalThis), clearInterval: globalThis.clearInterval.bind(globalThis) };\n";
 
 export async function fakeRealWorldClock(ctx, world, outside) {
   await ctx.addInitScript(CLOCK);
   outside.route(PACING, async (route) => {
     const q = new URL(route.request().url()).search;
-    if (q === "?real") return route.fallback();
-    if (q === "?held") {
+    if (q === "?real" || q === "?held") {
       const site = await route.fetch();
       if (!site.ok) return route.fulfill({ response: site });
-      return route.fulfill({ contentType: "text/javascript", body: PRELUDE + (await site.text()) });
+      return route.fulfill({ contentType: "text/javascript", body: (q === "?real" ? REAL_PRELUDE : PRELUDE) + (await site.text()) });
     }
     return route.fulfill({ contentType: "text/javascript", body: WRAPPER });
   });

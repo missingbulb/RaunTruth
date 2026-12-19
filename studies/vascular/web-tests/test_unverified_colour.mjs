@@ -7,14 +7,16 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PALETTES, paletteAt, rgb } from '../../../web/study/image/depth_palettes.js';
-import { UNVERIFIED, overlayColour } from '../web/model/drawing.js';
 
 // the oranges: hues of the wheel from red-orange to yellow-orange, in degrees
 const ORANGE = [15, 45];
 // the palette that runs through every orange, so no orange stands apart from it
 const THROUGH_ORANGE = 'turbo';
-const DENSE = '#ffb020';
 const study = JSON.parse(fs.readFileSync(new URL('../study.json', import.meta.url), 'utf8'));
+// the study's looks at their defaults (req/setup/settings/looks)
+const look = (key) => study.looks?.find((l) => l.key === key)?.colour;
+const UNVERIFIED = look('unverified'), DENSE = look('dense');
+const overlayColour = (key) => look(key ? `lines-${key}` : 'lines');
 const cos = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b) || 1);
 const hue = (h) => { const f = (n) => { const k = (n + h / 60) % 6; return 1 - Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
 const hueOf = ([r, g, b]) => { const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return d ? ((mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360 : 0; };

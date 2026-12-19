@@ -26,8 +26,8 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   /** @param {NodeItem} c @param {number} size @param {NorSnapshot} s */
   function crop(c, size, s) {
     if (cropsOf !== s.study.run) { crops = new Map(); cropsOf = s.study.run; }
-    const m = s.model, o = /** @type {Readonly<CardOptions>} */ (s.study.opt), show = /** @type {Readonly<ShowSettings>} */ (s.study.show), r = C.result(m, c.i);
-    const key = JSON.stringify([size, o, (c.added ? c.lines : C.edits(m).get(c.i)) || null, show.passC, show.failC, r === null]);
+    const m = s.model, o = /** @type {Readonly<CardOptions>} */ (s.study.opt), r = C.result(m, c.i);
+    const key = JSON.stringify([size, o, (c.added ? c.lines : C.edits(m).get(c.i)) || null, r === null]);
     const hit = crops.get(c.i + "|" + size);
     if (hit && hit.key === key) return hit.node;
     const L = C.linesOf(m, c), pad = o.pad;
@@ -60,7 +60,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     const sw = Math.min(st.W, Math.ceil(cx + R)) - sx, sh = Math.min(st.H, Math.ceil(cy + R)) - sy;
     ctx.drawImage(/** @type {HTMLCanvasElement} */ (st.plain), sx, sy, sw, sh, sx, sy, sw, sh);
     if (o.borders) {
-      ctx.lineWidth = 1 / sc; ctx.strokeStyle = r === null ? show.passC : show.failC;
+      ctx.lineWidth = 1 / sc; ctx.strokeStyle = /** @type {string} */ (shell.look(r === null ? "finalists" : "rejected").colour);
       for (const [val, alpha] of [[1, 0.5], [2, 0.7]]) { ctx.globalAlpha = alpha; ctx.stroke(new Path2D(C.outline(c, c.blk, val))); }
       ctx.globalAlpha = 1;
     }
@@ -115,7 +115,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   }
 
   // settings (Lucide, ISC licence)
-  const COG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const COG = shell.html`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`;
   // after a verdict on a task's card, the walk's next step not done
   const moveOn = () => { const { s, w: steps, p } = walked(); w.set(W.moveOn(steps, p, s.study)); };
   // thumbing an added NoR down removes it, as its card's Remove does
@@ -172,7 +172,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     }
     if (/** @type {Readonly<CardOptions>} */ (s.study.opt).lenCard && c.m) {
       const t = document.createElement("table");
-      shell.redrawHTML(t, C.measures(m, c, st.um).map(([l, v]) => `<tr><td>${l}</td><td>${C.fmt(v)}</td></tr>`).join(""));
+      shell.redrawHTML(t, shell.html`${C.measures(m, c, st.um).map(([l, v]) => shell.html`<tr><td>${l}</td><td>${C.fmt(v)}</td></tr>`)}`);
       d.append(t);
     }
     return d;
@@ -180,7 +180,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
   // a card's look: the node, the model's own of it, its number, the options and the colours
   /** @param {NorSnapshot} s @param {NodeItem | null} c */
   const looks = (s, c) => ({ c, mc: c && !c.added ? C.modelNode(s.model, c.i) : null, n: c ? C.numOf(s.study.run, c) : null,
-    opt: s.study.opt, passC: /** @type {Readonly<ShowSettings>} */ (s.study.show).passC, failC: /** @type {Readonly<ShowSettings>} */ (s.study.show).failC });
+    opt: s.study.opt });
 
   // ---------- selection ----------
   // the selected node's card over the image's corner, shown only while one is selected and the study does not make
@@ -246,7 +246,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     pad.oninput = () => { const v = parseInt(pad.value, 10); changed("pad", isFinite(v) && v >= 0 ? v : CARD_DEFAULTS.pad); };
     // the options open from a cogwheel
     const sum = $("#card-menu summary");
-    sum.innerHTML = COG; sum.dataset.help = "Card options"; sum.setAttribute("aria-label", "Card options");
+    shell.setHTML(sum, COG); sum.dataset.help = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
   // for the study's page tests, which drive it from outside: a node's card as the page makes it

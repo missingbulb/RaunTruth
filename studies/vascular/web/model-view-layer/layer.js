@@ -176,7 +176,7 @@ export function mount(shell) {
 
   // ---------- the widths in 2D ----------
   const look = widthsLook({ layer: (make) => (make ? viewer.layer(LAYER, "model") : viewer.overlay.querySelector(`g[data-layer="${LAYER}"]`)), el: shell.svg, replaceChanged: shell.replaceChanged,
-    pxPerUm, zoom: () => shell.state.zoom || 1, toImage: (e) => viewer.toImage(e) });
+    pxPerUm, zoom: () => shell.state.zoom || 1, toImage: (e) => viewer.toImage(e), look: (key) => shell.look(key).colour ?? '' });
   // the field the widths show in 2D: the area alone in view, else the whole stack
   /** @type {UmBox | null} */
   let field = null;

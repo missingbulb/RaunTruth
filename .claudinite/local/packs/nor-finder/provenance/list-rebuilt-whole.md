@@ -14,3 +14,8 @@
 ## 2026-12-14 · reworded · the fix names the redraw helper first (#1524)
 - **Reason:** redraw keeps every unchanged row without a key per row, so it is the default fix;
   keptChildren stays for keyed rows.
+
+## 2026-12-17 · scope-changed · the markup shape is setHTML over a mapped list (#1486)
+- **Reason:** innerHTML is no longer written outside dom.js; a list rebuilt from markup now goes
+  through setHTML.
+- **Mechanism:** a regex, its innerHTML alternative replaced by setHTML's.

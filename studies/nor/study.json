@@ -16,6 +16,18 @@
       "name": "Review all items"
     }
   ],
+  "looks": [
+    {"key": "finalists", "part": "view", "label": "Finalists", "colour": "#ff69c8", "width": 1},
+    {"key": "rejected", "part": "view", "label": "Rejected by you", "colour": "#008cff", "width": 1},
+    {"key": "selection", "part": "view", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
+    {"key": "lines", "part": "view", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "added", "part": "view", "label": "Added NoRs", "colour": "#ffd400"},
+    {"key": "waiting", "part": "edit", "label": "Nodes to decide", "colour": "#ffffff"},
+    {"key": "current", "part": "edit", "label": "Current node", "colour": "#ffd400"},
+    {"key": "card-lines", "part": "cards", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "card-width", "part": "cards", "label": "Width line", "colour": "#ff6b6b"},
+    {"key": "card-added", "part": "cards", "label": "Added NoR", "colour": "#d4a800"}
+  ],
   "modelMenu": [
     {
       "kind": "group",
@@ -26,19 +38,6 @@
           "key": "show-pass",
           "label": "Finalists",
           "on": true
-        },
-        {
-          "kind": "range",
-          "key": "pass-w",
-          "min": 0.5,
-          "max": 4,
-          "step": 0.5,
-          "title": "Line width"
-        },
-        {
-          "kind": "colour",
-          "key": "pass-c",
-          "title": "Colour"
         }
       ]
     },
@@ -51,19 +50,6 @@
           "key": "show-fails",
           "label": "Rejected by you",
           "on": true
-        },
-        {
-          "kind": "range",
-          "key": "fail-w",
-          "min": 0.5,
-          "max": 4,
-          "step": 0.5,
-          "title": "Line width"
-        },
-        {
-          "kind": "colour",
-          "key": "fail-c",
-          "title": "Colour"
         }
       ]
     },

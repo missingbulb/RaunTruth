@@ -5,7 +5,7 @@
 // item in the view's model edit layer (req/shell/image/layers), from the shell's watched state: a dragged point is a
 // preview of the model until it is let go (req/shell/study/drag-preview), and each correction one GT action.
 import * as Mo from '../model/model.js';
-import { FLAT, HANDLES_ZOOM, MARK, PICK_POINT_PX, RIM, SURE, cameraOf, doubtAt, fromWorld, marker, overlayColour, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
+import { FLAT, HANDLES_ZOOM, PICK_POINT_PX, RIM, SURE, cameraOf, doubtAt, fromWorld, marker, overlayLook, pick, projection, ref, screenOf, taskDots, taskRims, taskScale, toWorld, viewMode, visible } from '../model/drawing.js';
 import { modelOf, shownOf } from '../model/seen.js';
 import { current, dragged, focusOf, taskMark } from '../model/walk.js';
 /** @import { PartHooks } from "../../../../web/study/study_contract.js" */
@@ -39,6 +39,8 @@ export const on3d = true;
  * @returns {PartHooks<Thing, ModelFile>['model-edit-layer']}
  */
 export function mount(shell) {
+  // a look's colour and width as the shell gives them now
+  const look = (/** @type {string} */ key) => shell.look(key).colour ?? '', lookWidth = (/** @type {string} */ key) => shell.look(key).width ?? 1;
   const signal = shell.signal, V = shell.viewer.three, w = shell.watched, viewer = shell.viewer, $ = (/** @type {string} */ id) => document.getElementById(id);
   const on = /** @returns {On} */ () => ({ areas: shell.tasks.areas, zum: V.S.zs, pixels: V.pixels() });
   // the model view layer's canvas, which this layer paints its marks on and takes presses from
@@ -102,7 +104,7 @@ export function mount(shell) {
   function drawGlyphs(c, s, { m, view, cam }, mode) {
     const { pts } = view, deg = Mo.degrees(m), seenDeg = Mo.degrees(m, visible), moving = s.study.moving, hover = hot(s), focused = focusIn(s);
     const all = Mo.degrees(m, Mo.live), cand = Mo.degrees(m, (x) => Mo.kind(x) === 'doubt'), handles = handlesIn(s);
-    const tint = overlayColour(V.depthKey()), colour = () => (mode === 'overlay' ? tint : SURE);
+    const tint = look(overlayLook(V.depthKey())), colour = () => (mode === 'overlay' ? tint : look(SURE));
     // a tube runs smoothly through its curve points, so only its ends are marked
     const tubes = mode === 'model' && s.study.showWidths;
     c.globalAlpha = 1; c.setLineDash([]);
@@ -116,24 +118,24 @@ export function mount(shell) {
       // a junction is where three vessels of the model meet; one that waits on a doubt's verdict is faded
       if (v >= 3) {
         c.globalAlpha = d >= 3 || lit ? 1 : WAITING_ALPHA;
-        c.arc(p[0], p[1], lit ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = lit ? '#fff' : mode === 'overlay' ? tint : 'rgba(255,255,255,.85)'; c.lineWidth = lit ? 2 : 1.2; c.stroke();
+        c.arc(p[0], p[1], lit ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = lit ? look('mark') : mode === 'overlay' ? tint : look('junctions'); c.lineWidth = lit ? 2 : 1.2; c.stroke();
         // in an area of the tasks, a junction already judged carries a dot
         if (focused && Mo.checkedJunction(m, n.id)) { c.beginPath(); c.arc(p[0], p[1], 1.8, 0, 2 * Math.PI); c.fillStyle = c.strokeStyle; c.fill(); }
         c.globalAlpha = 1;
       } else if (lit || (all.get(n.id) !== cand.get(n.id) && !(v === 2 && tubes))) {
         // a doubt's own points are left undrawn, so it reads as one line and not as a row of dots
-        c.arc(p[0], p[1], lit ? 4.5 : (v === 1 ? 2.2 : 1.6) * (mode === 'overlay' ? .7 : 1), 0, 2 * Math.PI); c.fillStyle = lit ? '#fff' : colour(); c.fill();
+        c.arc(p[0], p[1], lit ? 4.5 : (v === 1 ? 2.2 : 1.6) * (mode === 'overlay' ? .7 : 1), 0, 2 * Math.PI); c.fillStyle = lit ? look('mark') : colour(); c.fill();
       }
     }
     const drawing = s.study.drawing, end = drawEnd(s, m, view, cam);
     if (end) {
-      c.setLineDash([5, 4]); c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+      c.setLineDash([5, 4]); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
       c.beginPath(); c.moveTo(...screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from))); c.lineTo(...end); c.stroke(); c.setLineDash([]);
-      if (/** @type {End} */ (/** @type {Drawing} */ (drawing).from).point) { const [x, y] = screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from)); c.beginPath(); c.arc(x, y, 3, 0, 2 * Math.PI); c.fillStyle = '#fff'; c.fill(); }
+      if (/** @type {End} */ (/** @type {Drawing} */ (drawing).from).point) { const [x, y] = screenOf(m, view, cam, /** @type {End} */ (/** @type {Drawing} */ (drawing).from)); c.beginPath(); c.arc(x, y, 3, 0, 2 * Math.PI); c.fillStyle = look('drawing'); c.fill(); }
     }
     const rubber = s.study.rubber;
     if (rubber) {
-      c.setLineDash([5, 4]); c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+      c.setLineDash([5, 4]); c.strokeStyle = look('drawing'); c.lineWidth = lookWidth('drawing');
       c.beginPath(); c.moveTo(...rubber.from); c.lineTo(...rubber.to); c.stroke(); c.setLineDash([]);
     }
   }
@@ -145,7 +147,7 @@ export function mount(shell) {
    * @param {Seen} at
    */
   function taskMarks(c, s, { m, view, cam }) {
-    const stroke = marker(c), item = markIn(s);
+    const stroke = marker(c, look('mark')), item = markIn(s);
     if (item?.segments) for (const i of item.segments) {
       const line = view.curves.get(i); if (!line) continue;
       stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
@@ -153,7 +155,7 @@ export function mount(shell) {
     for (const l of taskRims(m, view, cam, item) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
     for (const d of taskDots(m, view, cam, item)) {
       c.beginPath(); c.arc(d.at[0], d.at[1], DOT_PX, 0, 2 * Math.PI);
-      c.fillStyle = d.id === /** @type {MarkWidth} */ (/** @type {MarkItem} */ (item).width).chosen ? MARK : RIM; c.fill(); c.strokeStyle = MARK; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = d.id === /** @type {MarkWidth} */ (/** @type {MarkItem} */ (item).width).chosen ? look('mark') : RIM; c.fill(); c.strokeStyle = look('mark'); c.lineWidth = 1.5; c.stroke();
     }
     if (item?.node != null) {
       const p = view.pts.get(item.node), n = /** @type {Point} */ (m.nodes.get(item.node));

@@ -13,7 +13,7 @@ export const panels = "tasks.html", style = "tasks.css";
 /** @param {VascularPart} shell */
 export function mount(shell) {
   const w = shell.watched;
-  pictures.init(shell.viewer.three);
+  pictures.init(shell.viewer.three, (key) => shell.look(key).colour ?? '');
   function submit() {
     const m = modelOf(w.get()), gt = truthOf(m, shell.gt.count());
     if (!gt) return;

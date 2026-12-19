@@ -5,20 +5,20 @@
 // through slots (a leading node before the thumbnail, trailing ones after the side column) and to a group's head through
 // head(); a card with slots holds controls, so it is a focusable row rather than a button, the list one tab stop.
 "use strict";
-import { esc, sizeParts } from "../base/text.js";
+import { sizeParts } from "../base/text.js";
+import { html, attrs, setHTML, fragment } from "../base/dom.js";
 import { keptChildren } from "../base/kept_children.js";
 import { redraw, redrawHTML } from "../base/redrawn.js";
 
-export const CUBE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6L8 14.5 2 11V5z"/><path d="M2 5l6 3.5L14 5M8 8.5v6"/></svg>';
-export const LOCKED_CUBE = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 1.5 12.5 4.7v5.6"/><path d="M7 1.5 1.5 4.7v6.6L7 14.5"/><path d="M1.5 4.7 7 8l5.5-3.3M7 8v6.5"/>'
-  + '<rect x="10" y="11.5" width="7" height="5.5" rx="1" class="fill"/><path d="M11.5 11.5V10a2 2 0 0 1 4 0v1.5"/></svg>';
-const CHEVRON = '<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+const CUBE = html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6L8 14.5 2 11V5z"/><path d="M2 5l6 3.5L14 5M8 8.5v6"/></svg>`;
+const LOCKED_CUBE = html`<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 1.5 12.5 4.7v5.6"/><path d="M7 1.5 1.5 4.7v6.6L7 14.5"/><path d="M1.5 4.7 7 8l5.5-3.3M7 8v6.5"/><rect x="10" y="11.5" width="7" height="5.5" rx="1" class="fill"/><path d="M11.5 11.5V10a2 2 0 0 1 4 0v1.5"/></svg>`;
+const CHEVRON = html`<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>`;
 
 // a card's file: marks are chips before its tags (a host's own words, a hidden image's mark); ago is markup a host made
 // (when it was opened); disabled greys it, help saying why; a folder opens and is not an image
 /**
  * @typedef {{ id: string, name: string, folder?: boolean, tags?: string[], marks?: { text: string, className?: string, help?: string }[],
- *   description?: string, size?: number | null, ago?: string, disabled?: boolean, help?: string }} CardFile
+ *   description?: string, size?: number | null, ago?: import("../base/dom.js").Markup | null, disabled?: boolean, help?: string }} CardFile
  * @typedef {{ key: string, label: string, flat: boolean, items: CardFile[] }} CardGroup
  * @typedef {{ key: string, head?: CardGroup, file?: CardFile }} Drawn
  * @typedef {(f: CardFile) => boolean} Pass
@@ -54,17 +54,29 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
   const /** @type {Map<string, CardFile>} */ files = new Map(), /** @type {Map<string, HTMLElement>} */ cards = new Map();
   let /** @type {{ g: CardGroup, head: HTMLElement | null, ids: string[] }[]} */ groups = [];
   let /** @type {Pass} */ pass = () => true, /** @type {Set<string>} */ unfolded = new Set();
-  const cell = (/** @type {string} */ cls) => `<span class="${cls}"${select ? ' role="gridcell"' : ""}>`;
+  const role = attrs({ role: select ? "gridcell" : null });
+  const cell = (/** @type {string} */ cls, /** @type {unknown} */ inner) => html`<span class="${cls}" ${role}>${inner}</span>`;
+  // a card's label and size, made once per file the listing gave: a card drawn again compares them with the last ones
+  /** @type {WeakMap<CardFile, import("../base/dom.js").Markup>} */
+  const labels = new WeakMap(), metas = new WeakMap();
   /** @param {CardFile} f */
   const labelOf = (f) => {
-    const chips = (f.marks || []).map((m) => `<span class="tag-chip${m.className ? " " + esc(m.className) : ""}"${m.help ? ` data-help="${esc(m.help)}"` : ""}>${esc(m.text)}</span>`).join("")
-      + (f.tags || []).map((t) => `<span class="tag-chip" data-id="tag:${esc(t)}">${esc(t)}</span>`).join("");
-    return `${chips ? `<span class="tags">${chips}</span>` : ""}<span class="name">${esc(f.name)}</span>${f.description ? `<span class="desc">${esc(f.description)}</span>` : ""}`;
+    let m = labels.get(f);
+    if (m) return m;
+    const chips = [...(f.marks || []).map((m) => html`<span ${attrs({ class: m.className ? "tag-chip " + m.className : "tag-chip", "data-help": m.help || null })}>${m.text}</span>`),
+      ...(f.tags || []).map((t) => html`<span class="tag-chip" data-id="tag:${t}">${t}</span>`)];
+    m = html`${chips.length ? html`<span class="tags">${chips}</span>` : ""}<span class="name">${f.name}</span>${f.description ? html`<span class="desc">${f.description}</span>` : ""}`;
+    labels.set(f, m);
+    return m;
   };
   /** @param {CardFile} f */
   const metaOf = (f) => {
+    let m = metas.get(f);
+    if (m) return m;
     const [n, unit] = f.size == null ? ["", ""] : sizeParts(f.size);
-    return `${n}${unit ? `<span class="unit">${unit}</span>` : ""}`;
+    m = html`${n}${unit ? html`<span class="unit">${unit}</span>` : ""}`;
+    metas.set(f, m);
+    return m;
   };
   // the host's chip in place of each tag's, keyed by its tag as the plain one is, so that a card drawn again keeps the chips that stay
   /** @type {(f: CardFile, label: ParentNode) => void} */
@@ -88,9 +100,9 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
     card.className = "item" + (f.folder ? " folder" : "") + (slotted ? " slotted" : "");
     card.setAttribute("aria-selected", "false");
     if (!f.folder) card.dataset.id = f.id;
-    card.innerHTML = `<span class="strip" aria-hidden="true"></span>${slotted ? cell("lead") + "</span>" : ""}${cell("pic")}</span>${cell("label")}${labelOf(f)}</span>`
-      + `${cell("side")}<span class="line"><span class="kept"></span><span class="meta">${metaOf(f)}</span></span><span class="line">${f.ago || ""}<span class="model"></span></span></span>`
-      + (slotted ? cell("trail") + "</span>" : "");
+    setHTML(card, html`<span class="strip" aria-hidden="true"></span>${slotted ? cell("lead", "") : ""}${cell("pic", "")}${cell("label", labelOf(f))}${
+      cell("side", html`<span class="line"><span class="kept"></span><span class="meta">${metaOf(f)}</span></span><span class="line">${f.ago}<span class="model"></span></span>`)}${
+      slotted ? cell("trail", "") : ""}`);
     chipsFor(f, /** @type {HTMLElement} */ (card.querySelector(":scope > .label"))); slots(f, card); able(f, card);
     const now = () => /** @type {CardFile} */ (files.get(f.id));
     // a click on a host's control in a slot is the control's, not the card's
@@ -109,17 +121,16 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
   /** @type {(card: HTMLElement, f: CardFile, was: CardFile) => void} */
   const refreshCard = (card, f, was) => {
     const label = /** @type {HTMLElement} */ (card.querySelector(":scope > .label"));
-    if (labelOf(f) !== labelOf(was)) {
-      const t = document.createElement("template"); t.innerHTML = labelOf(f);
-      chipsFor(f, t.content);
-      redraw(label, ...t.content.childNodes);
+    if (labelOf(f).text !== labelOf(was).text) {
+      const t = fragment(labelOf(f));
+      chipsFor(f, t);
+      redraw(label, ...t.childNodes);
     }
     const meta = /** @type {HTMLElement} */ (card.querySelector(".meta"));
-    if (metaOf(f) !== metaOf(was)) redrawHTML(meta, metaOf(f));
-    if ((f.ago || "") !== (was.ago || "")) {
+    if (metaOf(f).text !== metaOf(was).text) redrawHTML(meta, metaOf(f));
+    if ((f.ago?.text ?? "") !== (was.ago?.text ?? "")) {
       const model = /** @type {HTMLElement} */ (card.querySelector(".model")), line = /** @type {HTMLElement} */ (model.parentElement);
-      const t = document.createElement("template"); t.innerHTML = f.ago || "";
-      redraw(line, ...t.content.childNodes, model);
+      redraw(line, ...(f.ago ? fragment(f.ago).childNodes : []), model);
     }
     able(f, card); slots(f, card);
   };
@@ -129,7 +140,7 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
     if (h instanceof HTMLButtonElement) h.type = "button";
     else if (select) h.setAttribute("role", "row");
     h.className = "group";
-    h.innerHTML = `${folds ? CHEVRON : ""}<span class="group-name">${esc(g.label)}</span><span class="group-count"></span>`;
+    setHTML(h, html`${folds ? CHEVRON : ""}<span class="group-name">${g.label}</span><span class="group-count"></span>`);
     if (folds) h.onclick = () => { const now = groups.find((x) => x.head === h)?.g || g; onFold?.(now, h.getAttribute("aria-expanded") === "true"); };
     head?.(g, h);
     return h;
@@ -206,7 +217,7 @@ export function imageCards(list, { leading, trailing, tagChip, head, folds = tru
         icon.replaceChildren(); delete icon.dataset.state; delete icon.dataset.help; icon.removeAttribute("role"); icon.removeAttribute("aria-label");
         return;
       }
-      if (icon.dataset.state !== model) { icon.innerHTML = model === "locked" ? LOCKED_CUBE : CUBE; icon.dataset.state = model; }
+      if (icon.dataset.state !== model) { setHTML(icon, model === "locked" ? LOCKED_CUBE : CUBE); icon.dataset.state = model; }
       if (help) icon.dataset.help = help; else delete icon.dataset.help;
       icon.setAttribute("role", "img"); icon.setAttribute("aria-label", model === "locked" ? "Locked model" : "Model");
     },

@@ -8,18 +8,21 @@ import { marksOf } from "../models/truth_folders.js";
 import { lockedFile } from "../models/lock.js";
 import { popup, closesOnLeave } from "../base/placement.js";
 import { redraw } from "../base/redrawn.js";
+import { html, setHTML } from "../base/dom.js";
 import { keepFiles } from "./remembered_files.js";
+import { lookSetOf } from "../formats/looks.js";
 /** @import { Stage, GateFacts } from "./stages.js" */
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
 /** @import { store } from "../storage/storage.js" */
 /** @import { studyPlace, Truth, AreasBy } from "../storage/study_root.js" */
 /** @import { StudyChannel } from "../formats/channels.js" */
+/** @import { DeclaredLook, LookSet } from "../formats/looks.js" */
 
 // what of the study on show (its study.json) this module reads, and the settings its study file puts on it
-/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, showArticle?: boolean, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null }} ShownStudy */
+/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, showArticle?: boolean, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null, looks?: readonly DeclaredLook[], looksSet?: LookSet }} ShownStudy */
 // the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
-/** @typedef {{ title: string | null, description: string | null, article: string | null, showArticle?: boolean, channels: StudyChannel[] | null, truth: Truth, stage?: string | null }} KeptSettings */
+/** @typedef {{ title: string | null, description: string | null, article: string | null, showArticle?: boolean, channels: StudyChannel[] | null, truth: Truth, looks?: LookSet, stage?: string | null }} KeptSettings */
 /** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
 
 // what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
@@ -53,6 +56,8 @@ export function applySettings(manifest, file) {
   if (typeof file.showArticle === "boolean") manifest.showArticle = file.showArticle;
   if (Array.isArray(file.channels) && file.channels.length) manifest.channels = file.channels;
   const truth = /** @type {Partial<Truth>} */ (file.truth ?? {});
+  // what the owner changed of the study's looks (req/setup/settings/looks); a file saying none of them leaves every look its default
+  manifest.looksSet = lookSetOf(file.looks);
   if (truth.areas != null || truth.ring != null) {
     manifest.groundTruth = { ...manifest.groundTruth, ...(truth.areas != null ? { areas: truth.areas } : {}), ...(truth.ring != null ? { ring: truth.ring } : {}) };
   }
@@ -62,7 +67,7 @@ export function applySettings(manifest, file) {
  * @returns {KeptSettings}
  */
 const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null, showArticle: file.showArticle ?? false,
-  channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null } });
+  channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null }, looks: lookSetOf(file.looks) });
 
 // the study's stage from what its study file says, {stage}, as readStage gives it: none for a study with no stage
 /**
@@ -142,9 +147,9 @@ export function showArticle($, manifest) {
 // what the page measures of the gate and a line for each action open to this user. current(): the study on show; may(): {manager, save,
 // manage}, what the store lets this user do in it.
 /**
- * @param {{ $: Query, esc: (text: string) => string, place: Pick<StudyPlace, "settings">, current: () => Pick<ShownStudy, "id" | "stage"> | null, may: () => { manager: boolean, save: boolean, manage: boolean } }} deps
+ * @param {{ $: Query, place: Pick<StudyPlace, "settings">, current: () => Pick<ShownStudy, "id" | "stage"> | null, may: () => { manager: boolean, save: boolean, manage: boolean } }} deps
  */
-export function stagePopup({ $, esc, place, current, may }) {
+export function stagePopup({ $, place, current, may }) {
   const pop = $("#stage-pop"), close = closesOnLeave(pop, () => pop.matches(":hover"));
   const at = popup(pop, { side: "right", gap: 8 });
   /**
@@ -155,7 +160,7 @@ export function stagePopup({ $, esc, place, current, may }) {
     const now = STAGES.indexOf(stage);
     redraw($("#stage-list"), ...STAGES.map((name, k) => {
       const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
-      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${esc(NAME[name])}</span><span class="what">${esc(WHAT[name])}</span>`;
+      setHTML(li, html`<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${NAME[name]}</span><span class="what">${WHAT[name]}</span>`);
       return li;
     }));
     $("#stage-next").textContent = NEXT[stage] || "";

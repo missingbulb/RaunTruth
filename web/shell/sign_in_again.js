@@ -1,15 +1,16 @@
 // The one overlay that asks someone whose sign-in has run out to sign back in (req/shell/account/sign-in-again), on both
 // pages: the page blurred behind it, one button whose click renews the sign-in, Log Out, and nothing that puts it aside. What it
-// needs of the sign-in: its provider's logo (SVG markup) for the button; again(), run in the button's click, settling to the
+// needs of the sign-in: its provider's logo (SVG Markup) for the button; again(), run in the button's click, settling to the
 // words saying what went wrong, empty when nothing did; logOut().
 "use strict";
+import { setHTML } from "../base/dom.js";
 
 /**
  * @param {HTMLDialogElement} dialog
- * @param {{ logo: string, again: () => Promise<string>, logOut: () => void }} deps
+ * @param {{ logo: import("../base/dom.js").Markup, again: () => Promise<string>, logOut: () => void }} deps
  */
 export function signInAgain(dialog, { logo, again, logOut }) {
-  /** @type {HTMLElement} */ (dialog.querySelector(".provider-logo")).innerHTML = logo;
+  setHTML(/** @type {HTMLElement} */ (dialog.querySelector(".provider-logo")), logo);
   const go = /** @type {HTMLButtonElement} */ (dialog.querySelector("#sign-in-again")), failed = /** @type {HTMLElement} */ (dialog.querySelector("#sign-in-again-failed"));
   /** @param {string} text */
   const say = (text) => { failed.textContent = text; failed.hidden = !text; };

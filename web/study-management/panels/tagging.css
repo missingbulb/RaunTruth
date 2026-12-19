@@ -7,5 +7,6 @@
 .tagging-preview { flex: none; border-radius: var(--r-chip); background: var(--black); }
 .tagging-preview .cells rect { fill: none; stroke: var(--line); stroke-width: 1; }
 .tagging-preview .framed { fill: none; stroke: var(--accent); stroke-width: 2; }
-.tagging-preview .ring { fill: none; stroke-width: 2.5; }
+.tagging-preview > .ring { fill: none; stroke-width: 2.5; stroke: var(--gt-ring); }
+.tagging-preview.pictured > .ring { display: none; }
 }

@@ -1,12 +1,13 @@
 // The guide to an outside window (req/shell/account/consent-guide): before the page opens a window of the identity
 // provider's or the remote store's that will ask the user something, the steps that window will show, each with a
 // screenshot and what to click framed. Its go button lets the asking go on in that click; the guide then waits until
-// told the window answered. The steps and their words are the caller's: {title, go, wait, steps: [{text (HTML), shot
+// told the window answered. The steps and their words are the caller's: {title, go, wait, steps: [{text (Markup), shot
 // (an image's URL), from (where the screenshot was published)}]}.
 "use strict";
 import { redrawHTML } from "../base/redrawn.js";
+import { html } from "../base/dom.js";
 
-/** @typedef {{ text: string, shot?: string, from?: string }} GuideStep */
+/** @typedef {{ text: import("../base/dom.js").Markup | string, shot?: string, from?: string }} GuideStep */
 /** @typedef {{ title: string, go: string, wait: string, steps: GuideStep[] }} Guide */
 /** @typedef {ReturnType<typeof guide>} GuideDialog */
 
@@ -25,10 +26,10 @@ export function guide(dialog) {
     $("#guide-title").textContent = g.title;
     $("#guide-go").textContent = g.go;
     $("#guide-wait").textContent = g.wait;
-    redrawHTML($("#guide-steps"), g.steps.map((s) => {
-      const pic = s.shot ? `<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
-      return `<li><p>${s.text}</p>${pic}</li>`;
-    }).join(""));
+    redrawHTML($("#guide-steps"), html`${g.steps.map((s) => {
+      const pic = s.shot ? html`<figure><img src="${s.shot}" alt=""><figcaption>${s.from}</figcaption></figure>` : "";
+      return html`<li><p>${s.text}</p>${pic}</li>`;
+    })}`);
     // one step with no screenshot is a plain question, asked in a small dialog with no number
     dialog.classList.toggle("brief", g.steps.length === 1 && !g.steps[0].shot);
     dialog.classList.remove("waiting");

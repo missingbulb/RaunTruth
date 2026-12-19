@@ -13,11 +13,10 @@ export const panels = "tasks.html", style = "tasks.css";
 /** @import { Step, StepKind, WalkUi, WalkView, WalkPatch, AreaProgress } from "../model/walk.js" */
 /** @import { BbbPartShell, BbbSnapshot } from "../bbb.js" */
 
-// thumbs up and down (Lucide, ISC licence): the tagger's verdict on a fragment
-const THUMB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
-
 /** @param {BbbPartShell} shell @returns {PartHooks<string, import("../model/gt_actions.js").Doc>["ground-truth-tasks"]} */
 export function mount(shell) {
+  // thumbs up and down (Lucide, ISC licence): the tagger's verdict on a fragment
+  const THUMB = shell.html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
   const { $ } = shell, st = shell.state, el = shell.svg, AREAS = shell.tasks.areas, w = shell.watched;
   const areaKey = /** @param {number} a */ (a) => "a" + a;
   const countOf = /** @param {number | null} n */ (n) => (n ?? 0) ** 2;
@@ -109,7 +108,7 @@ export function mount(shell) {
     ctx.setTransform(s * dpr, 0, 0, s * dpr, -sx * s * dpr, -sy * s * dpr);
     const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(st.W, sx + 2 * halfW) - cx0, ch = Math.min(st.H, sy + 2 * halfH) - cy0;
     if (st.plain && cw > 0 && ch > 0) ctx.drawImage(st.plain, cx0, cy0, cw, ch, cx0, cy0, cw, ch);
-    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = "#ff00ff";
+    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = shell.ring();
     ctx.beginPath(); ctx.arc(c.x, c.y, r + 2 / s, 0, 2 * Math.PI); ctx.stroke();
     const v = document.createElement("div");
     v.className = "verdict"; v.setAttribute("role", "group"); v.setAttribute("aria-label", "Your verdict");
@@ -119,7 +118,7 @@ export function mount(shell) {
       ["down", said === "no", added ? "Not a vessel: remove it" : said === "no" ? "You said this is not a vessel. Click to undo" : "Not a vessel", said === "no" ? null : "no"],
     ])) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = cls + (on ? " on" : ""); b.innerHTML = THUMB;
+      b.type = "button"; b.className = cls + (on ? " on" : ""); shell.setHTML(b, THUMB);
       b.dataset.help = help; b.setAttribute("aria-label", help); b.setAttribute("aria-pressed", String(on));
       // a verdict moves the walk on to its next step not done
       b.onclick = (e) => { e.stopPropagation(); if (!act(verdict(c.id, say))) return; if (say) move(moveOn); };

@@ -4,12 +4,12 @@
 .bs-book { fill: none; }
 .bs-book polygon, .bs-book polyline { vector-effect: non-scaling-stroke; }
 .bs-book .under { stroke: #000; stroke-width: 4.5; }
-.bs-book .over { stroke: #fff; stroke-width: 2; }
+.bs-book .over { stroke: var(--look-books); stroke-width: var(--look-books-w); }
 .bs-book.cover .over { stroke-dasharray: 6 3; }
-.bs-book.done .over { stroke: #fffc; }
+.bs-book.done .over { stroke-opacity: .8; }
 .bs-book.done .under { stroke: #000a; }
 .bs-book.current .under { stroke-width: 7; }
-.bs-book.current .over { stroke: var(--mark); stroke-width: 3.5; }
+.bs-book.current .over { stroke: var(--look-current); stroke-width: 3.5; }
 /* a corner may be dragged past the photo's edge, and is still drawn there */
 #overlay { overflow: visible; }
 /* a book's text over it on the photo (req/shelves/books/text): the backing and the ink are the page's, picked against

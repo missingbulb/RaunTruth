@@ -189,11 +189,10 @@ export function mount(shell, { SHOW }) {
     o.classList.toggle("gt", tagging);
     for (const [k, cls] of /** @type {[keyof ShowSettings, string][]} */ ([["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]])) o.classList.toggle(cls, tagging && !v[k]);
     for (const [k, cls] of /** @type {[keyof ShowSettings, string][]} */ ([["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]])) o.classList.toggle(cls, !tagging && !v[k]);
-    for (const [k, x] of [["--pass-c", v.passC], ["--fail-c", v.failC], ["--pass-w", v.passW + "px"], ["--fail-w", v.failW + "px"]]) o.style.setProperty(k, x);
   }, { same: w.shallow });
   {
     /** @type {Record<string, keyof ShowSettings>} */
-    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
+    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines" };
     // the Model menu holds the controls of viewing or of annotating, as study.json says, and Show the frame
     const show = /** @type {Readonly<ShowSettings>} */ (w.get().study.show);
     for (const [id, k] of Object.entries(bind)) {

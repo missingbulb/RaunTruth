@@ -3104,10 +3104,12 @@ nobody has decided: what the page does there is not a requirement yet.
   Image Viewer, names no Python in its `study.json` (set by the owner on 2026-12-02): it has no algorithm package, and
   its offline copy keeps no Python. With no network and the
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
-  before any Run; once the network is back they are kept, with no reload. Python's importer asks the
+  before any Run; once the network is back they are kept, with no reload. Online, the server they come from not
+  answering (down, or refused on that network), it says that server did not answer, never that the internet cannot be
+  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). Python's importer asks the
   site only for a module the study's folders hold on the release (its offline list), never for a name they
   lack, as scipy's and scikit-image's optional imports are. Test: `web-tests/test_python_files.py`,
-  `web-tests/test_study_runs.py`.
+  `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
 - `req/shell/python/one-call` Python is reached through one generic call.
@@ -3138,6 +3140,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `data-redraws` with its name, only once the owner approved that place, each listed with the approval in the
   nor-finder pack's `redraws-approved.txt`. Tests: `web-tests/test_study_switcher_icons_page.py`,
   `web-tests/test_redrawn_page.py`, and every page test.
+  </details>
+
+- `req/shell/rendering/outside-text` Text the page did not write itself, such as a file's name, a tag or a description, shows as that text wherever the page puts it, and never as markup that changes the page or runs.
+  <details>
+
+  Set by the owner in #1486: every place that built markup as a string had to remember to escape what it took in,
+  and one forgotten escape let whoever names a file put script on the page of everyone who opens the study. Markup
+  is written only through the shell's `html` template, which escapes each value by where it stands: as text, in a
+  quoted attribute, as a link's address (a web address only), as a style, or as a set of attributes; a value is
+  refused in a tag's or an attribute's name, an unquoted attribute, an event handler, and inside script, style or
+  textarea. Only markup made so reaches the page; markup the page itself holds is marked `trusted`, each place
+  listed with the owner's approval in the nor-finder pack's `trusted-markup.txt`, and a study writes its markup with
+  the `html` the shell lends it. Tests: `web-tests/test_markup_js.py`, `web-tests/test_dom_helper_page.py`,
+  `web-tests/test_image_dialog_page.py`, `web-tests/test_redrawn_page.py`.
   </details>
 
 - `req/shell/report/action-log` Each page keeps a log on this device of what the user did, the errors it met in full and how often each thing was done, within a budget, for a problem report, and sends it nowhere.
@@ -5040,6 +5056,40 @@ nobody has decided: what the page does there is not a requirement yet.
   Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
+- `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
+  <details>
+
+  Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): a study's look is customization, the study owner's to
+  change without a code change or a release, never a tagger's personalization. **Declared**: `study.json`'s `looks`
+  lists each mark the study draws over the image, its `key`, its `part` (`view`, the model shown over the image;
+  `view2d`, the model drawn flat beside the image; `edit`, the tools that change a model; `cards`, the tagging cards), its
+  `label`, and its default `colour`, `width` or both; a colour that differs by theme is `{dark, light}`. **Kept**: the
+  settings file's `looks`, `{key: {colour?, width?}}`, holds only what the owner changed, written in one write that
+  keeps every other key (`req/shell/study/settings`); a key the study no longer declares is kept and read by nothing.
+  **Set**: one row per declared mark, its label, a colour picker for a colour and a number for a width, and a reset
+  back to the default shown while the mark is changed; `view` rows in a Model view section, `view2d` rows in a 2D view
+  section, `edit` rows in a Model edit section, `cards` rows in Tagging settings (`req/setup/settings/tagging`), and
+  the shell's own looks, every study's areas of interest, damaged areas and the area being drawn (part `areas`), in an
+  Areas section, all in the Tag & Optimize group (`req/setup/settings-page`); a study's keys never repeat the shell's.
+  **Pictured**: a study gives each part a picture file, `web/looks/<part>.svg`, one `<svg>` holding a nested `<svg>`
+  per picture, each drawn as the real page draws it with `var(--look-<key>)` and `var(--look-<key>-w)`; every look of
+  the part is drawn in one of them. Each picture stands beside the rows of the looks it draws first, a picture with
+  none of its own not shown, and is drawn again in a colour or width as it is being chosen, before it is written; the
+  Areas section's picture is the shell's. The pictures are Study Setup's alone, not kept for working offline
+  (`req/setup/page`). A study's `web/looks/ring.svg` is its item ringed, the ring's element of
+  class `ring` drawn in `var(--gt-ring)`, Tagging settings' preview (`req/setup/settings/tagging`); a summary's charts are not looks, until a study needs them to be (the owner, 2026-12-18); a
+  section with no rows for the study is not shown. A width takes 0.25 to 8. Nothing can be changed in a stage that
+  freezes the study's data. **Drawn**: the study page takes them the next time the study comes in, each mark's colour
+  and width as the CSS properties `--look-<key>` and `--look-<key>-w`, and as the study's `shell.look(key)` for what it
+  draws on a canvas; an override shows in both themes. The item being judged, its area's frame and the tagging cards'
+  outline of it are drawn in the Ring colour (`req/setup/settings/tagging`), never a look of their own. A marking a
+  person used to set for themselves in a study's own menu (nor's Finalists and Rejected colour and width) is a look,
+  and the menu no longer offers it; what a browser kept of it is read by nothing. Dark rims, halos and plates under a
+  mark, which keep it readable over any colour, and the page's own controls are not looks. **Tentative**: the rows
+  carry no hover help; the labels and the sections' names wait for the owner's review. Test:
+  `web-tests/test_setup_settings_page.py`, `web-tests/test_study_looks_page.py`, `web-tests/test_study_looks_figures.py`.
+  </details>
+
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.
   <details>
 
@@ -5072,6 +5122,11 @@ nobody has decided: what the page does there is not a requirement yet.
   key, the status line then saying "Saved who marks the areas to the study."; where the file says none it shows unticked and
   nothing is written. It cannot be changed in a stage that freezes the study's data. Test:
   `web-tests/test_setup_settings_page.py`, `web-tests/test_setup_page.py`.
+
+  Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): the preview draws the study's own picture of an item
+  ringed, its `web/looks/ring.svg` (`req/setup/settings/looks`), filling the preview, its ring in the colour chosen and
+  its other marks in the study's looks; the grid lies over it and the area holding the ring's middle is the one framed.
+  A study with no such picture keeps the ring alone in the first area. Test: `web-tests/test_setup_settings_page.py`.
 
   Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
 
@@ -5128,8 +5183,8 @@ nobody has decided: what the page does there is not a requirement yet.
   laid out. Groups, in the stages' order, and their sections: **Initialize**: About (Name, Description), People &
   sharing (`req/setup/permissions`, `req/setup/sharing-check`), Folders & sources (`req/setup/sources`), Image view
   defaults (`req/setup/settings/view-defaults`), Literature (`req/setup/literature`). **Tag & Optimize**: Tagging
-  settings (`req/setup/settings/tagging`). **Finalize & Analyze**: Results (`req/setup/results`), Algorithm
-  (`req/setup/algorithm`). **Submitted & Published**: Article (`req/setup/settings`). The owner chose no group of its
+  settings (`req/setup/settings/tagging`), Model view and Model edit (`req/setup/settings/looks`). **Finalize & Analyze**:
+  Results (`req/setup/results`), Summary (`req/setup/settings/looks`), Algorithm (`req/setup/algorithm`). **Submitted & Published**: Article (`req/setup/settings`). The owner chose no group of its
   own for the study's name and description, which are Initialize's About. A group carries its stage's colour (the
   stages' own, `req/setup/promote`) as a dot beside its name, in the rail and on the page, and a line down the left of
   its sections; the group is named in words, so colour is never the only sign. A section is a card on the page's
@@ -5340,6 +5395,23 @@ starting the longest of its tests first on two workers per core (set by the owne
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and
   turns away every other request leaving the machine; the run fails when a test's own route answers what a fake does.
   Test: `web-tests/test_harness.py`.
+  </details>
+
+- `req/checks/host-matrix` Every place the page loads code from the package host has a test for each way the load fails when the host cannot be reached, or the owner's word that the case is not supported.
+  <details>
+
+  Set by the owner on 2026-12-17 (missingbulb/RaunTruth#1652, from #1639): the code the page loads from jsDelivr at
+  pinned versions (Pyodide and its Python packages, the HEIF and JPEG 2000 decoders) never changes behind the page, so
+  its cases are reachability alone, in a small table apart from the store matrix. One table,
+  `web-tests/host_matrix.json`, says for what the service worker holds (the file kept, or nothing) and each change to
+  the host's reach (offline, down, blocked, slow) whether a load succeeds or fails; a copy kept past its age still
+  answers while the host is offline or down. Every place in the shell's code that loads from the host does so inside
+  `hostLoad("<site>", …)`, found from the code itself, and a census fails on a load from the host outside one, and
+  while any cell on which the table says a load fails has neither a test that makes the change, drives that place's
+  load and shows the page saying it failed, nor an `unsupported` test, nor a `// kept away: <held> x <change>: <why>`
+  line above it. A study's own loads from the host are outside this table. A decoder whose load failed is loaded again
+  by the next file that needs it. `dev/requirements/host-matrix.GENERATED.md` shows the table and what claims each
+  cell. Test: `web-tests/test_host_cells_page.py`, `web-tests/test_host_census.py`.
   </details>
 
 - `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
@@ -5657,6 +5729,18 @@ starting the longest of its tests first on two workers per core (set by the owne
   Chromium page test's page plays at 20 times a person's pace (`web-tests/fakes/motion_pace.mjs`), so no action waits
   for a moving target to come to rest at a person's pace. Each motion still starts, runs and ends, with its events;
   Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
+  </details>
+
+- `req/checks/test-waits/stalls` A test's wait fails within seconds once nothing left can make it hold.
+  <details>
+
+  Set by the owner on 2026-12-18. While a page test waits (`idle()`, `until()`, `untilHeard()`, `waitForFunction`,
+  `waitForSelector`), the harness watches every open page and the outside server's requests. The wait fails, and the
+  run with it unless the case declares it, once for 2 s no page has changed (its work under way, its calls on the
+  wire, its document, its clock) and no page timer falls due before the wait's bound, where either the test holds a
+  request the page made (a deadlock of the test's own: what it waits for comes only once it lets that request go),
+  or a page has work under way with no call on its way (work waiting on what never comes). The failure names the
+  held requests and the page's work. Test: `web-tests/test_harness.py`.
   </details>
 
 - `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.

@@ -37,10 +37,31 @@ const HEAVY = /\/pyodide\/v[^/]+\/full\/(?:pyodide\.asm\.wasm|python_stdlib\.zip
 const whole = new WeakSet();
 export const cdnServesPython = (ctx) => { whole.add(ctx); };
 
+// the host's reach, as a test sets it (web-tests/host_matrix.json's changes): "offline", each request cut as the network
+// going cuts one, for a request a test held while the network went; "down", a server error to every request; "blocked",
+// each refused with no answer, as a firewall refuses the host; "slow", each answered once the test sets another reach;
+// null, answered as ever. A request held meets the reach as it is once let go. Each request the host gets is recorded,
+// {href, reach}, in cdnCalls(ctx).
+const reaches = new WeakMap(), asked = new WeakMap();
+export const cdnReach = (ctx, how) => {
+  const was = reaches.get(ctx);
+  let lifted = null;
+  const late = how === "slow" ? new Promise((ok) => { lifted = ok; }) : null;
+  reaches.set(ctx, how ? { how, late, lifted } : null);
+  was?.lifted?.();
+};
+export const cdnCalls = (ctx) => asked.get(ctx) ?? asked.set(ctx, []).get(ctx);
+
 export async function fakeCdn(ctx, world, outside) {
   outside.route(CDN + "**", async (route) => {
     const href = route.request().url(), made = extra.get(ctx)?.get(href);
     await holds.get(ctx)?.(href);
+    const reach = reaches.get(ctx);
+    cdnCalls(ctx).push({ href, reach: reach?.how ?? null });
+    if (reach?.how === "offline") return route.abort("internetdisconnected");
+    if (reach?.how === "down") return route.fulfill({ status: 503, headers: cors, body: "" });
+    if (reach?.how === "blocked") return route.abort("connectionrefused");
+    if (reach?.how === "slow") await reach.late;
     if (made) return route.fulfill({ status: 200, headers: cors, contentType: made.contentType, body: made.body });
     if (HEAVY.test(href) && !whole.has(ctx)) return route.fulfill({ status: 200, headers: cors, contentType: "application/octet-stream", body: "" });
     const f = local(href);

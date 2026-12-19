@@ -7,10 +7,9 @@ import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
 import type { viewer3d } from "./image/viewer3d.js";
-import type { el } from "../base/dom.js";
+import type { el, html, attrs, setHTML, nodeOf, Markup } from "../base/dom.js";
 import type { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
 import type { svgEl } from "../base/svg.js";
-import type { esc } from "../base/text.js";
 import type { drag } from "../base/drag.js";
 import type { keptChildren } from "../base/kept_children.js";
 import type { popup } from "../base/placement.js";
@@ -72,7 +71,7 @@ export interface ActionSpec {
   readonly hint?: string;
   readonly inField?: string;
   readonly ownControl?: boolean;
-  readonly icons?: { readonly on: string; readonly off: string };
+  readonly icons?: { readonly on: Markup; readonly off: Markup };
 }
 
 // req/shell/image/cursor: the image's cursor while every state of its `when` holds, a CSS keyword or an icon on the
@@ -103,6 +102,15 @@ export type MenuControl =
   | { readonly kind: "range"; readonly key: string; readonly label?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly value?: number;
       readonly readout?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
 
+// a colour and width the study draws over the image (req/setup/settings/looks)
+export interface StudyLook {
+  readonly key: string;
+  readonly part: "view" | "view2d" | "edit" | "cards";
+  readonly label: string;
+  readonly colour?: string | { readonly dark: string; readonly light: string };
+  readonly width?: number;
+}
+
 // a study's study.json as written
 export interface StudyJson {
   readonly title: string;
@@ -124,6 +132,8 @@ export interface StudyJson {
   readonly actions?: readonly ActionSpec[];
   readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
+  // req/setup/settings/looks: each colour and width the study draws over the image, with its default
+  readonly looks?: readonly StudyLook[];
   // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
   readonly logCodes?: { readonly [code: string]: string };
 }
@@ -144,6 +154,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   spacing?: { readonly um: number; readonly by: string | null } | null;
   // who marks an image's areas (req/shell/data/annotations)
   areasBy?: "owner" | "taggers" | null;
+  // what the settings file changed of the looks (req/setup/settings/looks)
+  looksSet?: { readonly [key: string]: { readonly colour?: string; readonly width?: number } };
   // whether the header shows the article before the study is Public (req/shell/study/article)
   showArticle?: boolean;
 }
@@ -562,16 +574,24 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   until(kind: `result:${string}`): Promise<ResultMessage>;
   call(action: string, args?: object, echo?: unknown): void;
   readJSON<T = Json>(key: string, fallback?: T): Json | T;
+  // req/setup/settings/looks: a look the study declares, as drawn now
+  look(key: string): { readonly colour: string | null; readonly width: number | null };
+  // req/setup/settings/tagging: the Ring colour, the item being judged's, as drawn now
+  ring(): string;
   writeJSON(key: string, value: unknown): void;
-  readonly esc: typeof esc;
   saveFile(name: string, text: BlobPart, type?: string): Promise<void>;
   submitTruth(gt: TruthSubmission): void;
-  icon(name: "done" | "part" | "todo"): string;
+  icon(name: "done" | "part" | "todo", cls?: string): SVGSVGElement;
   readonly remote: RemoteStore;
   showImage(): void;
   outline(text: string): DocumentFragment;
   readonly svg: typeof svgEl;
   readonly el: typeof el;
+  // req/shell/rendering/outside-text: markup with every value escaped for its place, and what takes it
+  readonly html: typeof html;
+  readonly attrs: typeof attrs;
+  readonly setHTML: typeof setHTML;
+  readonly nodeOf: typeof nodeOf;
   readonly timing: typeof timing;
   // req/shell/kept-lists
   readonly kept: typeof keptChildren;
