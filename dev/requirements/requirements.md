@@ -3204,6 +3204,20 @@ nobody has decided: what the page does there is not a requirement yet.
   opens a report or Dismiss errors, shown in the dialog only then, takes it away. Test: `web-tests/test_problem_report_page.py`.
 
   Changed by the owner on 2026-12-17, the dialog's words: short sentences as bullet points, in one size and colour, no hint lines,
+- `req/shell/report/log-view` Log & usage…, in the avatar's menu on the Study page and Study Setup, shows the page's own log on this device: how often each thing was done, every visit's records, and the errors in full.
+  <details>
+
+  Set by the owner on 2026-12-19: the log (`req/shell/report/action-log`) is to be seen, not only copied or downloaded.
+  The item opens a dialog titled Log & usage, with three tabs alike in look to Resource Usage's. Usage, first: a row
+  for each thing counted, in its words without its value, with its count this week, over the 8 weeks kept and over the
+  device's life, the most done first; a study's own codes named with their study. Timeline: every visit's records the
+  device still keeps, the newest visit first, each under a line with its date and the site's version, its records newest
+  first, as a report quotes them. Errors: each error kept, the newest first, a line with its kind, message, how often and
+  when last, opening onto its whole text as a report gives it. Each tab with nothing to show says "Nothing yet". Below
+  the tabs, Copy log and Download log do what the report's links do, and Close. It reads the page's own log alone,
+  sends nothing and keeps nothing more. Test: `web-tests/test_log_view_page.py`, `web-tests/test_client_log_page.py`.
+  </details>
+
   saying that Continue opens GitHub to submit an issue, that it can be read before submitting and is public, that
   submitting needs a GitHub sign-in, and that attaching the log helps, its "download it" and "copy it" link buttons in
   that sentence. Dismiss errors is about the errors met so far, so it sits beside Cancel and closes the dialog.

@@ -20,6 +20,7 @@ import { welcome } from "../shell/welcome.js";
 import { guide } from "../shell/guide.js";
 import { actionLog } from "../base/action_log.js";
 import { problemReport } from "../shell/problem_report.js";
+import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -232,6 +233,7 @@ $("#open-setup").onclick = (e) => {
 };
 
 // ---------- problems: a report of what went wrong (problem_report.js) ----------
+logView({ $, log, page: "Study Setup" });
 problemReport({ $, calls, log, repo: REPO, page: "Study Setup", state: () => [
   ["Site version", VERSION],
   ["Study", manifest ? `${manifest.title} (${manifest.id}), stage ${manifest.stage ?? "none"}` : "none open"],

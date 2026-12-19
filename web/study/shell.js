@@ -48,6 +48,7 @@ import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
+import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
@@ -1370,6 +1371,7 @@ $("#notice-sign-out").onclick = () => { $("#notice").hidden = true; $("#sign-out
 
 // ---------- the left bar's boxes ----------
 // Load, Analysis and Summary (req/shell/left-bar/folding): a box waits, folded to its title and inert, until the stage before it
+logView({ $, log, page: "Study page" });
 // is done, opens as that ends, and between those stays as the user left it; Load folds once an image is in.
 const boxes = () => /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".box.foldable"));
 const waits = (/** @type {HTMLElement} */ b) => (b.id === "analysis-box" ? !page.get("image") : b.id === "summary-box" ? !page.get("image") || !hasModel() : false);

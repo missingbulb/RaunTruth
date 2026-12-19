@@ -323,6 +323,34 @@ export function clientLog({ page, codes, version = "", browser = "", idb = globa
       out.push(JSON.stringify({ usage: usageNow(), codes, studyCodes }));
       return out.join("\n") + "\n";
     },
+    // every visit the device keeps, whole, the newest first, each one's records as lines, the newest first
+    async visits() {
+      await flush();
+      const d = await db;
+      /** @type {Chunk[]} */
+      const chunks = d ? /** @type {Chunk[]} */ (await req(d.transaction(["chunks"], "readonly").objectStore("chunks").getAll())) : [{ s: head.session, i: 0, head, recs, end: now() }];
+      /** @type {Map<string, { head: SessionHead, recs: LogRecord[] }>} */
+      const by = new Map();
+      for (const c of chunks) { const s = by.get(c.s) || { head: c.head, recs: [] }; s.recs.push(...c.recs); by.set(c.s, s); }
+      if (!by.has(head.session)) by.set(head.session, { head, recs: [...recs] });
+      return [...by.values()].sort((a, b) => b.head.at - a.head.at)
+        .map((s) => ({ head: s.head, lines: s.recs.sort((a, b) => b.q - a.q).map((r) => ({ q: r.q, text: line(r, s.head) })) }));
+    },
+    // the counts as rows: each code in its words without its value, a study's named with it, the most done first
+    usageRows() {
+      const u = usageNow(), week = u.weeks[isoWeek(now())] || {};
+      /** @type {{ [code: string]: number }} */
+      const eight = {};
+      for (const w of Object.values(u.weeks)) for (const [k, n] of Object.entries(w)) eight[k] = (eight[k] || 0) + n;
+      const bare = (/** @type {string} */ t) => t.replace(/[:\s]*\{v\}/, "").trim();
+      const label = (/** @type {string} */ k) => {
+        const st = k.match(/^st:([^:]*):(.*)$/);
+        if (st) return `${st[1]}: ${st[1] === study && studyCodes[st[2]] ? bare(studyCodes[st[2]]) : st[2]}`;
+        return codes[k] ? bare(codes[k]) : k;
+      };
+      return Object.entries(u.life).map(([k, life]) => ({ code: k, label: label(k), week: week[k] || 0, weeks: eight[k] || 0, life }))
+        .sort((a, b) => b.life - a.life || a.label.localeCompare(b.label));
+    },
     // the records of a session after the q given, for an uploader to resume from
     /** @param {string} session @param {number} after */
     async readSince(session, after) {
