@@ -45,6 +45,10 @@ const present = (el) => el?.isConnected && el.checkVisibility?.({ visibilityProp
   && el.closest("dialog")?.open !== false;
 /** @param {Disableable | null | undefined} el */
 const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
+// usable, and still a place for the keyboard: a list that takes it only while it scrolls takes it no more once it does not
+/** @param {Element | null | undefined} el */
+const takes = (el) => usable(el) && (/** @type {Element} */ (el).matches(FOCUSABLE) || /** @type {Element} */ (el).scrollHeight > /** @type {Element} */ (el).clientHeight
+  || /** @type {Element} */ (el).scrollWidth > /** @type {Element} */ (el).clientWidth);
 
 /**
  * @param {Remembered} opener
@@ -98,9 +102,9 @@ export function focusReturn() {
     if ((now && now !== document.body && usable(now)) || !kept) return;
     // a control still in its place, the keyboard taken off it (a blur, a press that gives the keyboard to nothing):
     // left on the body
-    if (!kept.moved && usable(kept.ref.deref())) { kept = null; return; }
+    if (!kept.moved && takes(kept.ref.deref())) { kept = null; return; }
     const el = kept.ref.deref(), dialog = kept.dialog?.deref(), from = dialog && !dialog.open && openers.get(dialog);
-    const to = target(kept) || (from && target(from)) || nearby(kept);
+    const to = [target(kept), from && target(from)].find(takes) || nearby(kept);
     if (!to) return;
     const was = kept;
     to.focus();
