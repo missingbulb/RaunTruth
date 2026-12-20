@@ -21,7 +21,7 @@ from build import study_dirs, study_layout, web_files
 
 # what each action leaves changed; the browser test does the same action on the page
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
-ASK = {'annotating': False, 'route': 'none', 'edited': False}
+ASK = {'annotating': False, 'route': 'none', 'edited': False, 'walked': False}
 # a page opened afresh: no image, nothing chosen, no annotation mode
 FRESH = {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, 'selected': 'nothing', 'notice': False,
          'imageFits': True, 'hasDraft': False, **ASK}
@@ -36,12 +36,14 @@ ACTIONS = {
     # annotation mode, from Start and Run, which presses the first step of a study that has one such step
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
-    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False, 'walked': False}),
     # Start New alone, the runner offered and the algorithm not run (req/shell/processing/runner)
-    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False}),
-    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
-    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
-    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
+    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False, 'walked': False}),
+    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True, 'walked': False}),
+    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False, 'walked': False}),
+    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False, 'walked': False}),
+    # the walk of the ground-truth tasks moved on from where it opened, by a sideways swipe over the image
+    'next': ('Swipe to the next', {'walked': True}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
     # an image chosen on Study Setup, which opens nothing there (req/setup/image)
@@ -63,7 +65,7 @@ ACTIONS = {
 AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
-         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False}
+         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False, 'walked': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
 # what the page shows of an element, as the browser reads it: on (shown, usable, a box open), off (shown, disabled),
 # held (shown, saying it needs the internet, req/shell/offline/default), folded (a box shown folded), gone (not

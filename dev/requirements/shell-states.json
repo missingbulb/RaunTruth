@@ -27,7 +27,8 @@
     "edited": [false, true],
     "runs": [false, true],
     "declaresModel": [false, true],
-    "owns": [false, true]
+    "owns": [false, true],
+    "walked": [false, true]
   },
   "roots": {
     "Develop, signed out": {"stage": "Develop", "signedIn": false},
@@ -137,7 +138,7 @@
                     },
                     {"name": "Show damaged areas", "select": "#areas-damaged-show", "control": true, "req": "req/shell/data/annotations",
                       "rule": [
-                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                        {"is": "disabled", "about": "greyed while the image has none, and no path marks one (approved by the owner on 2026-12-20)"}
                       ]
                     },
                     {"name": "Damaged areas' count", "select": "#areas-damaged-count", "req": "req/shell/data/damaged"},
@@ -150,7 +151,7 @@
                     },
                     {"name": "Show area of interest", "select": "#areas-interest-show", "control": true, "req": "req/shell/data/annotations",
                       "rule": [
-                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                        {"is": "disabled", "about": "greyed while the image has none, and no path marks one (approved by the owner on 2026-12-20)"}
                       ]
                     },
                     {"name": "Area of interest's count", "select": "#areas-interest-count", "req": "req/shell/data/area-of-interest"},
@@ -163,7 +164,7 @@
                     },
                     {"name": "Areas' hint", "select": "#areas-hint", "req": "req/shell/data/annotations", "steady": "shows to the study's owner while a preview is open, which no path opens",
                       "rule": [
-                        {"is": "hidden", "approval": "tentative"}
+                        {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
                       ]
                     }
                   ]
@@ -264,7 +265,6 @@
                 },
                 {"name": "Download Analysis", "select": "#analysis-dl", "control": true, "req": "req/shell/extractions/save",
                   "rule": [
-                    {"when": {"keepsLog": [false]}, "is": "hidden", "approval": "tentative", "unwalked": "every study with steps keeps GT actions"},
                     {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "about": "an Analysis File shown read-only is not the page's own work to download (approved by the owner on 2026-12-20)"},
                     {"when": {"hasModel": [false]}, "is": "hidden", "about": "approved by the owner on 2026-12-20"}
                   ]
@@ -443,7 +443,8 @@
                 },
                 {"name": "Download Summary", "select": "#summary-dl", "control": true, "req": "req/shell/summary/download",
                   "rule": [
-                    {"is": "shown", "approval": "undecided"}
+                    {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "about": "an Analysis File shown read-only has no summary until it is edited (approved by the owner on 2026-12-20)"},
+                    {"is": "shown", "about": "approved by the owner on 2026-12-20"}
                   ]
                 }
               ]
@@ -646,9 +647,6 @@
       ],
       "children": [
         {"name": "Stage", "select": "#stage-box", "req": "req/setup/promote",
-          "rule": [
-            {"when": {"stage": [null]}, "is": "hidden", "approval": "tentative", "unwalked": "a study with no stage, the Image Viewer, has no Study Setup walked"}
-          ],
           "children": [
             {"name": "Stage's title", "select": "#stage-box-title", "req": "req/setup/promote"},
             {"name": "The stages", "select": "#stage-steps", "req": "req/setup/promote"},

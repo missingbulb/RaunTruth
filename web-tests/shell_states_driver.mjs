@@ -134,6 +134,13 @@ const ACTIONS = {
     await page.context().setOffline(false);
     await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
   },
+  // the walk of the ground-truth tasks on to its next step, by a sideways swipe over the image
+  async next(page) {
+    const v = await page.locator("#view").boundingBox();
+    await page.mouse.move(v.x + v.width / 2, v.y + v.height * 0.75);
+    await page.mouse.wheel(120, 0);
+    await idle(page);
+  },
   async unload(page) {
     await page.evaluate(() => document.querySelector("#unload").click());
     await page.waitForFunction(() => !shellForTests.page.get("image") && document.querySelector("#busy").hidden);

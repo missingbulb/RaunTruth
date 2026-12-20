@@ -14,3 +14,9 @@
   (req/checks/spec-layout); the harness now spans two files.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** prose, the same rule; only its trigger names the second file.
+
+## 2026-12-20 · strengthened · a case no path reaches is made reachable or dropped, never asked
+- **Source:** the owner, on round 2 of the review: "if you need test inputs to get to those states -
+  add it. If it's not testable - don't make me decide it."
+- **Actor:** @missingbulb (owner).
+- **Landed:** #1737

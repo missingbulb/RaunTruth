@@ -245,7 +245,9 @@ the Claudinite canon instead, where every repo gets it.
 - **Working with `dev/requirements/shell-states.json`, a study's `states.json` grafted into it, or
   what they generate** — treat it as a development harness the owner does not review: never
   present a case there as approved, and bring each tentative or undecided case, and each change to
-  what a state shows, to the owner as a question. (shell-states-unreviewed)
+  what a state shows, to the owner as a question, a picture of the state the tests walk. A case no
+  path reaches gets the path or the sample that reaches it, or is dropped; never ask the owner to
+  decide it. (shell-states-unreviewed)
 
 ## The Tests workflow
 
