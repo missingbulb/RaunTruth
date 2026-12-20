@@ -18,7 +18,7 @@ below about "the field" are what this paper shows and cites, unless a second sou
 - The paper names scarce expert annotation as the field's main bottleneck. Collecting ground truth is RaunTruth's job.
 - Experts judging outputs side by side is accepted evidence. Pixel scores like SSIM were shown to reward blurry results.
 - A tool paper needs a biological finding the tool made possible, checked against real data afterwards.
-- Released datasets get their own DOIs and citations: the paper published five of its own on Zenodo.
+- Released datasets get their own DOIs and citations: the paper cites seven of its own on Zenodo.
 - Ground truth made by Claude cannot be presented as ground truth: the field validates against experts and crowds.
 - RaunTruth has no DOI or citation file yet, so a lab using it in a paper cannot cite it.
 
@@ -48,7 +48,7 @@ The paper's evidence, by kind, as the field's reviewers accepted it [1]:
 | Statistics | Bootstrap resampling (10,000 repetitions) and stated n for every comparison | |
 | A biological finding | Moving images through the model's feature space suggested more perforated synapses in older neurons; the authors then counted them in real images and found the same, consistent with older reports | The tool is sold by what it let biologists see |
 | Closing the loop | The features pick regions on the microscope and score image quality as the reward for tuning laser settings | "Smart microscopy" is a named trend the paper cites |
-| Open release | Code on GitHub, a project website, a napari plugin for interactive annotation, the pretraining set and five annotated sets on Zenodo, each with a DOI, and exact library versions | Each dataset is a separate citable object |
+| Open release | Code on GitHub, a project website, a napari plugin for interactive annotation, and seven datasets on Zenodo (the pretraining set and the annotated sets), each with a DOI and each cited as a reference, and exact library versions | Each dataset is a separate citable object |
 
 Ten authors from one university are listed, two of them sharing first authorship, with three
 supervising PIs, about ten funding sources and named user-study participants in the acknowledgements. The three named
@@ -90,6 +90,13 @@ In the paper's own framing [1]:
   offered the same way.
 - **No install.** The paper cites ZeroCostDL4Mic and DL4MicEverywhere, tools whose pitch is making
   deep learning usable without setup [1]. A browser page with nothing to install sits in that lane.
+- **Few labels.** The paper's most quotable number is a detector at F1 above 0.75 from 5% of an image
+  annotated. A claim of the same shape for a study, so many accepts and rejects to a scored detector,
+  fits what the field rewards.
+- **A permissive licence.** The paper is CC BY-NC-ND, and the code of the same lab's earlier
+  MICRA-Net carries a non-commercial licence [6]. RaunTruth's MIT licence is worth stating.
+- **The owner's version review as an expert study.** RaunTruth already shows the owner old and new
+  answers side by side before a version merges. Run blind and counted, that is the paper's user study.
 
 ### To drop or reword
 
@@ -167,11 +174,15 @@ is in the repo's algorithm-improvement list, which this page does not duplicate:
   https://blogs.nature.com/blog/guidelines-for-algorithms-and-software-in-nature-methods/, and the
   Nature journals' code guidelines https://media.nature.com/full/nature-cms/documents/GuidelinesCodePublication.pdf.
   Search snippets only, 2026-12-20; the policy text is from 2014 to 2018 and may have changed.
+- [6] MICRA-Net repository and licence, https://github.com/FLClab/MICRA-Net (seen through a search
+  result by the references research, 2026-12-20; the licence text was not opened).
 
 ## Growth log
 
 - **2026-12-20** — page created from the STED-FM paper, read in full, with search-level checks of
-  JOSS and Nature Methods code policies and the Synaptic Protein Zoo project.
+  JOSS and Nature Methods code policies and the Synaptic Protein Zoo project. A reading of the
+  paper's 128 references added the few-labels, licence and expert-review points; its algorithm
+  ideas went to the repo's algorithm-improvement list.
 
 ## Open questions
 
