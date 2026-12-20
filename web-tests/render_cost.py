@@ -278,9 +278,14 @@ def record(studies):
                 rows = json.load(f)['rows']
         rows.append({'when': datetime.date.today().isoformat(), 'at': git('rev-parse', '--short', 'HEAD'), 'what': os.environ.get('RENDER_WHAT', ''),
                      'study': study, 'size': '10x', 'loopMs': got['loopMs'], 'scenarios': got['scenarios'], 'bench': bench.get(study, {})})
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True) for r in rows) + '\n]}\n')
+        dump_rows(rows, path)
+
+
+def dump_rows(rows, path):
+    """The rows kept, a measure to a line, so the file only grows by the row a run adds."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True, indent=1) for r in rows) + '\n]}\n')
 
 
 def played():

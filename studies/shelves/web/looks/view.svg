@@ -1,5 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg">
 <svg viewBox="0 0 420 420">
-<polygon points="26,388 66,388 66,90 26,92" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="26,388 66,388 66,90 26,92" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="74,388 120,388 124,70 78,72" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="74,388 120,388 124,70 78,72" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="132,388 166,388 166,120 132,122" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="132,388 166,388 166,120 132,122" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="174,388 226,388 226,60 174,62" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="174,388 226,388 226,60 174,62" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="234,388 272,388 282,100 244,102" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="234,388 272,388 282,100 244,102" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="290,388 334,388 334,80 290,82" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="290,388 334,388 334,80 290,82" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><polygon points="342,388 378,388 384,110 348,112" fill="none" stroke="#000" stroke-width="4.5"/><polygon points="342,388 378,388 384,110 348,112" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/><g data-control="bs-show-text" transform="translate(46 240) rotate(-90)"><rect x="-118" y="-10" width="237" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Field Notes</text></g><g data-control="bs-show-text" transform="translate(98 230) rotate(-90)"><rect x="-126" y="-10" width="253" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">A Short History</text></g><g data-control="bs-show-text" transform="translate(149 255) rotate(-90)"><rect x="-106" y="-10" width="213" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Poems</text></g><g data-control="bs-show-text" transform="translate(200 225) rotate(-90)"><rect x="-130" y="-10" width="261" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">The Atlas of Rivers</text></g><g data-control="bs-show-text" transform="translate(256 245) rotate(-90)"><rect x="-114" y="-10" width="229" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Letters</text></g><g data-control="bs-show-text" transform="translate(312 235) rotate(-90)"><rect x="-122" y="-10" width="245" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Night Garden</text></g><g data-control="bs-show-text" transform="translate(362 250) rotate(-90)"><rect x="-110" y="-10" width="221" height="20" rx="3" fill="#1d2a3a"/><text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Essays</text></g>
+<polygon points="26,388 66,388 66,90 26,92" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="26,388 66,388 66,90 26,92" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="74,388 120,388 124,70 78,72" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="74,388 120,388 124,70 78,72" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="132,388 166,388 166,120 132,122" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="132,388 166,388 166,120 132,122" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="174,388 226,388 226,60 174,62" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="174,388 226,388 226,60 174,62" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="234,388 272,388 282,100 244,102" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="234,388 272,388 282,100 244,102" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="290,388 334,388 334,80 290,82" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="290,388 334,388 334,80 290,82" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<polygon points="342,388 378,388 384,110 348,112" fill="none" stroke="#000" stroke-width="4.5"/>
+<polygon points="342,388 378,388 384,110 348,112" fill="none" stroke="var(--look-books)" style="stroke-width:var(--look-books-w)"/>
+<g data-control="bs-show-text" transform="translate(46 240) rotate(-90)">
+<rect x="-118" y="-10" width="237" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Field Notes</text>
+</g>
+<g data-control="bs-show-text" transform="translate(98 230) rotate(-90)">
+<rect x="-126" y="-10" width="253" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">A Short History</text>
+</g>
+<g data-control="bs-show-text" transform="translate(149 255) rotate(-90)">
+<rect x="-106" y="-10" width="213" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Poems</text>
+</g>
+<g data-control="bs-show-text" transform="translate(200 225) rotate(-90)">
+<rect x="-130" y="-10" width="261" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">The Atlas of Rivers</text>
+</g>
+<g data-control="bs-show-text" transform="translate(256 245) rotate(-90)">
+<rect x="-114" y="-10" width="229" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Letters</text>
+</g>
+<g data-control="bs-show-text" transform="translate(312 235) rotate(-90)">
+<rect x="-122" y="-10" width="245" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Night Garden</text>
+</g>
+<g data-control="bs-show-text" transform="translate(362 250) rotate(-90)">
+<rect x="-110" y="-10" width="221" height="20" rx="3" fill="#1d2a3a"/>
+<text font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#f4f4f4" text-anchor="middle" dominant-baseline="central">Essays</text>
+</g>
 </svg>
 </svg>

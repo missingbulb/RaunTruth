@@ -1,0 +1,2 @@
+# Files under this folder that may keep a line past long-line-added's limit: `name: why no break shortens it`.
+cd31_frontal_x20_r_1_slices1-12.vessels.json: its _about is the string analysis/vessel_model.py writes into every model file, kept whole so the fixture reads as a real one
