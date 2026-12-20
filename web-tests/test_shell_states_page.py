@@ -62,7 +62,7 @@ def large(out):
     import numpy as np
     from PIL import Image
     path = str(out / 'large.png')
-    Image.fromarray(np.random.default_rng(2).integers(0, 256, (1500, 2400), np.uint8)).save(path)
+    Image.fromarray((np.indices((1500, 2400)).sum(0) % 256).astype(np.uint8)).save(path)
     return path
 
 
@@ -82,7 +82,9 @@ def own_answers(answers, png, tif, stack, out, expects=EXPECTS):
     zfixture = any(p['study'] == 'teststudy' and 'zpreview' in p['actions'] for p in paths)
     walked = sorted({p['study'] for p in paths} - {'teststudy'} | ({'viewer'} if zfixture else set()))
     stacked = {p['study'] for p in paths if 'stack' in p['actions']} | ({'viewer'} if zfixture else set())
-    a['studies'], a['files'] = {}, {'teststudy': {'image': png, 'stack': stack, 'large': large(out.parent)}}
+    a['studies'], a['files'] = {}, {'teststudy': {'image': png, 'stack': stack}}
+    if any('large' in p['actions'] for p in paths):
+        a['files']['teststudy']['large'] = large(out.parent)
     # what they do after loading, their own Python answers as the page asks
     a['live'] = sorted({p['study'] for p in paths if 'count' in p['actions']} - {'teststudy'})
     for i in walked:

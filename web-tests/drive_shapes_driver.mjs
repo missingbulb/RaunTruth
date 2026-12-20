@@ -30,7 +30,8 @@ const FILES = [
   { image: tiff("c stack.tif", 8, "ImageJ=1.54f\nimages=8\nslices=8\nunit=micron\nspacing=4\n", tube) },
   // two channels, interleaved slice by slice as ImageJ stores a hyperstack: the tube, and a square in the other
   { image: tiff("c two.tif", 8, "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\n", (k, x, y) => (k % 2 ? (Math.abs(x - 190) < 30 && Math.abs(y - 60) < 30 ? 3000 : 100) : tube(k >> 1, x, y))) },
-  ...Array.from({ length: 30 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` } })),
+  // enough rows to scroll the list: the rows a scroll brings into view are what the case is about
+  ...Array.from({ length: 12 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` } })),
 ];
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
@@ -63,6 +64,7 @@ const thumbSaved = (k, timeout = STEP) => orMissed(until(page, async (id) => !!(
 
 try {
   await open();
+  check(await page.evaluate(() => $("#remote-list").scrollHeight > 2 * $("#remote-list").clientHeight), "the list is taller than twice its view");
   await page.evaluate(() => { $("#remote-list").scrollTop = $("#remote-list").scrollHeight; });
   await framesOf(page); await idle(page);
   check(reads().length === 0, `no file is read for what it holds, whatever rows come into view: ${JSON.stringify(reads().slice(0, 3))}`);
