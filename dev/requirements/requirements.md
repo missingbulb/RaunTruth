@@ -5680,7 +5680,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
-  recorded beside the counts in each study's `render_timings.json` (`req/checks/study-records`), as a trend that fails nothing. Test: each
+  measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
+  rows a week of changes should have added). Test: each
   study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
@@ -5824,14 +5825,14 @@ starting the longest of its tests first on two workers per core (set by the owne
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
   </details>
 
-- `req/checks/study-records` What the test tools record of a study's tests, and of its page's timings, is kept in that study's `test-records/` folder, and the tools read every part as one record.
+- `req/checks/study-records` What the test tools record of a study's tests is kept in that study's `test-records/` folder, and the tools read every part as one record.
   <details>
 
   Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times, the files they
-  read, the runner groups its tests join and its render timings go with it. Each record keeps the shell's part where it
+  read, and the runner groups its tests join go with it. Each record keeps the shell's part where it
   was (`dev/tools/test-image/`, `dev/tools/perf/`) and a study's part under `studies/<id>/test-records/`, by the same
-  file name: what a test of the study measured, what any test read of the study's files, a group's files under the
-  study, and the study's timing rows; one study's test reading another study's file is kept by neither, mattering only
+  file name: what a test of the study measured, what any test read of the study's files, and a group's files under the
+  study; one study's test reading another study's file is kept by neither, mattering only
   while both are here. Writing a record splits it, a study left with no part losing its file; reading
   joins the parts, so `shard.py`, `quick.py` and `reads.py` work on the whole. A group's file under a study is matched
   before the shared groups' patterns. Test: `dev/tools/test-image/test_study_records.py`.

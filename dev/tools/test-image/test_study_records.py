@@ -88,7 +88,7 @@ def test_a_study_s_group_naming_no_shared_group_is_refused(root):
         shard.groups()
 
 
-def test_a_study_s_timing_rows_go_to_its_folder_and_the_test_study_s_stay_shared(root):
-    shared = str(root / 'dev' / 'perf' / 'render_timings.json')
-    assert by_study.home(shared, 'acme') == str(root / 'studies' / 'acme' / 'test-records' / 'render_timings.json')
+def test_a_study_s_record_goes_to_its_folder_and_the_test_study_s_stays_shared(root):
+    shared = str(root / 'dev' / 'tools' / 'test-image' / 'long_test_durations.json')
+    assert by_study.home(shared, 'acme') == str(root / 'studies' / 'acme' / 'test-records' / 'long_test_durations.json')
     assert by_study.home(shared, 'teststudy') == shared

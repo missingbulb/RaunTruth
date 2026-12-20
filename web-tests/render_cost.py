@@ -12,13 +12,13 @@ Recording a baseline is asked for, never done by a run on its own:
 
   RENDER_COUNTS=update python3 -m pytest -q <the study's test_<study>_render_cost_page.py>
 
-rewrites the file from the run and fails, so it is read before it passes. The timing trend, which fails nothing:
+rewrites the file from the run and fails, so it is read before it passes. Time and memory, measured when asked and
+kept nowhere:
 
-  python3 web-tests/render_cost.py record [STUDY ...]
+  python3 web-tests/render_cost.py time [STUDY ...]
 
-appends a row per study to dev/tools/perf/render_timings.json, named by RENDER_WHAT."""
+prints a line per study, comparable only with one printed on the same machine."""
 import copy
-import datetime
 import json
 import os
 import subprocess
@@ -31,11 +31,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'build'))
 sys.path.insert(0, os.path.join(REPO, 'dev', 'tools', 'test-image'))
-import by_study
 from drivers import run_driver
 
 DRIVER = os.path.join(HERE, 'render_cost_driver.mjs')
-TIMINGS = os.path.join(REPO, 'dev', 'tools', 'perf', 'render_timings.json')
 SIZES = (1, 10)
 # what must come out the same at both sizes in a scenario recorded as scaling; a canvas repaints whole, so its calls
 # and the 3D view's draw calls grow with the model and are held per size alone
@@ -44,8 +42,6 @@ SCALING = ('draws', 'items', 'mutations', 'layouts', 'recalcs', 'canvas2d.frames
 # counts held to each size's own record alone: the Summary's shares of the whole round to other digits on a model ten
 # times larger, so the text an edit changes there differs between sizes without the page doing more (owner, 2026-12-20)
 PER_SIZE = ('mutations.summary',)
-ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms its script, layout and style time and its ratio '
-         'that over a fixed loop\'s time in the same page; never a gate (req/checks/render-cost).')
 # how many plays a recorded baseline is taken over, so that a kind of count that differs between plays is found unsteady
 RECORD_PLAYS = 3
 # where the trace of a scenario counting above its baseline is kept, which tests.yml uploads from a failed run
@@ -266,29 +262,15 @@ def holds(study, folder):
     assert not fails, '\n'.join(fails)
 
 
-def record(studies):
-    """One timing row per study, at ten times the usual size, appended to its trend file: a study's own in its folder
-    (req/checks/study-records), the test study's here."""
+def timed(studies):
+    """Each study's time and heap per scenario at ten times the usual size, with the model bench's times, printed."""
     import tempfile
     bench = bench_times()
     for study in studies:
         with tempfile.TemporaryDirectory() as d:
             got = play(study, 10, d, mode='record')
-        path = by_study.home(TIMINGS, study)
-        rows = []
-        if os.path.exists(path):
-            with open(path, encoding='utf-8') as f:
-                rows = json.load(f)['rows']
-        rows.append({'when': datetime.date.today().isoformat(), 'at': git('rev-parse', '--short', 'HEAD'), 'what': os.environ.get('RENDER_WHAT', ''),
-                     'study': study, 'size': '10x', 'loopMs': got['loopMs'], 'scenarios': got['scenarios'], 'bench': bench.get(study, {})})
-        dump_rows(rows, path)
-
-
-def dump_rows(rows, path):
-    """The rows kept, a measure to a line, so the file only grows by the row a run adds."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('{"about": ' + json.dumps(ABOUT) + ',\n "rows": [\n' + ',\n'.join(json.dumps(r, sort_keys=True, indent=1) for r in rows) + '\n]}\n')
+        print(json.dumps({'study': study, 'at': git('rev-parse', '--short', 'HEAD'), 'size': '10x', 'loopMs': got['loopMs'],
+                          'scenarios': got['scenarios'], 'bench': bench.get(study, {})}, sort_keys=True))
 
 
 def played():
@@ -310,7 +292,7 @@ def bench_times():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[1] != 'record':
+    if len(sys.argv) < 2 or sys.argv[1] != 'time':
         print(__doc__)
         sys.exit(2)
-    record(sys.argv[2:] or played())
+    timed(sys.argv[2:] or played())
