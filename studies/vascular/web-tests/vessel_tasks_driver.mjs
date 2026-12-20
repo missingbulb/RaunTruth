@@ -79,8 +79,8 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
-    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
-  check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
+    alone: !!$("#alone-key")?.checkVisibility() }));
+  check(!before.model && !before.tasks && !before.alone, `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
 
   // what the box shows each time the busy veil lifts, and which of its controls took the keyboard
   await page.evaluate(() => {
@@ -102,7 +102,7 @@ try {
     "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-    mode: window.vascular.model().view, show: !$("#show").hidden, button: !!$("#vm-focus"),
+    mode: window.vascular.model().view, show: !$("#model").hidden, button: !!$("#vm-focus"),
     area: (() => { const b = $("#area-key"); return b?.checkVisibility() ? { label: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", key: b.nextElementSibling?.textContent.trim() } : null; })(),
     analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
@@ -124,7 +124,7 @@ try {
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
   check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "4",
-    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
+    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
@@ -300,19 +300,17 @@ try {
     const onScreen = (p) => p && p[0] > 20 && p[0] < cw - 20 && p[1] > 20 && p[1] < ch - 20;
     const at0 = (await page.evaluate(() => window.vascular.model())).at;
     const menuNow = () => page.evaluate(() => (document.querySelector("#point-menu").hidden ? [] : [...document.querySelectorAll("#point-menu .item")].map((b) => b.textContent)));
-    // req/vascular/model/correct: one list on every vessel, what does not apply greyed with why, never hidden
+    // req/vascular/model/correct: the options that fit what was clicked, a point's on a point and a line's on a line
     const menuState = () => page.evaluate(() => [...document.querySelectorAll("#point-menu .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help })));
-    let pointMenu = null;
     const bend = Object.keys(kinds).find((k) => kinds[k] === "doubt-curve" && onScreen(points[k]) && inArea(at0[k], 10));
     check(!!bend, "a low-confidence vessel's curve point in the area");
     if (bend) {
       const n0 = (await doc()).edges.length, segs0 = (await page.evaluate(() => window.vascular.model())).kinds;
       await page.mouse.click(cx + points[bend][0], cy + points[bend][1], { button: "right" });
       const menu = await menuNow(), k = menu.findIndex((x) => /^Remove this point/.test(x));
-      pointMenu = await menuState();
+      const pointMenu = await menuState();
       check(k >= 0, `a curve point's menu offers to remove it from its line: ${menu}`);
-      const split = pointMenu.find((x) => x.label === "Split this segment here");
-      check(k >= 0 && !pointMenu[k].off && split?.off && !!split.why, `... with a segment's options there too, greyed with why: ${JSON.stringify(pointMenu)}`);
+      check(k >= 0 && !pointMenu[k].off && !pointMenu.some((x) => x.label === "Split this segment here"), `... and none of a line's options: ${JSON.stringify(pointMenu)}`);
       if (k >= 0) {
         await page.click(`#point-menu .item >> nth=${k}`);
         const after = await page.evaluate(() => window.vascular.model());
@@ -337,10 +335,8 @@ try {
       await page.mouse.click(cx + mid[0], cy + mid[1], { button: "right" });
       const menu = await menuNow(), k = menu.indexOf("Split this segment here");
       check(k >= 0 && menu.includes("Delete this segment"), `a segment's menu offers Split this segment here beside Delete this segment: ${menu}`);
-      const segMenu = await menuState(), remove = segMenu.find((x) => /^Remove this point/.test(x.label));
-      check(!!pointMenu && JSON.stringify(segMenu.map((x) => x.label)) === JSON.stringify(pointMenu.map((x) => x.label)),
-        `a segment's menu lists the same options, in the same order, as a point's: ${segMenu.map((x) => x.label)} | ${pointMenu?.map((x) => x.label)}`);
-      check(k >= 0 && !segMenu[k].off && remove?.off && !!remove.why, `... a point's options greyed with why: ${JSON.stringify(segMenu)}`);
+      const segMenu = await menuState();
+      check(k >= 0 && !segMenu[k].off && !segMenu.some((x) => /^(Remove this point|Delete this point|Delete this tip)/.test(x.label)), `... and none of a point's options: ${JSON.stringify(segMenu)}`);
       if (k >= 0) {
         await page.click(`#point-menu .item >> nth=${k}`);
         const after = await page.evaluate(() => window.vascular.model()), fresh = Object.keys(after.at).filter((id) => !m1.at[id]);
@@ -473,7 +469,7 @@ try {
     await page.keyboard.press("Control+y");
     check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
   } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
-  check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
+  check(await page.evaluate(() => !/Cut out/i.test($("#model").textContent)), "the Model menu offers no Cut out what is done");
   await page.click("#area-key");
   v = await view(); t = await tasks();
   check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "clicked again it returns to the area alone, its row blue", { area: v.area, at: t.area });

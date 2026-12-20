@@ -55,6 +55,21 @@ export function problemUrl({ repo, browser, state, actions, errors }) {
   return url;
 }
 
+// the whole log as JSON lines: copy() puts it on the clipboard, throwing where the browser refuses; download() saves it,
+// named for the page and the day
+/** @param {PageLog} log @param {string} page */
+export function logFile(log, page) {
+  return {
+    copy: async () => navigator.clipboard.writeText(await log.dump()),
+    async download() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" }));
+      a.download = `rauntruth-log-${page.replace(/\W+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jsonl`;
+      a.click(); after(1000, () => URL.revokeObjectURL(a.href));
+    },
+  };
+}
+
 // The status bar's icon and the avatar's menu open the report. Its verdict on the browser is null until browsers.json is read: unknown,
 // and the icon stays the plain one. An error the page met since the last report marks the icon, until it is reported or
 // dismissed. page: which page it is; state(): the page's own lines, [[label, text]], never naming an image; log: the page's log.
@@ -112,23 +127,21 @@ export function problemReport({ $, calls, log, repo, page, state }) {
     dialog.showModal();
   }
   // the whole log, as text a person can paste, and as a file to drag into the issue
-  const name = () => `rauntruth-log-${page.replace(/\W+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jsonl`;
+  const file = logFile(log, page);
   const link = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: NOT_COPIED[1] });
   link.onclick = () => $("#report-download").click();
   const notCopied = document.createElement("span");
   notCopied.append(NOT_COPIED[0], link, NOT_COPIED[2]);
   $("#report-copy").onclick = async () => {
     log.add("report.copy");
-    try { await navigator.clipboard.writeText(await log.dump()); $("#report-copy").textContent = LINKS.copy[1]; } catch (e) {
+    try { await file.copy(); $("#report-copy").textContent = LINKS.copy[1]; } catch (e) {
       console.warn("the log could not be copied:", e);
       if (!$("#report-msg").contains(notCopied)) $("#report-msg").replaceChildren(notCopied);
     }
   };
   $("#report-download").onclick = async () => {
     log.add("report.download");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([await log.dump()], { type: "application/x-ndjson" })); a.download = name();
-    a.click(); after(1000, () => URL.revokeObjectURL(a.href));
+    await file.download();
     $("#report-download").textContent = LINKS.download[1];
   };
   $("#report-dismiss").onclick = () => { $("#report-msg").textContent = ""; dialog.close(); log.add("report.dismiss"); log.markReported(); };

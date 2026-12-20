@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, and checks the page before
 // an image (req/shell/image/idle, req/shell/load/from): from the first paint, the study's file held back, the
-// viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view holds one plug
-// for the project and no instruction; once the study's file is read, the Image box takes the study's form with Drive
+// viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view, tips off, holds
+// one plug for the project and no instruction; once the study's file is read, the Image box takes the study's form with Drive
 // still held; and a menu in the toolbar is greyed out whole until an image opens, and usable once one has.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_view_driver.mjs ANSWERS IMAGE.png STUDIES
@@ -38,7 +38,8 @@ const tagger = w.tagger("teststudy");
 // Drive answers nothing until the test lets it
 const drive = held();
 w.drive.hold = () => drive.hold();
-const device = w.device().signedInAs(tagger);
+// tips turned off, so the empty viewer holds the plug alone (req/shell/image/tips is idle_tips_driver.mjs's)
+const device = w.device().signedInAs(tagger).keeps({ "rauntruth-tips-off": "true" });
 
 const page = await device.opens("teststudy", { until: "none" });
 await studyFile.asked;
@@ -79,7 +80,7 @@ for (let k = 0; k < 20 && (seen.size < 2 || !links.size); k++) {
 check(seen.size > 1, "the plug is chosen afresh on each visit", [...seen]);
 check(links.size && [...links].every((h) => h === "https://github.com/missingbulb/RaunTruth"), "a plug's link goes to the project on GitHub", [...links]);
 
-// a menu in the toolbar (TestStudy's Show) is greyed out whole while no image is open: a click on it opens nothing
+// the toolbar's Model menu opens with no image, its picture showing what its toggles hide (req/shell/image/model-preview)
 const menu = async () => {
   const sum = page.locator("#model summary"), r = await sum.boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -88,11 +89,11 @@ const menu = async () => {
   return got;
 };
 let m = await menu();
-check(!m.open && m.greyed, "with no image, a toolbar menu is greyed out and a click on it opens nothing", m);
+check(m.open && !m.greyed, "with no image, the Model menu opens", m);
 await page.setInputFiles("#file", image);
 check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 m = await menu();
-check(m.open && !m.greyed, "with an image open, the toolbar menu opens", m);
+check(m.open && !m.greyed, "and with an image open", m);
 at = await idle();
 check(!at.tools.some(Boolean), "with an image open, the Ruler and Zoom are usable", at.tools);
 

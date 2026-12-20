@@ -1,9 +1,12 @@
 // The Settings dialog (req/shell/account/settings): every setting that follows the user, each with a control, saved together. It knows the
-// settings only as the fields the shell hands it: {key, label, kind, ...}, kind one of
-//   choice  options [[value, label]], fallback: a select;           toggle  on, off, fallback, label: a checkbox;
-//   text    a text box, empty forgets it;                           map     {name: text}: a text box per name;
-//   set     [string]: a tick per entry, cleared to drop it;         list    [object], name(entry): the same, by name;
-//   device  entries(): [{key, label, size}], other keys the browser keeps: a tick each, cleared to forget it on Save, and Clear all, which forgets them at once;
+// settings only as the groups the shell hands it, [{title, fields?, link?, folds?}], each under its heading: its fields, then a link
+// ({id, label, open()}: closes Settings and opens what it names), then its folds ({id, title, action, clears, fields}), each folded shut under
+// a line with its title, how many it holds and its action ("all": clears every tick, "device": forgets at once); fields are
+// {key, label, kind, ...}, kind one of
+//   choice     options [[value, label]], fallback: a select;           toggle  on, off, fallback, label: a checkbox;
+//   remembered value(v): its words, absent when nothing is kept: a tick, cleared to forget it;
+//   set        [string], name(entry): a tick per entry, cleared to drop it; list  [object], name(entry): the same;
+//   device     entries(): [{key, label, size}], other keys the browser keeps: a tick each, cleared to forget it on Save;
 // raw: the browser keeps the value as it is, not as JSON. get(key) is what the browser keeps under a key, null for
 // nothing; set(key, value) keeps it, null forgetting it.
 "use strict";
@@ -16,18 +19,22 @@ import { redrawHTML } from "../base/redrawn.js";
  * @typedef {{ key: string, label: string, raw?: boolean }} FieldBase
  * @typedef {FieldBase & { kind: "choice", fallback: string, options: [value: string, label: string][] }} ChoiceField
  * @typedef {FieldBase & { kind: "toggle", on: Settable, off: Settable, fallback: Settable }} ToggleField
- * @typedef {FieldBase & { kind: "text" | "map" | "set" }} PlainField
+ * @typedef {FieldBase & { kind: "remembered", value(v: unknown): string | null }} RememberedField
+ * @typedef {FieldBase & { kind: "set", name(entry: string): string }} SetField
  * @typedef {FieldBase & { kind: "list", name(entry: { readonly [key: string]: unknown }): string }} ListField
  * @typedef {FieldBase & { kind: "device", entries(): { key: string, label: string, size: string }[] }} DeviceField
- * @typedef {ChoiceField | ToggleField | PlainField | ListField | DeviceField} SettingField
+ * @typedef {ChoiceField | ToggleField | RememberedField | SetField | ListField | DeviceField} SettingField
+ * @typedef {{ id: string, title: string, action: string, clears: "all" | "device", fields: SettingField[] }} SettingFold
+ * @typedef {{ title: string, fields?: SettingField[], link?: { id: string, label: string, open(): void }, folds?: SettingFold[] }} SettingGroup
  */
 
 /**
- * @param {{ dialog: HTMLDialogElement, fields: () => SettingField[], get: (key: string) => string | null,
+ * @param {{ dialog: HTMLDialogElement, groups: () => SettingGroup[], get: (key: string) => string | null,
  *   set: (key: string, value: string | null) => void, where: () => string, saved: () => void, cleared: () => void }} deps
  */
-export function settingsDialog({ dialog, fields, get, set, where, saved, cleared }) {
+export function settingsDialog({ dialog, groups, get, set, where, saved, cleared }) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (dialog.querySelector(s));
+  const fields = () => groups().flatMap((g) => [...(g.fields ?? []), ...(g.folds ?? []).flatMap((f) => f.fields)]);
   /** @type {(f: SettingField) => unknown} */
   const parse = (f) => {
     const raw = get(f.key);
@@ -35,35 +42,40 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
     if (f.raw) return raw;
     try { return JSON.parse(raw); } catch { return undefined; }
   };
+  /** @type {(name: string, value: string, label: Markup | string, on: boolean) => Markup} */
+  const box = (name, value, label, on) => html`<label class="tick"><input type="checkbox" ${attrs({ name })} value="${value}" ${attrs({ checked: on })}> ${label}</label>`;
 
+  // an open setting: a select with its name, or a tick
   /** @param {SettingField} f */
   function row(f) {
-    const v = parse(f), name = attrs({ name: f.key });
-    /** @type {(value: string, label: string, on: boolean) => Markup} */
-    const box = (value, label, on) => html`<label class="tick"><input type="checkbox" ${name} value="${value}" ${attrs({ checked: on })}> ${label}</label>`;
-    let control;
+    const v = parse(f);
     if (f.kind === "choice") {
       const now = v === undefined ? f.fallback : v;
-      control = html`<select ${name} aria-label="${f.label}">${f.options.map(([o, l]) => html`<option value="${o}" ${attrs({ selected: o === now })}>${l}</option>`)}</select>`;
-    } else if (f.kind === "toggle") {
-      return html`<div class="setting">${box("", f.label, (v === undefined ? f.fallback : v) === f.on)}</div>`;
-    } else if (f.kind === "text") {
-      control = html`<input type="text" ${name} aria-label="${f.label}" value="${/** @type {string} */ (v || "")}" spellcheck="false">`;
-    } else if (f.kind === "device") {
-      const items = f.entries();
-      control = items.length ? html`${items.map((e) => html`<label class="tick"><input type="checkbox" ${name} value="${e.key}" checked> ${e.label} <span class="dim">${e.size}</span></label>`)}<button type="button" class="link" data-clear="${f.key}">Clear all</button>`
-        : html`<span class="dim">None</span>`;
-    } else if (f.kind === "map") {
-      const entries = Object.entries(/** @type {{ [study: string]: string }} */ (v || {}));
-      control = entries.length ? entries.map(([k, t]) => html`<label class="sub">${k} <input type="text" ${name} data-study="${k}" value="${t}" spellcheck="false"></label>`) : html`<span class="dim">None yet</span>`;
-    } else {
-      const items = Array.isArray(v) ? v : [];
-      control = items.length ? items.map((e, i) => box(f.kind === "set" ? e : String(i), f.kind === "set" ? e : (/** @type {ListField} */ (f)).name(e), true)) : html`<span class="dim">None yet</span>`;
+      return html`<div class="setting"><span class="name">${f.label}</span><div class="control"><select ${attrs({ name: f.key })} aria-label="${f.label}">${f.options.map(([o, l]) => html`<option value="${o}" ${attrs({ selected: o === now })}>${l}</option>`)}</select></div></div>`;
     }
-    // an entry of a list holds what the user named or opened: logged by the list's name (req/shell/report/action-log)
-    const own = attrs({ "data-log-as": ["text", "choice"].includes(f.kind) ? null : `an entry of “${f.label}”` });
-    return html`<div class="setting"><span class="name">${f.label}</span><div class="control" ${own}>${control}</div></div>`;
+    if (f.kind === "toggle") return html`<div class="setting">${box(f.key, "", f.label, (v === undefined ? f.fallback : v) === f.on)}</div>`;
+    return ticks(f);
   }
+  // what the page remembers: a tick for each, cleared to forget it; an entry holds what the user named or opened, so is
+  // logged by its field's name (req/shell/report/action-log)
+  /** @param {SettingField} f @returns {Markup[]} */
+  function ticks(f) {
+    const v = parse(f), own = (/** @type {Markup} */ m) => html`<div class="setting" data-log-as="an entry of “${f.label}”">${m}</div>`;
+    if (f.kind === "remembered") { const words = v === undefined ? null : f.value(v); return words ? [own(box(f.key, "", words, true))] : []; }
+    if (f.kind === "device") return f.entries().map((e) => own(box(f.key, e.key, html`${e.label} <span class="dim">${e.size}</span>`, true)));
+    if (f.kind === "set") return (Array.isArray(v) ? v : []).map((e) => own(box(f.key, e, f.name(e), true)));
+    if (f.kind === "list") return (Array.isArray(v) ? v : []).map((e, i) => own(box(f.key, String(i), f.name(e), true)));
+    return [];
+  }
+  /** @param {SettingFold} f */
+  function fold(f) {
+    const items = f.fields.flatMap(ticks);
+    return html`<details class="settings-fold" data-id="${f.id}"><summary><span class="name">${f.title}</span><span class="count dim">${items.length ? String(items.length) : "None"}</span>${
+      items.length ? html`<button type="button" class="link" data-fold-action="${f.id}">${f.action}</button>` : ""}</summary><div class="fold-body">${items}</div></details>`;
+  }
+  /** @param {SettingGroup} g */
+  const group = (g) => html`<div class="settings-group"><h3>${g.title}</h3>${(g.fields ?? []).map(row)}${
+    g.link ? html`<div class="setting"><button type="button" class="link" data-settings-link="${g.link.id}">${g.link.label}</button></div>` : ""}${(g.folds ?? []).map(fold)}</div>`;
 
   // what the dialog now says each field holds, as the browser would keep it: null to forget it
   /**
@@ -77,16 +89,9 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
     const chosen = (/** @type {Settable} */ v) => (v === "" || (get(f.key) === null && v === (/** @type {ChoiceField | ToggleField} */ (f)).fallback) ? null : keep(v));
     if (f.kind === "choice") return chosen(inputs[0].value);
     if (f.kind === "toggle") return chosen(inputs[0].checked ? f.on : f.off);
-    if (f.kind === "text") return inputs[0].value.trim() ? keep(inputs[0].value.trim()) : null;
-    const before = parse(f);
-    if (f.kind === "map") {
-      if (!inputs.length) return get(f.key);
-      /** @type {{ [study: string]: string }} */
-      const out = {};
-      for (const i of inputs) if (i.value.trim()) out[/** @type {string} */ (i.dataset.study)] = i.value.trim();
-      return keep(out);
-    }
     if (!inputs.length) return get(f.key);
+    if (f.kind === "remembered") return inputs[0].checked ? get(f.key) : null;
+    const before = parse(f);
     return keep(f.kind === "set" ? inputs.filter((i) => i.checked).map((i) => i.value) : (/** @type {unknown[]} */ (before)).filter((_, n) => inputs[n].checked));
   }
 
@@ -103,13 +108,23 @@ export function settingsDialog({ dialog, fields, get, set, where, saved, cleared
     dialog.close();
     saved();
   };
-  // Clear all forgets what the device kept at once, with no Save, and says so
+  // a fold's action: clears its ticks, for Save; the device's forgets them at once, with no Save, and says so
   function draw() {
-    redrawHTML($("#settings-list"), html`${fields().map(row)}`);
-    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-clear]"))) b.onclick = () => {
-      for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (dialog.querySelectorAll(`[name="${CSS.escape(/** @type {string} */ (b.dataset.clear))}"]`))) set(i.value, null);
-      draw();
-      cleared();
+    const all = groups(), folds = all.flatMap((g) => g.folds ?? []);
+    redrawHTML($("#settings-list"), html`${all.map(group)}`);
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-settings-link]"))) b.onclick = () => {
+      dialog.close();
+      /** @type {NonNullable<SettingGroup["link"]>} */ (all.find((g) => g.link?.id === b.dataset.settingsLink)?.link).open();
+    };
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (dialog.querySelectorAll("[data-fold-action]"))) b.onclick = (e) => {
+      e.preventDefault();
+      const f = /** @type {SettingFold} */ (folds.find((x) => x.id === b.dataset.foldAction));
+      const boxes = /** @type {NodeListOf<HTMLInputElement>} */ (/** @type {HTMLElement} */ (b.closest("details")).querySelectorAll("input[type=checkbox]"));
+      if (f.clears === "device") {
+        for (const i of boxes) set(i.value, null);
+        draw();
+        cleared();
+      } else for (const i of boxes) i.checked = false;
     };
   }
   return {

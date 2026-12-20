@@ -3,6 +3,7 @@
 "use strict";
 import { THEME } from "../base/follows.js";
 import { popup } from "../base/placement.js";
+import { addTips } from "../base/tips.js";
 /** @import { Query } from "./page.js" */
 
 // the header's popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the avatar's menu over
@@ -36,3 +37,8 @@ export function header({ $, signIn }) {
   // a dropdown closes when the user clicks anywhere else
   document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(/** @type {Node} */ (e.target))) /** @type {HTMLDetailsElement} */ (m).open = false; }); });
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 21, title: "Dark page", text: "The switch at the header's right turns the page dark, kinder in a dim microscope room.", show: "#theme", retires: { clicks: ["#theme"] } },
+]);

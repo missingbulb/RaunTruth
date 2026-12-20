@@ -8,17 +8,18 @@
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
 import { CONNECTION } from "../base/connection.js";
-import { everyPage, multipart } from "../storage/drive.js";
+import { everyPage, multipart, touches } from "../storage/drive.js";
 import { settle as afterQuiet } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { redraw } from "../base/redrawn.js";
 import { html } from "../base/dom.js";
 import { signInAgain } from "./sign_in_again.js";
+import { addTips } from "../base/tips.js";
 /** @import { Guide, GuideDialog } from "./guide.js" */
 
 // what the page knows of the user from Google
 /** @typedef {{ name: string, email: string, picture: string | null }} GoogleUser */
-/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], learned?: Record<string, unknown> }} SignedIn */
+/** @typedef {{ user?: GoogleUser, token: string | null, until: number, scopes: string, asked?: string, fileId?: string | null, changed?: string[], noted?: string[], learned?: Record<string, unknown> }} SignedIn */
 // the little of Google's sign-in script the page uses (accounts.google.com/gsi/client)
 /** @typedef {{ access_token: string, expires_in: number, scope?: string, error?: string }} TokenResponse */
 /** @typedef {{ requestAccessToken(options?: { prompt?: string, login_hint?: string }): void }} TokenClient */
@@ -57,13 +58,15 @@ const UNVERIFIED = [
   { text: html`If Google says it hasn't verified this site, click <b>Advanced</b>.`, shot: shot("advanced"), from: IFUNPLAY },
   { text: html`Then click <b>Go to rauntruth.com (unsafe)</b> at the bottom.`, shot: shot("unsafe"), from: IFUNPLAY },
 ];
+// a (?) saying where the log shows what the site asked of Drive (req/shell/report/drive-log)
+const driveLogged = (/** @type {string} */ words) => html`<span class="help" tabindex="0" data-help="${words}">?</span>`;
 /** @type {Guide} */
 const SIGN_IN_GUIDE = {
   title: "Signing in with Google", go: "Open Google's window", wait: "Waiting for Google: follow these steps in Google's window.",
   steps: [
     { text: "Choose your Google account." },
     ...UNVERIFIED,
-    { text: html`Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.`,
+    { text: html`Tick every box, both Google Drive ones too, then click <b>Continue</b>. Without them, your Drive files do not open as you, and the site adds no files for you.${driveLogged("Every file and folder this site reads or changes in your Drive is listed by name in Log & usage, in the avatar menu: Timeline, Drive only.")}`,
       shot: shot("consent-read"), from: "Google's example screen, from developers.google.com, CC BY 4.0" },
     { text: html`One of them lets the site <b>see, edit, create and delete only the specific Google Drive files you use with this app</b>.`,
       shot: shot("consent-file"), from: IFUNPLAY },
@@ -112,11 +115,11 @@ async function pick({ ids, token, key, client }) {
 // the guide to Google's picker, on the files a save writes that someone else's page made (req/shell/data/drive-access)
 const PICK_GUIDE = {
   title: "Saving over someone else's file", go: "Open Google's window", wait: "Waiting for Google: follow the step in Google's window.",
-  steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.` }],
+  steps: [{ text: html`Google needs your OK to let this site save over a file someone else in the study made. Select the files shown, then click <b>Select</b>.${driveLogged("Each file this site saves over is listed by name in Log & usage, in the avatar menu: Timeline, Drive only, with everything else it reads or changes in your Drive.")}` }],
 };
 // who is signed in on this device: {user: {name, email, picture}, token, until (ms), scopes (what the token may do,
-// as Google listed it), fileId, changed, learned}, changed the keys whose settings this device changed since Drive last
-// had them, learned {name: what the page last learned from Google for this user under it}
+// as Google listed it), fileId, changed, noted, learned}, changed the keys whose settings this device changed since Drive last
+// had them, noted those of them the page wrote by itself, learned {name: what the page last learned from Google for this user under it}
 // why renewing a sign-in flashes Google's window, as "Why the flicker?" says it (req/shell/account/flicker)
 export const FLICKER_WHY = [
   "This site has no server: your Drive is reached only from your own browser, so your files and your Google access never pass through anyone else.",
@@ -150,7 +153,8 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   let line = Promise.resolve();
   /** @param {() => Promise<void>} fn */
   const inTurn = (fn) => { const run = line.then(() => (me ? fn() : undefined)); line = run.catch(() => {}); return run; };
-  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(() => save()).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
+  // a sync that came first may have saved every change already
+  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(async () => { if (me?.changed?.length) await save(); }).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
@@ -206,7 +210,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     /** @param {string} t */
     const send = async (t) => {
       const end = watched(!!init.method && init.method !== "GET");
-      try { const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } }); end(); return r; } catch (e) { end(e); throw e; }
+      try {
+        const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + t } });
+        end(); touches.answered(url, init, r, FILE_NAME);
+        return r;
+      } catch (e) { end(e); throw e; }
     };
     let r = await send(await token());
     if (r.status === 401) { /** @type {SignedIn} */ (me).token = null; keep(); r = await send(await token()); }
@@ -270,10 +278,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
     const now = here();
-    /** @type {SignedIn} */ (me).changed = (/** @type {SignedIn} */ (me).changed || []).filter((k) => now[k] !== sent[k]); keep();
+    for (const list of /** @type {const} */ (["changed", "noted"])) /** @type {SignedIn} */ (me)[list] = (/** @type {SignedIn} */ (me)[list] || []).filter((k) => now[k] !== sent[k]);
+    keep();
   }
-  // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it;
-  // with no file, this device's start it
+  // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it, and
+  // those the page wrote by itself, which are kept and wait for the next save; with no file, this device's start it
   /** @returns {Promise<void>} */
   async function sync(again = true) {
     const who = me, id = await fileId();
@@ -282,7 +291,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     try { const got = await (await google(`${FILES}/${id}?alt=media`)).json(); record = window.renamedStorage?.record(got) ?? got; }
     catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
     const mine = here(), changed = /** @type {SignedIn} */ (me).changed || [];
-    for (const k of changed) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
+    for (const k of [...changed, .../** @type {SignedIn} */ (me).noted || []]) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
     apply(record);
     if (changed.length) return save();
     keep();
@@ -468,6 +477,13 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
       if (!live()) return void renew();
       saving();
     },
+    // a setting the page wrote by itself, not one the user changed (the version last seen, the images opened lately,
+    // a tip closed by use): kept over the file's by a sync and saved with the next save, which it never starts
+    /** @param {string} key */
+    noted(key) {
+      if (!me || !keys.includes(key)) return;
+      me.noted = [...new Set([...(me.noted || []), key])]; keep();
+    },
     signedIn: () => !!(me && me.user),
     // what the welcome popup keeps as the choice of signing in
     kind: "google",
@@ -520,3 +536,9 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     writes: () => holds(DRIVE_FILE),
   };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 24, title: "Settings that travel", text: "Sign in with Google and your settings follow you to any computer, kept in your own Google Drive.", needs: ["signed-out"], show: "#sign-in" },
+  { n: 29, title: "Who is in a study", text: "Who opens a study, hands in work or manages it is decided by sharing its Google Drive folder; there is no other list." },
+]);

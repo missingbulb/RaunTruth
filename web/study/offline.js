@@ -16,6 +16,7 @@ import { connection, CONNECTION } from "../base/connection.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML } from "../base/dom.js";
 import { hostLoad } from "../formats/package_host.js";
+import { addTips } from "../base/tips.js";
 /** @import { Query } from "../shell/page.js" */
 /** @import { NetworkCalls } from "../shell/network_calls.js" */
 /** @import { KeptWhere } from "../storage/kept_images.js" */
@@ -115,9 +116,9 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   function showApp(text) {
     const b = /** @type {HTMLButtonElement} */ ($("#offline-install")), t = $("#offline-app-text");
     b.hidden = installed(); b.disabled = false;
-    if (installed()) t.textContent = "The site is installed as an app on this device.";
-    else if (text) t.textContent = text;
-    else t.textContent = "An icon that opens the site in its own window, offline too.";
+    b.dataset.help = "An icon that opens the site in its own window, offline too.";
+    t.textContent = installed() ? "The site is installed as an app on this device." : text || "";
+    t.hidden = !t.textContent;
   }
   $("#offline-install").onclick = async () => {
     try { localStorage.setItem(APP_ASKED, "true"); } catch { /* no storage */ }
@@ -422,3 +423,8 @@ export function offline({ $, sizeText, remote, kept, keptIn, keep, throttled, st
   showApp();
   return { keepSite, siteCache: () => siteCache, offline: isOffline, studyFiles, available, makeAvailable, core: CORE };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 20, title: "No connection needed", text: "A study can be kept on this device and opened with no connection: click the online icon in the status bar to set it up.", show: "#sb-online" },
+]);

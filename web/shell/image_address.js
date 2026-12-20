@@ -1,5 +1,6 @@
 // The study page's address names what is open (req/shell/image/address): #<sha> for the study index's image whose SHA-256
 // starts with those hex digits, #<sha>+model once its common model is loaded too. No id of the store is ever in it.
+import { addTips } from "../base/tips.js";
 const BY_SHA = /^#([0-9a-f]{7,64})(\+model)?$/i;
 // an address of before, by the image's number in the index: a SHA-256's seven digits or more are never read as one
 const BY_NUMBER = /^#(\d{1,6})(\+model)?$/;
@@ -38,3 +39,8 @@ export const imageAddress = {
   /** @type {(at: ImageAt) => string} */
   label: (at) => (at.sha ? at.sha : `numbered ${at.n}`),
 };
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 16, title: "Send this view", text: "The page's address names the open image, and its model once loaded: copy it to bring a colleague to the same view." },
+]);

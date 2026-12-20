@@ -86,6 +86,9 @@
       "channels"
     ]
   },
+  "modelMenu": [
+    {"kind": "toggle", "key": "bs-show-text", "label": "Book text", "on": true}
+  ],
   "looks": [
     {"key": "books", "part": "view", "label": "Books", "colour": "#ffffff", "width": 2},
     {"key": "current", "part": "edit", "label": "Current book", "colour": "#ffd400"},
@@ -106,5 +109,9 @@
   ],
   "cursors": [
     {"when": ["drawing"], "cursor": "crosshair"}
+  ],
+  "tips": [
+    {"n": 101, "title": "Read by keys", "text": "[Enter] says the reading is right, [Ctrl]+[↑] flips it, and [Ctrl]+[Backspace] says it is not a book.", "needs": ["keyboard"], "retires": {"keys": ["right", "flip", "wrong"]}},
+    {"n": 102, "title": "Moving along", "text": "[Alt]+[←] and [Alt]+[→] go to the previous and next item; [Alt]+[↑] and [Alt]+[↓] move between fields.", "needs": ["keyboard"], "retires": {"keys": ["back", "next", "up", "down"]}}
   ]
 }

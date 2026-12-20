@@ -1,15 +1,13 @@
 // Drives the Open Image dialog (web/) in headless Chromium against a stand-in Drive API that serves
 // IMAGE... (each given the id the test gave its ready-made thumbnail, dialogfile<k>) and one image the lab's list lacks from NoR's
 // folder, all in its index: a click only selects a row, Open loads the selection, and thumbnails come from the study's ready-made ones (served from THUMBS, a
-// stand-in driveThumbs folder) or one saved when an image was opened, never from Drive, and not at all
-// while Show thumbnails, in Settings, is off.
+// stand-in driveThumbs folder) or one saved when an image was opened, never from Drive.
 // Prints what it measured; exits 1 when something is wrong, 2 when it cannot run. With SHOT, also saves a
 // screenshot of the dialog there.
 //   node tests/drive_dialog_driver.mjs SHOT|- THUMBS IMAGE...
 import fs from "node:fs";
 import path from "node:path";
 
-import { frames } from "../../../web-tests/page_frames.mjs";
 import { until, orMissed } from "../../../web-tests/page_until.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
@@ -45,12 +43,9 @@ const asked = (id) => { const c = drive.calls.filter((x) => x.kind === "download
 // resolves once the whole file is asked for, or rejects after ms
 const askedWhole = (id, ms) => asked(id).whole ? Promise.resolve() : Promise.race([drive.next((c) => c.kind === "download" && c.id === id && !c.range),
   new Promise((ok, no) => setTimeout(no, ms))]); // bounds a hang: a page that never asks fails, not hangs
-// a device opened at NoR Finder; keys: kept before the page opens; thumbs: thumbnails kept in the browser,
-// [{url, headers, bytes}] as Cache Storage holds them
-async function start({ keys = {}, thumbs = [] } = {}) {
-  const device = w.device().with({ viewport: { width: 1280, height: 900 } }).keeps(keys)
-    .keepsCached("rauntruth-thumbs-v1", thumbs.map((t) => ({ ...t, bytes: Buffer.from(t.bytes, "base64") })));
-  const page = await device.opens("nor", { until: "none" });
+// a device opened at NoR Finder
+async function start() {
+  const page = await w.device().with({ viewport: { width: 1280, height: 900 } }).opens("nor", { until: "none" });
   page.setDefaultTimeout(LOAD);
   await page.evaluate(() => window.worldCached);
   return page;
@@ -106,17 +101,4 @@ const kept = await page.evaluate(async () => {
 console.log("thumbnails kept:", kept.map((t) => t.url.split("/").pop()).join(" | "));
 if (!kept.some((t) => t.url.endsWith(stranger.id) && /jpeg/.test(t.headers["content-type"]))) await done(1, "the saved thumbnail was not kept in the browser");
 
-// with Show thumbnails off in Settings, nothing is downloaded
-const fresh = await start({ keys: { "rauntruth-drive-thumbs": JSON.stringify("off") }, thumbs: kept });
-const before = thumbsServed;
-let thumbsAsked = 0;
-fresh.on("request", (q) => { if (/\/ready-thumbs\/.*\.jpg$/.test(q.url())) thumbsAsked++; });
-await fresh.click("#load-remote");
-await fresh.waitForSelector(`#remote-list .item[data-id="${stranger.id}"] .pic img`);
-// the dialog starts its thumbnails' fetches in the frame after it lists the rows: two frames on, none was asked for
-await frames(fresh);
-const shown = await fresh.$$eval("#remote-list .item .pic img", (is) => is.length);
-// the ones kept in the browser still show: the image Open loaded, and the one saved above
-if (thumbsServed !== before || thumbsAsked || shown !== 2) await done(1, `turned off, ${thumbsAsked} thumbnails were asked for, ${thumbsServed - before} downloaded and ${shown} shown`);
-console.log("a saved thumbnail shows; with Show thumbnails off, none is downloaded");
 await done(0);

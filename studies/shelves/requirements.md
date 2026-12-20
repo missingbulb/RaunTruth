@@ -92,6 +92,15 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
+- `req/shelves/books/text-toggle` The Model menu's Book text, on as the study opens, turns the books' text over the photo off and on; off, each book shows as its outline alone.
+  <details>
+
+  Set by the owner on 2026-12-19: "In shelves we need to let the user choose if they want the text overlayed on the
+  image (or just the spine boundaries)." The shelves study declares one Model control (`req/shell/image/toolbar`), a
+  toggle named Book text, in view and edit mode alike; it hides the text drawn by `req/shelves/books/text` and nothing
+  else, the outlines staying. Test: `studies/shelves/web-tests/test_shelves_page.py`.
+  </details>
+
 - `req/shelves/books/versions` Find books runs the study's default finder, text-guided (R9); precise (R8) and edge-only (R5) stay in its list for a batch run and the lab.
   <details>
 

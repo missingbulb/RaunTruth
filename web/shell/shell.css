@@ -159,7 +159,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 .tip-bubble::before { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 22px) - 6px), calc(100% - 20px)); top: -7px; width: 12px; height: 12px;
   background: var(--panel); border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
 .tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
-.tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+.tip-bubble .x { display: inline-grid; place-items: center; min-width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 0; line-height: 0; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }
 .tip-bubble .x:not(:disabled):hover { border-color: var(--dim); }
 #tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
@@ -188,7 +188,7 @@ h1 { font-size: var(--fs-11); font-weight: 600; margin: 0; }
 #whats-new[data-side=bottom]::after { bottom: auto; top: -7px; transform: rotate(225deg); }
 #whats-new-open { flex: 1; min-width: 0; white-space: normal; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 #whats-new-open:hover { color: var(--accent); }
-#whats-new .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: var(--fs-11); line-height: 1; cursor: pointer; }
+#whats-new .x { display: inline-grid; place-items: center; min-width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 0; line-height: 0; cursor: pointer; }
 #whats-new .x:hover { color: var(--text); }
 /* req/shell/account/flicker: slides open and shut as the disk, memory, network and CPU unfold, hidden once shut; while it
    slides shut it gives back the flex gap beside it */
@@ -287,4 +287,30 @@ html:not(.offline) #welcome-offline { display: none; }
 #sign-in-again { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; font-size: var(--fs-10); border-radius: var(--r-panel); }
 #sign-in-again .provider-logo { display: inline-flex; padding: 5px; border-radius: 50%; background: var(--white); }
 #sign-in-again-failed { margin: 0; max-width: 34ch; color: var(--err); font-size: var(--fs-6); }
+
+/* tabs alike in Resource Usage and Log & usage (req/shell/report/log-view) */
+:is(#usage-dlg, #log-dlg) .tab-row { display: flex; gap: 4px; margin: -4px 0 10px; border-bottom: 1px solid var(--line); }
+:is(#usage-dlg, #log-dlg) [role=tab] { padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); font-weight: 600; margin-bottom: -1px; }
+:is(#usage-dlg, #log-dlg) [role=tab]:hover { color: var(--text); }
+:is(#usage-dlg, #log-dlg) [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
+#log-dlg { height: min(600px, calc(100vh - 32px)); box-sizing: border-box; }
+#log-dlg > form { display: flex; flex-direction: column; height: 100%; }
+#log-dlg h2 { margin: 0 0 10px; }
+#log-dlg [role=tabpanel] { flex: 1; min-height: 0; overflow: auto; }
+#log-dlg table { width: 100%; border-collapse: collapse; font-size: var(--fs-6); }
+#log-dlg th { text-align: right; font-weight: 600; color: var(--dim); padding: 2px 8px; position: sticky; top: 0; background: var(--panel); }
+#log-dlg td { text-align: right; padding: 2px 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#log-dlg :is(th, td):first-child { text-align: left; padding-left: 0; }
+#log-dlg .visit { margin: 10px 0 2px; font-size: var(--fs-6); font-weight: 600; color: var(--dim); }
+#log-dlg .visit:first-child { margin-top: 0; }
+#log-dlg ol { list-style: none; margin: 0; padding: 0; font-size: var(--fs-6); }
+#log-dlg li { padding: 1px 0; overflow-wrap: anywhere; }
+#log-dlg details { border-top: 1px solid var(--line); padding: 4px 0; font-size: var(--fs-6); }
+#log-dlg summary { cursor: pointer; overflow-wrap: anywhere; }
+#log-dlg pre { margin: 6px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-4); color: var(--dim); }
+#log-dlg .empty { color: var(--dim); }
+#log-dlg .log-filter { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; background: var(--panel); padding-bottom: 4px; }
+#log-dlg .log-filter + .visit { margin-top: 0; }
+#log-dlg #log-store { font-size: var(--fs-6); padding: 2px 10px; border-radius: 999px; }
+#log-dlg #log-store[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 }

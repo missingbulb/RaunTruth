@@ -193,11 +193,9 @@ export function mount(shell, shared) {
     go: (x) => goTo(/** @type {string} */ (x.item)),
     current: () => { const { p } = walked(); return p.cur ? { task: W.areaKey(/** @type {number} */ (p.area)), step: p.t, item: p.cur } : null; },
     tagging: (on) => {
-      /** @type {HTMLButtonElement} */ ($("#show-gt-frame")).disabled = !on;
       // view mode: the walk let go, for edit mode to open again at its first step not done
       if (!shell.makesTruth) w.set({ task: null, area: null, selected: null, back: Object.freeze([]) });
     } });
-  /** @type {HTMLButtonElement} */ ($("#show-gt-frame")).disabled = true;
 
   // the next node by number among those on show; while the study makes ground truth, the walk's next or last step
   /** @param {number} dir */

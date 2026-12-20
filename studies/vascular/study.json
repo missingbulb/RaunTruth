@@ -150,5 +150,9 @@
     {"id": "narrower", "label": "Narrower", "title": "The chosen point's width 0.25 µm narrower, or every point's with none chosen", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["tagging", "area"]},
     {"id": "wider", "label": "Wider", "title": "The chosen point's width 0.25 µm wider, or every point's with none chosen", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["tagging", "area"]},
     {"id": "reset", "label": "Reset", "title": "The chosen point's width at half height again, or every point's with none chosen", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["tagging", "area"]}
+  ],
+  "tips": [
+    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "needs": ["keyboard"], "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
+    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "needs": ["keyboard"], "retires": {"keys": ["narrower", "wider", "reset"]}}
   ]
 }

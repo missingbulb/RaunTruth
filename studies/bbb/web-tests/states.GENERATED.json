@@ -709,13 +709,6 @@
     "parent": "Layout"
    },
    {
-    "name": "Show",
-    "select": "#show",
-    "control": false,
-    "box": false,
-    "parent": "Main view"
-   },
-   {
     "name": "Model",
     "select": "#model",
     "control": false,
@@ -840,6 +833,76 @@
     "control": false,
     "box": false,
     "parent": "Scroller"
+   },
+   {
+    "name": "The tip card",
+    "select": "#idle-tip",
+    "control": false,
+    "box": false,
+    "parent": "Empty view's text"
+   },
+   {
+    "name": "The tip's number",
+    "select": "#idle-tip-n",
+    "control": false,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "The tip's title",
+    "select": "#idle-tip-title",
+    "control": false,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "The tip's demo",
+    "select": "#idle-tip-demo",
+    "control": false,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "The tip's text",
+    "select": "#idle-tip-text",
+    "control": false,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "Previous tip",
+    "select": "#idle-tip-prev",
+    "control": true,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "Next tip",
+    "select": "#idle-tip-next",
+    "control": true,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "Show me",
+    "select": "#idle-tip-show",
+    "control": true,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "Don't show this again",
+    "select": "#idle-tip-close",
+    "control": true,
+    "box": false,
+    "parent": "The tip card"
+   },
+   {
+    "name": "Turn tips off",
+    "select": "#idle-tip-off",
+    "control": true,
+    "box": false,
+    "parent": "The tip card"
    },
    {
     "name": "The plug for the project",
@@ -1882,7 +1945,6 @@
       "Download Summary": "gone",
       "Left bar gutter": "on",
       "Main view": "on",
-      "Show": "on",
       "Model": "on",
       "Ruler": "off",
       "Reset view group": "gone",
@@ -1901,7 +1963,17 @@
       "Image view": "on",
       "Scroller": "on",
       "Empty view's text": "on",
-      "The plug for the project": "on",
+      "The tip card": "on",
+      "The tip's number": "on",
+      "The tip's title": null,
+      "The tip's demo": null,
+      "The tip's text": "on",
+      "Previous tip": "on",
+      "Next tip": "on",
+      "Show me": null,
+      "Don't show this again": "on",
+      "Turn tips off": "on",
+      "The plug for the project": "gone",
       "Image": "gone",
       "Image's canvas": "gone",
       "Image zoomed out": "gone",
@@ -2139,7 +2211,6 @@
       "Download Summary": "gone",
       "Left bar gutter": "on",
       "Main view": "on",
-      "Show": "on",
       "Model": "on",
       "Ruler": "on",
       "Reset view group": "gone",
@@ -2158,6 +2229,16 @@
       "Image view": "on",
       "Scroller": "on",
       "Empty view's text": "gone",
+      "The tip card": "gone",
+      "The tip's number": "gone",
+      "The tip's title": "gone",
+      "The tip's demo": "gone",
+      "The tip's text": "gone",
+      "Previous tip": "gone",
+      "Next tip": "gone",
+      "Show me": "gone",
+      "Don't show this again": "gone",
+      "Turn tips off": "gone",
       "The plug for the project": "gone",
       "Image": "on",
       "Image's canvas": "on",

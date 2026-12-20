@@ -1,6 +1,7 @@
 // The areas of a ground-truth walk drawn as a map (req/shell/ground-truth/area-map): a button per area, laid out as the
 // field is cut, each done, partly done or not started, the walk's own marked; a click picks one.
 "use strict";
+import { addTips } from "../../base/tips.js";
 
 // body: the element the buttons fill; n: the areas each way; state(a): {mark: "done" | "part" | "", title} of area a;
 // now: the walk's own area, or none; pick(a): heard on a click
@@ -23,3 +24,8 @@ export function areaMap(body, { n, state, now, pick }) {
   }
   body.replaceChildren(...cells);
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 13, title: "The area map", text: "While you annotate, the map shows each area as done, begun or not started; click one to go there.", needs: ["areas"] },
+]);

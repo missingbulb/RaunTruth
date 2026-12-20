@@ -17,12 +17,13 @@ import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_
 import { isPreviews } from "../../storage/previews.js";
 import { hiddenImage, byName, chipTags, passes } from "../../formats/tags.js";
 import { keptByPage } from "../../formats/accepts.js";
-import { REMOTE_LINK, THUMBS } from "../../base/follows.js";
+import { REMOTE_LINK } from "../../base/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../../storage/drive_throttle.js";
 import { modelName } from "../../formats/image_names.js";
 import { imageCards } from "../../shell/image_cards.js";
 import { analysisName, marksOf } from "../../models/truth_folders.js";
 import { lockedFile } from "../../models/lock.js";
+import { addTips } from "../../base/tips.js";
 
 /** @import { IndexFolder, IndexImage, Marks, studyPlace } from "../../storage/study_root.js" */
 /** @import { ListedFile, StoreError } from "../../storage/drive.js" */
@@ -449,7 +450,7 @@ export function imageDialog(shell) {
       // the rows from the first in view to AHEAD past the last, that no fetch has been started for
       const wanted = () => {
         const list = $("#remote-list"), items = /** @type {HTMLElement[]} */ ([...list.children]).filter((e) => !e.hidden);
-        if (!/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open || readJSON(THUMBS, "on") === "off" || throttled() || !items.length) return [];
+        if (!/** @type {HTMLDialogElement} */ ($("#remote-dlg")).open || throttled() || !items.length) return [];
         const box = list.getBoundingClientRect();
         let first = 0, last = items.length - 1;
         for (let hi = last; first < hi; ) { const m = (first + hi) >> 1; if (items[m].getBoundingClientRect().bottom > box.top) hi = m; else first = m + 1; }
@@ -545,3 +546,8 @@ export function imageDialog(shell) {
   }
   return { throttle, throttled, openRemote, openRecent: (/** @type {[r: Recent]} */ ...a) => openRecent(...a), openStored: (/** @type {[id: string, path?: string[], name?: string]} */ ...a) => openStored(...a), remoteLeft: (/** @type {[]} */ ...a) => remoteLeft(...a), remoteDialog, imageBrowser };
 }
+
+// its tips in the empty viewer (req/shell/image/tips)
+addTips([
+  { n: 15, title: "Find by tag", text: "Open Image filters the study's images by their tags: click a tag above the list to narrow it.", needs: ["store"], show: "#load-remote" },
+]);
