@@ -2297,8 +2297,9 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
   (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
   viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
-  one line asking a little shamelessly for support, a link to star RaunTruth on GitHub or a nudge to tell others about
-  it, one of a few, chosen afresh on each visit, and no instruction. Test: `web-tests/test_idle_view_page.py`.
+  nothing. The words for the project (starring RaunTruth on GitHub, telling colleagues about it) are tips like any
+  other, changed by the owner on 2026-12-20; until then one of them stood alone with tips off. Test:
+  `web-tests/test_idle_view_page.py`.
   </details>
 
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
