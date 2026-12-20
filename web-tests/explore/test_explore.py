@@ -315,6 +315,16 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
 
 
 
+def test_the_browsers_line_for_a_download_google_throttled_is_not_found_wrong(tmp_path):
+    # Google throttles the site's downloads, and the page, opened again, reads the study's files: Google's refusal lacks
+    # the header that lets the page read it, so Chromium logs each as a failed load, which the page itself cannot keep quiet
+    run = replayed(tmp_path, 'annotator', [
+        {'kind': 'event', 'event': 'driveThrottles', 'n': 0},
+        {'kind': 'event', 'event': 'reload'}])
+    assert any('ERR_FAILED' in m['line'] for s in run['steps'] for m in s['heard']), 'Google refused nothing, so the case proves nothing'
+    assert not [f for f in run['findings'] if 'ERR_FAILED' in f['sig']], run['findings']
+
+
 def test_a_file_removed_elsewhere_is_a_persons_never_one_the_site_made(tmp_path):
     # each removal takes the first file the event may take, so the removals together take every one of them
     # long: a world booted and a step settled per file, as every walk of this file's is, are the case itself

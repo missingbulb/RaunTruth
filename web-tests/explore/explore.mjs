@@ -171,6 +171,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   const goneFile = (line) => { const id = /status of 404 \(Not Found\).*\/files\/([^/?\s)]+)/.exec(line)?.[1]; return !!id && (!drive.get(id) || drive.binned(drive.get(id))); };
   // the browser's own line for the site's key asking whether a file is shared by link, which Drive answers 404 where it is not
   const notByLink = (line) => /status of 404 \(Not Found\).*\/files\/[^/?\s)]+\?fields=id&supportsAllDrives=true&key=/.test(line);
+  // the browser's own line for a download Google throttles, its refusal lacking the header that lets the page read it
+  const THROTTLED = /Failed to load resource: net::ERR_FAILED \(https:\/\/www\.googleapis\.com\/drive\/v3\/files\/[^/?\s)]+\?alt=media/;
   for (let i = 0; i < budget; i++) {
     const offered = possible(before, { events: w.events, world, focus, tried, effects: EFFECTS, fresh: new Set(steps.at(-1)?.change.controls.added || []) });
     if (replay) {
@@ -188,11 +190,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     seen = outside();
     for (const m of heard) m.late = true;
     const marks = { calls: drive.calls.length, writes: drive.writes.length, gcalls: google.calls.length, asked: google.asked.length, tokens: google.tokens.size };
-    const offline = !before.vars.online;
+    const offline = !before.vars.online, throttledBefore = drive.outage === "throttled";
     let error = null, said;
     // what a person offline or in this world sees the page say is not a finding of its own
     const allow = new RegExp([...allowed.map((r) => r.source), NETWORK_GONE.source, "^(warning|error): .*(offline|ERR_INTERNET_DISCONNECTED)",
-      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : []), ...(removedRead() ? [removedRead().source] : [])].map((p) => `(?:${p})`).join("|"));
+      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : []), ...(removedRead() ? [removedRead().source] : []),
+      ...(throttledBefore ? [THROTTLED.source] : [])].map((p) => `(?:${p})`).join("|"));
     // what the person picks, in the browser's own picker or its file chooser, is the action's file
     filePicker(ctx).picks(prepared.files[action.file || "png"]);
     const settled = await expecting(allow, async () => {
@@ -221,7 +224,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
     for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || goneFile(m.line) || notByLink(m.line) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
-      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
+      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || removedRead()?.test(m.line) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line))
+      || ((throttledBefore || drive.outage === "throttled") && THROTTLED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)

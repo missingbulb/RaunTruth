@@ -9,7 +9,8 @@
 //   await covering(node, "truth.save", "copy", "edited", ...)   node = underNode({ drive, signIn }), for code a test runs under Node
 //   await unsupportedCell("study.roles", "unknown", 1700, "why the owner does not support it", async () => { ...checks of how it behaves today... });
 //     in a driver whose pytest test carries the unsupported mark of the same issue (req/checks/unsupported)
-// Each cell's seconds are printed as the run ends, on a `store-cells: {...}` line, and held to store_matrix_budget.json.
+// Each cell's seconds are printed as the run ends, on a `store-cells: {...}` line; the work the engine did in each cell, its
+// waiting left out, is held to store_matrix_budget.json's cell_seconds, and the cells' seconds together to its total_seconds.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +52,20 @@ const siteNamed = async (site) => {
 };
 
 // the coverage session of each page
-const pageSessions = new WeakMap();
+const pageSessions = new WeakMap(), timed = new WeakSet();
+// the seconds of work the engine did from now to the returned function's call, waiting left out: this process's own CPU
+// time under Node, the CPU time of the page's tasks by Chromium's count; null where the engine has none to ask
+async function working(subject) {
+  if (subject.underNode) { const from = process.cpuUsage(); return async () => { const d = process.cpuUsage(from); return (d.user + d.system) / 1e6; }; }
+  if (subject.context().browser()?.browserType().name() !== "chromium") return null;
+  if (!pageSessions.has(subject)) pageSessions.set(subject, await subject.context().newCDPSession(subject));
+  const cdp = pageSessions.get(subject);
+  // the tasks' durations in the thread's own CPU time, the time it waited for a CPU left out
+  if (!timed.has(cdp)) { await cdp.send("Performance.enable", { timeDomain: "threadTicks" }); timed.add(cdp); }
+  const tasks = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "TaskDuration")?.value ?? 0;
+  const from = await tasks();
+  return async () => (await tasks()) - from;
+}
 // the engine's count of each function's calls from start() to its ran(file, [from, to]): Chromium's, by its DevTools
 // protocol, or Node's own, by its inspector; null where the engine has none to ask
 async function counting(subject) {
@@ -95,12 +109,12 @@ async function answeredAs(kind, change, calls, subject, google) {
   return failed.length > 0 || calls.some((c) => c.status === 429 || c.status >= 500);
 }
 
-const cells = {};
+const cells = {}, works = {};
 let unsupportedCells = 0;
 process.on("exit", (code) => {
   if (!Object.keys(cells).length && !unsupportedCells) return;
   const total = +Object.values(cells).reduce((a, b) => a + b, 0).toFixed(3);
-  console.log("store-cells: " + JSON.stringify({ cells, total, unsupported: unsupportedCells }));
+  console.log("store-cells: " + JSON.stringify({ cells, work: works, total, unsupported: unsupportedCells }));
   // checks.mjs's own exit hook has already run by now, so this one sets the exit code itself
   if (!check(total <= BUDGET.total_seconds, `the store cells take the budget's ${BUDGET.total_seconds} s at most together`, total) && code === 0) process.exitCode = 1;
 });
@@ -116,19 +130,20 @@ export async function covering(subject, site, held, change, body) {
   // the case's calls: those it makes, and those under way as it begins, a call held for it among them
   const under = drive.calls.filter((c) => c.answered === undefined), from = drive.calls.length;
   const theCase = () => [...under, ...drive.calls.slice(from)];
-  const began = performance.now(), counted = await counting(subject);
+  const began = performance.now(), worked = await working(subject), counted = await counting(subject);
   let value, ran = null, answered = false;
   // what Drive answered read before the count ends: Chromium's ending its DevTools session lifts the page's offline
   try { value = await body(); answered = await answeredAs(kind, change, theCase(), subject, google); } finally { ran = await counted?.(); }
-  const took = (performance.now() - began) / 1000, calls = theCase();
+  const took = (performance.now() - began) / 1000, work = await worked?.(), calls = theCase();
   cells[`${site}/${held}/${change}`] = +took.toFixed(3);
+  if (work != null) works[`${site}/${held}/${change}`] = +work.toFixed(3);
   if (!ran) { console.log(`store cell ${cell}: run with no proof, as this engine counts no calls`); return value; }
   check(answered, `store cell ${cell}: Drive answered as ${kind} comes from`, calls.map((c) => `${c.method} ${c.kind} ${c.status ?? "no answer"}`));
   const handler = s.handlers[kind] && ran(s.file, s.handlers[kind]);
   // every handler's count, so a failure says which outcome the site met instead
   const each = Object.fromEntries(Object.entries(s.handlers).map(([k, at]) => [k, ran(s.file, at)?.calls ?? null]));
   check(handler?.calls > 0, `store cell ${cell}: the ${kind} handler of "${site}" ran`, handler ? { file: s.file, scriptsSeen: handler.scripts, calls: handler.calls, each, drive: calls.map((c) => `${c.method} ${c.kind} ${c.id ?? c.parent ?? ""} ${c.status ?? "no answer"}`) } : "the handler is not written at the site");
-  check(took <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s`, { took });
+  if (work != null) check(work <= BUDGET.cell_seconds, `store cell ${cell}: within ${BUDGET.cell_seconds} s of its own work`, { work: +work.toFixed(3), took });
   return value;
 }
 

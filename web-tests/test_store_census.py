@@ -236,6 +236,12 @@ else if (process.argv[2] === "held") {
   const call = { method: "GET", kind: "details", fields: "name" };
   drive.calls.push(call);
   await covering(node, "page.title", "id", "deleted", async () => { Object.assign(call, { status: 404, answered: 1 }); await title("gone"); });
+} else if (process.argv[2] === "waits")
+  // the case waits longer than the budget, as on a busy machine, doing nothing itself meanwhile
+  await covering(node, "page.title", "id", "deleted", async () => { await new Promise((r) => setTimeout(r, 2000)); answered(404); await title("gone"); }); // waits on purpose (no event): the case is time passing past the budget with no work in it
+else if (process.argv[2] === "works") {
+  // the case works longer than the budget: two seconds of CPU time, however busy the machine
+  await covering(node, "page.title", "id", "deleted", async () => { const from = process.cpuUsage(); while (((d) => d.user + d.system)(process.cpuUsage(from)) < 2e6); answered(404); await title("gone"); });
 } else await covering(node, "page.title", "id", "deleted", async () => { answered(404); await title(process.argv[2]); });
 '''
 
@@ -252,6 +258,13 @@ def test_a_claim_whose_handler_ran_after_drives_answer_holds_and_says_its_time(g
     assert code == 0 and 'the missing handler of "page.title" ran' in out and 'FAILED' not in out, out
     line = next(l for l in out.splitlines() if l.startswith('store-cells: '))
     assert list(json.loads(line[len('store-cells: '):])['cells']) == ['page.title/id/deleted']
+
+
+def test_a_cell_is_held_to_the_budget_by_its_own_work_never_by_its_waiting(good, tmp_path):
+    code, out = claimed(good, tmp_path, 'waits')
+    assert code == 0 and 'FAILED' not in out, out
+    code, out = claimed(good, tmp_path, 'works')
+    assert code != 0 and 'within 1.5 s' in out, out
 
 
 def test_an_offline_claim_holds_whatever_call_was_answered_last(good, tmp_path):
