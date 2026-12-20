@@ -56,8 +56,9 @@ def test_a_study_outside_the_model_has_only_what_every_visitor_has(out):
     assert out['outside'] == {'setup-data': False, 'view': True, 'own-images': True, 'annotate': False, 'mark': False, 'batch': False, 'numbers': False}
 
 
-def test_the_stage_is_the_study_files_when_it_is_one_of_the_five_then_the_studys_own_and_else_develop(out):
-    assert out['stageOf'] == {'file': 'Analyze', 'fallback': 'Review', 'none': 'Develop', 'old': 'Develop', 'unknown': 'Develop'}
+def test_the_stage_is_the_study_files_when_it_is_one_of_the_five_then_the_studys_own_and_else_setup(out):
+    """req/shell/study/settings: a study whose root holds no settings file, or whose file names none of the five, is in Setup."""
+    assert out['stageOf'] == {'file': 'Analyze', 'fallback': 'Review', 'none': 'Setup', 'old': 'Setup', 'unknown': 'Setup'}
 
 
 def test_each_stage_has_a_light_a_meaning_and_what_moves_it_on(out):

@@ -512,6 +512,12 @@ mustHold(off.model === "none" && back.model !== "none" && back.pass && back.adde
 }
 await page.close();
 
+// ---- req/shell/ground-truth/areas: a study whose settings name no count walks the whole field, with no Areas menu ----
+page = await open("Develop", { groundTruth: { areas: null } });
+const whole = await page.$$eval("#gt-tasks > li:not([data-task=edits])", (li) => li.map((l) => l.dataset.task));
+mustHold(JSON.stringify(whole) === JSON.stringify(["a0", "submit"]) && !(await shown(page, "#gt-areas")), "no count named: one area, the whole field, then Submit, and no Areas menu", whole);
+await page.close();
+
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----
 page = await open("Review", { article: null });
 mustHold(!(await shown(page, "#article-link")), "a study naming no article shows no link to one");
