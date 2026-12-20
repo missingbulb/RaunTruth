@@ -2,7 +2,7 @@
 // page does not support (req/shell/browsers/supported): the empty viewer's tip card and the status bar reach past the
 // screen's right edge, as they do today.
 // Exits 1 on a failed check, 2 when it cannot run.
-//   node web-tests/phone_width_driver.mjs ANSWERS STUDIES
+//   node web-tests/phone_tips_driver.mjs ANSWERS STUDIES
 import { EARLY } from "./early_messages.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { world } from "./world.mjs";
