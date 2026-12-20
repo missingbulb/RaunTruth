@@ -20,7 +20,6 @@
 "studies/vascular/algorithm-tests/test_crop_hooks.py::test_seeds_change_with_no_constant_but_those_named_as_feeding_them[vessel_model.SPUR_WIDTHS]": 0.3,
 "studies/vascular/algorithm-tests/test_crop_hooks.py::test_seeds_change_with_no_constant_but_those_named_as_feeding_them[vessel_model.STRAIGHT_WIDTHS]": 0.3,
 "studies/vascular/algorithm-tests/test_crop_hooks.py::test_seeds_change_with_no_constant_but_those_named_as_feeding_them[vessel_model.THROUGH_DEG]": 0.4,
-"studies/vascular/algorithm-tests/test_extract_bridge.py::test_the_page_runs_the_extraction": 40.1,
 "studies/vascular/algorithm-tests/test_extraction_score.py::test_every_version_puts_its_widths_on_the_points_and_gives_each_vessel_between_junctions_one": 1.6,
 "studies/vascular/algorithm-tests/test_hints_subset.py::test_every_drawn_vessel_is_in_the_model_with_its_probability_beside_it[v2]": 0.7,
 "studies/vascular/algorithm-tests/test_hints_subset.py::test_every_drawn_vessel_is_in_the_model_with_its_probability_beside_it[v3]": 0.6,

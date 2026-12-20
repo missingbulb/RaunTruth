@@ -2,7 +2,6 @@
 "studies/shelves/algorithm-tests/test_books.py::test_an_iphone_heic_opens_as_rgb": 0.6,
 "studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 8.8,
 "studies/shelves/algorithm-tests/test_books.py::test_the_finder_runs_on_only_the_packages_the_page_installs": 0.6,
-"studies/shelves/algorithm-tests/test_find_bridge.py::test_the_page_finds_and_reads_books_on_a_tiled_heic": 35.6,
 "studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[lines]": 8.2,
 "studies/shelves/algorithm-tests/test_reading.py::test_the_readers_read_hebrew_and_english_spines_set_upright[tesseract]": 1.9,
 "studies/shelves/algorithm-tests/test_score.py::test_each_book_missed_and_each_box_invented_costs[drawn-flat]": 0.3,

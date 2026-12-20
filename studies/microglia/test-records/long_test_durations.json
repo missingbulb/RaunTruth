@@ -17,7 +17,6 @@
 "studies/microglia/algorithm-tests/test_finder.py::test_the_bright_version_keeps_a_subset_of_the_blobs": 4.3,
 "studies/microglia/algorithm-tests/test_finder.py::test_the_same_cells_are_found_at_another_pixel_size": 3.9,
 "studies/microglia/algorithm-tests/test_finder.py::test_the_soma_radius_is_its_half_maximum_radius": 2.1,
-"studies/microglia/algorithm-tests/test_finder_bridge.py::test_the_page_runs_the_finder": 33.9,
 "studies/microglia/algorithm-tests/test_outlines.py::test_a_soma_with_no_nucleus_is_no_cell": 1.6,
 "studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[0]": 2.0,
 "studies/microglia/algorithm-tests/test_outlines.py::test_each_cell_is_outlined_with_its_soma_nucleus_and_processes[1]": 2.9,

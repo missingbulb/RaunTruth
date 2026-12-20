@@ -3200,6 +3200,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
+- `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
+  <details>
+
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
+  algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
+  TestStudy's. Test: `web-tests/test_study_imports.py`.
+  </details>
+
 - `req/shell/python/one-call` Python is reached through one generic call.
   <details>
 

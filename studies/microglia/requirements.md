@@ -24,7 +24,7 @@ are the study's results, so the outlines must be exact and the page gives tools 
   image's pixels and its radius where measured, and no hint, since the finder's strength is in sigmas, not a
   probability. `web/algorithms.json` lists
   `bright` (the default, set by the owner on 2026-12-08) and `blobs`; `web/algorithm_metrics.json` records both as unmeasured, precision and recall
-  null. Test: `algorithm-tests/test_finder_bridge.py`.
+  null. Test: `algorithm-tests/test_finder.py`; its Python importing with numpy and scipy alone, `web-tests/test_study_imports.py`.
   </details>
 
 - `req/microglia/algorithm/cd68` The finder finds the CD68 puncta in the plane, and the Summary box gives the share of CD68 inside the cells' outlines against outside them.
