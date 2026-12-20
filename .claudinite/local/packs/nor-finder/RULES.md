@@ -249,6 +249,17 @@ the Claudinite canon instead, where every repo gets it.
   Tests holds the build and the tests alone, and other work goes in a task or a workflow of its
   own. (tests-workflow-tests-only)
 
+## The diff's size
+
+- **Writing a file a tool writes or records** (a generated map, a measurement, a fixture) - one fact
+  to a line, keyed by a stable name rather than a position, in an order a new fact leaves alone, each
+  line short; a change of one fact then shows one line. `diff-amplified` and `long-line-added` block
+  the rest. (one-fact-per-line)
+
+- **Committing a measured number** (a time, a size, a score) - round it to the precision its noise
+  supports, and keep the stored value until a new measure leaves its band; a re-measured number that
+  changes no decision still costs every reader of the diff its line. (measured-number-precision)
+
 ## Pushing
 
 - **Pushing commits to a pull request's branch** - push once the batch of commits in hand is done,
