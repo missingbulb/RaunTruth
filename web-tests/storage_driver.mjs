@@ -23,6 +23,7 @@ import { folderImages } from "./folder_index.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { keptSizesWrong, readBodies, bodiesRead } from "./kept_sizes.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
@@ -94,15 +95,17 @@ try {
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
   // package two studies use and two only the test study does; and two images kept from Drive, one in the test study
   await page.evaluate(async ({ core, shared, own }) => {
+    // each kept as the page keeps it, its size recorded, but old.tif, kept before the page recorded sizes
+    const sized = (n) => ({ "content-length": String(n) });
     const c = await caches.open("third-party-v1"), at = { "x-rauntruth-cached-at": String(Date.now()) };
-    for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: at }));
-    await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: at }));
+    for (const u of [...core, ...shared]) await c.put(u, new Response(new Uint8Array(1024), { headers: { ...at, ...sized(1024) } }));
+    await c.put(own, new Response(new Uint8Array(300 * 1024), { headers: { ...at, ...sized(300 * 1024) } }));
     const im = await caches.open("rauntruth-images-v1"), url = (id) => new URL("drive-image/" + id, location.href).href;
-    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "teststudy" } }));
+    await im.put(url("ID1"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "slide%201.tif", "x-rauntruth-study": "teststudy", ...sized(2048) } }));
     await im.put(url("ID9"), new Response(new Uint8Array(2048), { headers: { "x-rauntruth-name": "old.tif" } }));
     const th = await caches.open("rauntruth-thumbs-v1");
     for (const [id, name] of [["ID1", "slide%201.tif"], ["ID2", "other.tif"]])
-      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()) } }));
+      await th.put(new URL("drive-thumb/" + id, location.href).href, new Response(new Uint8Array(2048), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": name, "x-rauntruth-saved-at": String(Date.now()), ...sized(2048) } }));
   }, { core: CORE, shared: [...SHARED, VIEW], own: OWN });
 
   // req/shell/offline/mark: a study whose Python is all here is marked in the switcher, green, a state rather than a
@@ -136,6 +139,7 @@ try {
     if (!/Reading/.test($("#storage-list").textContent)) return;
     window.readingWhile = [...shellForTests.work.doing]; o.disconnect();
   }).observe($("#storage-list"), { childList: true, characterData: true, subtree: true }));
+  await readBodies(page);
   await page.click("#manage-storage");
   check((await page.evaluate(() => window.readingWhile || []))?.some((w) => /storage/.test(w)), "reading what this device keeps counts as the page's work", await page.evaluate(() => window.readingWhile));
   await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
@@ -177,6 +181,9 @@ try {
   check(!all.some((e) => ["Theme", "Last Google Drive link", "Show menu of the image view"].includes(e.name)), "no setting is listed: Settings keeps them");
   check(!all.some((e) => e.name === "acme-key"), "what nobody names is not listed");
   check(all.length === 9 && all.every((e) => /\d/.test(e.size)), `every entry, ${all.length} of 9, shows its size`);
+  // req/shell/storage/manage: sized by what each entry records, the body read only of one kept before it recorded its size
+  const read = await bodiesRead(page);
+  check(read === 1, `listing what is kept reads the body of the one entry that records no size, and no other: ${read} read`);
   const sum = await page.evaluate(() => ({ total: $("#storage-total").textContent, quota: $("#storage-total").dataset.help,
     segs: [...document.querySelectorAll("#storage-bar .seg")].map((x) => x.dataset.help), legend: [...document.querySelectorAll("#storage-legend > *")].map((x) => x.textContent.trim()),
     install: !!$("#offline-install").closest(".storage-sum"), sentences: [...document.querySelectorAll('#usage-dlg [data-tab="storage"] p')].filter((p) => !p.hidden && p.textContent.trim()).map((p) => p.textContent) }));
@@ -358,6 +365,9 @@ try {
   check(other === 0, `another study lists none of the images opened in this one: ${other}`);
   const back = await inStudy("teststudy");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
+  // what the page kept itself, images and thumbnails, records its true size; old.tif, seeded as kept before, does not
+  const unsized = (await keptSizesWrong(page)).filter((w) => !w.includes("drive-image/ID9"));
+  check(!unsized.length, `every image and thumbnail the page keeps records its size (${unsized.length} do not)`, unsized.slice(0, 5));
 
   // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache
   const LEGACY = ["L1", "L2", "L3"];
