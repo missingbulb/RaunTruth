@@ -34,6 +34,35 @@ export const PALETTES = {
  * @returns {number[]}
  */
 export function paletteAt(key, x) {
-  const st = PALETTES[key].stops, t = Math.min(Math.max(x, 0), 1) * 7, i = Math.min(Math.floor(t), 6), f = t - i;
+  return stopsAt(PALETTES[key].stops, x);
+}
+// eight stops' colour at x, 0..1, blended between the two either side
+/**
+ * @param {number[][]} st
+ * @param {number} x
+ * @returns {number[]}
+ */
+export function stopsAt(st, x) {
+  const t = Math.min(Math.max(x, 0), 1) * 7, i = Math.min(Math.floor(t), 6), f = t - i;
   return st[i].map((v, c) => v + (st[i + 1][c] - v) * f);
+}
+// a palette for channel k that no other channel coloured by depth has, so two of them read apart
+/**
+ * @param {{ depth?: string | true | null }[]} channels
+ * @param {number} k
+ * @returns {PaletteKey}
+ */
+export function freePalette(channels, k) {
+  const used = channels.filter((c, j) => j !== k && PALETTES[String(c.depth)]).map((c) => c.depth), keys = /** @type {PaletteKey[]} */ (Object.keys(PALETTES));
+  return keys.find((p) => !used.includes(p)) || keys[k % keys.length];
+}
+// each channel's depth palette, in order, null for one in its own colour: the one its depth names, else one free
+/**
+ * @param {{ depth?: string | true | null }[]} channels
+ * @returns {(PaletteKey | null)[]}
+ */
+export function depthPalettes(channels) {
+  const out = channels.map((c) => ({ depth: c.depth }));
+  out.forEach((c, k) => { if (c.depth && !PALETTES[String(c.depth)]) c.depth = freePalette(out, k); });
+  return out.map((c) => (c.depth ? /** @type {PaletteKey} */ (c.depth) : null));
 }

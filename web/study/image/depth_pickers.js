@@ -5,7 +5,7 @@
 // rows; levels() gives every row's channel, changed(channel) hears a tick or a palette chosen, and idPrefix goes before
 // each tick's id, as it does before the rows' own.
 "use strict";
-import { PALETTES } from "./depth_palettes.js";
+import { PALETTES, freePalette } from "./depth_palettes.js";
 import { popup } from "../../base/placement.js";
 import { el, html } from "../../base/dom.js";
 import { redrawHTML } from "../../base/redrawn.js";
@@ -32,9 +32,6 @@ export function depthPickers({ levels, changed, idPrefix = "" }) {
     const c = choosing;
     c.depth = /** @type {string} */ (b.dataset.palette); palettes.hidePopover(); changed(c);
   };
-  // a palette no other channel coloured by depth has, so two of them read apart
-  const freePalette = (/** @type {number} */ k) => { const used = levels().filter((c, j) => j !== k && PALETTES[String(c.depth)]).map((c) => c.depth);
-    return Object.keys(PALETTES).find((p) => !used.includes(p)) || Object.keys(PALETTES)[k % Object.keys(PALETTES).length]; };
   /**
    * @param {C} c
    * @param {number} k
@@ -42,10 +39,10 @@ export function depthPickers({ levels, changed, idPrefix = "" }) {
    * @returns {Node[]}
    */
   function withRow(c, k, { pick }) {
-    if (c.depth && !PALETTES[String(c.depth)]) c.depth = freePalette(k);
+    if (c.depth && !PALETTES[String(c.depth)]) c.depth = freePalette(levels(), k);
     const tick = el("input", { type: "checkbox", id: `${idPrefix}depth-${k}`, className: "v3-tick", help: "Colour by depth", checked: !!c.depth });
     tick.setAttribute("aria-label", `${c.name}: colour by depth`);
-    tick.onchange = () => { c.depth = tick.checked ? freePalette(k) : null; changed(c); };
+    tick.onchange = () => { c.depth = tick.checked ? freePalette(levels(), k) : null; changed(c); };
     let /** @type {HTMLElement} */ picker = pick;
     if (c.depth) {
       const button = el("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[/** @type {PaletteKey} */ (c.depth)].name}: choose its palette` });
