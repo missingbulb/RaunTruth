@@ -23,7 +23,7 @@ const LOOK = `(() => {
   })();
   const w = window.shellForTests?.work;
   return { at: location.href, started: w?.started ?? null, doing: w ? [...w.doing] : null, wire: [...(window.callsOnTheWire || [])],
-    changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
+    device: window.callsOnTheDevice ?? 0, changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
 })()`;
 const sessions = new WeakMap();
 async function look(page) {
@@ -61,8 +61,10 @@ export async function watched(what, wait, timeout = STEP) {
       if (done) return new Promise(() => {});
       const open = unanswered(), held = open.filter((a) => !a.answering && a.ms >= HELD_MS).map((a) => a.what);
       const now = performance.now(), left = end - now;
-      // an answer under way, a request just come, or a page's call not yet at the server
+      // an answer under way, a request just come, a page's call not yet at the server, or one the browser answers from
+      // what it keeps for the page
       const moving = open.some((a) => a.answering || a.ms < HELD_MS) || seen.reduce((n, p) => n + p.wire.length, 0) > open.length
+        || seen.some((p) => p.device > 0)
         || seen.some((p) => (p.due !== null && p.due < left) || p.doing?.some((d) => /^Python /.test(d)));
       const state = JSON.stringify([seen.map(({ due, ...p }) => p), held]);
       if (moving || state !== last) { last = state; since = now; continue; }

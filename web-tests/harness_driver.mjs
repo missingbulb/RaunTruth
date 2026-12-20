@@ -58,6 +58,25 @@ async function holding(call, wait, timer = null) {
     await expecting(/status of 401/, () => page.evaluate(() => { shellForTests.work.pending = 0; shellForTests.work.doing = []; }), { maybe: true });
   }
 }
+// the page's work under way for 3 s on what the browser keeps for it alone, its Cache Storage read entry by entry as
+// the Storage tab reads it, with no call on the wire, no timer and nothing on the page changing; then the wait, as holding's
+async function readingStorage(wait) {
+  await page.evaluate(async () => {
+    const work = { pending: 1, started: 1, doing: ["a listing of what this device keeps"] };
+    window.shellForTests = { work };
+    const kept = await caches.open("acme-kept");
+    await kept.put("/acme-kept", new Response("x".repeat(100000)));
+    const end = performance.now() + 3000;
+    (async () => {
+      while (performance.now() < end) await (await kept.match("/acme-kept")).blob();
+      window.done = true; work.pending = 0; work.doing = [];
+    })();
+  });
+  const t0 = Date.now();
+  try { console.log("ended: " + await wait()); } catch (e) { console.log("ended: " + String(e.message).split("\n")[0]); } finally {
+    console.log("waited " + (Date.now() - t0));
+  }
+}
 const CASES = {
   // a wait nothing left can end (req/checks/test-waits/stalls): the test holding the call the page's work waits on, or
   // the page's work waiting on nothing on its way; and one a page timer ends, with and without a call held
@@ -66,6 +85,8 @@ const CASES = {
   stallwork: () => holding(false, () => until(page, () => window.never)),
   stalltimer: () => holding(false, () => until(page, () => window.done), 3000),
   stallheldtimer: () => holding(true, () => until(page, () => window.done), 3000),
+  // the page's work reading what this device keeps, for longer than a stall's 2 s: the browser answering it is no stall
+  stallstorage: () => readingStorage(() => until(page, () => window.done)),
   settings: async () => {
     console.log("unset: " + (await got("/web/config.js")).slice(0, 15));
     siteOf(browser).settings.env = { GOOGLE_API_KEY: "the-key", GOOGLE_CLIENT_ID: "the-client" };
