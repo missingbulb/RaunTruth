@@ -3,9 +3,10 @@
 Each pull request runs its tests on five runners side by side, each running one group of them, named in
 `dev/tools/test-image/groups.json` for what the group covers. One group running long holds every pull request up.
 
-1. **Read the week's run.** The target branch already holds `long_test_durations.json` and
-   `test_reads.GENERATED.json` from a full run of every test on main; the quick loop (`quick.py`) picks its tests by
-   the second. The Context's reason carries three reports from that run: each group's seconds and which run more than
+1. **Read the week's run.** The target branch already holds `test_reads.GENERATED.json` from a full run of every
+   test on main, which the quick loop (`quick.py`) picks its tests by, and, on a week whose groups run uneven,
+   `long_test_durations.json` from the same run, a time rewritten only where it moved twice or more. The Context's
+   reason carries three reports from that run: each group's seconds and which run more than
    20% over the average, where none does skip to step 4; the page tests waiting over a fifth of their time
    (`req/checks/test-waits`), where it names none skip step 4; and where each test length's time goes. Check out the
    target branch and see the groups again with:

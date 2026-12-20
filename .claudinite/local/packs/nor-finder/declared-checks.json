@@ -556,5 +556,20 @@
         "unlessLineMatches": "/word-ban waived: \\S/"
       }
     ]
+  },
+  {
+    "id": "page-chance-through-random",
+    "on_fail": "block",
+    "since": "2026-12-20",
+    "failureMessage": "the page drew a random value of its own, which no test can fix, so a test of it may take another path each run (req/checks/fixed-chance)",
+    "fix": "draw it from random() or randomId() of web/base/random.js (a study: through the shell), which a test seeds",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/random\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "matchLines": [
+      {
+        "match": "/\\bMath\\.random\\b|\\brandomUUID\\b|\\bgetRandomValues\\b/",
+        "what": "draws chance of its own: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
   }
 ]

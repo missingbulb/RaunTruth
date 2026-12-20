@@ -50,6 +50,23 @@ def test_what_each_test_took_is_read_from_a_run_that_said_every_duration():
     assert durations.took(said) == {'lab/test_b.py::test_y': 3.0, 'web-tests/test_a.py::test_x[1]': 12.7}
 
 
+def test_a_time_is_rewritten_only_once_it_moves_twice_or_more_from_the_one_kept():
+    import durations
+    before = {'t::within': 4.0, 't::half': 4.0, 't::double': 4.0, 't::past': 4.0, 't::faster': 0.3}
+    now = {'t::within': 7.9, 't::half': 2.0, 't::double': 8.0, 't::past': 1.9, 't::faster': 0.2}
+    assert durations.settled(before, now) == {
+        't::within': 4.0, 't::half': 2.0, 't::double': 8.0, 't::past': 1.9,
+        # under the quarter second a new test would need, still within twice the time kept
+        't::faster': 0.3}
+
+
+def test_a_new_test_is_kept_past_a_quarter_second_and_one_no_run_names_is_dropped():
+    import durations
+    before = {'t::gone': 3.0}
+    now = {'t::new': 1.2, 't::new_and_quick': 0.2}
+    assert durations.settled(before, now) == {'t::new': 1.2}
+
+
 def test_groups_are_uneven_once_one_runs_more_than_a_fifth_over_the_average():
     assert shard.uneven({'a': 100, 'b': 100, 'c': 100}) == []
     # on the bound is still even: the average 100, 120 is 20% over it

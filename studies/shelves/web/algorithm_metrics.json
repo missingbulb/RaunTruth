@@ -40,7 +40,29 @@
    "truth": "PHOTO-2026-09-30-11-13-38__fe1f682b"
   }
  ],
- "scoring": "- **A book** is a box and its text. Truth is every book marked right; its box and its fields are all that count.\n- **Compare two boxes** by area: `overlap` = area both cover.\n  - right = `overlap / union`, overshot = share of the found box off the book, missed = share of the book not covered\n- **Compare two texts** field by field (title, author, publisher, volume, library), by letter pairs (letters and digits\n  only, any word order): the same three shares, each field weighed by its letters\n  - text read in another field than the truth's keeps 0.9 of its credit\n  - a publisher, volume or library mark the truth lacks costs nothing; title and author, always shown to the tagger,\n    are known even when empty; a file with no fields has its text as its title, and its one box held every field\n- **Pair** found books with true books, each used once:\n  1. texts that match, all fields together (share 0.3 of their letter pairs or more), the best box-and-title first\n  2. then the rest by box alone, the largest `overlap / union` first, any overlap at all\n- **Each pair adds** to tp, fp, fn:\n  - the true book has text: `0.5 × box + 0.5 × text` (nothing read: the text half is all fn)\n  - the true book has no text: the box alone, whatever was read, so a perfect box is a perfect book\n- **A true book left unpaired** adds 1 to fn\n- **A found box left unpaired** adds to fp the share of it that covers no part of a true book its pair left uncovered\n  - the spare half of a split book costs little; a box on bare shelf, or a second box on a covered book, costs 1\n  - not counted at all when more than 0.5 of it lies on books marked undecided\n- **A damaged area**: a book of either side whose box centre lies in one is left out\n- precision = `tp / (tp + fp)`, recall = `tp / (tp + fn)`, summed over the photos\n",
+ "scoring": [
+  "- **A book** is a box and its text. Truth is every book marked right; its box and its fields are all that count.",
+  "- **Compare two boxes** by area: `overlap` = area both cover.",
+  "  - right = `overlap / union`, overshot = share of the found box off the book, missed = share of the book not covered",
+  "- **Compare two texts** field by field (title, author, publisher, volume, library), by letter pairs (letters and digits",
+  "  only, any word order): the same three shares, each field weighed by its letters",
+  "  - text read in another field than the truth's keeps 0.9 of its credit",
+  "  - a publisher, volume or library mark the truth lacks costs nothing; title and author, always shown to the tagger,",
+  "    are known even when empty; a file with no fields has its text as its title, and its one box held every field",
+  "- **Pair** found books with true books, each used once:",
+  "  1. texts that match, all fields together (share 0.3 of their letter pairs or more), the best box-and-title first",
+  "  2. then the rest by box alone, the largest `overlap / union` first, any overlap at all",
+  "- **Each pair adds** to tp, fp, fn:",
+  "  - the true book has text: `0.5 × box + 0.5 × text` (nothing read: the text half is all fn)",
+  "  - the true book has no text: the box alone, whatever was read, so a perfect box is a perfect book",
+  "- **A true book left unpaired** adds 1 to fn",
+  "- **A found box left unpaired** adds to fp the share of it that covers no part of a true book its pair left uncovered",
+  "  - the spare half of a split book costs little; a box on bare shelf, or a second box on a covered book, costs 1",
+  "  - not counted at all when more than 0.5 of it lies on books marked undecided",
+  "- **A damaged area**: a book of either side whose box centre lies in one is left out",
+  "- precision = `tp / (tp + fp)`, recall = `tp / (tp + fn)`, summed over the photos",
+  ""
+ ],
  "versions": {
   "r9": {
    "precision": 0.4977,

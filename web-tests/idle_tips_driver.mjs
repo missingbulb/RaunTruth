@@ -1,6 +1,6 @@
 // Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, and checks the tips of the empty
 // viewer (req/shell/image/tips): the card shows one tip, numbered, and pages through those that fit the study and the
-// device, the study's own among them, never saying how many; Don't show this again keeps the tip closed, in the user's settings too, Turn tips off leaves one plug alone,
+// device, the study's own among them, never saying how many; Don't show this again keeps the tip closed, in the user's settings too, Turn tips off leaves the viewer empty,
 // each as stored and as a fresh device holding that finds it; Show me rings its control; a control or a key a tip
 // teaches, used, closes that tip; and the card is gone once an image is open.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -57,14 +57,18 @@ const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 const first = someone();
 let page = await w.device().signedInAs(first).opens("teststudy");
 await ready(page);
-const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-tip").checkVisibility(), plug: document.querySelector("#plug").checkVisibility(),
+const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-tip").checkVisibility(),
   n: document.querySelector("#idle-tip-n").textContent, head: document.querySelector("#idle-tip .tip-head").textContent }));
-check(card.shown && !card.plug, "with no image open, the empty viewer shows the tip card and no plug alone", card);
+check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
 const tips = await allTips(page);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
 check(tips.includes(1) && tips.includes(5) && !tips.includes(4) && !tips.includes(13), "a tip shows where the study has what it needs (a model, annotating), and not where it lacks it (areas)", tips);
 check(!tips.includes(24), "a tip for the signed-out is not shown to someone signed in", tips);
+check(tips.includes(30) && tips.includes(31) && !tips.includes(32) && !tips.includes(33), "the words for the project are two tips like any other", tips);
+while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== "30") await page.click("#idle-tip-next");
+check(await page.evaluate(() => document.querySelector("#idle-tip-text a")?.href) === "https://github.com/missingbulb/RaunTruth",
+  "the tip about starring RaunTruth links to the project on GitHub");
 await page.click("#idle-tip-next");
 const after = await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip);
 await page.click("#idle-tip-prev");
@@ -98,17 +102,17 @@ check(await page.evaluate(() => !!document.querySelector(".tip-ringed")?.checkVi
 await page.click("#theme");
 check(JSON.parse(await stored(page, CLOSED) || "[]").includes("tip-21"), "using the control a tip teaches closes that tip");
 
-// Turn tips off: stored, the card gone and one plug alone in its place
+// Turn tips off: stored, and the card gone, nothing in its place
 await page.click("#idle-tip-off");
 check(await stored(page, OFF) === "true", "Turn tips off stores that tips are off");
-check(await page.evaluate(() => !document.querySelector("#idle-tip").checkVisibility() && document.querySelector("#plug").checkVisibility()),
-  "with tips off, the card goes and one plug stands alone");
+check(await page.evaluate(() => !document.querySelector("#idle-tip").checkVisibility() && !document.querySelector("#empty").innerText.trim()),
+  "with tips off, the card goes and the empty viewer holds nothing");
 await idle(page);
 await page.context().close();
 page = await w.device().signedInAs(someone()).keeps({ [OFF]: "true" }).opens("teststudy");
 await ready(page);
-const plain = await page.evaluate(() => ({ card: document.querySelector("#idle-tip").checkVisibility(), plug: document.querySelector("#plug").innerText.trim() }));
-check(!plain.card && plain.plug && plain.plug.split("\n").length === 1, "a device holding tips off shows one plug line and no card", plain);
+const plain = await page.evaluate(() => ({ card: document.querySelector("#idle-tip").checkVisibility(), middle: document.querySelector("#empty").innerText.trim() }));
+check(!plain.card && !plain.middle, "a device holding tips off shows no card and nothing in its place", plain);
 await idle(page);
 await page.context().close();
 

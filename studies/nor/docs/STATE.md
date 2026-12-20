@@ -65,7 +65,7 @@ _Last updated 2026-11-26._
 - **Quality is recorded per version (R9, changed 2026-11-07).** A finder changes only in an effort made to
   change it, as a new version; that effort records its precision and recall with the dataset SHA (R11) by
   `python3 lab/run.py nor --write`, once `python3 lab/items.py nor table` has named every item that moved.
-  `lab/quality_baseline.json` is the spot-by-spot record of the versions before the move. No test re-scores a finder on a real image: the tests run on a drawn one (`algorithm-tests/synthetic_nor.py`).
+  No test re-scores a finder on a real image: the tests run on a drawn one (`algorithm-tests/synthetic_nor.py`).
 - **Keep or drop every change by data:** `python3 lab/items.py nor ablate BASE VARIANT...`. Log every attempt,
   failures included, in `lab/ledger.md`.
 - **Performance pass** at the end of long algorithmic tasks, never on quick fixes where Ariel is
@@ -123,6 +123,5 @@ The research records (`../lab/`):
 | ledger.md | everything tried, with verdicts |
 | truth/claude_v1.json | the lab's labels on the reference slide, as a ground-truth file |
 | pool.json | the spots those labels were drawn from |
-| quality_baseline.json | the finders' spot-by-spot results before the move to the shared lab |
 | browser/ | the page's runtime measured in a browser (Pyodide): parity, memory, start-up |
 | history.md | how the algorithm got here (stages S0-S10, who drove what) |

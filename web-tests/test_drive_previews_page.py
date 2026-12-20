@@ -72,6 +72,18 @@ def test_previews_keep_the_files_colours(tmp_path):
     assert lit['plain.tif'][0] > 200 and lit['plain.tif'][1] < 50
 
 
+def test_stack_previews_colour_a_channel_by_depth(tmp_path):
+    """A stack's channel the study colours by depth carries its depth palette into the mini-volume, as the 3D view paints it:
+    the one its depth names, or, where that names none, one no other channel has; a channel in its colour carries none."""
+    images = tmp_path / 'images'
+    folder(str(images))
+    turbo = write(images, tmp_path / 'a.tiff', look=[{'depth': True}, {'depth': 'turbo'}])['volumes']['b stack.tif']['palettes']
+    assert turbo is not None and len(turbo) == 2 and all(p and len(p) == 8 for p in turbo), turbo
+    assert turbo[0] != turbo[1], 'a channel whose depth names no palette takes one no other channel has'
+    plain = write(images, tmp_path / 'b.tiff', look=[{'colour': '#ff0000', 'depth': None}, {'depth': 'viridis', 'shown': False}])['volumes']['b stack.tif']
+    assert plain['channels'] == 1 and plain['palettes'] == [None], plain
+
+
 def test_drive_previews(tmp_path):
     images = tmp_path / 'images'
     folder(str(images))

@@ -1268,7 +1268,10 @@ nobody has decided: what the page does there is not a requirement yet.
   its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
   follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
   does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
-  each other in the study's colour (else the file's, else its place's) between its black and white points. So each
+  each other in the study's colour (else the file's, else its place's) between its black and white points. Changed by the
+  owner on 2026-12-20: a stack's preview draws a channel coloured by depth (its `depth`, `req/shell/channels/rows`) in
+  its depth palette as the 3D view does, each point of the picture in the palette's colour at the depth of the
+  brightest point behind it, a channel whose `depth` names no palette taking one no other channel has. So each
   channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
   white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
   slice and channel, each slice the brightest of its group. An image in a file of an older version has no
@@ -1287,7 +1290,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_stack_picture_page.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.
@@ -2294,8 +2297,9 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/image/minimap`); the toolbar's Model menu opens, its picture showing what its toggles hide
   (`req/shell/image/model-preview`, changed by the owner on 2026-12-19; until then it was greyed out whole). The empty
   viewer's middle holds the tip card (`req/shell/image/tips`) and no word about Python; with tips turned off, it holds
-  one line asking a little shamelessly for support, a link to star RaunTruth on GitHub or a nudge to tell others about
-  it, one of a few, chosen afresh on each visit, and no instruction. Test: `web-tests/test_idle_view_page.py`.
+  nothing. The words for the project (starring RaunTruth on GitHub, telling colleagues about it) are tips like any
+  other, changed by the owner on 2026-12-20; until then one of them stood alone with tips off. Test:
+  `web-tests/test_idle_view_page.py`.
   </details>
 
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
@@ -5513,6 +5517,15 @@ starting the longest of its tests first on two workers per core (set by the owne
   Test: `web-tests/test_harness.py`.
   </details>
 
+- `req/checks/fixed-chance` The page draws every random value from one source, which a page test seeds with a fixed value, so the page under test never acts by chance; the explorer's own walks still choose their seeds at random.
+  <details>
+
+  Set by the owner on 2026-12-20, after a tip card picked at random made two walks of one seed part. On the site,
+  `web/base/random.js` gives the browser's own randomness; every page test's browser gets it from a fake seeded the same
+  every time, and a check refuses any other source of chance in the page's code, a study's included. Tests:
+  `web-tests/test_fixed_chance_page.py`, the check's own tests.
+  </details>
+
 - `req/checks/host-matrix` Every place the page loads code from the package host has a test for each way the load fails when the host cannot be reached, or the owner's word that the case is not supported.
   <details>
 
@@ -5656,6 +5669,10 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-11-04: a harness for developing the page and its requirements and for keeping what works
   working, which the owner does not review; its tentative and undecided cases are questions for the owner.
+
+  Changed by the owner on 2026-12-20: the generated files are not committed. The tests that read them, and the
+  explorer, write them from the tracked rules first; a one-line change to the rules no longer rewrites thousands
+  of generated lines in a pull request.
   `dev/requirements/shell-states.json` lists the shell's elements as a tree, each
   under the one holding it; each study with a `studies/<id>/states.json` grafts its own elements in there, under the
   shell's elements holding them, may say where a shell element differs there (its rule), and may add roots and paths
@@ -5673,13 +5690,13 @@ starting the longest of its tests first on two workers per core (set by the owne
   (from scratch, from the work kept here, from an annotation of Drive, the study opening afresh in annotation mode), a draft saved, Study Setup opened and left (the page opening afresh), another study and Back, the notice's OK, zooming in until
   the image no longer fits, Study Setup's folder, preview and Load Original, and
   the network lost and back.
-  `dev/tools/build/shell_states.py` writes from it the matrix, `dev/requirements/shell-states.GENERATED.md`, one table
+  `dev/tools/build/shell_states.py` writes from it the matrix, one table
   per path, and the browser test's expectations. It fails on what the walk would leave unchecked: a case no state
   reaches; a case decided only where a parent hides or folds the element, which the browser reads as gone whatever
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
   element holds goes with it); an element every state shows the same, unless marked steady with why; such a mark a
   state contradicts; an action no path takes; and a value of a var no state has. Without a browser the
-  generated files must be up to date, every element in each study's tree must be on the shell's page or that
+  generator must find none of these, every element in each study's tree must be on the shell's page or that
   study's panels (one the page makes as it runs, such as the 3D view's controls, by the nearest element holding it
   that the page does not make), every element of the shell's page and of each study's panels, but what a dialog,
   popup, menu or disclosure holds, must be in the shell's tree or that study's, and the tree must call an element a
@@ -5700,10 +5717,9 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
   under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
-  paths of its own to that study's `web-tests/states.GENERATED.json` and `.md`; the shell's files,
-  `web-tests/shell-states.GENERATED.json` and `dev/requirements/shell-states.GENERATED.md`, hold the shell's paths
-  alone, on TestStudy. The gaps are still judged over every file together, and the up-to-date check covers every
-  study's files, one left behind by a study that walks no paths now included. The browser test walks each study's
+  paths of its own to files in that study's `web-tests` folder; the shell's own files hold the shell's paths
+  alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
+  of a study that walks no paths now. The browser test walks each study's
   file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
@@ -5855,8 +5871,10 @@ starting the longest of its tests first on two workers per core (set by the owne
   run with it unless the case declares it, once for 2 s no page has changed (its work under way, its calls on the
   wire, its document, its clock) and no page timer falls due before the wait's bound, where either the test holds a
   request the page made (a deadlock of the test's own: what it waits for comes only once it lets that request go),
-  or a page has work under way with no call on its way (work waiting on what never comes). The failure names the
-  held requests and the page's work. Test: `web-tests/test_harness.py`.
+  or a page has work under way with no call on its way (work waiting on what never comes). A call the browser
+  answers from what it keeps for the page (its Cache Storage, a body read from it, the storage estimate) is on its
+  way for as long as it takes, which a loaded machine makes seconds. The failure names the held requests and the
+  page's work. Test: `web-tests/test_harness.py`.
   </details>
 
 - `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.

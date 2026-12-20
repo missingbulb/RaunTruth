@@ -14,7 +14,7 @@ const EVERY = 200, STILL = 2000;
 // a request the outside server has had this long with no answer begun is one a test holds: a fake answers at once
 const HELD_MS = 100;
 
-// read with no user gesture, as a Playwright evaluate gives one: a stall's look keeps no user activation alive
+// read with no user gesture where the engine allows, as a Playwright evaluate gives one: a stall's look keeps no user activation alive
 const LOOK = `(() => {
   window.__stallChanges ??= (() => {
     let n = 0;
@@ -23,16 +23,20 @@ const LOOK = `(() => {
   })();
   const w = window.shellForTests?.work;
   return { at: location.href, started: w?.started ?? null, doing: w ? [...w.doing] : null, wire: [...(window.callsOnTheWire || [])],
-    changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
+    device: window.callsOnTheDevice ?? 0, changes: window.__stallChanges(), clock: window.realWorldClock?.waiting ?? null, due: window.realWorldClock?.due ?? null };
 })()`;
 const sessions = new WeakMap();
 async function look(page) {
   try {
+    if (!lookable(page)) return await page.evaluate(LOOK);
     if (!sessions.has(page)) sessions.set(page, page.context().newCDPSession(page));
     const r = await (await sessions.get(page)).send("Runtime.evaluate", { expression: LOOK, returnByValue: true, userGesture: false });
     return r.result?.value ?? null;
   } catch { return null; }
 }
+// only Chromium gives a session that reads without a gesture; the other engines read by an ordinary evaluate
+// a page of a persistent context has no browser to name its engine, and none of those were ever watched
+const watchable = (page) => !page.isClosed() && page.context().browser() !== null;
 const lookable = (page) => page.context().browser()?.browserType().name() === "chromium";
 
 // where in the drivers the wait was called from: each of their lines on the way, innermost first
@@ -53,12 +57,14 @@ export async function watched(what, wait, timeout = STEP) {
       await Promise.race([stopped, new Promise((ok) => { t = setTimeout(ok, EVERY); })]); // waits on purpose (no event): the next look, nothing in the page telling a change
       clearTimeout(t);
       if (!watching || done) return new Promise(() => {});
-      const pages = sources.pages().filter(lookable), seen = (await Promise.all(pages.map(look))).filter(Boolean);
+      const pages = sources.pages().filter(watchable), seen = (await Promise.all(pages.map(look))).filter(Boolean);
       if (done) return new Promise(() => {});
       const open = unanswered(), held = open.filter((a) => !a.answering && a.ms >= HELD_MS).map((a) => a.what);
       const now = performance.now(), left = end - now;
-      // an answer under way, a request just come, or a page's call not yet at the server
+      // an answer under way, a request just come, a page's call not yet at the server, or one the browser answers from
+      // what it keeps for the page
       const moving = open.some((a) => a.answering || a.ms < HELD_MS) || seen.reduce((n, p) => n + p.wire.length, 0) > open.length
+        || seen.some((p) => p.device > 0)
         || seen.some((p) => (p.due !== null && p.due < left) || p.doing?.some((d) => /^Python /.test(d)));
       const state = JSON.stringify([seen.map(({ due, ...p }) => p), held]);
       if (moving || state !== last) { last = state; since = now; continue; }

@@ -1,7 +1,7 @@
 // The tips in the empty viewer (req/shell/image/tips, req/shell/image/idle): one tip at a time on the card in the viewer's
 // middle, from the page's tips and the study's own, those that fit the study and the device and are not closed; paged
-// with Next tip, closed for good, turned off whole, a key or a control's first use closing its tip; with tips off, one
-// of the project's plugs alone. It needs of the shell the settings' storage, what the study and the device have, and
+// with Next tip, closed for good, turned off whole, a key or a control's first use closing its tip; with tips off,
+// nothing. It needs of the shell the settings' storage, what the study and the device have, and
 // what Show me rings.
 "use strict";
 import { html, el } from "../../base/dom.js";
@@ -9,6 +9,7 @@ import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
+import { random } from "../../base/random.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -29,7 +30,7 @@ const idOf = (t, study) => (t.n >= 101 && study ? `tip-${study}-${t.n}` : `tip-$
  * }} shell
  */
 export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
-  let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null, /** @type {Tip | null} */ plugged = null;
+  let /** @type {Tip[]} */ studyTips = [], /** @type {string | null} */ study = null, /** @type {Tip | null} */ shown = null;
   const closed = () => new Set(/** @type {string[]} */ (readJSON(TIPS, [])));
   const off = () => readJSON(TIPS_OFF, false) === true;
   const all = () => [...pageTips().map((t) => ({ t, id: idOf(t, null) })), ...studyTips.map((t) => ({ t, id: idOf(t, study) }))];
@@ -50,7 +51,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   // the tip shown first, at random, one that teaches a feature weighing three times one that does not
   function choose() {
     const list = fits(), weights = list.map((t) => (t.retires ? 3 : 1)), sum = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * sum;
+    let r = random() * sum;
     shown = list[Math.max(0, weights.findIndex((w) => (r -= w) < 0))] ?? null;
   }
 
@@ -68,19 +69,12 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   }
 
   function draw() {
-    const card = $("#idle-tip"), plug = $("#plug");
+    const card = $("#idle-tip");
     const list = fits();
     if (shown && !list.includes(shown)) shown = list[0] ?? null;
     const t = off() ? null : shown;
     put(card, { hidden: !t });
-    if (!t) {
-      // tips off, or none left: one of the project's plugs alone
-      const plugs = pageTips().filter((p) => p.plug);
-      plugged ??= plugs[Math.floor(Math.random() * plugs.length)];
-      put(plug, { hidden: false }); redraw(plug, ...words(plugged));
-      return;
-    }
-    put(plug, { hidden: true });
+    if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
     put($("#idle-tip-n"), { textContent: `Tip #${t.n}` });
     put($("#idle-tip-title"), { textContent: t.title || "", hidden: !t.title });

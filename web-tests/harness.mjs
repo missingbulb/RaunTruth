@@ -264,6 +264,7 @@ async function install(ctx, world, outside) {
   ctx.on("close", () => outside.close());
   await ctx.addInitScript(COPY);
   await ctx.addInitScript(ON_THE_WIRE);
+  await ctx.addInitScript(ON_THE_DEVICE);
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
   await ctx.addInitScript(NO_REBUILD, !!process.env.REBUILD_STACKS);
   await ctx.addInitScript(PAGE_LEDGER);
@@ -489,6 +490,32 @@ const ON_THE_WIRE = () => {
     } catch { /* no address to read: the page's own failure to say */ }
     return asked;
   };
+};
+
+// the page's calls to what the browser keeps for it alone (Cache Storage, a body read out of it, the storage estimate),
+// each counted until it ends: answered by the browser, never by a fake, so no test holds one, and while one is under way
+// the page's work waiting on it is moving, however long a loaded machine takes (stalls.mjs)
+const ON_THE_DEVICE = () => {
+  let under = 0;
+  Object.defineProperty(window, "callsOnTheDevice", { get: () => under });
+  const count = (proto, names) => {
+    for (const name of names) {
+      const own = proto?.[name];
+      if (typeof own !== "function") continue;
+      proto[name] = function (...a) {
+        const asked = own.apply(this, a);
+        if (!(asked instanceof Promise)) return asked;
+        under++;
+        const end = () => { under--; };
+        asked.then(end, end);
+        return asked;
+      };
+    }
+  };
+  count(window.CacheStorage?.prototype, ["open", "match", "has", "keys", "delete"]);
+  count(window.Cache?.prototype, ["match", "matchAll", "keys", "put", "add", "addAll", "delete"]);
+  count(window.Response?.prototype, ["blob", "arrayBuffer", "text", "json", "formData", "bytes"]);
+  count(window.StorageManager?.prototype, ["estimate", "persist", "persisted"]);
 };
 
 // A fake's knob a test turns as a plain step, which cannot wait: turned under work a page has under way, the work

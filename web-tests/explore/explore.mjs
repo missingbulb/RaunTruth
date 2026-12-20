@@ -91,7 +91,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   fs.mkdirSync(path.join(out, "owner"), { recursive: true });
   const prepared = JSON.parse(execFileSync("python3", [path.join(HERE, "prepare.py"), worldPath, path.join(out, "world")]).toString());
   const oracle = shellOracle();
-  // the shell's expectations and each study's own (req/checks/shell-states/per-study)
+  // the shell's expectations and each study's own (req/checks/shell-states/per-study), written from the tracked rules
+  execFileSync("python3", [path.join(REPO, "dev", "tools", "build", "shell_states.py")]);
   const elementsOf = Object.assign({}, ...[path.join(HERE, "..", "shell-states.GENERATED.json"),
     ...studyDirs(REPO).map(({ dir }) => path.join(dir, "web-tests", "states.GENERATED.json"))]
     .filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, "utf8")).elements));

@@ -302,7 +302,7 @@ def test_the_metrics_file_carries_the_numbers_what_they_were_measured_on_and_how
     s, drive = acme
     results, pairs = run.measure(s, transport=drive)
     doc = run.document(s, results, pairs)
-    assert doc['scoring'] == s.scorer.SCORING
+    assert '\n'.join(doc['scoring']) == s.scorer.SCORING and all('\n' not in ln for ln in doc['scoring'])
     assert doc['measured'] == 'on 2 images with ground truth'
     assert sorted(i['truth'] for i in doc['images']) == sorted(t['subfolder'] for _, t in pairs)
     # req/lab/pair-scores
