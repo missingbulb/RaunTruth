@@ -47,8 +47,10 @@ export function panel(lent) {
   // study has no picture
   /** @type {{ id: string | null, at: [number, number] | null }} */
   const ringed = { id: null, at: null };
-  async function readPicture(/** @type {string} */ id) {
+  // only a study that takes ground truth has one
+  async function readPicture(/** @type {string} */ id, /** @type {boolean} */ takesTruth) {
     ringed.id = id; ringed.at = null; picture.replaceChildren();
+    if (!takesTruth) return;
     const r = await calls.during("site", "the study's picture of an item ringed", () => fetch(`../studies/${id}/${layout.ring}`)).catch(() => null);
     const text = r?.ok ? await r.text() : "";
     if (ringed.id !== id || !text) return;
@@ -127,7 +129,7 @@ export function panel(lent) {
     mount(m) {
       manifest = m;
       paintLooks(preview, looksOf(m.looks, m.looksSet));
-      if (ringed.id !== m.id) readPicture(m.id);
+      if (ringed.id !== m.id) readPicture(m.id, !!m.groundTruth?.actions);
       draw();
     },
     open() {},

@@ -86,8 +86,9 @@ def test_every_key_of_a_study_has_its_tip():
 
 def test_tip_numbers_are_unique():
     tips = page_tips()
-    # the 33 the owner approved on 2026-12-19: fewer means the reader no longer finds them all
-    assert len(tips) >= 33, len(tips)
+    # the 33 the owner approved on 2026-12-19, less 32 and 33 retired on 2026-12-20: fewer means the reader no longer
+    # finds them all
+    assert len(tips) >= 31, len(tips)
     nums = [t['n'] for t in tips]
     assert len(nums) == len(set(nums)) and all(0 < n < 101 for n in nums), nums
     for path in STUDIES:

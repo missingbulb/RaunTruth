@@ -548,11 +548,6 @@
                             {"name": "Don't show this again", "select": "#idle-tip-close", "control": true, "req": "req/shell/image/tips"},
                             {"name": "Turn tips off", "select": "#idle-tip-off", "control": true, "req": "req/shell/image/tips"}
                           ]
-                        },
-                        {"name": "The plug for the project", "select": "#plug", "req": "req/shell/image/idle", "steady": "hidden while tips are on, as in every state here",
-                          "rule": [
-                            {"is": "hidden", "approval": "tentative", "req": "req/shell/image/tips"}
-                          ]
                         }
                       ]
                     },

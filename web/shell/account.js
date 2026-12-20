@@ -153,8 +153,11 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
   let line = Promise.resolve();
   /** @param {() => Promise<void>} fn */
   const inTurn = (fn) => { const run = line.then(() => (me ? fn() : undefined)); line = run.catch(() => {}); return run; };
+  // a save or a sync the user's signing out cut short leaves the settings on the device, and is no failure
+  /** @param {string} what @returns {(e: Error) => void} */
+  const failed = (what) => (e) => { if (me) console.warn(`settings not ${what} Google Drive:`, e.message); };
   // a sync that came first may have saved every change already
-  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(async () => { if (me?.changed?.length) await save(); }).catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
+  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; inTurn(async () => { if (me?.changed?.length) await save(); }).catch(failed("saved to")).finally(() => end?.()); });
   const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   /** @type {{ promise: Promise<string | null>, done: (token: string | null) => void } | null} */
@@ -296,7 +299,7 @@ export function account({ keys, menu, clientId = ((window.RAUNTRUTH_CONFIG && wi
     if (changed.length) return save();
     keep();
   }
-  const syncing = () => work.during(inTurn(() => sync()).catch((e) => console.warn("settings not synced with Google Drive:", e.message)), "settings synced");
+  const syncing = () => work.during(inTurn(() => sync()).catch(failed("synced with")), "settings synced");
 
   // the avatar shown while no one with a picture is signed in, kept aside while a picture stands in its place
   /** @type {Element | null} */

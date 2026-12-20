@@ -1555,12 +1555,10 @@ function foldable() {
   });
   unfoldFirst();
 }
-// the words for the project among the empty viewer's tips, one standing alone when tips are off (req/shell/image/idle)
+// the words for the project among the empty viewer's tips (req/shell/image/idle)
 addTips([
-  { n: 30, plug: true, text: "Did you Star this project on GitHub yet?", link: { words: "Star this project on GitHub", href: `https://github.com/${REPO}` } },
-  { n: 31, plug: true, text: "Have you told your supervisor, colleagues, friends and, most importantly, family about RaunTruth?" },
-  { n: 32, plug: true, text: "RaunTruth is open source. Star it on GitHub so the next lab finds it too.", link: { words: "Star it on GitHub", href: `https://github.com/${REPO}` } },
-  { n: 33, plug: true, text: "Found it useful? Tell the colleague at the next bench." },
+  { n: 30, text: "You can help other labs find RaunTruth by starring it on GitHub.", link: { words: "starring it on GitHub", href: `https://github.com/${REPO}` } },
+  { n: 31, text: "Found RaunTruth useful? Tell your colleagues and your supervisor about it." },
 ]);
 // a menu a study puts in the toolbar is greyed out whole while no image is open (req/shell/image/idle), the shell's Model
 // menu apart (req/shell/image/model-preview)
