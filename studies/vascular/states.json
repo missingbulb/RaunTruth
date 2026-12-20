@@ -7,7 +7,7 @@
         "children": [
           {"name": "This junction's options", "select": "#task-menu", "req": "req/vascular/truth/tasks", "steady": "shows only for an area's current junction judged already, and the first area of the walked stack holds none",
             "rule": [
-              {"is": "hidden", "approval": "tentative"}
+              {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
             ]
           }
         ]
@@ -17,12 +17,12 @@
           {"name": "The step's head", "select": "#gt-tasks .gt-steps", "req": "req/vascular/truth/tasks"},
           {"name": "Junctions' note", "select": "#junctions-note", "req": "req/vascular/truth/tasks", "steady": "says nothing since each step heads the box itself",
             "rule": [
-              {"is": "hidden", "approval": "tentative"}
+              {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
             ]
           },
           {"name": "Widths' note", "select": "#widths-note", "req": "req/vascular/truth/widths", "steady": "says nothing since the widths became the Vessels step's cards",
             "rule": [
-              {"is": "hidden", "approval": "tentative"}
+              {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
             ]
           },
           {"name": "The item's stage", "select": "#task-stage", "req": "req/vascular/truth/tasks",
@@ -33,7 +33,7 @@
           {"name": "The step's button", "select": "#area-ok", "control": true, "req": "req/vascular/truth/tasks"},
           {"name": "Drawing's note", "select": "#draw-note", "req": "req/vascular/model/correct", "steady": "says something only while a vessel is being drawn, which no path does",
             "rule": [
-              {"is": "hidden", "approval": "tentative"}
+              {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
             ]
           }
         ]
@@ -45,7 +45,7 @@
     ]},
     {"under": "Keys legend", "tree": [
       {"name": "Image alone's key", "select": "#key-image-alone", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/truth/widths",
-        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]}
+        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "about": "approved by the owner on 2026-12-20"}]}
     ]}
   ],
   "samples": "web-tests/state_samples.py",
@@ -55,9 +55,8 @@
       "rule": [
         {
           "is": "hidden",
-          "approval": "tentative",
           "req": "req/shell/ground-truth/tasks",
-          "about": "its tasks, the areas, say no count: each is its part of the bar alone"
+          "about": "its tasks, the areas, say no count: each is its part of the bar alone (approved by the owner on 2026-12-20)"
         }
       ]
     },
@@ -73,9 +72,8 @@
             ]
           },
           "is": "shown",
-          "approval": "tentative",
           "req": "req/shell/ground-truth/area-map",
-          "about": "it carries the walk's areas"
+          "about": "it carries the walk's areas (approved by the owner on 2026-12-20)"
         },
         {
           "is": "hidden",
@@ -95,9 +93,7 @@
             ]
           },
           "is": "shown",
-          "approval": "tentative",
-          "req": "req/shell/ground-truth/area-map"
-        },
+          "req": "req/shell/ground-truth/area-map", "about": "approved by the owner on 2026-12-20"},
         {
           "is": "hidden",
           "unwalked": "the minimap is hidden with them"
@@ -109,9 +105,8 @@
       "rule": [
         {
           "is": "hidden",
-          "approval": "tentative",
           "req": "req/shell/ground-truth/area-map",
-          "about": "over the stack seen from above, the map outlines no part in view"
+          "about": "over the stack seen from above, the map outlines no part in view (approved by the owner on 2026-12-20)"
         }
       ]
     }

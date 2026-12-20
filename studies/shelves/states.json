@@ -11,7 +11,7 @@
           {"name": "Titles' list", "select": "#bs-list", "req": "req/shelves/read/readers"},
           {"name": "Download for the matcher", "select": "#bs-export", "control": true, "req": "req/shelves/matcher/export",
             "rule": [
-              {"when": {"makesTruth": [true]}, "is": "disabled", "approval": "tentative", "about": "the matcher's file is the finder's, not the ground truth's"}
+              {"when": {"makesTruth": [true]}, "is": "disabled", "about": "the matcher's file is the finder's, not the ground truth's (approved by the owner on 2026-12-20)"}
             ]
           }
         ]
@@ -22,7 +22,7 @@
     {"under": "Image view", "after": "3D view", "tree": [
       {"name": "Drawing hint", "select": "#image-hint", "req": "req/shelves/truth/task", "steady": "shows only while a book is drawn",
         "rule": [
-          {"is": "hidden", "approval": "undecided", "about": "on while a book is being drawn, gone otherwise, which no state says"}
+          {"is": "hidden", "about": "on while a book is being drawn, gone otherwise, which no state says (approved by the owner on 2026-12-20)"}
         ]
       },
       {"name": "Book menu", "select": "#point-menu", "req": "req/shelves/truth/task", "steady": "shows only on a right-click while tagging",
