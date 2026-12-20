@@ -354,6 +354,21 @@ const walk = async (k, p) => {
     }
     before = now;
   }
+  // to review, the tentative cases the path's last state decides inside a folded box: each box unfolded, those
+  // elements framed; not on a path going away and back, which must find the page as the path left it
+  const last = p.states.at(-1), inside = Object.keys(last.folded ?? {}).filter((n) => last.folded[n] === "tentative");
+  if (pictured === "unapproved" && inside.length && !p.switch) {
+    for (const box of await page.$$(".box.foldable.folded")) await box.click();
+    await settled(page);
+    const now = await read(page, elements), shown = inside.filter((n) => now[n].box);
+    const file = `${String(k + 1).padStart(2, "0")}-unfolded`;
+    await arrows(page, shown.map((n, j) => ({ box: now[n].box, n: j + 1 })));
+    await page.screenshot({ path: path.join(renders, file + ".png") });
+    await unarrow(page);
+    shots.push({ file: file + ".png", label: `${last.label}, its boxes unfolded`, wrong: [], state: p.states.length - 1,
+      unapproved: Object.fromEntries(inside.map((n) => [n, last.folded[n]])),
+      seen: Object.fromEntries(inside.map((n) => [n, now[n].seen])), boxes: Object.fromEntries(inside.map((n) => [n, now[n].box ?? null])) });
+  }
   index.push({ root: `${p.study} · ${p.root}`, study: p.study, path: p.root, actions: p.actions, shots });
   if (p.switch) await awayAndBack(page, p, opened);
   await page.context().close();

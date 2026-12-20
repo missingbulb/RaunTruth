@@ -5734,7 +5734,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere;
   without `SHELL_STATES_RENDERS`, only a state where an element is not what the rules say is pictured, in the
   test's own temporary folder. With `SHELL_STATES_REVIEW` set, each state where a tentative or undecided case decides
-  an element is pictured there, each of those elements framed and numbered, with `review.json` saying which and where, for the owner to approve the
+  an element is pictured there, each of those elements framed and numbered, with `review.json` saying which and where; at the end of a path that does not go away and back, its last state's folded boxes are unfolded and pictured again, framing the tentative cases deciding inside them, for the owner to approve the
   cases a few pictures at a time (set by the owner on 2026-12-20). Test: `web-tests/test_shell_states_page.py`.
   </details>
 
