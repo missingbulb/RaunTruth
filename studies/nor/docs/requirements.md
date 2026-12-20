@@ -238,8 +238,7 @@ Set by the owner on 2026-09-30; changed by the owner on 2026-11-07. A finder cha
 it, never in passing in another pull request, and that effort makes it a new version. The version's quality is
 recorded once: its precision and recall with the dataset SHA they were measured on (R11), written by
 `python3 lab/run.py nor --write`, after `python3 lab/items.py nor table` has named every spot that moved against the
-version before. The spot-by-spot record of the versions before the shared lab is
-[`studies/nor/lab/quality_baseline.json`](../lab/quality_baseline.json). No
+version before. No
 test re-scores a finder on a real image; the tests run every finder on a drawn image
 (`algorithm-tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
 cover it, the reference slide is scored on Claude's labels, not the owner's (`docs/STATE.md`).
