@@ -27,6 +27,7 @@
   "exclude": [
     "web/worker.js",
     "web/sw.js",
-    "web/vendor"
+    "web/vendor",
+    "web/www"
   ]
 }
