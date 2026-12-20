@@ -5656,6 +5656,10 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-11-04: a harness for developing the page and its requirements and for keeping what works
   working, which the owner does not review; its tentative and undecided cases are questions for the owner.
+
+  Changed by the owner on 2026-12-20: the generated files are not committed. The tests that read them, and the
+  explorer, write them from the tracked rules first; a one-line change to the rules no longer rewrites thousands
+  of generated lines in a pull request.
   `dev/requirements/shell-states.json` lists the shell's elements as a tree, each
   under the one holding it; each study with a `studies/<id>/states.json` grafts its own elements in there, under the
   shell's elements holding them, may say where a shell element differs there (its rule), and may add roots and paths
@@ -5679,7 +5683,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
   element holds goes with it); an element every state shows the same, unless marked steady with why; such a mark a
   state contradicts; an action no path takes; and a value of a var no state has. Without a browser the
-  generated files must be up to date, every element in each study's tree must be on the shell's page or that
+  generator must find none of these, every element in each study's tree must be on the shell's page or that
   study's panels (one the page makes as it runs, such as the 3D view's controls, by the nearest element holding it
   that the page does not make), every element of the shell's page and of each study's panels, but what a dialog,
   popup, menu or disclosure holds, must be in the shell's tree or that study's, and the tree must call an element a
@@ -5702,8 +5706,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
   paths of its own to that study's `web-tests/states.GENERATED.json` and `.md`; the shell's files,
   `web-tests/shell-states.GENERATED.json` and `dev/requirements/shell-states.GENERATED.md`, hold the shell's paths
-  alone, on TestStudy. The gaps are still judged over every file together, and the up-to-date check covers every
-  study's files, one left behind by a study that walks no paths now included. The browser test walks each study's
+  alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
+  of a study that walks no paths now. The browser test walks each study's
   file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>

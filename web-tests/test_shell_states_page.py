@@ -28,6 +28,8 @@ import shell_states  # noqa: E402  (the build tool's, which knows where each stu
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES'))
+# the expectations are written from the tracked rules, never committed
+assert shell_states.main([]) == 0, 'the rules leave a case unchecked: python3 dev/tools/build/shell_states.py'
 EXPECTS = shell_states.expectations()
 SHARDS = 5
 

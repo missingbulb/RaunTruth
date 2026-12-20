@@ -5,6 +5,8 @@ matrix (dev/requirements/shell-states.GENERATED.md) and as the browser test's ex
 (web-tests/shell-states.GENERATED.json). The shell's paths open the study it names; a study's own paths open it,
 and are written apart, to the study's own web-tests/states.GENERATED.md and .json (req/checks/shell-states/per-study).
 
+None is committed: the tests that read them write them first.
+
     python3 dev/tools/build/shell_states.py          # write them all
     python3 dev/tools/build/shell_states.py --check  # exit 1 when any is out of date
 """
@@ -388,10 +390,14 @@ def main(argv):
         return 0
     for p, text in texts.items():
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, 'w', encoding='utf-8') as f:
+        # parallel test workers each write them: a reader sees the old file or the new one, never half of one
+        tmp = f'{p}.{os.getpid()}.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
             f.write(text)
+        os.replace(tmp, p)
     for p in left:
-        os.remove(p)
+        if os.path.exists(p):
+            os.remove(p)
     return 0
 
 
