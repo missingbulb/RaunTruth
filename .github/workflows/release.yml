@@ -4,8 +4,9 @@ name: Release
 # (req/checks/live-site); the release task owns the deploy.
 on:
   # nightly, best-effort: GitHub may fire it late or drop a night; a failed night opens an issue (report-failure)
+  # 20:28 UTC: GitHub fired this run about 6h20m late (Dec 2026), so it lands near 05:00 Israel time
   schedule:
-    - cron: '37 3 * * *'
+    - cron: '28 20 * * *'
   workflow_dispatch:
 # one release at a time; a second asked for meanwhile waits for it
 concurrency:
