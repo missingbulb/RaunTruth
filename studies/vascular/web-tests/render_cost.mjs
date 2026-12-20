@@ -57,7 +57,7 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, site.origin);
   atStage(browser, "Develop");
   w.studyFolder(id).saysStudy({ spacing: { um: 1, by: "the owner" } });
-  const page = await w.device().signedInAs(w.tagger(id)).with(SOFTWARE_3D).countsDrawing().opens(id);
+  const page = await w.device().signedInAs(w.tagger(id)).with(SOFTWARE_3D).countsDrawing().withStudy(id, { groundTruth: { areas: 4 } }).opens(id);
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");

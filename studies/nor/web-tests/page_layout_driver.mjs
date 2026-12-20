@@ -43,7 +43,7 @@ const tagger = w.tagger("nor");
 // from Drive and found on
 async function found(width, stage) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage })
+  const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage, groundTruth: { areas: 10 } })
     .keeps({ "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });

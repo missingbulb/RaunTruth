@@ -73,7 +73,7 @@ async function choose(id, label) {
 }
 
 try {
-  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withEditHistoryShown();
+  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withEditHistoryShown().withStudy("vascular", { groundTruth: { areas: 4 } });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);

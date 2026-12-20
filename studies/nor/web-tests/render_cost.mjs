@@ -64,7 +64,7 @@ export async function open(browser, times, [studies]) {
   const w = world(browser, origin), tagger = w.tagger(id);
   const data = w.of(w.studyFolder(id).study().folders[0]), doc = docOf(times);
   await data.holdsWithModel(png(), { ...doc, study: studyTag(id, doc, actions.VERSION) });
-  const page = await w.device().signedInAs(tagger).countsDrawing().opens(id);
+  const page = await w.device().signedInAs(tagger).countsDrawing().withStudy(id, { groundTruth: { areas: 10 } }).opens(id);
   await openFromDrive(page, png(), { in: data });
   await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility());
   await page.click("#annotate-load");

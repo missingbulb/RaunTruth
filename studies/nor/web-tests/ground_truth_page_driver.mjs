@@ -63,7 +63,7 @@ async function open(drive, stage) {
   // Google's window answers as the tagger, the per-file box left unticked
   if (drive) tagger.without(DRIVE_FILE);
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).with({ acceptDownloads: true });
+  const device = w.device().signedInAs(tagger).with({ acceptDownloads: true }).withStudy("nor", { groundTruth: { areas: 10 } });
   const studies = studiesOf(await device.context());
   studies.atStage("nor", stage ?? "Develop");
   // a local image: NoR Finder loads from Drive alone, the shell's handling of a local image kept tested on it

@@ -1,5 +1,6 @@
 {
-  "about": "The BBB Leakage study in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study.",
+  "about": "The BBB Leakage study in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
+  "settings": {"groundTruth": {"areas": 4}},
   "grafts": [
     {"under": "Summary", "tree": [
       {"name": "The BBB summary", "select": "#bbb-summary", "req": "req/bbb/truth/summary", "unwalked": "the Summary box shows once the image carries a model, and no path runs the algorithm"}

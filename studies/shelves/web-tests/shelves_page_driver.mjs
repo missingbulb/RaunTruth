@@ -108,7 +108,7 @@ async function load(page, name = "shelf.png", png = PNG) {
 // start: false leaves the photo open with no analysis started; edit: false leaves the model Start made in view mode
 async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true, edit = true } = {}) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", { stage: role === "viewer" ? "Public" : "Develop" }).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
+  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", { stage: role === "viewer" ? "Public" : "Develop", groundTruth: { ring: "#ff00ff" } }).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
   const ctx = await device.context();
   await keepStudyKeyListeners(ctx);
   if (first) await first(ctx);
@@ -526,7 +526,7 @@ try {
     await page.hover("#eh-list li.go");
     await page.waitForFunction(() => !!document.querySelector('#overlay g[data-layer="ring"]')?.dataset.box);
     const ringed = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'); return { box: g.dataset.box, colour: getComputedStyle(g.querySelector("ellipse")).stroke }; });
-    check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the study's own colour, round the corners as dragged", ringed);
+    check(ringed.box === [dragged[0][0], Math.min(dragged[0][1], 100), 300, 280].join() && ringed.colour === "rgb(255, 0, 255)", "a row's hover rings the book it is about, in the colour its settings name, round the corners as dragged", ringed);
     await page.mouse.move(5, 5);
     for (let i = 0; i < 3; i++) await page.click("#zoom-out");
     await page.click('.bs-verdicts [data-do="right"]');

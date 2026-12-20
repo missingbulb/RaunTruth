@@ -90,10 +90,6 @@ export function paged(entries, url, most = null) {
   return { ...(tells && to < entries.length ? { nextPageToken: `page-${to}` } : {}), files: entries.slice(from, to) };
 }
 
-// a real study's settings file as the fake Drive holds it at first: a stage, and nothing else its owner sets, which a
-// test needing it sets through the world (req/shell/study/settings)
-const REAL = new Set(studyDirs(REPO).filter(({ dir }) => path.resolve(dir, "..") === path.resolve(REPO, "studies")).map(({ id }) => id));
-export const settingsOf = (study) => (REAL.has(study) ? { stage: "Develop" } : null);
 // the studies' own folders, the real studies' and the tests' own, as their study.json files name them
 const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
   try {
@@ -102,6 +98,10 @@ const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
     return root ? [{ id: root, name: s.title || id, study: id }] : [];
   } catch { return []; }
 });
+// a real study's settings file as the fake Drive holds it at first, in its own folder: a stage, and nothing else its
+// owner sets, which a test needing it sets through the world (req/shell/study/settings)
+const REAL = new Set(studyDirs(REPO).filter(({ dir }) => path.resolve(dir, "..") === path.resolve(REPO, "studies")).map(({ id }) => id));
+export const settingsOf = (study) => (REAL.has(study) && ROOTS.some((r) => r.study === study) ? { stage: "Develop" } : null);
 
 const fakes = new WeakMap();
 export const googleDrive = (ctx) => fakes.get(ctx);

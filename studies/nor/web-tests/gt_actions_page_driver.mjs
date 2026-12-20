@@ -66,7 +66,7 @@ async function loadImage(page, start = true) {
 // drafts, keys: what the device keeps before the page opens; the tagger's Drive holding no settings of the site's yet
 function newDevice({ drafts = [], keys = {} } = {}) {
   tagger.savedSettings(null);
-  return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown().withStudy("nor", { groundTruth: { ring: RING } });
+  return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown().withStudy("nor", { groundTruth: { ring: RING, areas: 10 } });
 }
 const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 // Find Nodes pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
@@ -214,7 +214,7 @@ try {
   const ring = await page.evaluate(() => { const g = document.querySelector('#overlay g[data-layer="ring"]'), line = getComputedStyle(g.lastElementChild), under = getComputedStyle(g.firstElementChild);
     return { box: g.dataset.box.split(",").map(Number), stroke: line.stroke, casing: under.stroke, over: parseFloat(under.strokeWidth) - parseFloat(line.strokeWidth), solid: +under.strokeOpacity }; });
   const wanted = await page.evaluate((i) => nor.nodeOf(i).bb, target);
-  mustHold(JSON.stringify(ring.box) === JSON.stringify(wanted) && ring.stroke === "rgb(0, 255, 150)", `hovering the row of an approval rings its node's box in the study's colour: ${JSON.stringify(ring)}`, { wanted });
+  mustHold(JSON.stringify(ring.box) === JSON.stringify(wanted) && ring.stroke === `rgb(${RING.slice(1).match(/../g).map((h) => parseInt(h, 16)).join(", ")})`, `hovering the row of an approval rings its node's box in the study's colour: ${JSON.stringify(ring)}`, { wanted });
   mustHold(ring.casing === "rgb(0, 0, 0)" && ring.over >= 3 && ring.solid >= .7, "on a dark casing wider than it, so it reads over the image's own green", ring);
   await page.mouse.move(5, 5);
 
