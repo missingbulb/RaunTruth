@@ -586,7 +586,7 @@ export interface ShellCommon<View extends object, Model, Action extends GtAction
   icon(name: "done" | "part" | "todo", cls?: string): SVGSVGElement;
   readonly remote: RemoteStore;
   showImage(): void;
-  outline(text: string): DocumentFragment;
+  outline(text: string | string[]): DocumentFragment;
   readonly svg: typeof svgEl;
   readonly el: typeof el;
   // req/shell/rendering/outside-text: markup with every value escaped for its place, and what takes it

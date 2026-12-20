@@ -2,6 +2,7 @@
 and the browser test's expectations as the requirement says; the generated files are up to date, every element the tree
 names is on the page, and every element of the shell's page is in the tree."""
 import copy
+import fnmatch
 import importlib.util
 import json
 import os
@@ -140,8 +141,19 @@ def test_rules_the_generator_cannot_read_are_refused(break_it, says):
         shell_states.build(rules, {'acme': ACME})
 
 
-def test_the_generated_files_are_up_to_date():
-    assert shell_states.main(['--check']) == 0, 'run python3 dev/tools/build/shell_states.py'
+def test_the_generator_leaves_nothing_unchecked():
+    _, gaps, _ = shell_states.outputs()
+    assert not gaps, gaps
+
+
+def test_the_generated_files_are_written_on_demand_never_committed():
+    texts, _, _ = shell_states.outputs()
+    rel = sorted(os.path.relpath(p, ROOT).replace(os.sep, '/') for p in texts)
+    assert len(rel) >= 2, rel
+    patterns = [ln.strip() for ln in open(os.path.join(ROOT, '.gitignore'), encoding='utf-8')
+                if ln.strip() and not ln.startswith(('#', '!'))]
+    ignored = [p for p in rel if any(fnmatch.fnmatch(p, g.lstrip('/')) for g in patterns)]
+    assert ignored == rel, f'not ignored, so a run would commit them: {sorted(set(rel) - set(ignored))}'
 
 
 class Ids(HTMLParser):

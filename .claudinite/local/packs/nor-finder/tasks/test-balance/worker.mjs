@@ -45,8 +45,9 @@ export async function worker({ root, repo, target, log }) {
   const waited = tool('waits', 'check', out);
   if (waited.status !== 0 && waited.status !== WAITING) fail('failure', (waited.stderr || waited.stdout).trim());
 
-  // the fresh times and map are the quick loop's and are delivered every week; the regrouping is the uneven week's
-  // alone, the waits' fixing the week's that names a test waiting
+  // the map is the quick loop's and is delivered every week; the times, judged fresh above, only on the uneven week
+  // that regroups by them; the waits' fixing is the week's that names a test waiting
+  if (checked.status === 0) must('keep the times', run('git', ['checkout', '--', ...DATA.filter((d) => d.endsWith('long_test_durations.json'))]));
   must(`branch ${target.branch}`, run('git', ['checkout', '--quiet', '-B', target.branch]));
   must('add', run('git', ['add', '--', ...DATA]));
   if (run('git', ['diff', '--cached', '--quiet']).status !== 0) {

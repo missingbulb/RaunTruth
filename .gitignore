@@ -16,3 +16,8 @@ __pycache__/
 !/dev/build/site/analytics.js
 # what TypeScript writes as it checks the page's types (web-tests/test_types.py), beside pytest's own
 /.pytest_cache/
+# the shell's states, as the browser walk's expectations and as the matrix, written from the tracked rules by the
+# tests that read them (python3 dev/tools/build/shell_states.py)
+/web-tests/shell-states.GENERATED.*
+/dev/requirements/shell-states.GENERATED.*
+/studies/*/web-tests/states.GENERATED.*

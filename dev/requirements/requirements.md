@@ -5669,6 +5669,10 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-11-04: a harness for developing the page and its requirements and for keeping what works
   working, which the owner does not review; its tentative and undecided cases are questions for the owner.
+
+  Changed by the owner on 2026-12-20: the generated files are not committed. The tests that read them, and the
+  explorer, write them from the tracked rules first; a one-line change to the rules no longer rewrites thousands
+  of generated lines in a pull request.
   `dev/requirements/shell-states.json` lists the shell's elements as a tree, each
   under the one holding it; each study with a `studies/<id>/states.json` grafts its own elements in there, under the
   shell's elements holding them, may say where a shell element differs there (its rule), and may add roots and paths
@@ -5686,13 +5690,13 @@ starting the longest of its tests first on two workers per core (set by the owne
   (from scratch, from the work kept here, from an annotation of Drive, the study opening afresh in annotation mode), a draft saved, Study Setup opened and left (the page opening afresh), another study and Back, the notice's OK, zooming in until
   the image no longer fits, Study Setup's folder, preview and Load Original, and
   the network lost and back.
-  `dev/tools/build/shell_states.py` writes from it the matrix, `dev/requirements/shell-states.GENERATED.md`, one table
+  `dev/tools/build/shell_states.py` writes from it the matrix, one table
   per path, and the browser test's expectations. It fails on what the walk would leave unchecked: a case no state
   reaches; a case decided only where a parent hides or folds the element, which the browser reads as gone whatever
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
   element holds goes with it); an element every state shows the same, unless marked steady with why; such a mark a
   state contradicts; an action no path takes; and a value of a var no state has. Without a browser the
-  generated files must be up to date, every element in each study's tree must be on the shell's page or that
+  generator must find none of these, every element in each study's tree must be on the shell's page or that
   study's panels (one the page makes as it runs, such as the 3D view's controls, by the nearest element holding it
   that the page does not make), every element of the shell's page and of each study's panels, but what a dialog,
   popup, menu or disclosure holds, must be in the shell's tree or that study's, and the tree must call an element a
@@ -5713,10 +5717,9 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
   under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
-  paths of its own to that study's `web-tests/states.GENERATED.json` and `.md`; the shell's files,
-  `web-tests/shell-states.GENERATED.json` and `dev/requirements/shell-states.GENERATED.md`, hold the shell's paths
-  alone, on TestStudy. The gaps are still judged over every file together, and the up-to-date check covers every
-  study's files, one left behind by a study that walks no paths now included. The browser test walks each study's
+  paths of its own to files in that study's `web-tests` folder; the shell's own files hold the shell's paths
+  alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
+  of a study that walks no paths now. The browser test walks each study's
   file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
@@ -5868,8 +5871,10 @@ starting the longest of its tests first on two workers per core (set by the owne
   run with it unless the case declares it, once for 2 s no page has changed (its work under way, its calls on the
   wire, its document, its clock) and no page timer falls due before the wait's bound, where either the test holds a
   request the page made (a deadlock of the test's own: what it waits for comes only once it lets that request go),
-  or a page has work under way with no call on its way (work waiting on what never comes). The failure names the
-  held requests and the page's work. Test: `web-tests/test_harness.py`.
+  or a page has work under way with no call on its way (work waiting on what never comes). A call the browser
+  answers from what it keeps for the page (its Cache Storage, a body read from it, the storage estimate) is on its
+  way for as long as it takes, which a loaded machine makes seconds. The failure names the held requests and the
+  page's work. Test: `web-tests/test_harness.py`.
   </details>
 
 - `req/checks/types` Every page file, the shell's and each study's, carries strict types in JSDoc, checked by TypeScript with no build step, and a type error fails the quick loop and every PR.

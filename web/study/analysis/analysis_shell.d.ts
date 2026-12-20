@@ -51,7 +51,7 @@ export interface TruthHooks {
 export interface AnalysisShell {
   readonly $: Query;
   icon(name: string, cls?: string): SVGSVGElement;
-  outline(text: string): DocumentFragment;
+  outline(text: string | string[]): DocumentFragment;
   status(text: string, err?: boolean): void;
   readonly REPO: string;
   readonly signIn: Account;

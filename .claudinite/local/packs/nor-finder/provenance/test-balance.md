@@ -83,3 +83,10 @@
 - **Mechanism:** task.json's `automerge` names each study's `test-records` folder beside
   `dev/tools/test-image`; a new study's folder is outside it until added.
 - **Model:** claude-opus-5-5
+
+## 2026-12-20 · policy-changed · the times arrive only on an uneven week
+- **Reason:** each weekly refresh rewrote nearly every time with noise; the worker now drops them
+  when the groups are even, and writes a time only where it moved 2x.
+- **Actor:** @missingbulb (owner), choosing the 2x band.
+- **Mechanism:** worker.mjs restores the durations files on an even week.
+- **Model:** claude-opus-5-5

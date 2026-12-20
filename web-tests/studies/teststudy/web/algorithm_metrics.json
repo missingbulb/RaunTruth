@@ -7,5 +7,10 @@
    "note": "a made-up score"
   }
  },
- "scoring": "- The answer's count against the ground truth's count, each pixel counted once\n- tp: the pixels both count\n- fp: the pixels the answer counts beyond the ground truth's\n- fn: the pixels the ground truth counts beyond the answer's"
+ "scoring": [
+  "- The answer's count against the ground truth's count, each pixel counted once",
+  "- tp: the pixels both count",
+  "- fp: the pixels the answer counts beyond the ground truth's",
+  "- fn: the pixels the ground truth counts beyond the answer's"
+ ]
 }

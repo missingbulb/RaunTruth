@@ -31,16 +31,17 @@ def test_every_offered_algorithm_is_a_version_with_an_icon_a_name_and_its_steps(
     assert [a['key'] for a in algos] == list(vascular.VERSIONS)
     for a in algos:
         assert a['icon'] and a['title'], a
-        lines = [l for l in a['about'].split('\n') if l.strip()]
-        assert lines and all(l.lstrip().startswith('- ') for l in lines), a['about']
+        about = '\n'.join([a['about']] if isinstance(a['about'], str) else a['about'])
+        lines = [l for l in about.split('\n') if l.strip()]
+        assert lines and all(l.lstrip().startswith('- ') for l in lines), about
         mod = importlib.import_module(vascular.VERSIONS[a['key']].args[0])
-        assert (a['title'], a['icon'], a['about']) == (mod.TITLE, mod.ICON, mod.STEPS)
+        assert (a['title'], a['icon'], about) == (mod.TITLE, mod.ICON, mod.STEPS)
 
 
 def test_the_metrics_the_page_shows_are_of_every_offered_version_and_say_how_they_were_scored():
     # regenerate with: python3 lab/run.py vascular --write
     q = json.load(open(METRICS))
-    assert q['scoring'] == scorer.SCORING
+    assert '\n'.join(q['scoring']) == scorer.SCORING
     assert set(q['versions']) == {a['key'] for a in offered()}
     for v in q['versions'].values():
         assert 0 <= v['precision'] <= 1 and 0 <= v['recall'] <= 1

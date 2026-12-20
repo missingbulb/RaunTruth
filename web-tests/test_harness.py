@@ -252,3 +252,9 @@ def test_a_wait_nothing_left_can_end_fails_within_seconds_naming_what_holds_it(c
 def test_a_wait_a_page_timer_ends_is_no_stall(case):
     r = run(case)
     assert r.returncode == 0 and 'ended: true' in r.stdout and 2500 <= waited(r) < 5000, r.stdout + r.stderr
+
+
+def test_a_wait_on_the_page_reading_what_the_device_keeps_is_no_stall():
+    """req/checks/test-waits/stalls: the page's own work on its Cache Storage, slow as a loaded runner makes it, is under way"""
+    r = run('stallstorage')
+    assert r.returncode == 0 and 'ended: true' in r.stdout and 2500 <= waited(r) < 5000, r.stdout + r.stderr

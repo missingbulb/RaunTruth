@@ -168,7 +168,7 @@ def document(study, results, pairs):
     return dict(format='rauntruth-metrics/1', measured=measured, dataset_sha256=dataset_sha(pairs),
                 images=[dict(image_sha256=e['sha256'], name=os.path.basename(e['path']), truth_sha256=t['sha256'],
                              truth=t['subfolder']) for e, t in pairs],
-                scoring=study.scoring, versions=versions)
+                scoring=study.scoring and study.scoring.split('\n'), versions=versions)
 
 
 def write(study, doc):

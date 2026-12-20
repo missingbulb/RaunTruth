@@ -220,4 +220,20 @@ def test_the_map_says_at_its_top_how_it_is_made_again(tmp_path, monkeypatch):
     in_tmp(tmp_path, monkeypatch)
     reads.write(reads._sets({'web-tests/test_a.py::t': {'web/a.js'}}, []), {'commit': 'c', 'at': 'd', 'run': None})
     first = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()[1]
-    assert 'reads.py prune' in first and json.loads((tmp_path / 'test_reads.GENERATED.json').read_text())['tests'] == {'web-tests/test_a.py::t': [0]}
+    assert 'reads.py prune' in first and reads.load()['tests'] == {'web-tests/test_a.py::t': [0]}
+
+
+def test_a_set_added_to_the_map_leaves_the_lines_of_the_tests_that_do_not_read_it(tmp_path, monkeypatch):
+    in_tmp(tmp_path, monkeypatch)
+    at = {'commit': 'c', 'at': 'd', 'run': None}
+    before = {'web-tests/test_b.py::t': {'web/b.js', 'web/b2.js'}, 'web-tests/test_c.py::t': {'web/c.js'}}
+    reads.write(reads._sets(before, []), at)
+    old = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()
+    # a new file, read by a new test, sorts before every set there was
+    reads.write(reads._sets({**before, 'web-tests/test_a.py::t': {'web/a.js'}}, []), at)
+    new = (tmp_path / 'test_reads.GENERATED.json').read_text().splitlines()
+    gone, came = sorted(set(old) - set(new)), sorted(set(new) - set(old))
+    # the new set's name and its one file, the new test's name and the set's, and nothing of what there was
+    assert gone == [] and len(came) == 4 and '"web/a.js"' in came, (gone, came)
+    assert max(len(ln) for ln in new if not ln.startswith('"made"')) < 100
+

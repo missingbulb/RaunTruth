@@ -12,6 +12,7 @@ so each test also takes its file's static imports, by module name, wherever in t
 Python started with an environment of the test's own making records nothing.
 """
 import ast
+import hashlib
 import json
 import os
 import re
@@ -329,12 +330,30 @@ def _expand(found):
     return {t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items()}
 
 
+def _set_id(files):
+    """A set's name in the file: its files' own, so a set another set's coming or going leaves alone keeps it."""
+    return hashlib.sha1('\n'.join(files).encode()).hexdigest()[:8]
+
+
 def _dump(found, recorded, path):
-    """One part of the map as a file, a set and a test to a line, so a refresh changes the lines whose reads moved."""
-    lines = ['{', f'"made": {json.dumps(MADE)},', f'"recorded": {json.dumps(recorded, sort_keys=True)},', f'"all": {json.dumps(found["all"])},', '"sets": [']
-    lines += [json.dumps(s) + ',' for s in found['sets'][:-1]] + [json.dumps(s) for s in found['sets'][-1:]] + ['],', '"tests": {']
-    tests = [f'{json.dumps(t)}: {json.dumps(ns, separators=(",", ":"))}' for t, ns in found['tests'].items()]
-    lines += [t + ',' for t in tests[:-1]] + tests[-1:] + ['}', '}']
+    """One part of the map as a file, a read file to a line, each set named by its files rather than its place among
+    the others, so a refresh changes the lines whose reads moved and no others."""
+    ids = [_set_id(fs) for fs in found['sets']]
+    assert len(set(ids)) == len(ids), 'two sets share a name'
+
+    def listed(items, close):
+        return [f'{json.dumps(i)},' for i in items[:-1]] + [json.dumps(i) for i in items[-1:]] + [close]
+
+    lines = ['{', f'"made": {json.dumps(MADE)},', f'"recorded": {json.dumps(recorded, sort_keys=True)},', '"all": [']
+    lines += listed(found['all'], '],') + ['"sets": {']
+    named = sorted(zip(ids, found['sets']))
+    for k, (i, fs) in enumerate(named):
+        lines += [f'{json.dumps(i)}: ['] + listed(fs, ']' if k == len(named) - 1 else '],')
+    lines += ['},', '"tests": {']
+    tests = list(found['tests'].items())
+    for k, (t, ns) in enumerate(tests):
+        lines += [f'{json.dumps(t)}: ['] + listed(sorted(ids[n] for n in ns), ']' if k == len(tests) - 1 else '],')
+    lines += ['}', '}']
     with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
 
