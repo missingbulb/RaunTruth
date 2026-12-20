@@ -2,24 +2,12 @@
   "title": "Vascular Measurements",
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
   "summary": {"mask": true},
-  "results": {"measures": [{"key": "edges", "title": "Branch segments", "count": ["edges"]}]},
-  "phases": [
-    {
-      "key": "find",
-      "name": "Run algorithm",
-      "action": "run"
-    },
-    {
-      "key": "review",
-      "name": "Review all items"
-    }
-  ],
+  "results": {"measures": [{"key": "edges", "title": "Branch segments"}]},
   "modelMenu": [
     {
       "kind": "toggle",
       "key": "m-widths",
       "label": "Vessel widths",
-      "on": true,
       "title": "Draw each vessel as wide as the model says"
     },
     {
@@ -85,17 +73,12 @@
   },
   "root": "https://drive.google.com/drive/folders/1vxDqz4_PjQEZirXMtSsPAc-pyCuEsc2J",
   "files": {
-    "from": ["drive"],
     "accept": ".tif,.tiff"
   },
   "progress": {
-    "install": "Installing numpy, scipy, scikit-image…",
-    "load": "Loading the stack reader…",
-    "open": "Reading the stack…",
     "run": "Drawing the vessel model (the slow part: a minute or more)…"
   },
   "view": {
-    "render": "brightest",
     "upper": 0.999,
     "blackPoint": "flattened"
   },
@@ -123,16 +106,16 @@
     {"key": "card-item", "part": "cards", "label": "Item", "colour": "#ffffff"}
   ],
   "actions": [
-    {"id": "first", "label": "Keep, Junction or Agree", "title": "The box's first answer", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
-    {"id": "second", "label": "Reject, They cross or Not a vessel", "title": "The box's other answer", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
-    {"id": "unclear", "label": "Can't tell", "keys": ["KeyQ"], "kind": "press", "legend": false, "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
-    {"id": "step-done", "label": "Nothing else missing or Area done", "keys": ["Space"], "kind": "press", "legend": false, "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
-    {"id": "narrower", "label": "Narrower", "title": "The chosen point's width 0.25 µm narrower, or every point's with none chosen", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["tagging", "area"]},
-    {"id": "wider", "label": "Wider", "title": "The chosen point's width 0.25 µm wider, or every point's with none chosen", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["tagging", "area"]},
-    {"id": "reset", "label": "Reset", "title": "The chosen point's width at half height again, or every point's with none chosen", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["tagging", "area"]}
+    {"id": "first", "keys": ["KeyF"], "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
+    {"id": "second", "keys": ["KeyJ"], "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
+    {"id": "unclear", "keys": ["KeyQ"], "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
+    {"id": "step-done", "keys": ["Space"], "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
+    {"id": "narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "control": "#w-narrower", "when": ["tagging", "area"]},
+    {"id": "wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "control": "#w-wider", "when": ["tagging", "area"]},
+    {"id": "reset", "keys": ["Backspace"], "control": "#w-reset", "when": ["tagging", "area"]}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "needs": ["keyboard"], "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
-    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "needs": ["keyboard"], "retires": {"keys": ["narrower", "wider", "reset"]}}
+    {"n": 101, "title": "Judge by keys", "text": "[F] keeps or agrees, [J] rejects, [Q] says you can't tell, and [Space] says nothing else is missing.", "retires": {"keys": ["first", "second", "unclear", "step-done"]}},
+    {"n": 102, "title": "Width by keys", "text": "[-] and [=] make it narrower or wider; [Backspace] resets it.", "retires": {"keys": ["narrower", "wider", "reset"]}}
   ]
 }

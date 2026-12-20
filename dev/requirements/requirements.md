@@ -2341,17 +2341,19 @@ nobody has decided: what the page does there is not a requirement yet.
   shell wiring the keys, drawing the controls and adapting them. A study's `study.json` lists its `actions`, in the
   order the legend shows them, each with:
 
-  - `id`, and `label`, what it does in a word or two, and optionally `title`, its tooltip;
+  - `id`, and for an action the legend lists, `label`, what it does in a word or two, and optionally `title`, its
+    tooltip;
   - `keys`, each by its place on the keyboard (`KeyF`, `Digit1`, `Space`, `ArrowLeft`), after the modifiers held with
     it (`Ctrl+Backspace`, `Alt+ArrowLeft`), which must be exactly those; and optionally `hint`, how the legend writes
     them when it is not the first key's own name (`−/+`);
-  - `kind`: `press`, acting once as the key goes down; `toggle`, the same, keeping something on or off; `hold`, on
+  - `kind` (`press` where the study says none, `req/shell/study/defaults`): `press`, acting once as the key goes down; `toggle`, the same, keeping something on or off; `hold`, on
     while the key is held and off when it is let go;
   - optionally `control`, the button it mirrors: the key presses it, it acts only while that button is shown and on,
     and the button carries the key, small, at its end; with none, the study's handler for it does what it does;
   - `legend`, `true` for a state of the image's view (a view held or kept on, a layer shown or hidden), listed in the
     keys legend, or `false` for anything else (a verdict, a step, an edit, a task's mode), its key shown only on its
-    control; an action saying neither is refused, never wired (owner, 2026-11-16);
+    control, which is what an action saying neither is (owner, 2026-12-20, `req/shell/study/defaults`; refused, never
+    wired, from 2026-11-16);
   - optionally `when`, the states the study reports that must all hold for it to act (`area`, `!look`), and `on`, the
     state that says a toggle or a hold is on (a toggle's control's own pressed or ticked state when none is named);
   - optionally `inField`, an element inside which a text field with the focus still lets the key act, and
@@ -3781,6 +3783,22 @@ nobody has decided: what the page does there is not a requirement yet.
   naming none shows no link. The owner names the article in Study Setup. Not built yet: showing it only from Public
   unless the owner ticks "show the article" (`dev/requirements/study-stages-spec.md`). Test:
   `web-tests/test_study_settings_page.py`.
+  </details>
+
+- `req/shell/study/defaults` A study's `study.json` says only where the study differs from the shell's defaults; the shell fills in the rest.
+  <details>
+
+  Set by the owner on 2026-12-20: the studies are plugins, and a plugin overrides only what it needs to. What the
+  shell fills in where a study leaves it out, in `complete()` (`web/storage/study_layout.js`, the lab's copy
+  `lab/study_layout.py`), and so for the page, the build and the lab alike: `phases`, for a study that runs Python,
+  the steps the layout file's `defaults` name (Run algorithm, then Review all items), and none for one that does not;
+  `files.from`, `drive` for a study with a root and `local` and `drive` for one without; `summary.mask`, false;
+  `python.wheels`, none; each action's `kind`, `press`, and `legend`, false; each toggle of the Model menu, on; each
+  measure that names no `path`, counting the list of its own `key`; and each tip that retires on keys, needing a
+  keyboard. The status line's words while Python installs, loads, opens an image and runs are the shell's (`progress`
+  only where a study has something to add), and the 3D view's projection is the brightest unless `view.render` says
+  `surface`. An action outside the keys' legend carries no `label` or `title`, which nothing shows, and no `hint` the
+  shell would print anyway. A `study.json` restates none of these. Test: `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.

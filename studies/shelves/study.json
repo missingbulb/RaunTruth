@@ -1,8 +1,7 @@
 {
   "title": "Bookshelf Reader",
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
-  "summary": {"mask": false},
-  "results": {"measures": [{"key": "books", "title": "Books", "count": ["books"]}]},
+  "results": {"measures": [{"key": "books", "title": "Books"}]},
   "phases": [
     {
       "key": "find",
@@ -24,8 +23,7 @@
       "packaging",
       "pillow",
       "pillow-heif"
-    ],
-    "wheels": []
+    ]
   },
   "services": {
     "det": "https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/ch_PP-OCRv4_det_infer.onnx",
@@ -44,16 +42,7 @@
   ],
   "root": "https://drive.google.com/drive/folders/10IrHmFgIdTlhwcZM0gGlfmw4TCM6_gwj",
   "files": {
-    "from": [
-      "drive"
-    ],
     "accept": ".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,.heic,.heif"
-  },
-  "progress": {
-    "install": "Installing numpy, scipy, scikit-image, Pillow, pillow-heif…",
-    "load": "Loading the book finder…",
-    "open": "Reading the photo…",
-    "run": "Finding the books and reading their titles…"
   },
   "view": {
     "stretch": false,
@@ -63,7 +52,7 @@
     ]
   },
   "modelMenu": [
-    {"kind": "toggle", "key": "bs-show-text", "label": "Book text", "on": true}
+    {"kind": "toggle", "key": "bs-show-text", "label": "Book text"}
   ],
   "looks": [
     {"key": "books", "part": "view", "label": "Books", "colour": "#ffffff", "width": 2},
@@ -75,19 +64,19 @@
     {"key": "field-library", "part": "cards", "label": "Library mark", "colour": "#ff9100"}
   ],
   "actions": [
-    {"id": "right", "label": "Right", "keys": ["Enter", "NumpadEnter"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"right\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item", "ownControl": true},
-    {"id": "back", "label": "Back", "keys": ["Alt+ArrowLeft"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"back\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
-    {"id": "next", "label": "Next", "keys": ["Alt+ArrowRight"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"next\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
-    {"id": "flip", "label": "Flip", "keys": ["Ctrl+ArrowUp"], "kind": "press", "legend": false, "control": ".bs-item [data-do=\"flip\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
-    {"id": "wrong", "label": "Not a book", "keys": ["Ctrl+Backspace"], "hint": "Ctrl+Backspace", "kind": "press", "legend": false, "control": ".bs-item [data-do=\"wrong\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
-    {"id": "down", "label": "Field down", "title": "Swap the field with the one below, or move the text selected there", "keys": ["Alt+ArrowDown"], "kind": "press", "legend": false, "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
-    {"id": "up", "label": "Field up", "title": "Swap the field with the one above, or move the text selected there", "keys": ["Alt+ArrowUp"], "kind": "press", "legend": false, "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"}
+    {"id": "right", "keys": ["Enter", "NumpadEnter"], "control": ".bs-item [data-do=\"right\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item", "ownControl": true},
+    {"id": "back", "keys": ["Alt+ArrowLeft"], "control": ".bs-item [data-do=\"back\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
+    {"id": "next", "keys": ["Alt+ArrowRight"], "control": ".bs-item [data-do=\"next\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
+    {"id": "flip", "keys": ["Ctrl+ArrowUp"], "control": ".bs-item [data-do=\"flip\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
+    {"id": "wrong", "keys": ["Ctrl+Backspace"], "hint": "Ctrl+Backspace", "control": ".bs-item [data-do=\"wrong\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
+    {"id": "down", "keys": ["Alt+ArrowDown"], "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"},
+    {"id": "up", "keys": ["Alt+ArrowUp"], "when": ["tagging", "book", "!drawing"], "inField": ".bs-item"}
   ],
   "cursors": [
     {"when": ["drawing"], "cursor": "crosshair"}
   ],
   "tips": [
-    {"n": 101, "title": "Read by keys", "text": "[Enter] says the reading is right, [Ctrl]+[↑] flips it, and [Ctrl]+[Backspace] says it is not a book.", "needs": ["keyboard"], "retires": {"keys": ["right", "flip", "wrong"]}},
-    {"n": 102, "title": "Moving along", "text": "[Alt]+[←] and [Alt]+[→] go to the previous and next item; [Alt]+[↑] and [Alt]+[↓] move between fields.", "needs": ["keyboard"], "retires": {"keys": ["back", "next", "up", "down"]}}
+    {"n": 101, "title": "Read by keys", "text": "[Enter] says the reading is right, [Ctrl]+[↑] flips it, and [Ctrl]+[Backspace] says it is not a book.", "retires": {"keys": ["right", "flip", "wrong"]}},
+    {"n": 102, "title": "Moving along", "text": "[Alt]+[←] and [Alt]+[→] go to the previous and next item; [Alt]+[↑] and [Alt]+[↓] move between fields.", "retires": {"keys": ["back", "next", "up", "down"]}}
   ]
 }

@@ -1,8 +1,5 @@
 {
   "title": "TestStudy",
-  "summary": {
-    "mask": false
-  },
   "phases": [
     {
       "key": "count",
@@ -11,7 +8,7 @@
     }
   ],
   "modelMenu": [
-    {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
+    {"kind": "toggle", "key": "fx-show-marks", "label": "Marks"}
   ],
   "looks": [
     {"key": "fx-mark", "part": "view", "label": "Marks", "colour": {"dark": "#112233", "light": "#445566"}, "width": 1.5},
@@ -20,14 +17,10 @@
   ],
   "python": {
     "entry": "teststudy",
-    "packages": [],
-    "wheels": []
+    "packages": []
   },
   "root": "https://drive.google.com/drive/folders/teststudyfolder00001",
   "files": {
-    "from": [
-      "drive"
-    ],
     "accept": ".png"
   },
   "channels": [
@@ -38,10 +31,6 @@
       "shown": true
     }
   ],
-  "progress": {
-    "open": "Reading the image…",
-    "run": "Counting…"
-  },
   "results": {
     "measures": [
       {

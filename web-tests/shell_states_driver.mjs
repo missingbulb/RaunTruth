@@ -28,11 +28,14 @@ import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { modelBytes } from "./world.mjs";
+import { complete } from "../web/storage/study_layout.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders, pictured, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
-const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
+// a study's study.json as the page reads it, the shell's defaults filled in (req/shell/study/defaults)
+const studyJson = (study) => complete(JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")), study);
+const oneRun = (study) => studyJson(study).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
 const mine = fallsTo(shard);
 const paths = [...every.entries()].filter(([k]) => mine(k));
@@ -286,7 +289,7 @@ const walk = async (k, p) => {
   // each path finds the folder as it started: no previews made by an earlier one
   const made = new Set(FILES.filter((f) => f.folder && f.name === "Previews").map((f) => f.id));
   for (let i = FILES.length - 1; i >= 0; i--) if (made.has(FILES[i].id) || made.has(FILES[i].parent)) FILES.splice(i, 1);
-  const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "study.json"), "utf8"));
+  const { phases: steps, files } = studyJson(p.study);
   // a step the algorithm runs is pressed by the shell's Run algorithm
   const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
   // Data Management lists the kinds a study opens: TestStudy, opening PNGs alone, is given the folder's TIFFs too

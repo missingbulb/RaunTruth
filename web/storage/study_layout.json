@@ -6,5 +6,6 @@
   "algorithms": {"list": "web/algorithms.json", "metrics": "web/algorithm_metrics.json", "history": "web/development_history.json"},
   "truthActions": "web/model/gt_actions.js",
   "looks": "web/looks/{part}.svg",
-  "ring": "web/looks/ring.svg"
+  "ring": "web/looks/ring.svg",
+  "defaults": {"phases": [{"key": "find", "name": "Run algorithm", "action": "run"}, {"key": "review", "name": "Review all items"}]}
 }

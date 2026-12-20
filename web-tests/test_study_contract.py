@@ -182,7 +182,7 @@ def test_a_study_names_files_that_exist(path):
     assert 'permissions' not in m, "who holds a role is Drive's sharing of the study's folders"
     if 'root' in m:
         assert re.search(r'/folders/[\w-]{10,}', m['root']), m['root']
-    # req/shell/load/from: where it opens images from, which the shell has no default for
+    # req/shell/load/from: where it opens images from, its own or the shell's default (req/shell/study/defaults)
     places = m['files'].get('from')
     assert isinstance(places, list) and places and set(places) <= {'local', 'drive'}, 'files.from lists where the study opens images from: local, drive or both'
     assert 'local' not in places or 'root' not in m, 'only the Image Viewer, outside the stages, opens files from this computer'
@@ -202,9 +202,8 @@ def test_a_study_names_files_that_exist(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_its_stage_and_steps(path):
-    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed: a study with a
-    root is in the stage its settings file names, so its study.json names none; one without, outside the stages, names
-    null."""
+    """req/shell/study/stage, req/shell/steps: a study with a root is in the stage its settings file names, so its study.json
+    names none; one without is outside the stages. Its own steps are its study.json's, or the shell's default."""
     m = manifest(path)
     if 'root' in m:
         assert 'stage' not in m, "a study with a root is in the stage its settings file names, not its study.json's"
@@ -217,6 +216,54 @@ def test_a_study_names_its_stage_and_steps(path):
     keys = [p['key'] for p in m['phases']]
     assert len(set(keys)) == len(keys) and not {'load', 'submit'} & set(keys), 'a step\'s key is its own, and not one of the shell\'s'
     assert all(p.get('name') for p in m['phases'])
+
+
+def keys_within(v, at=()):
+    """Every key of every object within v, as its path, lists entered by index."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            yield at + (k,)
+            yield from keys_within(x, at + (k,))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            yield from keys_within(x, at + (i,))
+
+
+def without(v, at):
+    """A copy of v with the key at the path at taken out."""
+    v = json.loads(json.dumps(v))
+    parent = v
+    for k in at[:-1]:
+        parent = parent[k]
+    del parent[at[-1]]
+    return v
+
+
+def restated(m, base):
+    """The keys of a study.json the shell would fill in as they are, each one's path; a key the study cannot do without
+    is not one of them."""
+    whole = build.study_layout.complete(m, base)
+
+    def same(at):
+        try:
+            return build.study_layout.complete(without(m, at), base) == whole
+        except (KeyError, TypeError):
+            return False
+    return [at for at in keys_within(m) if same(at)]
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_restates_no_default(path):
+    """req/shell/study/defaults: a study's study.json says only where it differs from what the shell fills in, so no key
+    of it can be taken out without changing the study the shell completes; and an action outside the keys' legend
+    carries no words, which nothing shows."""
+    m, base = own(path), os.path.dirname(path)
+    keys = list(keys_within(m))
+    assert len(keys) >= 3, f'read only {len(keys)} keys'
+    said = ['.'.join(map(str, at)) for at in restated(m, base)]
+    assert not said, f'study.json restates what the shell fills in: {said}'
+    unseen = [f"{a['id']}.{k}" for a in m.get('actions', []) if not a.get('legend') for k in ('label', 'title') if k in a]
+    assert not unseen, f'words of actions the legend never lists: {unseen}'
 
 
 # the real studies with a root on Drive
@@ -239,8 +286,8 @@ def test_a_rooted_study_leaves_what_its_owner_sets_to_its_settings_file(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
-    """req/shell/summary/mask: a study filling the Summary box says whether it can count inside the shell's mask, true or
-    false, never left to a default; one not filling it offers no mask."""
+    """req/shell/summary/mask: a study filling the Summary box may say it can count inside the shell's mask, the shell's
+    default being that it cannot; one not filling it offers no mask."""
     m = manifest(path)
     fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path))
     mask = (m.get('summary') or {}).get('mask')

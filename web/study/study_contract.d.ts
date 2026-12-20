@@ -61,7 +61,8 @@ export interface StudyView {
 // req/shell/image/keys
 export interface ActionSpec {
   readonly id: string;
-  readonly label: string;
+  // the words of its row in the keys' legend, which only an action the legend lists has
+  readonly label?: string;
   readonly title?: string;
   readonly keys: readonly string[];
   readonly kind: "press" | "toggle" | "hold";
@@ -111,25 +112,28 @@ export interface StudyLook {
   readonly width?: number;
 }
 
-// a study's study.json as written
+// a study's action as its study.json declares it, its kind and whether the legend lists it left to the shell's defaults
+export type DeclaredAction = Omit<ActionSpec, "kind" | "legend"> & Partial<Pick<ActionSpec, "kind" | "legend">>;
+
+// a study's study.json as written: where it differs from the shell's defaults (req/shell/study/defaults)
 export interface StudyJson {
   readonly title: string;
   readonly description?: string;
-  readonly stage: StageName | null;
+  readonly stage?: StageName | null;
   readonly article?: string;
-  readonly summary?: { readonly mask: boolean };
+  readonly summary?: { readonly mask?: boolean };
   readonly results?: { readonly measures: StudyMeasure[] };
-  readonly phases: StudyPhase[];
-  readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[] };
+  readonly phases?: StudyPhase[];
+  readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels?: string[] };
   readonly services?: { readonly [name: string]: string | string[] };
   readonly offline?: string[];
   readonly root?: string;
-  readonly files: { readonly from: ("drive" | "local")[]; readonly accept: string };
-  readonly channels: StudyChannel[];
+  readonly files: { readonly from?: ("drive" | "local")[]; readonly accept: string };
+  readonly channels?: StudyChannel[];
   readonly progress?: { readonly [action: string]: string };
   readonly groundTruth?: { readonly areas?: number; readonly ring?: string };
   readonly view?: StudyView;
-  readonly actions?: readonly ActionSpec[];
+  readonly actions?: readonly DeclaredAction[];
   readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
   // req/shell/image/tips: the study's own tips for the empty viewer, numbered from 101
@@ -141,7 +145,11 @@ export interface StudyJson {
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
-export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels"> {
+export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
+  readonly phases: StudyPhase[];
+  readonly files: { readonly from: ("drive" | "local")[]; readonly accept: string };
+  readonly summary: { readonly mask: boolean };
+  readonly actions?: readonly ActionSpec[];
   readonly id: string;
   readonly icon: string;
   readonly poster: string;

@@ -12,13 +12,36 @@ import layout from "./study_layout.json" with { type: "json" };
  */
 /**
  * @typedef {typeof layout.algorithms} AlgorithmFiles
- * @typedef {{ python?: object, groundTruth?: object }} StudyJsonParts
+ * @typedef {{ readonly kind?: string, readonly on?: boolean, readonly items?: readonly MenuNode[] }} MenuNode
+ * @typedef {{ readonly retires?: { readonly keys?: readonly string[] } }} TipNode
+ * @typedef {{ readonly key: string, readonly path?: string }} MeasureNode
+ */
+/**
+ * What of a study's study.json the layout and the shell's defaults read
+ * @typedef {{ python?: object, groundTruth?: object, root?: string, phases?: readonly object[], files?: object, summary?: object,
+ *   actions?: readonly object[], modelMenu?: readonly MenuNode[], tips?: readonly TipNode[], results?: { readonly measures: readonly MeasureNode[] } }} StudyJsonParts
  */
 /**
  * A study's study.json, M, with what its folder fixes filled in
  * @template {StudyJsonParts} M
  * @typedef {Omit<M, "python" | "groundTruth"> & StudyPlaces & { python?: M["python"] & PythonPlaces, algorithms?: AlgorithmFiles, groundTruth?: M["groundTruth"] & { actions: string } }} CompletedStudy
  */
+
+// what the shell fills in where the study's study.json says nothing (req/shell/study/defaults)
+/** @type {(c: MenuNode) => MenuNode} */
+const menu = (c) => (c.kind === "toggle" ? { on: true, ...c } : c.items ? { ...c, items: c.items.map(menu) } : c);
+/** @param {StudyJsonParts} m */
+function defaulted(m) {
+  return {
+    phases: m.phases ?? (m.python ? layout.defaults.phases : []),
+    files: { from: m.root ? ["drive"] : ["local", "drive"], ...m.files },
+    summary: { mask: false, ...m.summary },
+    ...(m.actions && { actions: m.actions.map((a) => ({ kind: "press", legend: false, ...a })) }),
+    ...(m.modelMenu && { modelMenu: m.modelMenu.map(menu) }),
+    ...(m.tips && { tips: m.tips.map((t) => (t.retires?.keys?.length ? { needs: ["keyboard"], ...t } : t)) }),
+    ...(m.results && { results: { ...m.results, measures: m.results.measures.map((x) => (x.path ? x : { count: [x.key], ...x })) } }),
+  };
+}
 
 // m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and page module, and for a study
 // that runs Python, where its Python, its algorithms and its ground truth's actions are
@@ -29,9 +52,9 @@ import layout from "./study_layout.json" with { type: "json" };
  * @returns {CompletedStudy<M>}
  */
 export function complete(m, id) {
-  const out = /** @type {CompletedStudy<M>} */ ({ ...m, id, icon: layout.icon, poster: layout.poster, page: layout.page.replace("{id}", id) });
+  const out = /** @type {CompletedStudy<M>} */ ({ ...m, ...defaulted(m), id, icon: layout.icon, poster: layout.poster, page: layout.page.replace("{id}", id) });
   if (m.python) {
-    out.python = { ...m.python, paths: layout.python.paths };
+    out.python = { wheels: [], ...m.python, paths: layout.python.paths };
     out.algorithms = layout.algorithms;
     out.groundTruth = { ...m.groundTruth, actions: layout.truthActions };
   }
