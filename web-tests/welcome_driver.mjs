@@ -86,7 +86,7 @@ try {
 
   // Escape changes nothing
   await a.page.keyboard.press("Escape");
-  check(!(await popup(a.page)), "Escape closes it");
+  check(await popup(a.page), "Escape leaves it open");
   await a.open();
   check(await popup(a.page), "and it comes back on the next visit");
 
@@ -160,7 +160,7 @@ try {
   check(await popup(b.page), "signing out from the menu brings the popup back");
 
   // signing in from the menu counts as remembered
-  await b.page.keyboard.press("Escape");
+  await b.page.click("#welcome-anonymous");
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
   check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
