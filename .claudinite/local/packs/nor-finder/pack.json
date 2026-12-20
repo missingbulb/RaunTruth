@@ -1,7 +1,7 @@
 {
   "ruleRoutingGuidance": {
     "belongs": "everything specific to this repository and portable nowhere else: the shell, each study, the working rules, and the checks, skills and tasks carrying them",
-    "excludes": "anything true beyond this repo — a canon pack, proposed upstream"
+    "excludes": "the lab's way of improving a study's algorithm (the lab pack), and anything true beyond this repo - a canon pack, proposed upstream"
   },
   "githubActions": [
     "openPr",

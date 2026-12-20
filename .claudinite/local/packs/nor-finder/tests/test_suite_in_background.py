@@ -28,7 +28,7 @@ SUITE = 'python3 -m pytest web-tests studies -n auto --dist worksteal > /tmp/acm
 
 @pytest.mark.parametrize('tool_input', [{'command': SUITE}, {'command': SUITE, 'run_in_background': False},
                                         {'command': 'cd acme && pytest -q -n 4 lab'},
-                                        {'command': 'python3 -m pytest web-tests studies dev/tools/trick_pool'},
+                                        {'command': 'python3 -m pytest web-tests studies lab/trick_pool'},
                                         {'command': 'sh dev/tools/test-image/run.sh rauntruth-tests'},
                                         {'command': 'python3 dev/tools/test-image/quick.py --with test_acme affected > /tmp/acme.log'}],
                          ids=['unset', 'false', 'chained', 'serial-suite', 'test-image', 'every-test-a-change-reaches'])
@@ -43,7 +43,7 @@ def test_a_suite_in_the_foreground_is_found(tmp_path, tool_input):
                                         {'command': 'python3 dev/tools/test-image/quick.py --with test_acme'},
                                         {'command': 'python3 dev/tools/test-image/quick.py affected', 'run_in_background': True},
                                         {'command': 'python3 dev/tools/test-image/quick.py list'},
-                                        {'command': 'grep -n "pytest -n auto" docs/WARMUP.md'}],
+                                        {'command': 'grep -n "pytest -n auto" REPO_STRUCTURE.md'}],
                          ids=['background', 'one-file', 'named-files-on-workers', 'without-node', 'quick-loop', 'affected-in-background',
                               'quick-list', 'not-a-run'])
 def test_a_background_suite_or_a_short_run_is_not(tmp_path, tool_input):

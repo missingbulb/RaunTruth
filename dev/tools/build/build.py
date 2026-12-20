@@ -1,6 +1,6 @@
 """Builds the site the release uploads: the shell decides what of the repo is published, from the
 studies' standard layout (req/shell/site/published-files), and assembles it under dev/build/site/, the tree
-wrangler.json publishes: the site's own pages (site/) at its top, the shell's page under app/ and the
+wrangler.json publishes: the site's own pages (web/www/) at its top, the shell's page under app/ and the
 studies under studies/ (req/shell/site/app-address). The release runs this through wrangler.json's build command;
 so does a local preview:
 
@@ -50,6 +50,8 @@ APP = 'app'
 # the site's own pages the sitemap lists: every page at the top but the landing page's file
 PAGES_NOT_LISTED = {'index.html'}
 WEB = os.path.join(ROOT, 'web')
+# the site's own pages, published at its top rather than under app/
+WWW = 'web/www/'
 OUT = os.path.join(WEB, 'vendor')
 SITE = os.path.join(ROOT, 'dev', 'build', 'site')
 # what the build writes into web/ and the page reads, published under app/
@@ -142,10 +144,10 @@ def shell_ships(rel):
 def served(rel):
     """Where a published repo file is on the site: the site's own pages at the top, the shell's page under app/,
     the studies under studies/."""
+    if rel.startswith(WWW):
+        return rel[len(WWW):]
     if rel.startswith('web/'):
         return APP + '/' + rel[len('web/'):]
-    if rel.startswith('site/'):
-        return rel[len('site/'):]
     return rel
 
 
@@ -192,7 +194,7 @@ def published(root):
     dirs = {}
     for rel in tracked(root):
         parts = rel.split('/')
-        if parts[0] in ('web', 'site') and len(parts) > 1 and shell_ships(rel):
+        if parts[0] == 'web' and len(parts) > 1 and shell_ships(rel):
             yield rel
         elif parts[0] == 'studies' and len(parts) > 2:
             sid = parts[1]

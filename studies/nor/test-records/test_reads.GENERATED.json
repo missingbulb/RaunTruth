@@ -415,7 +415,7 @@
 ]
 },
 "tests": {
-"dev/tools/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
+"lab/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
 "71cfc8d7"
 ],
 "studies/nor/algorithm-tests/test_speedups.py::test_hmax_above_matches_h_maxima": [

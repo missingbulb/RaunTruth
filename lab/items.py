@@ -18,7 +18,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'trick_pool'))
+sys.path.insert(0, os.path.join(HERE, 'trick_pool'))
 import mutation_signal as S
 import run as lab_run
 from study import Study

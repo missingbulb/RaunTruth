@@ -8,3 +8,7 @@
   declined a guard pinning output per version.
 - **Rejected:** an output hash pinned per version on a drawn image (owner: no guard).
 - **Retire when:** algorithm changes happen in regular pull requests.
+
+## 2026-12-20 · retired · moved to the local pack lab, its history continues there
+- **Reason:** the lab's skills, task and rules got one home of their own.
+- **Actor:** @missingbulb (owner).

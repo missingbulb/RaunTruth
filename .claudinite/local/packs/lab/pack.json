@@ -1,0 +1,7 @@
+{
+  "version": "1",
+  "ruleRoutingGuidance": {
+    "belongs": "the lab's way of improving a study's algorithm: ideation, scoring, tuning, mutation, fusion, refits, speed passes, article intake, and the weekly improvement round",
+    "excludes": "the page, the shell, their tests, and anything true beyond this repo"
+  }
+}

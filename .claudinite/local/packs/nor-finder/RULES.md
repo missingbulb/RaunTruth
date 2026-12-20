@@ -12,6 +12,10 @@ the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
 
+- **Starting work in a folder you have not read this session, or placing a new file** - read
+  `REPO_STRUCTURE.md` first, the one-screen map of which folder owns what, and put the file in the
+  folder that owns its subject. (read-repo-structure)
+
 - **Working from a Claude project (its shared folder, threads and project memory)** — the repo is
   where the work lives; the project is only a tool that helps the repo grow. Commit every piece
   of processing code, every instruction, skill, label set, ledger and the current state
@@ -114,22 +118,11 @@ the Claudinite canon instead, where every repo gets it.
   or full-sized input it asserts a sliver of hides what the case is about. Size is the point only in
   a test of load, speed or volume. (tests-minimal-inputs)
 
-- **Guarding a study algorithm's quality** - record it once per version, in the effort that makes
-  the version (its precision, recall and dataset SHA), never in a test that re-scores it on every
-  pull request; here this replaces research-project's guard-wins-regression. (quality-per-version)
 
 - **Finishing feature work on the page, before handing it to the owner** - play with it through the
   explorer, `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and
   focus, several seeds, each bug fixed test-first, each owner's call asked with its screenshots.
   (exploring-the-ui)
-
-## Ending an algorithm cycle
-
-- **Ending an optimization cycle on a study's algorithm** (a new version, a retune, a limit, before
-  asking to merge) - show the owner the old and the new version's answers over one whole image,
-  every difference circled and numbered, each with a close-up and your verdict, and wait for their
-  read: the scores do not replace it. The `image-algorithm-development` skill says how.
-  (visual-version-review)
 
 ## Telling of a test run
 
@@ -301,4 +294,4 @@ the Claudinite canon instead, where every repo gets it.
 
 - **Storyboarding a video** - build each scene from what it must convey and the moments that carry it, each by
   picture, voice or both in sync and lasting the longer of the two; never fit one channel into the other's time.
-  `docs/videos/README.md` says how. (storyboard-scene-first)
+  `web/www/videos/README.md` says how. (storyboard-scene-first)

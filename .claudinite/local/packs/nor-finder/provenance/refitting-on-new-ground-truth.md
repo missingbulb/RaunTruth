@@ -36,3 +36,7 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1604
+
+## 2026-12-20 · retired · moved to the local pack lab, its history continues there
+- **Reason:** the lab's skills, task and rules got one home of their own.
+- **Actor:** @missingbulb (owner).

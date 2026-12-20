@@ -11,7 +11,7 @@ OWN_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfinde
 
 def test_the_shell_names_none_of_this_studys_words():
     shell = glob.glob(os.path.join(ROOT, 'web', '**', '*.*'), recursive=True) + glob.glob(os.path.join(ROOT, 'dev', 'tools', 'build', '*.py'))
-    found, files = [], [f for f in sorted(shell) if f.endswith(('.js', '.html', '.css', '.py')) and '/vendor/' not in f]
+    found, files = [], [f for f in sorted(shell) if f.endswith(('.js', '.html', '.css', '.py')) and '/vendor/' not in f and '/web/www/' not in f]
     assert len(files) >= 10, f'read only {len(files)} of the shell\'s files: the sweep is not looking at them all'
     for f in files:
         for n, line in enumerate(open(f, encoding='utf8'), 1):

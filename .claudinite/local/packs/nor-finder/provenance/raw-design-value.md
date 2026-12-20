@@ -9,3 +9,10 @@
   would advise forever on what is meant to stay.
 - **Retire when:** never while the page has a stylesheet; raise it to block once the advisories
   reach zero.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

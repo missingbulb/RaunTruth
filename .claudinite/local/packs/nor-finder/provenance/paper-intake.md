@@ -110,3 +110,7 @@
 - **Model:** claude-opus-5-5
 - **Rejected:** a check on summary length or on a Figures heading: a size or a heading does not tell
   a purposeful summary from a blind one.
+
+## 2026-12-20 · retired · moved to the local pack lab, its history continues there
+- **Reason:** the lab's skills, task and rules got one home of their own.
+- **Actor:** @missingbulb (owner).

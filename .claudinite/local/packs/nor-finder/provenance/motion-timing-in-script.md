@@ -10,3 +10,10 @@
 - **Rejected:** every numeric duration - a keyword easing or a measured one is no copy of a token.
 - **Retire when:** never while the page plays motions from script; raise it to block once it stays
   silent.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

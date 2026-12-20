@@ -81,3 +81,7 @@
 - **Landed:** #1604
 - **Reason:** a study is removable only if nothing outside its folder names it; the commands now
   take `<study>` and `<version>`, and a measured figure is credited to one study.
+
+## 2026-12-20 · retired · moved to the local pack lab, its history continues there
+- **Reason:** the lab's skills, task and rules got one home of their own.
+- **Actor:** @missingbulb (owner).
