@@ -64,3 +64,22 @@
     No study try: no study image could be fetched (no RAUNTRUTH_STUDY_* variables), so 0 variants scored and no pool
     readings changed. Scouting found nothing new for the pinned packages (numpy 2.5.5 and tifffile 2026.12.12 are patch-level).
     Session minutes and cost not read.'
+- date: '2026-12-20'
+  census:
+    pool_entries: 321
+    pool_runnable: 32
+    pool_invoke_verified: 255
+    pool_readings: 4
+    pool_studies_read: 2
+    recipes: 98
+    dictionary_rows: 267
+    dictionary_source: 200
+    dictionary_docs: 64
+    dictionary_unverified: 3
+    oracle_cases: 21
+    frontier_to_try: 16
+    frontier_trying: 0
+    frontier_tried: 11
+    frontier_dropped: 1
+  process_change: None earned; the last round had none, and this one again used step 3's ranking (FFT, 10 recipes, was next) and again had no fetchable images.
+  gain: 'Since the 2026-12-13 entry: dictionary source 199 to 200 (FFT, read from FFT.java and FHT.java, not run: mean padding to a power-of-2 square, the log display scaling with its e^50 cap). No study try: no study image could be fetched (no RAUNTRUTH_STUDY_* variables), so 0 variants scored and no pool readings changed. Scouting: numpy 2.5.5 is the only newer pinned package (patch-level); scikit-image 0.26.0 and scipy 1.18.1 are current. Session minutes and cost not read.'
