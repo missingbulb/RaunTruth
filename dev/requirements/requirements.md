@@ -5680,7 +5680,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   (from scratch, from the work kept here, from an annotation of Drive, the study opening afresh in annotation mode), a draft saved, Study Setup opened and left (the page opening afresh), another study and Back, the notice's OK, zooming in until
   the image no longer fits, Study Setup's folder, preview and Load Original, and
   the network lost and back.
-  `dev/tools/build/shell_states.py` writes from it the matrix, `dev/requirements/shell-states.GENERATED.md`, one table
+  `dev/tools/build/shell_states.py` writes from it the matrix, one table
   per path, and the browser test's expectations. It fails on what the walk would leave unchecked: a case no state
   reaches; a case decided only where a parent hides or folds the element, which the browser reads as gone whatever
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
@@ -5707,8 +5707,7 @@ starting the longest of its tests first on two workers per core (set by the owne
 
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
   under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
-  paths of its own to that study's `web-tests/states.GENERATED.json` and `.md`; the shell's files,
-  `web-tests/shell-states.GENERATED.json` and `dev/requirements/shell-states.GENERATED.md`, hold the shell's paths
+  paths of its own to files in that study's `web-tests` folder; the shell's own files hold the shell's paths
   alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
   of a study that walks no paths now. The browser test walks each study's
   file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.

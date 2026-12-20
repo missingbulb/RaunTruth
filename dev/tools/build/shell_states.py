@@ -1,8 +1,7 @@
 """The shell's states (req/checks/shell-states): from the element tree and its rules
 (dev/requirements/shell-states.json), with each study's own elements grafted in from its states.json
 (req/checks/spec-layout), every state the paths reach and what each element shows there, written as the
-matrix (dev/requirements/shell-states.GENERATED.md) and as the browser test's expectations
-(web-tests/shell-states.GENERATED.json). The shell's paths open the study it names; a study's own paths open it,
+matrix (MATRIX) and as the browser test's expectations (EXPECT). The shell's paths open the study it names; a study's own paths open it,
 and are written apart, to the study's own web-tests/states.GENERATED.md and .json (req/checks/shell-states/per-study).
 
 None is committed: the tests that read them write them first.
