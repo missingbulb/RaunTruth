@@ -41,7 +41,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 
 w.studies.fromThisComputer("teststudy");
 const own = (rel) => JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), rel), "utf8"));
-const LIST = own("web/algorithms.json"), [first, second] = LIST, listed = own("web/algorithm_metrics.json"), SCORING = listed.scoring;
+const LIST = own("web/algorithms.json"), [first, second] = LIST, listed = own("web/algorithm_metrics.json"), SCORING = [listed.scoring].flat().join("\n");
 if (first.default !== true || LIST.length < 2) { console.error("TestStudy's list must mark its first of several algorithms default for this driver"); await done(2); }
 
 // the page of a device with the image open, no analysis yet; and Start pressed: the analysis run

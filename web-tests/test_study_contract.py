@@ -247,7 +247,10 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     keys = [a['key'] for a in own]
     assert len(set(keys)) == len(keys), keys
     for a in own:
-        assert all(isinstance(a.get(k), str) and a[k] for k in ('key', 'title', 'icon', 'about')), a
+        assert all(isinstance(a.get(k), str) and a[k] for k in ('key', 'title', 'icon')), a
+        # the outline of its steps, whole or as its lines
+        about = a.get('about')
+        assert about and (isinstance(about, str) or all(isinstance(ln, str) and '\n' not in ln for ln in about)), a
         assert not {'precision', 'recall', 'note'} & set(a), f"{a['key']}: its numbers are in the metrics file"
     if 'metrics' in named:
         q = json.load(open(os.path.join(base, named['metrics'])))

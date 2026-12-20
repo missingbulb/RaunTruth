@@ -24,7 +24,7 @@ const stampOf = (v) => {
 /**
  * @param {object} deps
  * @param {Query} deps.$
- * @param {(text: string) => DocumentFragment} deps.outline
+ * @param {(text: string | string[]) => DocumentFragment} deps.outline
  * @param {(text: string, err?: boolean) => void} deps.status
  * @param {string} deps.repo
  */

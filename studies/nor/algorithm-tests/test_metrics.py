@@ -42,7 +42,7 @@ def test_every_finder_and_setting_is_on_record():
     d = doc()
     assert d['format'] == 'rauntruth-metrics/1'
     assert list(d['versions']) == list(nor_finder.VERSIONS), f'the page offers other finders: {REGENERATE}'
-    assert d['scoring'] == scorer.SCORING, f'the scoring changed: {REGENERATE}'
+    assert '\n'.join(d['scoring']) == scorer.SCORING, f'the scoring changed: {REGENERATE}'
     for f, v in d['versions'].items():
         assert sorted(v['settings']) == sorted(nor_finder.SETTINGS[f]), f
     assert all(len(im['image_sha256']) == 64 and len(im['truth_sha256']) == 64 for im in d['images'])

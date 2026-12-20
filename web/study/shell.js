@@ -1056,7 +1056,26 @@ const bytesOf = (/** @type {string} */ k) => 2 * (k.length + (localStorage.getIt
 /** @type {{ [key: string]: string }} */
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
-  [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [TIPS_OFF]: "Tips in the empty viewer turned off", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [UPDATE_BUBBLE]: "Popup after updates turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
+  [AUTO_SAVE]: `Auto-save images from ${remote.label}`,
+  [RECENT]: `Recent images from ${remote.label}`,
+  [LOCAL_RECENT]: "Recent files from this computer",
+  [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
+  [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
+  [THROTTLE]: `Wait after ${remote.short} downloads were throttled`,
+  [TIPS]: "Tips you closed",
+  [TIPS_OFF]: "Tips in the empty viewer turned off",
+  [SEEN_VERSION]: "Version you saw last",
+  [MEMORY_TIP]: "Low-memory popup turned off",
+  [UPDATE_BUBBLE]: "Popup after updates turned off",
+  [SIGNED_IN]: SIGNED_IN_LABEL,
+  [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`,
+  [GT_SAVED]: `The images you saved an annotation of in each study`,
+  [MOTION]: "Animations turned off",
+  [UNLOAD_PYTHON]: "Unload Python after each run",
+  [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open",
+  [APP_ASKED]: "Asked for the site as an app",
+  [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
+  [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1486,11 +1505,12 @@ function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", wai
 function foldLoad() {
   if (st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
 }
-// a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent
-/** @param {string} text */
+// a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent; a file
+// may give it as its lines, so that a word changed in it changes one short line
+/** @param {string | string[]} text */
 function outline(text) {
   const out = document.createDocumentFragment();
-  for (const para of text.split(/\n\s*\n/)) {
+  for (const para of [text].flat().join("\n").split(/\n\s*\n/)) {
     /** @type {{ indent: number, el: HTMLElement }[]} */
     const lists = []; // the open lists, outermost first: {indent, el}
     for (const line of para.split("\n").filter((l) => l.trim())) {
