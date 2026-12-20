@@ -1082,20 +1082,6 @@ nobody has decided: what the page does there is not a requirement yet.
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
   </details>
 
-- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden, disabled or no longer a
-  place for it (a list emptied so it no longer scrolls), the keyboard stays on the page. A control that lets the
-  keyboard go while it is still there and usable leaves it on the page itself, in every browser.
-  <details>
-
-  Set by the owner on 2026-11-26 (issues 1101, 1107, 1108). A control can go while it has the keyboard:
-  its list or tree redraws, it hides or disables itself, or its dialog closes with nothing on the page
-  having opened it (the Welcome on arrival). The keyboard then goes to the control in its place (the
-  redrawn one), else to the nearest one still there (the next control of its box or dialog, of the box
-  around that, out to the page's first), never to the page's body. A click on nothing that takes the
-  keyboard leaves it on the body, and the page keeps it there. Tests: `web-tests/test_dialog_focus_page.py`,
-  `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
-  </details>
-
 - `req/shell/dialogs/first-focus` Every dialog names where the keyboard starts as it opens: in its list, at the
   list's first control, where it has one; else in its first field; else on its primary action. Escape runs the
   cancel each dialog names, as a click on it would.
@@ -1111,6 +1097,20 @@ nobody has decided: what the page does there is not a requirement yet.
   change starts on its move, back or forward. Welcome and Sign in again have no cancel, each of their buttons
   acting, and refuse Escape. Each `<dialog>` says both in its markup (`data-starts`, `data-cancel`). Tests:
   `web-tests/test_dialog_focus_page.py`, `web-tests/test_image_dialog_page.py`.
+  </details>
+
+- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden, disabled or no longer a
+  place for it (a list emptied so it no longer scrolls), the keyboard stays on the page. A control that lets the
+  keyboard go while it is still there and usable leaves it on the page itself, in every browser.
+  <details>
+
+  Set by the owner on 2026-11-26 (issues 1101, 1107, 1108). A control can go while it has the keyboard:
+  its list or tree redraws, it hides or disables itself, or its dialog closes with nothing on the page
+  having opened it (the Welcome on arrival). The keyboard then goes to the control in its place (the
+  redrawn one), else to the nearest one still there (the next control of its box or dialog, of the box
+  around that, out to the page's first), never to the page's body. A click on nothing that takes the
+  keyboard leaves it on the body, and the page keeps it there. Tests: `web-tests/test_dialog_focus_page.py`,
+  `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
   </details>
 
 - `req/shell/dialogs/focus-returns` When a dialog or menu closes, keyboard focus goes back to the control that opened it.
