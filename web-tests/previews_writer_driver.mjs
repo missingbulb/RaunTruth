@@ -4,7 +4,7 @@
 // OUT. With TIFFS, each image's preview is also written there as the TIFF Data Management hands a study's Python (NAME.preview.tif).
 // Prints as JSON {kept, made} names, each stack's drawn depth, the µm between its slices SPACING when its file does not say, and,
 // drawn with the study channels LOOK (JSON), each flat preview's picture {W, H, rgb: base64} and each stack's volume
-// {channels, colours, windows}.
+// {channels, colours, windows, palettes}.
 //   node web-tests/previews_writer_driver.mjs IMAGES OUT [OLD|-] [TIFFS|-] [SPACING|-] [LOOK|-] [STUDY|-]
 import fs from "node:fs";
 import "./cdn_from_node_modules.mjs";
@@ -49,7 +49,7 @@ for (const e of written.index.images) {
   if (e.kind === "stack") {
     const v = await written.volume(e);
     depths[e.name] = v.depth;
-    volumes[e.name] = { channels: v.vol.length, colours: v.colours, windows: v.windows };
+    volumes[e.name] = { channels: v.vol.length, colours: v.colours, windows: v.windows, palettes: v.palettes ?? null };
   } else {
     const pages = await written.pages(e);
     pictures[e.name] = { W: pages[0].W, H: pages[0].H, rgb: Buffer.from(composite(pages, resolve(look, e.said, e.channels))).toString("base64") };
