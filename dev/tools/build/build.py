@@ -203,6 +203,12 @@ def published(root):
                 yield rel
 
 
+def published_study(folder):
+    """The study.json the site serves for the study in folder: its own, each look given the part whose picture draws it
+    (req/setup/settings/looks)."""
+    return study_layout.with_look_parts(json.load(open(os.path.join(folder, 'study.json'), encoding='utf-8')), folder)
+
+
 def assemble(root, out, env, listing=None):
     """Copies the published set into out/ beside the files tracked there; each study's page carries the name and description the
     Study Directory holds for it (listing, or the studies' own study.json). Returns the file count."""
@@ -215,7 +221,10 @@ def assemble(root, out, env, listing=None):
     for rel in files:
         dst = os.path.join(out, served(rel))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(os.path.join(root, rel), dst)
+        if re.fullmatch(r'studies/[^/]+/study\.json', rel):
+            write_json(dst, published_study(os.path.join(root, os.path.dirname(rel))), indent=1)
+        else:
+            shutil.copy2(os.path.join(root, rel), dst)
     app = os.path.join(out, APP)
     for name in GENERATED:
         src = os.path.join(root, 'web', name)

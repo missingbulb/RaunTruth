@@ -12,15 +12,15 @@
     "accept": ".vsi"
   },
   "looks": [
-    {"key": "cells", "part": "view", "label": "Cells", "colour": "#ff00ff", "width": 1},
-    {"key": "outlines", "part": "view", "label": "Cell outlines", "colour": "#ffffff"},
-    {"key": "rejected", "part": "view", "label": "Rejected cells", "colour": "#9aa0a6"},
-    {"key": "selection", "part": "view", "label": "Selected cell", "colour": "#ffffff", "width": 1.25},
-    {"key": "centre", "part": "view", "label": "Centre points", "colour": "#ffffff"},
-    {"key": "waiting", "part": "edit", "label": "Cells to decide", "colour": "#ffffff"},
-    {"key": "added", "part": "edit", "label": "Added cells", "colour": "#ff00ff"},
-    {"key": "brush", "part": "edit", "label": "Brush", "colour": "#ff00ff"},
-    {"key": "erase", "part": "edit", "label": "Eraser", "colour": "#ffffff"}
+    {"key": "cells", "label": "Cells", "colour": "#ff00ff", "width": 1},
+    {"key": "outlines", "label": "Cell outlines", "colour": "#ffffff"},
+    {"key": "rejected", "label": "Rejected cells", "colour": "#9aa0a6"},
+    {"key": "selection", "label": "Selected cell", "colour": "#ffffff", "width": 1.25},
+    {"key": "centre", "label": "Centre points", "colour": "#ffffff"},
+    {"key": "waiting", "label": "Cells to decide", "colour": "#ffffff"},
+    {"key": "added", "label": "Added cells", "colour": "#ff00ff"},
+    {"key": "brush", "label": "Brush", "colour": "#ff00ff"},
+    {"key": "erase", "label": "Eraser", "colour": "#ffffff"}
   ],
   "actions": [
     {"id": "yes", "keys": ["KeyF"], "control": "#mg-task-card .verdict .up", "when": ["tagging", "step"]},

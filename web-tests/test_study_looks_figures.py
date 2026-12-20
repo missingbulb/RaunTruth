@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from test_study_contract import STUDIES, own, ROOT
+from test_study_contract import STUDIES, own, ROOT, build
 
 LAYOUT = json.load(open(os.path.join(ROOT, 'web', 'storage', 'study_layout.json')))
 SHELL = json.load(open(os.path.join(ROOT, 'web', 'formats', 'shell_looks.json')))
@@ -31,18 +31,43 @@ def part_file(study_dir, part):
     return os.path.join(study_dir, LAYOUT['looks'].replace('{part}', part))
 
 
-@pytest.mark.parametrize('path', [p for p in STUDIES if own(p).get('looks')], ids=lambda p: os.path.basename(os.path.dirname(p)))
-def test_each_look_a_study_declares_is_drawn_in_a_picture_of_its_part(path):
+LOOKING = [p for p in STUDIES if own(p).get('looks')]
+
+
+def test_the_looks_sweep_covers_the_studies_with_looks():
+    assert len(LOOKING) >= 6, [os.path.basename(os.path.dirname(p)) for p in LOOKING]
+
+
+@pytest.mark.parametrize('path', LOOKING, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_each_look_a_study_declares_is_its_own_in_exactly_one_parts_picture(path):
+    """Its part is the one whose picture draws it as its own, which the build publishes (req/setup/settings/looks); a
+    picture drawing another part's look around its own marks that drawing data-context."""
     looks, d = own(path)['looks'], os.path.dirname(path)
+    owners = build.study_layout.look_owners(d)
+    wrong = {l['key']: owners.get(l['key'], []) for l in looks if len(owners.get(l['key'], [])) != 1}
+    assert not wrong, f'looks not drawn as their own in exactly one part\'s picture: {wrong}'
+    stated = {l['key']: (l['part'], owners[l['key']]) for l in looks if 'part' in l and owners[l['key']] != [l['part']]}
+    assert not stated, f'a part stated against its picture: {stated}'
+    published = build.published_study(d)['looks']
+    assert all(l.get('part') == owners[l['key']][0] for l in published), published
     keys = {l['key'] for l in looks} | {l['key'] for l in SHELL}
-    for part in sorted({l['part'] for l in looks}):
+    for part in sorted({owners[l['key']][0] for l in looks}):
         f = part_file(d, part)
-        assert os.path.exists(f), f'{os.path.relpath(f, ROOT)}: the pictures of the study\'s {part} looks'
-        drawn = set(USED.findall(''.join(pictures(f))))
-        missing = sorted(l['key'] for l in looks if l['part'] == part and l['key'] not in drawn)
-        assert not missing, f'{os.path.relpath(f, ROOT)} draws none of {missing}'
-        unknown = sorted(drawn - keys)
+        unknown = sorted(set(USED.findall(''.join(pictures(f)))) - keys)
         assert not unknown, f'{os.path.relpath(f, ROOT)} draws {unknown}, which the study does not declare'
+
+
+def test_a_look_drawn_around_another_parts_belongs_to_the_part_drawing_it_as_its_own(tmp_path):
+    os.makedirs(tmp_path / 'web' / 'looks')
+    pic = '<svg xmlns="http://www.w3.org/2000/svg"><svg viewBox="0 0 9 9">{}</svg></svg>'
+    (tmp_path / 'web' / 'looks' / 'view.svg').write_text(pic.format('<path stroke="var(--look-a)"/><path stroke="var(--look-b)"/>'))
+    (tmp_path / 'web' / 'looks' / 'edit.svg').write_text(pic.format(
+        '<g data-context=""><path stroke="var(--look-a)"/></g><path stroke="var(--look-b)" style="stroke-width:var(--look-c-w)"/>'))
+    (tmp_path / 'web' / 'looks' / 'ring.svg').write_text(pic.format('<path stroke="var(--look-d)"/>'))
+    looks = [{'key': k, 'label': k} for k in 'abcd']
+    assert build.study_layout.look_owners(str(tmp_path)) == {'a': ['view'], 'b': ['edit', 'view'], 'c': ['edit']}
+    (tmp_path / 'study.json').write_text(json.dumps({'title': 'X', 'looks': looks}))
+    assert [l.get('part') for l in build.published_study(str(tmp_path))['looks']] == ['view', None, 'edit', None]
 
 
 def test_the_shells_own_looks_are_drawn_in_its_picture():

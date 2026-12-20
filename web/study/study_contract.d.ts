@@ -106,6 +106,7 @@ export type MenuControl =
 // a colour and width the study draws over the image (req/setup/settings/looks)
 export interface StudyLook {
   readonly key: string;
+  // the part whose picture draws it as its own: the build publishes it, from the study's pictures
   readonly part: "view" | "view2d" | "edit" | "cards";
   readonly label: string;
   readonly colour?: string | { readonly dark: string; readonly light: string };

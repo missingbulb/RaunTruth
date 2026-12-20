@@ -55,13 +55,13 @@
     {"kind": "toggle", "key": "bs-show-text", "label": "Book text"}
   ],
   "looks": [
-    {"key": "books", "part": "view", "label": "Books", "colour": "#ffffff", "width": 2},
-    {"key": "current", "part": "edit", "label": "Current book", "colour": "#ffd400"},
-    {"key": "field-title", "part": "cards", "label": "Title", "colour": "#2979ff"},
-    {"key": "field-author", "part": "cards", "label": "Author", "colour": "#ff1744"},
-    {"key": "field-publisher", "part": "cards", "label": "Publisher", "colour": "#00c853"},
-    {"key": "field-volume", "part": "cards", "label": "Volume", "colour": "#00e5ff"},
-    {"key": "field-library", "part": "cards", "label": "Library mark", "colour": "#ff9100"}
+    {"key": "books", "label": "Books", "colour": "#ffffff", "width": 2},
+    {"key": "current", "label": "Current book", "colour": "#ffd400"},
+    {"key": "field-title", "label": "Title", "colour": "#2979ff"},
+    {"key": "field-author", "label": "Author", "colour": "#ff1744"},
+    {"key": "field-publisher", "label": "Publisher", "colour": "#00c853"},
+    {"key": "field-volume", "label": "Volume", "colour": "#00e5ff"},
+    {"key": "field-library", "label": "Library mark", "colour": "#ff9100"}
   ],
   "actions": [
     {"id": "right", "keys": ["Enter", "NumpadEnter"], "control": ".bs-item [data-do=\"right\"]", "when": ["tagging", "book", "!drawing"], "inField": ".bs-item", "ownControl": true},

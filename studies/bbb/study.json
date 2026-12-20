@@ -18,9 +18,9 @@
     "accept": ".tif,.tiff"
   },
   "looks": [
-    {"key": "fragments", "part": "view", "label": "Fragments", "colour": "#ffffff", "width": 1},
-    {"key": "rejected", "part": "view", "label": "Rejected fragments", "colour": "#9aa0a6"},
-    {"key": "selection", "part": "view", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
+    {"key": "fragments", "label": "Fragments", "colour": "#ffffff", "width": 1},
+    {"key": "rejected", "label": "Rejected fragments", "colour": "#9aa0a6"},
+    {"key": "selection", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
   ],
   "actions": [
     {"id": "yes", "keys": ["KeyF"], "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},

@@ -4,16 +4,16 @@
   "summary": {"mask": true},
   "results": {"measures": [{"key": "nors", "title": "NoRs"}]},
   "looks": [
-    {"key": "finalists", "part": "view", "label": "Finalists", "colour": "#ff69c8", "width": 1},
-    {"key": "rejected", "part": "view", "label": "Rejected by you", "colour": "#008cff", "width": 1},
-    {"key": "selection", "part": "view", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
-    {"key": "lines", "part": "view", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "added", "part": "view", "label": "Added NoRs", "colour": "#ffd400"},
-    {"key": "waiting", "part": "edit", "label": "Nodes to decide", "colour": "#ffffff"},
-    {"key": "current", "part": "edit", "label": "Current node", "colour": "#ffd400"},
-    {"key": "card-lines", "part": "cards", "label": "Measuring lines", "colour": "#ffffff"},
-    {"key": "card-width", "part": "cards", "label": "Width line", "colour": "#ff6b6b"},
-    {"key": "card-added", "part": "cards", "label": "Added NoR", "colour": "#d4a800"}
+    {"key": "finalists", "label": "Finalists", "colour": "#ff69c8", "width": 1},
+    {"key": "rejected", "label": "Rejected by you", "colour": "#008cff", "width": 1},
+    {"key": "selection", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
+    {"key": "lines", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "added", "label": "Added NoRs", "colour": "#ffd400"},
+    {"key": "waiting", "label": "Nodes to decide", "colour": "#ffffff"},
+    {"key": "current", "label": "Current node", "colour": "#ffd400"},
+    {"key": "card-lines", "label": "Measuring lines", "colour": "#ffffff"},
+    {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"},
+    {"key": "card-added", "label": "Added NoR", "colour": "#d4a800"}
   ],
   "modelMenu": [
     {

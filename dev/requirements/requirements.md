@@ -5226,6 +5226,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/looks` Every colour and line width a study draws over the image is the study's to set on Study Setup: declared in its `study.json` with its default, overridden in the settings file, and drawn with by the study page.
   <details>
 
+  Changed by the owner on 2026-12-20 (`req/shell/study/defaults`). A look's `part` is no longer declared: it is the part
+  whose picture draws the look as its own, which the build publishes in the `study.json` the site serves; a picture
+  drawing another part's look around its own (the model's outlines around an edit, say) marks that drawing
+  `data-context`, and every look is drawn as its own in exactly one part's picture. A look a picture draws, its own or
+  around its own, is drawn there again in a colour or width as it is chosen, and once it is written, whichever part's
+  section it was changed in. Test: `web-tests/test_study_looks_figures.py`, `web-tests/test_setup_settings_page.py`.
+
   Set by the owner on 2026-12-18 (missingbulb/RaunTruth#1563): a study's look is customization, the study owner's to
   change without a code change or a release, never a tagger's personalization. **Declared**: `study.json`'s `looks`
   lists each mark the study draws over the image, its `key`, its `part` (`view`, the model shown over the image;
