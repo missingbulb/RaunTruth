@@ -26,6 +26,13 @@ export function paintLooks(on, looks) {
   }
 }
 
+// every part's Looks panel: a look one part's picture draws around its own is drawn there as it changes too
+/** @type {Set<{ box: () => HTMLElement, draw: () => void }>} */
+const panels = new Set();
+// a look's CSS property set on every part's pictures, as it is being chosen
+/** @param {string} name @param {string} value */
+const preview = (name, value) => { for (const p of panels) p.box().style.setProperty(name, value); };
+
 /**
  * The rows of one part, in the element `where` names, in the section `section` names, hidden while the study declares none
  * @param {Lent} lent
@@ -54,7 +61,7 @@ export function panel(lent, { section, part, rows: where }) {
     saving++;
     const saved = await write({ looks: next }, said).finally(() => { saving--; });
     if (saved && manifest) manifest.looksSet = next;
-    draw();
+    for (const p of panels) p.draw();
   }
 
   // the part's pictures, each a nested <svg> of its file with the looks it draws; none where the study has no file for the part
@@ -114,7 +121,7 @@ export function panel(lent, { section, part, rows: where }) {
       const c = colour = Object.assign(document.createElement("input"), { type: "color", id: `look-${l.key}` });
       c.dataset.needsNetwork = ""; c.dataset.logAs = `the ${l.label} colour`;
       label.htmlFor = c.id;
-      c.oninput = () => box().style.setProperty(`--look-${l.key}`, c.value);
+      c.oninput = () => preview(`--look-${l.key}`, c.value);
       c.onchange = () => change(changed(l.key, { ...set[l.key], colour: c.value }), `Saved the ${l.label} colour to the study.`);
       controls.append(c);
     }
@@ -123,7 +130,7 @@ export function panel(lent, { section, part, rows: where }) {
       w.dataset.needsNetwork = ""; w.dataset.logAs = `the ${l.label} width`;
       w.setAttribute("aria-label", `${l.label} width`);
       if (!colour) label.htmlFor = w.id;
-      w.oninput = () => { const v = Number(w.value.trim()); if (w.value.trim() && isWidth(v)) box().style.setProperty(`--look-${l.key}-w`, `${v}px`); };
+      w.oninput = () => { const v = Number(w.value.trim()); if (w.value.trim() && isWidth(v)) preview(`--look-${l.key}-w`, `${v}px`); };
       w.onchange = () => {
         const v = Number(w.value.trim());
         if (!w.value.trim() || !isWidth(v)) return say().refuse(w, `A width is ${WIDTHS.min} to ${WIDTHS.max}.`);
@@ -164,6 +171,7 @@ export function panel(lent, { section, part, rows: where }) {
     if (part !== "cards" && el.hidden !== !looks.length) el.hidden = !looks.length;
   }
 
+  panels.add({ box, draw });
   return {
     el,
     mount(m) {
