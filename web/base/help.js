@@ -19,13 +19,14 @@ const rowOf = (el) => {
     .filter((c) => c.width && c.top < r.bottom && c.bottom > r.top);
 };
 
-/** @param {(selector: string) => Element | null} $ */
-// the keyboard given by the page rather than taken by the person (where a dialog starts it): no tip shows for it
+// the keyboard given by the page rather than taken by the person (where a dialog starts it, a redrawn control's
+// replacement): no tip shows for it
 /** @type {Element | null} */
 let given = null;
 /** @param {HTMLElement} el */
 export const focusQuietly = (el) => { given = el; try { el.focus(); } finally { given = null; } };
 
+/** @param {(selector: string) => Element | null} $ */
 export function helps($) {
   const box = /** @type {HTMLElement} */ ($("#tip")), helped = /** @param {{target: EventTarget | null}} e */ (e) => /** @type {HTMLElement | null | undefined} */ (/** @type {Element} */ (e.target).closest?.("[data-help]"));
   box.setAttribute("role", "tooltip");

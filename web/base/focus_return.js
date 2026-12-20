@@ -4,6 +4,7 @@
 // to the one in its place, else the nearest one still there, never the page's body.
 import { after } from "./pacing.js";
 import { work } from "./pending.js";
+import { focusQuietly } from "./help.js";
 
 // a control disabled with the keyboard on it gets it back when enabled again this soon, as one disabled while the page is
 // busy is, unless the keyboard has moved on since
@@ -97,7 +98,7 @@ export function focusReturn() {
     if (displaced && (now !== displaced.to || performance.now() - displaced.at > COMES_BACK_MS)) displaced = null;
     if (displaced) {
       const back = target(displaced.from);
-      if (back) { displaced = null; back.focus(); return; }
+      if (back) { displaced = null; focusQuietly(back); return; }
     }
     if ((now && now !== document.body && usable(now)) || !kept) return;
     // a control still in its place, the keyboard taken off it (a blur, a press that gives the keyboard to nothing):
@@ -108,7 +109,7 @@ export function focusReturn() {
     const to = (takes(back) ? back : null) || (takes(opener) ? opener : null) || nearby(kept);
     if (!to) return;
     const was = kept;
-    to.focus();
+    focusQuietly(to);
     if (el?.disabled && present(el)) displaced = { from: was, to, at: performance.now() };
   };
   document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest?.(TAKES)) kept = null; }, true);
