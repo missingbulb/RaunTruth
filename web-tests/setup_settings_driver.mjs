@@ -471,6 +471,17 @@ await section("Saves meeting a change", async () => {
   await page.context().close();
 });
 
+// a study that takes no ground truth (no Python, as the Image Viewer) has no picture of an item ringed: Tagging settings asks for none
+await section("Tagging settings of a study without ground truth", async () => {
+  const asked = [];
+  page = await settingsOpen({ study: { python: undefined }, prepare: (ctx) => ctx.on("request", (r) => asked.push(r.url())) });
+  await aspect(page, "tagging");
+  await idle(page);
+  const ring = asked.filter((u) => u.includes("/looks/ring.svg"));
+  await check(!ring.length, "a study without ground truth: Tagging settings asks for no picture of an item ringed", ring);
+  await page.context().close();
+});
+
 // a page of its own, as it ends signed out: signed out in another tab as a promotion is written, the write held for it
 await section("A promotion meeting a sign-out", async () => {
   studyFile({ stage: "Develop" });
