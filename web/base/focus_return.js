@@ -11,7 +11,7 @@ const SINCE_CLICK_MS = 1000, FOCUS_KEPT = 30, COMES_BACK_MS = 10000;
 const PRESSABLE = "button, a, summary, input, select, [role=button], [role=menuitem], [role=tab]";
 // what a click can give the keyboard to; a click on anything else leaves it on the body, by the person's choice
 const TAKES = "button, a[href], summary, input, select, textarea, label, [tabindex], [contenteditable]";
-const FOCUSABLE = "button, a[href], summary, input, select, textarea, [tabindex]:not([tabindex='-1']), [contenteditable]";
+export const FOCUSABLE = "button, a[href], summary, input, select, textarea, [tabindex]:not([tabindex='-1']), [contenteditable]";
 
 // what finds an element again once a redraw has replaced it: its place among the look-alikes under its nearest
 // ancestor with an id; it holds the page's elements weakly, so what a redraw removed is not kept alive by it
@@ -44,7 +44,7 @@ const blocked = (el) => { const modal = document.querySelector("dialog:modal"); 
 const present = (el) => el?.isConnected && el.checkVisibility?.({ visibilityProperty: true }) !== false && !el.closest("[inert]") && !blocked(el)
   && el.closest("dialog")?.open !== false;
 /** @param {Disableable | null | undefined} el */
-const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
+export const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
 // usable, and still a place for the keyboard: a list that takes it only while it scrolls takes it no more once it does not
 /** @param {Element | null | undefined} el */
 const takes = (el) => usable(el) && (/** @type {Element} */ (el).matches(FOCUSABLE) || /** @type {Element} */ (el).scrollHeight > /** @type {Element} */ (el).clientHeight

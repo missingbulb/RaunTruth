@@ -53,6 +53,7 @@ import { logView } from "../shell/log_view.js";
 import { dialogMotion } from "../base/dialog_motion.js";
 import { foldMotion } from "../base/fold_motion.js";
 import { focusReturn } from "../base/focus_return.js";
+import { dialogStart } from "../base/dialog_start.js";
 import { truthTagger, LOCAL_GT } from "./truth/truth_tagger.js";
 import { truthHistory } from "./truth/truth_history.js";
 import { truthDrafts, dropOldDrafts } from "./truth/truth_drafts.js";
@@ -443,6 +444,7 @@ unloading.onchange = () => { writeJSON(UNLOAD_PYTHON, unloading.checked); unload
 dialogMotion(still);
 foldMotion();
 focusReturn();
+dialogStart();
 
 $("#sb-net").onclick = () => usage("network");
 $("#sb-cpu").onclick = () => usage("cpu");

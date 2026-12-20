@@ -59,7 +59,6 @@ export function tagDialog({ $ }) {
       $("#tag-dlg-what").hidden = a.mode !== "folder";
       go.textContent = a.mode === "folder" ? "Tag" : a.mode === "rename" ? "Rename" : "Take off";
       dlg.showModal();
-      (typing ? text : go).focus();
     },
   };
 }
