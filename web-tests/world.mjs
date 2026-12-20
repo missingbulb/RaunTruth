@@ -32,6 +32,7 @@
 //   w.driveThrottles()                                   Google refuses the site's downloads, details still answered; (false): no more
 //   await device.goesOffline(page) / backOnline(page)   the network gone, and back; goesOffline(page, { cutting: true }) under
 //     work the test holds back
+//   await device.googleRefusesTokens()                  Google refuses the tokens it gave, the page's record of them still live
 //   await device.signedOutElsewhere(page)               signed out of Google in another tab of the site's, page shown signed out; signedOutElsewhere(page,
 //     { cutting: true }) under work the test holds back
 //   w.driveAnswersInPages(1)                             each listing answered in pages of one entry, the first empty; null: in one page
@@ -490,6 +491,9 @@ export function world(browser, origin) {
             localStorage.setItem("rauntruth-google-sign-in", JSON.stringify(s));
           });
         },
+        // Google refuses every token so far while the page's record of the sign-in still says it lasts: the page learns it
+        // only from a refusal
+        async googleRefusesTokens() { await atRest(); google.revokeAll(); },
         // the network gone for the device, on a page of the site's it has open; backOnline: it is back. cutting: under work
         // the test holds back (held.mjs), which then meets the network gone
         async goesOffline(page, { cutting = false } = {}) { if (!cutting) await atRest(); await page.context().setOffline(true, { cutting }); },

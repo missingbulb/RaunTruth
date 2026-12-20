@@ -12,6 +12,7 @@
 import { accepts, isTiff, previewedHere } from "../formats/accepts.js";
 import { isVsi, pairBytes } from "../formats/vsi.js";
 import { work } from "../base/pending.js";
+import { random } from "../base/random.js";
 import { html } from "../base/dom.js";
 import { Answer, Pending, ok } from "./outcomes.js";
 import { throttle } from "./drive_throttle.js";
@@ -128,7 +129,7 @@ const encode = (t) => new TextEncoder().encode(t);
  * @returns {Promise<{ headers: Record<string, string>, body: ArrayBuffer }>}
  */
 export async function multipart(details, file, type) {
-  const cut = "rauntruth-" + Math.random().toString(36).slice(2);
+  const cut = "rauntruth-" + random().toString(36).slice(2);
   const head = encode(`--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(details)}\r\n--${cut}\r\nContent-Type: ${type}\r\n\r\n`);
   const content = typeof file === "string" ? encode(file) : new Uint8Array(await file.arrayBuffer());
   const tail = encode(`\r\n--${cut}--\r\n`);
@@ -630,7 +631,7 @@ export const remote = (() => {
     /** @type {(BatchAnswer | null)[]} */
     const out = [];
     for (let at = 0; at < calls.length; at += BATCH_CALLS) {
-      const cut = "rauntruth-" + Math.random().toString(36).slice(2), part = calls.slice(at, at + BATCH_CALLS);
+      const cut = "rauntruth-" + random().toString(36).slice(2), part = calls.slice(at, at + BATCH_CALLS);
       const body = part.map((c, k) => `--${cut}\r\nContent-Type: application/http\r\nContent-ID: <item${k}>\r\n\r\nGET /drive/v3/${c}${c.includes("?") ? "&" : "?"}supportsAllDrives=true HTTP/1.1\r\n\r\n`).join("") + `--${cut}--`;
       const r = await get(BATCH, { method: "POST", headers: { "content-type": `multipart/mixed; boundary=${cut}` }, body: encode(body) });
       if (!r.ok) throw refused(r, "batch request");

@@ -926,13 +926,6 @@
     "parent": "The tip card"
    },
    {
-    "name": "The plug for the project",
-    "select": "#plug",
-    "control": false,
-    "box": false,
-    "parent": "Empty view's text"
-   },
-   {
     "name": "Image",
     "select": "#stage",
     "control": false,
@@ -1997,7 +1990,6 @@
       "Show me": null,
       "Don't show this again": "on",
       "Turn tips off": "on",
-      "The plug for the project": "gone",
       "Image": "gone",
       "Image's canvas": "gone",
       "Image zoomed out": "gone",
@@ -2266,7 +2258,6 @@
       "Show me": "gone",
       "Don't show this again": "gone",
       "Turn tips off": "gone",
-      "The plug for the project": "gone",
       "Image": "on",
       "Image's canvas": "on",
       "Image zoomed out": "gone",
