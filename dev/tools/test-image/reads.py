@@ -30,6 +30,8 @@ NOT_THE_REPOS = ('.git', 'node_modules', '.pytest_cache')
 PYC = re.compile(r'^(.*?)__pycache__/([^/.]+)\.[^/]+\.pyc$')
 JS_IMPORT = re.compile(r'''(?:import\s+(?:[^'"()]*?\sfrom\s+)?|export\s+[^'"]*?\sfrom\s+|import\s*\(\s*)["'](\.{1,2}/[^"']+)["']''')
 LISTS = ('ls-files', 'ls-tree', 'grep')
+# folders the checks bar the rest of the repo from naming, so the map names none of their files
+BARRED = re.compile(r'^(\.claudinite|product-wiki)/')
 
 
 def within(path, root=ROOT):
@@ -248,6 +250,8 @@ def fold(records, files, edges):
     made, everyone, own, shared, written = {}, set(), {}, {}, {}
 
     def named(kind, path):
+        if BARRED.match(path):
+            return None
         if kind == 'l':
             return path if path == EVERYWHERE else path + '/' if path in dirs else None
         return path if kind in 'ri' and path in files else None
@@ -316,7 +320,7 @@ def pruned(found, files):
     """The map with what the tree no longer holds taken out: a file, a folder nothing in it is tracked, a test whose
     file went."""
     have = set(files)
-    kept = lambda f: f == EVERYWHERE or (any(t.startswith(f) for t in have) if f.endswith('/') else f in have)
+    kept = lambda f: f == EVERYWHERE or not BARRED.match(f) and (any(t.startswith(f) for t in have) if f.endswith('/') else f in have)
     reads = {t: {f for n in ns for f in found['sets'][n] if kept(f)} for t, ns in found['tests'].items() if t.split('::')[0] in have}
     return _sets(reads, [f for f in found['all'] if kept(f)])
 
