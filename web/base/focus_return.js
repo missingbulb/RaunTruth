@@ -102,9 +102,10 @@ export function focusReturn() {
     if ((now && now !== document.body && usable(now)) || !kept) return;
     // a control still in its place, the keyboard taken off it (a blur, a press that gives the keyboard to nothing):
     // left on the body
-    if (!kept.moved && takes(kept.ref.deref())) { kept = null; return; }
+    if (!kept.moved && usable(kept.ref.deref())) { kept = null; return; }
     const el = kept.ref.deref(), dialog = kept.dialog?.deref(), from = dialog && !dialog.open && openers.get(dialog);
-    const to = [target(kept), from && target(from)].find(takes) || nearby(kept);
+    const back = target(kept), opener = from ? target(from) : null;
+    const to = (takes(back) ? back : null) || (takes(opener) ? opener : null) || nearby(kept);
     if (!to) return;
     const was = kept;
     to.focus();
@@ -113,6 +114,8 @@ export function focusReturn() {
   document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest?.(TAKES)) kept = null; }, true);
   document.addEventListener("focusout", (e) => {
     if (e.relatedTarget) return;
+    // let go as it stopped being a place for the keyboard, not by the person: as good as gone, wherever it is by the look
+    if (kept && kept.ref.deref() === e.target && !takes(/** @type {Element} */ (e.target))) kept.moved = true;
     const end = work.begin("a look at where the keyboard fell");
     after(0, () => { end(); keep(); });
   });
