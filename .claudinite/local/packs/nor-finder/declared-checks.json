@@ -548,7 +548,7 @@
     "on_fail": "block",
     "failureMessage": "a model holds what the algorithm found and nothing is a \"candidate\" in it: every emitted element is a model element, its doubt a hint beside it (req/shell/study/model-schema)",
     "fix": "name it for what it is: a model element, a node, a vessel, a hint; where the word is generic computer vision or plain English, end the line `word-ban waived: <why>`",
-    "scanFiles": "/^(?!studies\\/nor\\/lab\\/(?:ledger|history)\\.md$|studies\\/[^/]+\\/docs\\/|studies\\/[^/]+\\/lab\\/LEDGER\\.md$|studies\\/[^/]+\\/web\\/development_history\\.json$|web\\/version_history\\.md$|web\\/www\\/)(web|studies|lab|web-tests)\\/.*\\.(m?js|py|json|html|css|md)$/",
+    "scanFiles": "/^(?!studies\\/nor\\/lab\\/(?:ledger|history)\\.md$|studies\\/[^/]+\\/docs\\/|studies\\/[^/]+\\/lab\\/LEDGER\\.md$|studies\\/[^/]+\\/web\\/development_history\\.json$|web\\/version_history\\.md$|web\\/www\\/|lab\\/(?:recipe_book|trick_pool|improvement)\\/)(web|studies|lab|web-tests)\\/.*\\.(m?js|py|json|html|css|md)$/",
     "matchLines": [
       {
         "match": "/candidat/i",

@@ -27,7 +27,7 @@ def test_a_study_its_tests_and_research_the_page_tests_and_the_dev_tools_are_not
         'studies/x/lab/grade.py': 'x = 1\n',
         'web-tests/image_open.py': 'x = 1\n',
         'dev/tools/build/build.py': 'x = 1\n',
-        'dev/tools/trick_pool/tricks.py': 'x = 1\n',
+        'lab/trick_pool/tricks.py': 'x = 1\n',
         'dev/tools/test-image/quick.py': 'x = 1\n',
         'dev/tools/google_guide/make_images.py': 'x = 1\n',
         'lab/run.py': 'x = 1\n',

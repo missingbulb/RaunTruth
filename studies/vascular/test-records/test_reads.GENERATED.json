@@ -405,7 +405,7 @@
 ]
 },
 "tests": {
-"dev/tools/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
+"lab/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
 "5a86e283"
 ],
 "studies/vascular/algorithm-tests/test_extract_bridge.py::test_the_page_runs_the_extraction": [

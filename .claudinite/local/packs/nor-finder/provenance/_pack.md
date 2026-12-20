@@ -88,3 +88,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1604
+
+## 2026-12-20 · scope-changed · the lab's elements left for the new local pack lab
+- **Reason:** the owner gave the lab one home; the routing's excludes names it.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the pack manifest's ruleRoutingGuidance.

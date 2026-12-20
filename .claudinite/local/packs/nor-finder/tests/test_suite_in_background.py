@@ -28,7 +28,7 @@ SUITE = 'python3 -m pytest web-tests studies -n auto --dist worksteal > /tmp/acm
 
 @pytest.mark.parametrize('tool_input', [{'command': SUITE}, {'command': SUITE, 'run_in_background': False},
                                         {'command': 'cd acme && pytest -q -n 4 lab'},
-                                        {'command': 'python3 -m pytest web-tests studies dev/tools/trick_pool'},
+                                        {'command': 'python3 -m pytest web-tests studies lab/trick_pool'},
                                         {'command': 'sh dev/tools/test-image/run.sh rauntruth-tests'},
                                         {'command': 'python3 dev/tools/test-image/quick.py --with test_acme affected > /tmp/acme.log'}],
                          ids=['unset', 'false', 'chained', 'serial-suite', 'test-image', 'every-test-a-change-reaches'])

@@ -1,0 +1,14 @@
+## 2026-12-09 · born · weekly improvement round
+- **Source:** owner asked for the improvement process "to run weekly and see what we gain"; the
+  weekly run's network reach (web search and reading, PyPI, model weights up to ~200 MB) approved by
+  the owner the same day.
+- **Mechanism:** a scheduled agent task, at most weekly, held while the last round's pull request
+  awaits the owner; no movement gate, since what it scouts changes outside the repo.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
+## 2026-12-20 · moved · from the local pack nor-finder into the new local pack lab
+- **Reason:** the owner gave the lab one home: its tooling in lab/, its rules, skills and task in a pack of their own.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the same carrier and trigger, in the lab pack.
