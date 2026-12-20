@@ -202,12 +202,13 @@ def test_a_study_names_files_that_exist(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_its_stage_and_steps(path):
-    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed: a study with a
-    root is in the stage its settings file names, so its study.json names none; one without, outside the stages, names
-    null."""
+    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed: a real study
+    with a root is in the stage its settings file names, so its study.json names none (the tests' own study names the one
+    its root's absent settings file would); one without, outside the stages, names null."""
     m = manifest(path)
     if 'root' in m:
-        assert 'stage' not in m, "a study with a root is in the stage its settings file names, not its study.json's"
+        if os.path.realpath(os.path.dirname(os.path.dirname(path))) == os.path.realpath(os.path.join(ROOT, 'studies')):
+            assert 'stage' not in m, "a study with a root is in the stage its settings file names, not its study.json's"
         # req/shell/ground-truth/folders: its ground-truth folders are under its root, named there, not here
         assert not {'submissions', 'curated', 'label'} & m.get('groundTruth', {}).keys(), "the root's settings file names the ground-truth folders"
     else:
