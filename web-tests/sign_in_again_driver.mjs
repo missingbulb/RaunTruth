@@ -130,6 +130,24 @@ await check(after.kept === null && !after.open && /not signed in/.test(after.who
 await shot(page, "5-logged-out.png");
 await page.context().close();
 
+// ---- (d) a setting changed after Google stopped taking the token, its save waiting for the user to sign back in, then Log Out:
+// the save ends quietly, the setting kept on the device (#1713)
+page = await visit("");
+await page.waitForFunction(() => $("#status").textContent.startsWith("Ready"));
+await w.device().googleRefusesTokens();
+let theme;
+await expecting(/401/, async () => {
+  await page.click("#theme");
+  theme = await page.evaluate(() => localStorage.getItem("rauntruth-theme"));
+  await page.waitForFunction(() => [...document.querySelectorAll('#sb-calls .net-call[data-server="store"]')].some((c) => /settings.*sign back in/.test(c.textContent)),
+    null, { timeout: LOAD });
+  await page.click("#user-menu > summary");
+  await page.click("#sign-out");
+  await idle(page);
+});
+await check(await page.evaluate(() => localStorage.getItem("rauntruth-theme")) === theme, "a setting whose save Log Out cut short stays on the device, with no warning");
+await page.context().close();
+
 // ---- (e) background work with the token run out shows no overlay: Study Setup's checks when the network comes back wait, the status
 // bar saying so, and go on once the person signs back in by a click that reads Drive: a control of the test's own, reading Drive the
 // way any of the page's controls does
