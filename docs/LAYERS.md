@@ -113,17 +113,12 @@ whose count stays high by design says so in its `why` beside the count. `scales:
 counts equal at both sizes, and is set by hand once the page earns it. Read a failure as `<scenario> <size>
 <count>: now, above the recorded`; `mutations.<region>` names the part of the page that was rewritten.
 
-Time and memory are a trend, never a gate. After a change that claims or fears a rendering cost, append a row per
-study to its `render_timings.json` (a study's in its `test-records/`, the test study's in `dev/tools/perf/`),
-naming what was measured:
+Time and memory are never gated and never kept: the counts are the gate. To see them, on a change that claims or
+fears a rendering cost, measure both sides on one machine and read the two prints side by side:
 
 ```
-RENDER_WHAT="after layers" python3 web-tests/render_cost.py record
+python3 web-tests/render_cost.py time
 ```
-
-A row compares only with rows recorded on the same test harness: the tests' own fakes run in the page and move its
-time and heap with no change to the page. The rows from "after layers, with the tests' clock and motion fakes" on are
-recorded with the page's quiet spells on the test's clock and its motions played faster (`req/checks/test-waits`).
 
 The watched state's own cost, apart from any drawing, on lists of 272 to 27,200 items: its counts are held by
 `web-tests/test_watched_state_js.py`, and its times printed by
