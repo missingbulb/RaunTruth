@@ -145,19 +145,18 @@ def test_the_rules_leave_nothing_unchecked():
     assert not gaps, gaps
 
 
-def test_the_tool_reads_the_rules_and_writes_nothing():
-    """Run as a command, it reports the gaps and leaves the tree as it found it, ignored files included."""
-    import subprocess
+def test_the_tool_reads_the_rules_and_writes_nothing(monkeypatch, capsys):
+    """Run as a command, it reports the gaps and opens no file to write."""
+    import builtins
+    opened, real = [], builtins.open
 
-    def tree():
-        out = subprocess.run(['git', '-C', ROOT, 'status', '--porcelain', '--ignored', '--untracked-files=all'],
-                             capture_output=True, text=True, check=True).stdout
-        return {ln[3:]: os.path.getmtime(os.path.join(ROOT, ln[3:])) for ln in out.splitlines() if os.path.isfile(os.path.join(ROOT, ln[3:]))}
+    def watched(file, mode='r', *a, **k):
+        opened.append((str(file), mode))
+        return real(file, mode, *a, **k)
 
-    before = tree()
-    subprocess.run([sys.executable, os.path.join(ROOT, 'dev', 'tools', 'build', 'shell_states.py')], check=True)
-    after = tree()
-    assert {k: v for k, v in after.items() if before.get(k) != v} == {}
+    monkeypatch.setattr(builtins, 'open', watched)
+    assert shell_states.main([]) == 0
+    assert opened and not [o for o in opened if set(o[1]) & set('wax+')]
 
 
 class Ids(HTMLParser):

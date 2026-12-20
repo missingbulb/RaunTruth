@@ -4,7 +4,8 @@
 // the rules expect; after its last state, the path EXPECT marks to switch, one a study, goes to another study and back, each
 // page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. RENDERS: a directory for
 // pictures of the states, arrows pointing at the elements that changed there; PICTURED, every (each state, and an index.html of
-// them all) or wrong (a state where an element is not what the rules say) (req/checks/shell-states/renders).
+// them all), wrong (a state where an element is not what the rules say) or unapproved (a state where a case not the owner's
+// decides an element, marked, and review.json of them) (req/checks/shell-states/renders).
 // Optional STYLES: a directory for each state's looks, a folder each holding styles.json (page_styles.mjs) and dom.txt
 // (page_snapshot.mjs), which dev/tools/build/style_diff.py compares between two walks.
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
@@ -186,7 +187,17 @@ const arrows = (page, marks) => page.evaluate(([marks, ARROW, WRONG]) => {
   Object.assign(svg.style, { position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 2147483647 });
   svg.innerHTML = `<defs>${[ARROW, WRONG].map((c, i) => `<marker id="tip${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`;
   const W = innerWidth, H = innerHeight;
-  for (const { box, wrong, was } of marks) {
+  for (const { box, wrong, was, n } of marks) {
+    if (n) {
+      // to review: the element framed, and its number beside it, keyed to the list that names it
+      const c = wrong ? WRONG : ARROW, frame = document.createElementNS(ns, "rect"), tag = document.createElementNS(ns, "g");
+      Object.entries({ x: box.x - 3, y: box.y - 3, width: Math.max(box.w, 4) + 6, height: Math.max(box.h, 4) + 6, rx: 4, fill: "none",
+        stroke: c, "stroke-width": 3 }).forEach(([k, v]) => frame.setAttribute(k, v));
+      const cx = Math.max(13, Math.min(W - 13, box.x - 3)), cy = Math.max(13, Math.min(H - 13, box.y - 3));
+      tag.innerHTML = `<circle cx="${cx}" cy="${cy}" r="11" fill="${c}" stroke="white" stroke-width="2"/><text x="${cx}" y="${cy + 4.5}" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="700" font-size="13">${n}</text>`;
+      svg.append(frame, tag);
+      continue;
+    }
     const tx = box.x + Math.min(box.w / 2, 24), ty = box.y + Math.min(box.h / 2, 12);
     const sx = Math.max(8, Math.min(W - 8, tx + (tx > W / 2 ? -70 : 70))), sy = Math.max(8, Math.min(H - 8, ty + (ty > 60 ? -45 : 45)));
     const c = wrong ? WRONG : ARROW, line = document.createElementNS(ns, "line");
@@ -320,10 +331,13 @@ const walk = async (k, p) => {
       fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
       fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
     }
-    if (pictured === "every" || wrong.size) {
-      // what changed here; on the first state, with nothing before it, what shows folded or disabled
+    const unapproved = Object.keys(s.unapproved ?? {});
+    if (pictured === "unapproved" ? unapproved.length : pictured === "every" || wrong.size) {
+      // what changed here; on the first state, with nothing before it, what shows folded or disabled; to review,
+      // what a case not the owner's decides here
       const marks = [];
-      for (const e of elements) {
+      if (pictured === "unapproved") unapproved.filter((n) => now[n].box).forEach((n, k) => marks.push({ box: now[n].box, wrong: wrong.has(n), n: k + 1 }));
+      for (const e of pictured === "unapproved" ? [] : elements) {
         const changed = before ? before[e.name].seen !== now[e.name].seen : ["off", "folded"].includes(now[e.name].seen);
         if (!changed && !wrong.has(e.name)) continue;
         // only the outermost of what changed together: a box going takes what is in it with it
@@ -335,16 +349,18 @@ const walk = async (k, p) => {
       await arrows(page, marks);
       await page.screenshot({ path: path.join(renders, file + ".png") });
       await unarrow(page);
-      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong] });
+      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong], state: i, unapproved: s.unapproved,
+        seen: Object.fromEntries(unapproved.map((n) => [n, now[n].seen])), boxes: Object.fromEntries(unapproved.map((n) => [n, now[n].box ?? null])) });
     }
     before = now;
   }
-  index.push({ root: `${p.study} · ${p.root}`, shots });
+  index.push({ root: `${p.study} · ${p.root}`, study: p.study, path: p.root, actions: p.actions, shots });
   if (p.switch) await awayAndBack(page, p, opened);
   await page.context().close();
 };
 for (const [k, p] of paths) await walk(k, p);
 
+if (pictured === "unapproved") fs.writeFileSync(path.join(renders, "review.json"), JSON.stringify(index));
 if (pictured === "every") {
   const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   fs.writeFileSync(path.join(renders, "index.html"), `<!doctype html><meta charset="utf-8"><title>Shell states</title>

@@ -1,8 +1,9 @@
 """req/checks/shell-states, req/checks/shell-states/renders: every state the paths reach, walked in a browser on the study
 each opens against a stand-in Google (shell_states_driver.mjs), each element what the rules say there. A stand-in
 worker answers for each study what its own Python answers on loading and on opening the image. With
-SHELL_STATES_RENDERS set every state is pictured there; without it, only a state that is not what the rules say, in
-the test's own temporary directory. Each study walking paths
+SHELL_STATES_RENDERS set every state is pictured there; with SHELL_STATES_REVIEW, each state where a case not the
+owner's decides an element, those elements marked, and review.json of them, for the owner's review; without either,
+only a state that is not what the rules say, in the test's own temporary directory. Each study walking paths
 of its own is a case of its own, from its own expectations (req/checks/shell-states/per-study), and the shell's paths
 are walked in shards beside them, one browser each; with SHELL_STATES_RENDERS set, every path in one, so its index.html
 shows them all. With SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for
@@ -28,7 +29,7 @@ import shell_states  # noqa: E402  (the build tool's, which computes each study'
 
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
-WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES'))
+WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES') or os.environ.get('SHELL_STATES_REVIEW'))
 # {id: expectations}, the shell's study's first: computed from the tracked rules
 EXPECTS = shell_states.expectations()
 SHELL = next(iter(EXPECTS))
@@ -124,9 +125,10 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, case):
     z, y, x = np.mgrid[0:6, 0:40, 0:50]
     stack = root / 'stack.tif'
     tifffile.imwrite(stack, np.stack([(x * 5 + z * 10).astype(np.uint8), (y * 6).astype(np.uint8)], axis=1), imagej=True, metadata={'axes': 'ZCYX'})
-    # every state pictured where asked for, else only one that is not what the rules say
-    every = os.environ.get('SHELL_STATES_RENDERS')
-    renders, pictured = every or str(tmp_path / 'renders'), 'every' if every else 'wrong'
+    # every state pictured where asked for, or each a case not the owner's decides, else only one not as the rules say
+    every, review = os.environ.get('SHELL_STATES_RENDERS'), os.environ.get('SHELL_STATES_REVIEW')
+    renders = every or review or str(tmp_path / 'renders')
+    pictured = 'every' if every else 'unapproved' if review else 'wrong'
     looks = os.environ.get('SHELL_STATES_STYLES')
     expect, file, shard = walked(case, tmp_path / 'expect.json')
     run('shell_states_driver.mjs', own_answers(answers[0], png, str(root / 'one.tif'), str(stack), tmp_path / 'answers.json', [expect]),

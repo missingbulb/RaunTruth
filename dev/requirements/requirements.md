@@ -5733,7 +5733,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   a dashed arrow points where an element was before it went, and a red one at an element that is not what the
   rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere;
   without `SHELL_STATES_RENDERS`, only a state where an element is not what the rules say is pictured, in the
-  test's own temporary folder. Test: `web-tests/test_shell_states_page.py`.
+  test's own temporary folder. With `SHELL_STATES_REVIEW` set, each state where a tentative or undecided case decides
+  an element is pictured there, each of those elements framed and numbered, with `review.json` saying which and where, for the owner to approve the
+  cases a few pictures at a time (set by the owner on 2026-12-20). Test: `web-tests/test_shell_states_page.py`.
   </details>
 
 - `req/checks/spec-layout` The shell's requirements are in one spec, and each study's in its own folder.
