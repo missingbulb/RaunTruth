@@ -2,30 +2,32 @@
   "about": "The Microglia Finder in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study.",
   "grafts": [
     {"under": "Summary", "tree": [
-      {"name": "The microglia summary", "select": "#mg-summary", "req": "req/microglia/truth/summary", "unwalked": "the Summary box shows once the image carries a model, and no path runs the finder"}
+      {"name": "The microglia summary", "select": "#mg-summary", "req": "req/microglia/truth/summary"}
     ]},
     {"under": "Analysis Tasks", "tree": [
-      {"name": "The microglia tasks", "select": "#mg-tasks", "req": "req/microglia/truth/tasks", "unwalked": "the Analysis Tasks box shows while annotating with a model, and no path runs the finder"},
-      {"name": "Missed microglia check", "select": "#mg-area-check", "req": "req/microglia/truth/tasks", "unwalked": "shows on an area's check, and no path walks to one",
+      {"name": "The microglia tasks", "select": "#mg-tasks", "req": "req/microglia/truth/tasks"},
+      {"name": "Missed microglia check", "select": "#mg-area-check", "req": "req/microglia/truth/tasks",
         "rule": [
-          {"is": "hidden", "approval": "tentative"}
+          {"when": {"walked": [false]}, "is": "hidden", "approval": "tentative", "about": "while the walk is on the first area's item, where it opens"},
+          {"is": "shown", "approval": "tentative", "about": "once the walk is past the area's items, at its check"}
         ],
         "children": [
           {"name": "No missed microglia here", "select": "#mg-area-ok", "control": true, "req": "req/microglia/truth/tasks"}
         ]
       },
-      {"name": "Microglia task tools", "select": "#mg-task-tools", "req": "req/microglia/truth/tasks", "unwalked": "shows on the open area's row, and no path runs the finder",
+      {"name": "Microglia task tools", "select": "#mg-task-tools", "req": "req/microglia/truth/tasks",
         "rule": [
-          {"is": "hidden", "approval": "tentative"}
+          {"is": "shown", "approval": "tentative", "about": "once the run has given the walk its first area"}
         ],
         "children": [
-          {"name": "Microglia Back", "select": "#mg-task-back", "control": true, "req": "req/microglia/truth/tasks"},
+          {"name": "Microglia Back", "select": "#mg-task-back", "control": true, "req": "req/microglia/truth/tasks", "rule": [{"when": {"walked": [true]}, "is": "shown", "approval": "tentative", "about": "once the walk has moved on, back to where it was"}, {"is": "disabled", "approval": "tentative", "about": "at the step the walk opens on"}]},
           {"name": "Microglia Skip", "select": "#mg-task-skip", "control": true, "req": "req/microglia/truth/tasks"}
         ]
       },
-      {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks", "unwalked": "shows a cell to decide, and no path runs the finder",
+      {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks",
         "rule": [
-          {"is": "hidden", "approval": "tentative"}
+          {"when": {"walked": [false]}, "is": "shown", "approval": "tentative", "about": "the first area's item, where the walk opens"},
+          {"is": "hidden", "approval": "tentative", "about": "past the area's items, at its check"}
         ],
         "children": [
           {"name": "The microglia task's stage", "select": "#mg-task-stage", "req": "req/microglia/truth/tasks",
@@ -43,11 +45,27 @@
       }
     ]}
   ],
+  "differ": {
+    "Tasks' counters": {"steady": "its tasks, the areas, say no count on every path", "rule": [
+      {"is": "hidden", "approval": "tentative", "req": "req/shell/ground-truth/tasks", "about": "its tasks, the areas, say no count: each is its part of the bar alone"}
+    ]},
+    "Minimap": {"rule": [
+      {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas"},
+      {"is": "hidden", "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"}
+    ]},
+    "Minimap's areas": {"rule": [
+      {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map"},
+      {"is": "hidden", "unwalked": "the minimap is hidden with them"}
+    ]}
+  },
+  "samples": "web-tests/state_samples.py",
   "roots": {
     "signed out": {"stage": "Develop", "signedIn": false},
-    "signed in": {"stage": "Develop", "signedIn": true}
+    "signed in": {"stage": "Develop", "signedIn": true},
+    "Annotator": {"stage": "Develop", "signedIn": true, "maySave": true}
   },
   "paths": [
-    {"root": "signed in", "actions": ["load"]}
+    {"root": "signed in", "actions": ["load"]},
+    {"root": "Annotator", "actions": ["load", "scratch", "count", "next"]}
   ]
 }

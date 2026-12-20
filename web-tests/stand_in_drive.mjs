@@ -39,6 +39,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
       self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
       postMessage({ type: "held" });
     }
+    // a run the test answers itself, before the study's own Python
+    else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
     // a study ANSWERS names as live answers from its own Python, on the file it was handed last
     else if (m.type === "call" && A.live?.includes(id)) try {
       let s = ""; for (let k = 0; k < self.lastOpen.bytes.length; k += 32768) s += String.fromCharCode(...self.lastOpen.bytes.subarray(k, k + 32768));
@@ -47,7 +49,6 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
       const b = r.bytes == null ? null : bytes(r.bytes);
       postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
     } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
-    else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
     else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
   };`;
   // the studies' own Python, for the live studies' calls: one request a line, answered in turn

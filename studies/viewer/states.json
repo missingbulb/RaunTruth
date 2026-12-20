@@ -9,16 +9,10 @@
         ],
         "children": [
           {"name": "Drive link box", "select": "#viewer-link", "control": true, "req": "req/viewer/image-browser",
-            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
-            "rule": [
-              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
-            ]
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens"
           },
           {"name": "Go", "select": "#viewer-go", "control": true, "req": "req/viewer/image-browser",
-            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
-            "rule": [
-              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
-            ]
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens"
           }
         ]
       },
@@ -29,16 +23,10 @@
         ],
         "children": [
           {"name": "Up", "select": "#viewer-up", "control": true, "req": "req/viewer/image-browser",
-            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
-            "rule": [
-              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
-            ]
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens"
           },
           {"name": "Folders above", "select": "#viewer-trail", "req": "req/viewer/image-browser",
-            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
-            "rule": [
-              {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
-            ]
+            "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens"
           }
         ]
       }

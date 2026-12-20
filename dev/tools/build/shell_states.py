@@ -21,7 +21,7 @@ from build import study_dirs, study_layout, web_files
 
 # what each action leaves changed; the browser test does the same action on the page
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
-ASK = {'annotating': False, 'route': 'none', 'edited': False}
+ASK = {'annotating': False, 'route': 'none', 'edited': False, 'walked': False}
 # a page opened afresh: no image, nothing chosen, no annotation mode
 FRESH = {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, 'selected': 'nothing', 'notice': False,
          'imageFits': True, 'hasDraft': False, **ASK}
@@ -36,12 +36,14 @@ ACTIONS = {
     # annotation mode, from Start and Run, which presses the first step of a study that has one such step
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
-    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False, 'walked': False}),
     # Start New alone, the runner offered and the algorithm not run (req/shell/processing/runner)
-    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False}),
-    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
-    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
-    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
+    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False, 'walked': False}),
+    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True, 'walked': False}),
+    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False, 'walked': False}),
+    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False, 'walked': False}),
+    # the walk of the ground-truth tasks moved on from where it opened, by a sideways swipe over the image
+    'next': ('Swipe to the next', {'walked': True}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
     # an image chosen on Study Setup, which opens nothing there (req/setup/image)
@@ -63,7 +65,7 @@ ACTIONS = {
 AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
-         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False}
+         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False, 'walked': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
 # what the page shows of an element, as the browser reads it: on (shown, usable, a box open), off (shown, disabled),
 # held (shown, saying it needs the internet, req/shell/offline/default), folded (a box shown folded), gone (not
@@ -154,10 +156,10 @@ def own(n, s):
     return 'shown', 'owner', n['req'], DEFAULT
 
 
-def cells(tree, s, used, seen, key):
+def cells(tree, s, used, seen, key, unfolded=False):
     """{name: (state, approval)} for every element: its own state, unless a parent hidden or folded hides it. used
     gains (element, case) for each case deciding here; seen, those of them the browser can see decide, no parent
-    hiding the element and the case not undecided."""
+    hiding the element and the case not undecided. unfolded: as though every folded box were open."""
     out = {}
     for n, parent, _ in nodes(tree):
         state, approval, _, case = own(n, s)
@@ -166,7 +168,7 @@ def cells(tree, s, used, seen, key):
             up, up_approval = out[parent['name']]
             if up in ('hidden', 'under-hidden'):
                 state, approval = 'under-hidden', up_approval
-            elif up in ('folded', 'in-folded'):
+            elif up in ('folded', 'in-folded') and not unfolded:
                 state, approval = 'in-folded', up_approval
         if state not in ('under-hidden', 'in-folded') and approval != 'undecided':
             seen.add((key(n), case))
@@ -220,8 +222,11 @@ def build(rules, studies):
                           'actions': p['actions'],
                           'states': [{'label': label, 'expect': {k: (None if a == 'undecided' else SEEN[v]) for k, (v, a) in c.items()},
                                       # the elements a case not the owner's decides, where the browser sees it decide
-                                      'unapproved': {k: a for k, (v, a) in c.items() if a != 'owner' and v not in ('under-hidden', 'in-folded')}}
-                                     for label, c in rows]})
+                                      'unapproved': {k: a for k, (v, a) in c.items() if a != 'owner' and v not in ('under-hidden', 'in-folded')},
+                                      # and those it decides inside a folded box, seen once the box is unfolded
+                                      'folded': {k: a for k, (v, a) in cells(tree, s, set(), set(), key, True).items()
+                                                 if a != 'owner' and v != 'under-hidden' and c[k][0] == 'in-folded'}}
+                                     for (label, c), (_, s) in zip(rows, states)]})
     every = list(dict.fromkeys(every))
     case = lambda k: 'its default' if k == DEFAULT else f'case {k + 1}'
     names = list(dict.fromkeys(name for name, _ in every))

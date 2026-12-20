@@ -64,6 +64,15 @@ def test_each_state_is_one_more_action_and_each_element_shows_as_its_rules_and_i
     assert [s['unapproved'] for s in walked] == [{}, {}, {'Panel': 'undecided'}, {'Panel': 'tentative'}]
 
 
+def test_a_case_deciding_inside_a_folded_box_is_named_apart_for_review():
+    rules = copy.deepcopy(PAGE)
+    rules['tree'][0]['children'][0]['rule'][0]['approval'] = 'tentative'
+    walked, _ = expected(rules)
+    # folded, the box hides the button its tentative case decides; open or hidden, nothing is folded away
+    assert [s['folded'] for s in walked] == [{'Button': 'tentative'}, {}, {}, {}]
+    assert walked[1]['unapproved'] == {'Button': 'tentative'} and 'Button' not in walked[3]['unapproved']
+
+
 def test_a_case_no_state_reaches_is_reported():
     rules = copy.deepcopy(PAGE)
     rules['paths'][0]['actions'] = ['load']
