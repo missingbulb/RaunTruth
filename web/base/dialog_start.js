@@ -1,8 +1,10 @@
 // req/shell/dialogs/first-focus: a modal dialog opens with the keyboard where its markup says, data-starts: that
 // control, or the control chosen in that list, else its first; a list with none yet starts on the dialog's cancel and
 // gives the keyboard to its first item as it comes, until the person acts in the dialog. Escape runs the control
-// data-cancel names, as a click would, or nothing where it says "none".
+// data-cancel names, as a click would, or nothing where it says "none". The start shows no tip until the person
+// moves there.
 import { FOCUSABLE, usable } from "./focus_return.js";
+import { focusQuietly } from "./help.js";
 
 /** @param {HTMLDialogElement} d */
 const cancelOf = (d) => /** @type {HTMLElement | null} */ (d.dataset.cancel && d.dataset.cancel !== "none" ? d.querySelector(d.dataset.cancel) : null);
@@ -23,7 +25,7 @@ function startOf(d) {
 
 /** @param {HTMLDialogElement} d */
 function start(d) {
-  const put = () => { const to = startOf(d); if (to && document.activeElement !== to) to.focus(); };
+  const put = () => { const to = startOf(d); if (to && document.activeElement !== to) focusQuietly(to); };
   const watch = new MutationObserver(put);
   const stop = () => {
     watch.disconnect();
