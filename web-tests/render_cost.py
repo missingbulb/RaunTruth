@@ -41,6 +41,9 @@ SIZES = (1, 10)
 # and the 3D view's draw calls grow with the model and are held per size alone
 COUNTS = ('draws', 'items', 'loops', 'mutations', 'canvas2d', 'webgl', 'layouts', 'recalcs', 'nodes', 'listeners')
 SCALING = ('draws', 'items', 'mutations', 'layouts', 'recalcs', 'canvas2d.frames', 'webgl.frames', 'webgl.uploads')
+# counts held to each size's own record alone: the Summary's shares of the whole round to other digits on a model ten
+# times larger, so the text an edit changes there differs between sizes without the page doing more (owner, 2026-12-20)
+PER_SIZE = ('mutations.summary',)
 ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms its script, layout and style time and its ratio '
          'that over a fixed loop\'s time in the same page; never a gate (req/checks/render-cost).')
 # how many plays a recorded baseline is taken over, so that a kind of count that differs between plays is found unsteady
@@ -111,7 +114,7 @@ def scaled(path):
     head, _, rest = path.partition('.')
     if head not in COUNTS:
         path = rest
-    return any(path == k or path.startswith(k + '.') for k in SCALING)
+    return path not in PER_SIZE and any(path == k or path.startswith(k + '.') for k in SCALING)
 
 
 def judged(now, base):

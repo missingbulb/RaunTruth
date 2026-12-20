@@ -5655,7 +5655,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
   undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
   count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
-  recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
+  recorded as scaling, the counts are equal at both sizes, but for the Summary's text, held to each size's own record
+  (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are

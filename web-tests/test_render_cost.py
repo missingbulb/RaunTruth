@@ -53,6 +53,23 @@ def test_a_scenario_recorded_as_scaling_fails_on_counts_that_differ_between_size
     assert judged(now(calls), base(verdict=True))[0] == []
 
 
+def test_the_summarys_mutations_may_differ_between_sizes_held_to_each_sizes_own_record():
+    """the Summary's shares round to other digits on a model ten times larger, so its text changes are held per size"""
+    def summary(s):
+        s['verdict']['10x']['mutations']['tasks'] = 5
+        s['verdict']['1x']['mutations']['summary'] = 45
+        s['verdict']['10x']['mutations']['summary'] = 38
+    b = base(verdict=True)
+    b['scenarios']['verdict']['10x']['mutations']['tasks'] = 5
+    b['scenarios']['verdict']['1x']['mutations']['summary'] = 45
+    b['scenarios']['verdict']['10x']['mutations']['summary'] = 38
+    assert judged(now(summary), b)[0] == []
+    def grown(s):
+        summary(s)
+        s['verdict']['10x']['mutations']['summary'] = 39
+    assert judged(now(grown), b)[0] == ['verdict 10x mutations.summary: 39, above the 38 recorded']
+
+
 def test_standing_idle_and_an_undone_edit_leaving_nodes_fail_unless_the_baseline_says_why():
     def busy(s):
         s['idle']['1x']['recalcs'] = 1
