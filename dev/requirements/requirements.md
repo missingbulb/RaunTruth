@@ -5779,8 +5779,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   holds is no cell: its handler is there for the type alone, and the census lists it apart as one that cannot arise. Set
   by the owner on 2026-12-17: for a read, a sign-in that lost its access is absorbed, as the page asks for the sign-in
   again before it reads. A contract test under Node plays
-  every operation of the layer against every change on the Drive fake and checks the outcome the table names. The
-  cells together stay under a time budget, `web-tests/store_matrix_budget.json`. `dev/requirements/store-matrix.GENERATED.md`
+  every operation of the layer against every change on the Drive fake and checks the outcome the table names. Each
+  cell's own work, in CPU time with its waiting left out (on Chromium and under Node), stays under a per-cell budget, and
+  the cells together under a wall-clock one, `web-tests/store_matrix_budget.json`, so a busy machine breaks neither. `dev/requirements/store-matrix.GENERATED.md`
   shows both tables and what claims each cell. Test: `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`,
   `web-tests/test_store_contract.py`.
   </details>
