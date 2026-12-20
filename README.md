@@ -52,13 +52,13 @@ to a study's Drive folder. The site has no server of its own; the
 
 ## For contributors
 
-Start with **[docs/WARMUP.md](docs/WARMUP.md)**, the map of the repository: the shell, the study
-contract and how to add a study.
+Start with **[REPO_STRUCTURE.md](REPO_STRUCTURE.md)**, the map of the repository; adding a study, and the
+contract it meets, is the `adding-a-study` skill.
 
 - [dev/requirements/requirements.md](dev/requirements/requirements.md): what the shell must do, and
   the repository's checks. Each study's own is `studies/<id>/requirements.md`.
 - `studies/<id>/`: each study, its brief, literature, algorithm, lab and data; its own
-  `docs/WARMUP.md` is its warm-up.
+  `docs/STATE.md` is its warm-up.
 
 A study's image analysis is its own Python (`studies/<id>/algorithm/`), run in the page under Pyodide
 in a Web Worker; the same code runs in the lab (`lab/`), which scores every version against the

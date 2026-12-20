@@ -24,6 +24,7 @@ and an edit made another way is caught at Stop.
 
 | Skill | Pack | Loads when |
 |---|---|---|
+| `adding-a-study` | nor-finder | Adding a new study to the repo, from its Drive root to its first scored version and its page. Use when a study request arrives, or when changing how a study plugs into the shell. |
 | `adopt-claudinite` | claudinite | Adopt Claudinite into a repo with cn adopt, choosing the packs from the owner's technologies. Use when asked to adopt or set up Claudinite. |
 | `adopt-pack` | claudinite | Add packs to a repo already running Claudinite: declare, interview, re-vendor, scaffold, land. Use when asked to adopt, add, enable or declare a pack. |
 | `algorithm-ideation` | lab | Finding a new algorithm when a study's current one is stuck: two iterations without a gain, fixes trading one failure for another, or the owner asking for a new version. |

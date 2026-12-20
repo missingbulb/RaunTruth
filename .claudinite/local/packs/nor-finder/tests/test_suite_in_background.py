@@ -43,7 +43,7 @@ def test_a_suite_in_the_foreground_is_found(tmp_path, tool_input):
                                         {'command': 'python3 dev/tools/test-image/quick.py --with test_acme'},
                                         {'command': 'python3 dev/tools/test-image/quick.py affected', 'run_in_background': True},
                                         {'command': 'python3 dev/tools/test-image/quick.py list'},
-                                        {'command': 'grep -n "pytest -n auto" docs/WARMUP.md'}],
+                                        {'command': 'grep -n "pytest -n auto" REPO_STRUCTURE.md'}],
                          ids=['background', 'one-file', 'named-files-on-workers', 'without-node', 'quick-loop', 'affected-in-background',
                               'quick-list', 'not-a-run'])
 def test_a_background_suite_or_a_short_run_is_not(tmp_path, tool_input):

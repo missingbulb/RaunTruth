@@ -1,4 +1,4 @@
-# Layers
+# A study's page code: its layers and their render cost
 
 ## The layers in one picture
 

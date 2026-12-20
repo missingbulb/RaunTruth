@@ -111,8 +111,8 @@ func TestNoPushAnEditOutsideTheRepoAndAProseOnlyChangeAreNotJudged(t *testing.T)
 	want(t, ciFindings(t, code, func(root string) []checksdk.ToolCall {
 		return []checksdk.ToolCall{edit(filepath.Dir(root), "scratch.md"), bash("git push")}
 	}))
-	want(t, ciFindings(t, []string{"docs/WARMUP.md"}, func(root string) []checksdk.ToolCall {
-		return []checksdk.ToolCall{edit(root, "docs/WARMUP.md"), bash("git push")}
+	want(t, ciFindings(t, []string{"REPO_STRUCTURE.md"}, func(root string) []checksdk.ToolCall {
+		return []checksdk.ToolCall{edit(root, "REPO_STRUCTURE.md"), bash("git push")}
 	}))
 }
 

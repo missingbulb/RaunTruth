@@ -12,6 +12,10 @@ the Claudinite canon instead, where every repo gets it.
 
 ## Where the work lives
 
+- **Starting work in a folder you have not read this session, or placing a new file** - read
+  `REPO_STRUCTURE.md` first, the one-screen map of which folder owns what, and put the file in the
+  folder that owns its subject. (read-repo-structure)
+
 - **Working from a Claude project (its shared folder, threads and project memory)** — the repo is
   where the work lives; the project is only a tool that helps the repo grow. Commit every piece
   of processing code, every instruction, skill, label set, ledger and the current state
@@ -290,4 +294,4 @@ the Claudinite canon instead, where every repo gets it.
 
 - **Storyboarding a video** - build each scene from what it must convey and the moments that carry it, each by
   picture, voice or both in sync and lasting the longer of the two; never fit one channel into the other's time.
-  `docs/videos/README.md` says how. (storyboard-scene-first)
+  `web/www/videos/README.md` says how. (storyboard-scene-first)

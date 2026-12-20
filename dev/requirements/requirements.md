@@ -1248,7 +1248,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/outcomes` Every answer of the storage layer is one of a few outcomes, and every caller says what the page does for each one it can meet.
   <details>
 
-  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`). Drive, the sign-in or the
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639). Drive, the sign-in or the
   network may change behind the page between two of its requests; the layer turns whatever the store answers into one
   of five outcomes, never an HTTP status: `ok` with what was asked; `missing`, the item is not there for this account
   (deleted, binned, or no longer shared with it), so the page stops trusting its id; `denied`, it is there and this
@@ -3890,8 +3890,9 @@ nobody has decided: what the page does there is not a requirement yet.
   page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
   holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
   logged action, never to draw. A crossing kept while a study is brought over is listed in
-  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. `docs/LAYERS.md`
-  pictures it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. The
+  `adding-a-study` skill's page layers (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`)
+  picture it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -5689,7 +5690,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
   behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
-  `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
+  `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
+  Time and memory are
   measured only when asked, printed and kept nowhere (the owner, 2026-12-20, missingbulb/RaunTruth#1438: no one read the
   rows a week of changes should have added). Test: each
   study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
@@ -5802,7 +5804,7 @@ starting the longest of its tests first on two workers per core (set by the owne
 - `req/checks/store-matrix` Every place the page asks the storage layer something has a test for each outcome it can meet after a change behind its back, or the owner's word that the case is not supported.
   <details>
 
-  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639, `docs/STORE_OUTCOMES.md`), from their picture of an
+  Set by the owner on 2026-12-16 (missingbulb/RaunTruth#1639), from their picture of an
   action, a change in the world behind it, and a second action meeting that change at its door. What the first action
   matters for is what it left the page holding: an id, a copy of a file's contents, a verdict (who may write), a
   listing, or the sign-in. One table, `web-tests/store_matrix.json`, says for each held thing and each change behind
