@@ -9,13 +9,13 @@ import (
 )
 
 // web/'s scripts sit in folders by layer, and each folder imports only from the folders below it: base/ and formats/
-// from nothing, storage/ from base/ and formats/, models/ from formats/, shell/ from those four, and the two pages,
-// the study page (web/study/) and Study Management (web/study-management/), from all five but never from each
-// other, since an import between the pages ties them together where neither can change alone. The files at web/'s
-// top are the site's entry points and may import any folder. A script in a folder under web/ the layering does not
-// name is a finding, so a new folder is placed in it before it holds code. The page crossings still to be untangled
-// are listed, one "from -> to" a line, in the pack's page-folder-crossings.txt; a listed crossing the code no longer
-// makes is a finding too, so the list only shrinks.
+// from nothing, storage/ from base/ and formats/, models/ from formats/, shell/ from those four, and the two pages, the
+// study page (web/study/) and Study Management (web/study-management/), from all five but never from each other, since
+// an import between the pages ties them together where neither can change alone. The site's own pages (web/www/) stand
+// apart from the app and import none of it. The files at web/'s top are the app's entry points and may import any
+// folder. A script in a folder under web/ the layering does not name is a finding, so a new folder is placed in it
+// before it holds code. The page crossings still to be untangled are listed, one "from -> to" a line, in the pack's
+// page-folder-crossings.txt; a listed crossing the code no longer makes is a finding too, so the list only shrinks.
 
 func init() {
 	checksdk.Register(checksdk.Check{
@@ -39,6 +39,7 @@ var (
 		"web/formats/":          nil,
 		"web/storage/":          {"web/base/", "web/formats/"},
 		"web/models/":           {"web/formats/"},
+		"web/www/":              nil,
 		"web/shell/":            {"web/base/", "web/formats/", "web/models/", "web/storage/"},
 		"web/study/":            pfShared,
 		"web/study-management/": pfShared,

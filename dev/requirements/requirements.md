@@ -3408,7 +3408,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-02. The shell's page files are published under `app/`, beside the
   studies' `studies/` folder at the site's top, so the page's `../studies/` resolves to the same
-  folder in the app and at `/web/` in a preview of the repo itself. The site's own pages (`site/`)
+  folder in the app and at `/web/` in a preview of the repo itself. The site's own pages (`web/www/`)
   are published at its top: the landing page (`req/shell/site/landing`), the legal pages (`req/shell/site/policies`, `req/shell/site/license`), the
   icons and posters (`req/shell/site/icons`), `robots.txt` and `sitemap.xml` (`req/shell/site/crawlers`). An address from before the
   move (`/<id>`, `/web/…`, `/?study=<id>`) is not served, by the owner's choice: nothing redirects

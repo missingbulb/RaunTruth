@@ -24,3 +24,10 @@
   a finding. The page crossings list is kept; the layering has none, since the moved tree holds it.
 - **Rejected:** a second check beside this one: the two-page rule is the top row of the same map.
 - **Retire when:** web/ is no longer split into layer folders.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

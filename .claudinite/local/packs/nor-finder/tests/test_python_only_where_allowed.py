@@ -12,12 +12,12 @@ def findings(tmp_path, files):
 def test_python_in_the_page_the_site_a_study_page_or_elsewhere_in_dev_is_found(tmp_path):
     assert findings(tmp_path, {
         'web/helper.py': 'x = 1\n',
-        'site/make.py': 'x = 1\n',
+        'web/www/make.py': 'x = 1\n',
         'studies/x/web/view.py': 'x = 1\n',
         'dev/requirements/gen.py': 'x = 1\n',
         'dev/build/site/x.py': 'x = 1\n',
         'top.py': 'x = 1\n',
-    }) == ['dev/build/site/x.py', 'dev/requirements/gen.py', 'site/make.py', 'studies/x/web/view.py', 'top.py', 'web/helper.py']
+    }) == ['dev/build/site/x.py', 'dev/requirements/gen.py', 'studies/x/web/view.py', 'top.py', 'web/helper.py', 'web/www/make.py']
 
 
 def test_a_study_its_tests_and_research_the_page_tests_and_the_dev_tools_are_not(tmp_path):

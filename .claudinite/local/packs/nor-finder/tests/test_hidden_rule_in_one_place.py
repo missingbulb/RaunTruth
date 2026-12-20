@@ -29,5 +29,5 @@ def test_the_one_rule_a_rule_doing_more_hidden_as_logic_a_comment_vendor_and_the
                                 '#gt-counters > button[hidden] { display: none; margin: 0; }\n'
                                 '/* #x[hidden] { display: none; } is the base rule\'s */\n'),
         'web/vendor/lib.css': '.x[hidden] { display: none; }\n',
-        'site/site.css': '.x[hidden] { display: none; }\n',
+        'web/www/site.css': '.x[hidden] { display: none; }\n',
     }) == []

@@ -7,3 +7,10 @@
   but dom.js's own; html called as a function is refused too, since its static parts would then be
   any string.
 - **Retire when:** the browser's own Sanitizer or Trusted Types enforce the same on every page.
+
+## 2026-12-20 · scope-changed · the site's own pages moved from site/ to web/www/
+- **Reason:** the owner moved the site under web/; the check keeps its old reach by leaving web/www/
+  out, as it left site/ out before.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** a path exclusion in the check's file scope.

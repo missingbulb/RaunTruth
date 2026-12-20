@@ -7,7 +7,7 @@
 A free tool for neuroscientists: open a fluorescence-microscopy image, and a *study* finds, counts and
 measures what it is built for.
 
-[![RaunTruth First Steps, the intro video](site/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
+[![RaunTruth First Steps, the intro video](web/www/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
 
 Running a study with your lab? Watch the tutorial, [**A study, start to publication**](https://www.youtube.com/watch?v=C3OCNBpMqw0): the study's owner and a
 tagger, from adding the study to publishing its results.
@@ -30,10 +30,12 @@ tagger, from adding the study to publishing its results.
 Your corrections can go back to the study as *ground truth*: what its algorithms are tested and
 improved against, in the open.
 
-![A study in the app: candidates marked on a microscopy image, one selected, and the summary's histograms](site/screenshot-2d.jpg)
+![A study in the app: candidates marked on a microscopy image, one selected,
+and the summary's histograms](web/www/screenshot-2d.jpg)
 *Candidates found in a 2D image, each with why it was kept.*
 
-![A study in the app: a vessel model traced through a tilted 3D z-stack, beside its summary's densities](site/screenshot-3d.jpg)
+![A study in the app: a vessel model traced through a tilted 3D z-stack,
+beside its summary's densities](web/www/screenshot-3d.jpg)
 *A vessel model traced through a 3D stack, with its summary.*
 
 

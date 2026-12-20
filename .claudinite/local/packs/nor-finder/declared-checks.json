@@ -151,7 +151,7 @@
     "on_fail": "block",
     "failureMessage": "Google is a detail of the remote store and the identity provider, so code elsewhere that depends on it breaks when that detail changes",
     "fix": "move it into web/storage/drive.js (behind `remote`) or web/shell/account.js; an older browser key or cache path may stay, as a constant alone on its line",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/drive|shell\\/account|config)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(storage\\/drive|shell\\/account|config)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
@@ -165,7 +165,7 @@
     "on_fail": "block",
     "failureMessage": "GitHub's hosts are a detail of the repo read, so code elsewhere that names them breaks when that detail changes",
     "fix": "move it into web/storage/github.js (its facts() and link()); a page asks that module, never GitHub's address",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!storage\\/github\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!storage\\/github\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/githubusercontent\\.com|api\\.github\\.com/i",
@@ -179,7 +179,7 @@
     "on_fail": "block",
     "failureMessage": "a timer set anywhere in page code is a cadence nobody can list, a visual effect guessing how long it takes, or a poll running on in a hidden tab",
     "fix": "make a visual effect a CSS motion that animations off keeps running where needed, background work every(), settle(), within() or after() from web/base/pacing.js; else end the line `// timed here: <reason>`",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/pacing\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/pacing\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bset(Timeout|Interval)\\(|\\bAbortSignal\\.timeout\\(/",
@@ -193,7 +193,7 @@
     "on_fail": "block",
     "failureMessage": "a popup placed by its own sums or by CSS anchor positioning misses the shell's placement, and opens past the window's edge where its sums did not foresee",
     "fix": "register it with popup() from web/base/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/placement\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/\\bstyle\\.(left|top|right|bottom)\\s*=.*\\b(innerWidth|innerHeight|clientX|clientY|getBoundingClientRect)\\b|\\bposition-(area|try|try-fallbacks|anchor)\\s*:/",
@@ -223,7 +223,7 @@
     "on_fail": "block",
     "failureMessage": "the page's animations-off setting stops every CSS transition and animation, so code waiting on one's end never runs: a popup stays open, a class is never cleared",
     "fix": "keep the motion ending under :root[data-motion=\"off\"] in web/base/base.css, or show it never starts then; test it so, and end the line `// ends with animations off: <how>`",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/(transition|animation)(end|cancel)\\b/",
@@ -252,7 +252,7 @@
     "on_fail": "block",
     "failureMessage": "the page reaches a study's Python only through the worker's ready() and Session.call(action, args); page code that starts or drives Pyodide itself is a second way in",
     "fix": "add the action to the study's Session.call and ask for it through the worker",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bloadPyodide\\(|\\.runPython(Async)?\\(|\\.pyimport\\(|\\.globals\\.(set|get)\\(/",
@@ -428,7 +428,7 @@
     "on_fail": "block",
     "failureMessage": "an element helper or esc copied into each file drifts: one assigns properties, the next sets attributes, one escapes a quote the next leaves, and nobody can say which the page means",
     "fix": "import el from web/base/dom.js and esc from web/base/text.js; a study takes shell.el, and writes markup with shell.html; code in a folder that may not reach web/base/ takes el from its caller",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/(dom|text)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/(dom|text)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/(\\b(const|let|var)\\s+|,\\s*)(el_?|h|html|esc)\\s*=\\s*(\\([^()]*\\)|\\w+)\\s*=>|\\bfunction\\s+(el_?|h|html|esc)\\s*\\(/",
@@ -443,7 +443,7 @@
     "since": "2026-12-17",
     "failureMessage": "markup built as a string is as safe as the esc its author remembered: one miss lets whoever names a file put script on the page of everyone who opens it",
     "fix": "write it with html`…` from web/base/dom.js (a study: shell.html), set it with setHTML or redrawHTML, or build nodes with el; the page's own markup takes trusted(), listed in trusted-markup.txt",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/dom\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/dom\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b|\\bsrcdoc\\b/",
@@ -462,7 +462,7 @@
     "on_fail": "block",
     "failureMessage": "a part's own rule hiding it when hidden repeats the base rule part by part; a part left without one shows when any rule gives it a display",
     "fix": "delete the rule: the base stylesheet's reset layer hides every element carrying hidden; a rule that also sets other properties keeps them and drops its display",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.css$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.css$/",
     "matchLines": [
       {
         "match": "/\\[hidden\\]\\s*(,[^{)]*)?\\{\\s*display:\\s*none\\s*;?\\s*\\}/",
@@ -476,7 +476,7 @@
     "on_fail": "advise",
     "failureMessage": "a colour, a type size or a stacking rung written as a literal is one more copy to find by hand when the page's palette, type scale or layering moves",
     "fix": "use the custom property web/base/tokens.css names for that value, or add one there named by its role; a value used by one study stays in that study",
-    "scanFiles": "/^web\\/(?!base\\/tokens\\.css$)(?!vendor\\/)[^]*\\.css$/",
+    "scanFiles": "/^web\\/(?!base\\/tokens\\.css$)(?!vendor\\/|www\\/)[^]*\\.css$/",
     "matchLines": [
       {
         "match": "/(?<![\\w%&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\\w-])(?![^{};]*(\\{|,\\s*$))|\\bfont(-size)?\\s*:[^;{}]*?(?<![\\w.-])[\\d.]+px\\b|\\bz-index\\s*:\\s*-?\\d/",
@@ -490,7 +490,7 @@
     "on_fail": "block",
     "failureMessage": "a display or pointer-events set from script outranks every rule, so the stylesheet can no longer say how the part looks, and the base rule hiding what carries hidden cannot reach it",
     "fix": "toggle the hidden attribute, or a class or data attribute the part's own stylesheet styles; a study's rule goes in its own stylesheet",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\.style\\.(display|pointerEvents)\\s*=(?!=)/",
@@ -504,7 +504,7 @@
     "on_fail": "advise",
     "failureMessage": "a motion's duration and easing written in script is one more copy of a pace the stylesheet's tokens name, and drifts from it when the page's pace moves",
     "fix": "take the timing from the tokens with timing(name) from web/base/motion.js, which a study reaches as shell.timing; a pace with no token gets one beside the page's others",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bduration\\s*:\\s*\\d[^\\n]*cubic-bezier|cubic-bezier[^\\n]*\\bduration\\s*:\\s*\\d/",
@@ -519,7 +519,7 @@
     "since": "2026-12-13",
     "failureMessage": "a watcher registered once per key is a registration of its own each time, so one change of the page state draws it once per key",
     "fix": "watch the keys in one call, page.watch([keys], fn); two different watchers go on two lines",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
         "match": "/\\bfor\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\{?\\s*(?:\\w+\\.)?page\\.watch\\(|\\.forEach\\([^;]*\\bpage\\.watch\\(|\\bpage\\.watch\\([^;]*;\\s*(?:\\w+\\.)?page\\.watch\\(/",
@@ -534,7 +534,7 @@
     "since": "2026-12-13",
     "failureMessage": "a list rebuilt whole drops the focus, the selection and the scroll its rows held",
     "fix": "draw it with redraw (web/base/redrawn.js; a study takes shell.redraw), which keeps every row standing the same, or keptChildren (web/base/kept_children.js; shell.kept) where rows have keys",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.m?js$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/|www\\/)[^]*\\.m?js$/",
     "matchLines": [
       {
         "match": "/\\.replaceChildren\\(\\s*\\.\\.\\.[^;]*\\.(map|flatMap)\\(|\\bsetHTML\\(\\s*(this\\.|[$\\w]+\\.)*[$\\w]+\\s*,[^;]*\\.(map|flatMap)\\(/",
@@ -548,7 +548,7 @@
     "on_fail": "block",
     "failureMessage": "a model holds what the algorithm found and nothing is a \"candidate\" in it: every emitted element is a model element, its doubt a hint beside it (req/shell/study/model-schema)",
     "fix": "name it for what it is: a model element, a node, a vessel, a hint; where the word is generic computer vision or plain English, end the line `word-ban waived: <why>`",
-    "scanFiles": "/^(?!studies\\/nor\\/lab\\/(?:ledger|history)\\.md$|studies\\/[^/]+\\/docs\\/|studies\\/[^/]+\\/lab\\/LEDGER\\.md$|studies\\/[^/]+\\/web\\/development_history\\.json$|web\\/version_history\\.md$)(web|studies|lab|web-tests)\\/.*\\.(m?js|py|json|html|css|md)$/",
+    "scanFiles": "/^(?!studies\\/nor\\/lab\\/(?:ledger|history)\\.md$|studies\\/[^/]+\\/docs\\/|studies\\/[^/]+\\/lab\\/LEDGER\\.md$|studies\\/[^/]+\\/web\\/development_history\\.json$|web\\/version_history\\.md$|web\\/www\\/)(web|studies|lab|web-tests)\\/.*\\.(m?js|py|json|html|css|md)$/",
     "matchLines": [
       {
         "match": "/candidat/i",
@@ -563,7 +563,7 @@
     "since": "2026-12-20",
     "failureMessage": "the page drew a random value of its own, which no test can fix, so a test of it may take another path each run (req/checks/fixed-chance)",
     "fix": "draw it from random() or randomId() of web/base/random.js (a study: through the shell), which a test seeds",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/random\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/random\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bMath\\.random\\b|\\brandomUUID\\b|\\bgetRandomValues\\b/",

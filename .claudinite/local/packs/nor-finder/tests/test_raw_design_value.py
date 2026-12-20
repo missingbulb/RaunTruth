@@ -33,5 +33,5 @@ def test_tokens_their_uses_an_id_selector_relative_sizes_a_comment_a_study_and_t
                                 '.eye { mask: url("data:image/svg+xml,%3Csvg fill=%23fff%3E"); }\n'),
         'studies/x/web/ground-truth-tasks/tasks.css': '@layer studies {\n.ring { stroke: #e86ab0; font-size: 11px; }\n}\n',
         'web/vendor/lib.css': '.x { color: #fff; }\n',
-        'site/site.css': '.x { color: #fff; z-index: 2; }\n',
+        'web/www/site.css': '.x { color: #fff; z-index: 2; }\n',
     }) == []

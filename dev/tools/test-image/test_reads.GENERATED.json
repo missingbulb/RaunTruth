@@ -28,20 +28,6 @@
 "04332e0b": [
 "web-tests/test_drive_signed_out_listings_page.py"
 ],
-"049ce4f8": [
-"site/favicon.ico",
-"site/favicon.svg",
-"site/index.html",
-"site/intro.jpg",
-"site/intro.js",
-"site/poster.jpg",
-"site/screenshot-2d.jpg",
-"site/screenshot-3d.jpg",
-"site/site.css",
-"site/sw.js",
-"web/app.webmanifest",
-"web/icon.svg"
-],
 "06e1cdf7": [
 "web-tests/test_ruler_page.py"
 ],
@@ -1024,11 +1010,6 @@
 "b5b3be8b": [
 "web-tests/study_request_driver.mjs"
 ],
-"b73aa22d": [
-"site/license.html",
-"site/privacy.html",
-"site/terms.html"
-],
 "b86ba4af": [
 "web-tests/drive_cache_driver.mjs"
 ],
@@ -1046,6 +1027,10 @@
 ],
 "be9f6366": [
 "web-tests/test_model_lock_page.py"
+],
+"bed15e8a": [
+"web/app.webmanifest",
+"web/icon.svg"
 ],
 "bef5fc68": [
 "web-tests/test_drive_previews_page.py"
@@ -1560,7 +1545,6 @@
 "a3b4d440",
 "aa648baf",
 "b58c9c26",
-"b73aa22d",
 "bf7cbbc7",
 "cb7ed1e4",
 "d70608d7",
@@ -1752,7 +1736,6 @@
 "a3b4d440",
 "aa648baf",
 "b58c9c26",
-"b73aa22d",
 "bf7cbbc7",
 "cb7ed1e4",
 "d70608d7",
@@ -4324,7 +4307,6 @@
 ],
 "web-tests/test_module_preloads.py::test_each_app_page_preloads_its_whole_module_graph": [
 "02057d1b",
-"049ce4f8",
 "0daf4f0a",
 "0f232919",
 "2a8a5eb1",
@@ -4348,7 +4330,7 @@
 "860b5a4a",
 "86603658",
 "b527c8a8",
-"b73aa22d",
+"bed15e8a",
 "bf7cbbc7",
 "d3425321",
 "d64f24ae",
@@ -4361,7 +4343,6 @@
 ],
 "web-tests/test_offline_page.py::test_the_site_runs_offline": [
 "02057d1b",
-"049ce4f8",
 "0daf4f0a",
 "0e468412",
 "0f232919",
@@ -4402,7 +4383,7 @@
 "982e2295",
 "b527c8a8",
 "b58c9c26",
-"b73aa22d",
+"bed15e8a",
 "bf7cbbc7",
 "c5a6bc5e",
 "cb7ed1e4",
@@ -4456,7 +4437,6 @@
 ],
 "web-tests/test_old_worker_page.py::test_the_worker_the_app_once_registered_at_the_top_retires_itself": [
 "02057d1b",
-"049ce4f8",
 "0a197d57",
 "0daf4f0a",
 "0e468412",
@@ -4495,7 +4475,7 @@
 "92126d06",
 "b527c8a8",
 "b58c9c26",
-"b73aa22d",
+"bed15e8a",
 "bf7cbbc7",
 "cb7ed1e4",
 "d64f24ae",
