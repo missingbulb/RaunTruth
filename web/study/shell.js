@@ -69,7 +69,7 @@ import { viewToggles } from "./image/image_layers.js";
 import { drawViewIcon } from "./image/view_key_icons.js";
 import { summaryBox } from "./analysis/summary_box.js";
 import { imageKeeping, THUMBS_CACHE } from "./image/image_keeping.js";
-import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../storage/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT, keptSize } from "../storage/kept_images.js";
 import { imageDialog, standingOf, STUDY_INDEX } from "./image/image_dialog.js";
 import { THROTTLE } from "../storage/drive_throttle.js";
 import { DIRECTORY } from "../shell/study_directory.js";
@@ -1163,7 +1163,7 @@ async function inventory() {
       // one dropped since the keys were read, as the thumbnails beyond the latest hundred are, is gone
       const res = await cache.match(req);
       if (!res) continue;
-      const u = new URL(req.url), size = (await res.blob()).size, del = () => cache.delete(req);
+      const u = new URL(req.url), size = await keptSize(res), del = () => cache.delete(req);
       if (c === offlineCopy.siteCache()) {
         const id = u.pathname.match(/\/studies\/([\w-]+)\//)?.[1];
         if (id && sections.some((x) => x.study === id)) code[id] = (code[id] || 0) + size;

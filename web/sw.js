@@ -6,6 +6,8 @@
 const CACHE = "third-party-v1";
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 const STAMP = "x-rauntruth-cached-at";
+// each entry kept records its body's size, so the page sizes what this device keeps without reading it
+const SIZE = "content-length";
 // the site's copy: a cache per release the build's offline.json lists, "site-" + the list's hash, which is
 // used only once DONE marks every file in it; each file is kept with its SHA-256
 const SITE = "site-", DONE = "/__complete", SHA = "x-rauntruth-sha256";
@@ -106,6 +108,8 @@ async function cached(req, id) {
     const headers = new Headers(res.headers);
     headers.set(STAMP, String(Date.now()));
     const body = await res.clone().arrayBuffer();
+    // its size as kept, which a compressed answer's own content-length is not
+    headers.set(SIZE, String(body.byteLength));
     await cache.put(req.url, new Response(body, { status: res.status, statusText: res.statusText, headers }));
   }
   return res;
@@ -193,11 +197,15 @@ async function keepSiteNow() {
         const body = await r.arrayBuffer();
         if ((await sha256(body)) !== f.sha256) throw new Error(`${f.path} changed while it was kept`);
         // a fresh response: one that arrived through a redirect cannot answer a page's own address
-        kept = new Response(body, { headers: { "content-type": r.headers.get("content-type") || "", [SHA]: f.sha256 } });
+        kept = new Response(body, { headers: { "content-type": r.headers.get("content-type") || "", [SHA]: f.sha256, [SIZE]: String(body.byteLength) } });
+      } else if (!kept.headers.has(SIZE)) {
+        const body = await kept.arrayBuffer(), headers = new Headers(kept.headers);
+        headers.set(SIZE, String(body.byteLength));
+        kept = new Response(body, { headers });
       }
       await copy.put(key, kept);
     }
-    await copy.put(DONE, new Response(""));
+    await copy.put(DONE, new Response("", { headers: { [SIZE]: "0" } }));
   }
   await Promise.all(others.map((n) => caches.delete(n)));
   return { files: files.length };

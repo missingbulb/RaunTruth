@@ -4,7 +4,7 @@
 // picture of the image open and the study on show.
 "use strict";
 import { shape, stackPicture, drawVolume, TURN } from "../../formats/stack.js";
-import { IMAGES, IMAGE_NAME, IMAGE_AT, imageUrl, keepImage } from "../../storage/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_AT, KEPT_SIZE, imageUrl, keepImage } from "../../storage/kept_images.js";
 /** @import { Volume } from "../../formats/stack.js" */
 /** @import { KeptWhere } from "../../storage/kept_images.js" */
 /** @import { ShellState, StudyManifest } from "../study_contract.js" */
@@ -81,7 +81,7 @@ export function imageKeeping(shell) {
     try {
       const cache = await caches.open(THUMBS_CACHE), blob = await (await fetch(url)).blob();
       thumbClock = Math.max(Date.now(), thumbClock + 1);
-      await cache.put(thumbUrlOf(id), new Response(blob, { headers: { "content-type": "image/jpeg", [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(thumbClock) } }));
+      await cache.put(thumbUrlOf(id), new Response(blob, { headers: { "content-type": "image/jpeg", [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(thumbClock), [KEPT_SIZE]: String(blob.size) } }));
       kept = true;
       const all = await Promise.all((await cache.keys()).map(async (q) => ({ q, at: Number((await cache.match(q))?.headers.get(IMAGE_AT)) || 0 })));
       all.sort((x, y) => x.at - y.at);
