@@ -262,13 +262,12 @@ try {
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
   check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
 
-  // two tabs: signing out in one is not undone by the other
-  await h.page.keyboard.press("Escape");
-  const h2 = await h.ctx.newPage(); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
-  await h.on.visits("/web/index.html", { in: h2, until: "title" });
-  await h2.keyboard.press("Escape");
-  await h.page.click("#user-menu summary");
-  await h.page.click("#sign-out");
+  // two tabs, signed in with the choice remembered so no popup asks: signing out in one is not undone by the other
+  const two = await device({ on: w.device().signedInAs(ada, { unsaved: [] }) });
+  const h2 = await two.ctx.newPage(); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
+  await two.on.visits("/web/index.html", { in: h2, until: "title" });
+  await two.page.click("#user-menu summary");
+  await two.page.click("#sign-out");
   await orMissed(h2.waitForFunction(() => document.querySelector("#sign-out").hidden));
   check(await h2.evaluate(() => document.querySelector("#sign-out").hidden), "signing out in one tab signs the other out too");
   // signed out there, the other tab's change starts nothing that could write the record later: a sign-in written
