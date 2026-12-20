@@ -8,7 +8,7 @@
 - **DOI:** [10.5860/lrts.45n2.90](https://doi.org/10.5860/lrts.45n2.90) — taken from our topic note; the PDF prints no
   DOI. Article page: [journals.ala.org](https://journals.ala.org/index.php/lrts/article/view/5196).
 - **Licence:** not stated in the PDF. Openly downloadable from the journal's archive.
-- **PDF:** kept in the study's Drive `Literature` folder as `Monitoring Book Reshelving in Libraries Using Statistical Sampling and Control Charts.pdf`
+- **PDF:** kept in the study's Drive `Literature` folder as `edwardy-2001-reshelving-control-charts.pdf`
 - **Owner's copy:** the 5-page article with a text layer. Read in full.
 - **Thesis:** instead of shelf reading every book on a schedule, sample about 10% of a collection's shelves, estimate
   the share of correctly shelved books, and shelf-read only when that estimate falls below a control limit.

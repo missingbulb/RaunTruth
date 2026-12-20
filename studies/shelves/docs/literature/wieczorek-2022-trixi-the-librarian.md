@@ -12,7 +12,7 @@
 - **Our copy:** the complete **10-page** arXiv v2 PDF, text, references and appendix, all read. (An earlier note
   called the local file "only 2 pages; possibly truncated". It is not.) §IV-B4b carries a stray paste of an online
   editor's track-changes panel; the sentence about Google Vision is broken around it.
-- **PDF:** kept in the study's Drive `Literature` folder as `Trixi the Librarian.pdf`.
+- **PDF:** kept in the study's Drive `Literature` folder as `wieczorek-2022-trixi-the-librarian.pdf`.
 
 ## What it gives the study
 

@@ -8,9 +8,7 @@
 - **Venue:** *Molecular Neurobiology* (2025) 62:4190–4202, published online 17 October 2024.
   DOI [10.1007/s12035-024-04552-3](https://doi.org/10.1007/s12035-024-04552-3).
 - **Licence (as printed):** Creative Commons Attribution 4.0 International.
-- **PDF:** kept in the study's Drive Literature folder as `Increased Levels of Circulating Methylglyoxal
-  Have No Consequence for Cerebral Microvascular Integrity and Cognitive Function in Young Healthy
-  Mice.pdf`.
+- **PDF:** kept in the study's Drive Literature folder as `12035_2024_Article_4552.pdf`.
 
 ## What it gives the study
 

@@ -9,8 +9,7 @@
   [10.1038/srep25658](https://doi.org/10.1038/srep25658). Supplementary figures and videos at the
   publisher.
 - **Licence (as printed, p. 10):** Creative Commons Attribution 4.0 International (CC BY 4.0).
-- **PDF:** kept in the study's Drive `Literature` folder as `Trafficking of Endogenous
-  Immunoglobulins by Endothelial Cells at the Blood-Brain Barrier.pdf`, not in the repo.
+- **PDF:** kept in the study's Drive `Literature` folder as `srep25658.pdf`, not in the repo.
 
 ## What it gives the study
 
