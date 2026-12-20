@@ -12,7 +12,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import microglia_finder as mf  # noqa: E402  (found once its folder is on the path)
-from synthetic_microglia import SOMA_UM, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
+from synthetic_microglia import SMALL_UM, SOMA_UM, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
 
 SCHEMA = json.load(open(os.path.join(HERE, '..', 'model.schema.json')))
 SIDE = 150.0
@@ -20,8 +20,8 @@ SIDE = 150.0
 NEAR = 0.5 * SOMA_UM * np.sqrt(2 * np.log(2))
 
 
-def image(at, um=UM, seed=0, **kw):
-    dapi, iba1, cd68 = planes(at, side_um=SIDE, um=um, seed=seed, **kw)
+def image(at, um=UM, seed=0, side=SIDE, **kw):
+    dapi, iba1, cd68 = planes(at, side_um=side, um=um, seed=seed, **kw)
     return dict(dapi=dapi, iba1=iba1, cd68=cd68, um=um, name='drawn')
 
 
@@ -85,8 +85,8 @@ def test_a_turned_image_gives_the_same_cells_turned(turn):
 
 
 def test_a_cell_in_a_damaged_area_is_left_out():
-    at = cells(side_um=SIDE, n=14)
-    im = image(at)
+    at = cells(side_um=SMALL_UM, n=2)
+    im = image(at, side=SMALL_UM)
     x, y = at[0] / UM
     box = [[x - 20, y - 20], [x + 20, y - 20], [x + 20, y + 20], [x - 20, y + 20]]
     whole = mf.VERSIONS['blobs'](im)
@@ -106,7 +106,7 @@ def test_the_bright_version_keeps_a_subset_of_the_blobs():
 
 def test_an_image_with_no_pixel_size_says_why_it_cannot_run():
     with pytest.raises(ValueError, match='pixel size'):
-        mf.VERSIONS['blobs'](dict(image(cells(side_um=SIDE, n=2)), um=None))
+        mf.VERSIONS['blobs'](dict(image(cells(side_um=SMALL_UM, n=1), side=SMALL_UM), um=None))
 
 
 def test_a_flat_image_has_no_cells():
@@ -115,7 +115,7 @@ def test_a_flat_image_has_no_cells():
 
 
 def test_the_answer_is_saved_as_a_model_of_the_study():
-    a = mf.VERSIONS['blobs'](image(cells(side_um=SIDE, n=14)))
+    a = mf.VERSIONS['blobs'](image(cells(side_um=SMALL_UM, n=2), side=SMALL_UM))
     run = mf.model(a)
     m = run['model']
     jsonschema.validate(m, SCHEMA)

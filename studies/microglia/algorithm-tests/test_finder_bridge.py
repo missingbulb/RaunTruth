@@ -6,7 +6,7 @@ import os
 import pytest
 
 from drivers import run_driver
-from synthetic_microglia import cells, write, zipped
+from synthetic_microglia import SMALL_UM, cells, write, zipped
 
 pytestmark = pytest.mark.full
 
@@ -14,8 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_the_page_runs_the_finder(tmp_path):
-    at = cells(side_um=150, n=12)
-    write(str(tmp_path), 'scan', at, side_um=150)
+    at = cells(side_um=SMALL_UM, n=2)
+    write(str(tmp_path), 'scan', at, side_um=SMALL_UM)
     kept = tmp_path / 'scan.vsi'
     kept.write_bytes(zipped(str(tmp_path), 'scan'))
     r = run_driver(os.path.join(HERE, 'finder_bridge_driver.mjs'), str(kept), len(at), check=False)

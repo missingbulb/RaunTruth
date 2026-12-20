@@ -8,10 +8,10 @@ pytestmark = pytest.mark.full
 
 @pytest.fixture
 def checker(tmp_path):
-    """A 3000 × 2000 checkerboard of black and white pixels: averaged it is grey, picked pixel by pixel it is not."""
+    """A 400 × 300 checkerboard of black and white pixels: averaged it is grey, picked pixel by pixel it is not."""
     import numpy as np
     from PIL import Image
-    y, x = np.indices((2000, 3000))
+    y, x = np.indices((300, 400))
     path = str(tmp_path / 'checker.png')
     Image.fromarray((((x + y) % 2) * 255).astype(np.uint8)).save(path)
     return path

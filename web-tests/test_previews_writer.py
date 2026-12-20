@@ -186,15 +186,15 @@ def test_a_stacks_preview_is_as_deep_as_its_slices_are_apart(tmp_path):
     spacing over its pixels' width, the file's spacing first and the study's when the file gives none."""
     images = tmp_path / 'images'
     images.mkdir()
-    stack = np.zeros((20, 1, 300, 520), np.uint16)
-    stack[:, 0, 100:200, 50:90] = 3000
-    # 0.5 µm pixels, 1 µm apart in the file: 260 µm wide and 20 µm deep
+    stack = np.zeros((5, 1, 20, 520), np.uint16)
+    stack[:, 0, 5:15, 50:90] = 3000
+    # 0.5 µm pixels, 1 µm apart in the file: 260 µm wide and 5 µm deep
     tifffile.imwrite(images / 'a spaced.tif', stack, imagej=True, resolution=(2, 2), metadata={'axes': 'ZCYX', 'spacing': 1.0, 'unit': 'um'})
     tifffile.imwrite(images / 'b unspaced.tif', stack, imagej=True, resolution=(2, 2), metadata={'axes': 'ZCYX', 'unit': 'um'})
     tifffile.imwrite(images / 'c uncalibrated.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
     depths = write(images, tmp_path / 'p.tiff', spacing=2.0)['depths']
     wide = 96  # the preview's width in pixels, 520 source pixels across
-    assert depths['a spaced.tif'] == pytest.approx(wide * 20 / 260), depths
-    assert depths['b unspaced.tif'] == pytest.approx(wide * 40 / 260), depths
+    assert depths['a spaced.tif'] == pytest.approx(wide * 5 / 260), depths
+    assert depths['b unspaced.tif'] == pytest.approx(wide * 10 / 260), depths
     # nothing says how wide its pixels are: its slices as far apart as its pixels are wide
-    assert depths['c uncalibrated.tif'] == pytest.approx(wide * 20 / 520), depths
+    assert depths['c uncalibrated.tif'] == pytest.approx(wide * 5 / 520), depths

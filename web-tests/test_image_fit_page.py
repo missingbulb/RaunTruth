@@ -12,7 +12,7 @@ def large(tmp_path):
     import numpy as np
     from PIL import Image
     path = str(tmp_path / 'large.png')
-    Image.fromarray(np.random.default_rng(1).integers(0, 256, (1500, 2400), np.uint8)).save(path)
+    Image.fromarray((np.indices((1500, 2400)).sum(0) % 256).astype(np.uint8)).save(path)
     return path
 
 
