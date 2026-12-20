@@ -37,13 +37,13 @@ export function stageAllows(stage, action) {
   return k < 0 ? OUTSIDE.includes(action) : !!TABLE[action][k];
 }
 
-// The stage of a study: its study file's when that is one of the five, else the study.json's own, else Develop
+// The stage of a study: its study file's when that is one of the five, else the study.json's own, else Setup (req/shell/study/settings)
 /**
  * @param {{ stage?: unknown } | null | undefined} file
  * @param {{ stage?: unknown } | null | undefined} own
  * @returns {Stage}
  */
-export const stageOf = (file, own) => [file?.stage, own?.stage].find((s) => STAGES.includes(s)) || "Develop";
+export const stageOf = (file, own) => [file?.stage, own?.stage].find((s) => STAGES.includes(s)) || "Setup";
 // whether a stage is one the study's data is frozen in
 /** @param {string | null | undefined} stage */
 export const frozen = (stage) => !stageAllows(stage, "setup-data");
