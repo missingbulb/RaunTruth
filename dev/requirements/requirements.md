@@ -5517,6 +5517,15 @@ starting the longest of its tests first on two workers per core (set by the owne
   Test: `web-tests/test_harness.py`.
   </details>
 
+- `req/checks/fixed-chance` The page draws every random value from one source, which a page test seeds with a fixed value, so the page under test never acts by chance; the explorer's own walks still choose their seeds at random.
+  <details>
+
+  Set by the owner on 2026-12-20, after a tip card picked at random made two walks of one seed part. On the site,
+  `web/base/random.js` gives the browser's own randomness; every page test's browser gets it from a fake seeded the same
+  every time, and a check refuses any other source of chance in the page's code, a study's included. Tests:
+  `web-tests/test_fixed_chance_page.py`, the check's own tests.
+  </details>
+
 - `req/checks/host-matrix` Every place the page loads code from the package host has a test for each way the load fails when the host cannot be reached, or the owner's word that the case is not supported.
   <details>
 

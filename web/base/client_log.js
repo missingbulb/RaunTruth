@@ -10,6 +10,7 @@
 // Records map onto the OpenTelemetry log data model (the session's head its resource, c its event name, q its sequence)
 // for an uploader to read with readSince; none is built.
 import { describeError } from "./error_capture.js";
+import { random } from "./random.js";
 
 export const LOG_PAGES = /** @type {const} */ (["study", "setup"]);
 /** @typedef {typeof LOG_PAGES[number]} LogPage */
@@ -76,7 +77,7 @@ export function clientLog({ page, codes: given, store = "", version = "", browse
   const codes = Object.fromEntries(Object.entries(given).map(([c, t]) => [c, t.replaceAll("{store}", store)]));
   const start = now();
   /** @type {SessionHead} */
-  const head = { session: Math.random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
+  const head = { session: random().toString(36).slice(2, 10) + start.toString(36), page, at: start, version, browser };
   /** @type {LogRecord[]} */
   let recs = [];
   let index = 0, q = 0, chunkStart = 0, dirty = false, due = false, refused = false;

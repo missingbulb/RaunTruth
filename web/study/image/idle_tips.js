@@ -9,6 +9,7 @@ import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
+import { random } from "../../base/random.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -50,7 +51,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
   // the tip shown first, at random, one that teaches a feature weighing three times one that does not
   function choose() {
     const list = fits(), weights = list.map((t) => (t.retires ? 3 : 1)), sum = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * sum;
+    let r = random() * sum;
     shown = list[Math.max(0, weights.findIndex((w) => (r -= w) < 0))] ?? null;
   }
 

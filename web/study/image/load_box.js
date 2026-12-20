@@ -14,6 +14,7 @@ import { RECENT } from "../../base/follows.js";
 import { agoWords } from "../../base/text.js";
 import { agoTag } from "../../base/age_tag.js";
 import { work } from "../../base/pending.js";
+import { randomId } from "../../base/random.js";
 import { etsPath, isVsi, isVsiAlone, pairBytes } from "../../formats/vsi.js";
 import { addTips } from "../../base/tips.js";
 
@@ -293,7 +294,7 @@ export function loadBox(shell) {
         const h = /** @type {FileSystemFileHandle | undefined} */ (await handles("readonly", (s) => s.get(r.id)));
         if (h && (await h.isSameEntry(handle))) { id = r.id; break; }
       }
-      id ||= crypto.randomUUID();
+      id ||= randomId();
       const study = shell.manifest.id, rest = /** @type {LocalRecent[]} */ (readJSON(LOCAL_RECENT, [])).filter((r) => !(r.id === id && r.study === study));
       const list = [{ id, name: file.name, study, at: Date.now() }, ...rest].filter((r, k, all) => all.filter((x) => x.study === r.study).indexOf(r) < RECENT_KEEP);
       writeJSON(LOCAL_RECENT, list);

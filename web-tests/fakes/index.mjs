@@ -1,7 +1,7 @@
 // The systems the page reaches beyond its own code, each faked once, for every page test's browser context
 // (harness.mjs), on the context's outside server (outside_server.mjs): the CDN, Google's sign-in, Drive and picker, the
-// deploy's variables, the studies the site publishes, GitHub's new-issue page, the repo's public files, the browser's own file pickers, the log's storage and the real world's clock, as the
-// page's quiet spells, its cadences and its motions read it. In this order: a fake set later answers first, so the
+// deploy's variables, the studies the site publishes, GitHub's new-issue page, the repo's public files, the browser's own file pickers, the log's storage, the browser's randomness, and the real world's clock, as
+// the page's quiet spells, its cadences and its motions read it. In this order: a fake set later answers first, so the
 // sign-in's app folder is asked before the rest of Drive. A new one is the owner's call (nor-finder's
 // fakes-for-outside-systems).
 import { fakeCdn } from "./cdn.mjs";
@@ -16,5 +16,6 @@ import { fakeFilePicker } from "./file_picker.mjs";
 import { fakeRealWorldClock } from "./real_world_clock.mjs";
 import { fakeMotionPace } from "./motion_pace.mjs";
 import { fakeLogStorage } from "./log_storage.mjs";
+import { fakeFixedChance } from "./fixed_chance.mjs";
 
-export const FAKES = [fakeCdn, fakeGoogleDrive, fakeGoogleSignIn, fakeGooglePicker, fakeSiteSettings, fakeStudies, fakeGithubIssues, fakeGithubRepo, fakeFilePicker, fakeLogStorage, fakeRealWorldClock, fakeMotionPace];
+export const FAKES = [fakeCdn, fakeGoogleDrive, fakeGoogleSignIn, fakeGooglePicker, fakeSiteSettings, fakeStudies, fakeGithubIssues, fakeGithubRepo, fakeFilePicker, fakeLogStorage, fakeFixedChance, fakeRealWorldClock, fakeMotionPace];
