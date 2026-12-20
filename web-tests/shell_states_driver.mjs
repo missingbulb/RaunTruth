@@ -1,14 +1,15 @@
 // Walks the shell's states (req/checks/shell-states) in a browser, against the stand-in Google of stand_in_drive.mjs
-// serving ROOT: each path of EXPECT (the shell's shell-states.GENERATED.json or a study's own states.GENERATED.json) opens its study as its root says, takes its
+// serving ROOT: each path of EXPECT (a study's expectations, as dev/tools/build/shell_states.py computes them) opens its study as its root says, takes its
 // actions one after another, and at every state reads each element as shown, disabled, folded or gone, against what
-// the rules expect; after its last state, the first path of each study and root goes to another study and back, each
-// page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
-// every state, arrows pointing at the elements that changed there, and an index.html of them all (req/checks/shell-states/renders).
+// the rules expect; after its last state, the path EXPECT marks to switch, one a study, goes to another study and back, each
+// page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. RENDERS: a directory for
+// pictures of the states, arrows pointing at the elements that changed there; PICTURED, every (each state, and an index.html of
+// them all) or wrong (a state where an element is not what the rules say) (req/checks/shell-states/renders).
 // Optional STYLES: a directory for each state's looks, a folder each holding styles.json (page_styles.mjs) and dom.txt
 // (page_snapshot.mjs), which dev/tools/build/style_diff.py compares between two walks.
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
-//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS] [STYLES]
+//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD RENDERS PICTURED [STYLES]
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
@@ -27,16 +28,13 @@ import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { modelBytes } from "./world.mjs";
 
-const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
+const [answers, studies, rootDir, image, stack, expectFile, shard, renders, pictured, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
 const mine = fallsTo(shard);
 const paths = [...every.entries()].filter(([k]) => mine(k));
-// the first path of each study and root goes away and back after its last state (req/shell/study/switch-in-place),
-// chosen from every path so a shard walks what the whole walk would
-const SWITCHERS = new Set([...new Map(every.map((p, k) => [`${p.study} ${p.root}`, k]).reverse()).values()]);
 // the files each study's paths load, where ANSWERS names its own
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 // who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its data folder alone
@@ -264,7 +262,7 @@ const strays = (page) => page.evaluate(() => {
 });
 const differences = [];
 const index = [];
-if (renders) fs.mkdirSync(renders, { recursive: true });
+fs.mkdirSync(renders, { recursive: true });
 const walk = async (k, p) => {
   const elements = trees[p.study];
   // each path finds the folder as it started: no previews made by an earlier one
@@ -322,7 +320,7 @@ const walk = async (k, p) => {
       fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
       fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
     }
-    if (renders) {
+    if (pictured === "every" || wrong.size) {
       // what changed here; on the first state, with nothing before it, what shows folded or disabled
       const marks = [];
       for (const e of elements) {
@@ -342,12 +340,12 @@ const walk = async (k, p) => {
     before = now;
   }
   index.push({ root: `${p.study} · ${p.root}`, shots });
-  if (SWITCHERS.has(k)) await awayAndBack(page, p, opened);
+  if (p.switch) await awayAndBack(page, p, opened);
   await page.context().close();
 };
 for (const [k, p] of paths) await walk(k, p);
 
-if (renders) {
+if (pictured === "every") {
   const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   fs.writeFileSync(path.join(renders, "index.html"), `<!doctype html><meta charset="utf-8"><title>Shell states</title>
 <style>body{font:14px system-ui;margin:16px;background:#fff;color:#111}h2{margin:24px 0 8px}.row{display:flex;gap:12px;overflow-x:auto}
@@ -356,5 +354,6 @@ figure{margin:0;flex:0 0 auto}img{width:560px;border:1px solid #ccc}figcaption{m
 ${index.map((r) => `<h2>${esc(r.root)}</h2><div class="row">${r.shots.map((s) => `<figure><a href="${s.file}"><img src="${s.file}" alt="${esc(r.root + ", " + s.label)}"></a><figcaption>${esc(s.label)}${s.wrong.length ? ` <span class="wrong">${esc(s.wrong.join(", "))}</span>` : ""}</figcaption></figure>`).join("")}</div>`).join("\n")}`);
 }
 for (const d of differences) console.error("DIFFERENT: " + d);
+if (differences.length && pictured !== "every") console.error(`each state not as the rules say is pictured in ${renders}`);
 await check(!differences.length, `every element in every state is what the rules say (${paths.reduce((n, [, p]) => n + p.states.length, 0)} states on ${paths.length} paths, shard ${shard})`, differences.length);
 await done(0);

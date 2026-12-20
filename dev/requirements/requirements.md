@@ -5665,7 +5665,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
-- `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
+- `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; each state's expectations are computed from it, and a browser walks the paths to check it.
   <details>
 
   Set by the owner on 2026-11-04: a harness for developing the page and its requirements and for keeping what works
@@ -5691,8 +5691,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   (from scratch, from the work kept here, from an annotation of Drive, the study opening afresh in annotation mode), a draft saved, Study Setup opened and left (the page opening afresh), another study and Back, the notice's OK, zooming in until
   the image no longer fits, Study Setup's folder, preview and Load Original, and
   the network lost and back.
-  `dev/tools/build/shell_states.py` writes from it the matrix, one table
-  per path, and the browser test's expectations. It fails on what the walk would leave unchecked: a case no state
+  `dev/tools/build/shell_states.py` computes from it, as the tests run, the browser test's expectations,
+  every element at every state; it writes no file (set by the owner on 2026-12-20). It fails on what the walk would leave unchecked: a case no state
   reaches; a case decided only where a parent hides or folds the element, which the browser reads as gone whatever
   the case says, unless the element or the case is marked unwalked with why no path shows it (what an unwalked
   element holds goes with it); an element every state shows the same, unless marked steady with why; such a mark a
@@ -5705,23 +5705,22 @@ starting the longest of its tests first on two workers per core (set by the owne
   against a stand-in Google and a stand-in Python answering what the study's own Python answers on loading and on
   opening the image, or the z-stack a path loads, and the study's own Python answering its calls once it takes its
   first step, signed in as an account the study is shown to, and at every state, the study's calls answered, reads each element as shown,
-  disabled, held offline, folded or gone. After its last state, back online first, the first path of each study and
-  root goes to another study and back (`req/shell/study/switch-in-place`), and the page in each must be what a fresh load of that address
+  disabled, held offline, folded or gone. After its last state, back online first, the longest path of each study
+  (the first of the longest) goes to another study and back (once a study, set by the owner on 2026-12-20) (`req/shell/study/switch-in-place`), and the page in each must be what a fresh load of that address
   shows in the same browser: the whole page read element by element and the shell's own state, leaving out what
   changes between two readings of the same page (the status bar's measures of the tab, the browser's mark on what is
   scrolled out of view, an attribute left empty, the order of a class list); every difference is listed before it fails. Test: `web-tests/test_shell_states.py`,
   `web-tests/test_shell_states_page.py`.
   </details>
 
-- `req/checks/shell-states/per-study` A study's own paths are generated, and walked, apart from the shell's.
+- `req/checks/shell-states/per-study` A study's own paths are computed, and walked, apart from the shell's.
   <details>
 
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
-  under that study's folder. `dev/tools/build/shell_states.py` writes the paths and elements of each study walking
-  paths of its own to files in that study's `web-tests` folder; the shell's own files hold the shell's paths
-  alone, on TestStudy. The gaps are still judged over every file together, and writing them removes the files
-  of a study that walks no paths now. The browser test walks each study's
-  file as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
+  under that study's folder. `dev/tools/build/shell_states.py` computes the paths and elements of each study walking
+  paths of its own apart from the shell's, which hold the shell's paths alone, on TestStudy. The gaps are still
+  judged over them all together. The browser test walks each study's
+  paths as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
@@ -5732,7 +5731,9 @@ starting the longest of its tests first on two workers per core (set by the owne
   and an `index.html` of them, path by path. Arrows point at the elements that changed since the state before,
   only the outermost of those that changed together, and on a path's first state at what shows folded or disabled;
   a dashed arrow points where an element was before it went, and a red one at an element that is not what the
-  rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere. Test: `web-tests/test_shell_states_page.py`.
+  rules say. The arrows say where to look, not what to expect. The pictures are made on demand and kept nowhere;
+  without `SHELL_STATES_RENDERS`, only a state where an element is not what the rules say is pictured, in the
+  test's own temporary folder. Test: `web-tests/test_shell_states_page.py`.
   </details>
 
 - `req/checks/spec-layout` The shell's requirements are in one spec, and each study's in its own folder.
