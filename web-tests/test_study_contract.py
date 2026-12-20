@@ -438,14 +438,16 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
 
 def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
     """req/shell/study/visibility: the build's list holds every study under studies/, which of them a visitor is
-    offered being the page's to decide from Drive's sharing (shell/study/members)."""
+    offered being the page's to decide from Drive's sharing (shell/study/members); one with no root is outside the
+    stages, its stage null."""
     for sid, title in (('zeta', 'Zeta Counter'), ('alpha', 'Alpha Viewer'), ('mine', 'My Own')):
         os.makedirs(tmp_path / 'studies' / sid)
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
     assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
-                                            {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
+                                            {'id': 'mine', 'title': 'My Own', 'icon': icon, 'stage': None},
+                                            {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon, 'stage': None}]
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
