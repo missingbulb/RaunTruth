@@ -219,15 +219,22 @@ def test_a_study_names_its_stage_and_steps(path):
     assert all(p.get('name') for p in m['phases'])
 
 
-@pytest.mark.parametrize('path', [p for p in STUDIES if os.path.realpath(os.path.dirname(os.path.dirname(p))) == os.path.realpath(os.path.join(ROOT, 'studies'))],
-                         ids=lambda p: os.path.basename(os.path.dirname(p)))
+# the real studies with a root on Drive
+ROOTED = [p for p in STUDIES if os.path.realpath(os.path.dirname(os.path.dirname(p))) == os.path.realpath(os.path.join(ROOT, 'studies'))
+          and 'root' in own(p)]
+
+
+def test_the_settings_sweep_reads_every_rooted_study():
+    assert len(ROOTED) >= 5, [os.path.basename(os.path.dirname(p)) for p in ROOTED]
+
+
+@pytest.mark.parametrize('path', ROOTED, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_rooted_study_leaves_what_its_owner_sets_to_its_settings_file(path):
     """req/shell/study/settings: what a study's owner sets lives in its settings file on Drive, so a study with a root holds
     none of it in its study.json; its title and description stay, for the build's Study Directory and link previews."""
     m = own(path)
-    if 'root' in m:
-        held = {k for k in ('stage', 'article', 'channels') if k in m} | {f'groundTruth.{k}' for k in ('areas', 'ring') if k in (m.get('groundTruth') or {})}
-        assert not held, f'its settings file holds these: {sorted(held)}'
+    held = {k for k in ('stage', 'article', 'channels') if k in m} | {f'groundTruth.{k}' for k in ('areas', 'ring') if k in (m.get('groundTruth') or {})}
+    assert not held, f'its settings file holds these: {sorted(held)}'
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
