@@ -210,6 +210,9 @@ await idle(page);
 await opened();
 const again = await page.evaluate(() => { const a = document.activeElement; return { inside: document.querySelector("#remote-dlg").contains(a), at: a === document.body ? "body" : a.id || a.localName }; });
 await check(again.inside, "Open Image opened a second time holds the keyboard inside it", again);
+// req/shell/dialogs/first-focus: once listed, the first image has the keyboard, so arrows and paging move through the list
+const first = !!(await orMissed(page.waitForFunction(() => document.activeElement === document.querySelector("#remote-list .item[data-id]"), null, { timeout: STEP })));
+await check(first, "Open Image starts with the keyboard on its first image", await page.evaluate(() => document.activeElement.id || document.activeElement.className));
 await close();
 
 // a root with no index yet: nothing listed, and the dialog says so

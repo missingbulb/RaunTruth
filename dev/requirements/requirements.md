@@ -1096,6 +1096,23 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_welcome_page.py`, `web-tests/test_sign_in_again_focus_page.py`.
   </details>
 
+- `req/shell/dialogs/first-focus` Every dialog names where the keyboard starts as it opens: in its list, at the
+  list's first control, where it has one; else in its first field; else on its primary action. Escape runs the
+  cancel each dialog names, as a click on it would.
+  <details>
+
+  Set by the owner on 2026-12-20, after a dialog opened a second time lost the keyboard to the page (issue 1716):
+  "When opening a popup dialog the target focus should be explicitly stated (and at the same time - 'esc' should
+  also be defined on the default cancel operation)." A list starts the keyboard so the arrow keys scroll it at once,
+  on the item chosen in it (the Resources dialog's tab), else its first; a list still filling starts it on the
+  cancel, and it moves into the list as its first item comes, unless the person acted in the dialog. A start that is
+  disabled or hidden as the dialog opens (Upload with nothing to send, the tag dialog's field when it takes a tag
+  off) gives it to the cancel. A primary that destroys something is the owner's call, dialog by dialog: a stage
+  change starts on its move, back or forward. Welcome and Sign in again have no cancel, each of their buttons
+  acting, and refuse Escape. Each `<dialog>` says both in its markup (`data-starts`, `data-cancel`). Tests:
+  `web-tests/test_dialog_focus_page.py`, `web-tests/test_image_dialog_page.py`.
+  </details>
+
 - `req/shell/dialogs/focus-returns` When a dialog or menu closes, keyboard focus goes back to the control that opened it.
   <details>
 

@@ -119,6 +119,56 @@ await page.evaluate(() => document.activeElement.blur());
 await settle();
 { const f = await focus(); await mustHold(f === "body", "the keyboard let go by a control still there stays on the page", f); }
 
+// ---- req/shell/dialogs/first-focus: each dialog names where the keyboard starts and what Escape runs ----
+// the start the owner chose for each dialog shown with nothing filled in; a list still empty starts on the cancel
+const CHOSEN = {
+  "/web/index.html": { "settings-dlg": "#settings-save", "history-dlg": "button[value=close]", "flicker-dlg": "button[value=close]",
+    "memory-dlg": "button[value=ok]", "report-dlg": "#report-go", "guide-dlg": "#guide-go", "welcome-dlg": "#welcome-sign-in",
+    "sign-in-again-dlg": "#sign-in-again", "gt-dlg": "#gt-send", "log-dlg": "#log-close", "remote-dlg": "button[value=close]",
+    "batch-run-dlg": "#batch-run-close", "request-dlg": "#request-name", "usage-dlg": "[role=tab][data-tab=storage]" },
+  "/web/setup.html": { "stage-change-dlg": "#stage-change-go", "tag-dlg": "#tag-dlg-text", "guide-dlg": "#guide-go",
+    "welcome-dlg": "#welcome-sign-in" },
+};
+const shown = (p, id) => p.evaluate((id) => { const d = document.getElementById(id), a = document.activeElement;
+  const s = d.dataset.starts && d.querySelector(d.dataset.starts), c = d.dataset.cancel && d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
+  return { starts: d.dataset.starts, cancel: d.dataset.cancel, named: !!s && (d.dataset.cancel === "none" || !!c),
+    inStart: !!s && s.contains(a), onCancel: !!c && a === c, at: a === document.body ? "body" : a.id || a.outerHTML.slice(0, 60) }; }, id);
+for (const at of Object.keys(CHOSEN)) {
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits(at, { until: "none" });
+  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
+  for (const id of await p.evaluate(() => [...document.querySelectorAll("dialog")].map((d) => d.id))) {
+    const named = await shown(p, id);
+    await mustHold(named.named, `${at} #${id} names where the keyboard starts and its cancel`, named);
+    if (!named.named) continue;
+    await p.evaluate((id) => document.getElementById(id).showModal(), id);
+    await frames(p);
+    const s = await shown(p, id), chosen = CHOSEN[at][id];
+    const right = chosen ? await p.evaluate(([id, sel]) => document.activeElement === document.getElementById(id).querySelector(sel), [id, chosen]) : s.inStart || s.onCancel;
+    await mustHold(right, `${at} #${id} opens with the keyboard on ${chosen || "its start, else its cancel"}`, s);
+    await p.evaluate(() => { window.clickedOn = null; document.addEventListener("click", (e) => { window.clickedOn = e.target; }, { capture: true, once: true }); });
+    await p.keyboard.press("Escape");
+    await frames(p);
+    const after = await p.evaluate((id) => { const d = document.getElementById(id), c = d.dataset.cancel !== "none" && d.querySelector(d.dataset.cancel);
+      return { open: d.open, clicked: !!c && !!window.clickedOn && c.contains(window.clickedOn) }; }, id);
+    // (what the cancel then does is its dialog's own, wired as it opens the way the page opens it, not shown bare here)
+    await mustHold(named.cancel === "none" ? after.open : after.clicked,
+      `${at} #${id}: Escape ${named.cancel === "none" ? "leaves it open" : `runs its cancel, ${named.cancel}`}`, after);
+    await p.evaluate((id) => { const d = document.getElementById(id); if (d.open) d.close(); }, id);
+  }
+  await p.close();
+}
+// a list that fills after its dialog opened: the keyboard waits on the cancel, then goes to the list's first item
+{
+  const p = await w.device().with({ reducedMotion: "reduce" }).visits("/web/index.html", { until: "none" });
+  await p.waitForFunction(() => document.querySelectorAll("dialog").length > 0);
+  await p.evaluate(() => $("#batch-run-dlg").showModal());
+  await frames(p);
+  await p.evaluate(() => { const l = document.createElement("label"); l.innerHTML = '<input type="checkbox" id="came-first"> one'; $("#batch-run-list").append(l); });
+  const moved = !!(await orMissed(p.waitForFunction(() => document.activeElement.id === "came-first", null, { timeout: STEP })));
+  await mustHold(moved, "Batch run's list filled after it opened: its first item has the keyboard", await p.evaluate(() => document.activeElement.id));
+  await p.close();
+}
+
 // every dialog of both pages wears the page's own frame, a hairline and round corners, none the browser's
 for (const [at, atLeast] of [["/web/index.html", 11], ["/web/setup.html", 6]]) {
   const p = await w.device().visits(at, { until: "none" });
