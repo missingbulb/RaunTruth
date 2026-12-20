@@ -1,224 +1,1206 @@
 {
 "made": "made by reads.py fold, from a run of every test; a change that deletes or moves a file runs python3 dev/tools/test-image/reads.py prune",
 "recorded": {"at": "2026-12-16", "commit": "ab48913d1054840ce45bc0298dbc21adbd5e5055", "run": null},
-"all": [],
-"sets": [
-["dev/build/site/analytics.js", "dev/tools/build/build.py", "studies/", "web-tests/annotating.mjs", "web-tests/checks.mjs", "web-tests/deadlines.mjs", "web-tests/engine.mjs", "web-tests/fakes/file_picker.mjs", "web-tests/fakes/github_issues.mjs", "web-tests/fakes/github_repo.mjs", "web-tests/fakes/google_drive.mjs", "web-tests/fakes/google_picker.mjs", "web-tests/fakes/google_sign_in.mjs", "web-tests/fakes/index.mjs", "web-tests/fakes/motion_pace.mjs", "web-tests/fakes/outside_server.mjs", "web-tests/fakes/real_world_clock.mjs", "web-tests/fakes/site_settings.mjs", "web-tests/fakes/studies.mjs", "web-tests/harness.mjs", "web-tests/page_acts.mjs", "web-tests/page_counts.mjs", "web-tests/page_frames.mjs", "web-tests/page_pixels.mjs", "web-tests/page_until.mjs", "web-tests/playwright.mjs", "web-tests/site_headers.mjs", "web-tests/site_server.mjs", "web-tests/studies/", "web-tests/studies/teststudy/study.json", "web-tests/wait_ledger.mjs", "web-tests/world.mjs", "web/base/action_log.js", "web/base/as_loaded.js", "web/base/base.css", "web/base/connection.js", "web/base/dialog_motion.js", "web/base/dom.js", "web/base/drag.js", "web/base/focus_return.js", "web/base/fold_motion.js", "web/base/follows.js", "web/base/help.js", "web/base/kept_children.js", "web/base/motion.js", "web/base/pacing.js", "web/base/pending.js", "web/base/placement.js", "web/base/redrawn.js", "web/base/renamed_storage.js", "web/base/svg.js", "web/base/text.js", "web/base/tips.js", "web/base/tokens.css", "web/browsers.json", "web/formats/accepts.js", "web/formats/channel_rows.js", "web/formats/channels.css", "web/formats/channels.js", "web/formats/file_fields.js", "web/formats/image_names.js", "web/formats/image_open.js", "web/formats/marks.js", "web/formats/stack.js", "web/formats/tags.js", "web/formats/tiff_file.js", "web/formats/vsi.js", "web/index.html", "web/logo.svg", "web/models/area_counts.js", "web/models/hints.js", "web/models/lock.js", "web/models/model_file.js", "web/models/summary_download.js", "web/models/truth_actions.js", "web/models/truth_folders.js", "web/shell/account.js", "web/shell/browsers.js", "web/shell/flicker.js", "web/shell/guide.js", "web/shell/header.js", "web/shell/image_address.js", "web/shell/image_cards.css", "web/shell/image_cards.js", "web/shell/members.js", "web/shell/network_calls.js", "web/shell/problem_report.js", "web/shell/remembered_files.js", "web/shell/shell.css", "web/shell/sign_in_again.js", "web/shell/site_version.js", "web/shell/stages.js", "web/shell/study_directory.js", "web/shell/study_menu.js", "web/shell/study_request.js", "web/shell/study_stage.js", "web/shell/welcome.js", "web/storage/drive.js", "web/storage/drive_throttle.js", "web/storage/github.js", "web/storage/in_flight.js", "web/storage/kept_images.js", "web/storage/previews.js", "web/storage/storage.js", "web/storage/study_root.js", "web/study/actions.js", "web/study/analysis/algorithm_choice.js", "web/study/analysis/analysis.css", "web/study/analysis/analysis_box.js", "web/study/analysis/annotate_choice.js", "web/study/analysis/batch_run.js", "web/study/analysis/gt_areas.js", "web/study/analysis/summary_box.js", "web/study/analysis/summary_mask.js", "web/study/analysis/truth_tasks.js", "web/study/image/depth_palettes.js", "web/study/image/gt_area_map.js", "web/study/image/image.css", "web/study/image/image_dialog.js", "web/study/image/image_keeping.js", "web/study/image/image_layers.js", "web/study/image/image_menus.js", "web/study/image/image_study_data.js", "web/study/image/load_box.js", "web/study/image/view_key_icons.js", "web/study/image/viewer2d.js", "web/study/image/viewer3d.js", "web/study/offline.js", "web/study/page_state.js", "web/study/screen_layers.js", "web/study/settings_dialog.js", "web/study/shell.js", "web/study/status_resources.js", "web/study/study.css", "web/study/truth/edit_history.js", "web/study/truth/truth.css", "web/study/truth/truth_drafts.js", "web/study/truth/truth_history.js", "web/study/truth/truth_tagger.js", "web/study/watched_state.js"],
-["dev/tools/build/drivers.py", "web-tests/fakes/cdn.mjs", "web-tests/repo_file.mjs", "web/storage/study_layout.js", "web/storage/study_layout.json", "web/study/python_files.js"],
-["dev/tools/build/pytest_ci.py", "dev/tools/build/wait_ledger.py"],
-["dev/tools/test-image/by_study.py", "studies/microglia/web-tests/render_counts.json", "web-tests/drive_open.mjs", "web-tests/images.mjs", "web-tests/page_click.mjs", "web-tests/png_fixture.mjs", "web-tests/render_cost.py", "web-tests/render_cost_driver.mjs"],
-["studies/microglia/", "studies/microglia/algorithm-tests/", "studies/microglia/algorithm-tests/test_cd68.py", "studies/microglia/algorithm-tests/test_morphology.py", "studies/microglia/algorithm-tests/test_outlines.py", "studies/microglia/algorithm-tests/test_reader.py", "studies/microglia/algorithm-tests/test_scorer.py", "studies/microglia/algorithm-tests/test_undone.py", "studies/microglia/data/", "studies/microglia/docs/", "studies/microglia/docs/research/", "studies/microglia/lab/", "studies/microglia/py/", "studies/microglia/scorer.py", "studies/microglia/test-records/", "studies/microglia/test-records/long_test_durations.json", "studies/microglia/web-tests/", "studies/microglia/web-tests/test_microglia_gt_actions.py"],
-["studies/microglia/algorithm-tests/conftest.py", "studies/microglia/algorithm-tests/synthetic_microglia.py"],
-["studies/microglia/algorithm-tests/finder_bridge_driver.mjs", "web-tests/cdn_from_node_modules.mjs", "web/study/bridge.js"],
-["studies/microglia/algorithm-tests/test_finder.py"],
-["studies/microglia/algorithm-tests/test_finder_bridge.py"],
-["studies/microglia/algorithm/"],
-["studies/microglia/algorithm/cd68.py", "studies/microglia/algorithm/cellsens.py", "studies/microglia/algorithm/masks.py", "studies/microglia/algorithm/microglia_finder.py", "studies/microglia/algorithm/outlines.py", "studies/microglia/algorithm/somata.py"],
-["studies/microglia/algorithm/morphology.py"],
-["studies/microglia/docs/literature/"],
-["studies/microglia/docs/literature/README.md", "studies/microglia/docs/literature/SYNTHESIS.md", "studies/microglia/docs/literature/baek-2026-opc-microglia-bmp4.md", "studies/microglia/docs/literature/green-2022-microglia-morphology-comparisons.md", "studies/microglia/docs/literature/kim-2024-microglia-morphology-pipeline.md", "studies/microglia/docs/literature/lind-holm-mogensen-2024-microglia-morphology-protocol.md", "studies/microglia/docs/literature/moser-2025-ipsc-mononuclear-phagocytes.md", "studies/microglia/docs/literature/young-2018-imagej-microglia-morphology.md", "studies/microglia/web/development_history.json", "studies/microglia/web/poster.jpg"],
-["studies/microglia/lab/frontier.yaml"],
-["studies/microglia/model.schema.json"],
-["studies/microglia/states.json"],
-["studies/microglia/study.json"],
-["studies/microglia/web-tests/conftest.py"],
-["studies/microglia/web-tests/finder_stand_in.mjs"],
-["studies/microglia/web-tests/model_edit_counts.json"],
-["studies/microglia/web-tests/render_cost.mjs"],
-["studies/microglia/web-tests/states.GENERATED.json"],
-["studies/microglia/web-tests/style_sweep.json", "studies/microglia/web-tests/style_sweep.py"],
-["studies/microglia/web-tests/test_microglia_render_cost_page.py"],
-["studies/microglia/web-tests/test_microglia_truth_tasks_page.py"],
-["studies/microglia/web-tests/truth_tasks_page_driver.mjs"],
-["studies/microglia/web/", "studies/microglia/web/context-menu/", "studies/microglia/web/ground-truth-tasks/", "studies/microglia/web/model-edit-layer/", "studies/microglia/web/model-view-layer/", "studies/microglia/web/model/", "studies/microglia/web/summary-box/"],
-["studies/microglia/web/algorithm_metrics.json", "studies/microglia/web/ground-truth-tasks/tasks.css", "studies/microglia/web/model-view-layer/layer.css", "studies/microglia/web/summary-box/summary.css"],
-["studies/microglia/web/algorithms.json"],
-["studies/microglia/web/context-menu/menu.js", "studies/microglia/web/ground-truth-tasks/tasks.js", "studies/microglia/web/microglia.js", "studies/microglia/web/model/cd68.js", "studies/microglia/web/model/cells.js", "studies/microglia/web/model/grow.js", "studies/microglia/web/model/masks.js", "studies/microglia/web/model/walk.js", "studies/microglia/web/summary-box/summary.js"],
-["studies/microglia/web/ground-truth-tasks/tasks.html", "studies/microglia/web/summary-box/summary.html"],
-["studies/microglia/web/icon.svg"],
-["studies/microglia/web/microglia_window.d.ts", "studies/microglia/web/study_modules.d.ts"],
-["studies/microglia/web/model-edit-layer/edit.js", "studies/microglia/web/model-view-layer/layer.js", "studies/microglia/web/model-view-layer/outline_image.js"],
-["studies/microglia/web/model/gt_actions.js"],
-["web-tests/cellsens_fixture.py"]
+"all": [
 ],
+"sets": {
+"089ece70": [
+"studies/microglia/web-tests/conftest.py"
+],
+"10e84dc7": [
+"studies/microglia/algorithm-tests/test_finder_bridge.py"
+],
+"14675f17": [
+"studies/microglia/docs/literature/"
+],
+"15f03faf": [
+"studies/microglia/web-tests/render_cost.mjs"
+],
+"18b89523": [
+"dev/tools/build/drivers.py",
+"web-tests/fakes/cdn.mjs",
+"web-tests/repo_file.mjs",
+"web/storage/study_layout.js",
+"web/storage/study_layout.json",
+"web/study/python_files.js"
+],
+"294fe493": [
+"studies/microglia/web/ground-truth-tasks/tasks.html",
+"studies/microglia/web/summary-box/summary.html"
+],
+"40321344": [
+"dev/tools/build/pytest_ci.py",
+"dev/tools/build/wait_ledger.py"
+],
+"4434a3c0": [
+"studies/microglia/web-tests/test_microglia_render_cost_page.py"
+],
+"591aa2c0": [
+"studies/microglia/web-tests/style_sweep.json",
+"studies/microglia/web-tests/style_sweep.py"
+],
+"5d51e5d1": [
+"dev/build/site/analytics.js",
+"dev/tools/build/build.py",
+"studies/",
+"web-tests/annotating.mjs",
+"web-tests/checks.mjs",
+"web-tests/deadlines.mjs",
+"web-tests/engine.mjs",
+"web-tests/fakes/file_picker.mjs",
+"web-tests/fakes/github_issues.mjs",
+"web-tests/fakes/github_repo.mjs",
+"web-tests/fakes/google_drive.mjs",
+"web-tests/fakes/google_picker.mjs",
+"web-tests/fakes/google_sign_in.mjs",
+"web-tests/fakes/index.mjs",
+"web-tests/fakes/motion_pace.mjs",
+"web-tests/fakes/outside_server.mjs",
+"web-tests/fakes/real_world_clock.mjs",
+"web-tests/fakes/site_settings.mjs",
+"web-tests/fakes/studies.mjs",
+"web-tests/harness.mjs",
+"web-tests/page_acts.mjs",
+"web-tests/page_counts.mjs",
+"web-tests/page_frames.mjs",
+"web-tests/page_pixels.mjs",
+"web-tests/page_until.mjs",
+"web-tests/playwright.mjs",
+"web-tests/site_headers.mjs",
+"web-tests/site_server.mjs",
+"web-tests/studies/",
+"web-tests/studies/teststudy/study.json",
+"web-tests/wait_ledger.mjs",
+"web-tests/world.mjs",
+"web/base/action_log.js",
+"web/base/as_loaded.js",
+"web/base/base.css",
+"web/base/connection.js",
+"web/base/dialog_motion.js",
+"web/base/dom.js",
+"web/base/drag.js",
+"web/base/focus_return.js",
+"web/base/fold_motion.js",
+"web/base/follows.js",
+"web/base/help.js",
+"web/base/kept_children.js",
+"web/base/motion.js",
+"web/base/pacing.js",
+"web/base/pending.js",
+"web/base/placement.js",
+"web/base/redrawn.js",
+"web/base/renamed_storage.js",
+"web/base/svg.js",
+"web/base/text.js",
+"web/base/tips.js",
+"web/base/tokens.css",
+"web/browsers.json",
+"web/formats/accepts.js",
+"web/formats/channel_rows.js",
+"web/formats/channels.css",
+"web/formats/channels.js",
+"web/formats/file_fields.js",
+"web/formats/image_names.js",
+"web/formats/image_open.js",
+"web/formats/marks.js",
+"web/formats/stack.js",
+"web/formats/tags.js",
+"web/formats/tiff_file.js",
+"web/formats/vsi.js",
+"web/index.html",
+"web/logo.svg",
+"web/models/area_counts.js",
+"web/models/hints.js",
+"web/models/lock.js",
+"web/models/model_file.js",
+"web/models/summary_download.js",
+"web/models/truth_actions.js",
+"web/models/truth_folders.js",
+"web/shell/account.js",
+"web/shell/browsers.js",
+"web/shell/flicker.js",
+"web/shell/guide.js",
+"web/shell/header.js",
+"web/shell/image_address.js",
+"web/shell/image_cards.css",
+"web/shell/image_cards.js",
+"web/shell/members.js",
+"web/shell/network_calls.js",
+"web/shell/problem_report.js",
+"web/shell/remembered_files.js",
+"web/shell/shell.css",
+"web/shell/sign_in_again.js",
+"web/shell/site_version.js",
+"web/shell/stages.js",
+"web/shell/study_directory.js",
+"web/shell/study_menu.js",
+"web/shell/study_request.js",
+"web/shell/study_stage.js",
+"web/shell/welcome.js",
+"web/storage/drive.js",
+"web/storage/drive_throttle.js",
+"web/storage/github.js",
+"web/storage/in_flight.js",
+"web/storage/kept_images.js",
+"web/storage/previews.js",
+"web/storage/storage.js",
+"web/storage/study_root.js",
+"web/study/actions.js",
+"web/study/analysis/algorithm_choice.js",
+"web/study/analysis/analysis.css",
+"web/study/analysis/analysis_box.js",
+"web/study/analysis/annotate_choice.js",
+"web/study/analysis/batch_run.js",
+"web/study/analysis/gt_areas.js",
+"web/study/analysis/summary_box.js",
+"web/study/analysis/summary_mask.js",
+"web/study/analysis/truth_tasks.js",
+"web/study/image/depth_palettes.js",
+"web/study/image/gt_area_map.js",
+"web/study/image/image.css",
+"web/study/image/image_dialog.js",
+"web/study/image/image_keeping.js",
+"web/study/image/image_layers.js",
+"web/study/image/image_menus.js",
+"web/study/image/image_study_data.js",
+"web/study/image/load_box.js",
+"web/study/image/view_key_icons.js",
+"web/study/image/viewer2d.js",
+"web/study/image/viewer3d.js",
+"web/study/offline.js",
+"web/study/page_state.js",
+"web/study/screen_layers.js",
+"web/study/settings_dialog.js",
+"web/study/shell.js",
+"web/study/status_resources.js",
+"web/study/study.css",
+"web/study/truth/edit_history.js",
+"web/study/truth/truth.css",
+"web/study/truth/truth_drafts.js",
+"web/study/truth/truth_history.js",
+"web/study/truth/truth_tagger.js",
+"web/study/watched_state.js"
+],
+"5da4056f": [
+"studies/microglia/web-tests/finder_stand_in.mjs"
+],
+"63fab6d1": [
+"studies/microglia/web/icon.svg"
+],
+"6c18fa7f": [
+"studies/microglia/",
+"studies/microglia/algorithm-tests/",
+"studies/microglia/algorithm-tests/test_cd68.py",
+"studies/microglia/algorithm-tests/test_morphology.py",
+"studies/microglia/algorithm-tests/test_outlines.py",
+"studies/microglia/algorithm-tests/test_reader.py",
+"studies/microglia/algorithm-tests/test_scorer.py",
+"studies/microglia/algorithm-tests/test_undone.py",
+"studies/microglia/data/",
+"studies/microglia/docs/",
+"studies/microglia/docs/research/",
+"studies/microglia/lab/",
+"studies/microglia/py/",
+"studies/microglia/scorer.py",
+"studies/microglia/test-records/",
+"studies/microglia/test-records/long_test_durations.json",
+"studies/microglia/web-tests/",
+"studies/microglia/web-tests/test_microglia_gt_actions.py"
+],
+"6e721996": [
+"studies/microglia/algorithm/"
+],
+"6e737249": [
+"studies/microglia/web/context-menu/menu.js",
+"studies/microglia/web/ground-truth-tasks/tasks.js",
+"studies/microglia/web/microglia.js",
+"studies/microglia/web/model/cd68.js",
+"studies/microglia/web/model/cells.js",
+"studies/microglia/web/model/grow.js",
+"studies/microglia/web/model/masks.js",
+"studies/microglia/web/model/walk.js",
+"studies/microglia/web/summary-box/summary.js"
+],
+"715a9284": [
+"studies/microglia/web-tests/truth_tasks_page_driver.mjs"
+],
+"769d3297": [
+"studies/microglia/web-tests/test_microglia_truth_tasks_page.py"
+],
+"7990e2e9": [
+"studies/microglia/web/algorithms.json"
+],
+"860912eb": [
+"studies/microglia/states.json"
+],
+"8c056601": [
+"studies/microglia/web/microglia_window.d.ts",
+"studies/microglia/web/study_modules.d.ts"
+],
+"8d0071ca": [
+"web-tests/cellsens_fixture.py"
+],
+"8e10e9eb": [
+"studies/microglia/algorithm/cd68.py",
+"studies/microglia/algorithm/cellsens.py",
+"studies/microglia/algorithm/masks.py",
+"studies/microglia/algorithm/microglia_finder.py",
+"studies/microglia/algorithm/outlines.py",
+"studies/microglia/algorithm/somata.py"
+],
+"8f8d6e0f": [
+"studies/microglia/docs/literature/README.md",
+"studies/microglia/docs/literature/SYNTHESIS.md",
+"studies/microglia/docs/literature/baek-2026-opc-microglia-bmp4.md",
+"studies/microglia/docs/literature/green-2022-microglia-morphology-comparisons.md",
+"studies/microglia/docs/literature/kim-2024-microglia-morphology-pipeline.md",
+"studies/microglia/docs/literature/lind-holm-mogensen-2024-microglia-morphology-protocol.md",
+"studies/microglia/docs/literature/moser-2025-ipsc-mononuclear-phagocytes.md",
+"studies/microglia/docs/literature/young-2018-imagej-microglia-morphology.md",
+"studies/microglia/web/development_history.json",
+"studies/microglia/web/poster.jpg"
+],
+"9444ec53": [
+"studies/microglia/web/algorithm_metrics.json",
+"studies/microglia/web/ground-truth-tasks/tasks.css",
+"studies/microglia/web/model-view-layer/layer.css",
+"studies/microglia/web/summary-box/summary.css"
+],
+"94880dee": [
+"studies/microglia/model.schema.json"
+],
+"96eebb36": [
+"studies/microglia/web/model-edit-layer/edit.js",
+"studies/microglia/web/model-view-layer/layer.js",
+"studies/microglia/web/model-view-layer/outline_image.js"
+],
+"9d23d729": [
+"studies/microglia/web/model/gt_actions.js"
+],
+"9e3b3028": [
+"studies/microglia/web/",
+"studies/microglia/web/context-menu/",
+"studies/microglia/web/ground-truth-tasks/",
+"studies/microglia/web/model-edit-layer/",
+"studies/microglia/web/model-view-layer/",
+"studies/microglia/web/model/",
+"studies/microglia/web/summary-box/"
+],
+"a03d0394": [
+"studies/microglia/algorithm-tests/conftest.py",
+"studies/microglia/algorithm-tests/synthetic_microglia.py"
+],
+"a2530b39": [
+"studies/microglia/algorithm-tests/finder_bridge_driver.mjs",
+"web-tests/cdn_from_node_modules.mjs",
+"web/study/bridge.js"
+],
+"bc35e978": [
+"studies/microglia/study.json"
+],
+"c3d7a317": [
+"dev/tools/test-image/by_study.py",
+"studies/microglia/web-tests/render_counts.json",
+"web-tests/drive_open.mjs",
+"web-tests/images.mjs",
+"web-tests/page_click.mjs",
+"web-tests/png_fixture.mjs",
+"web-tests/render_cost.py",
+"web-tests/render_cost_driver.mjs"
+],
+"d7d92ffd": [
+"studies/microglia/lab/frontier.yaml"
+],
+"d903dec5": [
+"studies/microglia/algorithm/morphology.py"
+],
+"e42d45d8": [
+"studies/microglia/web-tests/model_edit_counts.json"
+],
+"e759438a": [
+"studies/microglia/web-tests/states.GENERATED.json"
+],
+"e7ef849c": [
+"studies/microglia/algorithm-tests/test_finder.py"
+]
+},
 "tests": {
-"dev/tools/improvement/test_improvement.py::test_the_census_counts_what_it_says": [14],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_recipe_ranks_at_the_top_against_its_own_steps": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_shared_rare_op_outranks_shared_common_ops": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_consecutive_missing_ops_come_as_one_sub_chain_borrow": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_measurement_and_bookkeeping_ops_are_never_borrows": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_the_class_listing_names_only_its_class": [11],
-"dev/tools/recipe_book/test_recipe_book.py::test_the_cli_answers_a_class_and_a_pseudocode_file": [11],
-"dev/tools/recipe_book/test_run_ops.py::test_the_census_counts_steps_and_recipes_runnable_through_run_ops": [11],
-"dev/tools/recipe_book/test_run_ops.py::test_the_cli_runs_a_recipe_on_an_image_file_and_writes_an_overlay": [11],
-"studies/microglia/algorithm-tests/test_finder.py::test_a_cell_in_a_damaged_area_is_left_out": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[flip]": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[rot90]": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[transpose]": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder.py::test_the_bright_version_keeps_a_subset_of_the_blobs": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder.py::test_the_same_cells_are_found_at_another_pixel_size": [2,5,7,10,11,36],
-"studies/microglia/algorithm-tests/test_finder_bridge.py::test_the_page_runs_the_finder": [1,2,5,6,8,9,10,11,17,29,36],
-"studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": [0,1,2,3,17,18,21,24,28,29,30,31,32,34,35],
-"studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": [0,1,2,17,18,19,25,26,28,29,30,31,32,34,35],
-"web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [15,17,22],
-"web-tests/explore/test_explore.py::test_a_control_that_throws_is_found": [15,17,22],
-"web-tests/explore/test_explore.py::test_a_drive_write_nobody_asked_for_is_found": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after": [15,17,22],
-"web-tests/explore/test_explore.py::test_a_press_repeated_that_answers_as_before_is_not_a_dead_control": [15,17,22],
-"web-tests/explore/test_explore.py::test_a_refusal_the_world_itself_caused_is_not_found_wrong": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_a_screenshot_for_the_owner_has_two_device_pixels_to_a_css_pixel": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again": [15,17,22],
-"web-tests/explore/test_explore.py::test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_a_walk_whose_page_said_only_what_the_explorer_allows_passes": [9,10,11,15,16,17,22,27,31,32,34],
-"web-tests/explore/test_explore.py::test_confirming_a_sharing_correction_may_write_the_sharing_it_names": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing": [9,10,11,15,16,17,22,27,31,32,34],
-"web-tests/explore/test_explore.py::test_the_files_a_study_keeps_offline_are_on_the_cdn_fake_as_they_are_on_the_cdn": [15,17,22,32],
-"web-tests/explore/test_explore.py::test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong": [15,17,22,32],
-"web-tests/test_account_page.py::test_account": [17,32],
-"web-tests/test_algorithm_choice_page.py::test_the_study_s_algorithms_are_listed_atop_processing": [17,32],
-"web-tests/test_annotate_mode_page.py::test_annotating": [17,32],
-"web-tests/test_background_tab_page.py::test_a_hidden_tab_calls_nothing_on_its_own": [17],
-"web-tests/test_batch_run_page.py::test_batch_run_saves_models_for_the_picked_images": [17,32],
-"web-tests/test_cellsens.py::test_the_drive_dialog_lists_the_pair_as_one_image_and_opens_it": [17,32],
-"web-tests/test_control_styles_page.py::test_the_controls_of_a_kind_and_place_share_one_look": [17,32],
-"web-tests/test_data_mode_page.py::test_a_walk_cut_short_writes_no_index": [17,32],
-"web-tests/test_data_mode_page.py::test_data_management": [17,32],
-"web-tests/test_data_mode_page.py::test_the_folders_are_listed_in_parallel_from_what_the_index_names": [17,32],
-"web-tests/test_data_mode_page.py::test_the_walk_and_the_previews_keep_six_in_flight": [17,32],
-"web-tests/test_data_mode_page.py::test_write_permission_from_sign_in": [17,32],
-"web-tests/test_dialog_focus_page.py::test_closing_returns_focus_to_the_opener": [17],
-"web-tests/test_dialog_motion_page.py::test_a_pressed_button_is_not_kept_once_gone": [17],
-"web-tests/test_dialog_motion_page.py::test_dialogs_open_from_their_button": [17],
-"web-tests/test_drag_escape_page.py::test_escape_cancels_the_shells_drags": [17],
-"web-tests/test_drive_cache_page.py::test_drive_cache": [17],
-"web-tests/test_drive_previews_page.py::test_drive_previews": [17],
-"web-tests/test_drive_renewal_page.py::test_a_click_that_reads_drive_renews_the_sign_in": [17,32],
-"web-tests/test_drive_shapes_page.py::test_drive_shapes": [17],
-"web-tests/test_drive_signed_out_listings_page.py::test_drive_signed_out_listings": [17,32],
-"web-tests/test_drive_storage_page.py::test_the_page_asks_drive_once_a_visit": [17,32],
-"web-tests/test_drive_throttle_page.py::test_drive_throttle": [17],
-"web-tests/test_drive_thumbs_page.py::test_drive_thumbnails": [17],
-"web-tests/test_extractions_page.py::test_the_store_of_extractions": [17,32],
-"web-tests/test_fold_motion_page.py::test_a_dialog_closes_and_a_part_folds_with_a_motion_that_ends": [17],
-"web-tests/test_github_facts_page.py::test_github_facts": [17],
-"web-tests/test_gt_drive_page.py::test_a_person_saves_to_the_extractions_folder": [17,32],
-"web-tests/test_gt_history_page.py::test_a_tagger_saves_loads_undoes_and_submits_a_log": [17,32],
-"web-tests/test_gt_history_page.py::test_the_edit_history_window_shows_the_log": [17,32],
-"web-tests/test_harness.py::test_a_declared_warning_passes": [17],
-"web-tests/test_harness.py::test_a_fake_changed_under_the_page_s_work_fails_the_run_and_at_rest_does_not": [17],
-"web-tests/test_harness.py::test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_call": [17],
-"web-tests/test_harness.py::test_a_request_leaving_the_machine_is_turned_away_and_seen": [17],
-"web-tests/test_harness.py::test_a_run_stopped_at_its_bound_says_how_far_it_got_and_what_the_page_did": [17],
-"web-tests/test_harness.py::test_a_studys_edits_change_it_alone": [17],
-"web-tests/test_harness.py::test_a_wait_in_the_page_gives_what_it_waited_for": [17],
-"web-tests/test_harness.py::test_a_wait_that_never_holds_says_what_its_function_threw": [17],
-"web-tests/test_harness.py::test_a_warning_of_what_the_page_cut_by_reloading_itself_is_its_leaving": [17],
-"web-tests/test_harness.py::test_jsdelivr_answers_from_the_installed_libraries": [17],
-"web-tests/test_harness.py::test_offline_the_fakes_answer_nothing": [17],
-"web-tests/test_harness.py::test_the_network_goes_only_once_the_page_has_ended_its_work": [17],
-"web-tests/test_help_page.py::test_the_page_explains_a_control_only_through_its_help": [17,32],
-"web-tests/test_hidden_tags_page.py::test_the_study_page_never_shows_or_uses_a_hidden_tag": [17,32],
-"web-tests/test_idle_view_page.py::test_the_page_before_an_image": [17,32],
-"web-tests/test_image_address_page.py::test_the_address_names_what_is_open": [17,32],
-"web-tests/test_image_box_page.py::test_the_image_box_and_the_minimap": [17,32],
-"web-tests/test_image_dialog_page.py::test_image_dialog_by_tags": [17],
-"web-tests/test_image_fit_page.py::test_each_image_opens_whole_in_the_view_never_above_100_percent": [17],
-"web-tests/test_image_layers_page.py::test_layers_have_kinds_the_shell_shows": [17,32],
-"web-tests/test_image_line_page.py::test_the_image_line": [17,28,29,30,31,32,34,35],
-"web-tests/test_image_point_page.py::test_the_shell_owns_the_menu_at_a_point_and_framing_a_box": [17],
-"web-tests/test_image_scaling_page.py::test_zoomed_out_the_image_is_averaged_and_zoomed_in_its_pixels_are_sharp": [17],
-"web-tests/test_image_study_data_page.py::test_the_image_box_shows_and_edits_the_images_study_data": [17,32],
-"web-tests/test_keys_page.py::test_declared_keys_act_and_show": [17],
-"web-tests/test_left_bar_page.py::test_the_left_bar_folds_with_the_steps": [17,32],
-"web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [17,20,21,35],
-"web-tests/test_model_lock_page.py::test_the_owner_locks_and_unlocks_an_images_model": [17,32],
-"web-tests/test_model_lock_stale_page.py::test_a_lock_set_after_the_page_read_the_study_file_refuses_its_upload": [17,32],
-"web-tests/test_module_preloads.py::test_each_app_page_preloads_its_whole_module_graph": [10,11,12,13,17,28,29,30,31,32,34,35],
-"web-tests/test_offline_page.py::test_the_site_runs_offline": [10,11,12,13,17,28,29,30,31,32,34,35],
-"web-tests/test_offline_progress_page.py::test_offline_download_progress": [17],
-"web-tests/test_old_worker_page.py::test_the_worker_the_app_once_registered_at_the_top_retires_itself": [10,11,12,13,17,28,29,30,31,32,34,35],
-"web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [4,5,7,8,9,10,11,12,15,16,17,18,24,25,27,31,34],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study, an image and its model]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study, the settings answered last]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, no study]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[setup, a study]": [17],
-"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[setup, no study]": [17],
-"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[0]": [17,28,29,30,31,32,34,35],
-"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[1]": [17,28,29,30,31,32,34,35],
-"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[2]": [17,28,29,30,31,32,34,35],
-"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[3]": [17,28,29,30,31,32,34,35],
-"web-tests/test_problem_report_page.py::test_problem_report": [17],
-"web-tests/test_reload_page.py::test_a_reload_hands_the_page_its_controls_as_the_markup_starts_them": [17],
-"web-tests/test_renamed_storage_page.py::test_what_a_device_kept_under_an_earlier_name_is_kept": [17,32],
-"web-tests/test_ruler_page.py::test_the_ruler_measures_on_each_axis_own_scale": [17],
-"web-tests/test_settings_sync_page.py::test_settings_saved_elsewhere_survive_a_slow_sync": [17,32],
-"web-tests/test_settings_two_devices_page.py::test_two_devices_first_saves_at_once_make_a_settings_file_each": [17,32],
-"web-tests/test_setup_algorithm_page.py::test_the_algorithm_sub_tab_shows_scores_pseudocode_and_history": [17,32],
-"web-tests/test_setup_images_page.py::test_images_and_models_lists_each_image_with_its_model_from_the_summaries": [17,32],
-"web-tests/test_setup_images_page.py::test_study_setup_keeps_the_list_still_and_its_headings_on_top_moves_no_card_on_select_offers_no_lock_without_a_model_and_fits_a_phone": [17,32],
-"web-tests/test_setup_images_page.py::test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide": [17,32],
-"web-tests/test_setup_images_page.py::test_update_previews_keeps_the_folders_model_summary_and_a_newer_model_shows_what_the_listing_says": [17,32],
-"web-tests/test_setup_page.py::test_study_setup_has_a_layout_of_its_own_and_shows_what_it_loads": [17,32],
-"web-tests/test_setup_page.py::test_study_setup_is_a_page_for_those_who_write_the_root": [17,32],
-"web-tests/test_setup_page.py::test_study_setup_lists_the_studys_papers_against_the_repos_summaries": [17,32],
-"web-tests/test_setup_page.py::test_study_setup_reads_the_studys_files_once_as_it_opens": [17,32],
-"web-tests/test_setup_page.py::test_the_owner_promotes_freezes_and_moves_back": [17,32],
-"web-tests/test_setup_page.py::test_the_results_are_read_on_a_press_alone_and_listed_one_row_per_image": [17,32],
-"web-tests/test_setup_page.py::test_the_selected_images_are_hidden": [17,32],
-"web-tests/test_setup_settings_page.py::test_the_settings_sections_write_the_settings_file": [17,32],
-"web-tests/test_setup_sharing_page.py::test_study_setup_checks_the_sharing_and_fixes_only_on_a_press": [17,32],
-"web-tests/test_setup_sources_page.py::test_the_sources_sub_tab_lists_where_the_study_lives_and_changes_its_folders": [17,32],
-"web-tests/test_shared_writes_page.py::test_a_second_manager_changes_the_files_the_first_made": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[bbb]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[microglia]": [16,17,22,28,29,30,31,32,34,35],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[nor]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-0]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-1]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-2]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-3]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-4]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shelves]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[vascular]": [17,32],
-"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[viewer]": [17,32],
-"web-tests/test_sign_in_again_page.py::test_a_run_out_sign_in_asks_once_then_goes_on": [17,32],
-"web-tests/test_stage_popup_page.py::test_the_popup_tells_each_user_their_next_action": [17,32],
-"web-tests/test_stage_table_page.py::test_the_page_follows_the_stage_table": [17,32],
-"web-tests/test_stand_in_error_page.py::test_a_study_failing_on_its_image_is_an_error_message_not_an_uncaught_one": [17,32],
-"web-tests/test_status_bar_page.py::test_the_status_bar_follows_the_steps": [17,32],
-"web-tests/test_storage_page.py::test_manage_storage": [17],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[bbb]": [17,32],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[microglia]": [17,28,29,30,31,32,34,35],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[nor]": [17,32],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[shelves]": [17,32],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[vascular]": [17,32],
-"web-tests/test_study_directory_page.py::test_the_study_directory_is_read_by_the_page_and_kept_on_the_device": [17,28,29,30,31,32,34,35],
-"web-tests/test_study_files_early_page.py::test_a_studys_own_files_are_asked_for_beside_its_drive_reads": [17],
-"web-tests/test_study_index_page.py::test_the_listed_folders_and_the_study_index": [17,32],
-"web-tests/test_study_members_page.py::test_a_study_is_listed_to_those_who_can_read_its_root_and_opened_by_them_alone": [17],
-"web-tests/test_study_reads_order_page.py::test_a_study_reads_its_storage_as_soon_as_each_read_can_go": [17],
-"web-tests/test_study_remembered_reads_page.py::test_a_later_visit_reads_the_files_it_remembers_at_once": [17],
-"web-tests/test_study_request_page.py::test_add_my_study_walks_to_the_study_file_and_the_email": [17,32],
-"web-tests/test_study_runs.py::test_the_bridge_runs_a_study_it_knows_nothing_of": [17],
-"web-tests/test_study_runs.py::test_the_page_runs_the_study_it_is_asked_for": [17,32],
-"web-tests/test_study_settings_page.py::test_the_pages_read_a_studys_settings_from_its_file_and_the_switcher_reads_the_directory": [17,32],
-"web-tests/test_study_switcher_icons_page.py::test_the_switcher_keeps_its_rows_and_icons_while_drive_answers": [17,32],
-"web-tests/test_style_sweep_page.py::test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ": [17],
-"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[0]": [16,17,19,22,23,28,29,30,31,32,34,35],
-"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[1]": [16,17,19,22,23,28,29,30,31,32,34,35],
-"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[2]": [16,17,19,22,23,32],
-"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[3]": [16,17,19,22,23,32],
-"web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [17,32],
-"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [17,32],
-"web-tests/test_types.py::test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types": [30,33,34,35],
-"web-tests/test_version_history_page.py::test_version_history_popup_and_update_bubble": [17],
-"web-tests/test_viewer3d_page.py::test_viewer3d": [17],
-"web-tests/test_wait_ledger.py::test_a_drivers_devtools_calls_are_told_as_its_calls_into_the_page": [17],
-"web-tests/test_watched_page.py::test_teststudy_is_drawn_from_the_watched_state": [17,32],
-"web-tests/test_welcome_page.py::test_welcome": [17,32],
-"web-tests/test_world_page.py::test_the_world_a_test_sets_up_is_the_one_the_page_meets": [17,32]
+"dev/tools/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
+"d7d92ffd"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_a_recipe_ranks_at_the_top_against_its_own_steps": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_a_shared_rare_op_outranks_shared_common_ops": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_consecutive_missing_ops_come_as_one_sub_chain_borrow": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_measurement_and_bookkeeping_ops_are_never_borrows": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_the_class_listing_names_only_its_class": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_recipe_book.py::test_the_cli_answers_a_class_and_a_pseudocode_file": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_run_ops.py::test_the_census_counts_steps_and_recipes_runnable_through_run_ops": [
+"d903dec5"
+],
+"dev/tools/recipe_book/test_run_ops.py::test_the_cli_runs_a_recipe_on_an_image_file_and_writes_an_overlay": [
+"d903dec5"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_a_cell_in_a_damaged_area_is_left_out": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[flip]": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[rot90]": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_a_turned_image_gives_the_same_cells_turned[transpose]": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_the_bright_version_keeps_a_subset_of_the_blobs": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder.py::test_the_same_cells_are_found_at_another_pixel_size": [
+"40321344",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"d903dec5",
+"e7ef849c"
+],
+"studies/microglia/algorithm-tests/test_finder_bridge.py::test_the_page_runs_the_finder": [
+"10e84dc7",
+"18b89523",
+"40321344",
+"6e721996",
+"7990e2e9",
+"8d0071ca",
+"8e10e9eb",
+"a03d0394",
+"a2530b39",
+"bc35e978",
+"d903dec5"
+],
+"studies/microglia/web-tests/test_microglia_render_cost_page.py::test_microglia_render_counts": [
+"089ece70",
+"15f03faf",
+"18b89523",
+"294fe493",
+"40321344",
+"4434a3c0",
+"5d51e5d1",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"c3d7a317"
+],
+"studies/microglia/web-tests/test_microglia_truth_tasks_page.py::test_truth_tasks_page": [
+"089ece70",
+"18b89523",
+"294fe493",
+"40321344",
+"5d51e5d1",
+"5da4056f",
+"63fab6d1",
+"6e737249",
+"715a9284",
+"769d3297",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_control_that_throws_is_found": [
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_drive_write_nobody_asked_for_is_found": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after": [
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_press_repeated_that_answers_as_before_is_not_a_dead_control": [
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_refusal_the_world_itself_caused_is_not_found_wrong": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_screenshot_for_the_owner_has_two_device_pixels_to_a_css_pixel": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again": [
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_a_walk_whose_page_said_only_what_the_explorer_allows_passes": [
+"294fe493",
+"63fab6d1",
+"6e721996",
+"860912eb",
+"8e10e9eb",
+"94880dee",
+"96eebb36",
+"9e3b3028",
+"bc35e978",
+"d903dec5",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_confirming_a_sharing_correction_may_write_the_sharing_it_names": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing": [
+"294fe493",
+"63fab6d1",
+"6e721996",
+"860912eb",
+"8e10e9eb",
+"94880dee",
+"96eebb36",
+"9e3b3028",
+"bc35e978",
+"d903dec5",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_the_files_a_study_keeps_offline_are_on_the_cdn_fake_as_they_are_on_the_cdn": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/explore/test_explore.py::test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong": [
+"63fab6d1",
+"94880dee",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_account_page.py::test_account": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_algorithm_choice_page.py::test_the_study_s_algorithms_are_listed_atop_processing": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_annotate_mode_page.py::test_annotating": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_background_tab_page.py::test_a_hidden_tab_calls_nothing_on_its_own": [
+"bc35e978"
+],
+"web-tests/test_batch_run_page.py::test_batch_run_saves_models_for_the_picked_images": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_cellsens.py::test_the_drive_dialog_lists_the_pair_as_one_image_and_opens_it": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_control_styles_page.py::test_the_controls_of_a_kind_and_place_share_one_look": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_data_mode_page.py::test_a_walk_cut_short_writes_no_index": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_data_mode_page.py::test_data_management": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_data_mode_page.py::test_the_folders_are_listed_in_parallel_from_what_the_index_names": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_data_mode_page.py::test_the_walk_and_the_previews_keep_six_in_flight": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_data_mode_page.py::test_write_permission_from_sign_in": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_dialog_focus_page.py::test_closing_returns_focus_to_the_opener": [
+"bc35e978"
+],
+"web-tests/test_dialog_motion_page.py::test_a_pressed_button_is_not_kept_once_gone": [
+"bc35e978"
+],
+"web-tests/test_dialog_motion_page.py::test_dialogs_open_from_their_button": [
+"bc35e978"
+],
+"web-tests/test_drag_escape_page.py::test_escape_cancels_the_shells_drags": [
+"bc35e978"
+],
+"web-tests/test_drive_cache_page.py::test_drive_cache": [
+"bc35e978"
+],
+"web-tests/test_drive_previews_page.py::test_drive_previews": [
+"bc35e978"
+],
+"web-tests/test_drive_renewal_page.py::test_a_click_that_reads_drive_renews_the_sign_in": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_drive_shapes_page.py::test_drive_shapes": [
+"bc35e978"
+],
+"web-tests/test_drive_signed_out_listings_page.py::test_drive_signed_out_listings": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_drive_storage_page.py::test_the_page_asks_drive_once_a_visit": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_drive_throttle_page.py::test_drive_throttle": [
+"bc35e978"
+],
+"web-tests/test_drive_thumbs_page.py::test_drive_thumbnails": [
+"bc35e978"
+],
+"web-tests/test_extractions_page.py::test_the_store_of_extractions": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_fold_motion_page.py::test_a_dialog_closes_and_a_part_folds_with_a_motion_that_ends": [
+"bc35e978"
+],
+"web-tests/test_github_facts_page.py::test_github_facts": [
+"bc35e978"
+],
+"web-tests/test_gt_drive_page.py::test_a_person_saves_to_the_extractions_folder": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_gt_history_page.py::test_a_tagger_saves_loads_undoes_and_submits_a_log": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_gt_history_page.py::test_the_edit_history_window_shows_the_log": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_declared_warning_passes": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_fake_changed_under_the_page_s_work_fails_the_run_and_at_rest_does_not": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_page_idle_with_an_outside_call_it_does_not_count_fails_naming_the_call": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_request_leaving_the_machine_is_turned_away_and_seen": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_run_stopped_at_its_bound_says_how_far_it_got_and_what_the_page_did": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_studys_edits_change_it_alone": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_wait_in_the_page_gives_what_it_waited_for": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_wait_that_never_holds_says_what_its_function_threw": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_a_warning_of_what_the_page_cut_by_reloading_itself_is_its_leaving": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_jsdelivr_answers_from_the_installed_libraries": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_offline_the_fakes_answer_nothing": [
+"bc35e978"
+],
+"web-tests/test_harness.py::test_the_network_goes_only_once_the_page_has_ended_its_work": [
+"bc35e978"
+],
+"web-tests/test_help_page.py::test_the_page_explains_a_control_only_through_its_help": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_hidden_tags_page.py::test_the_study_page_never_shows_or_uses_a_hidden_tag": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_idle_view_page.py::test_the_page_before_an_image": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_image_address_page.py::test_the_address_names_what_is_open": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_image_box_page.py::test_the_image_box_and_the_minimap": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_image_dialog_page.py::test_image_dialog_by_tags": [
+"bc35e978"
+],
+"web-tests/test_image_fit_page.py::test_each_image_opens_whole_in_the_view_never_above_100_percent": [
+"bc35e978"
+],
+"web-tests/test_image_layers_page.py::test_layers_have_kinds_the_shell_shows": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_image_line_page.py::test_the_image_line": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_image_point_page.py::test_the_shell_owns_the_menu_at_a_point_and_framing_a_box": [
+"bc35e978"
+],
+"web-tests/test_image_scaling_page.py::test_zoomed_out_the_image_is_averaged_and_zoomed_in_its_pixels_are_sharp": [
+"bc35e978"
+],
+"web-tests/test_image_study_data_page.py::test_the_image_box_shows_and_edits_the_images_study_data": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_keys_page.py::test_declared_keys_act_and_show": [
+"bc35e978"
+],
+"web-tests/test_left_bar_page.py::test_the_left_bar_folds_with_the_steps": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
+"15f03faf",
+"9d23d729",
+"bc35e978",
+"e42d45d8"
+],
+"web-tests/test_model_lock_page.py::test_the_owner_locks_and_unlocks_an_images_model": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_model_lock_stale_page.py::test_a_lock_set_after_the_page_read_the_study_file_refuses_its_upload": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_module_preloads.py::test_each_app_page_preloads_its_whole_module_graph": [
+"14675f17",
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"8e10e9eb",
+"8f8d6e0f",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"d903dec5"
+],
+"web-tests/test_offline_page.py::test_the_site_runs_offline": [
+"14675f17",
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"8e10e9eb",
+"8f8d6e0f",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"d903dec5"
+],
+"web-tests/test_offline_progress_page.py::test_offline_download_progress": [
+"bc35e978"
+],
+"web-tests/test_old_worker_page.py::test_the_worker_the_app_once_registered_at_the_top_retires_itself": [
+"14675f17",
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"8e10e9eb",
+"8f8d6e0f",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"d903dec5"
+],
+"web-tests/test_other_engines.py::test_a_runner_given_a_group_runs_that_group_alone": [
+"089ece70",
+"10e84dc7",
+"14675f17",
+"294fe493",
+"4434a3c0",
+"6c18fa7f",
+"6e721996",
+"769d3297",
+"860912eb",
+"8e10e9eb",
+"94880dee",
+"96eebb36",
+"9e3b3028",
+"a03d0394",
+"bc35e978",
+"d903dec5",
+"e7ef849c"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study and an image]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study, an image and its model]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study, the settings answered last]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, a study]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[app, no study]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[setup, a study]": [
+"bc35e978"
+],
+"web-tests/test_page_loads_page.py::test_a_page_load_asks_and_draws_as_the_baseline_says[setup, no study]": [
+"bc35e978"
+],
+"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[0]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[1]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[2]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_popups_page.py::test_every_popup_opens_inside_the_window[3]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_problem_report_page.py::test_problem_report": [
+"bc35e978"
+],
+"web-tests/test_reload_page.py::test_a_reload_hands_the_page_its_controls_as_the_markup_starts_them": [
+"bc35e978"
+],
+"web-tests/test_renamed_storage_page.py::test_what_a_device_kept_under_an_earlier_name_is_kept": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_ruler_page.py::test_the_ruler_measures_on_each_axis_own_scale": [
+"bc35e978"
+],
+"web-tests/test_settings_sync_page.py::test_settings_saved_elsewhere_survive_a_slow_sync": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_settings_two_devices_page.py::test_two_devices_first_saves_at_once_make_a_settings_file_each": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_algorithm_page.py::test_the_algorithm_sub_tab_shows_scores_pseudocode_and_history": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_images_page.py::test_images_and_models_lists_each_image_with_its_model_from_the_summaries": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_images_page.py::test_study_setup_keeps_the_list_still_and_its_headings_on_top_moves_no_card_on_select_offers_no_lock_without_a_model_and_fits_a_phone": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_images_page.py::test_tags_and_hidden_tags_are_set_shown_apart_and_edited_study_wide": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_images_page.py::test_update_previews_keeps_the_folders_model_summary_and_a_newer_model_shows_what_the_listing_says": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_study_setup_has_a_layout_of_its_own_and_shows_what_it_loads": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_study_setup_is_a_page_for_those_who_write_the_root": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_study_setup_lists_the_studys_papers_against_the_repos_summaries": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_study_setup_reads_the_studys_files_once_as_it_opens": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_the_owner_promotes_freezes_and_moves_back": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_the_results_are_read_on_a_press_alone_and_listed_one_row_per_image": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_page.py::test_the_selected_images_are_hidden": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_settings_page.py::test_the_settings_sections_write_the_settings_file": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_sharing_page.py::test_study_setup_checks_the_sharing_and_fixes_only_on_a_press": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_setup_sources_page.py::test_the_sources_sub_tab_lists_where_the_study_lives_and_changes_its_folders": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shared_writes_page.py::test_a_second_manager_changes_the_files_the_first_made": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[bbb]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[microglia]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"860912eb",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[nor]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-0]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-1]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-2]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-3]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shell-4]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[shelves]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[vascular]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[viewer]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_sign_in_again_page.py::test_a_run_out_sign_in_asks_once_then_goes_on": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_stage_popup_page.py::test_the_popup_tells_each_user_their_next_action": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_stage_table_page.py::test_the_page_follows_the_stage_table": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_stand_in_error_page.py::test_a_study_failing_on_its_image_is_an_error_message_not_an_uncaught_one": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_status_bar_page.py::test_the_status_bar_follows_the_steps": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_storage_page.py::test_manage_storage": [
+"bc35e978"
+],
+"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[bbb]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[microglia]": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[nor]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[shelves]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[vascular]": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_directory_page.py::test_the_study_directory_is_read_by_the_page_and_kept_on_the_device": [
+"294fe493",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978"
+],
+"web-tests/test_study_files_early_page.py::test_a_studys_own_files_are_asked_for_beside_its_drive_reads": [
+"bc35e978"
+],
+"web-tests/test_study_index_page.py::test_the_listed_folders_and_the_study_index": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_members_page.py::test_a_study_is_listed_to_those_who_can_read_its_root_and_opened_by_them_alone": [
+"bc35e978"
+],
+"web-tests/test_study_reads_order_page.py::test_a_study_reads_its_storage_as_soon_as_each_read_can_go": [
+"bc35e978"
+],
+"web-tests/test_study_remembered_reads_page.py::test_a_later_visit_reads_the_files_it_remembers_at_once": [
+"bc35e978"
+],
+"web-tests/test_study_request_page.py::test_add_my_study_walks_to_the_study_file_and_the_email": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_runs.py::test_the_bridge_runs_a_study_it_knows_nothing_of": [
+"bc35e978"
+],
+"web-tests/test_study_runs.py::test_the_page_runs_the_study_it_is_asked_for": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_settings_page.py::test_the_pages_read_a_studys_settings_from_its_file_and_the_switcher_reads_the_directory": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_study_switcher_icons_page.py::test_the_switcher_keeps_its_rows_and_icons_while_drive_answers": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_style_sweep_page.py::test_a_view_is_read_again_under_each_forced_state_where_its_looks_differ": [
+"bc35e978"
+],
+"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[0]": [
+"294fe493",
+"591aa2c0",
+"5da4056f",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"860912eb",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[1]": [
+"294fe493",
+"591aa2c0",
+"5da4056f",
+"63fab6d1",
+"6e737249",
+"7990e2e9",
+"860912eb",
+"9444ec53",
+"96eebb36",
+"9d23d729",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[2]": [
+"591aa2c0",
+"5da4056f",
+"63fab6d1",
+"860912eb",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[3]": [
+"591aa2c0",
+"5da4056f",
+"63fab6d1",
+"860912eb",
+"bc35e978",
+"e759438a"
+],
+"web-tests/test_task_selection_page.py::test_a_pick_on_the_image_is_the_open_tasks_item": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_teststudy_render_cost_page.py::test_teststudy_render_counts": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_types.py::test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types": [
+"6e737249",
+"8c056601",
+"96eebb36",
+"9d23d729"
+],
+"web-tests/test_version_history_page.py::test_version_history_popup_and_update_bubble": [
+"bc35e978"
+],
+"web-tests/test_viewer3d_page.py::test_viewer3d": [
+"bc35e978"
+],
+"web-tests/test_wait_ledger.py::test_a_drivers_devtools_calls_are_told_as_its_calls_into_the_page": [
+"bc35e978"
+],
+"web-tests/test_watched_page.py::test_teststudy_is_drawn_from_the_watched_state": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_welcome_page.py::test_welcome": [
+"63fab6d1",
+"bc35e978"
+],
+"web-tests/test_world_page.py::test_the_world_a_test_sets_up_is_the_one_the_page_meets": [
+"63fab6d1",
+"bc35e978"
+]
 }
 }
