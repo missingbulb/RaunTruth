@@ -14,8 +14,8 @@ below about "the field" are what this paper shows and cites, unless a second sou
 
 ## Key insights
 
-- A top methods paper here took about 16 months from submission to acceptance and had 10 authors.
-- The paper names scarce expert annotation as the field's main bottleneck. Collecting ground truth is RaunTruth's job.
+- A top methods paper here took about 16 months from submission to acceptance and had 11 authors.
+- The field answers scarce expert labels with models that need fewer. They still need labelled data to prove they work.
 - Experts judging outputs side by side is accepted evidence. Pixel scores like SSIM were shown to reward blurry results.
 - A tool paper needs a biological finding the tool made possible, checked against real data afterwards.
 - Released datasets get their own DOIs and citations: the paper cites seven of its own on Zenodo.
@@ -28,7 +28,8 @@ STED-FM is a vision transformer (ViT-S) pretrained by masked autoencoding on 976
 37,387 STED images of more than 20 proteins, all from one lab's Abberior STED microscope. Its
 features are then used for clustering, retrieval, classification, segmentation, denoising,
 super-resolution, image generation and choosing where and how to image on the microscope. Received
-4 July 2025, accepted 23 October 2026, published 2 December 2026 (open access) [1].
+4 July 2025, accepted 23 October 2026, published online 2 December 2026, as the PDF's first page reads
+(open access) [1].
 
 The content itself is far from RaunTruth: a GPU-trained model, a microscope modality none of our
 studies uses. What transfers is how the paper is built and argued.
@@ -43,16 +44,16 @@ The paper's evidence, by kind, as the field's reviewers accepted it [1]:
 | Baselines | The same backbone pretrained on ImageNet, JUMP Cell Painting, HPA and SIM; CARE, Noise2Void, Pix2Pix and UNet-RCAN for restoration | Every claim is relative to the field's known tools |
 | Small-data curves | Fine-tuning with 10, 25, 50 and 100 labels; restoration with 50 to 3,000 training images | "Works with few labels" is shown as a curve, not asserted |
 | Expert user studies | Experts chose preferred attention maps (6 experts), ranked retrieved patches (4), picked the most faithful generated image (8), named the structure in real and synthetic images | A blind expert preference is primary evidence, not decoration |
-| Distrust of pixel metrics | MSE, PSNR and SSIM "tended to reward blurry images"; they added a high-frequency Fourier metric and LPIPS and leaned on the user study | A single overlap or pixel score as the headline invites the objection |
-| Random baseline | Segmentation precision is reported against a random reassignment of the expert annotations and against a threshold method | Scores are read against chance and against the naive method |
+| Metrics chosen per task | For generating STED detail from confocal images, MSE, PSNR and SSIM "tended to reward blurry images", so they added a high-frequency Fourier metric and LPIPS and leaned on the user study; classification and segmentation still lead with accuracy and F1 | Say why each score fits its task |
+| Random baseline | Patch-retrieval detection is reported against a random reassignment of the expert annotations and against an intensity-threshold method | Scores are read against chance and against the naive method |
 | Statistics | Bootstrap resampling (10,000 repetitions) and stated n for every comparison | |
 | A biological finding | Moving images through the model's feature space suggested more perforated synapses in older neurons; the authors then counted them in real images and found the same, consistent with older reports | The tool is sold by what it let biologists see |
 | Closing the loop | The features pick regions on the microscope and score image quality as the reward for tuning laser settings | "Smart microscopy" is a named trend the paper cites |
 | Open release | Code on GitHub, a project website, a napari plugin for interactive annotation, and seven datasets on Zenodo (the pretraining set and the annotated sets), each with a DOI and each cited as a reference, and exact library versions | Each dataset is a separate citable object |
 
-Ten authors from one university are listed, two of them sharing first authorship, with three
-supervising PIs, about ten funding sources and named user-study participants in the acknowledgements. The three named
-referees work in STED or super-resolution imaging and deep-learning restoration [1].
+Eleven authors are listed, at Université Laval and Mila, two of them sharing first authorship, with
+three supervising PIs, about ten funding sources and named user-study participants in the
+acknowledgements. Three referees are named [1].
 
 ## What the field says it needs
 
@@ -60,7 +61,9 @@ In the paper's own framing [1]:
 
 - **Annotation is the bottleneck.** "One of the most substantial challenges ... is the scarcity of
   high-quality annotated datasets", explained by the cost of acquisition and "the in-domain expertise
-  and time required to annotate". Every method in the paper is argued as a way to need fewer labels.
+  and time required to annotate", raised as the obstacle to building foundation models. The paper's
+  answer is to need fewer labels: self-supervised pretraining, then a linear layer or a few clicks.
+  Its evaluation still rests on annotated sets, seven of which it released.
 - **Variation between labs and set-ups.** Batch effects and variation in modality and conditions
   "increase the complexity of dataset aggregation and curation". The paper measures how far apart two
   datasets are from their power spectra and calls a robust, domain-specific measure "an open challenge".
@@ -80,9 +83,10 @@ In the paper's own framing [1]:
 
 ### To highlight
 
-- **Ground truth as the product.** The paper's stated bottleneck is expert annotation. RaunTruth
-  collects corrections as ground truth and scores every algorithm version against it in the open:
-  that answers the problem the paper opens with, and is a stronger pitch than "a free counter".
+- **Ground truth as the check.** The field is betting on methods that need fewer labels, and every
+  such method is judged against expert-labelled sets. RaunTruth collects corrections as ground truth
+  and scores each version against it in the open: validation and benchmark data, a stronger pitch
+  than "a free counter" and not a rival to label-free methods.
 - **The person keeps the final say.** The field treats expert judgement as evidence. RaunTruth's
   accept, reject or correct on each candidate is the same act, recorded.
 - **Public, versioned scoring as a benchmark.** The paper presents its released results as "a
@@ -93,19 +97,19 @@ In the paper's own framing [1]:
 - **Few labels.** The paper's most quotable number is a detector at F1 above 0.75 from 5% of an image
   annotated. A claim of the same shape for a study, so many accepts and rejects to a scored detector,
   fits what the field rewards.
-- **A permissive licence.** The paper is CC BY-NC-ND, and the code of the same lab's earlier
-  MICRA-Net carries a non-commercial licence [6]. RaunTruth's MIT licence is worth stating.
 - **The owner's version review as an expert study.** RaunTruth already shows the owner old and new
   answers side by side before a version merges. Run blind and counted, that is the paper's user study.
 
 ### To drop or reword
 
-- **Claude-made labels called ground truth.** Much of the lab's ground truth so far is labelled by
-  Claude or Fable (see the repo's improvement list). Next to a paper whose evidence is experts and
-  10-volunteer consensus, scores on such labels read as self-validation. Call them draft labels, keep
-  them apart from human ground truth, and report scores on human ground truth only.
-- **A single score as the headline.** Report precision and recall with n, against a random and a
-  naive baseline, with resampled intervals, as the paper does.
+- **Claude-made labels called ground truth.** Next to a paper whose evidence is experts and
+  10-volunteer consensus, scores on labels made by Claude or Fable read as self-validation. The repo
+  already leans this way: one point study leaves its Claude-made labels out of scoring, the
+  bookshelf study scores six human-tagged photos, and the improvement list's `owner-ground-truth`
+  item asks for owner labels. Any public claim should quote human ground truth only, per study.
+- **A score without a floor.** The lab already compares a version with its base (a null-mutant bar,
+  a paired bootstrap). What a reader of a paper also wants is each version's precision and recall
+  with n against an absolute floor: chance and a naive threshold method.
 - **Competing with deep learning.** The field's frontier is foundation models. RaunTruth's
   lightweight, classical studies are better placed as the layer that makes and checks ground truth
   for any method than as a rival to one.
@@ -115,6 +119,16 @@ In the paper's own framing [1]:
   its pre-2026 policy that a codebase generated through AI prompts alone "does not necessarily
   constitute the scholarly contribution" it publishes, and has since changed its scope rules [3].
   A paper about RaunTruth must state how it was built and what the human contribution is.
+
+### To decide: what to cut
+
+The paper is one modality, one lab, one deep study across many datasets. Two product choices it
+raises, both the owner's:
+
+- **A study outside neuroscience** (the bookshelf reader) sits beside a pitch to neuroscientists.
+  Keep it out of the public pitch, or out of the public list.
+- **Breadth against depth.** A paper needs one study with human ground truth, baselines and a
+  finding more than it needs another study.
 
 ### Missing
 
@@ -129,16 +143,27 @@ In the paper's own framing [1]:
 
 Ordered from the nearest to the farthest, each with what it would need:
 
-1. **Lab papers that use a study.** The tutorial already walks a lab from adding a study to
-   publishing its results. The citation route above is what turns each such paper into a citation.
-2. **A dataset or benchmark paper** from one study's human ground truth with its scores across
+1. **A partner lab's paper.** The nearest route: a lab's biology paper whose methods use a study,
+   with RaunTruth in the methods section, and its builders as authors where they contributed. The
+   tutorial already walks a lab from adding a study to publishing its results; a DOI is what turns
+   each such paper into a citation.
+2. **A preprint first.** With about 16 months from submission to acceptance at this level, a
+   bioRxiv preprint is how any of the routes below is seen in the meantime (the paper's own preprint
+   status was not checked).
+3. **A dataset or benchmark paper** from one study's human ground truth with its scores across
    versions. *Scientific Data* publishes such benchmarks: the paper cites MedSegBench there [1].
-3. **A software paper.** JOSS asks for a substantial scholarly effort (about three months of one
+4. **A software paper.** JOSS asks for a substantial scholarly effort (about three months of one
    person's work, by its reviewer guide) shown in the commit history, and reviews the code [3][4].
-4. **A methods paper in a journal like *Nature Methods*.** By this example: many datasets from
+5. **A methods paper in a journal like *Nature Methods*.** By this example: many datasets from
    several labs, the field's tools as baselines, a blind expert study, a biological finding, and
    code a referee can run. *Nature Methods*' editors ask referees to test code that is central to
    a paper's claims, and email-only code is not accepted [5].
+
+## Meeting users where they work
+
+The paper ships its interactive annotation as a napari plugin, inside a viewer microscopists already
+use, and its data on Zenodo and code on GitHub, where the field looks [1]. For a browser tool the
+equivalent places are an open question below.
 
 ## Algorithm ideas from the paper
 
@@ -150,8 +175,8 @@ is in the repo's algorithm-improvement list, which this page does not duplicate:
 - Crowd consensus: many annotators per object, majority vote, a per-pixel probability rather than
   one mask.
 - A random baseline made by shuffling the annotations over the image's foreground.
-- Segmentation scores fell with the outline complexity of the target (Pearson r = -0.92), a way to
-  say which images are hard before blaming the algorithm.
+- Across six segmentation datasets, scores fell with the outline complexity of the target
+  structure (Pearson r = -0.92), a way to say which tasks are hard before blaming the algorithm.
 - Image quality and resolution can be scored without ground truth: the paper uses an image-quality
   ranking from the Fourier domain and a parameter-free resolution estimate.
 
@@ -174,17 +199,20 @@ is in the repo's algorithm-improvement list, which this page does not duplicate:
   https://blogs.nature.com/blog/guidelines-for-algorithms-and-software-in-nature-methods/, and the
   Nature journals' code guidelines https://media.nature.com/full/nature-cms/documents/GuidelinesCodePublication.pdf.
   Search snippets only, 2026-12-20; the policy text is from 2014 to 2018 and may have changed.
-- [6] MICRA-Net repository and licence, https://github.com/FLClab/MICRA-Net (seen through a search
-  result by the references research, 2026-12-20; the licence text was not opened).
 
 ## Growth log
 
 - **2026-12-20** — page created from the STED-FM paper, read in full, with search-level checks of
   JOSS and Nature Methods code policies and the Synaptic Protein Zoo project. A reading of the
   paper's 128 references added the few-labels, licence and expert-review points; its algorithm
-  ideas went to the repo's algorithm-improvement list.
+  ideas went to the repo's algorithm-improvement list. A review then corrected the author count, the
+  reading of the annotation bottleneck, the scope of the pixel-metric and complexity findings, and
+  dropped an unchecked licence comparison.
 
 ## Open questions
+
+- Which community channels reach this field's users for a browser tool: the image.sc forum,
+  bio.tools, the BioImage Model Zoo, the BioImage Archive? None was researched.
 
 - What do the field's software papers about annotation or ground-truth tools (Piximi, napari plugins,
   ZeroCostDL4Mic) report as their evidence of adoption?
