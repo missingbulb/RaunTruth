@@ -15,7 +15,7 @@
    "web-tests/test_gt_*_page.py",
    "web-tests/test_annotate_mode_page.py",
    "web-tests/test_extractions_page.py",
-   "web-tests/test_study_conformance_page.py",
+   "web-tests/test_every_format_page.py",
    "web-tests/test_image_address_page.py",
    "web-tests/test_image_study_data_page.py",
    "web-tests/test_image_host_cells_page.py",

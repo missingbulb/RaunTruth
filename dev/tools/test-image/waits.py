@@ -41,7 +41,7 @@ KINDS = {
 }
 TREND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'perf', 'test_timings.json')
 # the tests' kinds, by their paths: the walks are the shell's page tests that cross every study
-WALKS = ('test_shell_states_page', 'test_study_conformance_page', 'test_style_sweep_page')
+WALKS = ('test_shell_states_page', 'test_style_sweep_page')
 GROUPS = ['shell page', 'cross-study walks', 'study page', 'render-cost', 'study non-page', 'web-tests non-page', 'explorer', 'tooling']
 BANDS = [(0, 1), (1, 3), (3, 5), (5, 10), (10, 20), (20, 30), (30, 60), (60, None)]
 
