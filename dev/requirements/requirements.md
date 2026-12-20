@@ -1082,7 +1082,27 @@ nobody has decided: what the page does there is not a requirement yet.
   happens at once. Test: `web-tests/test_dialog_motion_page.py`, `web-tests/test_fold_motion_page.py`.
   </details>
 
-- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden or disabled, the keyboard stays on the page. A control that lets the keyboard go while it is still there and usable leaves it on the page itself, in every browser.
+- `req/shell/dialogs/first-focus` Every dialog names where the keyboard starts as it opens: in its list, at the
+  list's first control, where it has one; else in its first field; else on its primary action. Escape runs the
+  cancel each dialog names, as a click on it would.
+  <details>
+
+  Set by the owner on 2026-12-20, after a dialog opened a second time lost the keyboard to the page (issue 1716):
+  "When opening a popup dialog the target focus should be explicitly stated (and at the same time - 'esc' should also
+  be defined on the default cancel operation)." A list starts the keyboard so the arrow keys scroll it at once, on the
+  item chosen in it (the Resources dialog's tab), else its first; a list still filling starts it on the cancel, and it
+  moves into the list as its first item comes, unless the person acted in the dialog. A start that is disabled or
+  hidden as the dialog opens (Upload with nothing to send, the tag dialog's field when it takes a tag off, which the
+  owner chose on 2026-12-20 over its Take off) gives it to the cancel. A primary that destroys something is the
+  owner's call, dialog by dialog: a stage change starts on its move, back or forward. The start shows no tooltip until
+  the person moves there, by key or pointer (the owner's call, the same day). Welcome and Sign in again have no
+  cancel, each of their buttons acting, and refuse Escape. Each `<dialog>` says both in its markup (`data-starts`,
+  `data-cancel`). Tests: `web-tests/test_dialog_focus_page.py`, `web-tests/test_image_dialog_page.py`.
+  </details>
+
+- `req/shell/dialogs/focus-kept` When the control holding the keyboard is redrawn, hidden, disabled or no longer a
+  place for it (a list emptied so it no longer scrolls), the keyboard stays on the page. A control that lets the
+  keyboard go while it is still there and usable leaves it on the page itself, in every browser.
   <details>
 
   Set by the owner on 2026-11-26 (issues 1101, 1107, 1108). A control can go while it has the keyboard:

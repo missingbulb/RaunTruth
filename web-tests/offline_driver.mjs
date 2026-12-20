@@ -29,6 +29,7 @@ import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
 import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
+import { keptSizesWrong } from "./kept_sizes.mjs";
 import { STEP, BOOT, RUN, LOAD, NETWORK, FIRST_RUN, DOWNLOAD } from "./deadlines.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
@@ -210,6 +211,9 @@ try {
   check(/available offline/i.test(await page.textContent("#offline-msg")), "Download ends saying what is on this device: " + (await page.textContent("#offline-msg")));
   check(driveDownloads() === 2, `it downloads the two ticked images (${driveDownloads()})`);
   check(await page.evaluate((u) => caches.match(u).then((r) => !!r), BEYOND), "and, with its Python, the files beyond it the study names, kept on this device");
+  // req/shell/storage/manage: all of it, the site's copy, its Python, its files and its images, records its true size
+  const unsized = await keptSizesWrong(page);
+  check(!unsized.length, `every file kept on this device records its size (${unsized.length} do not)`, unsized.slice(0, 5));
   await page.click("#offline-close");
   await orMissed(page.waitForFunction((g) => document.querySelector(g + " summary .offline-mark"), GROUP, { timeout: STEP }));
   check(!!(await page.$(GROUP + " summary .offline-mark")) && !!(await page.$(GROUP + " .make-offline")),

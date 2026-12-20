@@ -19,6 +19,13 @@ const rowOf = (el) => {
     .filter((c) => c.width && c.top < r.bottom && c.bottom > r.top);
 };
 
+// the keyboard given by the page rather than taken by the person (where a dialog starts it, a redrawn control's
+// replacement): no tip shows for it
+/** @type {Element | null} */
+let given = null;
+/** @param {HTMLElement} el */
+export const focusQuietly = (el) => { given = el; try { el.focus(); } finally { given = null; } };
+
 /** @param {(selector: string) => Element | null} $ */
 export function helps($) {
   const box = /** @type {HTMLElement} */ ($("#tip")), helped = /** @param {{target: EventTarget | null}} e */ (e) => /** @type {HTMLElement | null | undefined} */ (/** @type {Element} */ (e.target).closest?.("[data-help]"));
@@ -51,7 +58,7 @@ export function helps($) {
   /** @param {PointerEvent | FocusEvent} e */
   const show = (e) => {
     const el = helped(e);
-    if (!el || !el.dataset.help || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
+    if (!el || !el.dataset.help || (e.type === "focusin" && (!el.matches(":focus-visible") || e.target === given))) return;
     if (e.type === "pointerover" && (/** @type {PointerEvent} */ (e).pointerType === "touch" || (owner && el !== owner && resting && onBox(/** @type {PointerEvent} */ (e))))) return;
     if (el === owner) { resting = false; return stay(); }
     if (e.type === "pointerover" && !owner) return rested(el);

@@ -4,6 +4,7 @@
 // to the one in its place, else the nearest one still there, never the page's body.
 import { after } from "./pacing.js";
 import { work } from "./pending.js";
+import { focusQuietly } from "./help.js";
 
 // a control disabled with the keyboard on it gets it back when enabled again this soon, as one disabled while the page is
 // busy is, unless the keyboard has moved on since
@@ -11,7 +12,7 @@ const SINCE_CLICK_MS = 1000, FOCUS_KEPT = 30, COMES_BACK_MS = 10000;
 const PRESSABLE = "button, a, summary, input, select, [role=button], [role=menuitem], [role=tab]";
 // what a click can give the keyboard to; a click on anything else leaves it on the body, by the person's choice
 const TAKES = "button, a[href], summary, input, select, textarea, label, [tabindex], [contenteditable]";
-const FOCUSABLE = "button, a[href], summary, input, select, textarea, [tabindex]:not([tabindex='-1']), [contenteditable]";
+export const FOCUSABLE = "button, a[href], summary, input, select, textarea, [tabindex]:not([tabindex='-1']), [contenteditable]";
 
 // what finds an element again once a redraw has replaced it: its place among the look-alikes under its nearest
 // ancestor with an id; it holds the page's elements weakly, so what a redraw removed is not kept alive by it
@@ -44,7 +45,11 @@ const blocked = (el) => { const modal = document.querySelector("dialog:modal"); 
 const present = (el) => el?.isConnected && el.checkVisibility?.({ visibilityProperty: true }) !== false && !el.closest("[inert]") && !blocked(el)
   && el.closest("dialog")?.open !== false;
 /** @param {Disableable | null | undefined} el */
-const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
+export const usable = (el) => present(el) && !/** @type {Disableable} */ (el).disabled;
+// usable, and still a place for the keyboard: a list that takes it only while it scrolls takes it no more once it does not
+/** @param {Element | null | undefined} el */
+const takes = (el) => usable(el) && (/** @type {Element} */ (el).matches(FOCUSABLE) || /** @type {Element} */ (el).scrollHeight > /** @type {Element} */ (el).clientHeight
+  || /** @type {Element} */ (el).scrollWidth > /** @type {Element} */ (el).clientWidth);
 
 /**
  * @param {Remembered} opener
@@ -93,22 +98,25 @@ export function focusReturn() {
     if (displaced && (now !== displaced.to || performance.now() - displaced.at > COMES_BACK_MS)) displaced = null;
     if (displaced) {
       const back = target(displaced.from);
-      if (back) { displaced = null; back.focus(); return; }
+      if (back) { displaced = null; focusQuietly(back); return; }
     }
     if ((now && now !== document.body && usable(now)) || !kept) return;
     // a control still in its place, the keyboard taken off it (a blur, a press that gives the keyboard to nothing):
     // left on the body
     if (!kept.moved && usable(kept.ref.deref())) { kept = null; return; }
     const el = kept.ref.deref(), dialog = kept.dialog?.deref(), from = dialog && !dialog.open && openers.get(dialog);
-    const to = target(kept) || (from && target(from)) || nearby(kept);
+    const back = target(kept), opener = from ? target(from) : null;
+    const to = (takes(back) ? back : null) || (takes(opener) ? opener : null) || nearby(kept);
     if (!to) return;
     const was = kept;
-    to.focus();
+    focusQuietly(to);
     if (el?.disabled && present(el)) displaced = { from: was, to, at: performance.now() };
   };
   document.addEventListener("pointerdown", (e) => { if (!/** @type {Element} */ (e.target).closest?.(TAKES)) kept = null; }, true);
   document.addEventListener("focusout", (e) => {
     if (e.relatedTarget) return;
+    // let go as it stopped being a place for the keyboard, not by the person: as good as gone, wherever it is by the look
+    if (kept && kept.ref.deref() === e.target && !takes(/** @type {Element} */ (e.target))) kept.moved = true;
     const end = work.begin("a look at where the keyboard fell");
     after(0, () => { end(); keep(); });
   });
