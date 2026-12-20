@@ -34,7 +34,7 @@ const menu = (c) => (c.kind === "toggle" ? { on: true, ...c } : c.items ? { ...c
 function defaulted(m) {
   return {
     phases: m.phases ?? (m.python ? layout.defaults.phases : []),
-    files: { from: m.root ? ["drive"] : ["local", "drive"], ...m.files },
+    files: { from: m.root ? layout.defaults.from.rooted : layout.defaults.from.rootless, ...m.files },
     summary: { mask: false, ...m.summary },
     ...(m.actions && { actions: m.actions.map((a) => ({ kind: "press", legend: false, ...a })) }),
     ...(m.modelMenu && { modelMenu: m.modelMenu.map(menu) }),

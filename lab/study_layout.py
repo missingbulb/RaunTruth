@@ -12,7 +12,7 @@ def defaulted(m):
         return {'on': True, **c} if c.get('kind') == 'toggle' else {**c, 'items': [menu(x) for x in c['items']]} if 'items' in c else c
     out = {
         'phases': m['phases'] if 'phases' in m else LAYOUT['defaults']['phases'] if m.get('python') else [],
-        'files': {'from': ['drive'] if m.get('root') else ['local', 'drive'], **(m.get('files') or {})},
+        'files': {'from': LAYOUT['defaults']['from']['rooted' if m.get('root') else 'rootless'], **(m.get('files') or {})},
         'summary': {'mask': False, **(m.get('summary') or {})},
     }
     if 'actions' in m:

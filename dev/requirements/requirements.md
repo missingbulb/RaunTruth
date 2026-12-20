@@ -2346,7 +2346,8 @@ nobody has decided: what the page does there is not a requirement yet.
   - `keys`, each by its place on the keyboard (`KeyF`, `Digit1`, `Space`, `ArrowLeft`), after the modifiers held with
     it (`Ctrl+Backspace`, `Alt+ArrowLeft`), which must be exactly those; and optionally `hint`, how the legend writes
     them when it is not the first key's own name (`−/+`);
-  - `kind` (`press` where the study says none, `req/shell/study/defaults`): `press`, acting once as the key goes down; `toggle`, the same, keeping something on or off; `hold`, on
+  - `kind` (`press` where the study says none, `req/shell/study/defaults`): `press`, acting once as the key goes
+    down; `toggle`, the same, keeping something on or off; `hold`, on
     while the key is held and off when it is let go;
   - optionally `control`, the button it mirrors: the key presses it, it acts only while that button is shown and on,
     and the button carries the key, small, at its end; with none, the study's handler for it does what it does;
@@ -3785,7 +3786,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_settings_page.py`.
   </details>
 
-- `req/shell/study/defaults` A study's `study.json` says only where the study differs from the shell's defaults; the shell fills in the rest.
+- `req/shell/study/defaults` A study's `study.json` says only where it differs from the shell's defaults.
   <details>
 
   Set by the owner on 2026-12-20: the studies are plugins, and a plugin overrides only what it needs to. What the
