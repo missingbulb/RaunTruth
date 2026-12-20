@@ -1,5 +1,6 @@
 {
-  "about": "The Vascular Measurements study's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done.",
+  "about": "The Vascular Measurements study's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
+  "settings": {"groundTruth": {"areas": 4}},
   "grafts": [
     {"under": "Analysis Tasks", "tree": [
       {"name": "The tasks", "select": "#vm-tasks", "req": "req/vascular/truth/tasks"},

@@ -1,8 +1,6 @@
 {
   "title": "NoR Finder",
   "description": "Nodes of Ranvier, found, counted and measured in fluorescence images, then reviewed one by one.",
-  "stage": "Develop",
-  "article": "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0",
   "summary": {"mask": true},
   "results": {"measures": [{"key": "nors", "title": "NoRs", "count": ["nors"]}]},
   "phases": [
@@ -103,35 +101,11 @@
     "from": ["drive"],
     "accept": ".tif,.tiff,.png"
   },
-  "channels": [
-    {
-      "name": "Nav1.6",
-      "colour": "#ff0000",
-      "shown": true,
-      "about": "Nav1.6, the voltage-gated sodium channel that clusters in the node of Ranvier itself, the short gap in the myelin where the action potential is regenerated. In a healthy node it is one tight, bright spot, a micrometre or two long, sitting exactly between the two Caspr paranodes. A Nav1.6 spot with no Caspr on either side is usually not a node; a node whose Nav1.6 has spread or split is a sign of injury. Shown red."
-    },
-    {
-      "name": "Caspr",
-      "colour": "#00ff00",
-      "shown": true,
-      "about": "Caspr (contactin-associated protein), which marks the paranodes: the junctions where the myelin's loops attach to the axon on either side of the node. A node appears as two Caspr bars with the Nav1.6 spot in the gap between them, and the finders look for that Caspr–Nav1.6–Caspr triplet. The length between the two bars is the node's length. A lone Caspr bar is a heminode or a node seen at an angle. Shown green."
-    },
-    {
-      "name": "DAPI",
-      "colour": "#0000ff",
-      "shown": false,
-      "about": "DAPI, a dye that binds DNA and marks cell nuclei. It plays no part in finding nodes; it shows where cells lie, so a bright Nav1.6 or Caspr spot over a nucleus can be told from a node on an axon, and it helps judge how dense the tissue is. Hidden at first, as it hides the fine node signals beneath it. Shown blue."
-    }
-  ],
   "progress": {
     "install": "Installing numpy, scipy, scikit-image…",
     "load": "Loading the finders…",
     "open": "Reading the image and building the blue mask…",
     "run": "Finding nodes (the slow part)…"
-  },
-  "groundTruth": {
-    "areas": 10,
-    "ring": "#00ff96"
   },
   "actions": [
     {"id": "yes", "label": "A NoR", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .up", "when": ["tagging", "step"]},

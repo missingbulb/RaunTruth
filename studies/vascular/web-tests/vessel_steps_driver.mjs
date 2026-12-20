@@ -64,7 +64,7 @@ const site = await serve(studies, model);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 let failed = false;
-const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true });
+const device = w.device().signedInAs(w.tagger("vascular")).with({ deviceScaleFactor: 1, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());

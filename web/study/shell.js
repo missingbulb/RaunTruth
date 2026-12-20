@@ -1786,7 +1786,8 @@ async function mountNow(id, read, address = false) {
   const layers = /** @type {PartName[]} */ (["model-view-layer", "model-edit-layer"]).map((p) => parts[p]).filter(Boolean);
   draws3d = !layers.length || layers.some((l) => /** @type {NonNullable<typeof l>} */ (l).on3d);
 
-  view.channels(manifest.channels);
+  // a study whose settings name no channels has those each image's file names (req/shell/study/settings)
+  view.channels(manifest.channels ?? []);
   algorithms.mount(manifest, base, lifetime.signal, own.algorithms);
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);

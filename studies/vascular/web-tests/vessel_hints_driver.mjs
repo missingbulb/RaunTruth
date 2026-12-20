@@ -42,7 +42,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vascular-hints-"));
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 // a page of a device of its own, on the stack; every snapshot a history holds inflated on it counted in window.inflated
 async function opened() {
-  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
+  const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
   await (await device.context()).addInitScript(() => {
     const Native = window.DecompressionStream;
     window.inflated = 0;

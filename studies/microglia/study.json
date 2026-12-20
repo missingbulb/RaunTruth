@@ -1,7 +1,6 @@
 {
   "title": "Microglia Finder",
   "description": "Microglia in Iba1 hippocampal sections, each outlined round its DAPI nucleus, its processes measured, and CD68 inside the cells set against outside.",
-  "stage": "Develop",
   "summary": {"mask": true},
   "results": {"measures": [{"key": "cells", "title": "Microglia", "count": ["cells"]}]},
   "phases": [
@@ -18,20 +17,11 @@
     "from": ["drive"],
     "accept": ".vsi"
   },
-  "channels": [
-    {"name": "DAPI", "shown": false},
-    {"name": "Iba1", "shown": true},
-    {"name": "CD68", "shown": true}
-  ],
   "progress": {
     "install": "Installing numpy and scipy…",
     "load": "Loading the finder…",
     "open": "Reading the image…",
     "run": "Finding the cells…"
-  },
-  "groundTruth": {
-    "areas": 8,
-    "ring": "#ff00ff"
   },
   "looks": [
     {"key": "cells", "part": "view", "label": "Cells", "colour": "#ff00ff", "width": 1},

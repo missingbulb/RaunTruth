@@ -450,9 +450,12 @@ try {
   const services = new Set(outside);
   // the study's root, its listing and the user's write access on it, for the roles (req/shell/data/roles), and the listed studies' roots asked of Drive in one batch (shell/study/members)
   const ROOT = w.studyFolder("teststudy").id;
-  // and Python's own files, kept on this device ahead of the first Run (req/shell/python/on-run)
+  // and Python's own files, kept on this device ahead of the first Run (req/shell/python/on-run); and each listed study's
+  // settings file, read for the Study Directory (req/shell/study/directory)
+  const directoryReads = new Set(drive.studies.map((id) => w.studyFolder(id).studyFile()?.id).filter(Boolean));
   const known = (u) => u === GSI || u === "https://openidconnect.googleapis.com/v1/userinfo" || u.startsWith("https://cdn.jsdelivr.net/pyodide/")
-    || /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files(\/appdatafile\d+)?|batch\/drive\/v3)$/.test(u) || u === `https://www.googleapis.com/drive/v3/files/${ROOT}`;
+    || /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files(\/appdatafile\d+)?|batch\/drive\/v3)$/.test(u) || u === `https://www.googleapis.com/drive/v3/files/${ROOT}`
+    || directoryReads.has(u.match(/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([\w-]+)$/)?.[1]);
   check(services.size >= 4 && [...services].every(known), `the page reached only Google's sign-in script, account details, the Drive API and Python's files (${[...services].join(", ")})`);
   check(seen().filter((s) => /drive\/v3\/files(\?|$)/.test(s) && s.startsWith("GET")).every((s) => /spaces=appDataFolder/.test(s) || new RegExp(`'${ROOT}'[+ ]in[+ ]parents`).test(decodeURIComponent(s)) || /in[+ ]parents[+ ]and[+ ]\(name[+ ]=[+ ]'rauntruth-study\.json'\)/.test(decodeURIComponent(s))),
     "every Drive listing it made looked only in the app's own folder, the study's root for the roles, or a listed study's root for its settings file alone (req/shell/study/directory)");

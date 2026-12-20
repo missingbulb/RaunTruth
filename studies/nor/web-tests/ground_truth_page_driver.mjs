@@ -58,14 +58,14 @@ const DATA = w.studyFolder("nor").study().folders[0];
 const DRIVE_ID = w.of(DATA).holds({ name: "corner.tif", mimeType: "image/tiff", bytes: fs.readFileSync(image) }).id;
 w.studyFolder("nor").indexes(folderImages(w.drive.files, DATA));
 
-// stage: the study's as served, in place of the committed one
+// stage: the one its study file names, Develop unless given: the study file is the browser's every page's
 async function open(drive, stage) {
   // Google's window answers as the tagger, the per-file box left unticked
   if (drive) tagger.without(DRIVE_FILE);
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).with({ acceptDownloads: true });
+  const device = w.device().signedInAs(tagger).with({ acceptDownloads: true }).withStudy("nor", { groundTruth: { areas: 10 } });
   const studies = studiesOf(await device.context());
-  if (stage) studies.atStage("nor", stage);
+  studies.atStage("nor", stage ?? "Develop");
   // a local image: NoR Finder loads from Drive alone, the shell's handling of a local image kept tested on it
   if (!drive) studies.fromThisComputer("nor");
   const page = await device.opens("nor", { until: "none" });

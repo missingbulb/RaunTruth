@@ -111,16 +111,16 @@ def check_rules(rules, tree, roots, paths):
 
 
 def facts(study):
-    """What the study itself says, from its study.json and its panels: whether it opens images from the computer,
+    """What the study itself says, from its study.json, the settings its states.json opens it with, and its panels: whether it opens images from the computer,
     has steps of its own after Load,
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
     for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
     toolbar's Model menu (req/shell/image/toolbar)."""
-    d = study['study']
+    d, own = study['study'], study.get('settings') or {}
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
             'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
-            'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
+            'walksAreas': 'areas' in (own.get('groundTruth') or {}), 'namesArticle': bool(own.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
             'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
 
 
@@ -219,7 +219,7 @@ def build(rules, studies):
                 shows.setdefault(key(n), set()).update(SEEN[c[n['name']][0]] for _, c in rows if c[n['name']][1] != 'undecided')
             paths.append({'study': i, 'root': p['root'], 'stage': roots[p['root']]['stage'],
                           'signedIn': roots[p['root']]['signedIn'], 'maySave': roots[p['root']].get('maySave', False),
-                          'actions': p['actions'],
+                          'actions': p['actions'], 'settings': studies[i].get('settings') or {},
                           'states': [{'label': label, 'expect': {k: (None if a == 'undecided' else SEEN[v]) for k, (v, a) in c.items()},
                                       # the elements a case not the owner's decides, where the browser sees it decide
                                       'unapproved': {k: a for k, (v, a) in c.items() if a != 'owner' and v not in ('under-hidden', 'in-folded')},

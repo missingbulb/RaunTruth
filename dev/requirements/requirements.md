@@ -4184,7 +4184,14 @@ nobody has decided: what the page does there is not a requirement yet.
   own title from `study.json` (`req/setup/results`), Study Setup sets no label, and a `measures` key a settings file
   still holds is kept as it is and read by nothing, so no fallback label is written into it. What follows is the requirement before it, kept for the record.
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: both pages read the settings file's name, description, article, channels, areas and ring colour, with `study.json`'s value standing in and written by the next ordinary write; the result measures' labels are read where the results are shown; Study Setup writes them. Not built yet: the keys leaving `study.json`. The settings file
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built: both pages read the settings file's name,
+  description, article, channels, areas and ring colour; Study Setup writes them. On 2026-12-20
+  (missingbulb/RaunTruth#1407), every study's settings file having been seen to hold them, `stage`, `article`,
+  `channels` and the ground truth's `areas` and `ring` left every `study.json` with a root. Changed by the owner on
+  2026-12-20: `title` and `description` stay in `study.json` too, as the name and description the build gives the
+  Study Directory and a shared link's preview (`req/shell/site/icons`); the page still shows the settings file's once
+  it has read it, and a name changed in Study Setup reaches a link's preview only once `study.json` says it too. The
+  settings file
   (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
   (each one's name, colour, whether it shows at first, depth colouring and description), the ground truth's `areas`
   and `ring` colour, and the label of each result measure (`measures`, by the measure's `key`, which `study.json`
@@ -4209,7 +4216,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback; the next ordinary write of a settings file that names no stage writes that fallback into it, the owner having chosen on 2026-12-13 to let each study's stage move so, with its next edit, and no tool checking it. `study.json` names no stage: the
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built: the switcher shows each study's stage as the
+  Study Directory holds it; since 2026-12-20 (missingbulb/RaunTruth#1407), every study's settings file having been
+  seen to hold its stage, no `study.json` with a root names one, and whether a study has a stage at all is whether it
+  has a root. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
   five, is in Setup. The switcher's list shows each study's stage as the device last read its settings file, the Study Directory's
   standing in until then (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,

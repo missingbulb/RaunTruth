@@ -323,14 +323,15 @@ def test_the_shell_tree_holds_only_the_shells_page():
     assert not strays, f'not the shell\'s, in dev/requirements/shell-states.json: {strays}'
 
 
-@pytest.mark.parametrize('study, panels, says', [
-    ({'files': {'from': ['local', 'drive']}, 'phases': []}, '', {'fromComputer': True, 'hasSteps': False}),
-    ({'files': {'from': ['drive']}, 'phases': [], 'groundTruth': {'areas': 4}}, '', {'walksAreas': True}),
-    ({'files': {'from': ['drive']}, 'phases': [], 'groundTruth': {'actions': 'web/gt_actions.js'}}, '', {'walksAreas': False}),
-    ({'files': {'from': ['drive']}, 'phases': [{}]}, '', {'fromComputer': False, 'hasSteps': True}),
+@pytest.mark.parametrize('study, settings, says', [
+    ({'files': {'from': ['local', 'drive']}, 'phases': []}, {}, {'fromComputer': True, 'hasSteps': False}),
+    ({'files': {'from': ['drive']}, 'phases': []}, {'groundTruth': {'areas': 4}}, {'walksAreas': True}),
+    ({'files': {'from': ['drive']}, 'phases': [], 'groundTruth': {'actions': 'web/gt_actions.js'}}, {}, {'walksAreas': False}),
+    ({'files': {'from': ['drive']}, 'phases': []}, {'article': 'https://example.org/article'}, {'namesArticle': True}),
+    ({'files': {'from': ['drive']}, 'phases': [{}]}, {}, {'fromComputer': False, 'hasSteps': True}),
 ])
-def test_what_a_study_says_of_itself_is_read_from_its_descriptor_and_panels(study, panels, says):
-    got = shell_states.facts({'study': study, 'panels': panels})
+def test_what_a_study_says_of_itself_is_read_from_its_descriptor_and_the_settings_it_opens_with(study, settings, says):
+    got = shell_states.facts({'study': study, 'panels': '', 'settings': settings})
     assert {k: got[k] for k in says} == says
 
 

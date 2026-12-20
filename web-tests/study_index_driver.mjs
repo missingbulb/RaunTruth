@@ -26,14 +26,14 @@ const { ROOT, FILES, hidden, writes, drive, open, dataManagement, check, done } 
   // the index file's index (with the hiding the study file carries) and its tags, each kept when it changes, as either file is written
   uploaded: (f) => {
     if (!["rauntruth-study.json", "RaunTruth-images.json"].includes(f.name)) return;
-    const doc = JSON.parse(FILES.find((g) => g.name === "rauntruth-study.json").bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
+    const doc = JSON.parse(FILES.find((g) => g.name === "rauntruth-study.json" && g.parent === ROOT).bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
     const ix = held?.images && { built_by: held.built_by, built_at: held.built_at, folders: held.folders, images: held.images, hide: doc.hide ?? [] };
     if (ix && JSON.stringify(ix) !== JSON.stringify(indexes.at(-1))) indexes.push(ix);
     if (held?.tags && JSON.stringify(held.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(held.tags);
   } });
 const idOf = (name) => FILES.find((f) => f.name === name).id;
 // the study file names the Data folder, and is the page's own, as one its Set up wrote
-const settings = FILES.find((f) => f.name === "rauntruth-study.json");
+const settings = FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === ROOT);
 settings.mine = true;
 // a folder elsewhere in Drive, shared with the study manager alone
 FILES.push({ id: "dmelsewhere000000001", name: "Elsewhere", parent: "someone", folder: true, bytes: null, mine: false, props: {}, modified: "2026-11-05T07:00:00Z" },

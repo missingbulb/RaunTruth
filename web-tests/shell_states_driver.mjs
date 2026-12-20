@@ -297,7 +297,7 @@ const walk = async (k, p) => {
   // signed in, but the store lets them only view the data folder
   if (p.signedIn && !p.maySave) viewOnly.add(DATA); else viewOnly.delete(DATA);
   const opened = {
-    id: p.study, study: { stage: p.stage, ...opens }, ...(/owner/.test(p.root) ? {} : { email: OTHER }),
+    id: p.study, study: { stage: p.stage, ...opens, ...p.settings }, ...(/owner/.test(p.root) ? {} : { email: OTHER }),
     // signed out, the switcher offers the released studies and those with no root alone (shell/study/members): another study is listed as one with none, for the switch away and back
     seed: { ...stood.seed },
     // the list names the stage the path sets, as the study's own file does

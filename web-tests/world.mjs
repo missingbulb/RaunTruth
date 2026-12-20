@@ -390,8 +390,17 @@ export function world(browser, origin) {
         // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
-        // study id's study.json as this device alone is served it, with these keys (its stage, say)
-        withStudy(id, keys) { served.push([id, keys]); return device; },
+        // study id's study.json as this device alone is served it, with these keys; what a real study's owner sets (its
+        // stage, article, channels and ground truth's areas and ring) is its settings file's, said there instead
+        withStudy(id, keys) {
+          const { stage, article, channels, groundTruth, ...rest } = keys, root = drive.rootOf(id) && folders.of(drive.rootOf(id));
+          if (!root?.studyFile()) { served.push([id, keys]); return device; }
+          const { areas, ring, ...truthRest } = groundTruth ?? {}, said = { stage, article, channels };
+          root.saysStudy({ ...Object.fromEntries(Object.entries(said).filter(([, v]) => v !== undefined)),
+            ...(areas !== undefined || ring !== undefined ? { truth: { ...root.study().truth, ...(areas !== undefined ? { areas } : {}), ...(ring !== undefined ? { ring } : {}) } } : {}) });
+          served.push([id, { ...rest, ...(Object.keys(truthRest).length ? { groundTruth: truthRest } : {}) }]);
+          return device;
+        },
         // a browser context made elsewhere, which then holds what the device keeps
         on(context) { given = context; return device; },
         // the browser context's own options (a viewport, a user agent, a clock)

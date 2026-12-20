@@ -46,7 +46,7 @@ let failed = false;
 atStage(browser, "Develop");
 let device, page;
 async function begin(stage, slices = model.slices) {
-  device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage });
+  device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage, groundTruth: { areas: 4 } });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack({ ...model, slices }) });
   await page.waitForFunction(() => !$("#run").disabled);

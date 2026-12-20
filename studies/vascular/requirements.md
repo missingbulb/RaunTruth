@@ -355,7 +355,6 @@ owner's decisions on the stacks and the vessel model, are
   over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
   it; the viewer never shows it. Where what follows says the low-confidence vessels show
   faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
-  `studies/vascular/web-tests/test_ring_colour.mjs`, `studies/vascular/web-tests/test_unverified_colour.mjs`,
   `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured

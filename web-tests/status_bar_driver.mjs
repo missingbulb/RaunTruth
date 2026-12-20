@@ -61,11 +61,12 @@ const { origin, server } = await serveSite({
 
 const browser = await launch(pw), w = world(browser, origin);
 w.studies.fromThisComputer("teststudy");
-// TestStudy at the stage the test sets, and listed, as the build lists no teststudy, so its row in the switcher carries it
+// TestStudy at the stage the test sets, and listed, as the build lists no teststudy, so its row in the switcher carries it;
+// the other studies with a root listed in Develop, as their settings files say
 w.studies.edit("teststudy", (m) => (stage ? { ...m, stage } : m));
 w.studies.editList(() => {
   const teststudy = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json")));
-  return [...JSON.parse(fs.readFileSync(studies)), { id: "teststudy", title: teststudy.title, stage: stage || teststudy.stage }];
+  return [...JSON.parse(fs.readFileSync(studies)).map((m) => (m.root ? { ...m, stage: "Develop" } : m)), { id: "teststudy", title: teststudy.title, stage: stage || "Develop" }];
 });
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 const shot = async (page, name) => { if (shots) await page.locator("#statusbar").screenshot({ path: path.join(shots, name + ".png") }); };

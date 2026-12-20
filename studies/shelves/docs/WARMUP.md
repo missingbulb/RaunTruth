@@ -165,7 +165,7 @@ carrying the title when one was typed and not yet committed: Enter or the button
 a book added, None missed, and each answer of the reader landing on a book (`read`, which carries the answer). The find and its first
 reading are the log's `run`; a book added before any find starts the log from a `base` with no book (`blank`), which a later find
 carries over. The page draws the model it hands over. Save Draft and Load draft are the shell's. The ring Edit History draws is magenta (`groundTruth.ring`), the shell's yellow being the open
-book's outline, guarded by `web-tests/test_ring_colour.mjs`. The approved books are cut out of the photo by
+book's outline. The approved books are cut out of the photo by
 the viewer (`viewer.doneMask`). The book's picture in the task is
 the page's own, warped in JS from the photo the viewer shows (`picture` in `shelves.js`), so it follows a dragged
 corner at once; what the reader reads is still Python's straightening of the file, run behind it with the photo

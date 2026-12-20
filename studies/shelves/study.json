@@ -1,7 +1,6 @@
 {
   "title": "Bookshelf Reader",
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
-  "stage": "Develop",
   "summary": {"mask": false},
   "results": {"measures": [{"key": "books", "title": "Books", "count": ["books"]}]},
   "phases": [
@@ -50,34 +49,11 @@
     ],
     "accept": ".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,.heic,.heif"
   },
-  "channels": [
-    {
-      "name": "Red",
-      "colour": "#ff0000",
-      "shown": true,
-      "about": "The photo's red. The three colours together are the photo as the camera took it."
-    },
-    {
-      "name": "Green",
-      "colour": "#00ff00",
-      "shown": true,
-      "about": "The photo's green. The three colours together are the photo as the camera took it."
-    },
-    {
-      "name": "Blue",
-      "colour": "#0000ff",
-      "shown": true,
-      "about": "The photo's blue. The three colours together are the photo as the camera took it."
-    }
-  ],
   "progress": {
     "install": "Installing numpy, scipy, scikit-image, Pillow, pillow-heif…",
     "load": "Loading the book finder…",
     "open": "Reading the photo…",
     "run": "Finding the books and reading their titles…"
-  },
-  "groundTruth": {
-    "ring": "#ff00ff"
   },
   "view": {
     "stretch": false,

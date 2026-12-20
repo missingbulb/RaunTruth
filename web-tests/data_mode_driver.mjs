@@ -78,9 +78,9 @@ await page.click(`${FIRST} .update-previews`);
 await check((await page.evaluate(() => window.workingWhile || [])).length > 0, "a button's action counts as the page's work from the press", await page.evaluate(() => window.workingWhile));
 await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => !STUDY_FILES.includes(name))) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === ROOT,
   "Update previews creates the file beside the folder's images, and writes nothing else", writes);
-const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT];
+const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === ROOT).bytes).previews?.[ROOT];
 await check(named === FILES.find((f) => f.name === OURS).id, "and the settings file names it in the same act, for a page that lists no folder", { named, writes });
-const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).preview_shas?.[id];
+const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === ROOT).bytes).preview_shas?.[id];
 await check(shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)), "with the file's SHA-256 beside its id, for a page that lists no folder to know its kept copy by", shaNamed(named));
 await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards("[data-preview=ok]"));
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, locked: 0 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
@@ -119,7 +119,7 @@ await visitGone();
 await check((await summary()).previews === 1, "the page's own file deleted in Drive, the folder's previews are the photo's alone", await summary());
 await page.click(`${FIRST} .update-previews`);
 const again = FILES.find((f) => f.name === OURS);
-await check(/3 previews made/.test(await folderMsg()) && !!again && JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT] === again.id,
+await check(/3 previews made/.test(await folderMsg()) && !!again && JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === ROOT).bytes).previews?.[ROOT] === again.id,
   "Update previews then makes the file anew, and the settings file names the new one", { said: await folderMsg(), writes });
 await check(shaNamed(again.id) === shaOf(again), "with the new file's SHA-256", shaNamed(again.id));
 await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 4, firstCards("[data-preview=ok]"));

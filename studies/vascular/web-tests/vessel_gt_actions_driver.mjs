@@ -32,7 +32,7 @@ let failed = false;
 let device, page;
 // a page of a device of its own, ready; drafts, keys: what the device keeps before it opens
 async function open({ drafts = [], keys = {} } = {}) {
-  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D, acceptDownloads: true }).keepsDrafts(drafts).keeps(keys);
+  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D, acceptDownloads: true }).keepsDrafts(drafts).keeps(keys).withStudy("vascular", { groundTruth: { areas: 4, ring: "#00ff00" } });
   page = await device.opens("vascular");
 }
 
@@ -90,7 +90,7 @@ try {
   await page.waitForFunction(() => !document.querySelector(".v3-ring").hidden);
   const ringed = await page.evaluate((id) => { const r = document.querySelector(".v3-ring"), b = r.getBoundingClientRect(), c = $("#mcv").getBoundingClientRect(), p = window.vascular.model().points[id];
     return { in3d: !r.hidden, colour: getComputedStyle(r).borderTopColor, off: Math.hypot(b.left + b.width / 2 - c.left - p[0], b.top + b.height / 2 - c.top - p[1]) }; }, node.id);
-  check(ringed.in3d && ringed.colour === "rgb(0, 255, 0)" && ringed.off < 6, `the row's ring is drawn over the stack round the point moved, in the study's green: ${JSON.stringify(ringed)}`);
+  check(ringed.in3d && ringed.colour === "rgb(0, 255, 0)" && ringed.off < 6, `the row's ring is drawn over the stack round the point moved, in the green the study's settings name: ${JSON.stringify(ringed)}`);
   await page.mouse.move(cv[0] + 5, cv[1] + 5);
 
   // a tip dropped on the next point of its own vessel cannot attach there: it has only moved, and the log says so

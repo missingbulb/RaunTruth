@@ -58,7 +58,7 @@ atStage(browser, "Develop");
 // the z-step the owner set in Study Setup (req/setup/z-step), for stacks whose file records none
 w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 let failed = false;
-const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
+const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true }).withStudy("vascular", { groundTruth: { areas: 4 } });
 let page;
 
 // the 3D view's brightness, the whole stack in view from above: its mean over every pixel of red, green and blue

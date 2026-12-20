@@ -16,5 +16,6 @@
       "#task-card .card.approved"
     ]
   },
-  "samples": "web-tests/style_sweep.py"
+  "samples": "web-tests/style_sweep.py",
+  "study": {"groundTruth": {"areas": 10}}
 }
