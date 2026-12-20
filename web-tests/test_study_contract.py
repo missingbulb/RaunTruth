@@ -133,8 +133,10 @@ def test_a_studys_page_module_declares_its_view_state(path):
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('title', 'files', 'channels'):
+    for key in ('title', 'files'):
         assert key in m, f'{key} missing'
+    # req/shell/study/settings: a study with no root, having no settings file, names its channels here
+    assert 'root' in m or 'channels' in m, 'channels missing'
     # req/shell/study/viewer-choice: the shell chooses the viewer per image, from what the study's layers draw on
     assert 'viewer' not in m, 'a study names no viewer: the shell chooses it per image'
     for part in ('model-view-layer', 'model-edit-layer'):
@@ -164,7 +166,7 @@ def test_a_study_names_files_that_exist(path):
         assert os.path.isfile(os.path.join(base, m['algorithms']['list'])), m['algorithms']['list']
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
-    for c in m['channels']:
+    for c in m.get('channels', []):
         # what the viewer can draw (web/formats/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
         # not, a description short enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
@@ -183,7 +185,7 @@ def test_a_study_names_files_that_exist(path):
     # req/shell/load/from: where it opens images from, which the shell has no default for
     places = m['files'].get('from')
     assert isinstance(places, list) and places and set(places) <= {'local', 'drive'}, 'files.from lists where the study opens images from: local, drive or both'
-    assert 'local' not in places or m.get('stage') is None, 'only the Image Viewer, outside the stages, opens files from this computer'
+    assert 'local' not in places or 'root' not in m, 'only the Image Viewer, outside the stages, opens files from this computer'
     if 'driveThumbs' in m:
         assert os.path.isdir(os.path.join(base, m['driveThumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;
@@ -200,18 +202,32 @@ def test_a_study_names_files_that_exist(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_its_stage_and_steps(path):
-    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed."""
+    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed: a study with a
+    root is in the stage its settings file names, so its study.json names none; one without, outside the stages, names
+    null."""
     m = manifest(path)
-    assert 'stage' in m and m['stage'] in ('Setup', 'Develop', 'Analyze', 'Review', 'Public', None), 'stage: the one of the five a study is in until its study file says, or null for a tool outside the model'
-    if m['stage'] in ('Setup', 'Develop', 'Analyze'):
-        gt = m.get('groundTruth', {})
+    if 'root' in m:
+        assert 'stage' not in m, "a study with a root is in the stage its settings file names, not its study.json's"
         # req/shell/ground-truth/folders: its ground-truth folders are under its root, named there, not here
-        assert 'root' in m, 'a study that makes ground truth names its Drive root'
-        assert not {'submissions', 'curated', 'label'} & gt.keys(), "the root's settings file names the ground-truth folders"
+        assert not {'submissions', 'curated', 'label'} & m.get('groundTruth', {}).keys(), "the root's settings file names the ground-truth folders"
+    else:
+        assert m.get('stage') is None, 'a study with no root is outside the stages: stage null'
+
     assert isinstance(m.get('phases'), list), 'phases: the study\'s own steps, [] for none'
     keys = [p['key'] for p in m['phases']]
     assert len(set(keys)) == len(keys) and not {'load', 'submit'} & set(keys), 'a step\'s key is its own, and not one of the shell\'s'
     assert all(p.get('name') for p in m['phases'])
+
+
+@pytest.mark.parametrize('path', [p for p in STUDIES if os.path.realpath(os.path.dirname(os.path.dirname(p))) == os.path.realpath(os.path.join(ROOT, 'studies'))],
+                         ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_rooted_study_leaves_what_its_owner_sets_to_its_settings_file(path):
+    """req/shell/study/settings: what a study's owner sets lives in its settings file on Drive, so a study with a root holds
+    none of it in its study.json; its title and description stay, for the build's Study Directory and link previews."""
+    m = own(path)
+    if 'root' in m:
+        held = {k for k in ('stage', 'article', 'channels') if k in m} | {f'groundTruth.{k}' for k in ('areas', 'ring') if k in (m.get('groundTruth') or {})}
+        assert not held, f'its settings file holds these: {sorted(held)}'
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))

@@ -1,0 +1,9 @@
+{
+  "stage": "Develop",
+  "channels": [
+    {"name": "Red", "colour": "#ff0000", "shown": true, "about": "The photo's red. The three colours together are the photo as the camera took it."},
+    {"name": "Green", "colour": "#00ff00", "shown": true, "about": "The photo's green. The three colours together are the photo as the camera took it."},
+    {"name": "Blue", "colour": "#0000ff", "shown": true, "about": "The photo's blue. The three colours together are the photo as the camera took it."}
+  ],
+  "truth": {"ring": "#ff00ff"}
+}

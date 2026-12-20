@@ -17,6 +17,7 @@ import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { SCOPES } from "./fakes/google_sign_in.mjs";
+import { settingsOf } from "./fakes/google_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 
 // uploaded(file): each file the page creates or replaces, {name, bytes}; editHistory: its pages open with the Edit History window
@@ -132,6 +133,18 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // (TestStudy, which the site never publishes, is put in it rooted)
   if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root || m.id === "teststudy" ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "teststudy") ? [] : [{ id: "teststudy", title: "TestStudy", stage: "Develop", root: ROOT }])] : list));
 
+  // a real study opened on ROOT finds there what its own root's settings file holds of what its owner sets (its channels,
+  // article and ground truth's areas and ring), as on the Drive fake, with what the test's study says of them over it;
+  // its stage where the file names none
+  const ownSettings = (id, study = {}) => {
+    const own = settingsOf(id);
+    if (!own) return;
+    const { areas, ring } = study.groundTruth ?? {};
+    root.saysStudy({ channels: study.channels ?? own.channels, article: study.article ?? own.article,
+      truth: { ...own.truth, ...(areas !== undefined ? { areas } : {}), ...(ring !== undefined ? { ring } : {}) },
+      stage: study.stage ?? root.study()?.stage ?? own.stage });
+  };
+
   const close = async () => { await browser.close(); server.close(); py?.kill(); };
   const done = async (code) => { await close(); process.exit(code); };
   // a page or a check gone wrong ends the run
@@ -140,7 +153,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // of the study's study manager; cached: Cache Storage entries kept before the page opens, [{cache, url, bytes, headers}],
   // the page's window.worldCached settling once they are; seed: browser keys kept before the page opens, over the sign-in and the welcome
   // popup's answer; id: the study opened, TestStudy unless named; study: what its study.json says otherwise for this
-  // page (its stage, say); scale: the screen's pixels per CSS pixel; prepare(ctx): routes of a driver's own, taking
+  // page (its stage, say: a real study's is the one ROOT's study file names); scale: the screen's pixels per CSS pixel; prepare(ctx): routes of a driver's own, taking
   // precedence over these; keepSettings: the settings an earlier visit saved to Drive, kept; viewport: the window's
   // size; name: the signed-in user's; until: when their token runs out, in place of an hour on; learned: what the
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
@@ -163,6 +176,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));
+    ownSettings(id, study);
     if (prepare) await prepare(ctx);
     const page = await ctx.newPage();
     page.on("pageerror", async (e) => { if (cutShort(e)) return; if (pageError) return pageError(e); console.error("page error: " + e.message); await done(1); });

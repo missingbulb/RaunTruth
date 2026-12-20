@@ -1,4 +1,4 @@
-// The ring Edit History draws round an action's item (study.json's groundTruth.ring, else the shell's yellow) is in a
+// The ring Edit History draws round an action's item (the settings file's ring, else the shell's yellow) is in a
 // colour neither the stack nor the model's marks carry: measured against every depth palette along its depth, the
 // channels' own colours and each colour the model and the widths are drawn in but the model's lines over a channel in
 // its own colour, which share the ring's green (req/vascular/model/correct, owner 2026-11-28) and are themselves apart
@@ -13,12 +13,14 @@ const SHELL_RING = '#ffd400';
 const APART = .9;
 const here = new URL('.', import.meta.url);
 const study = JSON.parse(fs.readFileSync(new URL('../study.json', here), 'utf8'));
-const ring = rgb(study.groundTruth.ring ?? SHELL_RING);
+// its ring and channels as its settings file on Drive holds them, which the page tests' Drive keeps
+const settings = JSON.parse(fs.readFileSync(new URL('./drive_settings.json', here), 'utf8'));
+const ring = rgb(settings.truth.ring ?? SHELL_RING);
 const cos = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b) || 1);
 
 const carried = [];
 for (const key of Object.keys(PALETTES)) for (let k = 0; k <= 100; k++) carried.push([`${key} at ${k}% of the depth`, paletteAt(key, k / 100)]);
-for (const c of study.channels ?? []) if (c.colour) carried.push([`channel ${c.id ?? c.name}`, rgb(c.colour)]);
+for (const c of settings.channels ?? []) if (c.colour) carried.push([`channel ${c.id ?? c.name}`, rgb(c.colour)]);
 const stack = [...carried];
 // the model's lines: the overlay's own colour; the study's looks (req/setup/settings/looks) at their defaults
 const look = (key) => study.looks?.find((l) => l.key === key)?.colour;

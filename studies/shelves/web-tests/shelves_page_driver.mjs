@@ -108,7 +108,7 @@ async function load(page, name = "shelf.png", png = PNG) {
 // start: false leaves the photo open with no analysis started; edit: false leaves the model Start made in view mode
 async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true, edit = true } = {}) {
   tagger.savedSettings(null);
-  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", role === "viewer" ? { stage: "Public" } : {}).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
+  const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", { stage: role === "viewer" ? "Public" : "Develop" }).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
   const ctx = await device.context();
   await keepStudyKeyListeners(ctx);
   if (first) await first(ctx);

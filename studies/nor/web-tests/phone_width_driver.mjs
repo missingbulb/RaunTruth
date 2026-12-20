@@ -16,7 +16,7 @@ const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 const owner = w.user("owner@acme.example").named("Acme Owner");
 // in Public, so the header carries the Article link as a published study's does
-w.studies.edit("nor", (m) => ({ ...m, stage: "Public" }));
+w.studies.atStage("nor", "Public");
 const page = await w.device().signedInAs(owner).with({ viewport: { width: 390, height: 844 } }).opens("nor", { until: "title" });
 await idle(page);
 const past = await page.evaluate((sels) => sels.flatMap((sel) => {

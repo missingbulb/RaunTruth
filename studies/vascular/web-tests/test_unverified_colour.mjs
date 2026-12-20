@@ -13,6 +13,8 @@ const ORANGE = [15, 45];
 // the palette that runs through every orange, so no orange stands apart from it
 const THROUGH_ORANGE = 'turbo';
 const study = JSON.parse(fs.readFileSync(new URL('../study.json', import.meta.url), 'utf8'));
+// its ring and channels as its settings file on Drive holds them, which the page tests' Drive keeps
+const settings = JSON.parse(fs.readFileSync(new URL('./drive_settings.json', import.meta.url), 'utf8'));
 // the study's looks at their defaults (req/setup/settings/looks)
 const look = (key) => study.looks?.find((l) => l.key === key)?.colour;
 const UNVERIFIED = look('unverified'), DENSE = look('dense');
@@ -24,7 +26,7 @@ const oranges = Array.from({ length: ORANGE[1] - ORANGE[0] + 1 }, (_, k) => hue(
 const own = rgb(UNVERIFIED);
 
 assert.ok(hueOf(own) >= ORANGE[0] && hueOf(own) <= ORANGE[1], `${UNVERIFIED} is an orange: hue ${hueOf(own).toFixed(1)}°`);
-const channels = (study.channels ?? []).filter((c) => c.colour).map((c) => rgb(c.colour));
+const channels = (settings.channels ?? []).filter((c) => c.colour).map((c) => rgb(c.colour));
 assert.ok(channels.length >= 2, `the study's channels have colours: ${channels.length}`);
 // a bright pixel of every channel alone, and of each two at once
 const stack = [...channels, ...channels.flatMap((a, i) => channels.slice(i + 1).map((b) => a.map((v, k) => Math.min(1, v + b[k]))))];

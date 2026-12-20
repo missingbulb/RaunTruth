@@ -15,6 +15,7 @@ import os from "node:os";
 
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { settingsOf } from "../../../web-tests/fakes/google_drive.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory } from "../../../web/models/truth_actions.js";
@@ -48,7 +49,6 @@ const browser = await launch(pw), w = world(browser, origin);
 const tagger = w.tagger("nor");
 w.studies.fromThisComputer("nor");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-const study = JSON.parse(fs.readFileSync(path.join(repo, "studies/nor/study.json"), "utf8"));
 
 // start: Start pressed; false leaves the image just opened
 async function open(dev, start = true) {
@@ -206,7 +206,7 @@ try {
 
   // Edit History's ring: round the node of the row hovered, in the study's colour
   const ringColour = await page.evaluate(() => getComputedStyle($("#view")).getPropertyValue("--gt-ring").trim());
-  mustHold(ringColour === study.groundTruth.ring, `the ring's colour is the study's: ${ringColour}`);
+  mustHold(ringColour === settingsOf("nor").truth.ring, `the ring's colour is the study's: ${ringColour}`);
   const rowAt = await page.evaluate((word) => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.textContent.includes(word)); li.scrollIntoView({ block: "nearest" }); const r = li.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }, `Approved #${t}`);
   await page.mouse.move(...rowAt);
   await page.waitForFunction(() => document.querySelector('#overlay g[data-layer="ring"] *'));

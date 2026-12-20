@@ -20,7 +20,7 @@ import { lookSetOf } from "../formats/looks.js";
 /** @import { DeclaredLook, LookSet } from "../formats/looks.js" */
 
 // what of the study on show (its study.json) this module reads, and the settings its study file puts on it
-/** @typedef {{ id: string, stage?: Stage | null, title?: string, description?: string, article?: string, showArticle?: boolean, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null, looks?: readonly DeclaredLook[], looksSet?: LookSet }} ShownStudy */
+/** @typedef {{ id: string, root?: string, stage?: Stage | null, title?: string, description?: string, article?: string, showArticle?: boolean, channels?: StudyChannel[], groundTruth?: Partial<Truth>, results?: { measures?: { key?: string, title?: string }[] }, spacing?: unknown, areasBy?: AreasBy | null, looks?: readonly DeclaredLook[], looksSet?: LookSet }} ShownStudy */
 // the settings a study file holds, as the account keeps them while the store is out of reach; null where it holds none
 /** @typedef {{ title: string | null, description: string | null, article: string | null, showArticle?: boolean, channels: StudyChannel[] | null, truth: Truth, looks?: LookSet, stage?: string | null }} KeptSettings */
 /** @typedef {ReturnType<typeof studyPlace>} StudyPlace */
@@ -69,17 +69,18 @@ export function applySettings(manifest, file) {
 const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null, showArticle: file.showArticle ?? false,
   channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null }, looks: lookSetOf(file.looks) });
 
-// the study's stage from what its study file says, {stage}, as readStage gives it: none for a study with no stage
+// the study's stage from what its study file says, {stage}, as readStage gives it; a study with no root, outside the stages,
+// keeps what its study.json names, none
 /**
- * @param {Pick<ShownStudy, "stage"> | null} manifest
+ * @param {Pick<ShownStudy, "root" | "stage"> | null} manifest
  * @param {{ stage?: unknown } | null} file
  * @returns {Stage | null}
  */
-export const stageFrom = (manifest, file) => (!manifest || manifest.stage == null ? manifest?.stage ?? null : stageOf(file, manifest));
+export const stageFrom = (manifest, file) => (!manifest?.root ? manifest?.stage ?? null : stageOf(file, manifest));
 
-// the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
-// minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
-// it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
+// the stage read from the study file: from the minute's copy, or fresh; the one the account last read stands in while the store
+// does not answer. A visitor who never signs in reads
+// it too, by the site's key, since the file is shared by link. A study with no root keeps the stage its study.json names. offline(): whether the store is out of
 // reach, so not asked. onSettings(id, doc): told of what the file itself says as it is read, null where the root holds none. The settings the file holds are put on the manifest too, as the account last read them while the store is out
 // of reach.
 /**
@@ -87,7 +88,7 @@ export const stageFrom = (manifest, file) => (!manifest || manifest.stage == nul
  * @returns {Promise<Stage | null>}
  */
 export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
-  if (!manifest || manifest.stage == null) return stageFrom(manifest, null);
+  if (!manifest?.root) return stageFrom(manifest, null);
   const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
   if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {

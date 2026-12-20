@@ -1,6 +1,6 @@
 // Google Drive, as the page tests' fake of it: one Drive of folders and files for a browser's every context, as a
 // person's Drive is the same on each of their devices, answering the Drive API the way Drive does, and the small pictures it serves for files. Each study's own folder (study.json's root) is there from the start,
-// empty and shared with anyone with the link. The settings file in the user's app folder is the sign-in fake's.
+// shared with anyone with the link, holding the settings file a real study's owner keeps on Drive (each study's web-tests/drive_settings.json). The settings file in the user's app folder is the sign-in fake's.
 // A test under Node, with no browser, has the same Drive answer Node's fetch (google_drive_under_node.mjs).
 //   const drive = googleDrive(ctx);
 //   drive.folder({ id, name, parent, access: "public" | "private" });   access: who reads it, the site's key or
@@ -52,7 +52,8 @@
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
 //   drive.next(predicate)                              the next call matching it, once it is answered
 //   drive.inflight                                     how many calls are being answered now
-//   drive.rootOf(study)                                the study's own folder, as its study.json names it;
+//   settingsOf(study)                                  what that folder's settings file holds from the start, for a test's
+//                                                      expectations; drive.rootOf(study): the study's own folder, as its study.json names it;
 //     drive.studies: the ids of the studies whose own folders it holds
 //   drive.writableBy(folder, ...emails)                Drive's sharing lets them add to it; writableByAnyone(folder):
 //     anyone signed in; viewableOnly(folder): the user may only view it; sharedWithUserAlone(folder): not "Anyone with the
@@ -89,6 +90,11 @@ export function paged(entries, url, most = null) {
   return { ...(tells && to < entries.length ? { nextPageToken: `page-${to}` } : {}), files: entries.slice(from, to) };
 }
 
+// what each real study's settings file holds of what its owner sets (req/shell/study/settings), as its own folder's
+// web-tests/drive_settings.json says
+const SETTINGS = Object.fromEntries(studyDirs(REPO).map(({ id, dir }) => [id, path.join(dir, "web-tests", "drive_settings.json")])
+  .filter(([, file]) => fs.existsSync(file)).map(([id, file]) => [id, JSON.parse(fs.readFileSync(file, "utf8"))]));
+export const settingsOf = (study) => SETTINGS[study] ?? null;
 // the studies' own folders, the real studies' and the tests' own, as their study.json files name them
 const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
   try {
@@ -135,7 +141,11 @@ function makeDrive() {
     viewableOnly(folder) { drive.viewOnly.add(folder.id ?? folder); return folder; },
     sharedWithUserAlone(folder) { drive.hidden.add(folder.id ?? folder); return folder; },
   };
-  for (const r of ROOTS) drive.folder({ ...r, access: "public" });
+  for (const r of ROOTS) {
+    drive.folder({ ...r, access: "public" });
+    if (SETTINGS[r.study]) drive.file({ name: "rauntruth-study.json", parent: r.id, mimeType: "application/json", mine: true,
+      bytes: Buffer.from(JSON.stringify({ format: "rauntruth-study/3", ...SETTINGS[r.study] })) });
+  }
   return drive;
 }
 

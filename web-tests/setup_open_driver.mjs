@@ -4,6 +4,7 @@
 // nothing written. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_open_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
+import { settingsOf } from "./fakes/google_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
 import { check } from "./checks.mjs";
@@ -51,8 +52,10 @@ const seen = new Map();
 for (const c of asked.filter((x) => x.kind !== "batch")) { const k = `${c.method} ${c.url} ${c.batched}`; seen.set(k, (seen.get(k) ?? 0) + 1); }
 const twice = [...seen].filter(([, n]) => n > 1);
 check(!twice.length, "no request is asked of Drive twice in the open", twice);
-// the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first
-const EXPECTED = { list: 4, download: 2, details: 5, batch: 4, write: 0 };
+// the open's every request, by kind: what a change to Study Setup's open adds or saves shows here first; a device new to the
+// site also reads each listed study's own settings file for the Study Directory (req/shell/study/directory)
+const listed = drive.studies.filter((id) => settingsOf(id)).length;
+const EXPECTED = { list: 4, download: 2 + listed, details: 5, batch: 4, write: 0 };
 check(JSON.stringify(kinds) === JSON.stringify(EXPECTED), "Study Setup's open asks Drive for these and no more", { kinds, expected: EXPECTED, asked: requests.map(what) });
 await page.context().close();
 

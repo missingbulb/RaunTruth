@@ -22,6 +22,7 @@ import path from "node:path";
 import { ENGINE } from "./engine.mjs";
 import { cutShort } from "./page_errors.mjs";
 import { held as holding } from "./held.mjs";
+import { settingsOf } from "./fakes/google_drive.mjs";
 import { NAME } from "../web/shell/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
@@ -117,7 +118,9 @@ try {
   }));
   console.log(JSON.stringify(rowsLook));
   const colours = new Set(rowsLook.map((r) => r.border));
-  for (const s of offered) {
+  for (const listed of offered) {
+    // a rooted study's stage is its settings file's, which the directory reads over the build's Setup (shell/study/directory)
+    const s = { ...listed, stage: settingsOf(listed.id)?.stage ?? listed.stage };
     const r = rowsLook.find((x) => x.id === s.id) || {};
     if (s.stage === null ? r.stage !== null : r.stage !== s.stage || r.name !== NAME[s.stage] || !r.border || !r.small || !r.last || !r.snug) problems.push(`the switcher does not label ${s.id} with its stage, ${s.stage}, by its shown name, last, small, snug and bordered: ${JSON.stringify(r)}`);
     // to within the sub-pixel Firefox lays out in

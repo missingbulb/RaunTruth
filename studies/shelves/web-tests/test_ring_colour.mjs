@@ -1,4 +1,4 @@
-// The ring Edit History draws round an action's book (study.json's groundTruth.ring) is in a colour neither the photo's
+// The ring Edit History draws round an action's book (the settings file's ring) is in a colour neither the photo's
 // channels nor anything the page draws over it carries: measured against the channels' own colours and each colour
 // shelves.css, shelves.js, book_text.js, the edit layer and the task draw in, and each look the study declares with its default
 // (the current book's outline and corners are the look current, the shell's own yellow by default, which is why the ring is not). A photo's own colours are not guarded: any cover can carry any. Run: node tests/test_ring_colour.mjs
@@ -9,6 +9,8 @@ import fs from 'node:fs';
 const APART = .9;
 const here = new URL('.', import.meta.url);
 const study = JSON.parse(fs.readFileSync(new URL('../study.json', here), 'utf8'));
+// its ring and channels as its settings file on Drive holds them, which the page tests' Drive keeps
+const settings = JSON.parse(fs.readFileSync(new URL('./drive_settings.json', here), 'utf8'));
 // #rgb, #rgba, #rrggbb and #rrggbbaa as [r, g, b]
 const rgb = (hex) => {
   const h = hex.slice(1), full = h.length <= 4 ? [...h].map((c) => c + c).join('') : h;
@@ -16,9 +18,9 @@ const rgb = (hex) => {
 };
 const cos = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b) || 1);
 
-assert.ok(study.groundTruth.ring, 'the study names its ring: the shell\'s own yellow is the colour of the current book\'s outline here');
-const ring = rgb(study.groundTruth.ring);
-const carried = (study.channels ?? []).filter((c) => c.colour).map((c) => [`channel ${c.name}`, rgb(c.colour)]);
+assert.ok(settings.truth.ring, 'the study names its ring: the shell\'s own yellow is the colour of the current book\'s outline here');
+const ring = rgb(settings.truth.ring);
+const carried = (settings.channels ?? []).filter((c) => c.colour).map((c) => [`channel ${c.name}`, rgb(c.colour)]);
 const drawn = [];
 for (const file of ['model-view-layer/layer.css', 'model-edit-layer/edit.css', 'ground-truth-tasks/tasks.css', 'summary-box/summary.css', 'shelves.js', 'model-view-layer/book_text.js', 'model-edit-layer/edit.js', 'ground-truth-tasks/tasks.js']) {
   const text = fs.readFileSync(new URL(`../web/${file}`, here), 'utf8');

@@ -35,7 +35,8 @@ const { device, page } = await open();
 // every request the page made of Drive since the test last cleared them, by kind: list, details or download
 const calls = drive.calls, kinds = () => calls.map((c) => c.kind);
 
-const downloads = () => kinds().filter((c) => c === "download").length;
+// the image's downloads among them
+const downloads = () => calls.filter((c) => c.kind === "download" && c.id === FILE.id).length;
 // opens a.png from the Drive dialog, or from the recents, and waits until the page holds it
 const fromDialog = async (p = page) => {
   await pressDrive(p);

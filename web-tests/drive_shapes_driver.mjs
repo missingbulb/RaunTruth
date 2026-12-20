@@ -36,12 +36,13 @@ const FILES = [
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
 const browser = await launch(pw), w = world(browser, origin);
-// the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of a file's bytes since the
+// the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of one of its files' bytes since the
 // test cleared them, its row and the Range asked for ("" for the whole file)
 const { drive } = w, shapes = w.folder("Shapes").public();
 for (const f of FILES) f.id = shapes.holds(f.image, { createdTime: "2026-10-01T10:00:00Z" }).id;
 const readsFrom = 0;
-const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }));
+const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }))
+  .filter((r) => r.k >= 0);
 // a device remembering the folder's link, opened at the page; keys: kept before the page opens
 async function start(keys = {}) {
   const device = w.visitorWithLink(shapes).keeps(keys);
