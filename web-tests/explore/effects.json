@@ -76,7 +76,7 @@
     {"family": "load", "match": {"key": "^#(load-main|load-remote|remote-|unload|gt-load-|recent > button)"}, "may": ["storage.*", "html.*", "dialog", "open", "url"], "writes": 0},
     {"family": "report a problem", "match": {"key": "^#(report-problem|sb-report|report-go|report-cancel|problem-)"}, "may": ["dialog", "popup", "open", "storage.*"], "writes": 0},
     {"family": "the log's download", "match": {"key": "^#log-download$"}, "must": ["download"], "may": ["dialog"], "writes": 0},
-    {"family": "the online switch", "match": {"key": "^#sb-online$"}, "must": ["class.offline"], "may": ["storage.*", "html.*", "dialog", "settings", "popup", "signin"], "writes": "any"},
+    {"family": "the online icon", "match": {"key": "^#sb-online$"}, "may": ["dialog", "open", "storage.*", "class.offline"], "writes": 0},
     {"family": "a study request's check", "match": {"key": "^#request-check$"}, "may": ["signin", "popup", "dialog", "storage.*"], "writes": 0, "quietSignedOut": true},
     {"family": "the report's log", "match": {"key": "^#report-(download|copy|dismiss)$|^#report-msg > "}, "may": ["download", "dialog"], "writes": 0},
     {"family": "cancel or close", "match": {"text": "^(Cancel|Close|×|OK)$"}, "may": ["dialog", "storage.*", "open", "html.*"], "writes": 0},

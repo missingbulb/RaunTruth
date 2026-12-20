@@ -613,7 +613,8 @@ def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
 
 
 def test_what_the_page_rightly_does_is_declared_and_what_it_should_not_still_found():
-    """Download log downloads, a key on a download control downloads, the online switch flips offline; a study request's
+    """Download log downloads, a key on a download control downloads, the online icon (opening Storage) may meet the
+    connection's own check flipping offline; a study request's
     second check signed out may change nothing (it asks Google, whose window the person may close), signed in it must
     answer; and the console note a folder's unreadable sharing makes is allowed, another warning still not."""
     script = """
