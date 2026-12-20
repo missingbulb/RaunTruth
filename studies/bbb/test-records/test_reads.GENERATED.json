@@ -157,9 +157,6 @@
 "057a8f35": [
 "studies/bbb/web-tests/render_cost.mjs"
 ],
-"1582fca4": [
-"studies/bbb/web-tests/states.GENERATED.json"
-],
 "16d2c9b2": [
 "studies/bbb/web/ground-truth-tasks/tasks.html",
 "studies/bbb/web/summary-box/summary.html"
@@ -309,62 +306,51 @@
 "e32fc40d"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_looks_unlike_its_neighbours_is_named_the_odd_one_out": [
-"1582fca4",
 "cde36d95",
 "d009c086"
 ],
 "web-tests/explore/test_explore.py::test_a_control_that_throws_is_found": [
-"1582fca4",
 "cde36d95",
 "d009c086"
 ],
 "web-tests/explore/test_explore.py::test_a_drive_write_nobody_asked_for_is_found": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after": [
-"1582fca4",
 "cde36d95",
 "d009c086"
 ],
 "web-tests/explore/test_explore.py::test_a_press_repeated_that_answers_as_before_is_not_a_dead_control": [
-"1582fca4",
 "cde36d95",
 "d009c086"
 ],
 "web-tests/explore/test_explore.py::test_a_refusal_the_world_itself_caused_is_not_found_wrong": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_a_screenshot_for_the_owner_has_two_device_pixels_to_a_css_pixel": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again": [
-"1582fca4",
 "cde36d95",
 "d009c086"
 ],
 "web-tests/explore/test_explore.py::test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_a_walk_whose_page_said_only_what_the_explorer_allows_passes": [
-"1582fca4",
 "16d2c9b2",
 "298608ab",
 "5593bdca",
@@ -375,13 +361,11 @@
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_confirming_a_sharing_correction_may_write_the_sharing_it_names": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing": [
-"1582fca4",
 "16d2c9b2",
 "298608ab",
 "5593bdca",
@@ -392,13 +376,11 @@
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_the_files_a_study_keeps_offline_are_on_the_cdn_fake_as_they_are_on_the_cdn": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/explore/test_explore.py::test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong": [
-"1582fca4",
 "cde36d95",
 "d009c086",
 "e06f7628"
@@ -813,7 +795,6 @@
 "e06f7628"
 ],
 "web-tests/test_shell_states_page.py::test_every_state_is_what_the_rules_say[bbb]": [
-"1582fca4",
 "16d2c9b2",
 "5593bdca",
 "c8e488a5",
@@ -975,25 +956,21 @@
 "d009c086"
 ],
 "web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[0]": [
-"1582fca4",
 "5593bdca",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[1]": [
-"1582fca4",
 "5593bdca",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[2]": [
-"1582fca4",
 "5593bdca",
 "d009c086",
 "e06f7628"
 ],
 "web-tests/test_style_sweep_page.py::test_every_hidden_element_draws_nothing[3]": [
-"1582fca4",
 "5593bdca",
 "d009c086",
 "e06f7628"
