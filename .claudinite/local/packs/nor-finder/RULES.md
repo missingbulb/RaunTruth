@@ -109,6 +109,11 @@ the Claudinite canon instead, where every repo gets it.
 - **Testing code that needs a study's image** - draw a small one in the test; never a study's real
   data, which no test downloads. (tests-draw-images)
 
+- **Building what a test case runs on** (an image, a model, a world's files, a list) - build only what
+  its assertions read, sized just past the limit it tests, and a plain pattern over noise; a stored
+  or full-sized input it asserts a sliver of hides what the case is about. Size is the point only in
+  a test of load, speed or volume. (tests-minimal-inputs)
+
 - **Guarding a study algorithm's quality** - record it once per version, in the effort that makes
   the version (its precision, recall and dataset SHA), never in a test that re-scores it on every
   pull request; here this replaces research-project's guard-wins-regression. (quality-per-version)
