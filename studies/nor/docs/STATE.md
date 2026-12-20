@@ -52,7 +52,7 @@ _Last updated 2026-11-26._
 - **Only one image has been processed.**
 - **Browser page** (the shell in `web/` running this study, `studies/nor/requirements.md`): open an image, detect once, then tune every filter
   live. It runs `algorithm/` (the entry `nor_finder.py`) under Pyodide, the same code the lab runs. How it is published
-  is the shell's business ([docs/WARMUP.md](../../../docs/WARMUP.md) says how to preview it).
+  is the shell's business ([REPO_STRUCTURE.md](../../../REPO_STRUCTURE.md) says how to preview it).
   A finder's `MAIN` tuple names the settings the page shows first; adding a finder to
   `controls.FINDERS` with a `MAIN`, and to `web/algorithms.json`, is all the page needs.
 

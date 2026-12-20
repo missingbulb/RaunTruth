@@ -322,34 +322,34 @@
 ]
 },
 "tests": {
-"dev/tools/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
+"lab/improvement/test_improvement.py::test_the_census_counts_what_it_says": [
 "d7d92ffd"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks": [
+"lab/recipe_book/test_recipe_book.py::test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_recipe_ranks_at_the_top_against_its_own_steps": [
+"lab/recipe_book/test_recipe_book.py::test_a_recipe_ranks_at_the_top_against_its_own_steps": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_a_shared_rare_op_outranks_shared_common_ops": [
+"lab/recipe_book/test_recipe_book.py::test_a_shared_rare_op_outranks_shared_common_ops": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_consecutive_missing_ops_come_as_one_sub_chain_borrow": [
+"lab/recipe_book/test_recipe_book.py::test_consecutive_missing_ops_come_as_one_sub_chain_borrow": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_measurement_and_bookkeeping_ops_are_never_borrows": [
+"lab/recipe_book/test_recipe_book.py::test_measurement_and_bookkeeping_ops_are_never_borrows": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_the_class_listing_names_only_its_class": [
+"lab/recipe_book/test_recipe_book.py::test_the_class_listing_names_only_its_class": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_recipe_book.py::test_the_cli_answers_a_class_and_a_pseudocode_file": [
+"lab/recipe_book/test_recipe_book.py::test_the_cli_answers_a_class_and_a_pseudocode_file": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_run_ops.py::test_the_census_counts_steps_and_recipes_runnable_through_run_ops": [
+"lab/recipe_book/test_run_ops.py::test_the_census_counts_steps_and_recipes_runnable_through_run_ops": [
 "d903dec5"
 ],
-"dev/tools/recipe_book/test_run_ops.py::test_the_cli_runs_a_recipe_on_an_image_file_and_writes_an_overlay": [
+"lab/recipe_book/test_run_ops.py::test_the_cli_runs_a_recipe_on_an_image_file_and_writes_an_overlay": [
 "d903dec5"
 ],
 "studies/microglia/algorithm-tests/test_finder.py::test_a_cell_in_a_damaged_area_is_left_out": [

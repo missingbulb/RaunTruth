@@ -152,7 +152,7 @@ The page still opens each finder on its own values; making tl's the common defau
 ## 6. Mutation sweeps and transformed views (2026-11-04, Ariel: "mutate it ... gain some signal")
 
 The `mutating-an-algorithm` skill's first sweep: `python3 mutate.py sweep` on tl, every runnable trick
-in `dev/tools/trick_pool/` in three slots (pre-transform a channel; reject the passes in the lowest
+in `lab/trick_pool/` in three slots (pre-transform a channel; reject the passes in the lowest
 decile of a trick's map; rescue filtered candidates at or above the passes' 90th percentile).
 Registry: tl, rf, tl_post, fill, walk, blobs. On the 72 real / 93 not Claude labels, 20 real spots no
 finder finds and 2 false ones every finder keeps. **Chance bar**, the most of 8 null mutants per slot

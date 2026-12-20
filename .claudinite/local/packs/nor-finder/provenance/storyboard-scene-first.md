@@ -9,3 +9,8 @@
 - **Mechanism:** prose in the repo's pack, as no check can judge what a scene conveys; the method
   itself lives in the videos README.
 - **Retire when:** the repo makes no more videos, or a canon pack carries the rule.
+
+## 2026-12-20 · reworded · the storyboards' README moved with them to web/www/videos/
+- **Reason:** docs/ was dissolved; the storyboards sit beside the site that links the videos.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

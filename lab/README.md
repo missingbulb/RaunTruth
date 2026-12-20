@@ -13,7 +13,7 @@ node lab/perf_pyodide.mjs STUDY IMAGE VERSION        # the same version's time a
 python3 lab/items.py STUDY table|ablate ...          # per-item verdicts of every version; a paired bootstrap of two
 python3 lab/stage.py STUDY [--stop-if-frozen]   # the stage the study file names; exit 3 in Review and Public
 python3 lab/freeze.py STUDY [--stamp]   # in Review: commit the GT model-only to studies/STUDY/gt/<date>/ and write the stamped scores
-python3 lab/mutate.py STUDY list|sweep|one|view|marks # the mutation sweep over the trick pool (dev/tools/trick_pool)
+python3 lab/mutate.py STUDY list|sweep|one|view|marks # the mutation sweep over the trick pool (lab/trick_pool)
 ```
 
 ## What a study gives the lab and the page

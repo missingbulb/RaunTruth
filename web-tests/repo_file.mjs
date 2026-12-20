@@ -1,7 +1,7 @@
 // What a test's server sends for a path into the repo: a study's address (/web/<id>, or /web/ for the
 // default study) is the page, as the build publishes it under each listed study's id, and /web/setup is Study Setup's
 // own page; a file at the top that the repo
-// keeps elsewhere is what the site serves there (site/'s own, or the analytics loader the build tree commits); a
+// keeps elsewhere is what the site serves there (web/www/'s own, or the analytics loader the build tree commits); a
 // file of one of the tests' own studies is served under /studies/ beside the real ones, though the site never
 // publishes it; anything else is the repo's own file.
 import fs from "node:fs";
@@ -33,7 +33,7 @@ export function repoFile(repo, u) {
   const own = testStudyFile(repo, u);
   if (own) return own;
   const top = /^\/[^/]+$/.test(u) && !fs.existsSync(path.join(repo, u))
-    && [path.join(repo, "site", u), path.join(repo, "dev", "build", "site", u)].find((f) => fs.existsSync(f));
+    && [path.join(repo, "web", "www", u), path.join(repo, "dev", "build", "site", u)].find((f) => fs.existsSync(f));
   return top || path.join(repo, u);
 }
 

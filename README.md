@@ -7,7 +7,7 @@
 A free tool for neuroscientists: open a fluorescence-microscopy image, and a *study* finds, counts and
 measures what it is built for.
 
-[![RaunTruth First Steps, the intro video](site/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
+[![RaunTruth First Steps, the intro video](web/www/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
 
 Running a study with your lab? Watch the tutorial, [**A study, start to publication**](https://www.youtube.com/watch?v=C3OCNBpMqw0): the study's owner and a
 tagger, from adding the study to publishing its results.
@@ -30,10 +30,12 @@ tagger, from adding the study to publishing its results.
 Your corrections can go back to the study as *ground truth*: what its algorithms are tested and
 improved against, in the open.
 
-![A study in the app: candidates marked on a microscopy image, one selected, and the summary's histograms](site/screenshot-2d.jpg)
+![A study in the app: candidates marked on a microscopy image, one selected,
+and the summary's histograms](web/www/screenshot-2d.jpg)
 *Candidates found in a 2D image, each with why it was kept.*
 
-![A study in the app: a vessel model traced through a tilted 3D z-stack, beside its summary's densities](site/screenshot-3d.jpg)
+![A study in the app: a vessel model traced through a tilted 3D z-stack,
+beside its summary's densities](web/www/screenshot-3d.jpg)
 *A vessel model traced through a 3D stack, with its summary.*
 
 
@@ -50,13 +52,13 @@ to a study's Drive folder. The site has no server of its own; the
 
 ## For contributors
 
-Start with **[docs/WARMUP.md](docs/WARMUP.md)**, the map of the repository: the shell, the study
-contract and how to add a study.
+Start with **[REPO_STRUCTURE.md](REPO_STRUCTURE.md)**, the map of the repository; adding a study, and the
+contract it meets, is the `adding-a-study` skill.
 
 - [dev/requirements/requirements.md](dev/requirements/requirements.md): what the shell must do, and
   the repository's checks. Each study's own is `studies/<id>/requirements.md`.
 - `studies/<id>/`: each study, its brief, literature, algorithm, lab and data; its own
-  `docs/WARMUP.md` is its warm-up.
+  `docs/STATE.md` is its warm-up.
 
 A study's image analysis is its own Python (`studies/<id>/algorithm/`), run in the page under Pyodide
 in a Web Worker; the same code runs in the lab (`lab/`), which scores every version against the
