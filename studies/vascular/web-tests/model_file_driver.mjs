@@ -1,14 +1,13 @@
 // The study's file (req/shell/study/model-schema) of models a run and its actions make, for test_model_file.py to hold to
 // the schema and to the Python model of the same: prints {name: {file, work, reloaded, raw}} as JSON, where file is
 // document(model), work what a person did on it, reloaded document(load(file with that work)) and raw the model as
-// model.js writes it whole, states and all.
+// model.js writes it whole, states and all; the extractor's run also carries answer, the run's own file, for Python to
+// read the same.
 // Run: node model_file_driver.mjs
-import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
 import * as S from '../web/model/gt_actions.js';
+import { vesselModel } from './drawn_models.mjs';
 
-const HERE = new URL('.', import.meta.url);
-const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`, HERE), 'utf8'));
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
 
@@ -22,13 +21,28 @@ const drawn = () => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, 
     { id: 3, a: 2, b: 4, vessel: 1, state: 'vessel', confidence: .7, bridged: true, via: [] }, { id: 4, a: 5, b: 6, vessel: 3, state: OLD_DOUBT, confidence: .3, via: [{ x: 70, y: 62, z: 0, r: 2 }] },
     { id: 5, a: 3, b: 8, vessel: 2, state: 'vessel', confidence: .6, via: [] }] });
 
+// a run as the extractor writes it: in µm at a scale that is no whole number of pixels, through six slices, its points
+// the tips and junctions alone, their ids with gaps; at junction 9, vessel 1 running on from tip 3 to tip 12 and a
+// bridged branch to tip 4, each edge curving through points of its own depths and widths; and a doubt of before from 9 to
+// tip 14, which leaves 14 out of the file. No two of its edges meet at a point of nothing else, so the page keeps its
+// order as it came.
+const EXTRACTED = vesselModel({
+  size: [200, 120], slices: 6, um_per_px: .55, z_step_um: 1,
+  nodes: [[3, 4.13, 10.5, 0, 1.2], [9, 40.07, 30.61, 2.5, 3.1], [4, 70.4, 8.25, 5, .9], [12, 80.33, 50.02, 4, 2.6], [14, 30.8, 60.1, 1, 1.1]],
+  edges: [{ id: 1, a: 3, b: 9, vessel: 1, confidence: .97, via: [[12.2, 14.9, .4, 1.4], [21.71, 20.3, 1.2, 1.9], [30.05, 26.66, 2, 2.4]] },
+    { id: 2, a: 9, b: 4, vessel: 2, confidence: .61, bridged: true, via: [[55.5, 19.37, 4.1, 1.6]] },
+    { id: 3, a: 12, b: 9, vessel: 1, confidence: 1, via: [[66.9, 45.12, 3.6, 2.9], [52.44, 37.8, 3.1, 3]] },
+    { id: 4, a: 9, b: 14, vessel: 4, state: OLD_DOUBT, confidence: .22, via: [[33.3, 47.75, 1.7, 1.3]] }]
+    .map(({ via, ...e }) => ({ ...e, via: via.map(([x, y, z, r]) => ({ x, y, z, r })) })),
+});
+
 const steps = (m, ...actions) => actions.reduce((o, a) => { const r = S.run(o, act(a)); if ('skip' in r) throw new Error(`${a.type}: ${r.skip}`); return r; }, m);
 const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
 
-const run = S.start(drawn()), real = S.start(fixture('cd31_frontal_x20_r_1_slices1-12.vessels.json'));
+const run = S.start(drawn());
 const models = {
   run,
-  'a real run': real,
+  'an extractor run': S.start(EXTRACTED),
   accept: steps(run, { type: 'decide', segments: [1, 2], verdict: 'accepted' }),
   reject: steps(run, { type: 'decide', segments: [3], verdict: 'rejected' }),
   'a faint vessel kept': steps(run, { type: 'review', segment: 5, verdict: 'accepted' }),
@@ -52,4 +66,5 @@ for (const [name, m] of Object.entries(models)) {
   const file = S.document(m), work = S.work(m), back = S.load({ ...JSON.parse(JSON.stringify(file)), work });
   out[name] = { file, work, reloaded: S.document(back), reloadedWork: S.work(back), raw: Mo.toJSON(m), final: S.final(m), reloadedFinal: S.final(back) };
 }
+out['an extractor run'].answer = EXTRACTED;
 console.log(JSON.stringify(out));

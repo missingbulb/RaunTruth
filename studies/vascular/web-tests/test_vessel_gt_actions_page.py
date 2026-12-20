@@ -1,5 +1,5 @@
 """req/vascular/model/correct, req/vascular/model/ground-truth and req/shell/ground-truth/old-stores: the study's GT actions in the page, as a Ground
-Truth Tagger (vessel_gt_actions_driver.mjs, in headless Chromium with a stand-in worker that answers Execute with a model fixture): a drag
+Truth Tagger (vessel_gt_actions_driver.mjs, in headless Chromium with a stand-in worker that answers Execute with a model the driver draws): a drag
 recorded once at its drop and never by Escape, the shell's Undo and Redo, the ids and no clock in the file, Save Draft with Load draft, and the
 edits kept in this browser before Edit History deleted."""
 import json

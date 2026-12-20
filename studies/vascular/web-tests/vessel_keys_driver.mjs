@@ -1,5 +1,5 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model fixture, over a drawn stack. Checks req/vascular/truth/keys: F keeps
+// (stand_in.mjs) whose Execute answers with a model drawn here, over a drawn stack. Checks req/vascular/truth/keys: F keeps
 // each doubt, F and J judge the area's junction as Junction and They cross do, Space does the Missed step at once, F agrees each width and Space does the area, S skips it;
 // no key acts out of tagging, typing in a field, with a menu open, held down, or when its button is off, and a key that
 // did not act is left to the page; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act,
@@ -10,20 +10,33 @@
 // flat image opens in 2D with no key 3. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_keys_driver.mjs STUDIES
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs";
-import path from "node:path";
 
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
-import { serve, atStage, drawnStack, legend, legendKeys } from "./stand_in.mjs";
+import { serve, atStage, drawnStack, legend, legendKeys, STACK_PX } from "./stand_in.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
-const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
+// the field the stack's own size at 1 µm a pixel, walked in its default 4 × 4 areas: area 1, the top-left 30 µm square,
+// holds what the walk asks there
+const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [
+  // three junctions, for F to judge one, J to split the next and F to judge what is left
+  [1, 8, 12], [2, 22, 8], [3, 18, 22],
+  // the tips of their third branches, the last at the opposite corner so the widths drawn in 2D span the image both ways
+  [4, 2, 4], [5, 28, 3], [6, 110, 110],
+  // the ends of a doubt lying apart from the junctions
+  [7, 4, 26], [8, 12, 28],
+], edges: [
+  // the junctions joined in a loop, each with a branch out to its tip: every one a width item, but for the long one
+  // whose middle lies in another area
+  { id: 1, a: 1, b: 2 }, { id: 2, a: 2, b: 3 }, { id: 3, a: 3, b: 1 },
+  { id: 4, a: 1, b: 4 }, { id: 5, a: 2, b: 5 }, { id: 6, a: 3, b: 6 },
+  // a faint line, the area's doubt
+  { id: 7, a: 7, b: 8, doubt: true, confidence: 0.3 },
+] });
 const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);

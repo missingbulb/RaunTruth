@@ -1,5 +1,5 @@
 """req/vascular/truth/keys: the Ground Truth Tasks' keys (vessel_keys_driver.mjs, in headless Chromium with a stand-in
-worker that answers Execute with a model fixture, over a drawn stack)."""
+worker that answers Execute with a model the driver draws, over a drawn stack)."""
 import json
 import os
 import sys

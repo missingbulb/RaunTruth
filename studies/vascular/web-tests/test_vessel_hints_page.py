@@ -1,6 +1,6 @@
 """req/vascular/model/view and req/shell/study/model-schema: what a run's probability does on the page
-(vessel_hints_driver.mjs, in headless Chromium with a stand-in worker that answers Execute with a run of the model
-fixture): in Edit Mode it dashes the vessels waiting in the open area and changes nothing outside it, a verdict ending it;
+(vessel_hints_driver.mjs, in headless Chromium with a stand-in worker that answers Execute with a run of a model it
+draws): in Edit Mode it dashes the vessels waiting in the open area and changes nothing outside it, a verdict ending it;
 a stored file opened in view mode is drawn the same with or without its history, inflates none of its snapshots, hands
 its viewer no probability and no work, and is final by the areas its history checked (req/shell/ground-truth/final)."""
 import json

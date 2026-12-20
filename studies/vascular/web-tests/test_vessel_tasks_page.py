@@ -1,6 +1,6 @@
 """req/vascular/model/run, req/vascular/truth/tasks, req/vascular/truth/order, req/vascular/truth/marks and
 req/vascular/model/ground-truth: Execute, the Ground Truth Tasks under it and the export they make (vessel_tasks_driver.mjs,
-in headless Chromium with a stand-in worker that answers Execute with a model fixture)."""
+in headless Chromium with a stand-in worker that answers Execute with a model the driver draws)."""
 import json
 import os
 import sys

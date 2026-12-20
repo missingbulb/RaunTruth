@@ -1,24 +1,36 @@
 // Drives the vascular study's page (web/) in a Review stage in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/view: Image, Model and Overlay,
+// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/view: Image, Model and Overlay,
 // with no side by side, colour by depth painting the model too, each vessel in the colour of its depth along it, and vessel widths; req/vascular/model/correct: Detected keeps
 // only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
 // outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
 // view with the study. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/model_page_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, drawnStack } from "./stand_in.mjs";
+import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
-const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
+// two sub-networks for the Summary's map, table and CSVs, one in each half of the field so the lasso over the left half
+// leaves the junction out, in the stack's own pixels
+const model = vesselModel({ size: [STACK_PX, STACK_PX], slices: 4,
+  nodes: [
+    // the right half's sub-network: a junction, the three vessels meeting there, for a junction to count over the whole
+    // field and none inside the lasso
+    [1, 90, 60], [2, 90, 15], [3, 90, 105], [4, 110, 60],
+    // the left half's: one vessel climbing from the first slice to the last, through enough points that its second and
+    // its last but one lie three slices apart, for colour by depth to change along it
+    [5, 25, 10, 0], [6, 25, 110, 3],
+  ],
+  edges: [
+    { id: 1, a: 1, b: 2 }, { id: 2, a: 1, b: 3 }, { id: 3, a: 1, b: 4 },
+    { id: 4, a: 5, b: 6, via: [{ x: 25, y: 25, z: 0, r: 2 }, { x: 25, y: 60, z: 1.5, r: 2 }, { x: 25, y: 95, z: 3, r: 2 }] },
+  ] });
 // what a published study shows of the model is driven in a Review study
 const site = await serve(studies, model), origin = site.origin;
 

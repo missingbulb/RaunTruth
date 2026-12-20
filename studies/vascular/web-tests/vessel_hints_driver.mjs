@@ -1,13 +1,12 @@
 // What the algorithm's probability does on the Vascular page, and what it never does (req/vascular/model/view,
 // req/shell/study/model-schema), in headless Chromium against a stand-in worker (stand_in.mjs) whose Execute answers
-// with a run of the model fixture, each vessel with a probability: in Edit Mode it changes how a vessel waiting in the open
+// with a run of a model drawn here, each vessel with a probability: in Edit Mode it changes how a vessel waiting in the open
 // area is drawn and nothing outside it, and a verdict ends it; a stored file opened in view mode is drawn the same with
 // its history or without, is read with no snapshot inflated, its viewer handed no probability and no work, and is final
 // by its areas checked. Exits 1 on a failed check.
 //   node studies/vascular/web-tests/vessel_hints_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,27 +17,29 @@ import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
 import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const [studies] = process.argv.slice(2);
-const fixture = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
-fixture.um_per_px *= fixture.size_px[0] / STACK_PX; fixture.size_px = [STACK_PX, STACK_PX];
-const [W, H] = [fixture.size_px[0] * fixture.um_per_px, fixture.size_px[1] * fixture.um_per_px];
-const pointsOf = (e) => [fixture.nodes.find((n) => n.id === e.a), ...e.via, fixture.nodes.find((n) => n.id === e.b)];
+// two vessels in the stack's own pixels: one wholly in the first area, whose dashes its probability sets, and one
+// wholly out of it, drawn whatever its probability
+const model = vesselModel({ size: [STACK_PX, STACK_PX],
+  nodes: [[1, 5, 5], [2, 18, 18], [3, 60, 60], [4, 100, 100]], edges: [{ id: 1, a: 1, b: 2 }, { id: 2, a: 3, b: 4 }] });
+const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
+const pointsOf = (e) => [model.nodes.find((n) => n.id === e.a), ...e.via, model.nodes.find((n) => n.id === e.b)];
 // the first area of the four by four the walk opens on, and a vessel wholly in it or wholly out of it, 5 µm clear of its edge
 const IN = (p) => p.x < W / 4 - 5 && p.y < H / 4 - 5, OUT = (p) => p.x > W / 4 + 5 || p.y > H / 4 + 5;
 // a run as the algorithm answers now: every vessel in the model, each with its probability
-const run = (probability) => ({ ...fixture, edges: fixture.edges.map(({ state: _s, confidence, ...e }) => ({ ...e, probability: probability(e, confidence ?? 1) })) });
+const run = (probability) => ({ ...model, edges: model.edges.map(({ state: _s, confidence, ...e }) => ({ ...e, probability: probability(e, confidence ?? 1) })) });
 // a probability moved to another of the three dash bins
 const moved = (p) => (p + 1 / 3) % 1;
-const asRan = run((e, p) => p), inside = fixture.edges.filter((e) => pointsOf(e).every(IN)), outside = fixture.edges.filter((e) => pointsOf(e).every(OUT));
+const asRan = run((e, p) => p), inside = model.edges.filter((e) => pointsOf(e).every(IN)), outside = model.edges.filter((e) => pointsOf(e).every(OUT));
 mustHold(inside.length > 0 && outside.length > 0, "the first area holds vessels of its own, and others lie outside it", { inside: inside.length, outside: outside.length });
 
 const site = await serve(studies, asRan);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vascular-hints-"));
-const stack = { name: fixture.source, mimeType: "image/tiff", buffer: drawnStack(fixture) };
+const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 // a page of a device of its own, on the stack; every snapshot a history holds inflated on it counted in window.inflated
 async function opened() {
   const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
@@ -101,7 +102,7 @@ try {
   await within.context().close();
 
   // the field done whole, and the analysis downloaded with its history
-  await ran.evaluate(({ W, H, Z }) => window.vascular.act({ type: "area-done", area: 0, box: { x0: 0, y0: 0, x1: W, y1: H }, slices: [0, Z - 1] }), { W, H, Z: fixture.slices });
+  await ran.evaluate(({ W, H, Z }) => window.vascular.act({ type: "area-done", area: 0, box: { x0: 0, y0: 0, x1: W, y1: H }, slices: [0, Z - 1] }), { W, H, Z: model.slices });
   check((await edgeColours(ran))[1] === "green", "in Edit Mode, every area done, the model is final: Analysis's edge green", await edgeColours(ran));
   const [dl] = await Promise.all([ran.waitForEvent("download"), ran.click("#analysis-dl")]);
   const file = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));

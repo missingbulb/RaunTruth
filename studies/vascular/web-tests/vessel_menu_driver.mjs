@@ -1,5 +1,5 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker (stand_in.mjs) whose
-// Execute answers with a model fixture. Checks req/vascular/truth/menu: in edit mode the view's right-click menu offers the
+// Execute answers with a model drawn here. Checks req/vascular/truth/menu: in edit mode the view's right-click menu offers the
 // answers only the tasks gave before, Keep and Reject on a low-confidence vessel, Junction, Can't tell and Take back the
 // verdict on a junction, Agree with this width and Can't tell this width on any vessel, Nothing else missing in any area
 // at any time, and Area done, each on what it fits alone, greyed saying why where it fits but does not apply now, each the GT action its card makes,
@@ -7,19 +7,32 @@
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/web-tests/vessel_menu_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs";
-import path from "node:path";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, drawnStack } from "./stand_in.mjs";
+import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const [studies] = process.argv.slice(2);
-const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
+// the field the stack's own size at 1 µm a pixel, walked in 2 × 2 areas: area 1, the top-left 60 µm square, holds
+// every point, away from the view's edges and the panels over its corners
+const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [
+  // a junction, for its verdicts on the menu
+  [1, 30, 30],
+  // the tips of its three branches
+  [2, 14, 16], [3, 46, 16], [4, 30, 50],
+  // the ends of a doubt
+  [5, 14, 36], [6, 18, 48],
+], edges: [
+  // the junction's branches, each with a curve point of its own: the vessel the width card asks about first, another
+  // vessel to answer from the menu while the card stays on its own, and the next the card asks about
+  { id: 1, a: 1, b: 2, via: [{ x: 22, y: 22, z: 0, r: 2 }] }, { id: 2, a: 1, b: 3, via: [{ x: 38, y: 22, z: 0, r: 2 }] },
+  { id: 3, a: 1, b: 4, via: [{ x: 30, y: 40, z: 0, r: 2 }] },
+  // a low-confidence vessel, its curve point for Keep and Reject
+  { id: 4, a: 5, b: 6, via: [{ x: 15, y: 42, z: 0, r: 2 }], doubt: true, confidence: 0.3 },
+] });
 const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);

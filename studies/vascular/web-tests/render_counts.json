@@ -1,34 +1,34 @@
 {
  "items": {
-  "10x": 2120,
-  "1x": 212
+  "10x": 2150,
+  "1x": 215
  },
- "recorded": "claude/serene-lamport-pkxskx-pressed-leak 16c4a34e",
+ "recorded": "work-1725 3827c947",
  "scenarios": {
   "drag": {
    "10x": {
     "drop": {
      "canvas2d": {
-      "calls": 3668,
-      "frames": 2
+      "calls": 1335,
+      "frames": 1
      },
      "draws": {
       "ground-truth-tasks/box": 1,
-      "ground-truth-tasks/model": 0,
+      "ground-truth-tasks/model": 1,
       "model-edit-layer/drawing": 0,
-      "model-edit-layer/handed": 0,
+      "model-edit-layer/handed": 1,
       "model-edit-layer/marks": 1,
       "model-view-layer/canvas": 1,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
-      "model-view-layer/mask": 0,
-      "model-view-layer/model": 0,
+      "model-view-layer/mask": 1,
+      "model-view-layer/model": 1,
       "model-view-layer/widths": 0,
-      "page/ready": 0,
-      "page/steps": 0,
-      "summary-box/facts": 0,
-      "summary-box/numbers": 0
+      "page/ready": 1,
+      "page/steps": 1,
+      "summary-box/facts": 1,
+      "summary-box/numbers": 1
      },
      "items": {},
      "layouts": 10,
@@ -36,29 +36,29 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 34,
-      "summary": 0,
-      "tasks": 60
+      "minimap": 33,
+      "summary": 35,
+      "tasks": 64
      },
-     "recalcs": 18,
+     "recalcs": 14,
      "webgl": {
-      "draws": 0,
-      "frames": 2,
-      "uploads": 0
+      "draws": 1,
+      "frames": 1,
+      "uploads": 1
      }
     },
     "moving": {
      "canvas2d": {
-      "calls": 75235,
-      "frames": 41
+      "calls": 42922,
+      "frames": 61
      },
      "draws": {
       "ground-truth-tasks/box": 0,
       "ground-truth-tasks/model": 0,
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
-      "model-edit-layer/marks": 40,
-      "model-view-layer/canvas": 1,
+      "model-edit-layer/marks": 1,
+      "model-view-layer/canvas": 61,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -71,7 +71,7 @@
       "summary-box/numbers": 0
      },
      "items": {},
-     "layouts": 42,
+     "layouts": 62,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -80,10 +80,10 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 206,
+     "recalcs": 306,
      "webgl": {
       "draws": 0,
-      "frames": 41,
+      "frames": 61,
       "uploads": 0
      }
     }
@@ -91,26 +91,26 @@
    "1x": {
     "drop": {
      "canvas2d": {
-      "calls": 3668,
-      "frames": 2
+      "calls": 1335,
+      "frames": 1
      },
      "draws": {
       "ground-truth-tasks/box": 1,
-      "ground-truth-tasks/model": 0,
+      "ground-truth-tasks/model": 1,
       "model-edit-layer/drawing": 0,
-      "model-edit-layer/handed": 0,
+      "model-edit-layer/handed": 1,
       "model-edit-layer/marks": 1,
       "model-view-layer/canvas": 1,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
-      "model-view-layer/mask": 0,
-      "model-view-layer/model": 0,
+      "model-view-layer/mask": 1,
+      "model-view-layer/model": 1,
       "model-view-layer/widths": 0,
-      "page/ready": 0,
-      "page/steps": 0,
-      "summary-box/facts": 0,
-      "summary-box/numbers": 0
+      "page/ready": 1,
+      "page/steps": 1,
+      "summary-box/facts": 1,
+      "summary-box/numbers": 1
      },
      "items": {},
      "layouts": 10,
@@ -118,29 +118,29 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 34,
-      "summary": 0,
-      "tasks": 60
+      "minimap": 33,
+      "summary": 38,
+      "tasks": 64
      },
-     "recalcs": 18,
+     "recalcs": 14,
      "webgl": {
-      "draws": 0,
-      "frames": 2,
-      "uploads": 0
+      "draws": 1,
+      "frames": 1,
+      "uploads": 1
      }
     },
     "moving": {
      "canvas2d": {
-      "calls": 75235,
-      "frames": 41
+      "calls": 42922,
+      "frames": 61
      },
      "draws": {
       "ground-truth-tasks/box": 0,
       "ground-truth-tasks/model": 0,
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
-      "model-edit-layer/marks": 40,
-      "model-view-layer/canvas": 1,
+      "model-edit-layer/marks": 1,
+      "model-view-layer/canvas": 61,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -153,7 +153,7 @@
       "summary-box/numbers": 0
      },
      "items": {},
-     "layouts": 42,
+     "layouts": 62,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -162,10 +162,10 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 206,
+     "recalcs": 306,
      "webgl": {
       "draws": 0,
-      "frames": 41,
+      "frames": 61,
       "uploads": 0
      }
     }
@@ -197,7 +197,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 23,
+    "layouts": 20,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -206,7 +206,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 28,
+    "recalcs": 26,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -237,7 +237,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 23,
+    "layouts": 20,
     "loops": 0,
     "mutations": {
      "layer": 7,
@@ -246,7 +246,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 28,
+    "recalcs": 26,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -369,8 +369,8 @@
      "layer": 3,
      "menu": 0,
      "minimap": 33,
-     "summary": 13,
-     "tasks": 69
+     "summary": 3,
+     "tasks": 65
     },
     "recalcs": 10,
     "webgl": {
@@ -409,8 +409,8 @@
      "layer": 3,
      "menu": 0,
      "minimap": 33,
-     "summary": 13,
-     "tasks": 69
+     "summary": 3,
+     "tasks": 65
     },
     "recalcs": 10,
     "webgl": {
@@ -507,8 +507,8 @@
   "hover": {
    "10x": {
     "canvas2d": {
-     "calls": 18604,
-     "frames": 10
+     "calls": 9250,
+     "frames": 7
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -516,7 +516,7 @@
      "model-edit-layer/drawing": 0,
      "model-edit-layer/handed": 0,
      "model-edit-layer/marks": 0,
-     "model-view-layer/canvas": 10,
+     "model-view-layer/canvas": 7,
      "model-view-layer/focus": 0,
      "model-view-layer/keys": 0,
      "model-view-layer/lit": 0,
@@ -529,7 +529,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 10,
+    "layouts": 7,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -538,17 +538,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 54,
+    "recalcs": 38,
     "webgl": {
      "draws": 0,
-     "frames": 10,
+     "frames": 7,
      "uploads": 0
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 18144,
-     "frames": 10
+     "calls": 9250,
+     "frames": 7
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -556,7 +556,7 @@
      "model-edit-layer/drawing": 0,
      "model-edit-layer/handed": 0,
      "model-edit-layer/marks": 0,
-     "model-view-layer/canvas": 10,
+     "model-view-layer/canvas": 7,
      "model-view-layer/focus": 0,
      "model-view-layer/keys": 0,
      "model-view-layer/lit": 0,
@@ -569,7 +569,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 10,
+    "layouts": 7,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -578,10 +578,10 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 54,
+    "recalcs": 38,
     "webgl": {
      "draws": 0,
-     "frames": 10,
+     "frames": 7,
      "uploads": 0
     }
    },
@@ -673,7 +673,7 @@
   "leak": {
    "10x": {
     "canvas2d": {
-     "calls": 27415,
+     "calls": 19860,
      "frames": 15
     },
     "draws": {
@@ -701,12 +701,12 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 340,
-     "summary": 130,
-     "tasks": 690
+     "minimap": 330,
+     "summary": 30,
+     "tasks": 650
     },
     "nodes": 0,
-    "recalcs": 156,
+    "recalcs": 146,
     "webgl": {
      "draws": 10,
      "frames": 15,
@@ -715,7 +715,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 27415,
+     "calls": 19860,
      "frames": 15
     },
     "draws": {
@@ -743,12 +743,12 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 340,
-     "summary": 130,
-     "tasks": 690
+     "minimap": 330,
+     "summary": 30,
+     "tasks": 650
     },
     "nodes": 0,
-    "recalcs": 156,
+    "recalcs": 146,
     "webgl": {
      "draws": 10,
      "frames": 15,
@@ -760,7 +760,7 @@
   "pan": {
    "10x": {
     "canvas2d": {
-     "calls": 113399,
+     "calls": 80520,
      "frames": 61
     },
     "draws": {
@@ -800,7 +800,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 110593,
+     "calls": 80520,
      "frames": 61
     },
     "draws": {
@@ -844,7 +844,7 @@
    "10x": {
     "hover": {
      "canvas2d": {
-      "calls": 1805,
+      "calls": 1308,
       "frames": 1
      },
      "draws": {
@@ -884,7 +884,7 @@
     },
     "press": {
      "canvas2d": {
-      "calls": 1835,
+      "calls": 1342,
       "frames": 1
      },
      "draws": {
@@ -911,7 +911,7 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 34,
+      "minimap": 33,
       "summary": 0,
       "tasks": 62
      },
@@ -926,7 +926,7 @@
    "1x": {
     "hover": {
      "canvas2d": {
-      "calls": 1805,
+      "calls": 1308,
       "frames": 1
      },
      "draws": {
@@ -966,7 +966,7 @@
     },
     "press": {
      "canvas2d": {
-      "calls": 1835,
+      "calls": 1342,
       "frames": 1
      },
      "draws": {
@@ -993,7 +993,7 @@
      "mutations": {
       "layer": 0,
       "menu": 0,
-      "minimap": 34,
+      "minimap": 33,
       "summary": 0,
       "tasks": 62
      },
@@ -1010,7 +1010,7 @@
   "sweep": {
    "10x": {
     "canvas2d": {
-     "calls": 36918,
+     "calls": 26410,
      "frames": 20
     },
     "draws": {
@@ -1037,11 +1037,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 680,
-     "summary": 275,
-     "tasks": 1380
+     "minimap": 660,
+     "summary": 84,
+     "tasks": 1300
     },
-    "recalcs": 280,
+    "recalcs": 240,
     "webgl": {
      "draws": 20,
      "frames": 20,
@@ -1050,7 +1050,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 36906,
+     "calls": 26410,
      "frames": 20
     },
     "draws": {
@@ -1077,11 +1077,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 680,
-     "summary": 275,
-     "tasks": 1380
+     "minimap": 660,
+     "summary": 86,
+     "tasks": 1300
     },
-    "recalcs": 280,
+    "recalcs": 240,
     "webgl": {
      "draws": 20,
      "frames": 20,
@@ -1093,7 +1093,7 @@
   "turn": {
    "10x": {
     "canvas2d": {
-     "calls": 114851,
+     "calls": 80520,
      "frames": 61
     },
     "draws": {
@@ -1124,7 +1124,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 323,
+    "recalcs": 322,
     "webgl": {
      "draws": 61,
      "frames": 61,
@@ -1133,7 +1133,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 112045,
+     "calls": 80520,
      "frames": 61
     },
     "draws": {
@@ -1164,7 +1164,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 323,
+    "recalcs": 322,
     "webgl": {
      "draws": 61,
      "frames": 61,
@@ -1176,7 +1176,7 @@
   "undo": {
    "10x": {
     "canvas2d": {
-     "calls": 1858,
+     "calls": 1376,
      "frames": 1
     },
     "draws": {
@@ -1203,11 +1203,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 34,
-     "summary": 46,
-     "tasks": 62
+     "minimap": 33,
+     "summary": 36,
+     "tasks": 58
     },
-    "recalcs": 13,
+    "recalcs": 11,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1216,7 +1216,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 1858,
+     "calls": 1376,
      "frames": 1
     },
     "draws": {
@@ -1243,11 +1243,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 34,
-     "summary": 46,
-     "tasks": 62
+     "minimap": 33,
+     "summary": 42,
+     "tasks": 58
     },
-    "recalcs": 13,
+    "recalcs": 11,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1259,7 +1259,7 @@
   "verdict": {
    "10x": {
     "canvas2d": {
-     "calls": 1829,
+     "calls": 1377,
      "frames": 1
     },
     "draws": {
@@ -1286,11 +1286,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 34,
-     "summary": 47,
-     "tasks": 62
+     "minimap": 33,
+     "summary": 38,
+     "tasks": 58
     },
-    "recalcs": 14,
+    "recalcs": 12,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1299,7 +1299,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 1829,
+     "calls": 1377,
      "frames": 1
     },
     "draws": {
@@ -1326,11 +1326,11 @@
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 34,
-     "summary": 47,
-     "tasks": 62
+     "minimap": 33,
+     "summary": 45,
+     "tasks": 58
     },
-    "recalcs": 14,
+    "recalcs": 12,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1342,8 +1342,8 @@
   "zoom": {
    "10x": {
     "canvas2d": {
-     "calls": 9815,
-     "frames": 3
+     "calls": 1320,
+     "frames": 1
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -1351,7 +1351,7 @@
      "model-edit-layer/drawing": 0,
      "model-edit-layer/handed": 0,
      "model-edit-layer/marks": 0,
-     "model-view-layer/canvas": 2,
+     "model-view-layer/canvas": 0,
      "model-view-layer/focus": 0,
      "model-view-layer/keys": 0,
      "model-view-layer/lit": 0,
@@ -1364,7 +1364,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 3,
+    "layouts": 1,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1373,17 +1373,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 17,
+    "recalcs": 6,
     "webgl": {
      "draws": 1,
-     "frames": 3,
+     "frames": 1,
      "uploads": 0
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 9677,
-     "frames": 3
+     "calls": 1320,
+     "frames": 1
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -1391,7 +1391,7 @@
      "model-edit-layer/drawing": 0,
      "model-edit-layer/handed": 0,
      "model-edit-layer/marks": 0,
-     "model-view-layer/canvas": 2,
+     "model-view-layer/canvas": 0,
      "model-view-layer/focus": 0,
      "model-view-layer/keys": 0,
      "model-view-layer/lit": 0,
@@ -1404,7 +1404,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 3,
+    "layouts": 1,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1413,10 +1413,10 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 17,
+    "recalcs": 6,
     "webgl": {
      "draws": 1,
-     "frames": 3,
+     "frames": 1,
      "uploads": 0
     }
    },

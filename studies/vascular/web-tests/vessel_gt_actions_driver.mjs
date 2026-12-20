@@ -6,9 +6,7 @@
 //   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import path from "node:path";
 
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
@@ -16,16 +14,16 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory, canonical } from "../../../web/models/truth_actions.js";
 import { parseModel } from "../../../web/models/model_file.js";
 import { COLUMNS } from "../web/model/gt_actions.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
-const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
-// the model in the pixels of the stack the stand-in draws, so that a place in the image's pixels is one place in both
-model.um_per_px *= model.size_px[0] / STACK_PX; model.size_px = [STACK_PX, STACK_PX];
+// one vessel in the stack's own pixels, so that a place in the image's pixels is one place in both: its two ends in the
+// first area, the one to drag and the other, a tip, dropped on its vessel's next point
+const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [[1, 25, 25], [2, 45, 45]], edges: [{ id: 1, a: 1, b: 2 }] });
 const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);

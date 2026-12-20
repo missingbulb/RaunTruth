@@ -1,13 +1,21 @@
-// An edit to the vessel model shares every point and segment it did not change (req/vascular/model/edits-share): on the
-// 12-slice fixture, each edit's new points and segments are only those it made or changed, and a segment is new
-// whenever a point its curve passes through or bends towards moves, or a point at its end changes width.
+// An edit to the vessel model shares every point and segment it did not change (req/vascular/model/edits-share): each
+// edit's new points and segments are only those it made or changed, and a segment is new whenever a point its curve
+// passes through or bends towards moves, or a point at its end changes width.
 // Run: node web-tests/test_model_shares.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as Mo from '../web/model/model.js';
+import { vesselModel } from './drawn_models.mjs';
 
-const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json', import.meta.url)));
-const model = () => Mo.parse(FIXTURE);
+// a junction 1 of three branches: a vessel to tip 2 through curve points 7, 8 and 9, so that 8 is a bend between two
+// curve points and 7 - 8 a segment inside a vessel; a vessel to tip 3, the branch a junction split leaves over; and an
+// old run's doubt to 4 through 10, a piece of two segments a verdict takes whole
+const FILE = vesselModel({
+  nodes: [[1, 50, 50], [2, 90, 50], [3, 50, 10], [4, 10, 50]],
+  edges: [{ id: 1, a: 1, b: 2, via: [7, 8, 9].map((id, k) => ({ id, x: 60 + 10 * k, y: 50 + (k % 2) * 4, z: 0, r: 2 })) },
+    { id: 2, a: 1, b: 3 },
+    { id: 3, a: 1, b: 4, state: 'candidate', confidence: .3, via: [{ id: 10, x: 30, y: 46, z: 0, r: 2 }] }],  // word-ban waived: an old run's own state
+});
+const model = () => Mo.parse(FILE);
 const sorted = (xs) => [...xs].sort((a, b) => a - b);
 
 // the points and segments of o that m does not hold, by id
@@ -23,13 +31,10 @@ function shaped(m, id) {
   for (const s of at(m, id)) { const q = s.a === id ? s.b : s.a; if (mid.has(q)) for (const t of at(m, q)) out.add(t); }
   return sorted([...out].map((s) => s.id));
 }
-const m0 = model(), mid = inside(m0), deg = Mo.degrees(m0, Mo.live);
-// a curve point whose neighbours are curve points too, a tip, a junction of three, an old run's doubt and a vessel
-const bend = [...mid].find((id) => at(m0, id).every((s) => mid.has(s.a === id ? s.b : s.a)));
-const tip = [...deg].find(([, k]) => k === 1)[0];
-const junction = [...deg].find(([, k]) => k === 3)[0];
-const doubt = m0.segments.findIndex((s) => Mo.kind(s) === 'doubt');
-const vessel = m0.segments.findIndex((s) => Mo.kind(s) === 'vessel' && mid.has(s.a) && mid.has(s.b));
+const m0 = model(), segment = (a, b) => m0.segments.findIndex((s) => (s.a === a && s.b === b) || (s.a === b && s.b === a));
+const bend = 8, tip = 2, junction = 1, doubt = segment(1, 10), vessel = segment(7, 8);
+assert.equal(Mo.kind(m0.segments[doubt]), 'doubt');
+assert.equal(Mo.degrees(m0, Mo.live).get(junction), 3);
 
 const tests = {
   'moving a point makes it new, and the segments whose curve it shapes'() {
