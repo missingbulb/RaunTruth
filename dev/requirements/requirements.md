@@ -1268,7 +1268,10 @@ nobody has decided: what the page does there is not a requirement yet.
   its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
   follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
   does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
-  each other in the study's colour (else the file's, else its place's) between its black and white points. So each
+  each other in the study's colour (else the file's, else its place's) between its black and white points. Changed by the
+  owner on 2026-12-20: a stack's preview draws a channel coloured by depth (its `depth`, `req/shell/channels/rows`) in
+  its depth palette as the 3D view does, each point of the picture in the palette's colour at the depth of the
+  brightest point behind it, a channel whose `depth` names no palette taking one no other channel has. So each
   channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
   white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
   slice and channel, each slice the brightest of its group. An image in a file of an older version has no
@@ -1287,7 +1290,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_stack_picture_page.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.

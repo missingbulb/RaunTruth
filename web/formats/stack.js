@@ -1,6 +1,7 @@
 // What a TIFF holds, read from its first IFD and the ImageJ header in its description, and a small 3D picture of
 // a stack: its planes, sampled down, turned a little and drawn brightest-first along each line of sight.
 "use strict";
+import { stopsAt } from "../study/image/depth_palettes.js";
 
 export const MICRONS = ["micron", "um", "µm"];
 
@@ -106,11 +107,13 @@ function stretched(src) {
 
 // a canvas, at most SIDE pixels a side, of a volume: per channel, Z planes of n × m (vol[c], plane-major), its
 // depth in the planes' pixels, and optionally each channel's colour as [r, g, b] of 0 to 1. Turned by `turn` about the vertical axis and tilted a little, each channel drawn
-// brightest-first along each line of sight in its own colour, with the volume's edges faint. Drawn as deep as it
+// brightest-first along each line of sight in its own colour, or, given its depth palette, in that palette's colour at the
+// depth of the brightest point, with the volume's edges faint. Drawn as deep as it
 // is, every slice at its own depth; the canvas is the same size at every turn.
 /**
- * windows: each channel's black and white points on its 0–255 scale, where they are set
- * @typedef {{ vol: Float32Array[], Z: number, n: number, m: number, depth: number, colours?: number[][], windows?: [number, number][] }} Volume
+ * windows: each channel's black and white points on its 0–255 scale, where they are set; palettes: each channel's depth
+ * palette's eight stops, null for one in its colour
+ * @typedef {{ vol: Float32Array[], Z: number, n: number, m: number, depth: number, colours?: number[][], windows?: [number, number][], palettes?: (number[][] | null)[] }} Volume
  */
 /**
  * @param {Volume} volume
@@ -118,7 +121,7 @@ function stretched(src) {
  * @param {number} [SIDE]
  * @returns {HTMLCanvasElement}
  */
-export function drawVolume({ vol, Z, n, m, depth, colours, windows }, turn, SIDE = 96) {
+export function drawVolume({ vol, Z, n, m, depth, colours, windows, palettes }, turn, SIDE = 96) {
   const C = vol.length, D = Math.max(1, depth);
   const b = (20 * Math.PI) / 180, ca = Math.cos(turn), sa = Math.sin(turn), cb = Math.cos(b), sb = Math.sin(b);
   const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ d) => { const x1 = x * ca + d * sa, z1 = -x * sa + d * ca; return [x1, y * cb - z1 * sb]; };
@@ -129,17 +132,21 @@ export function drawVolume({ vol, Z, n, m, depth, colours, windows }, turn, SIDE
   const img = new Float32Array(OW * OH * 3);
   for (let c = 0; c < C; c++) {
     const src = vol[c], [lo, hi] = windows?.[c] ? [windows[c][0], Math.max(windows[c][0] + 1, windows[c][1])] : stretched(src);
-    const flat = new Float32Array(OW * OH), col = COLOURS[c % COLOURS.length];
+    const flat = new Float32Array(OW * OH), deep = new Float32Array(OW * OH), col = COLOURS[c % COLOURS.length], stops = palettes?.[c];
     for (let z = 0; z < Z; z++) {
       const d = ((z + 0.5) * D) / Z, base = z * n * m;
       for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) {
         const q = (src[base + y * n + x] - lo) / (hi - lo);
         if (q <= 0) continue;
         const [px1, py1] = at(x - n / 2, y - m / 2, d - D / 2), i = Math.min(OH - 1, ((py1 - y0) * k) | 0) * OW + Math.min(OW - 1, ((px1 - x0) * k) | 0);
-        if (q > flat[i]) flat[i] = q;
+        if (q > flat[i]) { flat[i] = q; deep[i] = z / Math.max(1, Z - 1); }
       }
     }
-    for (let i = 0; i < flat.length; i++) for (let j = 0; j < 3; j++) img[3 * i + j] += Math.min(1, flat[i]) * col[j];
+    for (let i = 0; i < flat.length; i++) {
+      if (!flat[i]) continue;
+      const at = stops ? stopsAt(stops, deep[i]) : col;
+      for (let j = 0; j < 3; j++) img[3 * i + j] += Math.min(1, flat[i]) * at[j];
+    }
   }
   const cv = document.createElement("canvas"); cv.width = OW; cv.height = OH;
   const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")), data = g.createImageData(OW, OH);

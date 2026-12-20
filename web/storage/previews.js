@@ -6,6 +6,7 @@
 import { drawVolume, depthOf, TURN } from "../formats/stack.js";
 import { previewedHere } from "../formats/accepts.js";
 import { resolve, ramp } from "../formats/channels.js";
+import { PALETTES, depthPalettes } from "../study/image/depth_palettes.js";
 import { PREVIEWS } from "./study_root.js";
 
 export { PREVIEWS };
@@ -124,15 +125,17 @@ export function readPreviews(buf, spacing = null, look = () => null) {
     // an image's pages as they are, to write into a new file: [{W, H, spp, data}]
     pages: (e) => Promise.all(Array.from({ length: e.pages }, (_, i) => pixels(e.page + i))),
     // a stack's mini-volume, as drawVolume takes it, as deep as its slices' spacing makes it: its shown channels, each
-    // in its colour between its black and white points
+    // in its colour, or its depth palette, between its black and white points
     async volume(e) {
       const [Z, C] = e.volume, planes = await Promise.all(Array.from({ length: e.pages }, (_, i) => pixels(e.page + i)));
       const { W, H } = planes[0], vol = Array.from({ length: C }, () => new Float32Array(Z * W * H));
       planes.forEach((p, i) => vol[i % C].set(p.data, Math.floor(i / C) * W * H));
-      const shown = resolve(look(), e.said, C).map((ch, c) => ({ ch, v: vol[c] })).filter(({ ch }) => ch.shown);
+      const channels = resolve(look(), e.said, C), keys = depthPalettes(channels);
+      const shown = channels.map((ch, c) => ({ ch, v: vol[c], key: keys[c] })).filter(({ ch }) => ch.shown);
       return { vol: shown.map(({ v }) => v), Z, n: W, m: H, depth: depthOf(e.slices, e.spacing || spacing, e.um, e.width / W),
         colours: shown.map(({ ch }) => [1, 3, 5].map((k) => parseInt(ch.colour.slice(k, k + 2), 16) / 255)),
-        windows: shown.map(({ ch }) => /** @type {[number, number]} */ ([ch.black, ch.white])) };
+        windows: shown.map(({ ch }) => /** @type {[number, number]} */ ([ch.black, ch.white])),
+        palettes: shown.map(({ key }) => (key ? PALETTES[key].stops : null)) };
     },
   };
 }
