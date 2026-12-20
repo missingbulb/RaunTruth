@@ -57,7 +57,7 @@ export function setupBatch({ $, order, changed, focus }) {
     },
     // a tag's images: those alone, or with add beside the selection
     /** @param {string[]} ids @param {boolean} add */
-    pick(ids, add) { if (!add) sel.none(); sel.all(ids); },
+    pick(ids, add) { if (add) sel.all(ids); else sel.only(ids); },
     /** @param {string} id */
     has: (id) => sel.has(id),
     ids: () => sel.ids(),

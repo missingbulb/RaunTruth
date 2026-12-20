@@ -78,6 +78,13 @@ await page.click("#tags-pane .tag-none");
 await check(same(await selected(page), ["b1.png"]), "No tags selects the image carrying none", await selected(page));
 await page.click(`${tagRow("cohort:b", "hidden_tags")} .tag-pick`);
 await check(same(await selected(page), ["a2.png"]), "a hidden tag's click selects its images too", await selected(page));
+// a tag clicked again: the selection it makes is the one already made, so the detail pane keeps what it shows, never drawn anew
+await page.click(`${tagRow("group:sick")} .tag-pick`);
+await idle(page);
+const shown = await page.$("#detail-pane > .detail");
+await page.click(`${tagRow("group:sick")} .tag-pick`);
+await idle(page);
+await check(await shown.evaluate((d) => d.isConnected), "a tag's click that selects what is selected keeps the detail pane as it was");
 
 // (3) a tag typed into the detail pane's field for two images, Enter: one save, on both, a new tag a tag members see, the index entries
 // gaining it
