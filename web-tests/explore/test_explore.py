@@ -610,3 +610,39 @@ def test_signing_back_in_may_finish_the_work_that_waited_for_it(tmp_path):
     assert [s['error'] for s in run['steps']] == [None] * 7, [(s['action'].get('key'), s['error']) for s in run['steps']]
     assert 'html.stage' in run['steps'][6]['change']['categories'], run['steps'][6]['change']
     assert not [f for f in run['findings'] if '#sign-in-again' in f['what']], run['findings']
+
+
+def test_what_the_page_rightly_does_is_declared_and_what_it_should_not_still_found():
+    """Download log downloads, a key on a download control downloads, the online switch flips offline; a study request's
+    second check signed out may change nothing (it asks Google, whose window the person may close), signed in it must
+    answer; and the console note a folder's unreadable sharing makes is allowed, another warning still not."""
+    script = """
+    import { ORACLES } from './oracles.mjs';
+    import { family } from './actions.mjs';
+    import fs from 'node:fs';
+    const effects = JSON.parse(fs.readFileSync('./effects.json', 'utf8'));
+    const control = (key) => ({ key, tag: 'button', text: '', ids: [key.slice(1)] });
+    const step = (action, categories, signedIn = true) => {
+      const c = action.key ? control(action.key) : null;
+      const s = { action, control: c, family: family(effects, action, c), always: [], heard: [], change: { categories,
+        controls: { added: [], removed: [], changed: [] } }, before: { vars: { online: true, signedIn }, focus: { key: action.key } },
+        after: { focus: { key: action.key } } };
+      return [...ORACLES.unexpectedChange(s), ...ORACLES.mustChange(s), ...ORACLES.answers(s)].map((f) => f.sig);
+    };
+    const allowed = (line) => effects.allow.some((a) => new RegExp(a.pattern).test(line));
+    console.log(JSON.stringify({
+      log: step({ kind: 'click', key: '#log-download' }, ['download']),
+      key: step({ kind: 'key', press: 'Enter' }, ['download']),
+      online: step({ kind: 'click', key: '#sb-online' }, ['class.offline']),
+      checkOut: step({ kind: 'click', key: '#request-check' }, [], false),
+      checkIn: step({ kind: 'click', key: '#request-check' }, [], true),
+      sharing: allowed('warning: The "data" folder\\'s sharing was not read: Error: Your Google account cannot see this sharing (http://x/a.js)'),
+      other: allowed('warning: settings not saved to Google Drive: Signed out of Google (http://x/a.js)'),
+    }));
+    """
+    r = run_driver(None, node_args=['--input-type=module', '-e', script], cwd=HERE, check=False)
+    assert r.returncode == 0, r.stderr
+    got = json.loads(r.stdout)
+    assert got['log'] == [] and got['key'] == [] and got['online'] == [], got
+    assert got['checkOut'] == [] and got['checkIn'] == ['dead #request-check'], got
+    assert got['sharing'] and not got['other'], got
