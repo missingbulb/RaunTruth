@@ -15,7 +15,6 @@ import os from "node:os";
 
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { settingsOf } from "../../../web-tests/fakes/google_drive.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory } from "../../../web/models/truth_actions.js";
@@ -47,6 +46,8 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 // an annotator's, the study opening its image from this computer
 const tagger = w.tagger("nor");
+// the ring Edit History draws, as the study's settings name it
+const RING = "#00c8ff";
 w.studies.fromThisComputer("nor");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
@@ -65,7 +66,7 @@ async function loadImage(page, start = true) {
 // drafts, keys: what the device keeps before the page opens; the tagger's Drive holding no settings of the site's yet
 function newDevice({ drafts = [], keys = {} } = {}) {
   tagger.savedSettings(null);
-  return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown();
+  return w.device().signedInAs(tagger).keepsDrafts(drafts).keeps(keys).withEditHistoryShown().withStudy("nor", { groundTruth: { ring: RING } });
 }
 const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 // Find Nodes pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
@@ -206,7 +207,7 @@ try {
 
   // Edit History's ring: round the node of the row hovered, in the study's colour
   const ringColour = await page.evaluate(() => getComputedStyle($("#view")).getPropertyValue("--gt-ring").trim());
-  mustHold(ringColour === settingsOf("nor").truth.ring, `the ring's colour is the study's: ${ringColour}`);
+  mustHold(ringColour === RING, `the ring's colour is the study's: ${ringColour}`);
   const rowAt = await page.evaluate((word) => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.textContent.includes(word)); li.scrollIntoView({ block: "nearest" }); const r = li.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }, `Approved #${t}`);
   await page.mouse.move(...rowAt);
   await page.waitForFunction(() => document.querySelector('#overlay g[data-layer="ring"] *'));

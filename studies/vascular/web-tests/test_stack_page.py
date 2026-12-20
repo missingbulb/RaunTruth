@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.join(STUDY, '..', '..', 'web-tests'))
 from image_open import open_image
 
 MANIFEST = json.load(open(os.path.join(STUDY, 'study.json')))
-# the channels the study's settings file on Drive names, as the page tests' Drive keeps it
-CHANNELS = json.load(open(os.path.join(STUDY, 'web-tests', 'drive_settings.json')))['channels']
+# the names a study's settings give its channels, in order
+CHANNELS = [{'name': 'CD31'}, {'name': 'DAPI'}]
 
 
 def stack_file(path, a, axes, **extra):

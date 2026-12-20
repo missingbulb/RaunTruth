@@ -1,9 +1,0 @@
-{
-  "stage": "Develop",
-  "channels": [
-    {"name": "DAPI", "colour": "#0000ff", "shown": false, "about": "DAPI, a dye that binds DNA and marks cell nuclei. It is the stack's tissue reference: the planes where it is bright are the section's. It plays no part in finding vessels or measuring IgG. Hidden at first. Shown blue."},
-    {"name": "CD31", "colour": "#00ff00", "shown": true, "about": "CD31 (PECAM-1), a protein on the endothelial cells that line every blood vessel, so it outlines the vessels: capillaries as thin tubes, larger vessels wider. The study reconstructs the vascular compartment from it in 3D, its lumens filled. Shown green."},
-    {"name": "IgG", "colour": "#ff0000", "shown": true, "about": "Endogenous IgG, an antibody of the blood. Inside the vessels it is expected; outside them, in the tissue, it marks blood-brain barrier leakage. The study measures it inside the vascular compartment and outside it, on the raw signal. Shown red."}
-  ],
-  "truth": {"areas": 4, "ring": "#ff00ff"}
-}

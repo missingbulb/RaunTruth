@@ -18,8 +18,6 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
-# what a real study's settings file holds, as the page tests' Drive keeps it, under the study's folder
-SETTINGS = os.path.join('web-tests', 'drive_settings.json')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import study_dirs, study_layout, web_files
 MATRIX = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.GENERATED.md')
@@ -118,16 +116,16 @@ def check_rules(rules, tree, roots, paths):
 
 
 def facts(study):
-    """What the study itself says, from its study.json, the settings file the page tests' Drive holds for it, and its panels: whether it opens images from the computer,
+    """What the study itself says, from its study.json and its panels: whether it opens images from the computer,
     has steps of its own after Load,
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
     for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
     toolbar's Model menu (req/shell/image/toolbar)."""
-    d, own = study['study'], study.get('settings') or {}
+    d = study['study']
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
             'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
-            'walksAreas': 'areas' in (own.get('truth') or d.get('groundTruth') or {}), 'namesArticle': bool(own.get('article') or d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
+            'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
             'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
 
 
@@ -326,8 +324,8 @@ def opens3d(d):
 
 
 def load():
-    """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study', the settings file the
-    page tests' Drive holds for it as 'settings' and its panels' HTML as 'panels'})."""
+    """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study' and its
+    panels' HTML as 'panels'})."""
     with open(RULES, encoding='utf-8') as f:
         rules = json.load(f)
     studies = {}
@@ -338,10 +336,6 @@ def load():
         with open(os.path.join(d, 'states.json'), encoding='utf-8') as f, \
                 open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
             studies[i] = {**json.load(f), 'study': study_layout.complete(json.load(g), d), 'dir': d}
-        own = os.path.join(d, SETTINGS)
-        if os.path.exists(own):
-            with open(own, encoding='utf-8') as f:
-                studies[i]['settings'] = json.load(f)
         studies[i]['opens3d'] = opens3d(d)
         panels = web_files(d, 'panels')
         if panels:

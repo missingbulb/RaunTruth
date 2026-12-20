@@ -1,9 +1,0 @@
-{
-  "stage": "Develop",
-  "channels": [
-    {"name": "DAPI", "shown": false},
-    {"name": "Iba1", "shown": true},
-    {"name": "CD68", "shown": true}
-  ],
-  "truth": {"areas": 8, "ring": "#ff00ff"}
-}

@@ -133,9 +133,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // (TestStudy, which the site never publishes, is put in it rooted)
   if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root || m.id === "teststudy" ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "teststudy") ? [] : [{ id: "teststudy", title: "TestStudy", stage: "Develop", root: ROOT }])] : list));
 
-  // a real study opened on ROOT finds there what its own root's settings file holds of what its owner sets (its channels,
-  // article and ground truth's areas and ring), as on the Drive fake, with what the test's study says of them over it;
-  // its stage where the file names none
+  // a real study opened on ROOT finds there the settings file the Drive fake gives its own root, with what the test's
+  // study says of its channels, article and ground truth's areas and ring over it; its stage where the file names none
   const ownSettings = (id, study = {}) => {
     const own = settingsOf(id);
     if (!own) return;
