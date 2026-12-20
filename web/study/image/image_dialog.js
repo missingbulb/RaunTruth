@@ -13,7 +13,7 @@ import { keptChildren } from "../../base/kept_children.js";
 import { markOffline } from "../offline.js";
 import { holdOwns, CONNECTION } from "../../base/connection.js";
 import { isVsi } from "../../formats/vsi.js";
-import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../../storage/kept_images.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, keptSize } from "../../storage/kept_images.js";
 import { isPreviews } from "../../storage/previews.js";
 import { hiddenImage, byName, chipTags, passes } from "../../formats/tags.js";
 import { keptByPage } from "../../formats/accepts.js";
@@ -260,7 +260,7 @@ export function imageDialog(shell) {
         for (const q of await c.keys()) {
           const r = /** @type {Response} */ (await c.match(q)), path = r.headers.get(IMAGE_PATH);
           kept.push({ id: idOf(q.url), name: decodeURIComponent(r.headers.get(IMAGE_NAME) || ""),
-            path: path ? JSON.parse(decodeURIComponent(path)) : [], study: r.headers.get(IMAGE_STUDY), size: (await r.blob()).size, kept: true });
+            path: path ? JSON.parse(decodeURIComponent(path)) : [], study: r.headers.get(IMAGE_STUDY), size: await keptSize(r), kept: true });
         }
       } catch (e) { console.warn("cannot read the images kept here:", e); }
       if (asked !== listing) return;

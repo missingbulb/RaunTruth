@@ -1,14 +1,16 @@
 // Walks the shell's states (req/checks/shell-states) in a browser, against the stand-in Google of stand_in_drive.mjs
-// serving ROOT: each path of EXPECT (the shell's shell-states.GENERATED.json or a study's own states.GENERATED.json) opens its study as its root says, takes its
+// serving ROOT: each path of EXPECT (a study's expectations, as dev/tools/build/shell_states.py computes them) opens its study as its root says, takes its
 // actions one after another, and at every state reads each element as shown, disabled, folded or gone, against what
-// the rules expect; after its last state, the first path of each study and root goes to another study and back, each
-// page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
-// every state, arrows pointing at the elements that changed there, and an index.html of them all (req/checks/shell-states/renders).
+// the rules expect; after its last state, the path EXPECT marks to switch, one a study, goes to another study and back, each
+// page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. RENDERS: a directory for
+// pictures of the states, arrows pointing at the elements that changed there; PICTURED, every (each state, and an index.html of
+// them all), wrong (a state where an element is not what the rules say) or unapproved (a state where a case not the owner's
+// decides an element, marked, and review.json of them) (req/checks/shell-states/renders).
 // Optional STYLES: a directory for each state's looks, a folder each holding styles.json (page_styles.mjs) and dom.txt
 // (page_snapshot.mjs), which dev/tools/build/style_diff.py compares between two walks.
 // SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
-//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS] [STYLES]
+//   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD RENDERS PICTURED [STYLES]
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
@@ -27,16 +29,13 @@ import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
 import { modelBytes } from "./world.mjs";
 
-const [answers, studies, rootDir, image, stack, expectFile, shard, renders, looks] = process.argv.slice(2);
+const [answers, studies, rootDir, image, stack, expectFile, shard, renders, pictured, looks] = process.argv.slice(2);
 const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
 const mine = fallsTo(shard);
 const paths = [...every.entries()].filter(([k]) => mine(k));
-// the first path of each study and root goes away and back after its last state (req/shell/study/switch-in-place),
-// chosen from every path so a shard walks what the whole walk would
-const SWITCHERS = new Set([...new Map(every.map((p, k) => [`${p.study} ${p.root}`, k]).reverse()).values()]);
 // the files each study's paths load, where ANSWERS names its own
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 // who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its data folder alone
@@ -188,7 +187,17 @@ const arrows = (page, marks) => page.evaluate(([marks, ARROW, WRONG]) => {
   Object.assign(svg.style, { position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 2147483647 });
   svg.innerHTML = `<defs>${[ARROW, WRONG].map((c, i) => `<marker id="tip${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`;
   const W = innerWidth, H = innerHeight;
-  for (const { box, wrong, was } of marks) {
+  for (const { box, wrong, was, n } of marks) {
+    if (n) {
+      // to review: the element framed, and its number beside it, keyed to the list that names it
+      const c = wrong ? WRONG : ARROW, frame = document.createElementNS(ns, "rect"), tag = document.createElementNS(ns, "g");
+      Object.entries({ x: box.x - 3, y: box.y - 3, width: Math.max(box.w, 4) + 6, height: Math.max(box.h, 4) + 6, rx: 4, fill: "none",
+        stroke: c, "stroke-width": 3 }).forEach(([k, v]) => frame.setAttribute(k, v));
+      const cx = Math.max(13, Math.min(W - 13, box.x - 3)), cy = Math.max(13, Math.min(H - 13, box.y - 3));
+      tag.innerHTML = `<circle cx="${cx}" cy="${cy}" r="11" fill="${c}" stroke="white" stroke-width="2"/><text x="${cx}" y="${cy + 4.5}" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="700" font-size="13">${n}</text>`;
+      svg.append(frame, tag);
+      continue;
+    }
     const tx = box.x + Math.min(box.w / 2, 24), ty = box.y + Math.min(box.h / 2, 12);
     const sx = Math.max(8, Math.min(W - 8, tx + (tx > W / 2 ? -70 : 70))), sy = Math.max(8, Math.min(H - 8, ty + (ty > 60 ? -45 : 45)));
     const c = wrong ? WRONG : ARROW, line = document.createElementNS(ns, "line");
@@ -264,7 +273,7 @@ const strays = (page) => page.evaluate(() => {
 });
 const differences = [];
 const index = [];
-if (renders) fs.mkdirSync(renders, { recursive: true });
+fs.mkdirSync(renders, { recursive: true });
 const walk = async (k, p) => {
   const elements = trees[p.study];
   // each path finds the folder as it started: no previews made by an earlier one
@@ -322,10 +331,13 @@ const walk = async (k, p) => {
       fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
       fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");
     }
-    if (renders) {
-      // what changed here; on the first state, with nothing before it, what shows folded or disabled
+    const unapproved = Object.keys(s.unapproved ?? {});
+    if (pictured === "unapproved" ? unapproved.length : pictured === "every" || wrong.size) {
+      // what changed here; on the first state, with nothing before it, what shows folded or disabled; to review,
+      // what a case not the owner's decides here
       const marks = [];
-      for (const e of elements) {
+      if (pictured === "unapproved") unapproved.filter((n) => now[n].box).forEach((n, k) => marks.push({ box: now[n].box, wrong: wrong.has(n), n: k + 1 }));
+      for (const e of pictured === "unapproved" ? [] : elements) {
         const changed = before ? before[e.name].seen !== now[e.name].seen : ["off", "folded"].includes(now[e.name].seen);
         if (!changed && !wrong.has(e.name)) continue;
         // only the outermost of what changed together: a box going takes what is in it with it
@@ -337,17 +349,19 @@ const walk = async (k, p) => {
       await arrows(page, marks);
       await page.screenshot({ path: path.join(renders, file + ".png") });
       await unarrow(page);
-      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong] });
+      shots.push({ file: file + ".png", label: s.label, wrong: [...wrong], state: i, unapproved: s.unapproved,
+        seen: Object.fromEntries(unapproved.map((n) => [n, now[n].seen])), boxes: Object.fromEntries(unapproved.map((n) => [n, now[n].box ?? null])) });
     }
     before = now;
   }
-  index.push({ root: `${p.study} · ${p.root}`, shots });
-  if (SWITCHERS.has(k)) await awayAndBack(page, p, opened);
+  index.push({ root: `${p.study} · ${p.root}`, study: p.study, path: p.root, actions: p.actions, shots });
+  if (p.switch) await awayAndBack(page, p, opened);
   await page.context().close();
 };
 for (const [k, p] of paths) await walk(k, p);
 
-if (renders) {
+if (pictured === "unapproved") fs.writeFileSync(path.join(renders, "review.json"), JSON.stringify(index));
+if (pictured === "every") {
   const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   fs.writeFileSync(path.join(renders, "index.html"), `<!doctype html><meta charset="utf-8"><title>Shell states</title>
 <style>body{font:14px system-ui;margin:16px;background:#fff;color:#111}h2{margin:24px 0 8px}.row{display:flex;gap:12px;overflow-x:auto}
@@ -356,5 +370,6 @@ figure{margin:0;flex:0 0 auto}img{width:560px;border:1px solid #ccc}figcaption{m
 ${index.map((r) => `<h2>${esc(r.root)}</h2><div class="row">${r.shots.map((s) => `<figure><a href="${s.file}"><img src="${s.file}" alt="${esc(r.root + ", " + s.label)}"></a><figcaption>${esc(s.label)}${s.wrong.length ? ` <span class="wrong">${esc(s.wrong.join(", "))}</span>` : ""}</figcaption></figure>`).join("")}</div>`).join("\n")}`);
 }
 for (const d of differences) console.error("DIFFERENT: " + d);
+if (differences.length && pictured !== "every") console.error(`each state not as the rules say is pictured in ${renders}`);
 await check(!differences.length, `every element in every state is what the rules say (${paths.reduce((n, [, p]) => n + p.states.length, 0)} states on ${paths.length} paths, shard ${shard})`, differences.length);
 await done(0);

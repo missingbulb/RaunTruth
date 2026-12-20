@@ -15,7 +15,6 @@ export function signInAgain(dialog, { logo, again, logOut }) {
   /** @param {string} text */
   const say = (text) => { failed.textContent = text; failed.hidden = !text; };
   let wanted = false;
-  dialog.addEventListener("cancel", (e) => e.preventDefault());
   // a browser that closes a modal dialog on a second Escape whatever the page says: it comes back while still wanted
   dialog.addEventListener("close", () => { if (wanted && !dialog.open) dialog.showModal(); });
   go.addEventListener("click", () => {

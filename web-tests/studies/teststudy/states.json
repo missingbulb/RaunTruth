@@ -14,7 +14,7 @@
           {"name": "Study: Add a mark", "select": "#fx-add", "control": true, "req": "req/shell/ground-truth/history"},
           {"name": "Study: Delete mark", "select": "#fx-del", "control": true, "req": "req/shell/ground-truth/history",
             "rule": [
-              {"is": "disabled", "approval": "tentative", "about": "no path selects a mark"}
+              {"is": "disabled", "about": "no path selects a mark (approved by the owner on 2026-12-20)"}
             ]
           }
         ]

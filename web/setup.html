@@ -211,7 +211,7 @@
 </footer>
 <div id="stage-pop" popover="manual" aria-labelledby="stage-title"><h2 id="stage-title">The study's stage</h2><ol id="stage-list"></ol><p id="stage-next"></p><ul id="stage-gates"></ul><ul id="stage-actions"></ul></div>
 
-<dialog id="stage-change-dlg" aria-labelledby="stage-change-title">
+<dialog id="stage-change-dlg" aria-labelledby="stage-change-title" data-starts="#stage-change-go" data-cancel="#stage-change-cancel">
   <h2 id="stage-change-title"></h2>
   <p id="stage-change-means"></p>
   <section id="stage-change-gains" class="stage-change-list"><h3>Gained</h3><ul></ul></section>
@@ -219,11 +219,11 @@
   <div class="dlg-row end"><span class="grow"></span><button id="stage-change-go" type="button" class="primary" data-needs-network></button><button id="stage-change-cancel" type="button">Cancel</button></div>
 </dialog>
 <!-- a folder's tag, a tag renamed or taken off every image (req/setup/tags-panel) -->
-<dialog id="tag-dlg" aria-labelledby="tag-dlg-title"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
+<dialog id="tag-dlg" aria-labelledby="tag-dlg-title" data-starts="#tag-dlg-text" data-cancel="button[value=close]"><form method="dialog"><h2 id="tag-dlg-title"></h2><p id="tag-dlg-what"></p>
   <input id="tag-dlg-text" type="text" autocomplete="off" spellcheck="false" data-log-as="a tag typed">
   <p id="tag-dlg-msg" class="hint err" role="alert" hidden></p>
   <div class="dlg-row end"><span class="grow"></span><button id="tag-dlg-go" type="button" class="primary" data-needs-network></button><button value="close">Cancel</button></div></form></dialog>
-<dialog id="request-dlg" aria-labelledby="request-title">
+<dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>
     <ul id="request-lines">
@@ -237,7 +237,7 @@
     <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
   </form>
 </dialog>
-<dialog id="log-dlg" aria-labelledby="log-title">
+<dialog id="log-dlg" aria-labelledby="log-title" data-starts="#log-close" data-cancel="#log-close">
   <form method="dialog">
     <h2 id="log-title">Log &amp; usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
@@ -247,7 +247,7 @@
     <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="report-dlg" aria-labelledby="report-title">
+<dialog id="report-dlg" aria-labelledby="report-title" data-starts="#report-go" data-cancel="#report-cancel">
   <h2 id="report-title">Report a problem</h2>
   <ul>
     <li>Continue opens GitHub to submit an issue.</li>
@@ -258,43 +258,43 @@
   <p id="report-msg" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
 </dialog>
-<dialog id="history-dlg" aria-labelledby="history-title">
+<dialog id="history-dlg" aria-labelledby="history-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="history-title">Version history</h2>
     <div id="history-list" class="scrolls"></div>
-    <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary" autofocus>Close</button></div>
+    <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="flicker-dlg" aria-labelledby="flicker-title">
+<dialog id="flicker-dlg" aria-labelledby="flicker-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="flicker-title">Why the flicker?</h2>
     <ul class="tips" id="flicker-why"></ul>
-    <div class="dlg-row end"><label><input type="checkbox" id="flicker-off"> Don't show this again</label><span class="grow"></span><button value="close" class="primary" autofocus>Close</button></div>
+    <div class="dlg-row end"><label><input type="checkbox" id="flicker-off"> Don't show this again</label><span class="grow"></span><button value="close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="welcome-dlg" aria-labelledby="welcome-title">
+<dialog id="welcome-dlg" aria-labelledby="welcome-title" closedby="none" data-starts="#welcome-sign-in" data-cancel="none">
   <form method="dialog">
     <h2 id="welcome-title">Welcome</h2>
     <p class="hint">Sign in to keep your settings on every device, or go on without an account.</p>
     <p id="welcome-who" hidden></p>
     <div class="welcome-choices">
       <button id="welcome-sign-in" type="button" class="primary" data-needs-network></button>
-      <button id="welcome-anonymous" type="button" autofocus>Continue anonymously</button>
+      <button id="welcome-anonymous" type="button">Continue anonymously</button>
     </div>
     <p id="welcome-failed" class="hint" role="alert" hidden></p>
     <p id="welcome-offline" class="hint"></p>
     <label class="hint"><input type="checkbox" id="welcome-remember"> Remember this choice</label>
   </form>
 </dialog>
-<dialog id="guide-dlg" aria-labelledby="guide-title">
+<dialog id="guide-dlg" aria-labelledby="guide-title" data-starts="#guide-go" data-cancel="#guide-cancel">
   <h2 id="guide-title"></h2>
   <ol id="guide-steps"></ol>
   <p class="hint" id="guide-wait" role="status"></p>
-  <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary" autofocus></button></div>
+  <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
 </dialog>
-<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none">
+<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
   <h2 id="sign-in-again-title">Sign-in expired</h2>
-  <button type="button" id="sign-in-again" class="primary" autofocus><span class="provider-logo"></span>Click in to sign back in</button>
+  <button type="button" id="sign-in-again" class="primary"><span class="provider-logo"></span>Click in to sign back in</button>
   <p id="sign-in-again-failed" role="alert" hidden></p>
   <button type="button" id="sign-in-again-out" class="link">Log Out</button>
 </dialog>
@@ -302,7 +302,7 @@
 <div id="icons" hidden><svg class="study" viewBox="0 0 16 16"><path d="M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z"/></svg><svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><svg class="part" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>
 <slot-here data-slot-for="body"></slot-here>
 <div id="notice" data-screen="notice" role="alertdialog" aria-labelledby="notice-text" hidden><p id="notice-text"></p><button id="notice-sign-out" type="button" hidden>Sign out</button><button id="notice-ok" class="primary" type="button">OK</button></div>
-<dialog id="remote-dlg">
+<dialog id="remote-dlg" data-starts="#remote-list" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>

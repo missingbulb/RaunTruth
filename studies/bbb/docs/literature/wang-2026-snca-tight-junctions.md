@@ -8,9 +8,7 @@
   [10.1111/acel.70770](https://doi.org/10.1111/acel.70770). Table S4 (antibodies) and Figure S6
   are in the Supporting Information at the publisher.
 - **Licence (as printed, p. 1):** "open access … Creative Commons Attribution License" (CC BY).
-- **PDF:** kept in the study's Drive `Literature` folder as `Senescence-Associated Loss of
-  α-Synuclein in Brain Microvascular Endothelium Compromises Tight Junctions and Disrupts
-  Blood–Brain Barrier Integrity.pdf`, not in the repo. In the owner's copy the Figure 6 caption
+- **PDF:** kept in the study's Drive `Literature` folder as `Aging Cell - 2026 - Wang - Senescence‐Associated Loss of  ‐Synuclein in Brain Microvascular Endothelium Compromises Tight.pdf`, not in the repo. In the owner's copy the Figure 6 caption
   has no text layer; the panels were read from the page images.
 
 ## What it gives the study

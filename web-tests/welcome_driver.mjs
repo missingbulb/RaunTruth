@@ -86,7 +86,7 @@ try {
 
   // Escape changes nothing
   await a.page.keyboard.press("Escape");
-  check(!(await popup(a.page)), "Escape closes it");
+  check(await popup(a.page), "Escape leaves it open");
   await a.open();
   check(await popup(a.page), "and it comes back on the next visit");
 
@@ -160,7 +160,7 @@ try {
   check(await popup(b.page), "signing out from the menu brings the popup back");
 
   // signing in from the menu counts as remembered
-  await b.page.keyboard.press("Escape");
+  await b.page.click("#welcome-anonymous");
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
   check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
@@ -262,13 +262,12 @@ try {
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
   check(await popup(h.page), "a remembered anonymous choice with someone signed in asks again");
 
-  // two tabs: signing out in one is not undone by the other
-  await h.page.keyboard.press("Escape");
-  const h2 = await h.ctx.newPage(); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
-  await h.on.visits("/web/index.html", { in: h2, until: "title" });
-  await h2.keyboard.press("Escape");
-  await h.page.click("#user-menu summary");
-  await h.page.click("#sign-out");
+  // two tabs, signed in with the choice remembered so no popup asks: signing out in one is not undone by the other
+  const two = await device({ on: w.device().signedInAs(ada, { unsaved: [] }) });
+  const h2 = await two.ctx.newPage(); // visits again on purpose (another tab is the subject): signing out in one tab reaches the other
+  await two.on.visits("/web/index.html", { in: h2, until: "title" });
+  await two.page.click("#user-menu summary");
+  await two.page.click("#sign-out");
   await orMissed(h2.waitForFunction(() => document.querySelector("#sign-out").hidden));
   check(await h2.evaluate(() => document.querySelector("#sign-out").hidden), "signing out in one tab signs the other out too");
   // signed out there, the other tab's change starts nothing that could write the record later: a sign-in written

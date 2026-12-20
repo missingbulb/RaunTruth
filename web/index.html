@@ -237,7 +237,7 @@
 </footer>
 <div id="stage-pop" popover="manual" aria-labelledby="stage-title"><h2 id="stage-title">The study's stage</h2><ol id="stage-list"></ol><p id="stage-next"></p><ul id="stage-gates"></ul><ul id="stage-actions"></ul></div>
 
-<dialog id="remote-dlg">
+<dialog id="remote-dlg" data-starts="#remote-list" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="remote-title"></h2>
     <slot-here data-slot-for="image-browser"></slot-here>
@@ -247,7 +247,7 @@
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>
   </form>
 </dialog>
-<dialog id="memory-dlg" aria-labelledby="memory-title">
+<dialog id="memory-dlg" aria-labelledby="memory-title" data-starts="button[value=ok]" data-cancel="button[value=ok]">
   <form method="dialog">
     <h2 id="memory-title">Please free some memory</h2>
     <p id="memory-why"></p>
@@ -257,16 +257,16 @@
       <li><kbd id="memory-mod">Ctrl</kbd> <kbd>Shift</kbd> <kbd>T</kbd> reopens the last tab you closed. Press it again to go further back, whole windows too.</li>
       <li><b>Memory Saver</b> in Chrome (Settings, Performance) and sleeping tabs in Edge rest the tabs you are not looking at.</li>
     </ul>
-    <div class="dlg-row end"><label id="memory-never"><input type="checkbox" id="memory-off"> Don't show this again</label><button value="ok" class="primary" autofocus>OK</button></div>
+    <div class="dlg-row end"><label id="memory-never"><input type="checkbox" id="memory-off"> Don't show this again</label><button value="ok" class="primary">OK</button></div>
   </form>
 </dialog>
-<dialog id="batch-run-dlg" aria-labelledby="batch-run-title">
+<dialog id="batch-run-dlg" aria-labelledby="batch-run-title" data-starts="#batch-run-list" data-cancel="#batch-run-close">
   <h2 id="batch-run-title">Batch run</h2>
   <div id="batch-run-list" class="scrolls" data-log-as="an image picked for the batch run"></div>
   <p id="batch-run-msg" class="hint" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button id="batch-run-go" type="button" class="primary" data-needs-network disabled autocomplete="off">Run</button><button id="batch-run-close" type="button">Close</button></div>
 </dialog>
-<dialog id="gt-dlg" aria-labelledby="gt-dlg-title">
+<dialog id="gt-dlg" aria-labelledby="gt-dlg-title" data-starts="#gt-send" data-cancel="#gt-close">
   <h2 id="gt-dlg-title">Upload Analysis</h2>
   <ul id="gt-problems" class="checklist"></ul>
   <p id="gt-msg" class="hint"></p>
@@ -274,7 +274,7 @@
     <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Upload</button>
   </div>
 </dialog>
-<dialog id="request-dlg" aria-labelledby="request-title">
+<dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>
     <ul id="request-lines">
@@ -288,7 +288,7 @@
     <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
   </form>
 </dialog>
-<dialog id="log-dlg" aria-labelledby="log-title">
+<dialog id="log-dlg" aria-labelledby="log-title" data-starts="#log-close" data-cancel="#log-close">
   <form method="dialog">
     <h2 id="log-title">Log &amp; usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="usage">Usage</button><button type="button" role="tab" data-tab="timeline">Timeline</button><button type="button" role="tab" data-tab="errors">Errors</button></div></div>
@@ -298,7 +298,7 @@
     <div class="dlg-row end"><button type="button" id="log-copy">Copy log</button><button type="button" id="log-download">Download log</button><span class="grow"></span><button type="button" id="log-close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="report-dlg" aria-labelledby="report-title">
+<dialog id="report-dlg" aria-labelledby="report-title" data-starts="#report-go" data-cancel="#report-cancel">
   <h2 id="report-title">Report a problem</h2>
   <ul>
     <li>Continue opens GitHub to submit an issue.</li>
@@ -309,21 +309,21 @@
   <p id="report-msg" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
 </dialog>
-<dialog id="history-dlg" aria-labelledby="history-title">
+<dialog id="history-dlg" aria-labelledby="history-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="history-title">Version history</h2>
     <div id="history-list" class="scrolls"></div>
-    <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary" autofocus>Close</button></div>
+    <div class="dlg-row end"><label id="history-never"><input type="checkbox" id="history-bubble-off"> Don't show the popup after updates</label><span class="grow"></span><button value="close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="flicker-dlg" aria-labelledby="flicker-title">
+<dialog id="flicker-dlg" aria-labelledby="flicker-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="flicker-title">Why the flicker?</h2>
     <ul class="tips" id="flicker-why"></ul>
-    <div class="dlg-row end"><label><input type="checkbox" id="flicker-off"> Don't show this again</label><span class="grow"></span><button value="close" class="primary" autofocus>Close</button></div>
+    <div class="dlg-row end"><label><input type="checkbox" id="flicker-off"> Don't show this again</label><span class="grow"></span><button value="close" class="primary">Close</button></div>
   </form>
 </dialog>
-<dialog id="offline-dlg" aria-labelledby="offline-title">
+<dialog id="offline-dlg" aria-labelledby="offline-title" data-starts="#offline-files" data-cancel="#offline-close">
   <h2 id="offline-title">Prepare for Offline</h2>
   <label class="file-row python"><input type="checkbox" checked disabled autocomplete="off"><span class="name">Python</span><span class="where">jsDelivr</span><span class="size" id="offline-python"></span></label>
   <div id="offline-files"></div>
@@ -331,7 +331,7 @@
   <progress id="offline-progress" hidden></progress>
   <div class="dlg-row end"><span id="offline-msg" class="hint" role="status"></span><span class="grow"></span><button type="button" id="offline-stop" hidden>Stop</button><button type="button" id="offline-close">Close</button><button type="button" id="offline-go" class="primary" disabled autocomplete="off">Download Now</button></div>
 </dialog>
-<dialog id="settings-dlg" aria-labelledby="settings-title">
+<dialog id="settings-dlg" aria-labelledby="settings-title" data-starts="#settings-save" data-cancel="#settings-cancel">
   <form method="dialog">
     <h2 id="settings-title">Settings</h2>
     <p class="hint" id="settings-where"></p>
@@ -339,33 +339,33 @@
     <div class="dlg-row end"><span class="grow"></span><button type="button" id="settings-cancel">Cancel</button><button type="button" id="settings-save" class="primary">Save</button></div>
   </form>
 </dialog>
-<dialog id="welcome-dlg" aria-labelledby="welcome-title">
+<dialog id="welcome-dlg" aria-labelledby="welcome-title" closedby="none" data-starts="#welcome-sign-in" data-cancel="none">
   <form method="dialog">
     <h2 id="welcome-title">Welcome</h2>
     <p class="hint">Sign in to keep your settings on every device, or go on without an account.</p>
     <p id="welcome-who" hidden></p>
     <div class="welcome-choices">
       <button id="welcome-sign-in" type="button" class="primary" data-needs-network></button>
-      <button id="welcome-anonymous" type="button" autofocus>Continue anonymously</button>
+      <button id="welcome-anonymous" type="button">Continue anonymously</button>
     </div>
     <p id="welcome-failed" class="hint" role="alert" hidden></p>
     <p id="welcome-offline" class="hint"></p>
     <label class="hint"><input type="checkbox" id="welcome-remember"> Remember this choice</label>
   </form>
 </dialog>
-<dialog id="guide-dlg" aria-labelledby="guide-title">
+<dialog id="guide-dlg" aria-labelledby="guide-title" data-starts="#guide-go" data-cancel="#guide-cancel">
   <h2 id="guide-title"></h2>
   <ol id="guide-steps"></ol>
   <p class="hint" id="guide-wait" role="status"></p>
-  <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary" autofocus></button></div>
+  <div class="dlg-row end"><span class="grow"></span><button type="button" id="guide-cancel">Cancel</button><button type="button" id="guide-go" class="primary"></button></div>
 </dialog>
-<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none">
+<dialog id="sign-in-again-dlg" aria-labelledby="sign-in-again-title" closedby="none" data-starts="#sign-in-again" data-cancel="none">
   <h2 id="sign-in-again-title">Sign-in expired</h2>
-  <button type="button" id="sign-in-again" class="primary" autofocus><span class="provider-logo"></span>Click in to sign back in</button>
+  <button type="button" id="sign-in-again" class="primary"><span class="provider-logo"></span>Click in to sign back in</button>
   <p id="sign-in-again-failed" role="alert" hidden></p>
   <button type="button" id="sign-in-again-out" class="link">Log Out</button>
 </dialog>
-<dialog id="usage-dlg" aria-labelledby="usage-title">
+<dialog id="usage-dlg" aria-labelledby="usage-title" data-starts="[role=tablist]" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="usage-title">Resource Usage</h2>
     <div class="tab-head"><div class="tab-row" role="tablist"><button type="button" role="tab" data-tab="storage">Storage</button><button type="button" role="tab" data-tab="memory">Memory</button><button type="button" role="tab" data-tab="network">Network</button><button type="button" role="tab" data-tab="cpu">CPU</button></div></div>

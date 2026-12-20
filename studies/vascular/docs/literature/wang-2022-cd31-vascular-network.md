@@ -8,7 +8,7 @@
   Medical Sciences, Beijing 100700, China.
 - **Venue / id:** *Scientific Reports* (2022) **12:22288**. DOI **10.1038/s41598-022-26831-6**. Open
   access (CC BY). 13-page article.
-- **PDF:** kept in the study's Drive `Literature` folder as `The immunolocalization of cluster of differentiation 31, phalloidin and alpha smooth muscle actin on vascular network of normal and ischemic rat brain.pdf`, not in the repo.
+- **PDF:** kept in the study's Drive `Literature` folder as `The immunolocalization of cluster of differentiation 31 phalloidin and alpha smooth muscle actin on vascular network of normal and ischemic rat brain.pdf`, not in the repo.
 
 ## What it gives the study
 

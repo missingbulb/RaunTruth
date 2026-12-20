@@ -5,7 +5,7 @@
       {"name": "Image Viewer's link row", "select": "#viewer-link-row", "req": "req/viewer/image-browser",
         "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
         "rule": [
-          {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+          {"is": "hidden", "about": "inside the Open Image dialog, closed on every path (approved by the owner on 2026-12-20)"}
         ],
         "children": [
           {"name": "Drive link box", "select": "#viewer-link", "control": true, "req": "req/viewer/image-browser",
@@ -25,7 +25,7 @@
       {"name": "Image Viewer's folder trail", "select": "#viewer-path", "req": "req/viewer/image-browser",
         "unwalked": "shows only in the Open Image dialog, which no path opens", "steady": "shows only in the Open Image dialog, which no path opens",
         "rule": [
-          {"is": "hidden", "approval": "tentative", "about": "inside the Open Image dialog, closed on every path"}
+          {"is": "hidden", "about": "inside the Open Image dialog, closed on every path (approved by the owner on 2026-12-20)"}
         ],
         "children": [
           {"name": "Up", "select": "#viewer-up", "control": true, "req": "req/viewer/image-browser",

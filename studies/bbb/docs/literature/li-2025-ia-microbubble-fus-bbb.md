@@ -9,8 +9,7 @@
   DOI [10.1038/s41598-025-30757-0](https://doi.org/10.1038/s41598-025-30757-0). Supplementary figures at
   the publisher (not read).
 - **Licence (as printed):** Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International.
-- **PDF:** kept in the study's Drive Literature folder as `Intraarterial microbubble delivery enhances
-  focused ultrasound induced blood brain barrier opening in the murine substantia nigra.pdf`.
+- **PDF:** kept in the study's Drive Literature folder as `41598_2025_Article_30757.pdf`.
 
 ## What it gives the study
 

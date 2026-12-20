@@ -31,6 +31,11 @@ import { throttled } from "./drive_throttle.js";
 export const IMAGES = "rauntruth-images-v1", IMAGE_NAME = "x-rauntruth-name", IMAGE_AT = "x-rauntruth-saved-at";
 // and, for one kept since offline came, its folders under the study's link (a JSON list, URI-encoded) and the study
 export const IMAGE_PATH = "x-rauntruth-path", IMAGE_STUDY = "x-rauntruth-study";
+// each entry the page keeps records its body's size, so what this device keeps is sized without reading it
+export const KEPT_SIZE = "content-length";
+// a kept entry's size: the one it records, else, kept before entries recorded it, its body's
+/** @param {Response} r */
+export const keptSize = async (r) => { const said = r.headers.get(KEPT_SIZE); return said && /^\d+$/.test(said) ? Number(said) : (await r.blob()).size; };
 // Cache Storage, + remote folder id: the folder's RaunTruth-previews.tiff, its SHA-256, the folder's name and the study it was read in in the headers
 export const FOLDER_PREVIEWS = "rauntruth-previews-v1", PREVIEWS_SHA = "x-rauntruth-sha256";
 // the paths each of those caches keeps its entries under, + remote id
@@ -62,7 +67,7 @@ export async function savedImage(id) {
  */
 export function keepImage(id, name, bytes, where = {}) {
   const body = new Blob([bytes]);
-  const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "" };
+  const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "", [KEPT_SIZE]: String(body.size) };
   return caches.open(IMAGES).then((c) => c.put(imageUrl(id), new Response(body, { headers }))).catch((e) => console.warn("image not saved:", e));
 }
 
@@ -98,7 +103,8 @@ async function readFolderPreviews(folder, f, { spacing = null, look, study = "",
     if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), spacing, look);
     if (throttled()) return null;
     const got = await remote.file(f.id, f.name).orThrow();
-    await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "" } }));
+    const body = new Blob([got.bytes]);
+    await cache.put(url, new Response(body, { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_STUDY]: study || "", [KEPT_SIZE]: String(body.size) } }));
     stored();
     return readPreviews(got.bytes, spacing, look);
   } catch (e) {

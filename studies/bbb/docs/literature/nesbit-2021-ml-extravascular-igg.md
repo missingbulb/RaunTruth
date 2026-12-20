@@ -8,8 +8,7 @@
   DOI [10.3389/fnins.2021.617221](https://doi.org/10.3389/fnins.2021.617221). Supplementary Figure 1
   (thalamus/hypothalamus examples) is at the publisher.
 - **Licence (as printed):** Creative Commons Attribution License (CC BY).
-- **PDF:** kept in the study's Drive Literature folder as `Automated Quantitative Analysis of ex vivo
-  Blood-Brain Barrier Permeability Using Intellesis Machine-Learning.pdf`.
+- **PDF:** kept in the study's Drive Literature folder as `fnins-15-617221.pdf`.
 
 ## What it gives the study
 
