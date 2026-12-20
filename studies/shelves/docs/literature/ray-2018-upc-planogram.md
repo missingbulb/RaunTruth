@@ -8,7 +8,7 @@
   and no DOI. The PDF's header says it is the author-created version, identical in content to the LNCS version on
   SpringerLink. The Springer DOI and page range were not verified here.
 - **Licence:** none stated in the PDF beyond that CVF provision notice.
-- **PDF:** kept in the study's Drive `Literature` folder as `U-PC - Unsupervised Planogram Compliance.pdf`.
+- **PDF:** kept in the study's Drive `Literature` folder as `ray-2018-upc-planogram.pdf`.
 - **Copy read:** the CVF PDF, 15 pages. Its Type-3 fonts carry no usable text mapping, so a plain text extraction
   gives dingbats. The text was decoded from the glyph codes, and the formula passages were checked against page
   renders.

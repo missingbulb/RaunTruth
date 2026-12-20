@@ -9,7 +9,7 @@
 - **Licence:** none stated in the text; the arXiv listing carries arXiv's non-exclusive distribution licence 1.0.
 - **Thesis:** a phone web app that recognises a **single book cover** from a photo and shows cover-coloured
   visualisations of the book and the user's Goodreads taste; a design and HCI paper, not a recognition paper.
-- **PDF:** kept in the study's Drive `Literature` folder as `Visual Companion for Booklovers.pdf`
+- **PDF:** kept in the study's Drive `Literature` folder as `kostic-2020-visual-companion-booklovers.pdf`
 - **Owner's copy:** the 12-page arXiv PDF with a text layer; read end to end.
 
 ## What it gives the study

@@ -10,7 +10,7 @@
   with one of two fixed homographies, then run an off-the-shelf detector. Rectifying angled photos adds 1.8 to 6.9
   mAP@0.5 points, still far below frontal photos, and stops helping on crowded shelves.
 - **Our copy:** the 10-page arXiv PDF, text layer complete, read end to end.
-- **PDF:** kept in the study's Drive `Literature` folder as `Supermarket Product Detection and Recognition - Utilizing Deep Learning with Rectified Imagery.pdf`.
+- **PDF:** kept in the study's Drive `Literature` folder as `sah-2026-hough-rectified-shelves.pdf`.
 
 ## What it gives the study
 

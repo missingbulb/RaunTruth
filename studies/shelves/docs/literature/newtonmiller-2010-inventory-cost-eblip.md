@@ -12,7 +12,7 @@
   [DOAJ record](https://doaj.org/article/8d04ab196e384558971336867b7ef9eb).
 - **Licence:** © 2010 Newton Miller, Creative Commons Attribution-Noncommercial-Share Alike 2.5 Canada
   (CC BY-NC-SA 2.5 CA), as printed.
-- **PDF:** kept in the study's Drive `Literature` folder as `Labour Costs for Inventory Control Less Expensive than Repurchasing.pdf`
+- **PDF:** kept in the study's Drive `Literature` folder as `newtonmiller-2010-inventory-cost-eblip.pdf`
 - **Owner's copy:** the 4-page summary with a text layer; no figures or tables. Read in full.
 - **Thesis:** a barcode-scanning inventory of ~305,000 monographs cost far less in labour than replacing the books
   found badly misplaced.

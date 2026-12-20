@@ -10,7 +10,7 @@
 - **Licence:** none stated in the text; the arXiv listing carries arXiv's non-exclusive distribution licence 1.0.
 - **Thesis:** an off-the-shelf scene-text detector trained on ICDAR 2015 (R2CNN or EAST), left untouched, boxes single
   words on book spines; a colour-and-geometry post-process groups those words into one box per book.
-- **PDF:** kept in the study's Drive `Literature` folder as `Text Detection on Roughly Placed Books by Leveraging a Learning-based Model Trained with Another Domain Data.pdf`
+- **PDF:** kept in the study's Drive `Literature` folder as `anegawa-2020-text-detection-rough-books.pdf`
 - **Owner's copy:** the full 16-page arXiv PDF with a text layer; read end to end.
 
 ## What it gives the study
