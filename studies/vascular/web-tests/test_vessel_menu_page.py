@@ -1,5 +1,5 @@
 """req/vascular/truth/menu: the tasks' own answers on the view's right-click menu in edit mode, none in view mode (vessel_menu_driver.mjs,
-in headless Chromium with a stand-in worker that answers Execute with a model fixture)."""
+in headless Chromium with a stand-in worker that answers Execute with a model the driver draws)."""
 import json
 import os
 import sys

@@ -68,19 +68,16 @@ def test_the_file_is_the_model_python_makes_of_the_same_vessels(files):
         return dict(doc, nodes=sorted(doc['nodes']), links=sorted(sorted(l[:2]) + l[2:] for l in doc['links']))
     for name, f in files.items():
         made = vessel_model.as_model(copy.deepcopy(f['raw']))['model']
-        # a real run's model is the same list; where the page joins a run's edges into one (the small run's two meeting
+        # an extractor run's model is the same list; where the page joins a run's edges into one (the small run's two meeting
         # at a point of nothing else) or after a person's edits, the page keeps each point where it was, and the model
         # written whole, which Python reads here, lists a vessel's ends before its curve
-        assert (f['file'] == made) if name == 'a real run' else (unordered(f['file']) == unordered(made)), name
+        assert (f['file'] == made) if name == 'an extractor run' else (unordered(f['file']) == unordered(made)), name
 
 
-def test_a_run_saved_as_it_came_is_the_model_of_the_run():
+def test_a_run_saved_as_it_came_is_the_model_of_the_run(files):
     """The page's file of a run nobody touched is vascular.model of the run's output."""
-    with open(os.path.join(HERE, 'fixtures', 'cd31_frontal_x20_r_1_slices1-12.vessels.json'), encoding='utf-8') as f:
-        answer = json.load(f)
-    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), check=False)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert json.loads(r.stdout)['a real run']['file'] == vascular.model(answer)['model']
+    run = files['an extractor run']
+    assert run['file'] == vascular.model(run['answer'])['model']
 
 
 def test_what_a_person_decided_is_the_work_on_the_model_and_what_is_undecided_or_declined_is_not_in_the_file(files):

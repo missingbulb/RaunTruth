@@ -65,9 +65,6 @@
 "studies/vascular/web-tests/vessel_tasks_driver.mjs",
 "web-tests/page_motions.mjs"
 ],
-"51f67b49": [
-"studies/vascular/web-tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json"
-],
 "5826609e": [
 "studies/vascular/study.json"
 ],
@@ -423,7 +420,6 @@
 "ffc63fca"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[0]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -432,7 +428,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[1]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -441,7 +436,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[2]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -450,7 +444,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[3]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -459,7 +452,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[4]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -468,7 +460,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[5]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -477,7 +468,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[6]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -486,7 +476,6 @@
 "fe2ee378"
 ],
 "studies/vascular/web-tests/test_model_js.py::test_model_equivalence[7]": [
-"51f67b49",
 "899948a7",
 "8e8d658c",
 "baf5065b",
@@ -497,7 +486,6 @@
 "studies/vascular/web-tests/test_model_page.py::test_model_page": [
 "2bc112a4",
 "3f23380d",
-"51f67b49",
 "5826609e",
 "71aa481b",
 "74315ac8",
@@ -515,7 +503,6 @@
 ],
 "studies/vascular/web-tests/test_vascular_render_cost_page.py::test_vascular_render_counts": [
 "2bc112a4",
-"51f67b49",
 "5826609e",
 "6dc34aee",
 "74315ac8",
@@ -535,7 +522,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_gt_actions_page.py::test_vessel_gt_actions_page": [
 "2bc112a4",
-"51f67b49",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -556,7 +542,6 @@
 "2bc112a4",
 "31a1e171",
 "39be315b",
-"51f67b49",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -574,7 +559,6 @@
 "studies/vascular/web-tests/test_vessel_keys_page.py::test_vessel_keys_page": [
 "27e7030b",
 "2bc112a4",
-"51f67b49",
 "5826609e",
 "74315ac8",
 "8e8d658c",
@@ -592,7 +576,6 @@
 ],
 "studies/vascular/web-tests/test_vessel_menu_page.py::test_vessel_menu_page": [
 "2bc112a4",
-"51f67b49",
 "5826609e",
 "64ab5b20",
 "74315ac8",
@@ -630,7 +613,6 @@
 "studies/vascular/web-tests/test_vessel_tasks_page.py::test_vessel_tasks_page": [
 "2bc112a4",
 "51ce3ce9",
-"51f67b49",
 "5826609e",
 "6816b716",
 "74315ac8",
@@ -936,7 +918,6 @@
 "web-tests/test_model_edit_cost.py::test_model_edits_change_what_the_baseline_says": [
 "08e18678",
 "2bc112a4",
-"51f67b49",
 "5826609e",
 "8447e08a",
 "8e8d658c",

@@ -1,5 +1,5 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/run: Processing lists the
+// (stand_in.mjs) whose Execute answers with a model drawn here. Checks req/vascular/model/run: Processing lists the
 // algorithms with their icons, precision and recall, the default first, says how the chosen one works and how well, and Execute runs it with the spacing shown, opening
 // its model; req/vascular/truth/tasks and req/vascular/truth/order: how many areas chosen first, a row per area, the
 // areas' map floating over the view while tagging, the stack flattened under it, req/shell/ground-truth/tagging: annotating opens the walk once the model is drawn; an area opening from above, turning in 3D, its handles kept in depth from above, a
@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { serve, atStage, ALGORITHMS, drawnStack } from "./stand_in.mjs";
+import { serve, atStage, ALGORITHMS, drawnStack, STACK_PX } from "./stand_in.mjs";
+import { vesselModel } from "./drawn_models.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
@@ -26,7 +27,30 @@ import { COLUMNS } from "../web/model/gt_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
-const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
+// a curve point at (x, y)
+const curve = (x, y) => ({ x, y, z: 0, r: 2 });
+// the field the stack's own size at 1 µm a pixel; the walk opens on 4 × 4 areas, the first, the top-left 30 µm square,
+// holding a junction for its card, and goes on in 2 × 2, every point inside the first, the top-left 60 µm square
+const model = vesselModel({ size: [STACK_PX, STACK_PX], nodes: [
+  // two junctions, the first the point whose handle is dragged; with the two the test makes, a tip dropped on a curve
+  // point and a drawn vessel joined to one, four to judge: one found right, one split, one clicked on the view, and
+  // one left
+  [1, 18, 20], [2, 40, 40],
+  // the tips of their other branches, the first dropped on another vessel's curve point
+  [3, 30, 12], [4, 52, 14], [5, 14, 52], [6, 8, 30],
+  // the ends of two doubts, one rejected with its card sliding and one with animations off
+  [7, 42, 52], [8, 56, 54], [9, 48, 28], [10, 56, 34],
+], edges: [
+  // the tip to drop, and the vessel with the curve point it drops on, near it
+  { id: 1, a: 1, b: 3 }, { id: 2, a: 2, b: 4, via: [curve(42, 20)] },
+  // the vessel with the curve point, away from every other, a drawn vessel is joined to
+  { id: 3, a: 2, b: 5, via: [curve(26, 48)] },
+  { id: 4, a: 1, b: 6 },
+  // a vessel between the junctions with three curve points, its segments long enough on screen to split
+  { id: 5, a: 1, b: 2, via: [curve(23.5, 25), curve(29, 30), curve(34.5, 35)] },
+  // the doubts, the first's curve point the low-confidence bend taken out of its line
+  { id: 6, a: 7, b: 8, via: [curve(49, 48)], doubt: true, confidence: 0.3 }, { id: 7, a: 9, b: 10, doubt: true, confidence: 0.3 },
+] });
 const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);

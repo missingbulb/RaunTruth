@@ -1,10 +1,7 @@
 // The vascular study's render-cost scenarios (req/checks/render-cost), for web-tests/render_cost_driver.mjs and
-// web-tests/model_edit_bench.mjs: its page run on a stack whose field is four by four of the fixture's, the fixture's
+// web-tests/model_edit_bench.mjs: its page run on a stack whose field is four by four of a drawn stack's, that stack's
 // vessels on its first tile, or on `times` tiles, annotating; and what a tagger does there, in the 3D view and in 2D,
 // each scenario in the first area, which is the first tile, so the page does the same at every size.
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
@@ -13,30 +10,31 @@ import { idle } from "../../../web-tests/page_until.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { centreOf, drag, presses, tap, REST, truthActionsOf } from "../../../web-tests/page_counts.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
+import { network } from "./drawn_models.mjs";
 
 export const id = "vascular";
 const actions = await truthActionsOf(id);
-const here = path.dirname(fileURLToPath(import.meta.url));
-const fixture = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
+// a stack's worth of vessels, as the extraction draws on one of the owner's stacks
+const stack = network();
 const TILES = 4;
-export const items = (times) => fixture.edges.length * times;
+export const items = (times) => stack.edges.length * times;
 
-// the fixture's vessels on `times` tiles of a field four by four of its own, each tile's ids counted on past the one before;
+// the stack's vessels on `times` tiles of a field four by four of its own, each tile's ids counted on past the one before;
 // its positions and the tiles' offsets on a grid of 1/64 µm, so every sum stays exact and each tile's copy of a vessel is
 // as long as the first's to the last bit, and the copies tie
 const GRID = 64, onGrid = (v) => Math.round(v * GRID) / GRID;
 export function docOf(times) {
-  const [W, H] = fixture.size_px.map((p) => Math.floor(p * fixture.um_per_px * GRID) / GRID);
+  const [W, H] = stack.size_px.map((p) => Math.floor(p * stack.um_per_px * GRID) / GRID);
   const top = (xs) => Math.max(...xs);
-  const [N, E, V] = [top(fixture.nodes.map((n) => n.id)), top(fixture.edges.map((e) => e.id)), top(fixture.edges.map((e) => e.vessel))];
+  const [N, E, V] = [top(stack.nodes.map((n) => n.id)), top(stack.edges.map((e) => e.id)), top(stack.edges.map((e) => e.vessel))];
   const nodes = [], edges = [];
   for (let t = 0; t < times; t++) {
     const [dx, dy] = [(t % TILES) * W, Math.floor(t / TILES) * H];
-    for (const n of fixture.nodes) nodes.push({ ...n, id: n.id + N * t, x: onGrid(n.x) + dx, y: onGrid(n.y) + dy });
-    for (const e of fixture.edges) edges.push({ ...e, id: e.id + E * t, a: e.a + N * t, b: e.b + N * t, vessel: e.vessel + V * t,
+    for (const n of stack.nodes) nodes.push({ ...n, id: n.id + N * t, x: onGrid(n.x) + dx, y: onGrid(n.y) + dy });
+    for (const e of stack.edges) edges.push({ ...e, id: e.id + E * t, a: e.a + N * t, b: e.b + N * t, vessel: e.vessel + V * t,
       via: e.via.map((p) => ({ ...p, x: onGrid(p.x) + dx, y: onGrid(p.y) + dy })) });
   }
-  return { ...fixture, size_px: fixture.size_px.map((p) => p * TILES), nodes, edges };
+  return { ...stack, size_px: stack.size_px.map((p) => p * TILES), nodes, edges };
 }
 
 export const sized = (times) => ({ model: actions.load(docOf(times)) });
@@ -99,7 +97,7 @@ const first = (page) => page.evaluate(() => window.vascular.model().model.edges[
 const corner = (page) => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 5, r.bottom - 5]; });
 // the point of the first tile, in µm, farthest from any of its vessels' points
 const EMPTY = (() => {
-  const pts = fixture.edges.flatMap((e) => e.via).concat(fixture.nodes), [W, H] = fixture.size_px.map((p) => p * fixture.um_per_px);
+  const pts = stack.edges.flatMap((e) => e.via).concat(stack.nodes), [W, H] = stack.size_px.map((p) => p * stack.um_per_px);
   let best = [0, 0, -1];
   for (let y = H / 8; y < H; y += H / 4) for (let x = W / 8; x < W; x += W / 4) {
     const d = Math.min(...pts.map((p) => Math.hypot(p.x - x, p.y - y)));
@@ -109,7 +107,7 @@ const EMPTY = (() => {
 })();
 // there on the 2D view's screen
 const flatEmpty = (page) => page.evaluate(([x, y, um]) => { const r = $("#base").getBoundingClientRect(), k = r.width / um; return [r.left + x * k, r.top + y * k]; },
-  [EMPTY[0], EMPTY[1], fixture.size_px[0] * TILES * fixture.um_per_px]);
+  [EMPTY[0], EMPTY[1], stack.size_px[0] * TILES * stack.um_per_px]);
 const hover = async (page, from) => { for (let k = 0; k < 30; k++) await page.mouse.move(from[0] + k * 4, from[1] + k * 2); await page.mouse.move(...REST); };
 const wheel = async (page, at, dy) => { await page.mouse.move(...at); await page.mouse.wheel(0, dy); await page.mouse.move(...REST); };
 

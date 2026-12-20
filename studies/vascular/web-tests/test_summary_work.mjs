@@ -3,13 +3,13 @@
 // model tiled 2 × 2, so the count is the same on any machine under any load. Each must grow no faster than the model
 // does, and stay within its budget on the stack, about twice what it reads now. Run: node web-tests/test_summary_work.mjs
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
 import { networks } from '../web/summary-box/networks.js';
 import { summarize } from '../web/summary-box/summary.js';
+import { network } from './drawn_models.mjs';
 
-// the extraction's model of one of the owner's stacks: 646 segments, 680 points, 12 slices of 1200 × 1200 px
-const stack = JSON.parse(fs.readFileSync(new URL('fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json', import.meta.url)));
+// a stack's worth of vessels, drawn: 643 segments, 674 points, 12 slices of 1200 × 1200 px
+const stack = network();
 
 // the stack laid n × n side by side, each copy's ids moved past the last one's
 function tiled(j, n) {
@@ -42,9 +42,9 @@ function reads(j, f) {
 
 const mask = [[[50, 50], [400, 60], [380, 500], [60, 420]], [[150, 150], [250, 150], [250, 250], [150, 250]]];
 const work = {
-  'the seven numbers from the model, with a mask': { f: (m) => summarize(m, { zStepUm: 1, mask }), budget: 80000 },
-  'the vessels counted by state': { f: (m) => Mo.pieceCounts(m), budget: 120000 },
-  'the sub-networks': { f: (m) => networks(m, { zStepUm: 1 }), budget: 90000 },
+  'the seven numbers from the model, with a mask': { f: (m) => summarize(m, { zStepUm: 1, mask }), budget: 85000 },
+  'the vessels counted by state': { f: (m) => Mo.pieceCounts(m), budget: 122000 },
+  'the sub-networks': { f: (m) => networks(m, { zStepUm: 1 }), budget: 93000 },
 };
 
 let failed = 0;
