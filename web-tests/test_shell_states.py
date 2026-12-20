@@ -1,8 +1,7 @@
-"""req/checks/shell-states: the shell's element tree and its rules (dev/requirements/shell-states.json) turn into the matrix
-and the browser test's expectations as the requirement says; the generated files are up to date, every element the tree
-names is on the page, and every element of the shell's page is in the tree."""
+"""req/checks/shell-states: the shell's element tree and its rules (dev/requirements/shell-states.json) turn into the
+browser test's expectations as the requirement says, written nowhere; every element the tree names is on the page, and
+every element of the shell's page is in the tree."""
 import copy
-import fnmatch
 import importlib.util
 import json
 import os
@@ -46,12 +45,12 @@ ACME = {'study': {'title': 'Acme', 'files': {'from': ['drive']}, 'phases': [{'ke
 
 def expected(rules, studies=None):
     files, unused = shell_states.build(rules, studies or {'acme': ACME})
-    expect, matrix = files['acme']
-    return [[s['expect'] for s in p['states']] for p in expect['paths']][0], matrix, unused
+    return [s for p in files['acme']['paths'] for s in p['states']], unused
 
 
 def test_each_state_is_one_more_action_and_each_element_shows_as_its_rules_and_its_parents_say():
-    states, matrix, gaps = expected(PAGE)
+    walked, gaps = expected(PAGE)
+    states = [s['expect'] for s in walked]
     assert 'cases no state reaches' not in gaps
     # no image: the box folded, the button inside it with it
     assert states[0]['Box'] == 'folded' and states[0]['Button'] == 'gone'
@@ -60,15 +59,15 @@ def test_each_state_is_one_more_action_and_each_element_shows_as_its_rules_and_i
     assert (states[2]['Box'], states[2]['Button']) == ('on', 'on')
     # annotating: the box hidden, and the button under it gone though its own case says on
     assert (states[3]['Box'], states[3]['Button']) == ('gone', 'gone')
-    # an undecided case is not checked; a tentative one is, and the matrix marks it
+    # an undecided case is not checked; a tentative one is; each state names the elements such a case decides
     assert states[2]['Panel'] is None and states[3]['Panel'] == 'on'
-    assert '| Panel | ● | ● | ? | ●* |' in matrix and '- Acme · acme: Load · Count · Start, and Run, Count: Panel' in matrix
+    assert [s['unapproved'] for s in walked] == [{}, {}, {'Panel': 'undecided'}, {'Panel': 'tentative'}]
 
 
 def test_a_case_no_state_reaches_is_reported():
     rules = copy.deepcopy(PAGE)
     rules['paths'][0]['actions'] = ['load']
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert gaps['cases no state reaches'] == ['Box, case 2', 'Button, its default', 'Panel, case 1', 'Panel, case 2']
 
 
@@ -77,47 +76,47 @@ def test_a_case_decided_only_behind_a_hidden_or_folded_parent_is_reported_unless
     rules = copy.deepcopy(PAGE)
     # the button off only while the box is folded, before anything is loaded
     rules['tree'][0]['children'][0]['rule'] = [{'when': {'image': ['none']}, 'is': 'disabled'}]
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert gaps['cases decided only where a parent hides the element, and not marked unwalked'] == ['Button, case 1']
     rules['tree'][0]['children'][0]['rule'][0]['unwalked'] = 'the box is folded until then'
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert 'cases decided only where a parent hides the element, and not marked unwalked' not in gaps
     # what an element marked unwalked holds goes unwalked with it; a mark a state shows wrong is reported
     rules['tree'][0]['children'][0]['rule'][0].pop('unwalked')
     rules['tree'][0]['unwalked'] = 'never opened'
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert 'cases decided only where a parent hides the element, and not marked unwalked' not in gaps
     assert gaps['cases marked unwalked that a state shows'] == ['Button, its default']
 
 
 def test_an_element_every_state_shows_the_same_is_reported_unless_marked_steady():
     """A page that always shows it so passes whatever its rules say elsewhere."""
-    _, _, gaps = expected(PAGE)
+    _, gaps = expected(PAGE)
     assert gaps['elements every state shows the same, and not marked steady'] == ['Panel']
     rules = copy.deepcopy(PAGE)
     rules['tree'][1]['steady'] = 'always shown'
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert 'elements every state shows the same, and not marked steady' not in gaps
     # and a steady mark on one that changes is reported too
     rules['tree'][0]['steady'] = 'always shown'
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert gaps['elements marked steady that states show differently'] == ['Box']
 
 
 def test_an_action_no_path_takes_and_a_value_no_state_has_are_reported():
-    _, _, gaps = expected(PAGE)
+    _, gaps = expected(PAGE)
     assert 'load' not in gaps['actions no path takes'] and 'stack' in gaps['actions no path takes']
     assert 'values of the vars no state has' not in gaps
     rules = copy.deepcopy(PAGE)
     rules['vars']['counted'] = [False, True, 'twice']
-    _, _, gaps = expected(rules)
+    _, gaps = expected(rules)
     assert gaps['values of the vars no state has'] == ['counted "twice"']
 
 
 def test_a_study_restates_a_shell_element_where_it_differs():
     studies = {'acme': {**ACME, 'differ': {'Panel': {'rule': [{'is': 'hidden'}], 'steady': 'never shown in this study'}}}}
     files, gaps = shell_states.build(copy.deepcopy(PAGE), studies)
-    expect = files['acme'][0]
+    expect = files['acme']
     assert {s['expect']['Panel'] for s in expect['paths'][0]['states']} == {'gone'}
     assert 'Panel' not in gaps.get('elements every state shows the same, and not marked steady', [])
     with pytest.raises(AssertionError, match='differs in its rule alone'):
@@ -141,19 +140,23 @@ def test_rules_the_generator_cannot_read_are_refused(break_it, says):
         shell_states.build(rules, {'acme': ACME})
 
 
-def test_the_generator_leaves_nothing_unchecked():
-    _, gaps, _ = shell_states.outputs()
+def test_the_rules_leave_nothing_unchecked():
+    _, gaps = shell_states.build(*shell_states.load())
     assert not gaps, gaps
 
 
-def test_the_generated_files_are_written_on_demand_never_committed():
-    texts, _, _ = shell_states.outputs()
-    rel = sorted(os.path.relpath(p, ROOT).replace(os.sep, '/') for p in texts)
-    assert len(rel) >= 2, rel
-    patterns = [ln.strip() for ln in open(os.path.join(ROOT, '.gitignore'), encoding='utf-8')
-                if ln.strip() and not ln.startswith(('#', '!'))]
-    ignored = [p for p in rel if any(fnmatch.fnmatch(p, g.lstrip('/')) for g in patterns)]
-    assert ignored == rel, f'not ignored, so a run would commit them: {sorted(set(rel) - set(ignored))}'
+def test_the_tool_reads_the_rules_and_writes_nothing(monkeypatch, capsys):
+    """Run as a command, it reports the gaps and opens no file to write."""
+    import builtins
+    opened, real = [], builtins.open
+
+    def watched(file, mode='r', *a, **k):
+        opened.append((str(file), mode))
+        return real(file, mode, *a, **k)
+
+    monkeypatch.setattr(builtins, 'open', watched)
+    assert shell_states.main([]) == 0
+    assert opened and not [o for o in opened if set(o[1]) & set('wax+')]
 
 
 class Ids(HTMLParser):
@@ -203,7 +206,7 @@ def study_trees():
     """{id: [(element, parent, depth)]} for each study the paths walk, its elements grafted in."""
     rules, studies = shell_states.load()
     files, _ = shell_states.build(rules, studies)
-    elements = {i: els for expect, _ in files.values() for i, els in expect['elements'].items()}
+    elements = {i: els for expect in files.values() for i, els in expect['elements'].items()}
     return {i: [(e, next((x for x in els if x['name'] == e['parent']), None)) for e in els] for i, els in elements.items()}, studies
 
 
@@ -332,45 +335,31 @@ def test_each_study_walks_the_shells_tree_with_its_own_grafts():
     """A study's paths open it, on the shell's tree with its elements alone grafted in; the shell's paths open the
     study it names."""
     files, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': OTHER})
-    (acme, _), (other, matrix) = files['acme'], files['other']
+    acme, other = files['acme'], files['other']
     assert [(p['study'], p['root']) for p in acme['paths'] + other['paths']] == [('acme', 'acme'), ('other', 'own root')]
     assert 'Own' in [e['name'] for e in other['elements']['other']] and 'Own' not in [e['name'] for e in acme['elements']['acme']]
     # annotating: the box hidden there, and what it holds of the study's with it
-    assert other['paths'][0]['states'][2]['expect']['Own'] == 'gone' and '## Other · own root: Load' in matrix
+    assert other['paths'][0]['states'][2]['expect']['Own'] == 'gone'
 
 
-def test_a_studys_own_paths_are_written_apart_from_the_shells():
-    """req/checks/shell-states/per-study: a study's paths and elements go to its own files alone, so adding, changing
-    or removing them leaves the shell's files as they were."""
+def test_a_studys_own_paths_are_computed_apart_from_the_shells():
+    """req/checks/shell-states/per-study: a study's paths and elements are its own alone, so adding, changing or
+    removing them leaves the shell's as they were."""
     alone, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME})
     both, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': OTHER})
     assert both['acme'] == alone['acme']
-    assert {p['study'] for p in both['other'][0]['paths']} == {'other'} and list(both['other'][0]['elements']) == ['other']
-    assert 'Acme' not in both['other'][1]
-    # a study walking no paths of its own has no files
+    assert {p['study'] for p in both['other']['paths']} == {'other'} and list(both['other']['elements']) == ['other']
+    # a study walking no paths of its own has none
     assert set(both) == {'acme', 'other'} and set(alone) == {'acme'}
 
 
-def test_a_studys_files_left_once_it_walks_no_paths_are_found(tmp_path):
-    """The up-to-date check fails on them, and writing removes them."""
-    for i in ('acme', 'other'):
-        (tmp_path / i / 'web-tests').mkdir(parents=True)
-        for ext in ('json', 'md'):
-            (tmp_path / i / 'web-tests' / f'states.GENERATED.{ext}').write_text('')
-    written = {str(tmp_path / 'acme' / 'web-tests' / f'states.GENERATED.{ext}'): '' for ext in ('json', 'md')}
-    left = shell_states.leftovers(written, [str(tmp_path / 'acme'), str(tmp_path / 'other')])
-    assert sorted(os.path.relpath(p, tmp_path) for p in left) == [
-        os.path.join('other', 'web-tests', 'states.GENERATED.json'), os.path.join('other', 'web-tests', 'states.GENERATED.md')]
-
-
-def test_each_studys_files_are_in_its_own_folder_and_the_shells_in_the_shells():
-    rules, studies = shell_states.load()
-    where = shell_states.places(rules, studies)
-    assert where[rules['study']] == (shell_states.EXPECT, shell_states.MATRIX)
-    for i, (expect, matrix) in where.items():
-        if i != rules['study']:
-            assert {os.path.realpath(os.path.dirname(f)) for f in (expect, matrix)} == {os.path.realpath(os.path.join(ROOT, STUDY_DIR[i], 'web-tests'))}, i
-    assert len(where) >= 2, 'no study walks paths of its own'
+def test_each_study_goes_away_and_back_once_after_its_longest_path():
+    """req/shell/study/switch-in-place, walked once a study: the first of its longest paths."""
+    two = {**OTHER, 'paths': [{'root': 'own root', 'actions': ['load']}, {'root': 'own root', 'actions': ['load', 'scratch']},
+                              {'root': 'own root', 'actions': ['load', 'count']}]}
+    files, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': two})
+    assert [p.get('switch', False) for p in files['other']['paths']] == [False, True, False]
+    assert [p.get('switch', False) for p in files['acme']['paths']] == [True]
 
 
 def test_a_study_grafts_its_elements_where_it_names():
