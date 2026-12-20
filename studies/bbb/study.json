@@ -1,18 +1,13 @@
 {
   "title": "BBB Leakage",
   "description": "Blood-brain barrier leakage in CD31 and IgG confocal z-stacks: IgG measured inside and outside the vessels, reconstructed in 3D.",
-  "summary": {"mask": false},
   "results": {"measures": [
-    {"key": "fragments", "title": "Fragments", "count": ["fragments"]},
+    {"key": "fragments", "title": "Fragments"},
     {"key": "igg_pct_inside", "title": "IgG+ inside, %", "path": "metrics.primary.igg_positive_pct_inside"},
     {"key": "igg_pct_outside", "title": "IgG+ outside, %", "path": "metrics.primary.igg_positive_pct_outside"},
     {"key": "igg_mean_inside", "title": "Mean IgG inside", "path": "metrics.primary.igg_mean_inside"},
     {"key": "igg_mean_outside", "title": "Mean IgG outside", "path": "metrics.primary.igg_mean_outside"}
   ]},
-  "phases": [
-    {"key": "find", "name": "Run algorithm", "action": "run"},
-    {"key": "review", "name": "Review all items"}
-  ],
   "python": {
     "entry": "bbb",
     "packages": ["numpy", "scipy", "scikit-image", "lazy-loader", "packaging"],
@@ -20,37 +15,30 @@
   },
   "root": "https://drive.google.com/drive/folders/19dCY10P9qYdFsCoSpO7ak3JvlPz2MFSD",
   "files": {
-    "from": ["drive"],
     "accept": ".tif,.tiff"
   },
-  "progress": {
-    "install": "Installing numpy, scipy, scikit-image…",
-    "load": "Loading the stack reader…",
-    "open": "Reading the stack…",
-    "run": "Finding the vessels and measuring IgG…"
-  },
   "looks": [
-    {"key": "fragments", "part": "view", "label": "Fragments", "colour": "#ffffff", "width": 1},
-    {"key": "rejected", "part": "view", "label": "Rejected fragments", "colour": "#9aa0a6"},
-    {"key": "selection", "part": "view", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
+    {"key": "fragments", "label": "Fragments", "colour": "#ffffff", "width": 1},
+    {"key": "rejected", "label": "Rejected fragments", "colour": "#9aa0a6"},
+    {"key": "selection", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
   ],
   "actions": [
-    {"id": "yes", "label": "A vessel", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},
-    {"id": "no", "label": "Not a vessel", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#bbb-task-card .verdict .down", "when": ["tagging", "step"]},
-    {"id": "none-missed", "label": "No missed vessel here", "keys": ["Space"], "kind": "press", "legend": false, "control": "#bbb-area-ok", "when": ["tagging", "step"]},
-    {"id": "back", "label": "Back", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#bbb-task-back", "when": ["tagging", "step"]},
-    {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#bbb-task-skip", "when": ["tagging", "step"]}
+    {"id": "yes", "keys": ["KeyF"], "control": "#bbb-task-card .verdict .up", "when": ["tagging", "step"]},
+    {"id": "no", "keys": ["KeyJ"], "control": "#bbb-task-card .verdict .down", "when": ["tagging", "step"]},
+    {"id": "none-missed", "keys": ["Space"], "control": "#bbb-area-ok", "when": ["tagging", "step"]},
+    {"id": "back", "keys": ["Backspace"], "control": "#bbb-task-back", "when": ["tagging", "step"]},
+    {"id": "skip", "keys": ["KeyS"], "control": "#bbb-task-skip", "when": ["tagging", "step"]}
   ],
   "modelMenu": [
-    {"kind": "toggle", "key": "bbb-show-vessels", "label": "Vessels", "on": true, "shows": "viewing", "title": "The vascular compartment's edge: CD31 with its lumens filled, in any plane"},
-    {"kind": "toggle", "key": "bbb-show-igg-in", "label": "IgG inside", "on": true, "shows": "viewing", "title": "IgG-positive in some plane inside the vascular compartment"},
-    {"kind": "toggle", "key": "bbb-show-igg-out", "label": "IgG outside", "on": true, "shows": "viewing", "title": "IgG-positive in some plane outside the vascular compartment"},
-    {"kind": "toggle", "key": "bbb-show-fragments", "label": "Fragments", "on": true, "shows": "viewing", "title": "Each 3D piece of the CD31 wall, a thin ring"},
-    {"kind": "toggle", "key": "bbb-show-gt-cands", "label": "To decide", "on": true, "shows": "annotating", "title": "The fragments waiting for your verdict, each a faint ring"},
-    {"kind": "toggle", "key": "bbb-show-gt-added", "label": "Added vessels", "on": true, "shows": "annotating", "title": "The vessels you added where the algorithm missed one"}
+    {"kind": "toggle", "key": "bbb-show-vessels", "label": "Vessels", "shows": "viewing", "title": "The vascular compartment's edge: CD31 with its lumens filled, in any plane"},
+    {"kind": "toggle", "key": "bbb-show-igg-in", "label": "IgG inside", "shows": "viewing", "title": "IgG-positive in some plane inside the vascular compartment"},
+    {"kind": "toggle", "key": "bbb-show-igg-out", "label": "IgG outside", "shows": "viewing", "title": "IgG-positive in some plane outside the vascular compartment"},
+    {"kind": "toggle", "key": "bbb-show-fragments", "label": "Fragments", "shows": "viewing", "title": "Each 3D piece of the CD31 wall, a thin ring"},
+    {"kind": "toggle", "key": "bbb-show-gt-cands", "label": "To decide", "shows": "annotating", "title": "The fragments waiting for your verdict, each a faint ring"},
+    {"kind": "toggle", "key": "bbb-show-gt-added", "label": "Added vessels", "shows": "annotating", "title": "The vessels you added where the algorithm missed one"}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a vessel, [J] says it is not, and [Space] says none was missed in this area.", "needs": ["keyboard"], "retires": {"keys": ["yes", "no", "none-missed"]}},
-    {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "needs": ["keyboard"], "retires": {"keys": ["back", "skip"]}}
+    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a vessel, [J] says it is not, and [Space] says none was missed in this area.", "retires": {"keys": ["yes", "no", "none-missed"]}},
+    {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "retires": {"keys": ["back", "skip"]}}
   ]
 }

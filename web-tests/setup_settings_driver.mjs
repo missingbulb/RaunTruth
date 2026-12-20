@@ -349,11 +349,15 @@ await section("Looks", async () => {
   await check(pictured?.rows.join() === "fx-mark" && pictured.stroke === (mark === "#445566" ? "rgb(68, 85, 102)" : "rgb(17, 34, 51)"), "the part's picture stands beside its own rows, drawn in their colours", pictured);
   await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#00ff00"; c.dispatchEvent(new Event("input", { bubbles: true })); });
   await check((await figure())?.stroke === "rgb(0, 255, 0)" && writes() === n, "a colour being chosen redraws the picture at once, nothing written", await figure());
+  // a look another part's picture draws around its own (data-context) is drawn there in the colour being chosen too
+  const around = () => page.evaluate(() => { const c = document.querySelector("#model-edit .look-picture svg circle[data-context]"); return c && getComputedStyle(c).stroke; });
+  await check((await around()) === "rgb(0, 255, 0)", "a colour being chosen redraws every picture drawing that look, another part's too", await around());
   before = study();
   await page.evaluate(() => { const c = document.querySelector("#look-fx-mark"); c.value = "#abcdef"; c.dispatchEvent(new Event("change", { bubbles: true })); });
   await idle(page);
   await check(writes() === n + 1 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef" } }) && JSON.stringify(without(study(), "looks")) === JSON.stringify(without(before, "looks")),
     "a colour changed makes one write of the looks changed alone, every other key kept", study().looks);
+  await check((await around()) === "rgb(171, 205, 239)", "a colour changed is drawn in every picture drawing that look, another part's too", await around());
   await check(/^Saved the Marks colour to the study\./.test(await status(page)) && (await looks())["model-view"].rows[0][3], "the status line says it, and the row offers its reset", [await status(page), (await looks())["model-view"]]);
   await page.fill("#look-fx-mark-w", "3"); await page.press("#look-fx-mark-w", "Tab"); await idle(page);
   await check(writes() === n + 2 && JSON.stringify(study().looks) === JSON.stringify({ "fx-mark": { colour: "#abcdef", width: 3 } }), "a width changed is kept beside the colour", study().looks);

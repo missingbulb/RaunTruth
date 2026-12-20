@@ -24,6 +24,7 @@ import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { studyDir, studyDirs } from "./repo_file.mjs";
+import { complete } from "../web/storage/study_layout.js";
 
 // the elements carrying hidden that draw all the same: their place in the page, and the display they compute
 const shownHidden = (page) => page.evaluate(() => [...document.querySelectorAll("[hidden]")]
@@ -200,7 +201,8 @@ const KEPT = (id) => [{ cache: "rauntruth-images-v1", url: `${origin}/web/drive-
   headers: { "x-rauntruth-name": "kept.png", "x-rauntruth-saved-at": String(Date.UTC(2026, 0, 1)), "x-rauntruth-path": encodeURIComponent("[]"), "x-rauntruth-study": id } }];
 const loaded = (page) => page.waitForFunction(() => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden)
   .catch(async (e) => { throw new Error(`no image loaded: ${await page.textContent("#status")}; ${e.message.split("\n")[0]}`); });
-const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")).phases.some((p) => p.action);
+// a study's study.json as the page reads it, the shell's defaults filled in (req/shell/study/defaults)
+const oneRun = (study) => complete(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "study.json"), "utf8")), study).phases.some((p) => p.action);
 // the study's own stand-ins for what its page reaches off the site, as its states.json names them
 const ownStandIn = async (study) => {
   const own = JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "states.json"), "utf8")).standIn;

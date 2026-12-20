@@ -15,7 +15,7 @@ file and keeping what they say on the device (req/shell/study/directory); publis
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
 page (req/shell/site/landing, which lists no study); links, in the head of each page of the app, every module its script imports (preloads.py, req/shell/site/preload); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
-loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google. The folder its dialog opens on is each study's own (the first of files.folders in its study.json).
+loading from Google Drive, GOOGLE_CLIENT_ID signing in with Google.
 """
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 from html import escape
@@ -109,6 +109,8 @@ def studies(root):
             entry['root'] = folder.group(1)
             if entry.get('stage') not in STAGES:
                 entry['stage'] = 'Setup'
+        else:
+            entry.setdefault('stage', None)
         listing.append(entry)
     return sorted(listing, key=lambda m: m['title'].lower())
 
@@ -203,6 +205,12 @@ def published(root):
                 yield rel
 
 
+def published_study(folder):
+    """The study.json the site serves for the study in folder: its own, each look given the part whose picture draws it
+    (req/setup/settings/looks)."""
+    return study_layout.with_look_parts(json.load(open(os.path.join(folder, 'study.json'), encoding='utf-8')), folder)
+
+
 def assemble(root, out, env, listing=None):
     """Copies the published set into out/ beside the files tracked there; each study's page carries the name and description the
     Study Directory holds for it (listing, or the studies' own study.json). Returns the file count."""
@@ -215,7 +223,10 @@ def assemble(root, out, env, listing=None):
     for rel in files:
         dst = os.path.join(out, served(rel))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(os.path.join(root, rel), dst)
+        if re.fullmatch(r'studies/[^/]+/study\.json', rel):
+            write_json(dst, published_study(os.path.join(root, os.path.dirname(rel))), indent=1)
+        else:
+            shutil.copy2(os.path.join(root, rel), dst)
     app = os.path.join(out, APP)
     for name in GENERATED:
         src = os.path.join(root, 'web', name)

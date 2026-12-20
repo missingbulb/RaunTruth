@@ -28,12 +28,14 @@ py.FS.writeFile("/py/teststudy.py", fs.readFileSync(path.join(studyDir(repo, "te
 py.runPython(`import sys, json, importlib; sys.path.insert(0, '/py'); study = importlib.import_module('${study.python.entry}')`);
 
 let out = [];
-let answer = bridge(py, (m) => out.push(m), study.progress);
+// a study's own words for a step, which a study may give where the shell's would not do (req/shell/study/defaults)
+const progress = { open: "Reading the squares…" };
+let answer = bridge(py, (m) => out.push(m), progress);
 const ask = async (m) => { out = []; await answer(m); return out; };
 const problems = [];
 const png = fs.readFileSync(process.argv[2]);
 const opened = await ask({ type: "open", name: "squares.png", bytes: png.buffer.slice(png.byteOffset, png.byteOffset + png.length) });
-if (!opened.some((m) => m.type === "progress" && m.text === study.progress.open)) problems.push("no progress from the study's own text while opening");
+if (!opened.some((m) => m.type === "progress" && m.text === progress.open)) problems.push("no progress from the study's own text while opening");
 if (!opened.some((m) => m.type === "held") || opened.some((m) => m.type === "opened")) problems.push(`open: ${JSON.stringify(opened.map((m) => m.type))}`);
 const r = (await ask({ type: "call", action: "run", args: { algorithm: "above", threshold: 128 }, echo: 7 })).find((m) => m.type === "result");
 // two squares above 128: 10 x 10 and 15 x 20

@@ -44,8 +44,8 @@ w.studies.edit("teststudy", (m) => {
     { id: "pins", label: "Pins", keys: ["Alt+KeyG"], kind: "toggle", control: "#fx-pins", legend: true },
     // no state of the view: it acts and its button carries its key, with no row in the legend
     { id: "zoom", label: "Zoom in", keys: ["KeyZ"], kind: "press", control: "#zoom-in", legend: false },
-    // saying nothing of the legend: refused, never wired
-    { id: "unsaid", label: "Zoom out", keys: ["KeyX"], kind: "press", control: "#zoom-out" },
+    // saying nothing of its kind or the legend: a press the legend does not list (req/shell/study/defaults)
+    { id: "unsaid", keys: ["KeyX"], control: "#zoom-out" },
     // a numbered view that is no hold (req/shell/image/keys): refused, never wired
     { id: "seventh", label: "Pins", keys: ["Digit7"], kind: "toggle", control: "#fx-pins", legend: true },
   ];
@@ -77,8 +77,8 @@ const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = fals
 }, { code, on, repeat, altKey, ctrlKey });
 
 try {
-  // the study's action saying nothing of the legend is refused as the study comes in, with an error naming it
-  await expecting(/unsaid|seventh/, async () => {
+  // the study's numbered view that is no hold is refused as the study comes in, with an error naming it
+  await expecting(/seventh/, async () => {
     page = await device.opens("teststudy");
   });
   // no image: the Ruler button is off, so its key does nothing and the legend lists neither
@@ -107,9 +107,10 @@ try {
   check(zoomed && zoom.label !== z0 && zoom.text === "Z" && !rows.some((r) => r.label === "Zoom in"),
     "an action that is no state of the view acts and its button carries its key, with no row in the legend", { z0, zoom, rows });
   const x0 = await page.textContent("#zoom-label");
-  check(!(await press("KeyX")) && (await page.textContent("#zoom-label")) === x0 && !(await page.evaluate(() => $("#zoom-out kbd")))
-    && consoleErrors.some((t) => /unsaid/.test(t)),
-    "an action saying nothing of the legend is refused, never wired, with an error naming it", consoleErrors);
+  const unsaid = await press("KeyX");
+  const out = await page.evaluate(() => $("#zoom-out kbd")?.textContent);
+  check(unsaid && (await page.textContent("#zoom-label")) !== x0 && out === "X" && !(await legend()).some((r) => r.label === "Zoom out"),
+    "an action saying nothing of its kind or the legend is a press, its button carrying its key, with no row in the legend", { x0, out });
   check(!(await press("Digit7")) && !(await pins()) && consoleErrors.some((t) => /seventh is a numbered view: give it kind hold/.test(t)),
     "a numbered view declared as anything but a hold is refused, never wired, with an error naming it", consoleErrors);
 

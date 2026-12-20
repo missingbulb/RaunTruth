@@ -98,11 +98,11 @@ export function actions(legend, acted = () => {}) {
     a.label = el("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the icon the shell draws of the view, and the label on its lower edge
-      a.label.append(el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label }));
+      a.label.append(el("span", { className: "key-thumb" }), el("span", { className: "key-label", textContent: spec.label ?? "" }));
     } else if (a.mini) {
       a.label.append(el("span", { className: "key-thumb" }));
-      a.label.setAttribute("aria-label", spec.label);
-    } else a.label.textContent = spec.label;
+      a.label.setAttribute("aria-label", spec.label ?? "");
+    } else a.label.textContent = spec.label ?? "";
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };
     a.hint = el(a.tile || a.mini ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
