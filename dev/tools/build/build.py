@@ -107,6 +107,8 @@ def studies(root):
             entry['root'] = folder.group(1)
             if entry.get('stage') not in STAGES:
                 entry['stage'] = 'Setup'
+        else:
+            entry.setdefault('stage', None)
         listing.append(entry)
     return sorted(listing, key=lambda m: m['title'].lower())
 
