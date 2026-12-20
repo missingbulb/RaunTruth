@@ -5483,10 +5483,12 @@ starting the longest of its tests first on two workers per core (set by the owne
   the machine (`dev/tools/test-image/run.sh`), so a test that downloads anything fails rather than slowing every run. Test: `dev/tools/test-image/test_inputs.py`.
   </details>
 
-- `req/checks/ci-sets/release-gate` The site is released nightly and on demand, and only once main's newest commit that is not a release has passed the tests.
+- `req/checks/ci-sets/release-gate` The site is released nightly, aimed at about 05:00 Israel time, and on demand, and only once main's newest commit that is not a release has passed the tests.
   <details>
 
   Set by the owner on 2026-12-12, and on 2026-12-16 to a release nightly and on demand in place of one per push to main.
+  On 2026-12-20 the owner set the nightly release at about 05:00 Israel time. GitHub fires this repo's early-morning
+  schedules about six hours late, so the cron is set that much earlier than the time wanted.
   The Release workflow (`.github/workflows/release.yml`) runs nightly and by hand (`gh workflow run release.yml`). It
   takes main's newest commit that does not carry the release's own trailer, since a release commit only stamps the
   version, and reads the Tests run GitHub records on that commit, waiting while it is going; a failed run, or none,

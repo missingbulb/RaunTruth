@@ -68,7 +68,7 @@ segmenter is trained.
 | **ilastik** | Interactive pixel and object classification | No (desktop app) | GPL-2.0+ | Its algorithm (feature stack plus random forest) is reproducible with skimage and sklearn |
 | **Cellpose / Cellpose-SAM** | Learned cell and nucleus instance segmentation | **No**: requires `torch>=1.6` ([PyPI](https://pypi.org/project/cellpose/)), and torch is not in Pyodide | BSD-3 code; "All Cellpose models are trained on data that is licensed under **CC-BY-NC**" ([README](https://github.com/MouseLand/cellpose)) | Weights: `cpsam` is **1,233,587,898 bytes (≈1.23 GB)**, as is `cpsam_v2` ([HF tree API](https://huggingface.co/api/models/mouseland/cellpose-sam/tree/main)). Impractical to download in a browser. |
 | **StarDist** | Star-convex instance segmentation for nuclei | **No**: TensorFlow plus `csbdeep`, and `numba` on most platforms ([PyPI](https://pypi.org/project/stardist/)) | BSD-3 | Pretrained `2D_versatile_fluo` targets "Fluorescence (nuclear marker)… 2D single channel". Its `stardist.matching` module is useful on its own (below). |
-| **Spotiflow** | Learned sub-pixel spot detection | No (PyTorch, per its [README](https://github.com/weigertlab/spotiflow)) | — | Its point-matching code is a good reference for scoring (below) |
+| **Spotiflow** | Learned sub-pixel spot detection | No (PyTorch, per its [README](https://github.com/weigertlab/spotiflow)) | BSD-3 ([LICENSE](https://github.com/weigertlab/spotiflow/blob/main/LICENSE): "Copyright (c) 2023, Albert Dominguez Mantes, Martin Weigert", three-clause redistribution and no-endorsement terms; code only, pretrained-model terms not read) | Its point-matching code is a good reference for scoring (below) |
 | **CellProfiler** | Module pipelines | No (desktop) | BSD-3 | Reference model only |
 
 ### ilastik-style pixel classification in the browser
@@ -139,6 +139,7 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
 - [PyPI](https://pypi.org/project/stardist/)
 - [README](https://github.com/weigertlab/spotiflow)
 - [matching.py](https://github.com/weigertlab/spotiflow/blob/main/spotiflow/utils/matching.py)
+- [Spotiflow LICENSE](https://github.com/weigertlab/spotiflow/blob/main/LICENSE)
 - [doi:10.1038/s41592-023-02151-z](https://doi.org/10.1038/s41592-023-02151-z)
 - [overview](https://docs.cvat.ai/docs/getting_started/overview/)
 - [CVAT #10178](https://github.com/cvat-ai/cvat/issues/10178)
@@ -193,7 +194,7 @@ segmenter. Its runtime in WebAssembly on a 1200 × 1200 × 2-channel image was *
   the GeoJSON spec.
 - **StarDist pretrained-model size** was not measured, because its GitHub release asset was not
   fetched.
-- **Spotiflow's licence** was not read.
+- **Spotiflow's pretrained-model licence** was not read; only the code's LICENSE file was (2026-12-20).
 - **Metrics Reloaded:** its specific recommendation for point detection with a distance
   tolerance was not read, only the abstract-level description.
 - **Runtime in Pyodide** of skimage, sklearn or OpenCV on our image size was not measured.
