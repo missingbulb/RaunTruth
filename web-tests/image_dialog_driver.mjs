@@ -198,6 +198,18 @@ await opened();
 await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item[data-id]").length === 4, null, { timeout: STEP }));
 const flat = { rows: await rows(), heads: await page.evaluate(() => document.querySelectorAll("#remote-list .group").length) };
 await check(JSON.stringify(flat) === '{"rows":["a.tif","b.tif","c.tif","d.tif"],"heads":0}', "a group key of before groups nothing: one flat list by name, no head", flat);
+// req/shell/dialogs/focus-returns: opened again, the dialog holds the keyboard, where the first place the browser gives it
+// goes as the dialog lists afresh: no tag, so no chip, and the list from before long enough to scroll
+await close();
+const plain = [a, b, c, d, ...["e", "f", "g"].map((n, i) => data.holds(image.bytes(`${n}.tif`, 110 + i)))].map((f) => entry(f, []));
+root.indexes(plain);
+await opened();
+await orMissed(page.waitForFunction(() => { const l = document.querySelector("#remote-list"); return l.querySelectorAll(".item[data-id]").length === 7 && l.scrollHeight > l.clientHeight; }, null, { timeout: STEP }));
+await page.keyboard.press("Escape");
+await idle(page);
+await opened();
+const again = await page.evaluate(() => { const a = document.activeElement; return { inside: document.querySelector("#remote-dlg").contains(a), at: a === document.body ? "body" : a.id || a.localName }; });
+await check(again.inside, "Open Image opened a second time holds the keyboard inside it", again);
 await close();
 
 // a root with no index yet: nothing listed, and the dialog says so
