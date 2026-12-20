@@ -13,8 +13,8 @@
   kind: trick
   state: to-try
   added: '2026-12-20'
-  why: Monti consensus clustering (k-means over 30 resamples at 80%, k chosen by the cleanest consensus matrix), used
-    by STED-FM to find synapse subtypes, picks the number of phenotypes from the data; morphology states are today
-    set by thresholds from the literature.
-  next: Once outlines have owner ground truth, cluster per-cell morphology features and compare the states found with
-    the literature's three.
+  why: Monti consensus clustering (k-means over resamples, k chosen by the cleanest consensus matrix), which STED-FM
+    uses recursively to find synapse subtypes, picks the number of phenotypes from the data rather than from a
+    chosen cut.
+  next: Once outlines have owner ground truth, cluster per-cell morphology features and compare the groups found with
+    the coarse states research/morphology.md describes.

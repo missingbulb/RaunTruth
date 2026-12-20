@@ -77,7 +77,8 @@
   - bmz-dncnn-denoise
   - zero-shot-noise2noise
   - noise2void-careamics
-  next: Splice DnCNN as a pre step in each study's mutation sweep.
+  next: Splice DnCNN as a pre step in each study's mutation sweep, and judge each denoiser by the detector's held-out
+    F, never by PSNR or SSIM, which STED-FM found to reward blurry restorations.
 - id: dictionary-docs-to-source
   kind: verify
   state: to-try
@@ -135,8 +136,8 @@
   state: to-try
   added: '2026-12-20'
   why: STED-FM (Nat. Methods 2026) reports every detector against a random baseline (the truth reassigned at random
-    inside the foreground) and an intensity-threshold baseline; our scores have no floor, so an F cannot be read as
-    good or as near chance.
+    inside the foreground) and an intensity-threshold baseline. The lab's null-mutant bar and paired bootstrap
+    compare a version with its base; no version's F is read against an absolute floor.
   next: In lab/run.py, score two fixed references per image beside every version - the truth's units shuffled to
     random foreground positions (20 draws, mean and spread) and an Otsu-threshold answer - and print each version's
     F as lift over both; start with a point study, where the shuffle is a one-liner.
@@ -145,17 +146,17 @@
   state: to-try
   added: '2026-12-20'
   why: STED-FM's crowd set took 10 annotations per object and kept the vote fraction as a per-pixel probability;
-    each study has one labeller, so neither the human ceiling nor which disagreements are noise is known.
+    each scored image's ground truth comes from one labeller, so the human ceiling is not known.
   next: On one study's reference image, have a second labeller, blind to the first and to every version, label the
-    same candidates; report labeller-vs-labeller F as the ceiling, and give soft credit equal to the vote fraction on
-    the items they split.
+    same candidates and report labeller-vs-labeller F as the ceiling; whether split items earn soft credit
+    changes the metric's definition, so put that to the owner.
 - id: gt-task-choose-between-proposals
   kind: process
   state: to-try
   added: '2026-12-20'
-  why: The Synaptic Protein Zoo got crowd outlines by asking volunteers to pick the better of two candidate outlines,
-    with "miss none beats separating two" and a "can't tell" answer, not by drawing; outlines and curves are slow to
-    draw by hand.
+  why: The Synaptic Protein Zoo's crowd outlines reportedly came from volunteers picking the better of two candidate
+    outlines, with a "can't tell" answer, not from drawing (Zooniverse page search snippets, not opened; the paper
+    says only 10 annotations and a majority vote); outlines and curves are slow to draw by hand.
   next: Put to the owner, through designing-ground-truth-tasks, a task showing two outlines per object (two versions,
     or one version at two thresholds) with keep A / keep B / neither / can't tell, and settle what the scorer does
     with "neither" before building it.
@@ -181,10 +182,11 @@
   kind: verify
   state: to-try
   added: '2026-12-20'
-  why: STED-FM found segmentation scores fall with the target's perimetric complexity (r -0.92); an average over
-    images hides a version that gains on easy images and loses on hard ones.
-  next: In lab/items.py, add each image's truth complexity (P^2/4piA for masks, or the image's median spatial
-    frequency for point and curve studies) and print versions' F against it.
+  why: Across six segmentation datasets STED-FM found scores fall with the target structure's perimetric complexity
+    (r -0.92); whether the same holds image by image within a study is our hypothesis, and if it does, an average
+    hides a version that gains on easy images and loses on hard ones.
+  next: In lab/items.py, add each image's truth complexity (P^2/4piA for masks) and print versions' F against it on
+    a mask study first; a proxy for point and curve studies is undecided.
 - id: power-spectrum-domain-distance
   kind: tool
   state: to-try
@@ -200,15 +202,8 @@
   why: STED-FM reports every biological difference with a 10,000-draw bootstrap and its n; Analyze summaries print
     condition means without uncertainty.
   next: For a study comparing groups, resample the biological replicate (the animal, not the image or voxel) 10,000
-    times for the group difference and show its 95% interval; ask the owner whether the summary should carry it.
-- id: restoration-judged-downstream
-  kind: verify
-  state: to-try
-  added: '2026-12-20'
-  why: STED-FM shows MSE, PSNR and SSIM reward blurry restorations; a denoising step picked by them can erase the
-    faint objects it was meant to rescue.
-  next: When denoise-before-detect runs, judge each denoiser by the detector's held-out F and a high-band Fourier
-    magnitude correlation cut at the study's object scale, never by PSNR or SSIM.
+    times for the group difference and show its 95% interval (the paper resampled per image; with 3-6 animals the
+    interval will be wide, which is the point); ask the owner whether the summary should carry it.
 - id: patch-presence-labels
   kind: data
   state: to-try
