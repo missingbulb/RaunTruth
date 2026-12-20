@@ -238,7 +238,7 @@ else if (process.argv[2] === "held") {
   await covering(node, "page.title", "id", "deleted", async () => { Object.assign(call, { status: 404, answered: 1 }); await title("gone"); });
 } else if (process.argv[2] === "waits")
   // the case waits longer than the budget, as on a busy machine, doing nothing itself meanwhile
-  await covering(node, "page.title", "id", "deleted", async () => { await new Promise((r) => setTimeout(r, 2000)); answered(404); await title("gone"); });
+  await covering(node, "page.title", "id", "deleted", async () => { await new Promise((r) => setTimeout(r, 2000)); answered(404); await title("gone"); }); // waits on purpose (no event): the case is time passing past the budget with no work in it
 else if (process.argv[2] === "works") {
   // the case works longer than the budget: two seconds of CPU time, however busy the machine
   await covering(node, "page.title", "id", "deleted", async () => { const from = process.cpuUsage(); while (((d) => d.user + d.system)(process.cpuUsage(from)) < 2e6); answered(404); await title("gone"); });
