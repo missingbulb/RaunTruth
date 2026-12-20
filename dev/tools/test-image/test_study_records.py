@@ -89,6 +89,6 @@ def test_a_study_s_group_naming_no_shared_group_is_refused(root):
 
 
 def test_a_study_s_record_goes_to_its_folder_and_the_test_study_s_stays_shared(root):
-    shared = str(root / 'dev' / 'tools' / 'test-image' / 'long_test_durations.json')
-    assert by_study.home(shared, 'acme') == str(root / 'studies' / 'acme' / 'test-records' / 'long_test_durations.json')
+    shared = str(root / 'dev' / 'tools' / 'test-image' / 'acme_record.json')
+    assert by_study.home(shared, 'acme') == str(root / 'studies' / 'acme' / 'test-records' / 'acme_record.json')
     assert by_study.home(shared, 'teststudy') == shared

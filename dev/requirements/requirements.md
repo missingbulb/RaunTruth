@@ -5825,7 +5825,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
   </details>
 
-- `req/checks/study-records` What the test tools record of a study's tests is kept in that study's `test-records/` folder, and the tools read every part as one record.
+- `req/checks/study-records` What the test tools record of a study's tests is kept in that study's `test-records/`
+  folder, and the tools read every part as one record.
   <details>
 
   Set by the owner on 2026-12-16: a study leaves the repo by deleting its folder, so its tests' times, the files they
