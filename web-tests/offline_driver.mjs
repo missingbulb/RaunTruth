@@ -291,9 +291,8 @@ try {
       check(at.origin === origin && at.pathname === to && styled && !!(await page.textContent("#title").catch(() => "")),
         `offline, ${from} opens at ${to}, styled and running: ${page.url()}`);
     }
-    await device.visits(`/app/${ID}`, { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: BOOT });
-    check(true, "offline, the prepared study opens");
+    check(new URL(page.url()).pathname === `/app/${ID}`, "offline, the prepared study opens");
     await pressDrive(page);
     await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length >= 2, null, { timeout: STEP }));
     const kept = await page.$$eval("#remote-list .item .name", (ns) => ns.map((n) => n.textContent));
