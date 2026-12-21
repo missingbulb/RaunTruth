@@ -171,6 +171,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
   verdict moves on to the walk's next step not done, and once none is left to Save. The walk's area is framed on the
   image and zoomed to as the walk enters it; a cell clicked on the image opens its step. Test:
   `web-tests/test_microglia_truth_tasks_page.py`.
+
+  Set by the owner on 2026-12-21: the walk begins once an algorithm has run on the image, as NOR's does. Before that, on
+  the empty model Start gives, no area is open, framed or on the minimap, and a cell is added anywhere on the image.
   </details>
 
 - `req/microglia/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.

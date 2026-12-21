@@ -10,6 +10,7 @@ import path from "node:path";
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
+import { RUN } from "../../../web-tests/deadlines.mjs";
 import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { finderWorker } from "./finder_stand_in.mjs";
@@ -30,7 +31,13 @@ try {
   page.on("dialog", (d) => d.accept());
   await page.setInputFiles("#file", { name: "section.png", mimeType: "image/png", buffer: fs.readFileSync(png) });
   await page.waitForFunction(() => $("#run")?.disabled === false || !!$("#annotate-scratch")?.checkVisibility());
-  await fromScratch(page, "#run");
+  // Start alone: the empty model in edit mode, no algorithm run yet, so the walk has not begun and no area is framed
+  await fromScratch(page, "#run", { run: false });
+  await idle(page);
+  const before = await page.evaluate(() => ({ ...window.microglia.current(), frame: !!document.querySelector("#overlay .mg-frame"), tiles: document.querySelectorAll("#minimap-areas > *").length }));
+  check(before.area == null && before.cur === undefined && !before.frame && before.tiles === 0, "before a run, no area is open, framed or on the minimap", before);
+  await page.click("#run");
+  await page.waitForFunction(() => { const first = window.shellForTests.steps[1]; return (!first || first.done) && document.querySelector("#busy").hidden; }, null, { timeout: RUN });
   await idle(page);
 
   const now = () => page.evaluate(() => window.microglia.current());

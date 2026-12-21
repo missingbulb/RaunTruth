@@ -118,6 +118,9 @@ vessels a person added and the stack's numbers; what a person approved and the a
   vessel side by side under it, and above them the hint's reason, the word "small" alone. A verdict moves on to the walk's next step not done, and once none is left to Save.
   The hover texts of the verdict buttons, the area row and Save's items were approved by the owner on 2026-12-14; the
   walk itself stays tentative. Test: `web-tests/test_bbb_truth_tasks_page.py`.
+
+  Set by the owner on 2026-12-21: the walk begins once an algorithm has run on the stack, as NOR's does. Before that, on
+  the empty model Start gives, no area is open, framed or on the minimap, and a vessel is added anywhere on the image.
   </details>
 
 - `req/bbb/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.
