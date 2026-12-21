@@ -246,7 +246,7 @@ await section("Tagging settings", async () => {
   await page.waitForFunction(() => document.querySelector("#set-areas").selectedIndex >= 0 || !document.querySelector("#set-areas").disabled);
   await idle(page);
   const rows = await page.evaluate(() => [...document.querySelectorAll("[data-panel=tagging] .set-row:not(.look-row)")].map((r) => [r.querySelector("label").textContent.trim(), r.querySelector(".help")?.dataset.help]));
-  await check(JSON.stringify(rows) === JSON.stringify([["Areas per image", "How many areas an image is cut into, tagged one area at a time. A tagger may choose another count in the Areas menu."],
+  await check(JSON.stringify(rows) === JSON.stringify([["Tiles per image", "How many tiles an image is cut into, tagged one tile at a time. A tagger may choose another count in the Tiles menu."],
     ["Ring colour", "The ring drawn around the item being judged. Choose a colour the images do not carry."],
     ["Taggers mark damaged areas and areas of interest", "Ticked, anyone who may save to the study's data folders adds and removes an image's damaged areas and area of interest. Unticked, only those who manage the study do."]]),
   "Tagging settings holds the areas per image, the ring colour and who marks the areas, each with its (?)", rows);

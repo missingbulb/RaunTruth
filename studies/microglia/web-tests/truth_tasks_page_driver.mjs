@@ -47,7 +47,7 @@ try {
   // the walk opens at its first step: area 1's first cell, top to bottom
   let at = await now();
   mustHold(at.cur === "c:c1" && at.area === 0, "annotating opens the walk at the first area's first cell", at);
-  check(await openRow() === "Area 1" && (await page.$$eval("#gt-tasks > li[data-task^=a]:not([hidden])", (l) => l.length)) === 1,
+  check(await openRow() === "Tile 1" && (await page.$$eval("#gt-tasks > li[data-task^=a]:not([hidden])", (l) => l.length)) === 1,
     "the left bar lists the open area alone, as Area 1", await openRow());
   check((await steps()).join() === "Cells 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
   check(await page.$eval("#mg-task-card .mg-card", (c) => c.dataset.cell === "c1" && !!c.querySelector("canvas") && c.querySelectorAll(".verdict button").length === 2),

@@ -11,7 +11,7 @@ import { addTips } from "../../base/tips.js";
 
 // the walk's frame (req/shell/ground-truth/area-map)
 /** @type {MenuControl} */
-const FRAME = { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, title: "The area you are working on, framed" };
+const FRAME = { kind: "toggle", key: "show-gt-frame", label: "Frame the tile", on: true, title: "The tile you are working on, framed" };
 
 // one declared control, as the menu draws it
 /**

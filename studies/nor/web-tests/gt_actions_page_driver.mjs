@@ -184,7 +184,7 @@ try {
   const area = await page.evaluate(() => { const x = nor.walk().find((y) => y.key.startsWith("a:")); nor.goTo(x.key); return x.a; });
   await settle(page);
   await page.click("#area-ok");
-  mustHold((await rows(page))[0] === `No missed NoRs in area ${area + 1}` && await page.evaluate((a) => nor.state.areas.has(a), area) && await unsaved(page) === before + 4, "No missed NoRs here is one GT action", [await rows(page), await unsaved(page)]);
+  mustHold((await rows(page))[0] === `No missed NoRs in tile ${area + 1}` && await page.evaluate((a) => nor.state.areas.has(a), area) && await unsaved(page) === before + 4, "No missed NoRs here is one GT action", [await rows(page), await unsaved(page)]);
 
   // an added NoR has an id of its own kind, and the next is never the id of one removed
   const mid = await page.evaluate(() => { const v = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(); return [(Math.max(v.left, b.left) + Math.min(v.right, b.right)) / 2, (Math.max(v.top, b.top) + Math.min(v.bottom, b.bottom)) / 2]; });
@@ -350,7 +350,7 @@ try {
   await choose(`Reject #${no}`);
   mustHold((await rows(page))[0] === `Deleted #${no}` && await unsaved(page) === n0 + 3 && await page.evaluate((i) => nor.state.forced.get(i) === "out", c.i), "Reject is the card's thumbs down: one GT action", [await rows(page), await unsaved(page)]);
   await choose("No missed NoRs here");
-  const checked = /^No missed NoRs in area (\d+)$/.exec((await rows(page))[0]);
+  const checked = /^No missed NoRs in tile (\d+)$/.exec((await rows(page))[0]);
   mustHold(!!checked && await unsaved(page) === n0 + 4 && await page.evaluate((a) => nor.state.areas.has(a), +checked?.[1] - 1), "No missed NoRs here checks the area right-clicked, the action #area-ok makes", [await rows(page), await unsaved(page)]);
   items = await menuAt(await atNow());
   mustHold(!items.includes("No missed NoRs here"), "an area checked is offered no check again", items);

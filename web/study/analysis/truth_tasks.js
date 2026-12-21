@@ -182,7 +182,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       if (!li || !steps?.length) { stepBox?.remove(); stepBox = stepKids = null; return; }
       if (!stepBox) {
         stepBox = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
-        stepBox.setAttribute("aria-label", "The area's steps");
+        stepBox.setAttribute("aria-label", "The tile's steps");
         stepKids = keptChildren(stepBox, makeStep, { refresh: drawStep });
       }
       stepPick = pick;

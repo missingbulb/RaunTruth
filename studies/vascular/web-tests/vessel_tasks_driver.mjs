@@ -137,17 +137,17 @@ try {
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
   t = await tasks();
   const r0 = await rows(), all = t.grid * t.grid;
-  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Update Common Model/.test(r0[all]),
+  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Tile ${k + 1}`) && /Update Common Model/.test(r0[all]),
     `a row per area, 4 × 4 at first, then Upload: ${r0.join(" | ")}`);
   const l0 = await listed();
-  check(l0.length === 2 && l0[0] === "Area 1" && /Update Common Model/.test(l0[1]), `only the open area's row is listed, then Upload: ${l0.join(" | ")}`);
+  check(l0.length === 2 && l0[0] === "Tile 1" && /Update Common Model/.test(l0[1]), `only the open area's row is listed, then Upload: ${l0.join(" | ")}`);
   check(await page.evaluate(() => $("#gt-bar").children.length === 16), "the bar has a part per area");
   check(await page.evaluate(() => !!($("#gt-areas").compareDocumentPosition($("#gt-bar")) & Node.DOCUMENT_POSITION_FOLLOWING)), "how many areas is the box's first row, the bar after it");
-  check(await page.evaluate(() => !$("#m-draw") && !$("#m-lasso") && ![...document.querySelectorAll("button")].some((b) => /Draw a missed vessel|No missed vessels|Area done|Lines are right|Mark a damaged area/.test(b.textContent)) && !/Hold Ctrl/.test(document.body.textContent)),
-    "no Draw a missed vessel, No missed vessels here, Area done, Mark a damaged area or Ctrl note on the page");
+  check(await page.evaluate(() => !$("#m-draw") && !$("#m-lasso") && ![...document.querySelectorAll("button")].some((b) => /Draw a missed vessel|No missed vessels|Tile done|Lines are right|Mark a damaged area/.test(b.textContent)) && !/Hold Ctrl/.test(document.body.textContent)),
+    "no Draw a missed vessel, No missed vessels here, Tile done, Mark a damaged area or Ctrl note on the page");
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
-  check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "4",
+  check(!v.button && v.show && v.area?.label === "Tile" && v.area.on && v.area.key === "4",
     `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Model menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
@@ -503,7 +503,7 @@ try {
   await page.click("#gt-submit");
   check(await page.evaluate(() => $("#gt-dlg").open && !$("#gt-export")), "Upload, the last task, opens its dialog, which has no export of its own");
   const open = await page.evaluate(() => $("#gt-dlg").textContent);
-  check(/Areas: 3 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
+  check(/Tiles: 3 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
   await page.click("#gt-close");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));

@@ -254,7 +254,7 @@ export function progress(m, a, on) {
 export function openList(m, on) {
   if (!m) return null;
   const left = count(on) - areasDone(m, on);
-  return [{ level: 'warn', grade: true, ok: !left, text: left ? `Areas: ${left} of ${count(on)} left` : 'Areas: every one done' }];
+  return [{ level: 'warn', grade: true, ok: !left, text: left ? `Tiles: ${left} of ${count(on)} left` : 'Tiles: every one done' }];
 }
 
 // ---------- the answers ----------
@@ -365,7 +365,7 @@ export function areaDone(io, on, m, a) {
   const walk = io.walk();
   if (a === walk.area && !walk.submit) moveOn(io, on);
 }
-// the step's own button: Nothing else missing while the area's look for what was missed is not given, Area done once
+// the step's own button: Nothing else missing while the area's look for what was missed is not given, Tile done once
 // every task of the area is done
 /**
  * @param {Io} io
@@ -620,7 +620,7 @@ export function menuAnswers(io, on, h) {
     ...opt(j, 'Take back the verdict', j && (checked || unclear) && (() => io.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })), 'Not judged yet'),
     ...opt(v, 'Agree with this width', measured && (() => agreed(io, on, m, /** @type {VesselItem} */ (v))), kept ? 'No width to agree with yet' : 'Not on a vessel declined'),
     ...opt(v, "Can't tell this width", kept && (() => cannotTell(io, on, m, /** @type {VesselItem} */ (v))), 'Not on a vessel declined'),
-    ...opt(a != null, 'Nothing else missing', missing && (() => missedChecked(io, on, m, /** @type {number} */ (a))), 'Said of this area already'),
-    ...opt(a != null, 'Area done', ready && (() => areaDone(io, on, m, /** @type {number} */ (a))), a != null && done(m, a, on) ? 'This area is done already' : 'A step of this area is not done yet'),
+    ...opt(a != null, 'Nothing else missing', missing && (() => missedChecked(io, on, m, /** @type {number} */ (a))), 'Said of this tile already'),
+    ...opt(a != null, 'Tile done', ready && (() => areaDone(io, on, m, /** @type {number} */ (a))), a != null && done(m, a, on) ? 'This tile is done already' : 'A step of this tile is not done yet'),
   ];
 }

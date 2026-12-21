@@ -144,7 +144,7 @@ export function progress(model, w, count) {
   /** @type {TruthCheck[]} */
   const items = [
     { level: "warn", grade: true, ok: !open, text: open ? `Decide every cell: ${open} left` : "Decide every cell" },
-    { level: "warn", grade: true, ok: !left, text: left ? `Check every area for missed microglia: ${left} of ${count} left` : "Check every area for missed microglia" },
+    { level: "warn", grade: true, ok: !left, text: left ? `Check every tile for missed microglia: ${left} of ${count} left` : "Check every tile for missed microglia" },
   ];
   return { state: !model ? "todo" : final(model) ? "done" : w.some((x) => x.done) ? "part" : "todo", items };
 }

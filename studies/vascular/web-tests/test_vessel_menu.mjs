@@ -71,7 +71,7 @@ const tests = {
   'in an area, Nothing else missing on and Area done greyed while a step of it is open'() {
     const at = menu(model(), LINE);
     assert.equal(at['Nothing else missing'], '');
-    assert.ok(at['Area done'], JSON.stringify(at));
+    assert.ok(at['Tile done'], JSON.stringify(at));
   },
   'in view mode, the look from the side at a junction, and nothing elsewhere'() {
     assert.deepEqual(labels(menu(model(), JUNCTION, false)), [LOOK]);

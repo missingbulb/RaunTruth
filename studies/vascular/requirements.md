@@ -578,7 +578,7 @@ owner's decisions on the stacks and the vessel model, are
   `req/vascular/truth/tasks` (owner, 2026-11-28): F is Keep, Junction or Agree, and J is Reject, They cross or Not a
   vessel; Q is Can't tell, on a junction or a width; − and + make the vessel's width 0.25 µm narrower or wider and ⌫
   puts the algorithm's back; `,` and `.` step the slices in the Missed step; Space is the step's own button, Nothing
-  else missing or Area done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
+  else missing or Tile done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
   Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`). A key
   acts only while GT tagging is on and an area is open, never while typing in a field or with a menu or dialog open,
   never when its button is hidden or off, and once per press, however long it is held; it does what its button does,
@@ -605,14 +605,14 @@ owner's decisions on the stacks and the vessel model, are
   note tools.
   </details>
 
-- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
+- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Tile done.
   <details>
 
   Changed by the owner on 2026-12-19: an answer is on the menu only where it fits what was clicked: Keep and Reject on
   a low-confidence vessel, Junction, Can't tell and Take back the verdict on a junction of the area, the width's two
-  answers on a vessel, Nothing else missing and Area done on a place in an area. One that fits but does not apply now
+  answers on a vessel, Nothing else missing and Tile done on a place in an area. One that fits but does not apply now
   stays, greyed, saying why: Junction or Can't tell given already, Take back before a verdict, a width on a vessel
-  declined or with no width yet, Nothing else missing said already, Area done with a step open or done already. Where
+  declined or with no width yet, Nothing else missing said already, Tile done with a step open or done already. Where
   what follows says each that does not apply stays greyed, it holds for these alone. Test:
   `studies/vascular/web-tests/test_vessel_menu.mjs`.
 
@@ -636,7 +636,7 @@ owner's decisions on the stacks and the vessel model, are
   lists after its edits, in one order, worded as the cards word them: Keep and Reject, the Doubts card's decide, on a
   low-confidence vessel (its line, or a point that is one vessel's alone); Junction and Can't tell, the Junctions card's,
   on a junction of the area, and Take back the verdict, the cogwheel's, on one judged either way (They cross is the
-  menu's Wrong junction already); and Area done, the area's own button, on any point of an area whose every step is
+  menu's Wrong junction already); and Tile done, the area's own button, on any point of an area whose every step is
   done. Then the width card's two answers, on the vessel it asks about (its line, or a point that is that vessel's alone):
   Agree with this width, the card's Agree, recording the width the card shows now, as it was got (at half height, or
   stepped), and greyed while the card has no width to give; and Can't tell this width, the card's Can't tell. And the
@@ -645,7 +645,7 @@ owner's decisions on the stacks and the vessel model, are
   width ("Agree with this width", "Can't tell this width") and not as the card words them, so that they are not read
   as the junction's Can't tell; and they apply only on the vessel the card asks about, since its width is the card's
   own, as it was measured and stepped there. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
-  moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
+  moves the walk on, as its card does; Tile done on the area open moves to the next. In view mode the menu lists none of
   them. Each is one GT action. Test: `studies/vascular/web-tests/test_vessel_menu_page.py`.
   </details>
 
@@ -686,7 +686,7 @@ owner's decisions on the stacks and the vessel model, are
   order: none is hidden or locked behind another. The walk opens the first not done. **Tentative**: after an answer it
   goes on in the task opened until nothing is left in it, then to the first not done; and each task's row reads its
   name and its answers given of those asked ("Junctions 2/5"), "none" where it has none, Missed "to do" or "done". An area is done once all four are, whatever
-  order they were done in: Area done is then on, on any of them. Missed has no slice-by-slice phase: the view shows the
+  order they were done in: Tile done is then on, on any of them. Missed has no slice-by-slice phase: the view shows the
   stack as anywhere, and Nothing else missing is one answer, given at any time, recording the area's `missed` box
   (with no slices seen or seconds; a file from before keeps them). Widths are set from the image in any task
   (`req/vascular/truth/widths`). Where what follows says otherwise, this holds.
@@ -694,7 +694,7 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-07, replacing the three steps per area (Lines, Missed vessels, Junctions) set earlier
   that day, which replaced the vessel-by-vessel tasks of 2026-11-04. The tasks are the stack's areas
   (`req/vascular/truth/order`). Once a model is open the box's first row chooses how many areas, then come a bar split into a part per area, as wide as the area has items to answer in its four steps and filled as far as they are answered,
-  a row per area in the walk's order, "Area 1" to "Area 16", a check once it is done, and Save last.
+  a row per area in the walk's order, "Tile 1" to "Tile 16", a check once it is done, and Save last.
   Execute, while the user annotates (`req/shell/annotate/choice`), opens the walk on its first area not done
   (`req/shell/ground-truth/tagging`); the whole stack, as the Show menu sets it, is what the page shows outside annotation mode.
 
@@ -721,7 +721,7 @@ owner's decisions on the stacks and the vessel model, are
      else missing" turns on once every slice has been seen, and records the area's `missed` box with the slices seen
      and the seconds spent (owner, 2026-11-28, replacing "no button saying no vessel was missed" of 2026-11-07).
   4. **Vessels**: each vessel whose middle lies in the area, its width asked (`req/vascular/truth/widths`). Once every
-     vessel there has an answer, "Area done" does the area.
+     vessel there has an answer, "Tile done" does the area.
 
   Throughout, the main view shows the area alone, opening from straight above, the model's lines over the stack with
   a handle on every point and a glyph on every junction, turning and panning in 3D as anywhere, and the item asked
