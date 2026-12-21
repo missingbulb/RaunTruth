@@ -79,9 +79,9 @@ const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at
 folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
-// kept before the page opens
-async function start({ seed = {} } = {}) {
-  const device = w.visitorWithLink(folder).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
+// kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
+async function start({ seed = {}, kept }) {
+  const visitor = w.visitorWithLink(folder), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
@@ -94,7 +94,7 @@ const legacy = {
   "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
   "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
 };
-const { device, page } = await start({ seed: legacy });
+const { device, page } = await start({ seed: legacy, kept: true });
 // how often each image was downloaded from Drive
 const downloads = new Proxy({}, { get: (_, id) => drive.calls.filter((c) => c.kind === "download" && c.id === id).length });
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
@@ -269,13 +269,17 @@ try {
     return r && { name: decodeURIComponent(r.headers.get("x-rauntruth-name")), type: r.headers.get("content-type"), keys: Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs") };
   });
   check(kept && kept.name === "new slide.tif" && /jpeg/.test(kept.type) && !kept.keys.length, `a thumbnail saved now is a JPEG in the cache with its image's name, and no key: ${JSON.stringify(kept)}`);
-  // only the latest 100 are kept
+  // only the latest 100 are kept: 99 older ones put beside ID3 as the page keeps a thumbnail, then two saved by the page
   const cap = await page.evaluate(async () => {
-    for (let i = 0; i < 101; i++) await shellForTests.saveThumb("CAP" + i, "cap " + i + ".tif");
-    const ids = (await (await caches.open("rauntruth-thumbs-v1")).keys()).map((q) => q.url.split("/").pop());
-    return { n: ids.length, oldest: ids.includes("CAP0") || ids.includes("ID3"), newest: ids.includes("CAP100") };
+    const c = await caches.open("rauntruth-thumbs-v1"), url = (id) => new URL("drive-thumb/" + id, location.href).href;
+    const newest = Number((await c.match(url("ID3"))).headers.get("x-rauntruth-saved-at"));
+    for (let i = 0; i < 99; i++) await c.put(url("CAP" + i), new Response(new Uint8Array(64), { headers: { "content-type": "image/jpeg", "x-rauntruth-name": "cap%20" + i + ".tif", "x-rauntruth-saved-at": String(newest - 99 + i), "content-length": "64" } }));
+    const full = (await c.keys()).length;
+    for (let i = 99; i < 101; i++) await shellForTests.saveThumb("CAP" + i, "cap " + i + ".tif");
+    const ids = (await c.keys()).map((q) => q.url.split("/").pop());
+    return { full, n: ids.length, oldest: ids.includes("CAP0") || ids.includes("CAP1"), kept: ids.includes("CAP2") && ids.includes("ID3"), newest: ids.includes("CAP99") && ids.includes("CAP100") };
   });
-  check(cap.n === 100 && !cap.oldest && cap.newest, `saving 101 leaves the latest 100: ${JSON.stringify(cap)}`);
+  check(cap.full === 100 && cap.n === 100 && !cap.oldest && cap.kept && cap.newest, `with 100 kept, saving two more leaves the latest 100: ${JSON.stringify(cap)}`);
   await page.click("#usage-dlg button[value=close]");
 
   // ---- req/shell/drive/kept-images: the Drive dialog's options, and images kept on this device ----
@@ -328,7 +332,7 @@ try {
   const autosaved = await page.evaluate(() => localStorage.getItem("rauntruth-drive-autosave"));
   check(autosaved === JSON.stringify("off"), `unticking Auto-save images in Settings keeps it off: ${autosaved}`);
   {
-    const seeded = await start({ seed: { "rauntruth-drive-autosave": autosaved } });
+    const seeded = await start({ seed: { "rauntruth-drive-autosave": autosaved }, kept: false });
     check(!(await autosave(undefined, seeded.page))[0], "a page opened with it kept off shows it unticked in Settings");
     await seeded.device.close();
   }
