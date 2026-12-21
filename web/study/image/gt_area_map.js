@@ -27,5 +27,5 @@ export function areaMap(body, { n, state, now, pick }) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 13, title: "The area map", text: "While you annotate, the map shows each area as done, begun or not started; click one to go there.", needs: ["areas"] },
+  { n: 13, title: "The area map", text: "While you annotate, the map shows each area as done, begun or not started; click one to go there.", needs: ["areas"], demo: "areas" },
 ]);

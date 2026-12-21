@@ -4,12 +4,13 @@
 // nothing. It needs of the shell the settings' storage, what the study and the device have, and
 // what Show me rings.
 "use strict";
-import { html, el } from "../../base/dom.js";
+import { el } from "../../base/dom.js";
 import { redraw, redrawHTML, put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
 import { random } from "../../base/random.js";
+import { PICTURES } from "./idle_tip_pictures.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -80,7 +81,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put($("#idle-tip-title"), { textContent: t.title || "", hidden: !t.title });
     redraw($("#idle-tip-text"), ...words(t));
     const demo = $("#idle-tip-demo");
-    put(demo, { hidden: !t.demo, attrs: { "data-demo": t.demo ?? null } }); if (t.demo) redrawHTML(demo, DEMO);
+    put(demo, { hidden: !t.demo, attrs: { "data-demo": t.demo ?? null } }); if (t.demo) redrawHTML(demo, PICTURES[t.demo]({ study: study ?? "" }));
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-prev"), { disabled: list.length < 2 }); put($("#idle-tip-next"), { disabled: list.length < 2 });
   }
@@ -126,13 +127,3 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     redraw() { if (!shown) choose(); draw(); },
   };
 }
-
-// the demos' picture: a field of cells, the markings over them, the model alone, one cell the model missed; the
-// stylesheet plays each demo from it, and while animations are off it stands still with the markings on
-const CELLS = [[22, 22, 9, 7], [58, 38, 11, 8], [94, 20, 8, 6], [36, 58, 9, 6], [98, 54, 10, 7]];
-const DEMO = html`<svg class="tip-pic" viewBox="0 0 120 72" aria-hidden="true">
-<rect class="tip-bg" width="120" height="72"/>
-<g class="tip-cells">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`)}<ellipse cx="74" cy="62" rx="5" ry="4"/></g>
-<g class="tip-marks">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx + 1.5}" ry="${ry + 1.5}"/>`)}</g>
-<g class="tip-model">${CELLS.map(([x, y, rx, ry]) => html`<ellipse cx="${x}" cy="${y}" rx="${rx + 1}" ry="${ry + 1}"/>`)}</g>
-</svg><kbd class="tip-key"></kbd>`;

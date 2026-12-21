@@ -62,6 +62,20 @@ const card = await page.evaluate(() => ({ shown: document.querySelector("#idle-t
 check(card.shown, "with no image open, the empty viewer shows the tip card", card);
 check(/^Tip #\d+$/.test(card.n) && card.head === card.n, "the card says the tip's number, and not how many tips there are", card);
 const tips = await allTips(page);
+// a tip's picture: tip 16's address bar, with an arrow to the study and one to the image; every tip naming a picture draws it
+const pictures = [];
+for (const n of tips) {
+  while (await page.evaluate(() => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
+  pictures.push(await page.evaluate(() => {
+    const d = document.querySelector("#idle-tip-demo"), r = d.getBoundingClientRect();
+    return { n: document.querySelector("#idle-tip").dataset.tip, named: d.dataset.demo ?? null, shown: d.checkVisibility(), h: r.height,
+      arrows: d.querySelectorAll(".tp-arrow").length, study: d.querySelector(".tp-study")?.textContent ?? null };
+  }));
+}
+const p16 = pictures.find((p) => p.n === "16");
+check(p16?.shown && p16.arrows === 2 && p16.study === "teststudy", "tip 16 shows the address bar, the open study in it, with an arrow to the study and one to the image", p16);
+const undrawn = pictures.filter((p) => p.named && !(p.shown && p.h > 40));
+check(!undrawn.length, "every tip naming a picture draws it", undrawn);
 check(tips.includes(101), "the study's own tip is among those the card pages through", tips);
 check(tips.includes(1) && tips.includes(5) && !tips.includes(4) && !tips.includes(13), "a tip shows where the study has what it needs (a model, annotating), and not where it lacks it (areas)", tips);
 check(!tips.includes(24), "a tip for the signed-out is not shown to someone signed in", tips);
