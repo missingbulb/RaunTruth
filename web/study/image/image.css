@@ -99,7 +99,6 @@
 #idle-tip .tip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 #idle-tip .tip-nav, #idle-tip .tip-acts { display: flex; gap: 10px; align-items: center; }
 /* a tip's card over the version history (req/shell/version-history) */
-#tip-dlg { width: min(30em, 92vw); }
 #tip-dlg .tip-card { margin-bottom: 12px; }
 #idle-tip button { cursor: pointer; }
 /* Show me: the control a tip points at, rung for a moment */
