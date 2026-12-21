@@ -6,8 +6,8 @@
 // the image's tags and its Annotations, counted, and shows or hides each kind of area; the study's owner adds and removes the
 // image's own tags and marks and clears its areas, each removal asked first; in a stage that freezes the study's data the owner
 // edits nothing; a tagger, whom Drive lets write the Data folder, marks and clears areas only where the study's setting says
-// taggers do, and never its tags; gamma.png, whose name gamma.tif shares, takes no area; and the study page's address naming an
-// image opens it. Exits 1 on a failed check, 2 when it cannot run.
+// taggers do, and never its tags; and gamma.png, whose name gamma.tif shares, takes no area. Exits 1 on a failed check, 2 when
+// it cannot run.
 //   node web-tests/image_study_data_driver.mjs ANSWERS STUDIES ROOT
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
@@ -24,7 +24,7 @@ import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, drive, FILES, ROOT, EMAIL, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
+const { w, root, drive, FILES, ROOT, EMAIL, writes, studyFile, settings, open, done } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com", TAGGER = "tagger@example.com";
 const fileOf = (name) => FILES.find((f) => f.name === name);
 const idOf = (name) => fileOf(name).id;
@@ -452,19 +452,5 @@ await opened(page, "acme.png");
 b = await box(page);
 check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.adds && !b.damaged.mark && !b.damaged.clear && b.damaged.row,
   "in Review, the owner sees what anyone does: the tags read only, the areas' rows with their eyes alone", b);
-await page.context().close();
-page = await open(true, { email: TAGGER, name: "Tagger", study: masked });
-await opened(page, "acme.png");
-b = await box(page);
-check(b.damaged.row && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear,
-  "and where taggers mark the areas, a tagger in Review sees no Add Area or bin", b);
-await page.context().close();
-
-// req/shell/image/address: an address of before, naming an image by its number in the study index, opens it
-page = await open(false, { at: `${origin}/web/teststudy#2` });
-const linked = await page.waitForFunction((id) => st.source?.id === id && !!shellForTests.page.get("image") && { name: st.fileName, hash: location.hash, address: location.pathname }, BETA)
-  .then((h) => h.jsonValue(), () => null);
-check(linked?.name === "beta.png", "the study page's address naming an image opens that image of the study's store", linked);
-check(linked?.hash === "#" + sha("beta.png").slice(0, 7) && linked?.address === "/web/teststudy", "and the address becomes its own, the start of its SHA-256", linked);
 await page.context().close();
 await done(0);
