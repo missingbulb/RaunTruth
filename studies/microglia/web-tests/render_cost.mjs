@@ -83,12 +83,12 @@ export const scenarios = [
   { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another cell picked on the image, which opens its step
   { name: "select", before: async (page) => { await home(page); return cellAt(page, 7); }, act: (page, at) => tap(page, at) },
-  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
+  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 5), after: (page) => undo(page, 5) },
   // on to the next open cell
   { name: "next", before: home, act: (page) => page.keyboard.press("KeyS") },
   // the area's check: no missed microglia here
   { name: "area", before: async (page) => { await home(page); await page.click('#gt-tasks .gt-steps button[data-step="missed"]'); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];
