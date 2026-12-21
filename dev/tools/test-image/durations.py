@@ -2,7 +2,8 @@
 the seconds of each test's call, setup and teardown summed, to a tenth, for the tests taking over a quarter of a second.
 A time kept stays until a run finds it moved twice or more: runs differ by about a third, and a file rewritten for
 that noise on every refresh is a pull request's diff saying nothing.
-shard.py weighs the runners' groups by it; a test it does not name only counts as none.
+shard.py starts each runner's longest tests first by it, and the quick loop picks by it; a test it does not name only
+counts as none.
     python3 -m pytest ... --durations=0 > run.txt; python3 dev/tools/test-image/durations.py run.txt"""
 import re
 import sys
