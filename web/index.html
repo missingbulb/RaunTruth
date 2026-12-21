@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="study/study.css">
 <link rel="stylesheet" href="study/image/image_dialog.css">
 <link rel="stylesheet" href="study/image/image.css">
+<link rel="stylesheet" href="study/image/idle_tip_pictures.css">
 <link rel="stylesheet" href="study/image/depth_pickers.css">
 <link rel="stylesheet" href="study/truth/truth.css">
 <link rel="stylesheet" href="study/analysis/analysis.css">
@@ -99,7 +100,7 @@
     <section class="box foldable study-box" id="analysis-box">
       <div class="sec-head"><h2>Analysis</h2><button id="annotate-clear" class="link" type="button" hidden data-help="Take the analysis off the image, back to just after the image loaded">Unload analysis</button><button id="analysis-dl" class="head-icon" type="button" aria-haspopup="menu" hidden data-help="Download Analysis" aria-label="Download Analysis"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button><div id="analysis-dl-menu" class="pop" role="menu" aria-label="Download Analysis" hidden></div></div>
       <div id="mode-row"><button id="edit-mode" class="mode" type="button" hidden data-help="Edit mode: the model's handles, its edits, undo and the tasks">Enter Edit Mode</button></div>
-      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Areas <select id="gt-areas" data-help="How many areas the field is cut into: a bigger area is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
+      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Tiles <select id="gt-areas" data-help="How many tiles the field is cut into: a bigger tile is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
           <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume work" data-help="Resume work"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -169,7 +170,7 @@
     <slot-here data-slot-for="view-top"></slot-here>
     <div id="image-view">
       <div id="scroller">
-        <div id="empty"><div id="idle-tip" role="note" aria-labelledby="idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-n"></span></div><h3 id="idle-tip-title"></h3><div id="idle-tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><span class="tip-nav"><button id="idle-tip-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="idle-tip-next" class="link" type="button">Next tip ›</button></span><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-close" class="link" type="button">Don't show this again</button><button id="idle-tip-off" class="link" type="button">Turn tips off</button></span></div></div></div>
+        <div id="empty"><div id="idle-tip" class="tip-card" role="note" aria-labelledby="idle-tip-title" hidden><div class="tip-head"><span id="idle-tip-n"></span></div><h3 id="idle-tip-title"></h3><div id="idle-tip-demo" class="tip-demo" hidden></div><p id="idle-tip-text"></p><div class="tip-foot"><span class="tip-nav"><button id="idle-tip-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="idle-tip-next" class="link" type="button">Next tip ›</button></span><span class="tip-acts"><button id="idle-tip-show" class="link" type="button" hidden>Show me</button><button id="idle-tip-close" class="link" type="button">Don't show this again</button><button id="idle-tip-off" class="link" type="button">Turn tips off</button></span></div></div></div>
         <div id="stage" hidden><canvas id="base"></canvas><canvas id="shrunk" hidden></canvas><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ruler" xmlns="http://www.w3.org/2000/svg"></svg></div>
       </div>
       <div id="point-menu" class="pop" role="menu" data-screen="menu" hidden></div>
@@ -308,6 +309,10 @@
   </ul>
   <p id="report-msg" role="status"></p>
   <div class="dlg-row end"><span class="grow"></span><button id="report-dismiss" type="button" hidden data-help="Clear the red mark on the report icon without reporting">Dismiss errors</button><button id="report-cancel" type="button">Cancel</button><button id="report-go" type="button" class="primary">Continue</button></div>
+</dialog>
+<dialog id="tip-dlg" aria-labelledby="tip-dlg-n" data-starts="#tip-dlg-next" data-cancel="#tip-dlg-close">
+  <div class="tip-card"><div class="tip-head"><span id="tip-dlg-n"></span></div><h3 id="tip-dlg-title"></h3><div id="tip-dlg-demo" class="tip-demo" hidden></div><p id="tip-dlg-text"></p></div>
+  <div class="dlg-row"><button id="tip-dlg-prev" class="link" type="button" aria-label="Previous tip">‹</button><button id="tip-dlg-next" class="link" type="button">Next tip ›</button><span class="grow"></span><button id="tip-dlg-close" class="primary" type="button">Close</button></div>
 </dialog>
 <dialog id="history-dlg" aria-labelledby="history-title" data-starts="button[value=close]" data-cancel="button[value=close]">
   <form method="dialog">

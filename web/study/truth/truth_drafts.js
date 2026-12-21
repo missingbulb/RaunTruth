@@ -54,5 +54,5 @@ export function truthDrafts() {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 11, title: "Your work keeps itself", text: "Your annotations are kept on this device a moment after each edit. Open the image again and Continue picks up where you stopped.", needs: ["annotating"] },
+  { n: 11, title: "Your work keeps itself", text: "Your annotations are kept on this device a moment after each edit. Open the image again and Local, in the Analysis box, picks up where you stopped.", needs: ["annotating"] },
 ]);

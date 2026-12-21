@@ -42,5 +42,5 @@ export const imageAddress = {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 16, title: "Send this view", text: "The page's address names the open image, and its model once loaded: copy it to bring a colleague to the same view." },
+  { n: 16, title: "Send this view", text: "The page's address names the open image, and its model once loaded: copy it to bring a colleague to the same view.", demo: "address" },
 ]);

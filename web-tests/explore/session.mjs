@@ -8,8 +8,11 @@
 //       boots the world and prints the first look and DIR/page, the command a persona drives the session with:
 //   DIR/page look                                   a screenshot, and what can be used, numbered
 //   DIR/page act N --expect "..." [--choose "option"] [--at 0.5,0.5 [--to 0.8,0.8]] [--file png] [--confirm]
+//                  [--right | --double] [--by 80,0] [--holding Shift]
+//       --right and --double a right-click and a double-click; --by drags an edge so many pixels across and down;
+//       --holding a key held down through the action
 //   DIR/page type N "text" [--enter] --expect "..."
-//   DIR/page key K [--on N] --expect "..."          a key, anywhere or on a slider
+//   DIR/page key K [--on N] [--hold MS] --expect "..."   a key, anywhere or on a slider, or held down so long
 //   DIR/page hover N --expect "..."
 //   DIR/page back --expect "..."  |  reload --expect "..."
 //   DIR/page saw --as-expected yes|partly|no "what happened"
@@ -39,7 +42,7 @@ const IDLE = 30 * 60e3;
 
 function parse(argv) {
   const flags = {}, words = [];
-  const lone = new Set(["enter", "confirm"]);
+  const lone = new Set(["enter", "confirm", "right", "double"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { words.push(a); continue; }
@@ -81,7 +84,8 @@ const describe = (page, keys) => page.evaluate((keys) => {
       if (!where && box.tagName === "FOOTER") where = "the bottom bar";
     }
     const label = el.labels?.[0] ? clean(el.labels[0].innerText) : "";
-    const kind = tag === "CANVAS" ? "picture" : tag === "A" ? "link" : tag === "SELECT" ? "list" : tag === "TEXTAREA" ? "field"
+    const edge = !el.matches("button, a[href], input, select, textarea, canvas, summary, [role], [tabindex]") && /(col|row|ew|ns)-resize/.test(getComputedStyle(el).cursor);
+    const kind = edge ? "edge" : tag === "CANVAS" ? "picture" : tag === "A" ? "link" : tag === "SELECT" ? "list" : tag === "TEXTAREA" ? "field"
       : tag === "SUMMARY" ? "fold" : role === "tab" ? "tab" : /^(option|menuitem|treeitem)/.test(role) ? "row"
         : tag === "INPUT" ? ({ checkbox: "checkbox", radio: "choice", range: "slider", color: "colour", file: "file" }[type] || (/^(button|submit|reset)$/.test(type) ? "button" : "field")) : "button";
     const state = [];
@@ -93,12 +97,12 @@ const describe = (page, keys) => page.evaluate((keys) => {
     if (kind === "field") state.push(el.value ? `holds "${clean(el.value).slice(0, 40)}"` : el.placeholder ? `empty, hint "${clean(el.placeholder).slice(0, 40)}"` : "empty");
     if (kind === "slider") state.push(`at ${el.value} of ${el.min || 0} to ${el.max || 100}`);
     if (kind === "list") state.push(`now "${clean(el.selectedOptions[0]?.text)}"`);
-    const tipOn = el.title ? el : el.closest("[title]");
+    const tipOn = el.title || !edge ? (el.title ? el : el.closest("[title]")) : null;
     return {
       key, kind, where, state,
       text: clean(tag === "SELECT" || tag === "INPUT" || tag === "CANVAS" ? "" : el.innerText).slice(0, 70),
       name: clean(el.getAttribute("aria-label") || label).slice(0, 70),
-      tip: clean(tipOn?.title).slice(0, 140),
+      tip: clean(edge ? el.dataset.help : tipOn?.title).slice(0, 140),
       choices: tag === "SELECT" ? [...el.options].filter((o) => !o.disabled).map((o) => ({ label: clean(o.text), value: o.value })) : null,
       x: r.left, y: r.top, w: r.width, h: r.height,
     };
@@ -109,16 +113,17 @@ const describe = (page, keys) => page.evaluate((keys) => {
 const wordsOf = (d) => d.text || d.name || (d.kind === "picture" ? "" : d.tip.split(/[.:]/)[0]);
 // a control showing no words (an icon) is said so, with the name a screen reader or its tooltip gives it
 const WORDED = new Set(["field", "list", "slider", "checkbox", "choice", "colour", "file"]);
-const called = (d) => (d.kind === "picture" ? "the picture" : d.text || WORDED.has(d.kind) ? `${d.kind}${wordsOf(d) ? ` "${wordsOf(d)}"` : " with no label"}`
+const called = (d) => (d.kind === "picture" ? "the picture" : d.kind === "edge" ? `an edge${d.where ? ` of ${d.where}` : ""}` : d.text || WORDED.has(d.kind) ? `${d.kind}${wordsOf(d) ? ` "${wordsOf(d)}"` : " with no label"}`
   : `icon ${d.kind} showing no words${wordsOf(d) ? `, named "${wordsOf(d)}"` : ""}`);
 const line = (d) => {
   const extra = [];
   if (d.where === wordsOf(d)) d = { ...d, where: "" };
   if (d.text && d.name && d.name !== d.text) extra.push(`read out as "${d.name}"`);
-  if (d.tip && d.tip !== wordsOf(d)) extra.push(`tooltip "${d.tip}"`);
+  if (d.tip && (d.kind === "edge" || d.tip !== wordsOf(d))) extra.push(`tooltip "${d.tip}"`);
   if (d.state.length) extra.push(d.state.join(", "));
   if (d.choices) extra.push(`choices: ${d.choices.map((c) => `"${c.label}"`).join(", ")}`);
   if (d.kind === "picture") extra.push("click or drag on it");
+  if (d.kind === "edge") extra.push("drag it with --by");
   return `${called(d)}${extra.length ? ` (${extra.join("; ")})` : ""}${d.where ? `  [in: ${d.where}]` : ""}`;
 };
 
@@ -178,6 +183,7 @@ async function serve(flags) {
   const log = { persona: flags.persona || null, person: flags.person || null, goal: flags.goal || null, world: world.name, about: world.about,
     started: new Date().toISOString(), steps: [], notes: [] };
   let page, cdp, shown = null, looksTaken = 0, awaiting = null, current = null, ended = false;
+  const numbers = new Map();
   // the walk waiting for the step's action, and the command waiting for the step it asked to be done
   let give = null, stepDone = null, ready, isReady;
   const wait = () => { ready = new Promise((ok) => { isReady = ok; }); };
@@ -262,22 +268,24 @@ async function serve(flags) {
     const grey = now.controls.filter((c) => c.disabled && c.inScope);
     const all = await describe(page, [...usable, ...out, ...grey].map((c) => c.key));
     const of = (c) => all.find((d) => d && d.key === c.key);
-    const numbered = usable.map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x)).map((x, k) => ({ n: k + 1, ...x }));
+    // a control keeps the number it was first given for the session, listed where it stands now
+    const numbered = usable.map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x))
+      .map((x) => ({ n: numbers.get(x.c.key) ?? numbers.set(x.c.key, numbers.size + 1).get(x.c.key), ...x }));
     const id = String(++looksTaken).padStart(3, "0"), shot = path.join(seenDir, `look-${id}.png`), marked = path.join(seenDir, `look-${id}-numbered.png`);
     await page.screenshot({ path: shot });
     const scale = await page.evaluate(() => devicePixelRatio);
     const hasMarks = marks && sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x * scale, y: d.y * scale, w: d.w * scale, h: d.h * scale })) } });
-    const dialog = await page.evaluate(() => {
-      const d = [...document.querySelectorAll("dialog[open]")].filter((x) => x.matches(":modal")).at(-1);
+    const dialog = now.modal && await page.evaluate((key) => {
+      const d = document.querySelector(key);
       return d ? (d.querySelector("h1, h2, h3")?.innerText || d.getAttribute("aria-label") || "").trim() || "(untitled)" : null;
-    });
+    }, now.modal);
     const lines = [`Screenshot: ${shot}${hasMarks ? `\nThe same with each number drawn on what it names: ${marked}` : marks ? "" : " (look, to have each number drawn on it)"}`,
       `Browser tab's title: ${now.title}`];
     if (!now.app) lines.push("This is not the app any more: the browser shows another page. `back` returns to the app.");
     if (now.status) lines.push(`Status line at the bottom: "${now.status}"`);
     if (now.notice) lines.push(`A notice over the page: "${now.notice}"`);
     if (dialog) lines.push(`A dialog is open, "${dialog}": only what is in it can be used until it closes.`);
-    lines.push("", numbered.length ? "You can use:" : "Nothing on the page can be used right now.", ...numbered.map(({ n, d }) => `  ${n}. ${line(d)}`));
+    lines.push("", numbered.length ? "You can use (a control keeps its number while the session lasts):" : "Nothing on the page can be used right now.", ...numbered.map(({ n, d }) => `  ${n}. ${line(d)}`));
     if (grey.length) lines.push("", "Greyed out, cannot be used now:", ...grey.map(of).filter(Boolean).map((d) => `  - ${line(d)}`));
     if (out.length) lines.push("", "Links that leave the app, not followed in this session:", ...out.map(of).filter(Boolean).map((d) => `  - ${line(d)}`));
     shown = { numbered, shot, marked: hasMarks ? marked : null, text: lines.join("\n") };
@@ -325,7 +333,19 @@ async function serve(flags) {
     async act({ flags, words }) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
-      const kinds = kindOf(x.c), base = { key: x.c.key, text: x.c.text, file: flags.file in SAMPLES ? flags.file : "png", confirm: !!flags.confirm };
+      const kinds = kindOf(x.c), base = { key: x.c.key, text: x.c.text, file: flags.file in SAMPLES ? flags.file : "png", confirm: !!flags.confirm, ...(flags.holding ? { holding: flags.holding } : {}) };
+      const holding = flags.holding ? `, holding ${flags.holding}` : "";
+      if (flags.right || flags.double) {
+        const at = point(flags.at ?? "0.5,0.5");
+        if (!at) return refuse("a place on it is two numbers from 0 to 1, across then down: --at 0.3,0.6");
+        const kind = flags.right ? "rightclick" : "dblclick", how = flags.right ? "right-clicked" : "double-clicked";
+        return step({ ...base, kind, at }, `${how} ${called(x.d)}${kinds[0] === "canvas" ? ` at ${at}` : ""}${holding}`, flags.expect);
+      }
+      if (kinds[0] === "edge") {
+        const by = String(flags.by ?? "").split(",").map(Number);
+        if (by.length !== 2 || by.some((v) => !Number.isFinite(v))) return refuse("that is an edge: drag it with --by 80,0, so many pixels across then down");
+        return step({ ...base, kind: "edge", by }, `dragged ${called(x.d)} by ${by.join(",")}${holding}`, flags.expect);
+      }
       if (kinds[0] === "fill") return refuse("that is a field: type into it with  type N \"text\" --expect \"...\"");
       if (kinds[0] === "range") return refuse("that is a slider: move it with  key ArrowRight --on N --expect \"...\"  (ArrowLeft, Home, End too)");
       if (kinds[0] === "select") {
@@ -336,10 +356,10 @@ async function serve(flags) {
       if (kinds[0] === "canvas") {
         const at = point(flags.at ?? "0.5,0.5"), to = flags.to ? point(flags.to) : null;
         if (!at || (flags.to && !to)) return refuse("a place on the picture is two numbers from 0 to 1, across then down: --at 0.3,0.6");
-        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}) }, to ? `dragged on the picture from ${at} to ${to}` : `clicked the picture at ${at}`, flags.expect);
+        return step({ ...base, kind: to ? "drag" : "canvas", at, ...(to ? { to } : {}) }, (to ? `dragged on the picture from ${at} to ${to}` : `clicked the picture at ${at}`) + holding, flags.expect);
       }
       if (kinds[0] === "file") return step({ ...base, kind: "file" }, `gave ${called(x.d)} ${SAMPLES[base.file]}`, flags.expect);
-      return step({ ...base, kind: "click" }, `pressed ${called(x.d)}`, flags.expect);
+      return step({ ...base, kind: "click" }, `pressed ${called(x.d)}${holding}`, flags.expect);
     },
     async type({ flags, words }) {
       const x = control(words[0]);
@@ -349,6 +369,11 @@ async function serve(flags) {
     },
     async key({ flags, words }) {
       if (!words[0]) return refuse("name the key: key Escape --expect \"...\"");
+      if (flags.hold !== undefined) {
+        const hold = Number(flags.hold);
+        if (!(hold > 0 && hold <= 10e3)) return refuse("--hold takes how long to hold the key, in ms, up to 10000.");
+        return step({ kind: "key", press: words[0], hold }, `held the ${words[0]} key for ${hold} ms`, flags.expect);
+      }
       if (flags.on === undefined) return step({ kind: "key", press: words[0] }, `pressed the ${words[0]} key`, flags.expect);
       const x = control(flags.on);
       if (!x || kindOf(x.c)[0] !== "range") return refuse("--on takes the number of a slider from the last look.");

@@ -27,8 +27,11 @@ itself. If you catch yourself knowing something the screen did not show you, set
 - `{{PAGE}} act N --expect "<what I think will happen>"` presses thing number N. Other forms, each with `--expect`:
   `type N "text"` (add `--enter` to press Enter), `key Escape`, `key ArrowRight --on N` for a slider,
   `hover N`, `act N --choose "an option"` for a list, `act N --at 0.3,0.6` to click a place on a picture (across,
-  then down, from 0 to 1) and `--to 0.8,0.8` to drag there. When the computer's file picker would open, a sample
-  picture is chosen for you. `back` returns you if you land outside the application.
+  then down, from 0 to 1) and `--to 0.8,0.8` to drag there. `act N --right` right-clicks and `act N --double`
+  double-clicks (with `--at` on a picture); `act N --by 80,0` drags an edge so many pixels across and down;
+  `--holding Shift` keeps a key down through any act; `key 4 --hold 800` holds a key down that many ms. When the
+  computer's file picker would open, a sample picture is chosen for you. `back` returns you if you land outside the
+  application. A thing keeps its number for the whole session.
 - `{{PAGE}} saw --as-expected yes|partly|no "<what happened, in my words>"` says how the step went.
 - `{{PAGE}} note "<...>"` records a hesitation or a thought at any time.
 - `{{PAGE}} end` when you are done.

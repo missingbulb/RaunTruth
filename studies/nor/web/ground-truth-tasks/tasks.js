@@ -44,7 +44,7 @@ export function mount(shell, shared) {
   // A task per area of the image, then Submit; the open area's steps, its finalists and its look for missed NoRs, at its
   // head. The open step shows its current item; a verdict moves on to the next with none.
   /** @param {number} count */
-  const areaRows = (count) => Array.from({ length: count }, (_, a) => ({ key: W.areaKey(a), name: `Area ${a + 1}`, title: "Every node in the area decided, and the area checked for NoRs the finder missed" }));
+  const areaRows = (count) => Array.from({ length: count }, (_, a) => ({ key: W.areaKey(a), name: `Tile ${a + 1}`, title: "Every node in the tile decided, and the tile checked for NoRs the finder missed" }));
   /** @param {number | null} n */
   const rowsOf = (n) => areaRows(n == null ? /** @type {number} */ (AREAS.count()) ** 2 : n * n);
   // the walk moved: each a patch of the view state (model/walk.js)
@@ -133,7 +133,7 @@ export function mount(shell, shared) {
       state(a) {
       const [did, of] = steps[a];
       return { mark: did === of ? "done" : did ? "part" : "",
-        title: `Area ${a + 1}: ${did === of ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
+        title: `Tile ${a + 1}: ${did === of ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
     }, pick: /** @param {number} a */ (a) => go((all, p, s) => W.goArea(all, a, p, s)) });
   }, { same: w.shallow });
 

@@ -251,8 +251,8 @@ const tests = {
     assert.equal(N.describe(act({ type: 'set-lines', cand: 'c3', lines: { length: seg(1, 1, 1), red: seg(1, 1, 1) } }), 1, m), 'Moved the lines of #3');
     assert.equal(N.describe(act({ type: 'set-lines', cand: 'c3', lines: null }), 1, m), 'Reset the lines of #3');
     assert.equal(N.describe(act({ type: 'add', cand: 'u1', to: [812.4, 440.2] }), 1, m), 'Added a NoR at 812, 440');
-    assert.equal(N.describe(act({ type: 'check-area', area: 7, grid: 10, box: [280, 0, 320, 30], on: true }), 1, m), 'No missed NoRs in area 8');
-    assert.equal(N.describe(act({ type: 'check-area', area: 7, grid: 10, box: [280, 0, 320, 30], on: false }), 1, m), 'Took back no missed NoRs in area 8');
+    assert.equal(N.describe(act({ type: 'check-area', area: 7, grid: 10, box: [280, 0, 320, 30], on: true }), 1, m), 'No missed NoRs in tile 8');
+    assert.equal(N.describe(act({ type: 'check-area', area: 7, grid: 10, box: [280, 0, 320, 30], on: false }), 1, m), 'Took back no missed NoRs in tile 8');
     assert.equal(N.describe(act({ type: 'undecide', cand: 'c3' }), 1, m), 'Took back the verdict on #3');
     assert.equal(N.describe(act({ type: 'approve', cand: 'c9' }), 1, m), 'Approved a node');
     assert.equal(N.describe(act({ type: 'delete', cand: 'u1' }), 1, run(m, { type: 'delete', cand: 'u1' })), 'Deleted an added NoR', 'a removed NoR has no number left to name');

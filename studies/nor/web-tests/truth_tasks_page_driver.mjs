@@ -135,7 +135,7 @@ mustHold(s.cur === W[0].key && !s.back && s.open === "a" + W[0].a && s.step === 
 mustHold(!(await tagRows()).some(Boolean), "and the Model menu's Frame row is there and on", await tagRows());
 // req/nor/truth/tasks: the open area's row alone, then Submit; its steps at its head, each saying how far it has come
 const inFirst = W.filter((x) => x.a === W[0].a && x.t === "pass").length;
-mustHold(s.rows.length === 2 && s.rows[0] === `Area ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
+mustHold(s.rows.length === 2 && s.rows[0] === `Tile ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
   && JSON.stringify(s.steps) === JSON.stringify([`Finalists 0/${inFirst}`, "Missed to do"])
   && !s.rows.some((r) => /review/i.test(r)) && await page.$$eval("#tasks-box", (b) => !/\d+ of \d+/.test(b[0].textContent)), "the open area's row, its steps Finalists and Missed, then Submit", s);
 mustHold(await page.$$eval("#gt-counters > button", (c) => c.every((b) => b.hidden)), "no counter per area");
@@ -228,7 +228,7 @@ mustHold(!(await page.$("#show")) && await shown(page, "#model"), "the Model men
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 await page.click("#model summary");
 const rows = await rowsOf("#model");
-mustHold(JSON.stringify(rows) === JSON.stringify(["Frame the area", "Finalists", "Added NoRs"]), "Model's rows: Frame the area, Finalists, Added NoRs", rows);
+mustHold(JSON.stringify(rows) === JSON.stringify(["Frame the tile", "Finalists", "Added NoRs"]), "Model's rows: Frame the tile, Finalists, Added NoRs", rows);
 await page.click("#model summary");
 // a row clicked as a person clicks it, its menu opened first and closed after
 const toggle = async (label) => {
@@ -238,9 +238,9 @@ const toggle = async (label) => {
   await page.click(`${menu} summary`);
 };
 const hidden = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === "none"), sel);
-await toggle("Frame the area");
-mustHold(!(await frame()), "Frame the area off: no frame");
-await toggle("Frame the area");
+await toggle("Frame the tile");
+mustHold(!(await frame()), "Frame the tile off: no frame");
+await toggle("Frame the tile");
 await toggle("Finalists");
 mustHold(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`), "Finalists off: no outline on a waiting finalist");
 await toggle("Finalists");
@@ -415,7 +415,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, Markings 2, Area 4";
+const expectRows = async () => "Model 1, Markings 2, Tile 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => nor.state.forced.get(i) || null, i);
 let took;

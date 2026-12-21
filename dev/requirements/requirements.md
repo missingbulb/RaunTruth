@@ -2078,7 +2078,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-30: a study walked by areas (`req/shell/ground-truth/areas`) has a task per area, and
   the bar keeps a part per area, as wide as the area has steps and filled as far as they are done, a click on one going
-  there; the list shows the open area's row alone, "Area 23", no counter per area, and at the head of its work the
+  there; the list shows the open area's row alone, "Tile 23", no counter per area, and at the head of its work the
   area's steps, which the study names and the shell draws, each with how far it has come ("Finalists 2/5", "Missed
   to do"), the one on pressed and any opened by a click. A study not walked by areas keeps its tasks.
 
@@ -2326,7 +2326,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
-  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Area (in edit mode, while an area is open). Where what follows
+  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Tile (in edit mode, while a tile is open). Where what
+  follows
   says 3 for side by side, or 5 for 3D / 2D, it now reads so. The 3D view's Panning tile stands in line with the tiles
   under it, its icon's left edge on theirs and its key in its corner as theirs are. Test:
   `web-tests/test_image_layers_page.py`.
@@ -2611,21 +2612,30 @@ nobody has decided: what the page does there is not a requirement yet.
   study arrives, so the card never changes under the reader. The card says "Tip #n" at its top (never how many there are: they page round and round), the
   tip's title and text, keys drawn as key caps; its foot pages back and forward through the tips that fit ("Next tip"), offers "Show
   me" where the tip points at a control on screen, which rings that control for a few seconds and darkens nothing, and
-  "Don't show this again" and "Turn tips off". A tip with a demo shows a short loop drawn in the page's own style, still
-  while animations are off. Closed tips are the list the other tips keep ("Tips you have seen"); tips turned off is
+  "Don't show this again" and "Turn tips off". A tip about something a user may not have noticed, or that its words
+  alone leave hard to picture, carries a picture above its words, set by the owner on 2026-12-21: that part of the page
+  drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
+  what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
+  teaches an act worth watching (a key held, a drag, a right-click, a scroll); one that only points stands still.
+  Animations replace pictures and pictures replace words (the owner, 2026-12-21): a tip's words say only what its
+  picture cannot show, as tip 34's "Scroll up and down to zoom; sideways to roll." beside a mouse wheel turning each
+  way over the 3D view. While animations
+  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it
+  helps; a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the
+  list the other tips keep ("Tips you have seen"); tips turned off is
   Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
   loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
   `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
   </details>
 
-- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the area while areas are tagged; its right is the viewer's tools.
+- `req/shell/image/toolbar` The toolbar has no Show menu: the views are the keys legend's tiles; the shell's Model menu holds the controls a study declares as data, and Frame the tile while areas are tagged; its right is the viewer's tools.
   <details>
 
   Changed by the owner on 2026-12-19, looking at every study's Show and Model menus: "you can drop the '2d/3d' option
   unless a 3d image is showing", then "I don't think we need fancier words and random disabled buttons. And if there are
   only different views in that menu - we don't need them - it's already on the bottom left of the viewer." The Show
   menu is gone: its Markings, Model and 3D or 2D were the keys legend's tiles 2, 1 and 3 (`req/shell/image/markings-key`,
-  `req/shell/image/views-2d`), which stay. Its last item, Frame the area, is not a view: it moves to the top of the
+  `req/shell/image/views-2d`), which stay. Its last item, Frame the tile, is not a view: it moves to the top of the
   Model menu, the shell's, there only while the study tags areas (`req/shell/ground-truth/area-map`) and never greyed
   out; a study with no Model controls of its own shows the Model menu only while it is there. Test:
   `web-tests/test_study_contract.py`, `studies/nor/web-tests/test_truth_tasks_page.py`.
@@ -2638,7 +2648,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
   holding the same items in every study that uses that viewer: first in both, Markings (what is drawn over the image,
   on or off, on key 2, `req/shell/image/markings-key`; changed by the owner on 2026-11-29 back from Model, which it was
-  for a few hours of that day); then in the 2D viewer Frame the area (the ground-truth walk's,
+  for a few hours of that day); then in the 2D viewer Frame the tile (the ground-truth walk's,
   `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
@@ -4452,6 +4462,11 @@ nobody has decided: what the page does there is not a requirement yet.
   bubble with its ×. The history then marks the releases that are new. Its "Don't show the popup after updates"
   box turns that bubble off for good, a setting that follows the user and Settings also offers (owner, 2026-12-15)
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
+  A change that a tip of the empty viewer teaches ends with a link reading "Tip #N" (owner, 2026-12-21): it opens a
+  popup over the history holding that tip's card, its number, title, picture and words as the empty viewer draws
+  them, with Previous and Next tip paging through every tip of the page and Close. The `Version-history:` line names
+  its tips at its end, `(tip 34)` or `(tips 6, 34)`, words the 20 do not count; a change told before then names them
+  in [`web/version_history_tips.md`](../../web/version_history_tips.md), by its pull request.
   </details>
 
 - `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
@@ -5295,7 +5310,7 @@ nobody has decided: what the page does there is not a requirement yet.
   one row per measure the study's `study.json` counts (`req/setup/results`), named by the measure's key where the
   code gives it no title. The three settings are the settings
   file's (`req/shell/study/settings`), written as the Study sub-tab's are (`req/setup/settings`); the study page takes
-  them the next time the study comes in. Areas per image takes the counts the shell's Areas menu offers; a label left
+  them the next time the study comes in. Tiles per image takes the counts the shell's Tiles menu offers; a label left
   empty is refused. **Tentative**: the two counts are rows labelled Images with a model, its value "n of m", and Locked, its value
   the number; no row names where models live, which Sources says. Test: `web-tests/test_setup_settings_page.py`.
   </details>
@@ -5316,11 +5331,13 @@ nobody has decided: what the page does there is not a requirement yet.
   its other marks in the study's looks; the grid lies over it and the area holding the ring's middle is the one framed.
   A study with no such picture keeps the ring alone in the first area. Test: `web-tests/test_setup_settings_page.py`.
 
-  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Areas per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code
+  sets them, Tiles per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and
+  the preview draws them; nothing is written until the owner changes one.
 
   Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
   Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
-  actions that bring an image to fully tagged and ready to lock. **Areas per image**, how many areas the ground
+  actions that bring an image to fully tagged and ready to lock. **Tiles per image**, how many areas the ground
   truth's walk cuts an image into (`req/shell/ground-truth/areas`), taking the counts the shell's Areas menu offers,
   and **Ring colour**, the ring around the item being judged, are the settings file's (`req/shell/study/settings`),
   written as About's are (`req/setup/settings`); the study page takes them the next time the study comes in. Each

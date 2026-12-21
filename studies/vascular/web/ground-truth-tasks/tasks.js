@@ -91,7 +91,7 @@ function junctionCard(k, m, j) {
 function missedCard() {
   const card = /** @type {VascularPart['el']} */ (el)('div', { className: 'task-card' });
   card.dataset.key = 'missed';
-  card.append(/** @type {VascularPart['el']} */ (el)('p', {}, 'Look over the area for vessels the algorithm missed. Right-click the image where one runs to draw it.'));
+  card.append(/** @type {VascularPart['el']} */ (el)('p', {}, 'Look over the tile for vessels the algorithm missed. Right-click the image where one runs to draw it.'));
   return card;
 }
 
@@ -209,7 +209,7 @@ export function tasksBox(shell, submit) {
     if (!m || walk.area == null || walk.submit) return null;
     return { task: keyOf(walk.area), step: stepNow(m, walk, on()), item: current(m, walk, on())?.key ?? null };
   }
-  const rows = () => Array.from({ length: count(on()) }, (_, a) => ({ key: keyOf(a), name: `Area ${a + 1}`, title: 'Every line, point and junction in the area right' }));
+  const rows = () => Array.from({ length: count(on()) }, (_, a) => ({ key: keyOf(a), name: `Tile ${a + 1}`, title: 'Every line, point and junction in the tile right' }));
   T.list([], { pick, submit, tagging: tagged, itemsOf: (h) => itemsAt(model(), /** @type {Hit} */ (h), on()), go: goItem, current: openItem });
   T.list(null);
   T.areas.on(setGrid);
@@ -230,7 +230,7 @@ export function tasksBox(shell, submit) {
     const now = /** @type {Walk} */ (walk).submit ? null : /** @type {Walk} */ (walk).area;
     shell.viewer.areaMap({ n: /** @type {number} */ (T.areas.count()), now, pick: (/** @type {number} */ a) => go(io, on(), a === now ? null : a), state(/** @type {number} */ a) {
       const p = progress(m, a, on());
-      return { mark: p.done ? 'done' : p.did ? 'part' : '', title: `Area ${a + 1}: ${p.done ? 'done' : p.did ? `${p.did} of ${p.of} answers given` : 'not started'}${a === now ? '; click to leave it' : ''}` };
+      return { mark: p.done ? 'done' : p.did ? 'part' : '', title: `Tile ${a + 1}: ${p.done ? 'done' : p.did ? `${p.did} of ${p.of} answers given` : 'not started'}${a === now ? '; click to leave it' : ''}` };
     } });
   }
   // the current junction's options, under the cogwheel
@@ -283,7 +283,7 @@ export function tasksBox(shell, submit) {
       label($('area-ok'), 'Nothing else missing'); /** @type {HTMLButtonElement} */ ($('area-ok')).disabled = false;
       $('area-ok').dataset.help = 'Nothing else missing here';
     } else if (own) {
-      label($('area-ok'), 'Area done'); /** @type {HTMLButtonElement} */ ($('area-ok')).disabled = false;
+      label($('area-ok'), 'Tile done'); /** @type {HTMLButtonElement} */ ($('area-ok')).disabled = false;
       $('area-ok').dataset.help = 'Every task here done: on to the next area';
     }
     /** @type {Element} */ (work.querySelector('.hint')).textContent = open ? { doubts: 'Is each faint line a vessel?', junctions: 'Do the vessels meet here, or only pass each other at different depths?',

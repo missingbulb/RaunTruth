@@ -207,10 +207,11 @@ the Claudinite canon instead, where every repo gets it.
 
 ## The empty viewer's tips
 
-- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - add or update its
-  tip in the same change, in an `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered
-  next and never renumbered, its words put to the owner like any page text; `test_tips_cover_keys.py` fails a key left
-  without one. (feature-brings-tip)
+- **Adding or changing a feature a person uses on the page** (a control, a key, a way of working) - weigh whether a
+  tip would teach a person something they might miss, and where it would, add or update it in the same change, in an
+  `addTips([...])` beside the feature or in the study's `study.json` `tips`, numbered next and never renumbered, its
+  words put to the owner like any page text, and name it in the change's version history (`writing-version-history`);
+  `test_tips_cover_keys.py` fails a key left without one. (feature-brings-tip)
 
 ## The studies' storage
 

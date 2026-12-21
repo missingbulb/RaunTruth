@@ -18,7 +18,7 @@ export function mount(shell) {
     const m = modelOf(w.get()), gt = truthOf(m, shell.gt.count());
     if (!gt) return;
     shell.submitTruth({ count: gt.edits, items: shell.makesTruth ? /** @type {TruthCheck[]} */ (openList(m, onOf(shell))) : gt.items,
-      empty: "Correct the model first: approve or decline a vessel, judge a junction, do an area or draw a missed vessel." });
+      empty: "Correct the model first: approve or decline a vessel, judge a junction, do a tile or draw a missed vessel." });
   }
   const inspect = tasksBox(shell, submit);
   window.vascular = { ...window.vascular, tasks: inspect };

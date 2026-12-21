@@ -359,6 +359,11 @@ def test_a_refusal_the_world_caused_and_what_the_page_says_of_it_are_not_found_w
     assert any('cannot see this' in line for said in heard[5:] for line in said), 'the page said nothing of the refusal opened again, so the case proves nothing'
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
+def test_what_a_look_reads_of_a_wrapped_link_and_a_dialog_over_a_dialog():
+    r = run_driver(os.path.join(HERE, 'page_look_cases.mjs'), timeout=60, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 SESSION = os.path.join(HERE, 'session.mjs')
 
 
@@ -424,6 +429,92 @@ def test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after(tmp_
     # the dialog grows open: its frames are on a sheet, and the animation the page started is named
     assert opened['happened']['frames'] > 1 and os.path.getsize(opened['happened']['sheet']) > 0, opened['happened']
     assert opened['happened']['motions'], opened['happened']
+
+
+@pytest.mark.chromium_only
+def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
+    """What the novice runs of the tips could not do: drag an edge and double-click it, hold a key, right-click, drag
+    holding a key, use a dialog opened over another, follow a control by one number from look to look."""
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
+    judge = lambda: s.page('saw', '--as-expected', 'yes', 'it did')
+    try:
+        report = numbered(s.first, 'named "Report a problem"')
+        edge = numbered(s.first, 'edge')
+        code, said = s.page('act', edge, '--by', '80,0', '--expect', 'the left bar grows')
+        assert code == 0 and 'dragged' in said and 'did not take it' not in said, said
+        judge()
+        code, said = s.page('act', edge, '--double', '--expect', 'the left bar goes back')
+        assert code == 0 and 'double-clicked' in said and 'did not take it' not in said, said
+        judge()
+        code, said = s.page('key', '4', '--hold', '300', '--expect', 'nothing, no image is open')
+        assert code == 0 and 'held the 4 key for 300 ms' in said, said
+        judge()
+        # a dialog over a dialog: what is in the top one can be used
+        code, said = s.page('act', numbered(said, 'named "Resources"'), '--expect', 'what the page uses opens')
+        judge()
+        code, said = s.page('act', numbered(said, 'Make Available Offline"  [in: TestStudy]'), '--expect', 'a box to get ready offline')
+        assert 'A dialog is open, "Prepare for Offline"' in said and re.search(r'^\s+\d+\. .*\[in: Prepare for Offline\]', said, re.M), said
+        judge()
+        for _ in range(2):
+            code, said = s.page('key', 'Escape', '--expect', 'it closes')
+            judge()
+        # one control, one number, whatever opened and closed between
+        assert numbered(said, 'named "Report a problem"') == report, said
+        # right-click and a drag holding a key, on an image
+        code, said = s.page('act', numbered(said, 'named "Open from Google Drive"'), '--expect', 'the study folder')
+        judge()
+        code, said = s.page('act', numbered(said, 'two channels.tif'), '--expect', 'it is chosen')
+        judge()
+        code, said = s.page('act', numbered(said, 'button "Open"'), '--expect', 'the image opens')
+        judge()
+        picture = numbered(said, 'the picture')
+        code, said = s.page('act', picture, '--right', '--at', '0.5,0.5', '--expect', 'a menu')
+        assert code == 0 and 'right-clicked the picture at 0.5,0.5' in said and re.search(r'^\s+\d+\. row ', said, re.M), said
+        judge()
+        s.page('key', 'Escape', '--expect', 'the menu closes')
+        judge()
+        code, said = s.page('act', picture, '--at', '0.3,0.3', '--to', '0.6,0.6', '--holding', 'Shift', '--expect', 'the view slides')
+        assert code == 0 and 'holding Shift' in said and 'did not take it' not in said, said
+        judge()
+        log = s.log()
+    finally:
+        s.page('end')
+    kinds = [step['action'] for step in log['steps']]
+    assert {'kind': 'edge', 'by': [80, 0]}.items() <= kinds[0].items(), kinds[0]
+    assert kinds[1]['kind'] == 'dblclick' and {'kind': 'key', 'press': '4', 'hold': 300}.items() <= kinds[2].items(), kinds[1:3]
+    # the left bar's width, which the edge's drag changes and its double-click puts back, is kept
+    assert [c for c in log['steps'][0]['happened']['changed'] if c.startswith('storage.')], log['steps'][0]['happened']
+    assert kinds[-1]['holding'] == 'Shift' and kinds[-1]['kind'] == 'drag', kinds[-1]
+
+
+@pytest.mark.chromium_only
+def test_a_world_whose_images_are_tagged_or_cut_into_tiles_shows_them(tmp_path):
+    """The worlds a tip about tags or tiles is tried in: the tagged world's tags to filter by, and the tiles world's map,
+    a tile picked and begun, done once the count is checked in it, with key 4 held over it."""
+    s = Session(tmp_path / 't', '--world', 'tagged')
+    try:
+        code, said = s.page('act', numbered(s.first, 'named "Open from Google Drive"'), '--expect', 'the images, with their tags')
+        assert code == 0 and re.search(r'^\s+\d+\. button "damaged" ', said, re.M) and 'checked cohort A mouse01_slice03.png' in said, said
+    finally:
+        s.page('end')
+    s = Session(tmp_path / 's', '--world', 'tiles')
+    go = lambda listing, words, expect: s.page('act', numbered(listing, words), '--expect', expect)[1]
+    judge = lambda: s.page('saw', '--as-expected', 'yes', 'it did')
+    try:
+        said = go(s.first, 'named "Open from Google Drive"', 'the images'); judge()
+        said = go(said, 'mouse01_slice03.png', 'chosen'); judge()
+        said = go(said, 'button "Open"', 'it opens'); judge()
+        said = go(said, 'read out as "Start New"', 'edit mode'); judge()
+        said = go(said, 'button "Run algorithm"', 'counted'); judge()
+        assert len(re.findall(r'named "Tile \d: not started"', said)) == 9, said
+        said = go(said, 'named "Tile 5: not started"', 'the middle tile, framed'); judge()
+        assert 'named "Tile 5: begun"' in said, said
+        code, said = s.page('key', '4', '--hold', '300', '--expect', 'the whole image while held'); judge()
+        assert code == 0, said
+        said = go(said, 'checkbox "The count is right"', 'the tile is done'); judge()
+        assert 'named "Tile 5: done"' in said, said
+    finally:
+        s.page('end')
 
 
 @pytest.mark.chromium_only

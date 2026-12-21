@@ -347,7 +347,7 @@ Object.assign(tests, {
     const top = S.run(m, act({ type: 'area-done', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
     assert.equal(top.segments.find((x) => x.id === 3).verdict, 'accepted');
     assert.ok([...top.nodes.values()].every((x) => !x.width), 'a width nobody said stays unsaid');
-    assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Area 3 done');
+    assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Tile 3 done');
   },
   'the model is final once every area of the field is done, whatever the areas it was walked in (req/shell/ground-truth/final)'() {
     const done = (m, x0, y0, x1, y1, area = 0) => S.run(m, act({ type: 'area-done', area, box: { x0, y0, x1, y1 }, slices: [0, 3] }));

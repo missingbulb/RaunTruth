@@ -69,3 +69,29 @@ def test_the_kept_releases_each_name_their_pull_requests():
         assert vh.build_number(heading) and paragraphs, heading
         for p in paragraphs:
             assert vh.pull_requests(p), (heading, p)
+
+
+def test_a_change_names_the_tips_that_teach_it_at_its_lines_end():
+    log = [('Roll (#400)', 'Version-history: A sideways scroll rolls the 3D view. (tip 34)'),
+           ('Turn (#401)', 'Version-history: Drag to turn, Shift to slide. (tips 6, 34)')] + LOG[1:]
+    got = vh.resolve(vh.parse(DOC), log, '0.11008.24')[0]['changes']
+    assert got == [{'text': 'Drag to turn, Shift to slide.', 'tips': [6, 34]}, {'text': 'A sideways scroll rolls the 3D view.', 'tips': [34]}]
+
+
+def test_a_change_told_before_names_its_tips_by_its_pull_request():
+    tips = vh.parse_tips('# Tips\n\nProse.\n\n- #358: 1\n- #371: 2, 7\n')
+    assert tips == {358: [1], 371: [2, 7]}
+    got = vh.resolve(vh.parse(DOC), LOG, '0.11008.24', tips)
+    assert got[0]['changes'] == [{'text': 'The bubble no longer hides the version.', 'tips': [2, 7]}]
+    assert got[2]['changes'] == [{'text': 'Memory in the status bar, wrapped over two lines.', 'tips': [1]}]
+    # a change no tip teaches stays its words
+    assert got[1]['changes'] == ['The popup grows with its text.']
+
+
+def test_each_tip_the_history_names_is_a_tip_of_the_page():
+    import glob
+    import re
+    page = {int(n) for f in glob.glob(os.path.join(vh.ROOT, 'web', '**', '*.js'), recursive=True)
+            for n in re.findall(r'\{ n: (\d+),', open(f, encoding='utf-8').read())}
+    named = vh.parse_tips(open(vh.TIPS).read())
+    assert named and all(n in page for ns in named.values() for n in ns), (named, sorted(page))

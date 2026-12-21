@@ -91,7 +91,7 @@
     {"id": "skip", "keys": ["KeyS"], "control": "#task-skip", "when": ["tagging", "step"]}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a NoR, [J] says it is not, and [Space] says none was missed in this area.", "retires": {"keys": ["yes", "no", "none-missed"]}},
+    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a NoR, [J] says it is not, and [Space] says none was missed in this tile.", "retires": {"keys": ["yes", "no", "none-missed"]}},
     {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "retires": {"keys": ["back", "skip"]}}
   ]
 }

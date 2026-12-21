@@ -254,5 +254,5 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
 
 // its tips in the empty viewer (req/shell/image/tips)
 addTips([
-  { n: 12, title: "Going back in time", text: "Edit History lists every edit, the Common Model's in blue and this device's in orange; click a row to go back to it.", needs: ["annotating"] },
+  { n: 12, title: "Going back in time", text: "Edit History lists every edit, the Common Model's in blue and this device's in orange; click a row to go back to it.", needs: ["annotating"], demo: "history" },
 ]);

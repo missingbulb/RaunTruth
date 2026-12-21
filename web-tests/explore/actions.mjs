@@ -1,8 +1,8 @@
 // What a person could do next, and doing it (explore.mjs). The page's own controls, read by page_look.mjs: each
 // visible, enabled, reachable one inside the open modal dialog if there is one, as what a person does with its kind
-// (a click, typing into a field, a slider's keys, a choice of a list, a click or a drag on the image); keys pressed
-// anywhere; and the world's events (world.mjs). Each is weighted: never tried yet, up; brought up by the last step,
-// up; in a focus area, up; one that
+// (a click, typing into a field, a slider's keys, a choice of a list, a click or a drag on the image, a drag of an
+// edge); keys pressed anywhere; and the world's events (world.mjs). Each is weighted: never tried yet, up; brought up
+// by the last step, up; in a focus area, up; one that
 // destroys or discards, down; and drawn from a seeded random number, so a seed gives the same walk.
 import { STEP } from "../deadlines.mjs";
 
@@ -30,6 +30,7 @@ export function seeded(seed) {
 }
 
 export const kindOf = (c) => {
+  if (c.edge) return ["edge"];
   if (c.tag === "canvas") return ["canvas", "drag"];
   if (c.tag === "textarea" || (c.tag === "input" && ["", "text", "search", "url", "email", "number", "tel"].includes(c.type))) return ["fill"];
   if (c.type === "range") return ["range"];
@@ -111,6 +112,7 @@ export function choose(options, rnd) {
   if (a.kind === "select") a.value = pick.control.options[Math.floor(rnd() * pick.control.options.length)];
   if (a.kind === "canvas" || a.kind === "drag") a.at = [rnd(), rnd()].map((v) => Math.round(v * 1000) / 1000);
   if (a.kind === "drag") a.to = [rnd(), rnd()].map((v) => Math.round(v * 1000) / 1000);
+  if (a.kind === "edge") a.by = [Math.round((rnd() - 0.5) * 400), 0];
   if (a.kind === "event") a.n = Math.floor(rnd() * 1000);
   a.file = FILES[Math.floor(rnd() * FILES.length)];
   a.confirm = rnd() < 0.5;
@@ -119,8 +121,32 @@ export function choose(options, rnd) {
 
 export const destroys = (a) => DESTROYS.test(a.text || "");
 
-// the action done on the page; an event gives what it says it did
+// where on the page a place on a control is, [0..1] across and down the part of it a person sees: a picture zoomed past
+// its scroller, or past the window, is pressed where it shows
+async function placeOn(at, where) {
+  await at.scrollIntoViewIfNeeded({ timeout: QUICK });
+  const b = await at.evaluate((el) => {
+    let r = el.getBoundingClientRect(), [l, t, rt, bt] = [r.left, r.top, r.right, r.bottom];
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      if (getComputedStyle(e).overflow === "visible") continue;
+      const c = e.getBoundingClientRect();
+      [l, t, rt, bt] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(rt, c.right), Math.min(bt, c.bottom)];
+    }
+    [l, t, rt, bt] = [Math.max(l, 0), Math.max(t, 0), Math.min(rt, innerWidth), Math.min(bt, innerHeight)];
+    return rt - l >= 1 && bt - t >= 1 ? { x: l, y: t, width: rt - l, height: bt - t } : null;
+  }, null, { timeout: QUICK });
+  if (!b) throw new Error("the control went, or shows nowhere, before it could be pressed");
+  return { x: b.x + where[0] * b.width, y: b.y + where[1] * b.height, box: b };
+}
+
+// the action done on the page, a key held through it where it says one (Shift, say); an event gives what it says it did
 export async function perform(w, a, files) {
+  if (!a.holding) return act(w, a, files);
+  await w.page.keyboard.down(a.holding);
+  try { return await act(w, a, files); } finally { await w.page.keyboard.up(a.holding); }
+}
+
+async function act(w, a, files) {
   const page = w.page, at = a.key ? page.locator(a.key).first() : null;
   switch (a.kind) {
     case "click": return void await at.click({ timeout: QUICK });
@@ -131,28 +157,20 @@ export async function perform(w, a, files) {
     case "range": await at.focus({ timeout: QUICK }); return void await at.press(a.press, { timeout: QUICK });
     case "select": return void await at.selectOption(a.value, { timeout: QUICK });
     case "file": return void await at.setInputFiles(files[a.file], { timeout: QUICK });
-    case "canvas": case "drag": {
-      await at.scrollIntoViewIfNeeded({ timeout: QUICK });
-      // the part of it a person sees: a picture zoomed past its scroller, or past the window, is pressed where it shows
-      const b = await at.evaluate((el) => {
-        let r = el.getBoundingClientRect(), [l, t, rt, bt] = [r.left, r.top, r.right, r.bottom];
-        for (let e = el.parentElement; e; e = e.parentElement) {
-          if (getComputedStyle(e).overflow === "visible") continue;
-          const c = e.getBoundingClientRect();
-          [l, t, rt, bt] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(rt, c.right), Math.min(bt, c.bottom)];
-        }
-        [l, t, rt, bt] = [Math.max(l, 0), Math.max(t, 0), Math.min(rt, innerWidth), Math.min(bt, innerHeight)];
-        return rt - l >= 1 && bt - t >= 1 ? { x: l, y: t, width: rt - l, height: bt - t } : null;
-      }, null, { timeout: QUICK });
-      if (!b) throw new Error("the canvas went, or shows nowhere, before it could be pressed");
-      const [x, y] = [b.x + a.at[0] * b.width, b.y + a.at[1] * b.height];
-      if (a.kind === "canvas") return void await page.mouse.click(x, y);
-      await page.mouse.move(x, y); await page.mouse.down();
-      await page.mouse.move(b.x + a.to[0] * b.width, b.y + a.to[1] * b.height, { steps: 6 });
-      return void await page.mouse.up();
+    case "canvas": case "drag": case "rightclick": case "dblclick": case "edge": {
+      const p = await placeOn(at, a.at ?? [0.5, 0.5]), mouse = page.mouse;
+      if (a.kind === "canvas") return void await mouse.click(p.x, p.y);
+      if (a.kind === "rightclick") return void await mouse.click(p.x, p.y, { button: "right" });
+      if (a.kind === "dblclick") return void await mouse.dblclick(p.x, p.y);
+      const [tx, ty] = a.kind === "edge" ? [p.x + a.by[0], p.y + a.by[1]] : [p.box.x + a.to[0] * p.box.width, p.box.y + a.to[1] * p.box.height];
+      await mouse.move(p.x, p.y); await mouse.down();
+      await mouse.move(tx, ty, { steps: 6 });
+      return void await mouse.up();
     }
     case "hover": return void await at.hover({ timeout: QUICK });
-    case "key": return void await page.keyboard.press(a.press);
+    case "key":
+      if (!a.hold) return void await page.keyboard.press(a.press);
+      return void await page.keyboard.press(a.press, { delay: a.hold });
     case "event": return await w.events[a.event].run(a.n);
   }
   throw new Error("no such kind of action: " + a.kind);

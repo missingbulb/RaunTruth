@@ -49,6 +49,6 @@ assert.deepEqual(settle(model, field, ui({ task: "c:u9", area: 0 }), study()), {
 const a = areas(walk(one, field), N);
 assert.deepEqual([a[0].cands, a[0].candsDone, a[0].checked, a[1].done], [2, 1, false, false]);
 const pr = progress(one, walk(one, field), N * N);
-assert.deepEqual(pr.items.map((x) => x.text), ["Decide every fragment: 2 left", "Check every area for missed vessels: 4 of 4 left"]);
+assert.deepEqual(pr.items.map((x) => x.text), ["Decide every fragment: 2 left", "Check every tile for missed vessels: 4 of 4 left"]);
 assert.equal(pr.state, "part");
 console.log("ok");

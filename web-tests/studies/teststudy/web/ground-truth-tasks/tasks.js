@@ -1,6 +1,7 @@
 // TestStudy's ground-truth controls: its tasks, checking the count and its marks, each mark an item of the second
 // (req/shell/ground-truth/selection), the open one the tagger's choice, else the first not done, open once there is a
-// count and the tagger tags; the count's tick; and the count with no mark, before any run.
+// count and the tagger tags; the count's tick; the tiles, where the study file cuts images into them; and the count with no
+// mark, before any run.
 import { final, document as docOf } from "../model/gt_actions.js";
 import { openTask, selectedMark, progress } from "../model/marks.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
@@ -37,6 +38,29 @@ export function mount(shell, { THRESHOLD }) {
     const body = shell.tasks.open(key)?.querySelector(".task-body");
     if (body) body.append($("#fx-check"), $("#fx-marks-tools"));
   }, { same: w.shallow });
+  // the tiles the study file cuts an image into, where it cuts it (req/shell/ground-truth/area-map,
+  // req/shell/analysis/area-key): their map while tagging, a tile picked framed, which key 4 leaves for the whole image;
+  // a tile begun once picked, done once the count is checked with it open
+  let tile = null;
+  const begun = new Set(), done = new Set(), AREAS = shell.tasks.areas;
+  const tiles = (s) => ({ on: !!s.ui.tagging && !!s.page.image && (s.ui.areas ?? 0) > 1, n: s.ui.areas, W: s.page.image?.W, H: s.page.image?.H });
+  const drawTiles = ({ on, n, W, H }) => {
+    if (!on) {
+      if (tile != null) { tile = null; shell.area.current(null); }
+      return shell.viewer.areaMap(null);
+    }
+    const said = (a) => (done.has(a) ? "done" : begun.has(a) ? "begun" : "not started");
+    shell.viewer.areaMap({ n, now: tile, state: (a) => ({ mark: done.has(a) ? "done" : begun.has(a) ? "part" : "", title: `Tile ${a + 1}: ${said(a)}` }),
+      pick(a) {
+        tile = a; begun.add(a);
+        const box = AREAS.box(a, W, H);
+        shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit()));
+        shell.viewer.frame(box, 0.6);
+        drawTiles(tiles(w.get()));
+      } });
+  };
+  w.watch("tiles", tiles, drawTiles, { same: w.shallow });
+  w.watch("tile-done", (s) => final(s.model), (checked) => { if (checked && tile != null) { done.add(tile); drawTiles(tiles(w.get())); } });
   $("#fx-done").onchange = () => { if (!shell.gt.act({ type: "check", on: $("#fx-done").checked })) $("#fx-done").checked = final(model()); };
   return {
     // the count with no mark, before any run

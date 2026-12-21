@@ -24,3 +24,11 @@
 - **Mechanism:** the same coded work check; it reads study names through the studies-stay-home
   matcher, so the two never disagree on what names a study.
 - **Landed:** #1604
+
+## 2026-12-21 · strengthened · a change adding a page tip names it; tip numbers are not words
+- **Source:** the owner, on #1748 (feature-brings-tip).
+- **Reason:** a tip added unlinked is missing from the history for good, as an untold change is.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the same check, comparing the tips listed in the change's page scripts with the
+  merge base's.

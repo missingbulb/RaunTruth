@@ -38,7 +38,7 @@
     {"kind": "toggle", "key": "bbb-show-gt-added", "label": "Added vessels", "shows": "annotating", "title": "The vessels you added where the algorithm missed one"}
   ],
   "tips": [
-    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a vessel, [J] says it is not, and [Space] says none was missed in this area.", "retires": {"keys": ["yes", "no", "none-missed"]}},
+    {"n": 101, "title": "Judge by keys", "text": "[F] says it is a vessel, [J] says it is not, and [Space] says none was missed in this tile.", "retires": {"keys": ["yes", "no", "none-missed"]}},
     {"n": 102, "title": "Back or skip", "text": "[Backspace] goes back one item; [S] skips this one for now.", "retires": {"keys": ["back", "skip"]}}
   ]
 }

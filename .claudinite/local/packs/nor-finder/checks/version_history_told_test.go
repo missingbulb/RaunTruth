@@ -72,6 +72,9 @@ func TestTheLastLineIsAtMostTwentyWords(t *testing.T) {
 	want(t, toldFindings(t, []string{"web/study/shell.js"}, words(20)))
 	// the last line is the one kept, so an earlier long one is no matter
 	want(t, toldFindings(t, []string{"web/study/shell.js"}, words(21), words(3)))
+	// the tips named at the line's end are a link, not words a user reads
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, strings.TrimSuffix(words(20), "\n")+" (tips 6, 34)\n"))
+	want(t, toldFindings(t, []string{"web/study/shell.js"}, strings.TrimSuffix(words(21), "\n")+" (tip 34)\n"), `\b21 words`)
 }
 
 // the engine gives the messages newest first, the commits oldest first: the line kept is the newest commit's
@@ -87,4 +90,29 @@ func TestTheNewestCommitsLineIsTheOneKept(t *testing.T) {
 	}
 	want(t, told("New\n\nVersion-history: The bubble shows.\n", "Old\n\n"+long))
 	want(t, told("New\n\n"+long, "Old\n\nVersion-history: The bubble shows.\n"), `\b21 words`)
+}
+
+// a change adding a tip of the page links it from its version history
+func TestATipAddedIsNamedAtTheLinesEnd(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "web"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tips := "addTips([\n  { n: 6, title: \"Turning\", text: \"Drag.\" },\n  { n: 34, title: \"Rolling\", text: \"Scroll.\" },\n]);\n"
+	if err := os.WriteFile(filepath.Join(root, "web", "viewer.js"), []byte(tips), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(msg string) []string {
+		f := &checksdk.Fake{ChangedFiles: []string{"web/viewer.js"}, Messages: []string{msg},
+			Base: map[string]string{"web/viewer.js": "addTips([\n  { n: 6, title: \"Turning\", text: \"Drag.\" },\n]);\n"}}
+		var out []string
+		for _, x := range versionHistoryTold(f.Repo(root)) {
+			out = append(out, x.Sentence)
+		}
+		return out
+	}
+	want(t, run("Roll\n\nVersion-history: A sideways scroll rolls the 3D view. (tip 34)\n"))
+	want(t, run("Roll\n\nVersion-history: Scrolling rolls it. (tips 6, 34)\n"))
+	want(t, run("Roll\n\nVersion-history: A sideways scroll rolls the 3D view.\n"), `\btip 34\b`)
+	want(t, run("Roll\n\nVersion-history: none\n"), `\btip 34\b`)
 }
