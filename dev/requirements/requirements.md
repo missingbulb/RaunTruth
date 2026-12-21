@@ -4330,7 +4330,7 @@ nobody has decided: what the page does there is not a requirement yet.
   What the browser keeps carries over as a reload would keep it (who is signed in, the theme, the
   user's choices, the images kept here), and so do the tab's own measures in the status bar. Test:
   `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the longest path of the shell's
-  study and of each study `shell-states.json` names under `switches` ends by going to another study and back, the
+  study and of each study whose `states.json` says why it `switch`es ends by going to another study and back, the
   study back compared with a fresh load of its address (set by the owner on 2026-11-20, in place of every path: the
   other paths' last states add little the first does not; narrowed to those studies, and to the study back, on
   2026-12-21).
@@ -5782,7 +5782,7 @@ nobody has decided: what the page does there is not a requirement yet.
   opening the image, or the z-stack a path loads, and the study's own Python answering its calls once it takes its
   first step, signed in as an account the study is shown to, and at every state, the study's calls answered, reads each element as shown,
   disabled, held offline, folded or gone. After its last state, back online first, the longest path (the first of
-  the longest) of the shell's study and of each study the rules name under `switches` (vascular, whose 3D view
+  the longest) of the shell's study and of each study whose own `states.json` says `switch` (vascular, whose 3D view
   leaves with it, and the Image Viewer, of no stage; set on 2026-12-21, in place of every study) goes to another
   study and back (`req/shell/study/switch-in-place`), and the page back must be what a fresh load of that address
   shows in the same browser: the whole page read element by element and the shell's own state, leaving out what

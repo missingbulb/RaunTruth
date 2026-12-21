@@ -1,4 +1,5 @@
 {
+  "switch": "the Image Viewer, a study of no stage",
   "about": "The Image Viewer in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements are its image browser's, in the Open Image dialog (req/viewer/image-browser), grafted under the shell's Load after the Google Drive button; its paths walk the shell's elements, as dev/requirements/shell-states.json gives them, on a study with no stage that opens images from the computer as well as from Drive, and shows a z-stack in 3D.",
   "grafts": [
     {"under": "Load", "after": "Google Drive button", "tree": [

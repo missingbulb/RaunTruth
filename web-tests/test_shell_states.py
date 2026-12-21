@@ -26,7 +26,6 @@ PAGE = {
     'vars': {'stage': ['Develop'], 'signedIn': [True], 'annotating': [False, True], 'image': ['none', 'local'],
              'counted': [False, True], 'selected': ['nothing']},
     'roots': {'acme': {'stage': 'Develop', 'signedIn': True}},
-    'switches': {'acme': 'the shell'},
     'paths': [{'root': 'acme', 'actions': ['load', 'count', 'scratch']}],
     'tree': [
         {'name': 'Box', 'select': '#box', 'box': True, 'req': 'req/checks/shell-states',
@@ -364,19 +363,20 @@ def test_a_studys_own_paths_are_computed_apart_from_the_shells():
     assert set(both) == {'acme', 'other'} and set(alone) == {'acme'}
 
 
-def test_each_study_the_rules_name_goes_away_and_back_once_after_its_longest_path():
-    """req/shell/study/switch-in-place, walked once in each study the rules name: the first of its longest paths;
-    a study they do not name, never."""
-    two = {**OTHER, 'paths': [{'root': 'own root', 'actions': ['load']}, {'root': 'own root', 'actions': ['load', 'scratch']},
+def test_the_shells_study_and_each_study_saying_switch_go_away_and_back_once_after_its_longest_path():
+    """req/shell/study/switch-in-place, walked once in the shell's study and in each study whose states.json says
+    why it switches: the first of its longest paths; a study that does not say, never."""
+    two = {**OTHER, 'switch': 'a study', 'paths': [{'root': 'own root', 'actions': ['load']}, {'root': 'own root', 'actions': ['load', 'scratch']},
                               {'root': 'own root', 'actions': ['load', 'count']}]}
-    rules = {**copy.deepcopy(PAGE), 'switches': {'acme': 'the shell', 'other': 'a study'}}
-    files, _ = shell_states.build(rules, {'acme': ACME, 'other': two, 'third': {**two, 'study': {**ACME['study'], 'title': 'Third'}}})
+    rules = copy.deepcopy(PAGE)
+    third = {k: v for k, v in two.items() if k != 'switch'}
+    files, _ = shell_states.build(rules, {'acme': ACME, 'other': two, 'third': {**third, 'study': {**ACME['study'], 'title': 'Third'}}})
     assert [p.get('switch', False) for p in files['other']['paths']] == [False, True, False]
     assert [p.get('switch', False) for p in files['acme']['paths']] == [True]
     assert not any(p.get('switch') for p in files['third']['paths'])
-    # a study named that walks no paths is a mistake in the rules, not a switch quietly skipped
+    # a study saying it switches that walks no paths is a mistake in its states.json, not a switch quietly skipped
     with pytest.raises(AssertionError, match='no paths to switch from'):
-        shell_states.build({**rules, 'switches': {**rules['switches'], 'fourth': 'none'}}, {'acme': ACME, 'other': two})
+        shell_states.build(rules, {'acme': ACME, 'other': two, 'fourth': {**OTHER, 'switch': 'none', 'paths': []}})
 
 
 def test_a_study_grafts_its_elements_where_it_names():

@@ -6,11 +6,11 @@ import shutil
 import sys
 
 import pytest
+from census_listings import listed_once
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
 import host_census  # noqa: E402 - found in its folder, once that is on the path
-from census_listings import listed_once  # noqa: E402
 
 pytestmark = pytest.mark.full
 
