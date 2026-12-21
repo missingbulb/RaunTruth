@@ -221,6 +221,8 @@ const signIn = account({
     if (!signIn.signedIn()) forgetReadSignedIn();
     if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
     showAccess(); selector.readMembers().then(selector.draw);
+    // a tip for the signed-out, or for those signed in, follows who is
+    idle.redraw();
   }),
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)

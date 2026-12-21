@@ -17,6 +17,7 @@ import { frames, viewDrawn } from "./page_frames.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { orMissed, until } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
+import { helpTip } from "./help_tip.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -334,6 +335,14 @@ try {
         corner: r.left > t.left + t.width / 2 && r.top < t.top + t.height / 2 && r.bottom > t.top && r.left < t.right };
     });
     check(key && key.text === "shift" && key.shown && key.corner, `"shift" sits in the Panning icon's top right corner: ${JSON.stringify(key)}`);
+    const helped = await helpTip(page, "#v3-pan");
+    const covers = await page.evaluate(() => {
+      const t = $("#tip").getBoundingClientRect();
+      return [...document.querySelectorAll("#keys-legend .key-tile, #keys-legend button")].filter((k) => k.id !== "v3-pan" && k.checkVisibility()).map((k) => ({ id: k.id, r: k.getBoundingClientRect() }))
+        .filter(({ r }) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top).map(({ id }) => id);
+    });
+    check(helped.text && !covers.length, `the Panning tile's help covers none of the keys beside it: ${JSON.stringify({ helped, covers })}`);
+    await page.mouse.move(...mid);
     const d0 = await drag();
     check(d0.turned && !d0.panned, `with panning off a drag turns the view: ${JSON.stringify(d0)}`);
     await page.click("#v3-pan");

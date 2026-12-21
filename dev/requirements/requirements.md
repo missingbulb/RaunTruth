@@ -154,7 +154,8 @@ nobody has decided: what the page does there is not a requirement yet.
   **Remember this choice** below them, unticked. Ticked, the answer stands: signed in, the next
   visits open signed in with no popup, and anonymously, with no popup either, but a tip beside the
   avatar suggesting signing in to keep the settings on every device and reach the user's data files
-  as themselves, until closed (`req/shell/account/settings` lists it with the tips). Unticked, the popup comes back on the
+  as themselves, until closed by its × (`req/shell/account/settings` lists it with the tips); a press anywhere else puts
+  it, like every tip bubble, away for that visit only. Unticked, the popup comes back on the
   next visit, signed in or not; there Continue anonymously signs out as the menu's Sign out does,
   and Sign in with Google goes on as the user signed in. A remembered answer the sign-in on this
   device contradicts (anonymous, yet signed in from another tab) is asked again. Signing in from the

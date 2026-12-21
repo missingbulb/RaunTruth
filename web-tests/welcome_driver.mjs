@@ -119,6 +119,11 @@ try {
   }));
   const moved = await signInTip(a.page);
   check(moved && moved.inside && moved.under && moved.arrow, "the tip follows the avatar when the window narrows: " + JSON.stringify(moved));
+  // a press anywhere else puts it away for this visit, and the next visit offers it again
+  await a.page.mouse.click(300, 400);
+  check(!(await signInTip(a.page)), "a press elsewhere on the page puts the tip away");
+  await a.open();
+  check(!!(await signInTip(a.page)), "and the next visit offers it again, as only its × closes it for good");
   await a.page.click('.tip-bubble[data-tip="sign-in"] .x');
   await a.open();
   check(!(await popup(a.page)) && !(await signInTip(a.page)), "the tip, once closed, does not come back");

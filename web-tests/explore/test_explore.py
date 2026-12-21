@@ -432,6 +432,17 @@ def test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after(tmp_
 
 
 @pytest.mark.chromium_only
+def test_a_hover_waits_for_the_help_it_opens_and_says_it(tmp_path):
+    """A control's help opens only once the pointer has rested on it: the step after a hover waits for it, and the look
+    says what the help box shows."""
+    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
+    try:
+        code, said = s.page('hover', numbered(s.first, 'named "Report a problem"'), '--expect', 'it says what it does')
+        assert code == 0 and 'A help box shows: "Report a problem: opens a new GitHub issue' in said, said
+    finally:
+        s.page('end')
+
+
 def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
     """What the novice runs of the tips could not do: drag an edge and double-click it, hold a key, right-click, drag
     holding a key, use a dialog opened over another, follow a control by one number from look to look."""

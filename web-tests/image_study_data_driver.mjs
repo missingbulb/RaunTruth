@@ -253,6 +253,13 @@ await page.click("#areas-damaged-mark");
 check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")), "Mark starts a lasso on the image");
 await page.keyboard.press("Escape");
 check(await page.evaluate(() => !document.querySelector(".lassoing")), "Esc gives the lasso up");
+{
+  const a = areasWrites("acme.png");
+  await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 4);
+  check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")) && areasWrites("acme.png") === a,
+    "a drag that rings no area leaves the lasso armed for another try, nothing written", { writes: areasWrites("acme.png") - a });
+  await page.keyboard.press("Escape");
+}
 w0 = studyWrites();
 let a0 = areasWrites("acme.png");
 await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);

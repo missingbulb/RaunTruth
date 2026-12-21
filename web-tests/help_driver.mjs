@@ -9,7 +9,7 @@ import { EARLY } from "./early_messages.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
-import { idle } from "./page_until.mjs";
+import { idle, orMissed } from "./page_until.mjs";
 import { helpTip } from "./help_tip.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
@@ -117,5 +117,24 @@ for (const id of ["crowded", "at-edge", "roomy"]) { placed[id] = await helpTip(p
 await mustHold(placed.crowded.side === "below" && placed.crowded.inside, "a help that would cover the controls in its row opens below", placed.crowded);
 await mustHold(placed["at-edge"].side === "below" && placed["at-edge"].inside, "a help with no room to its right opens below", placed["at-edge"]);
 await mustHold(placed.roomy.side === "right" && placed.roomy.inside, "a help with room to its right, nothing beside it, opens there", placed.roomy);
+
+// a press that brings another control under a pointer left still: that control's help waits for the pointer to move
+await page.evaluate(() => {
+  document.querySelector("#help-rows").remove();
+  const at = Object.assign(document.createElement("button"), { id: "swaps", textContent: "Swap" });
+  at.style.cssText = "position: fixed; left: 300px; top: 400px; width: 80px; height: 30px; z-index: 5;";
+  at.onclick = () => {
+    const slid = Object.assign(document.createElement("button"), { id: "slid", textContent: "Slid" });
+    slid.style.cssText = at.style.cssText; slid.dataset.help = "A help on what slid under the pointer.";
+    at.replaceWith(slid);
+  };
+  document.body.append(at);
+});
+await page.click("#swaps");
+const stillShown = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: 1000 }));
+await mustHold(!stillShown, "a control that comes under a pointer left still after a press shows no help", await page.textContent("#tip"));
+await page.mouse.move(342, 416);
+const moved = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: 1000 }));
+await mustHold(!!moved, "once the pointer moves on it, it does", await page.evaluate(() => ({ el: document.elementFromPoint(342, 416)?.id, hover: document.querySelector("#slid")?.matches(":hover"), tip: document.querySelector("#tip").textContent, help: document.querySelector("#slid")?.dataset.help })));
 
 await browser.close(); server.close(); process.exit(0);

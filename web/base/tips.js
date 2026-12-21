@@ -45,6 +45,12 @@ export function tips({ readJSON, writeJSON }) {
       setHTML(t, html`<span></span><button type="button" class="x" aria-label="Close">×</button>`);
       /** @type {HTMLElement} */ (t.querySelector(".x")).onclick = () => closeTip(id);
       document.body.append(t);
+      // a press elsewhere puts it away for this visit; only its × closes it for good
+      const bubble = t, away = (/** @type {PointerEvent} */ e) => {
+        if (bubble.contains(/** @type {Node} */ (e.target))) return;
+        document.removeEventListener("pointerdown", away, true); bubble.remove();
+      };
+      document.addEventListener("pointerdown", away, true);
     }
     /** @type {HTMLSpanElement} */ (t.querySelector("span")).textContent = text;
     popup(t, { anchor, gap: 10 });
