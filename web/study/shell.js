@@ -2048,7 +2048,7 @@ addTips([
   { n: 2, title: "The image bare", text: "Hold [2] to see the image without what is drawn over it; let go and it is back.", needs: ["model", "keyboard"], retires: { keys: ["markings-key"] }, demo: "markings" },
   { n: 3, title: "A stack in 3D", text: "On a stack, hold [3] to switch between the 3D view and the flat one. A click keeps it.", needs: ["keyboard"], retires: { keys: ["swap-key"] }, demo: "stack" },
   { n: 4, title: "The whole image", text: "While you work an area, hold [4] to see the whole image; let go to come back to your area.", needs: ["areas", "keyboard"], retires: { keys: ["area-key"] }, demo: "whole" },
-  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the image's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
+  { n: 7, title: "Keys on show", text: "The keys that act right now are listed at the viewer's bottom left, and each can be clicked too.", needs: ["model"], demo: "keys" },
   { n: 8, title: "Blink the markings", text: "Tap [2] quickly, again and again: the markings blink, and what the model missed stands out.", needs: ["model", "keyboard"], demo: "blink" },
   { n: 9, title: "Where am I?", text: "Lost inside an area? Tap [4] for the whole image, and straight back.", needs: ["areas", "keyboard"], demo: "whole" },
 ]);
