@@ -1,4 +1,5 @@
 {
+"studies/nor/algorithm-tests/test_nor_damaged.py::test_no_spot_is_made_of_damaged_pixels[fill]": 0.3,
 "studies/nor/algorithm-tests/test_speedups.py::test_hmax_above_matches_h_maxima": 5.4,
 "studies/nor/algorithm-tests/test_speedups.py::test_median_matches_numpy": 0.4,
 "studies/nor/web-tests/test_drive_dialog.py::test_select_then_open_and_thumbnails_without_reading_drive": 2.4,
