@@ -34,6 +34,7 @@ def page_file(rel):
 # every comment and token of each text, by TypeScript's own parser, which tells a regex or a template's ${} from a string
 SCAN = r'''
 const ts = require(process.argv[1]);
+const { createHash } = require("crypto");
 const texts = JSON.parse(require("fs").readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(texts.map((text) => {
   const file = ts.createSourceFile("page.js", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -45,16 +46,17 @@ process.stdout.write(JSON.stringify(texts.map((text) => {
     if (node.kind !== ts.SyntaxKind.JSDoc && node.kind !== ts.SyntaxKind.EndOfFileToken) tokens.push(node.getText(file));
   };
   visit(file);
-  return { comments: [...comments].sort((a, b) => a[0] - b[0]), tokens };
+  const code = createHash("sha256").update(JSON.stringify(tokens)).digest("hex");
+  return { comments: [...comments].sort((a, b) => a[0] - b[0]), code };
 })));
 '''
 TYPESCRIPT = os.path.join(ROOT, 'web-tests', 'node_modules', 'typescript')
 
 
 def scanned(texts):
-    """For each text, its comments as (start, end) and its tokens of code, comments and spacing left out."""
+    """For each text, its comments as (start, end) and a hash of its tokens of code, comments and spacing left out."""
     run = subprocess.run(['node', '-e', SCAN, TYPESCRIPT], input=json.dumps(texts), capture_output=True, text=True, check=True)
-    return [{'comments': [tuple(c) for c in f['comments']], 'tokens': f['tokens']} for f in json.loads(run.stdout)]
+    return [{'comments': [tuple(c) for c in f['comments']], 'code': f['code']} for f in json.loads(run.stdout)]
 
 
 def untyped_block(block):
@@ -116,12 +118,14 @@ def without_requirements(text):
 
 
 def remove(root=ROOT, files=None):
-    """Takes the types out of the repo at root; files, the repo's files, where root is not itself a checkout."""
+    """Takes the types out of the repo at root; files, the repo's files, where root is not itself a checkout. Returns
+    each page file's scan from before, by its path."""
     files = tracked(root) if files is None else files
     present = [rel for rel in files if os.path.isfile(os.path.join(root, rel))]
     page = [rel for rel in present if page_file(rel)]
     texts = [open(os.path.join(root, rel), encoding='utf-8').read() for rel in page]
-    for rel, text, scan in zip(page, texts, scanned(texts)):
+    scans = scanned(texts)
+    for rel, text, scan in zip(page, texts, scans):
         new = untyped(text, scan['comments'])
         if new != text:
             open(os.path.join(root, rel), 'w', encoding='utf-8').write(new)
@@ -137,6 +141,7 @@ def remove(root=ROOT, files=None):
     text = open(lib, encoding='utf-8').read()
     open(lib, 'w', encoding='utf-8').write(re.sub(r"\('typescript', '[^']*'\),?\s*", '', text))
     shutil.rmtree(os.path.join(root, 'dev', 'tools', 'types'), ignore_errors=True)
+    return dict(zip(page, scans))
 
 
 if __name__ == '__main__':
