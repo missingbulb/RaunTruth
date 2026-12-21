@@ -22,6 +22,8 @@ import { modelName } from "../web/formats/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import { modelBytes } from "./world.mjs";
 import { STEP, LOAD } from "./deadlines.mjs";
+import { replay } from "../web/models/truth_actions.js";
+import * as teststudy from "./studies/teststudy/web/model/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -234,6 +236,12 @@ await check(asked === null && !(await annotating(page)) && JSON.stringify(await 
   { asked, choices: await choices(page), drafts: (await storedDrafts(page)).map((d) => [d.sha256.slice(0, 6), d.model.marks.length]) });
 led = await leads(page);
 await check(led.primary === "annotate-scratch" && led.shine === "annotate-scratch", "with no draft and no common model, New is the primary and the one that shines", led);
+// unload image: the page is held as it was until the study has come in again, so nothing of the change between shows
+const heldBefore = await page.evaluate(() => window.holds.length);
+await page.evaluate(() => $("#unload").click());
+await page.waitForFunction(() => !st.img && $("#status").textContent.startsWith("Ready"));
+const unloaded = await page.evaluate((n) => window.holds.slice(n), heldBefore);
+await check(unloaded.some((h) => h.held && !h.imageAfter), "unloading holds the page as it was until the study is back with no image", unloaded);
 await page.context().close();
 
 // ---- Start, a draft kept on the device, Unload analysis
@@ -306,17 +314,30 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 await page.evaluate(() => $("#fx-add").click());
 await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && !(await shown(page, "#run")) && await shown(page, "#tasks-box"),
   "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm is then gone, the tasks shown (req/shell/ground-truth/run-first)", { model: await model(page), run: await shown(page, "#run") });
+// the page asked whether to be left while the study it showed has gone and the next is not yet in (a reload, a tab closed, in
+// the swap): nothing is unsaved then, and nothing throws
+await page.evaluate(() => {
+  const fetchNow = window.fetch;
+  window.fetch = function (u, ...rest) {
+    if (/studies\/viewer\/study\.json/.test(String(u?.url ?? u))) window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    return fetchNow.call(this, u, ...rest);
+  };
+});
+page.once("dialog", (d) => d.accept());
+await page.click("#study-menu summary");
+await page.click('#study-list a[data-id="viewer"]');
+await page.waitForFunction(() => document.title === "Image Viewer");
+await check(true, "the page asked whether to be left between two studies of a swap throws nothing");
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image
-page = await open(true, { email: OTHER });
-await opened(page);
-await scratch(page);
-await page.click("#fx-add"); await page.click("#fx-add");
-await idle(page);
-const drafts = await storedDrafts(page);
-await check(drafts.length === 1 && drafts[0].sha256 === sha, "the draft of the image is kept on the device by itself", drafts.map((d) => d.sha256));
-await page.context().close();
+// the draft as the page writes it: the image opened, the study's Count run, two marks added
+const at = new Date().toISOString();
+const draftLog = [{ type: "open", at, image: { name: path.basename(image), sha256: sha, width: 80, height: 60 }, study: "teststudy" },
+  { type: "run", at, algorithm: { key: "teststudy", params: { threshold: 128 } }, output: { threshold: 128, count: 400, spots: [[15, 15], [60, 37]] } },
+  { type: "add-mark", at, mark: "m3", to: [30, 30] }, { type: "add-mark", at, mark: "m4", to: [40, 20] }];
+const drafts = [{ study: "teststudy", sha256: sha, name: path.basename(image), saved: at, log: draftLog, count: 2,
+  model: teststudy.document(replay(teststudy, draftLog).model), replay: "verified" }];
 page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDrafts(ctx, drafts); } });
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && document.querySelector("#annotate-local").checkVisibility() && !!$("#annotate-load").checkVisibility());
@@ -447,25 +468,6 @@ await expecting(/settings not (synced|saved)/, async () => {
 }, { maybe: true });
 await page.context().close();
 
-// the page asked whether to be left while the study it showed has gone and the next is not yet in (a reload, a tab closed, in
-// the swap): nothing is unsaved then, and nothing throws
-page = await open(true, { email: OTHER });
-await opened(page);
-await scratch(page);
-await page.evaluate(() => {
-  const fetchNow = window.fetch;
-  window.fetch = function (u, ...rest) {
-    if (/studies\/viewer\/study\.json/.test(String(u?.url ?? u))) window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
-    return fetchNow.call(this, u, ...rest);
-  };
-});
-page.once("dialog", (d) => d.accept());
-await page.click("#study-menu summary");
-await page.click('#study-list a[data-id="viewer"]');
-await page.waitForFunction(() => document.title === "Image Viewer");
-await check(true, "the page asked whether to be left between two studies of a swap throws nothing");
-await page.context().close();
-
 // ---- a draft the same as the common model: Common leads, Resume work offered plain
 page = await open(true, { email: OTHER });
 await opened(page);
@@ -505,13 +507,4 @@ led = await leads(page);
 await check(led.primary === "annotate-load" && led.shine === "annotate-load", "a draft the same as the common model just uploaded: Common leads and shines, Resume work offered plain", led);
 await page.context().close();
 
-// ---- unload image: the page is held as it was until the study has come in again, so nothing of the change between shows
-page = await open(true, { email: OTHER, prepare: async (ctx) => { await holds(ctx); } });
-await opened(page);
-const heldBefore = await page.evaluate(() => window.holds.length);
-await page.evaluate(() => $("#unload").click());
-await page.waitForFunction(() => !st.img && $("#status").textContent.startsWith("Ready"));
-const unloaded = await page.evaluate((n) => window.holds.slice(n), heldBefore);
-await check(unloaded.some((h) => h.held && !h.imageAfter), "unloading holds the page as it was until the study is back with no image", unloaded);
-await page.context().close();
 await done(0);
