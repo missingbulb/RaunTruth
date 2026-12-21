@@ -2,8 +2,10 @@
 bridge would (lab/README.md): one request a line on stdin, {id, name, bytes, action, args, damaged}, the file opened with the
 study's read (its study.json names the entry module), `run` running one of its VERSIONS and any other action one of
 its STAGES on the last run's answer, answered with one line on stdout, {meta, bytes} or {error}, the answer's arrays
-as bytes one after the other. Each file is opened once and kept for the calls after it."""
+as bytes one after the other. Each file is opened once and kept for the calls after it, and a run asked again of the
+same file with the same arguments answers what it answered before."""
 import base64
+import copy
 import hashlib
 import importlib
 import inspect
@@ -45,7 +47,7 @@ def session(i, name, data):
             path = os.path.join(d, os.path.basename(name))
             with open(path, 'wb') as f:
                 f.write(data)
-            sessions[key] = {'image': module(i).read(path), 'answer': None}
+            sessions[key] = {'image': module(i).read(path), 'answer': None, 'runs': {}}
     return sessions[key]
 
 
@@ -77,16 +79,24 @@ def answer(m):
     ps = inspect.signature(fn).parameters.values()
     if any(p.name == 'damaged' or p.kind == p.VAR_KEYWORD for p in ps):
         args['damaged'] = m.get('damaged') or []
+    asked = json.dumps([m.get('args'), args.get('damaged')], sort_keys=True) if m['action'] == 'run' else None
+    if asked in s['runs']:
+        kept, said = s['runs'][asked]
+        s['answer'] = copy.deepcopy(kept)
+        return said
     lab_study.STUDIES = os.path.dirname(where(m['id']))
     study = Study(m['id'])
     # the files its services fetch once: in the test image, already there (req/checks/ci-sets/one-image)
     if 'TEST_DOWNLOADS' in os.environ:
         study.data = os.path.join(os.environ['TEST_DOWNLOADS'], m['id'])
     out = drive(fn(*before, **args), Services(study))
+    meta, data = encode(out)
+    said = {'meta': meta, 'bytes': base64.b64encode(data).decode() if data is not None else None}
     if m['action'] == 'run':
         s['answer'] = out
-    meta, data = encode(out)
-    return {'meta': meta, 'bytes': base64.b64encode(data).decode() if data is not None else None}
+        # the stages after a run may change its answer in place: the one kept for a run asked again is a copy
+        s['runs'][asked] = (copy.deepcopy(out), said)
+    return said
 
 
 for line in sys.stdin:
