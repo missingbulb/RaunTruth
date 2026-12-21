@@ -4,13 +4,12 @@
 // nothing. It needs of the shell the settings' storage, what the study and the device have, and
 // what Show me rings.
 "use strict";
-import { el } from "../../base/dom.js";
-import { redraw, redrawHTML, put } from "../../base/redrawn.js";
+import { put } from "../../base/redrawn.js";
 import { TIPS, TIPS_OFF } from "../../base/follows.js";
 import { pageTips } from "../../base/tips.js";
 import { after } from "../../base/pacing.js";
 import { random } from "../../base/random.js";
-import { PICTURES } from "./idle_tip_pictures.js";
+import { drawTip } from "./tip_card.js";
 
 /** @import { Tip, TipNeed } from "../../base/tips.js" */
 /** @import { Query } from "../../shell/page.js" */
@@ -56,19 +55,6 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     shown = list[Math.max(0, weights.findIndex((w) => (r -= w) < 0))] ?? null;
   }
 
-  // a tip's words: [Key] as a key cap, its link's words as the link
-  /** @param {Tip} t */
-  function words(t) {
-    const out = [];
-    for (const part of t.text.split(/(\[[^\]]+\])/)) {
-      if (/^\[.+\]$/.test(part)) { out.push(el("kbd", { textContent: part.slice(1, -1) })); continue; }
-      const i = t.link ? part.indexOf(t.link.words) : -1;
-      if (i < 0) { if (part) out.push(part); continue; }
-      out.push(part.slice(0, i), el("a", { href: /** @type {NonNullable<Tip["link"]>} */ (t.link).href, target: "_blank", rel: "noopener", textContent: /** @type {NonNullable<Tip["link"]>} */ (t.link).words }), part.slice(i + /** @type {NonNullable<Tip["link"]>} */ (t.link).words.length));
-    }
-    return out.filter((x) => x !== "");
-  }
-
   function draw() {
     const card = $("#idle-tip");
     const list = fits();
@@ -77,11 +63,7 @@ export function idleTips({ $, readJSON, writeJSON, noteJSON, has }) {
     put(card, { hidden: !t });
     if (!t) return;
     put(card, { attrs: { "data-tip": String(t.n) } });
-    put($("#idle-tip-n"), { textContent: `Tip #${t.n}` });
-    put($("#idle-tip-title"), { textContent: t.title || "", hidden: !t.title });
-    redraw($("#idle-tip-text"), ...words(t));
-    const demo = $("#idle-tip-demo");
-    put(demo, { hidden: !t.demo, attrs: { "data-demo": t.demo ?? null } }); if (t.demo) redrawHTML(demo, PICTURES[t.demo]({ study: study ?? "" }));
+    drawTip({ n: $("#idle-tip-n"), title: $("#idle-tip-title"), demo: $("#idle-tip-demo"), text: $("#idle-tip-text") }, t, study ?? "");
     put($("#idle-tip-show"), { hidden: !t.show || !document.querySelector(t.show)?.checkVisibility() });
     put($("#idle-tip-prev"), { disabled: list.length < 2 }); put($("#idle-tip-next"), { disabled: list.length < 2 });
   }

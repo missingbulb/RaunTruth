@@ -7,3 +7,13 @@
   `web-tests/test_tips_cover_keys.py`); prose for every other feature, whose teaching a check cannot
   see.
 - **Retire when:** the empty viewer no longer shows tips.
+
+## 2026-12-21 · reworded · a tip only where it is worth one, and linked from the version history
+- **Source:** the owner, on #1748: "when we add a new feature - we contemplate if there's a
+  worthwhile tip that should also be added, and when there is we both add it, and also we add it to
+  the version history list".
+- **Reason:** not every feature earns a tip; the one that does is linked from the history.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Mechanism:** the naming is checked by `version-history-told`; whether a tip is worth adding
+  stays prose, a judgment.

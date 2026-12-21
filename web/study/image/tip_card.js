@@ -1,0 +1,52 @@
+// A tip's card (req/shell/image/tips): its number, title, picture and words, [Key] drawn as a key cap and its link's
+// words as the link; drawn alike on the empty viewer's card and in the popup a change of the version history opens
+// (req/shell/version-history), which pages through every tip of the page.
+"use strict";
+import { el } from "../../base/dom.js";
+import { redraw, redrawHTML, put } from "../../base/redrawn.js";
+import { pageTips } from "../../base/tips.js";
+import { PICTURES } from "./idle_tip_pictures.js";
+
+/** @import { Tip } from "../../base/tips.js" */
+/** @import { Query } from "../../shell/page.js" */
+
+/** @param {Tip} t */
+function words(t) {
+  const out = [], link = t.link;
+  for (const part of t.text.split(/(\[[^\]]+\])/)) {
+    if (/^\[.+\]$/.test(part)) { out.push(el("kbd", { textContent: part.slice(1, -1) })); continue; }
+    const i = link ? part.indexOf(link.words) : -1;
+    if (!link || i < 0) { if (part) out.push(part); continue; }
+    out.push(part.slice(0, i), el("a", { href: link.href, target: "_blank", rel: "noopener", textContent: link.words }), part.slice(i + link.words.length));
+  }
+  return out.filter((x) => x !== "");
+}
+
+// the card's parts drawn with tip t; study: the study on show, which a picture may name
+/** @param {{ n: HTMLElement, title: HTMLElement, demo: HTMLElement, text: HTMLElement }} card @param {Tip} t @param {string} study */
+export function drawTip(card, t, study) {
+  put(card.n, { textContent: `Tip #${t.n}` });
+  put(card.title, { textContent: t.title || "", hidden: !t.title });
+  redraw(card.text, ...words(t));
+  put(card.demo, { hidden: !t.demo, attrs: { "data-demo": t.demo ?? null } });
+  if (t.demo) redrawHTML(card.demo, PICTURES[t.demo]({ study }));
+}
+
+// the popup of one tip, over whatever is open, paged round every tip of the page; study(): the study on show
+/** @param {{ $: Query, study: () => string }} shell */
+export function tipPopup({ $, study }) {
+  const dlg = /** @type {HTMLDialogElement} */ ($("#tip-dlg"));
+  const card = { n: $("#tip-dlg-n"), title: $("#tip-dlg-title"), demo: $("#tip-dlg-demo"), text: $("#tip-dlg-text") };
+  let at = 0;
+  /** @param {number} i */
+  const show = (i) => { const all = pageTips(); at = (i + all.length) % all.length; drawTip(card, all[at], study()); };
+  $("#tip-dlg-prev").onclick = () => show(at - 1);
+  $("#tip-dlg-next").onclick = () => show(at + 1);
+  $("#tip-dlg-close").onclick = () => dlg.close();
+  return {
+    /** @param {number} n */
+    has: (n) => pageTips().some((t) => t.n === n),
+    /** @param {number} n */
+    open(n) { show(pageTips().findIndex((t) => t.n === n)); if (!dlg.open) dlg.showModal(); },
+  };
+}

@@ -9,14 +9,17 @@ import { SEEN_VERSION, UPDATE_BUBBLE } from "../base/follows.js";
 /** @import { Query } from "./page.js" */
 /** @import { NetworkCalls } from "./network_calls.js" */
 
-// a release the version history names, newest first in its file
-/** @typedef {{ version: string, changes: string[] }} Release */
+// a release the version history names, newest first in its file: each change its words, or its words and the tips of
+// the empty viewer that teach it
+/** @typedef {{ version: string, changes: (string | { text: string, tips: number[] })[] }} Release */
 
+// tips: the page's tips, where it draws them, a change's link opening one (req/shell/version-history)
 /**
- * @param {{ $: Query, calls: NetworkCalls, readJSON: (key: string, fallback: null) => unknown, writeJSON: (key: string, value: unknown) => void, noteJSON: (key: string, value: unknown) => void }} deps
+ * @param {{ $: Query, calls: NetworkCalls, readJSON: (key: string, fallback: null) => unknown, writeJSON: (key: string, value: unknown) => void, noteJSON: (key: string, value: unknown) => void,
+ *   tips?: { has: (n: number) => boolean, open: (n: number) => void } }} deps
  * @returns {string} the page's version
  */
-export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON }) {
+export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips }) {
   const VERSION = $("#site-version").title.replace(/^version /, "");
   $("#sb-version").textContent = "v" + VERSION;
   // every 5 minutes while the tab is shown, compare this page's version with the one now published; a newer one
@@ -65,7 +68,14 @@ export function siteVersion({ $, calls, readJSON, writeJSON, noteJSON }) {
       const day = releaseDay(r.version);
       if (day) h.append(Object.assign(document.createElement("span"), { className: "date", textContent: day.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) }));
       if (since && build(r.version) > build(since)) h.append(Object.assign(document.createElement("span"), { className: "tag", textContent: "New" }));
-      for (const c of r.changes) ul.append(Object.assign(document.createElement("li"), { textContent: c }));
+      for (const c of r.changes) {
+        const li = Object.assign(document.createElement("li"), { textContent: typeof c === "string" ? c : c.text });
+        if (typeof c !== "string" && tips) {
+          const { has, open } = tips;
+          for (const n of c.tips.filter(has)) li.append(" ", Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: `Tip #${n}`, onclick: () => open(n) }));
+        }
+        ul.append(li);
+      }
       sec.append(h, ul); list.append(sec);
     }
   }

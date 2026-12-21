@@ -35,3 +35,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1604
+
+## 2026-12-21 · reworded · a line names the tips that teach its change
+- **Source:** the owner, on #1748, asking for a link from a history entry to its tip in a popup.
+- **Reason:** the build reads `(tip N)` off the line's end into the history's link.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

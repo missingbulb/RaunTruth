@@ -3,26 +3,26 @@
    from it. */
 @layer image {
 /* a demo: one picture, each loop a key pressed and what it shows; still, with the markings on, while animations are off */
-#idle-tip-demo { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.tip-demo { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
 .tip-pic { width: 160px; height: 96px; border-radius: 6px; flex: none; }
 .tip-bg { fill: var(--key-bg); }
 .tip-cells { fill: var(--key-cell); }
 .tip-marks { fill: none; stroke: var(--mark); stroke-width: 1.4; }
 .tip-model { fill: var(--pink); opacity: 0; }
 .tip-key { font-size: var(--fs-10); min-width: 2em; text-align: center; }
-#idle-tip-demo[data-demo="alone"] .tip-key::after { content: "1"; }
-#idle-tip-demo[data-demo="markings"] .tip-key::after, #idle-tip-demo[data-demo="blink"] .tip-key::after { content: "2"; }
-#idle-tip-demo[data-demo="alone"] .tip-model { animation: tip-on 2.4s infinite; }
-#idle-tip-demo[data-demo="alone"] .tip-cells, #idle-tip-demo[data-demo="alone"] .tip-marks { animation: tip-off 2.4s infinite; }
-#idle-tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
-#idle-tip-demo[data-demo="blink"] .tip-marks { animation: tip-off .5s infinite; }
-#idle-tip-demo[data-demo="alone"] .tip-key, #idle-tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
-#idle-tip-demo[data-demo="blink"] .tip-key { animation: tip-press .5s infinite; }
+.tip-demo[data-demo="alone"] .tip-key::after { content: "1"; }
+.tip-demo[data-demo="markings"] .tip-key::after, .tip-demo[data-demo="blink"] .tip-key::after { content: "2"; }
+.tip-demo[data-demo="alone"] .tip-model { animation: tip-on 2.4s infinite; }
+.tip-demo[data-demo="alone"] .tip-cells, .tip-demo[data-demo="alone"] .tip-marks { animation: tip-off 2.4s infinite; }
+.tip-demo[data-demo="markings"] .tip-marks { animation: tip-off 2.4s infinite; }
+.tip-demo[data-demo="blink"] .tip-marks { animation: tip-off .5s infinite; }
+.tip-demo[data-demo="alone"] .tip-key, .tip-demo[data-demo="markings"] .tip-key { animation: tip-press 2.4s infinite; }
+.tip-demo[data-demo="blink"] .tip-key { animation: tip-press .5s infinite; }
 @keyframes tip-on { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tip-off { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes tip-press { 0%, 45% { transform: none; background: none; } 50%, 95% { transform: translateY(2px); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
 .tp-wide { width: 100%; height: auto; }
-#idle-tip-demo:has(.tp-wide, .tp-browser) { display: block; }
+.tip-demo:has(.tp-wide, .tp-browser) { display: block; }
 .tp-pic text { font-family: inherit; }
 .tp-stage, .tp-page { fill: var(--bg); stroke: var(--line); }
 .tp-page { stroke: none; }
@@ -100,12 +100,12 @@
 @keyframes tp-dbl { 0%, 66% { opacity: 0; } 68% { opacity: 1; } 70% { opacity: 0; } 72% { opacity: 1; } 75%, 100% { opacity: 0; } }
 /* [3]: the flat view and the 3D one, in turn; still, the 3D */
 .tp-flat { opacity: 0; }
-#idle-tip-demo .tp-flat { animation: tip-on 2.4s infinite; }
-#idle-tip-demo .tp-cube { animation: tip-off 2.4s infinite; }
-#idle-tip-demo:has(.tp-flat) .tp-key, #idle-tip-demo:has(.tp-areaview) .tp-key { animation: tip-press 2.4s infinite; }
+.tip-demo .tp-flat { animation: tip-on 2.4s infinite; }
+.tip-demo .tp-cube { animation: tip-off 2.4s infinite; }
+.tip-demo:has(.tp-flat) .tp-key, .tip-demo:has(.tp-areaview) .tp-key { animation: tip-press 2.4s infinite; }
 /* [4]: the area being worked, then the whole image with it framed; still, the whole image */
 .tp-areaview { opacity: 0; }
-#idle-tip-demo .tp-areaview { animation: tip-off 2.4s infinite; }
+.tip-demo .tp-areaview { animation: tip-off 2.4s infinite; }
 /* turning, panning with [Shift], and the top again with [R]; still, the stack turned, both keys */
 .tp-turn, .tp-pan { transform-box: fill-box; transform-origin: center; }
 .tp-top { opacity: 0; }

@@ -4448,6 +4448,11 @@ nobody has decided: what the page does there is not a requirement yet.
   bubble with its ×. The history then marks the releases that are new. Its "Don't show the popup after updates"
   box turns that bubble off for good, a setting that follows the user and Settings also offers (owner, 2026-12-15)
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
+  A change that a tip of the empty viewer teaches ends with a link reading "Tip #N" (owner, 2026-12-21): it opens a
+  popup over the history holding that tip's card, its number, title, picture and words as the empty viewer draws
+  them, with Previous and Next tip paging through every tip of the page and Close. The `Version-history:` line names
+  its tips at its end, `(tip 34)` or `(tips 6, 34)`, words the 20 do not count; a change told before then names them
+  in [`web/version_history_tips.md`](../../web/version_history_tips.md), by its pull request.
   </details>
 
 - `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.

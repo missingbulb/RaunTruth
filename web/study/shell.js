@@ -79,6 +79,7 @@ import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE
 import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
+import { tipPopup } from "./image/tip_card.js";
 import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
@@ -1611,7 +1612,7 @@ addTips([
 header({ $, signIn });
 
 // ---------- the version (site_version.js) ----------
-const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON });
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON, tips: tipPopup({ $, study: () => manifest?.id ?? "" }) });
 
 const inView = pauseOffscreen();
 
