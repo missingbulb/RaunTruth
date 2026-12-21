@@ -3,10 +3,7 @@
 // stand_in_drive.mjs: one page, each cell a change behind it, then the press that makes the place ask, then what the page says;
 // the open's read ahead visited again, and last each save signed out of in another tab as it goes, then signed in again here.
 // Exits 1 on a failed check, 2 when it cannot run.
-// PART runs one part of the cells, each in a page of its own that writes the index first, so the parts run side by side:
-// sources (the folders listed, a tag, a model asked for), previews (Update previews, the model summaries, the open read
-// ahead) or signed-out (each save signed out of in another tab).
-//   node web-tests/data_cells_driver.mjs ANSWERS STUDIES ROOT PART
+//   node web-tests/data_cells_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { image } from "./images.mjs";
 import { modelBytes } from "./world.mjs";
@@ -18,9 +15,7 @@ import { covering } from "./store_cells.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { modelName } from "../web/formats/image_names.js";
 
-const [answers, studies, rootDir, PART] = process.argv.slice(2);
-const PARTS = ["sources", "previews", "signed-out"];
-if (!PARTS.includes(PART)) { console.error(`PART is one of ${PARTS.join(", ")}: ${PART}`); process.exit(2); }
+const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, studyFile, open, visitedAgain, deviceOf, check, done, origin } = await standIn({ answers, studies, rootDir });
 w.github.serves("teststudy", { schema: { title: "Fake model format", description: "The format." } });
 
@@ -75,11 +70,8 @@ async function changedAt(pred, act, change) {
 
 // the open's first load, the study folders' names held and the network cut under them: each folder goes by no name of its own
 const names = held();
-if (PART === "sources") drive.hold = (call) => (call.batched && call.fields === "name" ? (drive.hold = () => names.hold(), names.hold()) : null);
-// the images T3 and T6 are given on the next visit, here before the only one
-if (PART === "signed-out") [t3, t6].forEach((f) => f.holds(tiff(`${f.name.toLowerCase()}b.tif`)));
+drive.hold = (call) => (call.batched && call.fields === "name" ? (drive.hold = () => names.hold(), names.hold()) : null);
 const page = await open(true, { at: `${origin}/web/setup?study=teststudy`, study: { files: { from: ["drive"], accept: ".png,.tif" } } });
-if (PART === "sources") {
 await names.asked;
 await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "offline", async () => {
   await page.context().setOffline(true, { cutting: true });
@@ -90,13 +82,7 @@ await expecting(NETWORK_GONE, () => covering(page, "data.folder-names", "id", "o
   await check(heads.every((h) => /Study folder/.test(h)), "the folders' names not read, offline: each folder goes by no name of its own", heads);
 }), { maybe: true });
 await online();
-}
 
-// the other parts: the open done, every folder on show
-if (PART !== "sources") {
-  await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-head").length === 17);
-  await idle(page);
-}
 // ---------- the folders listed again, from Sources ----------
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
@@ -114,7 +100,6 @@ const afterOne = (first, then) => { let seen = false; return (c) => { if (seen) 
 
 await page.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${first.id}"] button:has-text("Add to study")`);
 await idle(page);
-if (PART === "sources") {
 await expecting(/404/, () => covering(page, "data.listing", "listing", "deleted", async () => {
   w.removeFile(offered[0].record);
   await addNext();
@@ -132,11 +117,9 @@ await expecting(NETWORK_GONE, () => covering(page, "data.access", "verdict", "of
   await check(said.length > 0 && said.every((a) => a === "offline"), "offline as the folders' access is asked: each folder says so", said);
 }), { maybe: true });
 await online();
-}
 // a load that writes the index, which the cells after it change
 await addNext();
 await check(/written now/.test(await page.evaluate(() => document.querySelector("#images-count").dataset.help)) && !!indexRecord(), "the folders listed whole, the index is written", await indexLine());
-if (PART === "sources") {
 await expecting(NETWORK_GONE, () => covering(page, "data.index", "copy", "offline", async () => {
   const index = root.study().index_file;
   await cutAt((c) => c.kind === "write" && c.id === index, addHeld);
@@ -154,7 +137,6 @@ await covering(page, "data.index", "copy", "trashed", async () => {
   await check(/not written/.test(await indexLine()), "the index file put in Drive's bin: the Study index line says it was not written", await indexLine());
 });
 w.restoreFile(indexRecord());
-}
 
 // ---------- Images & Models: a tag, a model asked for, Update previews ----------
 await aspect(page, "images");
@@ -197,7 +179,6 @@ const cut = (site, act, says) => async () => {
   await cutAt((c) => c.kind === "write" && c.id === index, () => act(unsettled(page)));
   await check((await says()).err, `${site}: offline as it is saved, the page says it was not`, await says());
 };
-if (PART === "sources") {
 // the offline case last: the save the network cuts may reach Drive all the same, which leaves nothing for a save after it to do
 await covering(page, "data.tags", "copy", "trashed", binned("data.tags", tagIt, tagSays));
 w.restoreFile(indexRecord());
@@ -211,12 +192,7 @@ await covering(page, "data.request", "copy", "renamed", renamed("data.request", 
 w.renameFile(settings, SETTINGS);
 await expecting(SAYS, () => covering(page, "data.request", "copy", "offline", cut("data.request", askModel, tagSays)), { maybe: true });
 await online();
-}
 
-if (PART === "previews") {
-// the listings the open kept let go, as the network gone and back lets them go after the cells before these in one run
-await deviceOf(page).goesOffline(page);
-await online();
 // Update previews. What the store kept goes as the network comes back, so a press after online() reads each folder afresh.
 // A save the cut catches still reaches Drive, which leaves that folder nothing more to make: such a case comes last on its folder.
 // T1: each step of making its previews file failing in turn, and last the study's file renamed as it is named there
@@ -285,7 +261,6 @@ await expecting(SAYS, () => covering(page, "data.previews-replace", "id", "offli
   await check((await folderSays(t6)).err, "offline as the previews file is saved: the folder says so", await folderSays(t6));
 }), { maybe: true });
 await online();
-}
 
 // ---------- the model summaries the open brings up to date, unasked ----------
 // Each case a model saved to an S folder in Drive, as by a study page elsewhere, then a load of the folders, which reads it into
@@ -328,10 +303,8 @@ const cutHeld = async (goOn) => {
 };
 const reads = (file) => (c) => c.kind === "download" && c.id === file.id;
 const created = upload;
-let m, goOn;
-if (PART === "previews") {
-m = await modelled(s7);
-goOn = await loadHeld(reads(m));
+let m = await modelled(s7);
+let goOn = await loadHeld(reads(m));
 await covering(page, "data.catch-up-files", "copy", "renamed", async () => {
   await changedAt(created, goOn, () => w.renameFile(settings, "renamed.json"));
   await check((await folderSays(s7)).err && /under its name/.test((await folderSays(s7)).text), "the study's file renamed as a new model summary is named in it: the folder says it is not there under its name", await folderSays(s7));
@@ -398,10 +371,9 @@ await expecting(SAYS, () => covering(page, "data.summary-replace", "id", "offlin
   await check((await folderSays(s2)).err, "offline as the model summary is saved: the folder says so", await folderSays(s2));
 }), { maybe: true });
 await online();
-}
 
 // T3 and T6 each given an image more, which the next visit lists: Update previews then has a preview to make there, and so a save
-if (PART === "previews") [t3, t6].forEach((f) => f.holds(tiff(`${f.name.toLowerCase()}b.tif`)));
+[t3, t6].forEach((f) => f.holds(tiff(`${f.name.toLowerCase()}b.tif`)));
 
 // ---------- the open read ahead, on a second visit of a device where this account managed the study ----------
 const aheadOf = (f) => (c) => c.kind === "list" && c.parent === f.id;
@@ -415,7 +387,6 @@ const visitHeld = async () => {
   await h.asked;
   return () => { h.release(); return visit; };
 };
-if (PART === "previews") {
 let go = await visitHeld();
 await expecting(NETWORK_GONE, () => covering(page, "data.ahead", "listing", "offline", async () => {
   await cutAt(aheadOf(t4), go);
@@ -433,7 +404,6 @@ await expecting(/404|cannot see this sharing/, () => covering(page, "data.ahead"
   await check(drive.calls.some((c) => aheadOf(t4)(c) && c.status === 404), "a study folder deleted in Drive before the visit: its listing read ahead is not found");
 }), { maybe: true });
 w.restoreFile(t4);
-}
 
 // ---------- signed out in another tab, with a save under way: the call it sent meets the sign-in gone ----------
 // Each case the page's call held, the sign-out made in another tab, the call let go; then signed in again here, which
@@ -473,7 +443,6 @@ const signedOut = (site, go, says = false) => async () => {
   if (says) await check(/Not saved.*Signed out/.test(await status()), `${site}: and the status line says it was not saved, signed out`, await status());
 };
 
-if (PART === "signed-out") {
 await aspect(page, "sources");
 await until(page, () => document.querySelector('[data-panel="sources"][data-read="done"]'));
 await idle(page);
@@ -505,6 +474,5 @@ await expecting(SIGNED_OUT, async () => covering(page, "data.previews-replace", 
 await signBackIn();
 await expecting(SIGNED_OUT, async () => covering(page, "data.name-files", "copy", "signed-out", signedOut("data.name-files", await signedOutAt(afterOne(upload, settingsWrite), pressHeld(t7)))), { maybe: true });
 
-}
 await check(true, "so far");
 await done(0);
