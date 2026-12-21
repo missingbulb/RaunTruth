@@ -3059,8 +3059,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/header`), keeps that margin only as far as what opened it does, so that its picture does not move. It is placed again as it opens, as its content changes, and as the
   window, the left bar or a scroll moves what opened it. The same placement holds in every engine the page supports
   (`req/shell/browsers/supported`): it is the page's own, not the browser's anchor positioning. Test:
-  `web-tests/test_popups_page.py`, opening every popup of every study's page and Study Setup's with what opened it
-  at each corner of a small window.
+  `web-tests/test_popups_page.py`, opening every popup of the study pages and Study Setup's, on the first page that
+  shows it, with what opened it at each corner of a small window.
   </details>
 
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
