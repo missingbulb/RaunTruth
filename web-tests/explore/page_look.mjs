@@ -2,6 +2,7 @@
 // is enabled, and the state around them that a step can change, the stock taken after each step.
 //   const now = await look(page);
 //   {url, title, html, classes, status, notice, modal, dialogs, open, controls, focus, overflow, storage, vars}
+// controls: every element a person could press, and every edge they could drag, known by the resizing pointer it shows.
 // A control's key is its own id, or a path from the nearest ancestor with one: the same control keyed the same in
 // every state, as a replay finds it again. vars: the shell-states vars this page shows (web-tests/explore/shell_oracle.py).
 
@@ -24,17 +25,24 @@ export const look = (page) => page.evaluate(() => {
     || el.title || "").replace(/\s+/g, " ").trim().slice(0, 60);
   const ids = (el) => { const out = []; for (let e = el; e && e !== document; e = e.parentElement) if (e.id) out.push(e.id); return out; };
   const dialogs = [...document.querySelectorAll("dialog[open]")];
-  const modal = dialogs.filter((d) => d.matches(":modal")).at(-1) || null;
+  // the modal dialog on top, the last one opened: a press at its middle lands in it, as one at a dialog under it does not
+  const onTop = (d) => { const r = d.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && d.contains(hit); };
+  const modals = dialogs.filter((d) => d.matches(":modal"));
+  const modal = modals.filter(onTop).at(-1) || modals.at(-1) || null;
+  // an edge a person drags (a bar's resizing gutter): nothing names it a control but the pointer it shows
+  const edges = [...document.querySelectorAll("body *")].filter((el) => !el.matches(SEL) && /(col|row|ew|ns)-resize/.test(getComputedStyle(el).cursor));
   const W = innerWidth, H = innerHeight;
   const controls = [];
-  for (const el of document.querySelectorAll(SEL)) {
+  for (const el of [...document.querySelectorAll(SEL), ...edges]) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     const inView = r.right > 0 && r.bottom > 0 && r.left < W && r.top < H;
     let reachable = true;
     if (inView) {
-      const x = Math.min(Math.max(r.left + r.width / 2, 0), W - 1), y = Math.min(Math.max(r.top + r.height / 2, 0), H - 1);
+      // a link wrapped over two lines is pressed on one of them, never between them where its box's middle falls
+      const line = el.getClientRects().length > 1 ? el.getClientRects()[0] : r;
+      const x = Math.min(Math.max(line.left + line.width / 2, 0), W - 1), y = Math.min(Math.max(line.top + line.height / 2, 0), H - 1);
       const hit = document.elementFromPoint(x, y);
       // a picture's own marks drawn over it (a 2D image's #overlay over #base), no control of their own, take a
       // person's press on the picture to the handlers the two share
@@ -43,7 +51,7 @@ export const look = (page) => page.evaluate(() => {
     }
     const a = el.tagName === "A" ? el : null;
     controls.push({
-      key: keyOf(el), tag: el.tagName.toLowerCase(), type: el.type || "", role: el.getAttribute("role") || "", text: textOf(el),
+      key: keyOf(el), tag: el.tagName.toLowerCase(), type: el.type || "", role: el.getAttribute("role") || "", text: textOf(el), edge: edges.includes(el),
       disabled: el.matches(":disabled") || el.getAttribute("aria-disabled") === "true", inScope: !modal || modal.contains(el), reachable,
       ids: ids(el), href: a ? a.href : "", external: !!a && new URL(a.href, location.href).origin !== location.origin, download: !!a?.hasAttribute("download"),
       selected: el.getAttribute("aria-selected"),

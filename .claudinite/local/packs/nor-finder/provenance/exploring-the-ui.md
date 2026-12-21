@@ -43,3 +43,10 @@
 - **Model:** claude-opus-5-5
 - **Rejected:** a `--generalize` mode in `explore.mjs`, left until the prose step proves easy to skip.
 - **Retire when:** the explorer generalizes a shrunk finding itself.
+
+## 2026-12-21 · reworded · the user brief names right-click, double-click, edge drags and held keys
+- **Source:** the owner, on #1748: "Add the explorer features that are missing", after novice runs
+  of the tips could not right-click, hold a key or drag the left bar's edge.
+- **Reason:** the session gained those acts; the brief is where a persona learns them.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
