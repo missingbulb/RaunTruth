@@ -54,7 +54,8 @@ export function foldMotion() {
     for (const c of changes) {
       if (c.type === "childList") { for (const n of c.addedNodes) watch(n); continue; }
       const t = /** @type {HTMLElement} */ (c.target);
-      if (c.attributeName === "hidden" && t.matches("[data-fold]")) moved.add(t);
+      if (c.attributeName === "hidden" && t.matches("#edit-history")) shrink(t);
+      else if (c.attributeName === "hidden" && t.matches("[data-fold]")) moved.add(t);
       else if (c.attributeName === "class" && t.matches("#gt-tasks li") && t.classList.contains("now") !== /(^|\s)now(\s|$)/.test(c.oldValue || "")) {
         const body = t.querySelector(":scope > .task-body");
         if (body) moved.add(body);
@@ -62,6 +63,17 @@ export function foldMotion() {
     }
     for (const f of moved) fold(f);
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"], attributeOldValue: true });
+}
+
+// the Edit History window, which closes as a clip: kept displayed while the stylesheet's transition runs, where the
+// engine cannot transition the display it goes to
+/** @param {HTMLElement} w */
+function shrink(w) {
+  if (!w.hidden) { release(w); return; }
+  w.style.setProperty("--fold-display", "flex");
+  w.dataset.foldGoing = "";
+  const running = w.getAnimations();
+  Promise.allSettled(running.map((a) => a.finished)).then(() => { if (w.hidden) release(w); });
 }
 
 /** @param {HTMLElement} f */
