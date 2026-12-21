@@ -3,11 +3,11 @@ each opens against a stand-in Google (shell_states_driver.mjs), each element wha
 worker answers for each study what its own Python answers on loading and on opening the image. With
 SHELL_STATES_RENDERS set every state is pictured there; with SHELL_STATES_REVIEW, each state where a case not the
 owner's decides an element, those elements marked, and review.json of them, for the owner's review; without either,
-only a state that is not what the rules say, in the test's own temporary directory. Each study walking paths
-of its own is a case of its own, from its own expectations (req/checks/shell-states/per-study), and the shell's paths
-are walked in shards beside them, one browser each; with SHELL_STATES_RENDERS set, every path in one, so its index.html
-shows them all. With SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for
-dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
+only a state that is not what the rules say, in the test's own temporary directory. The shell's paths are walked in
+shards, and beside them the paths of the studies walking paths of their own, each from its own expectations
+(req/checks/shell-states/per-study), all of them together in shards of their own, one browser each; with
+SHELL_STATES_RENDERS set, every path in one, so its index.html shows them all. With SHELL_STATES_STYLES set, each
+state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py, in one case too: a path's page differs with the paths its browser walked before it, so
 only the whole walk in one order records the same each time."""
 import importlib
 import importlib.util
@@ -33,8 +33,9 @@ WHOLE = bool(os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STA
 # {id: expectations}, the shell's study's first: computed from the tracked rules
 EXPECTS = shell_states.expectations()
 SHELL = next(iter(EXPECTS))
-SHARDS = 5
-CASES = ['every path'] if WHOLE else [f'shell-{k}' for k in range(SHARDS)] + [i for i in EXPECTS if i != SHELL]
+# {kind: how many shards walk its paths}: each a browser walking its paths one after another
+SHARDS = {'shell': 2, 'studies': 2}
+CASES = ['every path'] if WHOLE else [f'{kind}-{k}' for kind, n in SHARDS.items() for k in range(n)]
 
 
 def samples(i, d, out):
@@ -98,17 +99,21 @@ def own_answers(answers, png, tif, stack, out, expects=None):
     return str(out)
 
 
+def together(expects):
+    """Several studies' expectations as one file's: each study's elements, and their paths one after another."""
+    expects = list(expects)
+    return {'elements': {k: v for e in expects for k, v in e['elements'].items()}, 'paths': [p for e in expects for p in e['paths']]}
+
+
 def walked(case, out):
-    """(the expectations file the case walks, its shard), written to out: a shard of the shell's, a study's own whole,
-    or every study's paths in one."""
-    if case.startswith('shell-'):
-        expect, shard = EXPECTS[SHELL], f"{case.split('-')[1]}/{SHARDS}"
-    elif case != 'every path':
-        expect, shard = EXPECTS[case], '0/1'
+    """(the expectations file the case walks, its shard), written to out: a shard of the shell's paths, a shard of
+    the paths of the studies walking their own, or every study's paths in one."""
+    if case == 'every path':
+        expect, shard = together(EXPECTS.values()), '0/1'
     else:
-        expect = {'elements': {k: v for e in EXPECTS.values() for k, v in e['elements'].items()},
-                  'paths': [p for e in EXPECTS.values() for p in e['paths']]}
-        shard = '0/1'
+        kind, k = case.rsplit('-', 1)
+        expect = EXPECTS[SHELL] if kind == 'shell' else together(e for i, e in EXPECTS.items() if i != SHELL)
+        shard = f'{k}/{SHARDS[kind]}'
     out.write_text(json.dumps(expect))
     return expect, str(out), shard
 
