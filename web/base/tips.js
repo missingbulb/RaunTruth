@@ -31,6 +31,8 @@ export const pageTips = () => [...added].sort((a, b) => a.n - b.n);
  * @returns {{tip: (id: string, anchor: Anchor, text: string) => void, closeTip: (id: string) => void}}
  */
 export function tips({ readJSON, writeJSON }) {
+  // the bubbles a press elsewhere put away this visit
+  const putAway = new Set();
   /**
    * @param {string} id
    * @param {Anchor} anchor
@@ -48,7 +50,7 @@ export function tips({ readJSON, writeJSON }) {
       // a press elsewhere puts it away for this visit; only its × closes it for good
       const bubble = t, away = (/** @type {PointerEvent} */ e) => {
         if (bubble.contains(/** @type {Node} */ (e.target))) return;
-        document.removeEventListener("pointerdown", away, true); bubble.remove();
+        document.removeEventListener("pointerdown", away, true); bubble.remove(); putAway.add(id);
       };
       document.addEventListener("pointerdown", away, true);
     }
@@ -58,8 +60,9 @@ export function tips({ readJSON, writeJSON }) {
   /** @param {string} id */
   function closeTip(id) {
     const t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
-    if (!t) return;
-    t.remove(); writeJSON(TIPS, [...new Set([.../** @type {string[]} */ (readJSON(TIPS, [])), id])]);
+    // put away by the very press that closes it for good, as one on the control it points at
+    if (!t && !putAway.has(id)) return;
+    t?.remove(); putAway.delete(id); writeJSON(TIPS, [...new Set([.../** @type {string[]} */ (readJSON(TIPS, [])), id])]);
   }
   return { tip, closeTip };
 }

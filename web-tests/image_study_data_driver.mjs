@@ -226,8 +226,8 @@ check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-ty
 b = await box(page);
 check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in the tag field", b);
 
-// the tip to load recent files, under Load study images, lies over the tag row: closed, as a person would
-await page.click('.tip-bubble[data-tip="recent-files"] .x');
+// the tip to load recent files, which lay over the tag row, went away with the first press beside it
+check(await page.locator('.tip-bubble[data-tip="recent-files"]').count() === 0, "the tip lying over the tag row is put away by the presses that added the tag");
 const untag = (t) => page.click(`#areas .tag-chip:has-text("${t}") .untag`);
 w0 = studyWrites();
 let asked = await answered(page, false, () => untag("slide-one"));
