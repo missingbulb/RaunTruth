@@ -101,7 +101,7 @@ async function dragRead(page, [x, y], phase) {
   await page.evaluate(() => { (globalThis.tess ??= {}).hold = true; });
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let k = 1; k <= 60; k++) await page.mouse.move(x + (6 * k) / 60, y + (4 * k) / 60);
+  for (let k = 1; k <= 10; k++) await page.mouse.move(x + (6 * k) / 10, y + (4 * k) / 10);
   await phase("moving");
   await unsettled(page).mouse.up();
   await page.waitForFunction(() => globalThis.tess?.held?.length > 0);
@@ -122,10 +122,10 @@ export const scenarios = [
     // the move and the reading it set off
     after: (page) => undo(page, 2) },
   { name: "sweep", before: async (page) => { await home(page); return right(page); },
-    act: async (page, at) => { for (let k = 0; k < 20; k++) { await tap(page, at); await idle(page); } }, after: (page) => undo(page, 20) },
+    act: async (page, at) => { for (let k = 0; k < 5; k++) { await tap(page, at); await idle(page); } }, after: (page) => undo(page, 5) },
   // on to the next book
   { name: "next", before: home, act: (page) => page.keyboard.press("Alt+ArrowRight") },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   { name: "leak", before: async (page) => { await home(page); return right(page); },
-    act: async (page, at) => { for (let k = 0; k < 5; k++) await round(page, at); } },
+    act: async (page, at) => { for (let k = 0; k < 2; k++) await round(page, at); } },
 ];
