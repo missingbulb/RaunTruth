@@ -116,6 +116,9 @@ def test_an_unsteady_kind_is_recorded_and_never_compared_and_stays_unsteady():
 def test_a_scenario_played_at_one_size_is_held_at_that_size_and_one_at_a_size_it_left_fails():
     # the leak scenario is played on the usual size alone
     assert judged(now(), base())[0] == []
+    scaling = base()
+    scaling['scenarios']['leak']['scales'] = True
+    assert judged(now(), scaling)[0] == []
     def ten(s):
         s['leak']['10x'] = copy.deepcopy(QUIET)
     fails = judged(now(ten), base())[0]

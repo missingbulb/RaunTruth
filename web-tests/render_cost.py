@@ -134,7 +134,7 @@ def judged(now, base):
                     lower.append(f'{name} {size} {p} {had[p]} -> {v}')
             fails += [f'{name} {size} {p}: recorded {had[p]}, no longer counted' for p in had if p not in got and kind(p) not in unsteady]
         why = b.get('why')
-        if b.get('scales'):
+        if b.get('scales') and '1x' in s and '10x' in s:
             for p in flat(s['1x']):
                 if not scaled(p):
                     continue
