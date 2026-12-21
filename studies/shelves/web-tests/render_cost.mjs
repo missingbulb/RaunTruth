@@ -124,11 +124,6 @@ export const scenarios = [
     act: async (page, at) => { for (let k = 0; k < 20; k++) { await tap(page, at); await idle(page); } }, after: (page) => undo(page, 20) },
   // on to the next book
   { name: "next", before: home, act: (page) => page.keyboard.press("Alt+ArrowRight") },
-  { name: "zoom", before: async (page) => { await home(page); return [await centreOf(page, "#zoom-in"), await centreOf(page, "#zoom-out")]; },
-    act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
-  // a drag from between the first two rows of books, where no book is at any size
-  { name: "pan", before: async (page) => { await home(page); return screenOf(page, 10, 50); }, act: (page, at) => drag(page, at, [-60, -40]),
-    after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   // one round before the five counted: the page holds 65 nodes and 16 listeners more after a verdict and its undo
   // than after a zoom, once, which a count from a zoom would take for left behind

@@ -87,11 +87,27 @@ async function start({ seed = {} } = {}) {
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
   return { device, page: await device.opens("teststudy", { until: "title" }) };
 }
-const { device, page } = await start();
+// thumbnails a page before 2026-11-17 kept in the settings' storage, which the page drops as it opens
+const LEGACY = ["L1", "L2", "L3"];
+const legacy = {
+  ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
+  "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
+  "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
+};
+const { device, page } = await start({ seed: legacy });
 // how often each image was downloaded from Drive
 const downloads = new Proxy({}, { get: (_, id) => drive.calls.filter((c) => c.kind === "download" && c.id === id).length });
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 try {
+  // the legacy thumbnails are dropped when the page opens, none moved to the cache
+  await orMissed(until(page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs")));
+  const cachedLegacy = await page.evaluate(async (ids) => {
+    const c = await caches.open("rauntruth-thumbs-v1");
+    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
+  }, LEGACY);
+  const legacyLeft = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs"));
+  check(!legacyLeft.length && cachedLegacy === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cachedLegacy}`);
+
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
   // package two studies use and two only the test study does; and two images kept from Drive, one in the test study
   await page.evaluate(async ({ core, shared, own }) => {
@@ -368,24 +384,6 @@ try {
   // what the page kept itself, images and thumbnails, records its true size; old.tif, seeded as kept before, does not
   const unsized = (await keptSizesWrong(page)).filter((w) => !w.includes("drive-image/ID9"));
   check(!unsized.length, `every image and thumbnail the page keeps records its size (${unsized.length} do not)`, unsized.slice(0, 5));
-
-  // thumbnails a page before 2026-11-17 kept in the settings' storage are dropped when a page opens, none moved to the cache
-  const LEGACY = ["L1", "L2", "L3"];
-  const legacy = {
-    ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
-    "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
-    "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
-  };
-  const legacyKeys = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs"));
-  const dropped = await start({ seed: legacy });
-  await orMissed(until(dropped.page, async () => !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "rauntruth-drive-thumbs")));
-  const cached = await dropped.page.evaluate(async (ids) => {
-    const c = await caches.open("rauntruth-thumbs-v1");
-    return (await Promise.all(ids.map((id) => c.match(new URL("drive-thumb/" + id, location.href).href)))).filter(Boolean).length;
-  }, LEGACY);
-  const legacyLeft = await legacyKeys(dropped.page);
-  await dropped.device.close();
-  check(!legacyLeft.length && cached === 0, `thumbnails kept in the settings' storage are dropped, none moved to the cache: left ${legacyLeft}, cached ${cached}`);
 } finally {
   await device.close(); await browser.close(); server.close();
 }

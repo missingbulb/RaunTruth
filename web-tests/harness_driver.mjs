@@ -4,10 +4,11 @@
 // leaving the machine, a library from jsDelivr, Python's files from it, a test's setup reading storage, Google's Drive and sign-in, the fakes while offline, the
 // deploy's variables, a study's edits, a test's own route answering what a fake does, a body posted to a test's own answer, and a wait in the page that
 // holds or never does, and a call to the browser that never answers, bounded. Prints what the page saw; the harness
-// decides the exit.
-//   node web-tests/harness_driver.mjs CASE
+// decides the exit. Several cases run one after the other, each in a world and on a page of its own, after a line
+// naming it; a browser is launched only for a case that has a page.
+//   node web-tests/harness_driver.mjs CASE...
 import path from "node:path";
-import { pw, launch, expecting, siteOf, check, mustHold } from "./harness.mjs";
+import { pw, launch, expecting, siteOf, worldOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
 import { until, idle, untilHeard } from "./page_until.mjs";
@@ -18,7 +19,7 @@ import { world } from "./world.mjs";
 import { NEVER, BRIEF } from "./deadlines.mjs";
 import { PYODIDE } from "../web/study/python_files.js";
 
-const [which] = process.argv.slice(2);
+const cases = process.argv.slice(2);
 // a heavy file of Python itself, one of its package wheels, and a light one: the light one is always whole
 const PY = ["pyodide.asm.wasm", "python_stdlib.zip", "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "pyodide-lock.json"].map((f) => PYODIDE + f);
 const { origin, server } = await serveSite({
@@ -28,8 +29,8 @@ const { origin, server } = await serveSite({
   "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
     : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
 });
-const browser = await launch(pw), w = world(browser, origin);
-const page = await w.device().visits("/", { until: "none" });
+// the case's browser, world and page, each case's own but the browser
+let browser, w, page;
 const warn = () => page.evaluate(() => console.warn("the thing went wrong"));
 // in the page: work of its own under way for ms, or until the test calls finishWork() where ms is null, counted as the
 // site's pages count theirs
@@ -277,4 +278,19 @@ const CASES = {
     try { await until(page, () => window.missing.field, null, { timeout: BRIEF }); } catch (e) { console.log(e.message); }
   },
 };
-try { await CASES[which](); } finally { await browser.close(); server.close(); }
+// the cases that touch no page
+const PAGELESS = new Set(["failedcheck", "musthold", "unanswered"]);
+try {
+  for (const which of cases) {
+    console.log(`case: ${which}`);
+    if (!PAGELESS.has(which)) {
+      browser ??= await launch(pw);
+      for (const ctx of browser.contexts()) await ctx.close();
+      const shared = worldOf(browser);
+      for (const k of Object.keys(shared)) delete shared[k];
+      w = world(browser, origin);
+      page = await w.device().visits("/", { until: "none" });
+    }
+    await CASES[which]();
+  }
+} finally { await browser?.close(); server.close(); }

@@ -248,8 +248,11 @@ def build(rules, studies):
     elements = {i: [{'name': n['name'], 'select': n['select'], 'control': bool(n.get('control')), 'box': bool(n.get('box')),
                      'parent': parent['name'] if parent else None} for n, parent, _ in nodes(tree)] for i, tree in trees.items()}
     files = {i: {'elements': {i: elements[i]}, 'paths': [p for p in paths if p['study'] == i]} for i in trees}
-    # req/shell/study/switch-in-place, once a study: after the first of its longest paths
-    for f in files.values():
+    # req/shell/study/switch-in-place, once in the shell's study and in each study saying why it switches: after the
+    # first of its longest paths
+    switching = [rules['study']] + sorted(i for i, st in studies.items() if st.get('switch'))
+    assert set(switching) <= set(files), f"no paths to switch from in {set(switching) - set(files)}"
+    for f in (files[i] for i in switching):
         longest = max(range(len(f['paths'])), key=lambda k: (len(f['paths'][k]['actions']), -k))
         f['paths'][longest]['switch'] = True
     return files, {k: v for k, v in gaps.items() if v}

@@ -78,10 +78,10 @@ check(!!indexWritten && !relisted.length, "and the root is not listed again afte
   const wrote = drive.writes.slice(wroteFrom), made = drive.get(root.study().index_file);
   check(JSON.stringify(wrote) === JSON.stringify([["create", "RaunTruth-images.json"], ["share", "RaunTruth-images.json"], ["replace", "rauntruth-study.json"]]) && !!made,
     "an index file deleted in Drive is made again and shared, and the settings file names the new one", wrote);
-  await (await opened(6)).context().close();
 }
 // the store matrix's cell of the roles asked ahead (req/checks/store-matrix): a returning manager's open, the network gone under
-// its every read of Drive; the open's own read of the roles meets it too
+// its every read of Drive; the open's own read of the roles meets it too. The open itself, before the cell, is the one after the
+// remade index, meeting no file Drive no longer holds
 {
   const page = await opened(6);
   const h = held();

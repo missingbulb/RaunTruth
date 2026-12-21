@@ -163,7 +163,8 @@ await check(await page.evaluate(() => !$("#run").checkVisibility()), "with the m
 await until(page, () => !document.activeViewTransition);
 // choosing another study, or unloading the image, straight after an edit asks nothing: the edit is kept as the draft first
 let dialogs = 0;
-page.on("dialog", (d) => { dialogs++; d.dismiss(); });
+const dismissed = (d) => { dialogs++; d.dismiss(); };
+page.on("dialog", dismissed);
 const first = await page.evaluate(() => window.teststudy.model().marks[0].id);
 await moved(page, first, 9, 9);
 const kept1 = await marks(page);
@@ -172,6 +173,18 @@ await page.waitForFunction(() => !st.img);
 await idle(page);
 await check(dialogs === 0 && JSON.stringify((await records(page))[0]?.model.marks) === kept1, "Unload straight after an edit asks nothing and keeps the edit as the image's draft",
   { dialogs, kept: (await records(page))[0]?.model.marks });
+// that draft is listed in Manage storage, under its image, and deleted there
+page.off("dialog", dismissed);
+await page.click("#user-menu summary");
+await page.click("#manage-storage");
+await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
+for (const s of await page.$$("#storage-list .group > summary")) await s.click();
+const entry = `#storage-list .entry[data-kind=selections][data-name="${png.name}"]`;
+const listed = await page.textContent(entry, { timeout: STEP }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
+await check(/ground-truth draft/.test(listed), "Manage storage lists the draft among the image's selections", listed);
+await ask(page, true, () => page.click(entry + " .del"));
+await page.waitForFunction((e) => !document.querySelector(e), entry);
+await check((await records(page)).length === 0, "deleting it removes the record from this device");
 await page.context().close();
 // the browser's Back and Forward cannot be cancelled: the study is swapped with an action unsaved, and nothing is asked
 page = await open(true);
@@ -209,21 +222,4 @@ await expecting(/storage refused/, async () => {
   await check(/could not be saved/.test(await page.textContent("#notice")) && await unloadAsks(page), "a draft that cannot be written is said, and leaving the page still asks", await page.textContent("#notice"));
   await page.context().close();
 });
-// a draft is listed in Manage storage, under its image, and deleted there
-page = await open(true);
-await tagger(page);
-await counted(page);
-await moved(page, "m1", 12, 12);
-await idle(page);
-await page.click("#user-menu summary");
-await page.click("#manage-storage");
-await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
-for (const s of await page.$$("#storage-list .group > summary")) await s.click();
-const entry = `#storage-list .entry[data-kind=selections][data-name="${png.name}"]`;
-const listed = await page.textContent(entry, { timeout: STEP }).catch(async () => "none: " + JSON.stringify(await page.$$eval("#storage-list .group", (g) => g.map((x) => [x.dataset.group, x.textContent.slice(0, 200)]))));
-await check(/ground-truth draft/.test(listed), "Manage storage lists the draft among the image's selections", listed);
-await ask(page, true, () => page.click(entry + " .del"));
-await page.waitForFunction((e) => !document.querySelector(e), entry);
-await check((await records(page)).length === 0, "deleting it removes the record from this device");
-await page.context().close();
 await done(0);

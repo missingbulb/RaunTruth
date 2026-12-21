@@ -1,15 +1,17 @@
 // Plays a study's render-cost scenarios on its page and prints what each cost (req/checks/render-cost), as one line
 // "render-cost: {json}" for render_cost.py to judge. The study's module (its render_cost.mjs) says how its page opens on a
-// model `times` the usual size, the regions of the page to watch, and the scenarios; this driver counts each the same way:
+// model `times` the usual size (several sizes, comma-separated, are played one after the other, each in a browser of
+// its own, whose fakes hold that size's world, a line printed for each), the regions of the page to watch, and the scenarios; this driver counts each the same way:
 // `before` sets it up, the page comes to rest, the counts are zeroed, `act` plays it, and the counts are read once the
 // page has drawn. A scenario's act may close a phase of it (`phase("moving")`), counted apart from the rest
-// (`last` names the rest). `after` puts the page back as `before` found it, so every scenario starts from the same page.
+// (`last` names the rest); the leak scenario is played on the usual size alone. `after` puts the page back as `before`
+// found it, so every scenario starts from the same page.
 // In record mode each scenario is played 15 times, and the median of its script, layout and style time, the heap
 // after a collection and the time of a fixed loop in the same page are printed instead: a trend, never a gate.
 // With RENDER_BASELINE (the study's baseline file) and RENDER_TRACES (a folder), each scenario is counted under a
 // Chromium timeline trace, kept in the folder only where one of its windows counts more layouts, recalcs or nodes than
 // the baseline holds, and named in the printed line's traces.
-//   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES count|record [ARGS...]
+//   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES[,TIMES...] count|record [ARGS...]
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,25 +20,22 @@ import { idle } from "./page_until.mjs";
 import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./page_counts.mjs";
 
 const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
-const times = Number(timesArg), record = mode === "record";
-if (!modulePath || !(times > 0) || !["count", "record"].includes(mode)) {
-  console.error("usage: node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES count|record [ARGS...]");
+const sizes = String(timesArg ?? "").split(",").map(Number), record = mode === "record";
+if (!modulePath || !sizes.every((t) => t > 0) || !["count", "record"].includes(mode)) {
+  console.error("usage: node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES[,TIMES...] count|record [ARGS...]");
   process.exit(2);
 }
 const study = await import(pathToFileURL(path.resolve(modulePath)).href);
 const REPEATS = 15;
 
-const browser = await launch(pw);
-const { page, close } = await study.open(browser, times, args);
-await counting(page, study.regions);
-const cdp = await cdpOf(page);
+let browser, times, page, cdp;
 
 const base = process.env.RENDER_BASELINE && process.env.RENDER_TRACES && !record
   ? JSON.parse(fs.readFileSync(process.env.RENDER_BASELINE, "utf8")) : null;
 const TRACED = ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack",
   "disabled-by-default-devtools.timeline.invalidationTracking", "toplevel", "blink.user_timing", "v8.execute"];
 const GATED = ["layouts", "recalcs", "nodes"].filter((k) => !(base?.unsteady ?? []).includes(k));
-const traces = [];
+let traces = [];
 
 // each window of a scenario's counts that holds more of a gated kind than the baseline, as "phase kind: count > recorded"
 function exceeding(name, got) {
@@ -117,15 +116,24 @@ const yardstick = () => page.evaluate(() => {
   return runs.sort((a, b) => a - b)[3];
 });
 
-const out = { study: study.id, times, items: study.items(times), scenarios: {} };
-if (record) out.loopMs = await yardstick();
-for (const s of study.scenarios) {
-  if (record) {
-    const t = await timed(s);
-    out.scenarios[s.name] = { ms: +t.ms.toFixed(2), ratio: +(t.ms / out.loopMs).toFixed(3), heapKB: t.heapKB };
-  } else out.scenarios[s.name] = await counted(s);
+for (times of sizes) {
+  browser = await launch(pw);
+  const opened = await study.open(browser, times, args);
+  page = opened.page;
+  await counting(page, study.regions);
+  cdp = await cdpOf(page);
+  traces = [];
+  const out = { study: study.id, times, items: study.items(times), scenarios: {} };
+  if (record) out.loopMs = await yardstick();
+  for (const s of study.scenarios) {
+    if (s.name === "leak" && times !== 1) continue;
+    if (record) {
+      const t = await timed(s);
+      out.scenarios[s.name] = { ms: +t.ms.toFixed(2), ratio: +(t.ms / out.loopMs).toFixed(3), heapKB: t.heapKB };
+    } else out.scenarios[s.name] = await counted(s);
+  }
+  if (base) out.traces = traces;
+  console.log("render-cost: " + JSON.stringify(out));
+  await opened.close?.();
+  await browser.close();
 }
-if (base) out.traces = traces;
-console.log("render-cost: " + JSON.stringify(out));
-await close?.();
-await browser.close();

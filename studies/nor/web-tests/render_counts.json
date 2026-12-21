@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "nor-node-rename c6188ac1",
+ "recorded": "claude/dreamy-pascal-tn1bsr 8223ed92",
  "scenarios": {
   "add": {
    "10x": {
@@ -43,15 +43,15 @@
       "update": 0
      }
     },
-    "layouts": 25,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 14,
-     "tasks": 134
+     "summary": 3,
+     "tasks": 128
     },
-    "recalcs": 36,
+    "recalcs": 24,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -95,15 +95,15 @@
       "update": 0
      }
     },
-    "layouts": 25,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
      "layer": 9,
      "menu": 31,
-     "summary": 14,
-     "tasks": 134
+     "summary": 3,
+     "tasks": 128
     },
-    "recalcs": 36,
+    "recalcs": 24,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -150,15 +150,15 @@
       "update": 0
      }
     },
-    "layouts": 6,
+    "layouts": 5,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 11,
-     "tasks": 138
+     "summary": 0,
+     "tasks": 132
     },
-    "recalcs": 8,
+    "recalcs": 7,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -202,15 +202,15 @@
       "update": 0
      }
     },
-    "layouts": 6,
+    "layouts": 5,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 11,
-     "tasks": 138
+     "summary": 0,
+     "tasks": 132
     },
-    "recalcs": 8,
+    "recalcs": 7,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -327,60 +327,6 @@
    "scales": true
   },
   "leak": {
-   "10x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 10,
-     "ground-truth-tasks/counts": 10,
-     "ground-truth-tasks/frame": 10,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/map": 10,
-     "ground-truth-tasks/open": 14,
-     "ground-truth-tasks/ready": 10,
-     "ground-truth-tasks/rows": 0,
-     "ground-truth-tasks/selected": 0,
-     "ground-truth-tasks/settle": 0,
-     "model-view-layer/added": 10,
-     "model-view-layer/nodes": 10,
-     "model-view-layer/overlay": 0,
-     "model-view-layer/ring": 9,
-     "model-view-layer/show": 0,
-     "page/steps": 0,
-     "page/tables": 0,
-     "summary-box/summary": 10
-    },
-    "items": {
-     "model-view-layer/added": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "model-view-layer/nodes": {
-      "enter": 0,
-      "exit": 0,
-      "update": 10
-     }
-    },
-    "layouts": 59,
-    "listeners": 0,
-    "loops": 0,
-    "mutations": {
-     "layer": 77,
-     "menu": 0,
-     "summary": 110,
-     "tasks": 1744
-    },
-    "nodes": 0,
-    "recalcs": 80,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
    "1x": {
     "canvas2d": {
      "calls": 0,
@@ -418,17 +364,17 @@
       "update": 10
      }
     },
-    "layouts": 59,
+    "layouts": 49,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 77,
      "menu": 0,
-     "summary": 110,
-     "tasks": 1744
+     "summary": 0,
+     "tasks": 1684
     },
     "nodes": 0,
-    "recalcs": 80,
+    "recalcs": 69,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -476,15 +422,15 @@
        "update": 1
       }
      },
-     "layouts": 3,
+     "layouts": 2,
      "loops": 0,
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 11,
-      "tasks": 19
+      "summary": 2,
+      "tasks": 13
      },
-     "recalcs": 5,
+     "recalcs": 4,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -528,15 +474,15 @@
        "update": 0
       }
      },
-     "layouts": 61,
+     "layouts": 11,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 120
+      "tasks": 20
      },
-     "recalcs": 61,
+     "recalcs": 11,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -582,15 +528,15 @@
        "update": 1
       }
      },
-     "layouts": 3,
+     "layouts": 2,
      "loops": 0,
      "mutations": {
       "layer": 1,
       "menu": 0,
-      "summary": 11,
-      "tasks": 19
+      "summary": 2,
+      "tasks": 13
      },
-     "recalcs": 5,
+     "recalcs": 4,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -634,15 +580,15 @@
        "update": 0
       }
      },
-     "layouts": 61,
+     "layouts": 11,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 120
+      "tasks": 20
      },
-     "recalcs": 61,
+     "recalcs": 11,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -752,113 +698,6 @@
      "tasks": 116
     },
     "recalcs": 4,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "scales": true
-  },
-  "pan": {
-   "10x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/frame": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/map": 0,
-     "ground-truth-tasks/open": 0,
-     "ground-truth-tasks/ready": 0,
-     "ground-truth-tasks/rows": 0,
-     "ground-truth-tasks/selected": 0,
-     "ground-truth-tasks/settle": 0,
-     "model-view-layer/added": 0,
-     "model-view-layer/nodes": 0,
-     "model-view-layer/overlay": 0,
-     "model-view-layer/ring": 0,
-     "model-view-layer/show": 0,
-     "page/steps": 0,
-     "page/tables": 0,
-     "summary-box/summary": 0
-    },
-    "items": {
-     "model-view-layer/added": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "model-view-layer/nodes": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 57,
-    "loops": 0,
-    "mutations": {
-     "layer": 0,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 68,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "1x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/frame": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/map": 0,
-     "ground-truth-tasks/open": 0,
-     "ground-truth-tasks/ready": 0,
-     "ground-truth-tasks/rows": 0,
-     "ground-truth-tasks/selected": 0,
-     "ground-truth-tasks/settle": 0,
-     "model-view-layer/added": 0,
-     "model-view-layer/nodes": 0,
-     "model-view-layer/overlay": 0,
-     "model-view-layer/ring": 0,
-     "model-view-layer/show": 0,
-     "page/steps": 0,
-     "page/tables": 0,
-     "summary-box/summary": 0
-    },
-    "items": {
-     "model-view-layer/added": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "model-view-layer/nodes": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 57,
-    "loops": 0,
-    "mutations": {
-     "layer": 0,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 68,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1012,15 +851,15 @@
       "update": 20
      }
     },
-    "layouts": 103,
+    "layouts": 64,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 220,
-     "tasks": 2581
+     "summary": 0,
+     "tasks": 2461
     },
-    "recalcs": 144,
+    "recalcs": 124,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1064,15 +903,15 @@
       "update": 20
      }
     },
-    "layouts": 103,
+    "layouts": 64,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
-     "summary": 220,
-     "tasks": 2581
+     "summary": 0,
+     "tasks": 2461
     },
-    "recalcs": 144,
+    "recalcs": 124,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1119,15 +958,15 @@
       "update": 1
      }
     },
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 11,
-     "tasks": 124
+     "summary": 0,
+     "tasks": 118
     },
-    "recalcs": 4,
+    "recalcs": 3,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1171,15 +1010,15 @@
       "update": 1
      }
     },
-    "layouts": 4,
+    "layouts": 3,
     "loops": 0,
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 11,
-     "tasks": 124
+     "summary": 0,
+     "tasks": 118
     },
-    "recalcs": 4,
+    "recalcs": 3,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1226,15 +1065,15 @@
       "update": 1
      }
     },
-    "layouts": 6,
+    "layouts": 5,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 11,
-     "tasks": 131
+     "summary": 0,
+     "tasks": 125
     },
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1278,122 +1117,15 @@
       "update": 1
      }
     },
-    "layouts": 6,
+    "layouts": 5,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
-     "summary": 11,
-     "tasks": 131
-    },
-    "recalcs": 9,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "scales": true
-  },
-  "zoom": {
-   "10x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/frame": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/map": 0,
-     "ground-truth-tasks/open": 0,
-     "ground-truth-tasks/ready": 0,
-     "ground-truth-tasks/rows": 0,
-     "ground-truth-tasks/selected": 0,
-     "ground-truth-tasks/settle": 0,
-     "model-view-layer/added": 0,
-     "model-view-layer/nodes": 0,
-     "model-view-layer/overlay": 0,
-     "model-view-layer/ring": 1,
-     "model-view-layer/show": 0,
-     "page/steps": 0,
-     "page/tables": 0,
-     "summary-box/summary": 0
-    },
-    "items": {
-     "model-view-layer/added": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "model-view-layer/nodes": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 3,
-    "loops": 0,
-    "mutations": {
-     "layer": 6,
-     "menu": 0,
      "summary": 0,
-     "tasks": 0
+     "tasks": 125
     },
-    "recalcs": 9,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "1x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/frame": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/map": 0,
-     "ground-truth-tasks/open": 0,
-     "ground-truth-tasks/ready": 0,
-     "ground-truth-tasks/rows": 0,
-     "ground-truth-tasks/selected": 0,
-     "ground-truth-tasks/settle": 0,
-     "model-view-layer/added": 0,
-     "model-view-layer/nodes": 0,
-     "model-view-layer/overlay": 0,
-     "model-view-layer/ring": 1,
-     "model-view-layer/show": 0,
-     "page/steps": 0,
-     "page/tables": 0,
-     "summary-box/summary": 0
-    },
-    "items": {
-     "model-view-layer/added": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "model-view-layer/nodes": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 3,
-    "loops": 0,
-    "mutations": {
-     "layer": 6,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 9,
+    "recalcs": 8,
     "webgl": {
      "draws": 0,
      "frames": 0,

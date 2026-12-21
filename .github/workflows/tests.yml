@@ -15,7 +15,7 @@ defaults:
   run:
     shell: bash
 jobs:
-  # the names of the runners' groups (shard.py), which every other job reads
+  # the names of the runners (shard.py), which every other job reads
   groups:
     name: Route Tests
     runs-on: ubuntu-latest
@@ -27,7 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: dev/tools/test-image
+          # the areas and what each test costs, the shell's and each study's own
+          sparse-checkout: |
+            dev/tools/test-image
+            studies/*/test-records
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - id: names
         run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"

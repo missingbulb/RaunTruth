@@ -3,7 +3,7 @@
   "10x": 2150,
   "1x": 215
  },
- "recorded": "claude/dreamy-pascal-tn1bsr 8cbd18ea",
+ "recorded": "claude/dreamy-pascal-tn1bsr 8223ed92",
  "scenarios": {
   "drag": {
    "10x": {
@@ -49,8 +49,8 @@
     },
     "moving": {
      "canvas2d": {
-      "calls": 42922,
-      "frames": 61
+      "calls": 8272,
+      "frames": 11
      },
      "draws": {
       "ground-truth-tasks/box": 0,
@@ -58,7 +58,7 @@
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
       "model-edit-layer/marks": 1,
-      "model-view-layer/canvas": 61,
+      "model-view-layer/canvas": 11,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -71,7 +71,7 @@
       "summary-box/numbers": 0
      },
      "items": {},
-     "layouts": 62,
+     "layouts": 12,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -80,10 +80,10 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 306,
+     "recalcs": 56,
      "webgl": {
       "draws": 0,
-      "frames": 61,
+      "frames": 11,
       "uploads": 0
      }
     }
@@ -131,8 +131,8 @@
     },
     "moving": {
      "canvas2d": {
-      "calls": 42922,
-      "frames": 61
+      "calls": 8272,
+      "frames": 11
      },
      "draws": {
       "ground-truth-tasks/box": 0,
@@ -140,7 +140,7 @@
       "model-edit-layer/drawing": 0,
       "model-edit-layer/handed": 0,
       "model-edit-layer/marks": 1,
-      "model-view-layer/canvas": 61,
+      "model-view-layer/canvas": 11,
       "model-view-layer/focus": 0,
       "model-view-layer/keys": 0,
       "model-view-layer/lit": 0,
@@ -153,7 +153,7 @@
       "summary-box/numbers": 0
      },
      "items": {},
-     "layouts": 62,
+     "layouts": 12,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -162,10 +162,10 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 306,
+     "recalcs": 56,
      "webgl": {
       "draws": 0,
-      "frames": 61,
+      "frames": 11,
       "uploads": 0
      }
     }
@@ -280,16 +280,16 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 57,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 95,
+     "minimap": 20,
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 61,
+    "recalcs": 14,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -320,16 +320,16 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 57,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
-     "minimap": 95,
+     "minimap": 20,
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 61,
+    "recalcs": 14,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -671,48 +671,6 @@
    "scales": true
   },
   "leak": {
-   "10x": {
-    "canvas2d": {
-     "calls": 7950,
-     "frames": 6
-    },
-    "draws": {
-     "ground-truth-tasks/box": 4,
-     "ground-truth-tasks/model": 4,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handed": 4,
-     "model-edit-layer/marks": 2,
-     "model-view-layer/canvas": 4,
-     "model-view-layer/focus": 0,
-     "model-view-layer/keys": 0,
-     "model-view-layer/lit": 0,
-     "model-view-layer/mask": 4,
-     "model-view-layer/model": 4,
-     "model-view-layer/widths": 0,
-     "page/ready": 4,
-     "page/steps": 4,
-     "summary-box/facts": 4,
-     "summary-box/numbers": 4
-    },
-    "items": {},
-    "layouts": 34,
-    "listeners": 0,
-    "loops": 0,
-    "mutations": {
-     "layer": 0,
-     "menu": 0,
-     "minimap": 132,
-     "summary": 12,
-     "tasks": 260
-    },
-    "nodes": 0,
-    "recalcs": 59,
-    "webgl": {
-     "draws": 4,
-     "frames": 6,
-     "uploads": 4
-    }
-   },
    "1x": {
     "canvas2d": {
      "calls": 7950,
@@ -760,8 +718,8 @@
   "pan": {
    "10x": {
     "canvas2d": {
-     "calls": 79910,
-     "frames": 61
+     "calls": 14410,
+     "frames": 11
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -782,7 +740,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 71,
+    "layouts": 21,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -791,17 +749,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 323,
+    "recalcs": 73,
     "webgl": {
-     "draws": 61,
-     "frames": 61,
+     "draws": 11,
+     "frames": 11,
      "uploads": 0
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 79910,
-     "frames": 61
+     "calls": 14410,
+     "frames": 11
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -822,7 +780,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 71,
+    "layouts": 21,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -831,10 +789,10 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 323,
+    "recalcs": 73,
     "webgl": {
-     "draws": 61,
-     "frames": 61,
+     "draws": 11,
+     "frames": 11,
      "uploads": 0
     }
    },
@@ -1093,8 +1051,8 @@
   "turn": {
    "10x": {
     "canvas2d": {
-     "calls": 79910,
-     "frames": 61
+     "calls": 14410,
+     "frames": 11
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -1115,7 +1073,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 72,
+    "layouts": 22,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1124,17 +1082,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 322,
+    "recalcs": 72,
     "webgl": {
-     "draws": 61,
-     "frames": 61,
+     "draws": 11,
+     "frames": 11,
      "uploads": 0
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 79910,
-     "frames": 61
+     "calls": 14410,
+     "frames": 11
     },
     "draws": {
      "ground-truth-tasks/box": 0,
@@ -1155,7 +1113,7 @@
      "summary-box/numbers": 0
     },
     "items": {},
-    "layouts": 72,
+    "layouts": 22,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1164,10 +1122,10 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 322,
+    "recalcs": 72,
     "webgl": {
-     "draws": 61,
-     "frames": 61,
+     "draws": 11,
+     "frames": 11,
      "uploads": 0
     }
    },

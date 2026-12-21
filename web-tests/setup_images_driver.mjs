@@ -267,9 +267,9 @@ await check(!(hid.hide || []).length && hid.tags?.images?.[rec.a2.id]?.hidden ==
 // 9: names a folder holds twice (req/setup/images-models/repeated-names): two images named r_4 and three named u_7, one of another kind, in Slides, none in Fields
 const twinned = [A.holds(picture("r_4.png", 6)), A.holds(picture("r_4.png", 7)), ...[8, 9].map((seed) => A.holds(picture("u_7.png", seed))), A.holds(picture("u_7.tiff", 10))];
 const SAYS = "Another image in this folder has this name. Rename one in Drive so each can have its own model.";
-const banners = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .repeat-banner")].map((b) => ({ text: b.firstElementChild?.textContent ?? "", folder: b.closest(".folder-head").dataset.id,
+const banners = (p = page) => p.evaluate(() => [...document.querySelectorAll("#images-rows .repeat-banner")].map((b) => ({ text: b.firstElementChild?.textContent ?? "", folder: b.closest(".folder-head").dataset.id,
   link: b.querySelector("a") && { text: b.querySelector("a").textContent.trim(), href: b.querySelector("a").href, target: b.querySelector("a").target }, below: b.compareDocumentPosition(document.querySelector(`#images-rows .img-row[data-folder="${b.closest(".folder-head").dataset.id}"]`)) & Node.DOCUMENT_POSITION_FOLLOWING })));
-const marks = () => page.evaluate(() => ({ rows: [...document.querySelectorAll("#images-rows .img-row")].filter((r) => r.querySelector(".repeat-mark")).map((r) => r.dataset.id),
+const marks = (p = page) => p.evaluate(() => ({ rows: [...document.querySelectorAll("#images-rows .img-row")].filter((r) => r.querySelector(".repeat-mark")).map((r) => r.dataset.id),
   help: [...document.querySelectorAll("#images-rows .repeat-mark, #rail-folders .repeat-mark")].map((m) => m.dataset.help), titled: document.querySelectorAll(".repeat-mark[title]").length,
   rail: [...document.querySelectorAll("#rail-folders [data-folder]")].filter((b) => b.querySelector(".repeat-mark")).map((b) => b.dataset.folder) }));
 await page.reload(); // visits again on purpose (a reload is the subject): a folder changed in Drive is listed again by the next visit
@@ -299,12 +299,8 @@ await listedN(page, 10);
 await idle(page);
 said = await banners();
 await check(said.map((b) => b.text).join() === "Slides: 2 images share the name u_7. Rename them in Drive so each can have its own model.", "once one name is unique the banner of it goes and the other counts what is left", said);
+// the last repeated name changed in Drive, met by the next open, which 10 below is
 w.renameFile(twinned[3], "u_7_third.png");
-await page.reload(); // visits again on purpose (a reload is the subject): a name changed in Drive is listed again by the next visit
-await listedN(page, 10);
-await idle(page);
-seen = await marks();
-await check(!(await banners()).length && !seen.rows.length && !seen.rail.length, "once every name is unique the banners and the marks are gone", { seen, banners: await banners() });
 
 // 10: an image the index does not hold yet has no address, so no Open on the study page, lock link or copy links, until the index holds it (req/setup/image)
 const unwritten = [];
@@ -312,6 +308,8 @@ B.holds(picture("new.png", 11));
 drive.hold = (call) => (call.kind === "write" ? new Promise((ok) => unwritten.push(ok)) : null);
 const fresh = await open(true, { setup: true, study: KINDS });
 await listedN(fresh, 11);
+seen = await marks(fresh);
+await check(!(await banners(fresh)).length && !seen.rows.length && !seen.rail.length, "once every name is unique the banners and the marks are gone", { seen, banners: await banners(fresh) });
 const linked = () => fresh.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".label .name").textContent, !!r.querySelector("a.open-page")])));
 let has = await linked();
 await check(has["new.png"] === false && Object.entries(has).filter(([k]) => k !== "new.png").every(([, v]) => v), "an image the index does not hold has no Open on the study page and the ones it holds keep theirs", has);
@@ -354,13 +352,18 @@ const stored = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "
 await check(typed.text === "half a sentence" && typed.focused && stored.tags.includes("acme-kept") && !("description" in stored),
   "a description being typed stays as typed, unsaved, while the tag added before it is written", { typed, stored });
 
-// a link pressed while a description is still being typed opens, and leaving the field saves the description
+// a link pressed while a description is still being typed opens, and leaving the field saves the description; the study page
+// it opens is answered blank, the tab's opening being the case
+const studyAt = new URL(await fresh.getAttribute("#detail-pane a.open-page", "href"), fresh.url());
+const blank = (u) => u.origin === studyAt.origin && u.pathname === studyAt.pathname && u.search === studyAt.search;
+await fresh.context().route(blank, (r) => (r.request().isNavigationRequest() ? r.fulfill({ contentType: "text/html", body: "<!doctype html>" }) : r.fallback()));
 const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click("#detail-pane a.open-page")]);
 await idle(fresh);
 const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).tags.images[FILES.find((f) => f.name === "new.png").id];
 await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector("#detail-pane .desc")?.value) === "half a sentence",
   "pressing Open on the study page with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
+await fresh.context().unroute(blank);
 
 // 11: what another device saved since the page loaded survives the page's own saves (req/shell/study/one-file): a tag added
 // here writes that tag, never the page's copy of the rest, and the index rebuilt by a tag made hidden takes each

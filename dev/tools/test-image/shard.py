@@ -1,16 +1,18 @@
-"""The tests one runner of several runs (req/checks/ci-sets): GROUP names one of the groups in groups.json, each a part
-of the test set by what it covers, and keeps the tests whose files it names, a file going to the first group naming
-it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the repo root:
+"""The tests one runner of several runs (req/checks/ci-sets). groups.json names the areas of the test set by what they
+cover and the files each holds, a file going to the first area naming it. RUNNERS runners share them: each area one,
+then each runner left to the area whose runners carry the most CPU seconds each (cpu_costs.json); one of several is named `<area> i/n` and runs
+its share of the area's files, the costliest file first to the least loaded part. GROUP names the runner; loaded with
+pytest -p shard; with no GROUP, every test runs. Run from the repo root:
 
-  python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
+  python3 dev/tools/test-image/shard.py names     the runners' names, as JSON, for the workflow
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
   python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
-  python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
-  python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
+  python3 dev/tools/test-image/shard.py totals    each runner's CPU seconds, and its seconds on the clock at full cores
 """
 import fnmatch
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -19,8 +21,9 @@ import by_study
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
-# how far over the groups' average one may run before they are grouped again
-OVER = 0.2
+COSTS = os.path.join(HERE, 'cpu_costs.json')
+# how many runners the test set aims at
+RUNNERS = 7
 SET = ('web-tests', 'studies', 'lab', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
 
 
@@ -65,27 +68,83 @@ def write_took(each):
     by_study.write(TOOK, by_study.split(each, lambda i, _: by_study.owner(i)), _dump_took)
 
 
-def mine(ids, name, gs):
-    """The tests named ids that the group called name runs."""
-    return [i for i in ids if group_of(i, gs) == name]
+def costs():
+    """What each test last cost in CPU seconds, the shared part and every study's as one."""
+    out = {}
+    for part in by_study.read(COSTS).values():
+        out.update(part)
+    return out
+
+
+def _weights(costs, gs):
+    out = {g['name']: 0.0 for g in gs}
+    for i, s in costs.items():
+        if group_of(i, gs):
+            out[group_of(i, gs)] += s
+    return out
+
+
+def runners(costs, gs, aim):
+    """The runners' names: each area one runner, then each of the aim's runners left to the area whose runners carry
+    the most each, an area of several named `<area> i/n`."""
+    weights = _weights(costs, gs)
+    n = {g['name']: 1 for g in gs}
+    for _ in range(aim - len(gs)):
+        top = max(gs, key=lambda g: weights[g['name']] / n[g['name']])['name']
+        if not weights[top]:
+            break
+        n[top] += 1
+    out = []
+    for g in gs:
+        k = n[g['name']]
+        out += [g['name']] if k == 1 else [f'{g["name"]} {i}/{k}' for i in range(1, k + 1)]
+    return out
+
+
+def _runner(name, gs):
+    """The area a runner's name names, and its part and parts (1, 1 for a whole area)."""
+    areas = {g['name'] for g in gs}
+    if name in areas:
+        return name, 1, 1
+    m = re.fullmatch(r'(.+) (\d+)/(\d+)', name)
+    if not m or m.group(1) not in areas or not 1 <= int(m.group(2)) <= int(m.group(3)):
+        sys.exit(f'no area or part of one is called {name}')
+    return m.group(1), int(m.group(2)), int(m.group(3))
+
+
+def _parts(files, costs, n):
+    """files dealt to n parts, the costliest first, each to the least loaded part; by name where they weigh alike."""
+    weight = {}
+    for i, s in costs.items():
+        f = i.split('::')[0]
+        if f in files:
+            weight[f] = weight.get(f, 0.0) + s
+    load, out = [0.0] * n, {}
+    for f in sorted(files, key=lambda f: (-weight.get(f, 0.0), f)):
+        k = load.index(min(load))
+        out[f] = k + 1
+        load[k] += weight.get(f, 0.0)
+    return out
+
+
+def mine(ids, name, gs, costs=None):
+    """The tests named ids that the runner called name runs."""
+    area, part, parts = _runner(name, gs)
+    here = [i for i in ids if group_of(i, gs) == area]
+    if parts == 1:
+        return here
+    dealt = _parts(sorted({i.split('::')[0] for i in here}), costs or {}, parts)
+    return [i for i in here if dealt[i.split('::')[0]] == part]
 
 
 def unplaced(ids, gs):
     return [i for i in ids if group_of(i, gs) is None]
 
 
-def totals(took, gs):
-    out = {g['name']: 0.0 for g in gs}
-    for i, s in took.items():
-        if group_of(i, gs):
-            out[group_of(i, gs)] += s
-    return out
-
-
-def uneven(totals):
-    """The groups running more than OVER past the groups' average."""
-    mean = sum(totals.values()) / len(totals)
-    return [name for name, s in totals.items() if s > mean * (1 + OVER)]
+def totals(costs, gs, aim):
+    """Each runner's CPU seconds, its tests' costs added."""
+    return {name: round(sum(costs.get(i, 0.0) for i in mine(list(costs), name, gs, costs)), 1)
+            for name in runners(costs, gs, aim)}
 
 
 def gh(*args):
@@ -99,7 +158,7 @@ def gh(*args):
 
 
 def names():
-    return json.dumps([g['name'] for g in groups()])
+    return json.dumps(runners(costs(), groups(), RUNNERS))
 
 
 def longest_first(ids, took):
@@ -117,7 +176,7 @@ def workers():
 
 def pytest_collection_modifyitems(config, items):
     if os.environ.get('GROUP'):
-        keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
+        keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups(), costs()))
         config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
         items[:] = [item for item in items if item.nodeid in keep]
     order = {i: n for n, i in enumerate(longest_first([item.nodeid for item in items], took()))}
@@ -131,13 +190,9 @@ if __name__ == '__main__':
         print(workers())
     elif sys.argv[1:] == ['paths']:
         print(' '.join(SET))
-    elif sys.argv[1:] in (['totals'], ['check']):
-        each = totals(took(), groups())
-        for name, s in each.items():
-            print(f'{s:6.0f} s  {name}')
-        over = uneven(each) if sys.argv[1] == 'check' else []
-        if over:
-            print('more than 20% over the average: ' + ', '.join(over))
-            sys.exit(1)
+    elif sys.argv[1:] == ['totals']:
+        cores = os.cpu_count() or 1
+        for name, s in totals(costs(), groups(), RUNNERS).items():
+            print(f'{s:6.0f} CPU s  {s / cores:5.0f} s on {cores} cores  {name}')
     else:
         sys.exit(__doc__)

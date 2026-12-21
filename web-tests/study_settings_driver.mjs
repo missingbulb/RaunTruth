@@ -101,17 +101,22 @@ studyFile({ show_article: null });
   studyFile({ stage: "Develop" });
 }
 
-// the switcher lists names and stages from the directory, and asks Drive only who may open each
+// the switcher lists names and stages from the directory, and asks Drive only who may open each; the study on show is drawn by its
+// own file, whatever the directory says
 {
   // a study of the repo's own besides TestStudy
   const other = w.drive.studies.find((id) => id !== "teststudy");
+  w.studies.listed("teststudy", { title: "TestStudy", stage: "Develop" });
   w.studies.listed(other, { title: "Listed name", stage: "Analyze" });
+  studyFile({ stage: "Analyze" });
   const members = (calls) => calls.filter((c) => c.kind === "batch" && calls[calls.indexOf(c) + 1]?.batched && calls[calls.indexOf(c) + 1].fields === "id");
   let n = drive.calls.length;
   const page = await open(true, { directory: true });
   await idle(page);
   const row = await page.evaluate((id) => { const a = document.querySelector(`#study-list a[data-id="${id}"]`); return a && [a.querySelector(".name").textContent, a.querySelector(".stage-tag").textContent]; }, other);
   await check(row?.[0] === "Listed name" && row?.[1] === NAME.Analyze, "the switcher's row is the directory's name and stage", row);
+  const got = await page.evaluate(() => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
+  await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
   const calls = drive.calls.slice(n);
   const rootsListed = await page.evaluate(async () => (await (await fetch("studies.json")).json()).map((m) => m.root).filter(Boolean)).catch(() => []);
   await check(members(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && rootsListed.includes(c.id)),
@@ -123,17 +128,6 @@ studyFile({ show_article: null });
   const none = drive.calls.slice(n).filter((c) => c.kind === "batch" || rootsListed.includes(c.id));
   await check(none.length === 0, "signed out, the switcher asks Drive nothing", none.map((c) => [c.kind, c.id]));
   await out.context().close();
-}
-
-// the study on show is drawn by its own file, whatever the directory says
-{
-  w.studies.listed("teststudy", { title: "TestStudy", stage: "Develop", root: ROOT });
-  studyFile({ stage: "Analyze" });
-  const page = await open(true);
-  await idle(page);
-  const got = await page.evaluate(() => ({ page: document.documentElement.dataset.stage, row: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag')?.textContent }));
-  await check(got.page === "Analyze" && got.row === NAME.Analyze, "the directory says Develop, the file says Analyze: the page and its own row say Analyze", got);
-  await page.context().close();
   studyFile({ stage: "Develop" });
 }
 

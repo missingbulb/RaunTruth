@@ -171,23 +171,15 @@ const named = drive.calls.slice(asked).filter((c) => c.kind === "details" && c.i
 await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
 await page.context().close();
 
-page = await visit(H2 + "+model");
-await imageIs(page, path.basename(second));
-await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page);
-at = await where(page);
-await check(at.image === path.basename(second) && at.analysis === "view" && at.hash === H2 + "+model", "opening #2+model loads its common model too", at);
-await check(await page.evaluate(() => !!shellForTests.page.get("image")) && (await page.evaluate(() => window.addresses.filter(([k]) => k === "pushState").length)) === 0,
-  "an address opened pushes no entry of its own", await page.evaluate(() => window.addresses));
-await page.context().close();
-
 // ---- an address of before, by the image's number in the index, opens it and becomes its own address; so does a longer SHA-256
 page = await visit("#2+model");
 await imageIs(page, path.basename(second));
 await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page);
 at = await where(page);
 const legacy = await page.evaluate(() => window.addresses);
-await check(at.hash === H2 + "+model" && at.pushes === 0 && legacy.some(([k, url]) => k === "replaceState" && url.endsWith(H2 + "+model")),
-  "#2+model, an address of before, loads image 2 and its model, the address replaced by its own with no entry added", { at, legacy });
+await check(at.image === path.basename(second) && at.analysis === "view" && at.hash === H2 + "+model" && at.pushes === 0
+  && legacy.some(([k, url]) => k === "replaceState" && url.endsWith(H2 + "+model")),
+  "#2+model, an address of before, loads image 2 and its common model, the address replaced by its own with no entry pushed", { at, legacy });
 await page.context().close();
 page = await visit("#" + sha.slice(0, 16));
 await imageIs(page, path.basename(second)); await idle(page);

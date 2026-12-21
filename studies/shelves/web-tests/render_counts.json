@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "claude/serene-lamport-pkxskx-setup-label-redraw 49a8ceaa",
+ "recorded": "claude/dreamy-pascal-tn1bsr 8223ed92",
  "scenarios": {
   "drag": {
    "10x": {
@@ -49,10 +49,10 @@
      "mutations": {
       "layer": 4,
       "menu": 0,
-      "summary": 24,
-      "tasks": 44
+      "summary": 4,
+      "tasks": 36
      },
-     "recalcs": 25,
+     "recalcs": 23,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -155,10 +155,10 @@
      "mutations": {
       "layer": 4,
       "menu": 0,
-      "summary": 24,
-      "tasks": 44
+      "summary": 4,
+      "tasks": 36
      },
-     "recalcs": 25,
+     "recalcs": 23,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -328,60 +328,6 @@
    "scales": true
   },
   "leak": {
-   "10x": {
-    "canvas2d": {
-     "calls": 40,
-     "frames": 20
-    },
-    "draws": {
-     "ground-truth-tasks/card": 10,
-     "ground-truth-tasks/counts": 10,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/log": 10,
-     "ground-truth-tasks/photo": 0,
-     "ground-truth-tasks/picture": 10,
-     "ground-truth-tasks/retype": 20,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handles": 10,
-     "model-edit-layer/text": 0,
-     "model-edit-layer/zoom": 0,
-     "model-view-layer/books": 10,
-     "model-view-layer/current": 10,
-     "page/dragged": 0,
-     "summary-box/count": 10,
-     "summary-box/current": 10,
-     "summary-box/list": 10,
-     "summary-box/sure": 0
-    },
-    "items": {
-     "model-view-layer/books": {
-      "enter": 0,
-      "exit": 0,
-      "update": 10
-     },
-     "summary-box/list": {
-      "enter": 0,
-      "exit": 0,
-      "update": 10
-     }
-    },
-    "layouts": 80,
-    "listeners": 0,
-    "loops": 0,
-    "mutations": {
-     "layer": 40,
-     "menu": 0,
-     "summary": 160,
-     "tasks": 260
-    },
-    "nodes": 0,
-    "recalcs": 165,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
    "1x": {
     "canvas2d": {
      "calls": 40,
@@ -425,11 +371,11 @@
     "mutations": {
      "layer": 40,
      "menu": 0,
-     "summary": 160,
-     "tasks": 260
+     "summary": 40,
+     "tasks": 220
     },
     "nodes": 0,
-    "recalcs": 165,
+    "recalcs": 155,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -537,113 +483,6 @@
      "tasks": 16
     },
     "recalcs": 9,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "scales": true
-  },
-  "pan": {
-   "10x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/log": 0,
-     "ground-truth-tasks/photo": 0,
-     "ground-truth-tasks/picture": 0,
-     "ground-truth-tasks/retype": 0,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handles": 0,
-     "model-edit-layer/text": 0,
-     "model-edit-layer/zoom": 0,
-     "model-view-layer/books": 0,
-     "model-view-layer/current": 0,
-     "page/dragged": 0,
-     "summary-box/count": 0,
-     "summary-box/current": 0,
-     "summary-box/list": 0,
-     "summary-box/sure": 0
-    },
-    "items": {
-     "model-view-layer/books": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "summary-box/list": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 0,
-    "loops": 0,
-    "mutations": {
-     "layer": 0,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 4,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "1x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/log": 0,
-     "ground-truth-tasks/photo": 0,
-     "ground-truth-tasks/picture": 0,
-     "ground-truth-tasks/retype": 0,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handles": 0,
-     "model-edit-layer/text": 0,
-     "model-edit-layer/zoom": 0,
-     "model-view-layer/books": 0,
-     "model-view-layer/current": 0,
-     "page/dragged": 0,
-     "summary-box/count": 0,
-     "summary-box/current": 0,
-     "summary-box/list": 0,
-     "summary-box/sure": 0
-    },
-    "items": {
-     "model-view-layer/books": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "summary-box/list": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 0,
-    "loops": 0,
-    "mutations": {
-     "layer": 0,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -802,10 +641,10 @@
     "mutations": {
      "layer": 80,
      "menu": 0,
-     "summary": 320,
-     "tasks": 520
+     "summary": 80,
+     "tasks": 440
     },
-    "recalcs": 340,
+    "recalcs": 320,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -854,10 +693,10 @@
     "mutations": {
      "layer": 80,
      "menu": 0,
-     "summary": 320,
-     "tasks": 520
+     "summary": 80,
+     "tasks": 440
     },
-    "recalcs": 340,
+    "recalcs": 320,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -909,10 +748,10 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 14,
-     "tasks": 10
+     "summary": 2,
+     "tasks": 6
     },
-    "recalcs": 8,
+    "recalcs": 7,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -961,10 +800,10 @@
     "mutations": {
      "layer": 1,
      "menu": 0,
-     "summary": 14,
-     "tasks": 10
+     "summary": 2,
+     "tasks": 6
     },
-    "recalcs": 8,
+    "recalcs": 7,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1016,10 +855,10 @@
     "mutations": {
      "layer": 4,
      "menu": 0,
-     "summary": 16,
-     "tasks": 26
+     "summary": 4,
+     "tasks": 22
     },
-    "recalcs": 17,
+    "recalcs": 16,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1068,117 +907,10 @@
     "mutations": {
      "layer": 4,
      "menu": 0,
-     "summary": 16,
-     "tasks": 26
+     "summary": 4,
+     "tasks": 22
     },
-    "recalcs": 17,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "scales": true
-  },
-  "zoom": {
-   "10x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/log": 0,
-     "ground-truth-tasks/photo": 0,
-     "ground-truth-tasks/picture": 0,
-     "ground-truth-tasks/retype": 0,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handles": 1,
-     "model-edit-layer/text": 0,
-     "model-edit-layer/zoom": 1,
-     "model-view-layer/books": 0,
-     "model-view-layer/current": 0,
-     "page/dragged": 0,
-     "summary-box/count": 0,
-     "summary-box/current": 0,
-     "summary-box/list": 0,
-     "summary-box/sure": 0
-    },
-    "items": {
-     "model-view-layer/books": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "summary-box/list": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 2,
-    "loops": 0,
-    "mutations": {
-     "layer": 7,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 8,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "1x": {
-    "canvas2d": {
-     "calls": 0,
-     "frames": 0
-    },
-    "draws": {
-     "ground-truth-tasks/card": 0,
-     "ground-truth-tasks/counts": 0,
-     "ground-truth-tasks/keys": 0,
-     "ground-truth-tasks/log": 0,
-     "ground-truth-tasks/photo": 0,
-     "ground-truth-tasks/picture": 0,
-     "ground-truth-tasks/retype": 0,
-     "model-edit-layer/drawing": 0,
-     "model-edit-layer/handles": 1,
-     "model-edit-layer/text": 0,
-     "model-edit-layer/zoom": 1,
-     "model-view-layer/books": 0,
-     "model-view-layer/current": 0,
-     "page/dragged": 0,
-     "summary-box/count": 0,
-     "summary-box/current": 0,
-     "summary-box/list": 0,
-     "summary-box/sure": 0
-    },
-    "items": {
-     "model-view-layer/books": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     },
-     "summary-box/list": {
-      "enter": 0,
-      "exit": 0,
-      "update": 0
-     }
-    },
-    "layouts": 2,
-    "loops": 0,
-    "mutations": {
-     "layer": 7,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 0
-    },
-    "recalcs": 8,
+    "recalcs": 16,
     "webgl": {
      "draws": 0,
      "frames": 0,
