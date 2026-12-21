@@ -170,8 +170,7 @@ async function act(w, a, files) {
     case "hover": return void await at.hover({ timeout: QUICK });
     case "key":
       if (!a.hold) return void await page.keyboard.press(a.press);
-      await page.keyboard.down(a.press); await page.waitForTimeout(a.hold);
-      return void await page.keyboard.up(a.press);
+      return void await page.keyboard.press(a.press, { delay: a.hold });
     case "event": return await w.events[a.event].run(a.n);
   }
   throw new Error("no such kind of action: " + a.kind);

@@ -2326,7 +2326,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
-  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Tile (in edit mode, while a tile is open). Where what follows
+  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Tile (in edit mode, while a tile is open). Where what
+  follows
   says 3 for side by side, or 5 for 3D / 2D, it now reads so. The 3D view's Panning tile stands in line with the tiles
   under it, its icon's left edge on theirs and its key in its corner as theirs are. Test:
   `web-tests/test_image_layers_page.py`.
@@ -5317,7 +5318,9 @@ nobody has decided: what the page does there is not a requirement yet.
   its other marks in the study's looks; the grid lies over it and the area holding the ring's middle is the one framed.
   A study with no such picture keeps the ring alone in the first area. Test: `web-tests/test_setup_settings_page.py`.
 
-  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code sets them, Tiles per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and the preview draws them; nothing is written until the owner changes one.
+  Approved by the owner on 2026-12-15, after the verification: where neither the settings file nor the study's code
+  sets them, Tiles per image shows the whole field and Ring colour the page's own ring colour, what a tagger gets, and
+  the preview draws them; nothing is written until the owner changes one.
 
   Set by the owner on 2026-12-15, in place of the Models sub-tab (`req/setup/settings/models`): the section, in the
   Tag & Optimize group of the settings page (`req/setup/settings-page`), holds what shapes the study's tagging, the
