@@ -90,21 +90,21 @@ async function count(claim, says) {
 }
 
 // the page's loading, its first request for Python's lock file held until the change is made: Python's files kept in
-// the background, and the studies' Python listed for Prepare for Offline
-async function loading(claim, pattern, shown) {
+// the background, and the studies' Python listed for Prepare for Offline, each claimed on the one load (kept, listed)
+async function loading(kept, listed) {
   const device = w.device(), ctx = await device.context(), first = held(), warned = [];
   cdnHolds(ctx, (href) => (href.endsWith("/pyodide-lock.json") ? first.hold() : null));
   const page = await device.opens("teststudy", { until: "title" });
   page.on("console", (m) => { if (m.type() === "warning") warned.push(m.text()); });
   await first.asked;
-  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|" + pattern), async () => {
-    await claim(page, async () => { first.release(); await idle(page); }, { shown: { by: () => shown(page, warned) } });
+  const keeps = async () => warned.some((t) => /not kept yet/.test(t)) || /not on this device/i.test((await said(page)).text);
+  const lists = async () => warned.some((t) => /studies could not be read/.test(t));
+  await expecting(new RegExp(NETWORK_GONE.source + "|503|ERR_FAILED|ERR_EMPTY_RESPONSE|not kept yet|could not be read"), async () => {
+    await kept(page, () => listed(page, async () => { first.release(); await idle(page); }, { shown: { by: lists } }), { shown: { by: keeps } });
     await idle(page);
   }, { maybe: true });
   await ctx.close();
 }
-const kept = (claim) => loading(claim, "not kept yet", async (page, warned) => warned.some((t) => /not kept yet/.test(t)) || /not on this device/i.test((await said(page)).text));
-const listed = (claim) => loading(claim, "not kept yet|could not be read", async (_page, warned) => warned.some((t) => /studies could not be read/.test(t)));
 
 // a study's Python downloaded by Prepare for Offline, its first file held until the change is made
 async function prepared(claim) {
@@ -175,12 +175,9 @@ try {
   await count((p, b, o) => hostCovering(p, "python", "uncached", "offline", b, o), (t) => NO_INTERNET.test(t));
   await count((p, b, o) => hostCovering(p, "python", "uncached", "down", b, o), (t) => !NO_INTERNET.test(t));
   await count((p, b, o) => hostCovering(p, "python", "uncached", "blocked", b, o), (t) => !NO_INTERNET.test(t));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "offline", b, o));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "down", b, o));
-  await kept((p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "offline", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "down", b, o));
-  await listed((p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o));
+  await loading((p, b, o) => hostCovering(p, "python.keep", "uncached", "offline", b, o), (p, b, o) => hostCovering(p, "offline.listing", "uncached", "offline", b, o));
+  await loading((p, b, o) => hostCovering(p, "python.keep", "uncached", "down", b, o), (p, b, o) => hostCovering(p, "offline.listing", "uncached", "down", b, o));
+  await loading((p, b, o) => hostCovering(p, "python.keep", "uncached", "blocked", b, o), (p, b, o) => hostCovering(p, "offline.listing", "uncached", "blocked", b, o));
   await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "offline", b, o));
   await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "down", b, o));
   await prepared((p, b, o) => hostCovering(p, "offline.python", "uncached", "blocked", b, o));
