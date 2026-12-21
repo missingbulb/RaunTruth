@@ -113,7 +113,7 @@ const wheel = async (page, at, dy) => { await page.mouse.move(...at); await page
 export const scenarios = [
   // the walk's item said yes to with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // the pointer brought onto the point, redrawing its hover, then the press that picks it, each counted on its own
   { name: "select", last: "press", before: async (page) => { await home(page); return first(page); },
     act: async (page, at, phase) => {

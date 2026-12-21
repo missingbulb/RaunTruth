@@ -3,7 +3,7 @@
   "10x": 2150,
   "1x": 215
  },
- "recorded": "claude/dreamy-pascal-tn1bsr 8223ed92",
+ "recorded": "worktree-agent-a205ae629670da2e2 f0e5baf8",
  "scenarios": {
   "drag": {
    "10x": {
@@ -1134,7 +1134,7 @@
   "undo": {
    "10x": {
     "canvas2d": {
-     "calls": 1376,
+     "calls": 1355,
      "frames": 1
     },
     "draws": {
@@ -1162,7 +1162,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 33,
-     "summary": 36,
+     "summary": 40,
      "tasks": 58
     },
     "recalcs": 11,
@@ -1174,7 +1174,7 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 1376,
+     "calls": 1355,
      "frames": 1
     },
     "draws": {
@@ -1202,7 +1202,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 33,
-     "summary": 42,
+     "summary": 47,
      "tasks": 58
     },
     "recalcs": 11,
