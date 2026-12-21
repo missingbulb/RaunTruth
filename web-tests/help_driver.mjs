@@ -11,6 +11,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { helpTip } from "./help_tip.mjs";
+import { PAST_REST, STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -131,10 +132,10 @@ await page.evaluate(() => {
   document.body.append(at);
 });
 await page.click("#swaps");
-const stillShown = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: 1000 }));
+const stillShown = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: PAST_REST }));
 await mustHold(!stillShown, "a control that comes under a pointer left still after a press shows no help", await page.textContent("#tip"));
 await page.mouse.move(342, 416);
-const moved = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: 1000 }));
+const moved = await orMissed(page.waitForFunction(() => document.querySelector("#tip").checkVisibility(), null, { timeout: STEP }));
 await mustHold(!!moved, "once the pointer moves on it, it does", await page.evaluate(() => ({ el: document.elementFromPoint(342, 416)?.id, hover: document.querySelector("#slid")?.matches(":hover"), tip: document.querySelector("#tip").textContent, help: document.querySelector("#slid")?.dataset.help })));
 
 await browser.close(); server.close(); process.exit(0);
