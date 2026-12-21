@@ -1,0 +1,8 @@
+{
+"studies/shelves/algorithm-tests/test_books.py::test_the_finder_gives_four_corners_clockwise_inside_the_photo_and_a_view": 2.3,
+"studies/shelves/algorithm-tests/test_books.py::test_the_finder_runs_on_only_the_packages_the_page_installs": 0.6,
+"studies/shelves/algorithm-tests/test_shelves_damaged.py::test_a_version_sees_nothing_of_what_lies_in_a_damaged_area[True]": 0.6,
+"studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[1]": 18.1,
+"studies/shelves/web-tests/test_shelves_page.py::test_shelves_page[2]": 24.6,
+"studies/shelves/web-tests/test_shelves_render_cost_page.py::test_shelves_render_counts": 23.9
+}

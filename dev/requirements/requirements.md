@@ -5517,21 +5517,23 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
-  the whole set on Chromium (`.github/workflows/tests.yml`), split across five runners side by side (three set by the owner on
-  2026-11-21, four on 2026-11-30, five on 2026-12-01), each running a group of the tests named for what it covers, the
-  groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
-  `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `long_test_durations.json`,
-  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
-starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
+  the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
+  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
+  groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
+  seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
+  in all, each area one, then each one left to the area whose runners carry the most each; an area of more than one
+  runner is named `<area> i/n` and split between them by whole files, the costliest file first to the least loaded part. Each runner starts the longest
+  of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
   the tests (set by the owner on 2026-12-12, in place of a second Full tests workflow running the same set unsplit), on
   each push to a pull request and to main (set by the owner on 2026-12-16). Every run runs every test: the
-  Claudinite checks and the five groups on Chromium, no test left out for where it runs or how long it takes (set by the
+  Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
   machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
-  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and what each
-  test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs every test in main's
-  Chromium image and lands both (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time, its CPU
+  seconds and what each test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
+  every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of

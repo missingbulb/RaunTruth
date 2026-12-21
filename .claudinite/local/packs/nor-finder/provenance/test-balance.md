@@ -90,3 +90,14 @@
 - **Actor:** @missingbulb (owner), choosing the 2x band.
 - **Mechanism:** worker.mjs restores the durations files on an even week.
 - **Model:** claude-opus-5-5
+
+## 2026-12-21 · policy-changed · runners split themselves by CPU seconds; no regrouping
+- **Reason:** the runners are now the owner's named areas split automatically into seven by each
+  test's CPU seconds, so the weekly regroup has nothing to decide; the task keeps the refresh and
+  the waits, and delivers the costs every week.
+- **Actor:** @missingbulb (owner), choosing "areas, ~7 runners".
+- **Mechanism:** worker.mjs records CPU costs (`cpu_cost.py`) and reports `shard.py totals`; task.md
+  drops the regroup and naming steps.
+- **Rejected:** keeping a 2x-moved wall-time band for regrouping: wall time under a saturated runner
+  measures waiting, not cost.
+- **Model:** claude-opus-5-5
