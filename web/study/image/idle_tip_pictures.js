@@ -23,8 +23,16 @@ const CELLS = [[22, 22, 9, 7], [58, 38, 11, 8], [94, 20, 8, 6], [36, 58, 9, 6], 
 const cells = (x, y, s) => html`<g class="tp-cells" transform="translate(${x} ${y}) scale(${s})">${CELLS.map(([cx, cy, rx, ry]) => html`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`)}</g>`;
 // the area map's 4 by 4 areas: six done, two begun, the rest not started, the eighth the one on show
 const AREAS = Array.from({ length: 16 }, (_, i) => html`<rect class="tp-area${i < 6 ? " tp-done" : i < 8 ? " tp-part" : ""}${i === 7 ? " tp-now" : ""}" x="${4 + (i % 4) * 21.5}" y="${4 + Math.floor(i / 4) * 21.5}" width="21.5" height="21.5"/>`);
+// the 3D view's stack: a solid block, the image on its top, its edges drawn
+const BLOCK = html`<path class="tp-side" d="M30 30 L60 42 L60 60 L30 48 Z"/><path class="tp-side tp-dark" d="M60 42 L90 30 L90 48 L60 60 Z"/>
+<path class="tp-image" d="M30 30 L60 18 L90 30 L60 42 Z"/><g transform="matrix(.5 -.2 .5 .2 30 30)">${cells(0, 0, 0.5)}</g>
+<path class="tp-edge3d" d="M30 30 L60 18 L90 30 L90 48 L60 60 L30 48 Z M30 30 L60 42 L90 30 M60 42 V60"/>`;
 const POINTER = "M0 0 L0 15 L4 11.5 L7 18 L9.5 17 L6.6 10.6 L11.5 10.6 Z";
-const KEY_ICONS = html`<g class="tp-icon"><path d="M8 4 L4 8 L8 12 M4 8 H13"/></g>`;
+// the viewer's undo, redo and Edit History buttons, at its bottom right
+/** @param {boolean} here */
+const UNDO_BAR = (here) => html`<rect class="tp-panel" width="62" height="22" rx="4"/>
+<path class="tp-icon" d="M8 6 L5 9 L8 12 M5 9 H12 a3.5 3.5 0 0 1 0 7 H10"/><path class="tp-icon" d="M31 6 L34 9 L31 12 M34 9 H27 a3.5 3.5 0 0 0 0 7 H29"/>
+<path class="tp-sep" d="M41 4 V18"/><path class="tp-icon${here ? " tp-now" : ""}" d="M49 7 H57 M49 11 H57 M49 15 H57 M45.5 7 h0.5 M45.5 11 h0.5 M45.5 15 h0.5"/>`;
 
 /** @type {Record<NonNullable<Tip["demo"]>, (at: { study: string }) => Markup>} */
 export const PICTURES = {
@@ -39,38 +47,39 @@ export const PICTURES = {
   keys: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
 <rect class="tp-stage" x="0.5" y="0.5" width="399" height="109" rx="8"/>
 <rect class="tp-image" x="170" y="18" width="70" height="44"/>${cells(170, 18, 0.55)}
-<g transform="translate(16 64)"><rect class="tp-tile" width="34" height="34" rx="4"/><g class="tp-ring">${[[9, 11, 4], [23, 9, 3.5], [17, 20, 5]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label" y="25" width="34" height="9" rx="2"/><text class="tp-tile-text" x="17" y="32.5">Model</text><rect class="tp-badge" x="28" y="-4" width="10" height="10" rx="2"/><text class="tp-badge-text" x="33" y="4">1</text></g>
-<g transform="translate(58 64)"><rect class="tp-tile tp-tile-on" width="34" height="34" rx="4"/><g class="tp-dots">${[[9, 11, 4], [23, 9, 3.5], [17, 20, 5]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label tp-on" x="-3" y="25" width="40" height="9" rx="2"/><text class="tp-tile-text" x="17" y="32.5">Markings</text><rect class="tp-badge tp-on" x="28" y="-4" width="10" height="10" rx="2"/><text class="tp-badge-text" x="33" y="4">2</text></g>
-<g transform="translate(330 78)"><rect class="tp-panel" width="58" height="22" rx="4"/><g class="tp-icon" transform="translate(4 3)">${KEY_ICONS}</g><g class="tp-icon" transform="translate(37 3) scale(-1 1) translate(-13 0)">${KEY_ICONS}</g><path class="tp-icon" d="M42 7 H52 M42 11 H52 M42 15 H52"/></g>
-${arrow(150, 50, 100, 72, -14)}</svg>`,
+<g transform="translate(14 58)"><rect class="tp-tile" width="40" height="40" rx="4"/><g class="tp-ring">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label" y="30" width="40" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Model</text><rect class="tp-badge" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">1</text></g>
+<g transform="translate(66 58)"><rect class="tp-tile tp-tile-on" width="40" height="40" rx="4"/><g class="tp-dots">${[[11, 12, 5], [28, 10, 4], [20, 22, 6]].map(([x, y, r]) => html`<circle cx="${x}" cy="${y}" r="${r}"/>`)}</g><rect class="tp-tile-label tp-on" x="-4" y="30" width="48" height="10" rx="2"/><text class="tp-tile-text" x="20" y="38.5">Markings</text><rect class="tp-badge tp-on" x="33" y="-4" width="11" height="11" rx="2"/><text class="tp-badge-text" x="38.5" y="5">2</text></g>
+<g transform="translate(326 78)">${UNDO_BAR(false)}</g>
+${arrow(150, 16, 110, 54, 14)}</svg>`,
 
   // the left bar's boxes, each with its coloured left edge, the pointer on one and its reason in a bubble
   edges: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
 ${[["Image", 8, "tp-yes"], ["Analysis", 40, "tp-warn"], ["Summary", 72, "tp-yes"]].map(([name, y, edge]) => html`<g transform="translate(70 ${y})"><rect class="tp-panel" width="150" height="26" rx="6"/><path class="tp-edge ${edge}" d="M3 2 V24"/><text class="tp-title" x="12" y="17">${name}</text></g>`)}
-<path class="tp-pointer" transform="translate(74 52)" d="${POINTER}"/>
+<circle class="tp-alert" cx="72" cy="42" r="5"/><text class="tp-alert-text" x="72" y="45">!</text>
+<path class="tp-pointer" transform="translate(74 45)" d="${POINTER}"/>
 <g transform="translate(232 40)"><rect class="tp-bubble" width="140" height="28" rx="5"/><rect class="tp-skel-line" x="8" y="8" width="120" height="4" rx="2"/><rect class="tp-skel-line" x="8" y="16" width="80" height="4" rx="2"/></g>
-${arrow(14, 96, 66, 58, 18)}</svg>`,
+${arrow(16, 92, 66, 46, 18)}</svg>`,
 
   // Edit History, opened from the viewer's bottom right: the Common Model's edits in blue, this device's in orange
   history: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
 <rect class="tp-stage" x="0.5" y="0.5" width="399" height="109" rx="8"/>
 <g transform="translate(250 8)"><rect class="tp-panel" width="138" height="70" rx="6"/><text class="tp-head-text" x="8" y="14">Edit History</text>
-${[["tp-blue", 22], ["tp-blue", 33], ["tp-orange", 44], ["tp-orange", 55]].map(([c, y]) => html`<g transform="translate(8 ${y})"><circle class="${c}" cx="3" cy="4" r="3"/><rect class="tp-skel-line" x="10" y="2" width="${Number(y) % 2 ? 90 : 110}" height="4" rx="2"/></g>`)}</g>
-<g transform="translate(330 84)"><rect class="tp-panel" width="58" height="22" rx="4"/><g class="tp-icon" transform="translate(4 3)">${KEY_ICONS}</g><g class="tp-icon" transform="translate(37 3) scale(-1 1) translate(-13 0)">${KEY_ICONS}</g><path class="tp-icon tp-now" d="M42 7 H52 M42 11 H52 M42 15 H52"/></g>
-${arrow(262, 96, 324, 96, 0)}</svg>`,
+${[["tp-shared", 22, false], ["tp-shared", 33, false], ["tp-local", 44, true], ["tp-local", 55, false]].map(([c, y, here]) => html`<g transform="translate(4 ${y})">${here ? html`<rect class="tp-here" x="-2" y="-2" width="134" height="10" rx="2"/><circle class="tp-dot" cx="5" cy="3" r="2.2"/>` : ""}<rect class="tp-skel-line" x="12" y="1" width="76" height="4" rx="2"/><rect class="tp-when ${c}" x="96" y="1" width="30" height="4" rx="2"/></g>`)}</g>
+<g transform="translate(326 84)">${UNDO_BAR(true)}</g>
+${arrow(262, 95, 320, 95, 0)}</svg>`,
 
   // the area map at the viewer's bottom left: areas done, begun and not started, the one on show ringed
   areas: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
 <rect class="tp-stage" x="0.5" y="0.5" width="399" height="109" rx="8"/>
 <g transform="translate(12 10)"><rect class="tp-panel" width="94" height="94" rx="6"/><rect class="tp-image" x="4" y="4" width="86" height="86"/>${cells(4, 10, 0.7)}
 ${AREAS}</g>
-${arrow(200, 40, 112, 56, 16)}</svg>`,
+${arrow(200, 70, 112, 70, 10)}</svg>`,
 
   // a damaged area on the image: darkened inside its dotted line
   damaged: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
 <rect class="tp-image" x="0.5" y="0.5" width="399" height="109" rx="8"/>${cells(10, 6, 1.4)}${cells(200, 10, 1.3)}
 <path class="tp-damaged" d="M196 14 C240 4 300 10 318 34 C334 60 300 98 252 96 C214 94 184 70 186 44 Z"/>
-${arrow(120, 90, 190, 72, -14)}</svg>`,
+${arrow(140, 100, 190, 66, -12)}</svg>`,
 
   // a right-click on the image in edit mode: the pointer comes, and the edits' menu opens where it clicked
   rightclick: () => html`<svg class="tp-pic tp-wide" viewBox="0 0 400 110" aria-hidden="true">
@@ -89,7 +98,7 @@ ${arrow(116, 18, 150, 18, 0)}</svg>`,
   // [3] switching a stack between the flat view and the 3D one
   stack: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-image" width="120" height="72"/>
 <g class="tp-flat"><rect class="tp-slice" x="30" y="10" width="60" height="52"/>${cells(30, 10, 0.5)}</g>
-<g class="tp-cube">${[0, 1, 2, 3].map((i) => html`<path class="tp-slice" d="M${30} ${48 - i * 9} L${60} ${60 - i * 9} L${90} ${48 - i * 9} L${60} ${36 - i * 9} Z"/>`)}</g></svg>${key("3")}`,
+<g class="tp-cube"><rect class="tp-page" width="120" height="72"/>${BLOCK}</g></svg>${key("3")}`,
 
   // [4] from the area being worked to the whole image, the area framed in it, and back
   whole: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-image" width="120" height="72"/>
@@ -97,9 +106,10 @@ ${arrow(116, 18, 150, 18, 0)}</svg>`,
 <g class="tp-areaview"><rect class="tp-image" width="120" height="72"/>${cells(-60, -60, 2.2)}<rect class="tp-areaframe" x="2" y="2" width="116" height="68"/></g></svg>${key("4")}`,
 
   // the 3D view turned, panned with [Shift] held, and seen from the top again with [R]
-  turn3d: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-image" width="120" height="72"/>
-<g class="tp-pan"><g class="tp-turn">${[0, 1, 2, 3].map((i) => html`<path class="tp-slice" d="M30 ${48 - i * 9} L60 ${60 - i * 9} L90 ${48 - i * 9} L60 ${36 - i * 9} Z"/>`)}</g></g>
-<g class="tp-top"><rect class="tp-slice" x="34" y="10" width="52" height="52"/>${cells(34, 10, 0.44)}</g></svg><span class="tp-keys"><kbd class="tp-key tp-shift">Shift</kbd><kbd class="tp-key tp-r">R</kbd></span>`,
+  turn3d: () => html`<svg class="tip-pic tp-pic" viewBox="0 0 120 72" aria-hidden="true"><rect class="tp-page" width="120" height="72"/>
+<g class="tp-pan"><g class="tp-turn">${BLOCK}</g></g>
+<g class="tp-top"><rect class="tp-image" x="36" y="12" width="48" height="48"/>${cells(36, 12, 0.4)}<rect class="tp-edge3d" x="36" y="12" width="48" height="48"/></g>
+<path class="tp-pointer tp-drag3d" d="${POINTER}"/></svg><span class="tp-keys"><kbd class="tp-key tp-shift">Shift</kbd><kbd class="tp-key tp-r">R</kbd></span>`,
 };
 
 const ARROW_UP = html`<svg class="tp-arrow tp-up" viewBox="0 0 12 22" aria-hidden="true"><path d="M6 21 V3"/><path class="tp-head" d="M6 0 L10.5 7 L1.5 7 Z"/></svg>`;

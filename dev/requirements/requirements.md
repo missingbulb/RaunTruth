@@ -2616,8 +2616,9 @@ nobody has decided: what the page does there is not a requirement yet.
   drawn as it looks, in the page's colours and theme, with a little of what surrounds it, unchanged, and an arrow to
   what the tip names (tip 16's address bar, with arrows to the study and the image). A picture moves only where the tip
   teaches an act worth watching (a key held, a drag, a right-click); one that only points stands still. While animations
-  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it helps;
-  a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the list the other tips keep ("Tips you have seen"); tips turned off is
+  are off, each stands still on its most telling frame. A tip with no Show me and no keys to name gets one where it
+  helps; a tip whose Show me rings the real control, or whose key caps already say it, needs none. Closed tips are the
+  list the other tips keep ("Tips you have seen"); tips turned off is
   Settings' "Tips in the empty viewer", and both follow the user. Shown only before an image opens, never while one
   loads. Each key a study or the page declares is named by a tip that retires on it. Tests:
   `web-tests/test_idle_tips_page.py`, `web-tests/test_tips_cover_keys.py`.
