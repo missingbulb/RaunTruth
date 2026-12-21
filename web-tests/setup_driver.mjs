@@ -16,6 +16,8 @@ const T = "t@example.com";
 let page = await open(true);
 await check(await page.evaluate(() => !document.querySelector('[id^="data-"], #open-data, #folder-view, #folder-box, #tags-box, #gt-setup, #gt-box')),
   "the study's page has none of Data Management's elements in its DOM");
+// its switcher lists the Image Viewer, which Study Setup's list leaves out (below)
+await check(await page.evaluate(() => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
 await page.click("#user-menu summary");
 const item = await page.evaluate(() => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href")]);
 await check(item[0] === "Study Setup…" && item[1] === "setup?study=teststudy", "the avatar's menu holds Study Setup…, pointing at the setup page of this study", item);
@@ -131,14 +133,13 @@ await check(drive.calls.length === was, "and it makes no Drive call", drive.call
 await page.evaluate(() => { window.down = false; window.dispatchEvent(new Event("online")); });
 await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden);
 await check(await page.evaluate(() => !$("#data-col").hidden), "once the network is back, the page shows the study's folders");
-await page.context().close();
 
 // the network gone and back while the folders are on show: they stay on show
-page = await open(true, { setup: true });
-await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 await expecting(NETWORK_GONE, async () => {
+  await page.evaluate(() => { window.down = true; });
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+  await page.evaluate(() => { window.down = false; });
   await page.context().setOffline(false);
   await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
   await idle(page);
@@ -147,7 +148,7 @@ const stays = await page.evaluate(() => [document.documentElement.dataset.mode, 
 await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and back, Study Setup still shows the folders and its way out", stays);
 // opened with no study in its address: the study switcher's list opens, and nothing more; the title button says to select a study,
 // no study comes in, nothing is said of the account and Drive is asked nothing of a study's folder. The list holds only studies with
-// a settings file to manage: none without a root, the Image Viewer among them, which the study's own page still lists; a study chosen
+// a settings file to manage: none without a root, the Image Viewer among them; a study chosen
 // there comes in
 {
   const was = drive.calls.length;
@@ -165,10 +166,6 @@ await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and
   await idle(page);
   const chosen = await page.evaluate(() => ({ address: location.search, menu: $("#study-menu").open, title: $("#title").textContent }));
   await check(chosen.address === `?study=${pick}` && !chosen.menu && chosen.title && chosen.title !== "Select Study", "a study chosen there comes in, at its own address", chosen);
-  await page.context().close();
-  // the study's own page still lists the Image Viewer
-  page = await open(true);
-  await check(await page.evaluate(() => !!document.querySelector('#study-list a[data-id="viewer"]')), "the study's own switcher still lists the Image Viewer");
   await page.context().close();
   // signed out, no study is one to manage: the list holds none, and says to sign in; a search finding nothing says that instead
   page = await open(false, { at: `${origin}/web/setup` });
