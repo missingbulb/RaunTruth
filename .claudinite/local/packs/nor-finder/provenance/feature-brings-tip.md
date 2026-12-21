@@ -12,8 +12,9 @@
 - **Source:** the owner, on #1748: "when we add a new feature - we contemplate if there's a
   worthwhile tip that should also be added, and when there is we both add it, and also we add it to
   the version history list".
-- **Reason:** not every feature earns a tip; the one that does is linked from the history.
-- **Actor:** @missingbulb (owner).
+- **Reason:** not every feature earns a tip; the one that does is linked from the history. the rule
+  spelled how `(tip N)` links the tip; the writing-version-history skill owns that.
+- **Actor:** @missingbulb (owner). Claude session, for the owner.
 - **Model:** claude-opus-5-5
 - **Mechanism:** the naming is checked by `version-history-told`; whether a tip is worth adding
   stays prose, a judgment.
