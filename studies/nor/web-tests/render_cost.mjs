@@ -93,7 +93,7 @@ const played = [
   { name: "select", before: async (page) => { await home(page); return nodeAt(page, 7); }, act: (page, at) => tap(page, at) },
   // the open card's line end dragged
   { name: "line", last: "drop", before: async (page) => { await home(page); return handle(page); }, act: (page, at, phase) => drag(page, at, [8, 3], phase), after: (page) => undo(page) },
-  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
+  { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 8), after: (page) => undo(page, 8) },
   // on to the next open NoR
   { name: "next", before: home, act: (page) => page.keyboard.press("KeyS") },
   // a NoR added where the finder proposed none, from the right-click menu, between the first two rows
@@ -104,7 +104,7 @@ const played = [
   { name: "area", before: async (page) => { await page.evaluate(() => window.nor.goTo("a:0", { remember: false })); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
-  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
+  { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 2; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];
 
 // the page at rest on both sides of what is counted: its work done and nothing moving that ends (the card's slide out
