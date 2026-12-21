@@ -217,7 +217,7 @@ async function serve(flags) {
       cdp.on("Page.screencastFrame", onFrame);
       const was = await motions();
       let cast = true;
-      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 1 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
+      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 2 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
       // the frame before the action, which the browser sends once the cast starts
       if (cast) await Promise.race([got, new Promise((ok) => setTimeout(ok, 1000))]); // bounds a hang: a browser that sends no first frame
       const t0 = Date.now(), shown = filePicker(page.context()).shown;
@@ -253,7 +253,8 @@ async function serve(flags) {
     },
   };
 
-  async function see() {
+  // marks: the screenshot drawn over with each control's number, which a look asks for and a step's own after-look does not
+  async function see({ marks = true } = {}) {
     await ready;
     const now = await look(page);
     const usable = now.controls.filter((c) => !c.disabled && c.inScope && c.reachable && kindOf(c).length && !(c.external && !c.download) && !leavesTheApp(c));
@@ -265,12 +266,12 @@ async function serve(flags) {
     const id = String(++looksTaken).padStart(3, "0"), shot = path.join(seenDir, `look-${id}.png`), marked = path.join(seenDir, `look-${id}-numbered.png`);
     await page.screenshot({ path: shot });
     const scale = await page.evaluate(() => devicePixelRatio);
-    const hasMarks = sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x * scale, y: d.y * scale, w: d.w * scale, h: d.h * scale })) } });
+    const hasMarks = marks && sheet({ numbered: { image: shot, out: marked, marks: numbered.map(({ n, d }) => ({ n, x: d.x * scale, y: d.y * scale, w: d.w * scale, h: d.h * scale })) } });
     const dialog = await page.evaluate(() => {
       const d = [...document.querySelectorAll("dialog[open]")].filter((x) => x.matches(":modal")).at(-1);
       return d ? (d.querySelector("h1, h2, h3")?.innerText || d.getAttribute("aria-label") || "").trim() || "(untitled)" : null;
     });
-    const lines = [`Screenshot: ${shot}${hasMarks ? `\nThe same with each number drawn on what it names: ${marked}` : ""}`,
+    const lines = [`Screenshot: ${shot}${hasMarks ? `\nThe same with each number drawn on what it names: ${marked}` : marks ? "" : " (look, to have each number drawn on it)"}`,
       `Browser tab's title: ${now.title}`];
     if (!now.app) lines.push("This is not the app any more: the browser shows another page. `back` returns to the app.");
     if (now.status) lines.push(`Status line at the bottom: "${now.status}"`);
@@ -312,7 +313,7 @@ async function serve(flags) {
     for (const d of h.downloads) lines.push(`A file was downloaded: ${d}`);
     for (const p of h.popups) lines.push(`A new browser tab opened (${p}) and was closed again for this session.`);
     for (const d of h.dialogs) lines.push(`The browser itself asked or said: ${d} (answered ${action.confirm ? "OK" : "Cancel"}).`);
-    const after = await see();
+    const after = await see({ marks: false });
     current.after = { shot: after.shot, numbered: after.marked, listing: after.text };
     lines.push("", "Now say whether that is what you expected:  saw --as-expected yes|partly|no \"<what happened, in your words>\"", "", "--- the page now ---", after.text);
     return { code: 0, text: lines.join("\n") };
@@ -374,7 +375,7 @@ async function serve(flags) {
       return { code: 0, text: "Noted." };
     },
     async styles() {
-      const now = await see();
+      const now = await see({ marks: false });
       const d = now.numbered.map((x) => x.d);
       return { code: 0, text: `How the controls on show look (screenshot: ${now.shot}).\n` + styleReport(d, await looks(page, d.map((x) => x.key))) };
     },
