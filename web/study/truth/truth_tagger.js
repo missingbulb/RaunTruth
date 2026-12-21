@@ -98,7 +98,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     if (!remote.owns(im.source)) return ["write"];
     const id = await folderOfImage(im);
     if (!id) return ["unset"];
-    const unread = () => (document.documentElement.classList.contains("offline") ? "offline" : "failed");
+    const unread = () => (!navigator.onLine || document.documentElement.classList.contains("offline") ? "offline" : "failed");
     /** @param {string} message @returns {[Access, string]} */
     const unsaid = (message) => [unread(), message];
     return sd.access(id).settle("tagger.access", {
