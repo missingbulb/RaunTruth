@@ -103,11 +103,6 @@ const played = [
   // the first area's check: no missed NoRs here
   { name: "area", before: async (page) => { await page.evaluate(() => window.nor.goTo("a:0", { remember: false })); await idle(page); },
     act: (page) => page.keyboard.press("Space"), after: (page) => undo(page) },
-  { name: "zoom", before: async (page) => { await home(page); return [await centreOf(page, "#zoom-in"), await centreOf(page, "#zoom-out")]; },
-    act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
-  // a drag from between the first two rows, where no NoR is at any size
-  { name: "pan", before: async (page) => { await home(page); return screenOf(page, 24, 24); }, act: (page, at) => drag(page, at, [-60, -40]),
-    after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];

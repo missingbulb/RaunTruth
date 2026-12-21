@@ -2,7 +2,7 @@
 Chromium with the stand-in worker of the memory test (gt_actions_page_driver.mjs): a thumbs down and Ctrl+Z, a length end dropped or cancelled,
 an added NoR's id, the checked areas, Save Draft and Load draft with no Find Nodes, the older browser keys deleted, and Edit History's ring."""
 from synthetic_nor import nor_image
-from test_memory import SIDE, page_answers, run  # noqa: F401  (fixtures)
+from page_answers import SIDE, page_answers, run  # noqa: F401  (fixtures)
 import pytest
 
 pytestmark = pytest.mark.full

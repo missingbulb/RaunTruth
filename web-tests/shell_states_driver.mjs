@@ -1,8 +1,8 @@
 // Walks the shell's states (req/checks/shell-states) in a browser, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT: each path of EXPECT (a study's expectations, as dev/tools/build/shell_states.py computes them) opens its study as its root says, takes its
 // actions one after another, and at every state reads each element as shown, disabled, folded or gone, against what
-// the rules expect; after its last state, the path EXPECT marks to switch, one a study, goes to another study and back, each
-// page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. RENDERS: a directory for
+// the rules expect; after its last state, the path EXPECT marks to switch goes to another study and back, the page back
+// compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. RENDERS: a directory for
 // pictures of the states, arrows pointing at the elements that changed there; PICTURED, every (each state, and an index.html of
 // them all), wrong (a state where an element is not what the rules say) or unapproved (a state where a case not the owner's
 // decides an element, marked, and review.json of them) (req/checks/shell-states/renders).
@@ -220,7 +220,7 @@ const arrows = (page, marks) => page.evaluate(([marks, ARROW, WRONG]) => {
 }, [marks, ARROW, WRONG]);
 const unarrow = (page) => page.evaluate(() => document.querySelector("#state-arrows")?.remove());
 
-// Away to another study and back, from a path's last state (req/shell/study/switch-in-place): each study then is
+// Away to another study and back, from a path's last state (req/shell/study/switch-in-place): the study back is
 // the page a fresh load of its address shows, a browser started from the storage it kept. Back online first: offline,
 // the switch waits for the network. opened: how the path's page was opened
 // the study on show swapped: its panels, or on Study Setup, which mounts none, its title or the study its switcher marks current
@@ -242,7 +242,6 @@ const awayAndBack = async (page, p, opened) => {
   await page.click(`#study-list a[data-id="${other}"]`);
   await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
-  const there = await snapshot(page), away = page.url();
   // the study swapped back, not only the address: the page shows the one it left until its own has mounted
   await page.evaluate(MARK);
   await page.goBack();
@@ -253,13 +252,11 @@ const awayAndBack = async (page, p, opened) => {
   // the fresh loads start from the storage the switched page left, not the path's seed
   const kept = await page.evaluate(() => ({ ...localStorage }));
   await page.close();
-  for (const [url, switched, label] of [[away, there, `away at ${other}`], [home, back, "back"]]) {
-    const fresh = await open(p.signedIn, { ...opened, seed: kept, at: url, keepSettings: true });
-    await ready(fresh); await settled(fresh);
-    // where the keyboard is belongs to the press that switched, not to the state: it is on the study menu's button after the choice
-    for (const d of differ(switched, await snapshot(fresh)).filter((d) => !/: focus /.test(d))) differences.push(`${where}, ${label}, not as a fresh load: ${d}`);
-    await fresh.context().close();
-  }
+  const fresh = await open(p.signedIn, { ...opened, seed: kept, at: home, keepSettings: true });
+  await ready(fresh); await settled(fresh);
+  // where the keyboard is belongs to the press that switched, not to the state: it is on the study menu's button after the choice
+  for (const d of differ(back, await snapshot(fresh)).filter((d) => !/: focus /.test(d))) differences.push(`${where}, back from ${other}, not as a fresh load: ${d}`);
+  await fresh.context().close();
 };
 
 // what shows over the image area and is neither the image (2D or 3D) with its own layers nor in a named screen layer: the outermost

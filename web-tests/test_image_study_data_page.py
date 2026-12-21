@@ -3,7 +3,7 @@ link: the Image box's tags and Annotations of an image of the study's store, on 
 stand-in Google (image_study_data_driver.mjs): everyone sees the image's tags and its areas counted, and shows or hides each kind
 of area; the study's owner adds and removes the image's own tags and marks and clears its areas, each removal asked first, while
 the stage lets the study's data change, and so do its taggers where the study's setting says they mark areas, its tags staying
-the owner's; the study page's address naming an image opens it."""
+the owner's."""
 import os
 
 import numpy as np

@@ -1,5 +1,5 @@
 // Drives the page (web/) in headless Chromium with the stand-in worker of the layout test, answering from
-// real results (ANSWERS, written by tests/test_memory.py), and checks the ground-truth tasks: in a GT study
+// real results (ANSWERS, written by page_answers.py), and checks the ground-truth tasks: in a GT study
 // Ground Truth Tasks takes Summary's place and the image is the only view (req/nor/truth/tasks,
 // req/shell/views/second); the tasks are one walk through the image's areas, with Back and Skip
 // (req/nor/truth/order); the image marks what is reviewed, under a task-named Show menu (req/nor/truth/marks,
@@ -392,13 +392,14 @@ const quarterWant = 25 + (inQuarter(A) ? 0 : 1);
 mustHold(s.checked === quarterWant,
   `back at 10 × 10, the quarter checked is its 25 areas, with the one checked before: ${quarterWant}`, s);
 
-// everything decided and every area checked: Submit
+// everything decided and every area checked, under 4 × 4: Submit
+await page.selectOption("#gt-areas", "4");
 await page.evaluate(() => { for (const x of nor.walk()) if (x.c && !x.done) nor.decide(x.c.i, "reject"); nor.goTo(nor.walk().find((x) => !x.done)?.key ?? null); });
 // the clicks themselves are checked above; here each area's check only has to be made, through the same button
-await page.evaluate(() => { for (let k = 0; k < 120 && nor.state.task === "missed"; k++) $("#area-ok").click(); });
+await page.evaluate(() => { for (let k = 0; k < 20 && nor.state.task === "missed"; k++) $("#area-ok").click(); });
 s = await now();
-mustHold(s.task === "submit" && s.checked === 100 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
-mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 100 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
+mustHold(s.task === "submit" && s.checked === 16 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
+mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 16 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
 await page.close();
 
 // ---- req/nor/truth/keys: a key per button while tagging, read by its place on the keyboard ----

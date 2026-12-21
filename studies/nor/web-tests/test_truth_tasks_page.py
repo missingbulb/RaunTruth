@@ -4,7 +4,7 @@ key, and the image shows what is reviewed. Drives web/ in headless Chromium with
 test, answering from real results on a drawn image whose first area holds a node, so the walk's first step is a
 node's card (truth_tasks_page_driver.mjs)."""
 from synthetic_nor import nor_image
-from test_memory import SIDE, page_answers, run  # noqa: F401  (fixtures)
+from page_answers import SIDE, page_answers, run  # noqa: F401  (fixtures)
 import pytest
 
 pytestmark = pytest.mark.full

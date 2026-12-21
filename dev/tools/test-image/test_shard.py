@@ -19,8 +19,7 @@ def test_each_test_runs_in_the_first_group_naming_its_file_and_in_no_other():
                      'The rest': ['web-tests/test_units.py::t[1]', 'dev/tools/test-image/test_x.py::t', 'web-tests/explore/test_e.py::t']}
 
 
-def test_a_group_no_file_names_runs_nothing_and_a_test_no_group_names_is_said():
-    assert shard.mine(IDS, 'Nobody', GROUPS) == []
+def test_a_test_no_group_names_is_said():
     assert shard.unplaced(IDS + ['lab/test_l.py::t'], GROUPS) == ['lab/test_l.py::t']
 
 
@@ -31,13 +30,58 @@ def test_every_test_file_of_the_set_is_in_one_of_the_repos_groups():
     assert shard.unplaced([f + '::t' for f in files], shard.groups()) == []
 
 
-def test_each_groups_time_is_what_its_tests_took():
-    took = {'web-tests/test_a_page.py::t': 5.0, 'studies/acme/web-tests/test_b_page.py::t': 2.5, 'dev/tools/test-image/test_x.py::t': 1.0}
-    assert shard.totals(took, GROUPS) == {'Pages': 5.0, 'Studies': 2.5, 'The rest': 1.0}
+# what each test costs, in CPU seconds: Pages weighs as much as the two others together twice over
+COSTS = {'web-tests/test_a_page.py::t': 40.0, 'web-tests/test_a_page.py::u': 20.0, 'web-tests/test_c_page.py::t': 30.0,
+         'web-tests/test_d_page.py::t': 25.0, 'studies/acme/web-tests/test_b_page.py::t': 20.0,
+         'dev/tools/test-image/test_x.py::t': 15.0}
 
 
-def test_the_workflow_reads_the_group_names_from_the_groups_file():
-    assert json.loads(shard.names()) == [g['name'] for g in shard.groups()]
+def test_an_area_gets_runners_by_its_weight_and_one_of_several_is_named_by_its_part():
+    # each area one; the fourth runner to Pages' 115 s, the fifth to Pages again (57.5 a runner over Studies' 20)
+    assert shard.runners(COSTS, GROUPS, 4) == ['Pages 1/2', 'Pages 2/2', 'Studies', 'The rest']
+    assert shard.runners(COSTS, GROUPS, 5) == ['Pages 1/3', 'Pages 2/3', 'Pages 3/3', 'Studies', 'The rest']
+    # fewer runners than areas still gives each area its own; with nothing weighed no area is split
+    assert shard.runners(COSTS, GROUPS, 1) == ['Pages', 'Studies', 'The rest']
+    assert shard.runners({}, GROUPS, 7) == ['Pages', 'Studies', 'The rest']
+
+
+def test_an_areas_parts_share_its_files_the_costliest_first_to_the_least_loaded():
+    ids = list(COSTS) + ['web-tests/test_new_page.py::t']
+    one = shard.mine(ids, 'Pages 1/2', GROUPS, COSTS)
+    two = shard.mine(ids, 'Pages 2/2', GROUPS, COSTS)
+    # a: 60, c: 30, d: 25: a to the first, c then d to the second; a file no record weighs to the lighter part
+    assert one == ['web-tests/test_a_page.py::t', 'web-tests/test_a_page.py::u']
+    assert two == ['web-tests/test_c_page.py::t', 'web-tests/test_d_page.py::t', 'web-tests/test_new_page.py::t']
+    # every test once, in one part, as the area whole would run it
+    assert sorted(one + two) == sorted(shard.mine(ids, 'Pages', GROUPS))
+
+
+def test_a_runner_naming_no_area_or_part_is_refused():
+    for name in ('Nobody', 'Nobody 1/2', 'Pages 3/2', 'Pages 0/2', 'Pages 1/0'):
+        try:
+            shard.mine(list(COSTS), name, GROUPS, COSTS)
+        except SystemExit as e:
+            assert name in str(e)
+        else:
+            raise AssertionError(name)
+
+
+def test_each_runners_cost_is_what_its_tests_cost():
+    assert shard.totals(COSTS, GROUPS, 4) == {'Pages 1/2': 60.0, 'Pages 2/2': 55.0, 'Studies': 20.0, 'The rest': 15.0}
+
+
+def test_the_workflow_reads_the_runners_from_the_groups_and_the_costs():
+    assert json.loads(shard.names()) == shard.runners(shard.costs(), shard.groups(), shard.RUNNERS)
+
+
+def test_a_tests_cpu_seconds_are_folded_from_a_run_and_kept_until_they_move_by_half():
+    import cpu_costs
+    lines = ['{"id": "t::a", "cpu": 10.04, "wall": 30}', '{"id": "t::b", "cpu": 0.1, "wall": 1}',
+             '{"id": "t::c", "cpu": 3.0, "wall": 3}', '{"id": "t::d", "cpu": 7.9, "wall": 9}']
+    run = cpu_costs.measured(lines)
+    assert run == {'t::a': 10.0, 't::b': 0.1, 't::c': 3.0, 't::d': 7.9}
+    # kept within half again either way; on the bound is moved; a test under a quarter second weighs none; gone is dropped
+    assert cpu_costs.settled({'t::a': 8.0, 't::c': 2.0, 't::d': 4.0, 't::gone': 5.0}, run) == {'t::a': 8.0, 't::c': 3.0, 't::d': 7.9}
 
 
 def test_what_each_test_took_is_read_from_a_run_that_said_every_duration():
@@ -65,13 +109,6 @@ def test_a_new_test_is_kept_past_a_quarter_second_and_one_no_run_names_is_droppe
     before = {'t::gone': 3.0}
     now = {'t::new': 1.2, 't::new_and_quick': 0.2}
     assert durations.settled(before, now) == {'t::new': 1.2}
-
-
-def test_groups_are_uneven_once_one_runs_more_than_a_fifth_over_the_average():
-    assert shard.uneven({'a': 100, 'b': 100, 'c': 100}) == []
-    # on the bound is still even: the average 100, 120 is 20% over it
-    assert shard.uneven({'a': 120, 'b': 90, 'c': 90}) == []
-    assert shard.uneven({'a': 125, 'b': 90, 'c': 85}) == ['a']
 
 
 def test_only_the_tests_taking_over_a_quarter_of_a_second_are_kept():

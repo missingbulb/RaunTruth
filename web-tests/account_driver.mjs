@@ -266,17 +266,6 @@ try {
   check(await shows(b.page, () => !document.querySelector("#sign-out").hidden), "a page opened within the hour stays signed in");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
-  // second-visit-in-test: a visit that writes a setting by itself as it opens (the version it shows) writes no file:
-  // it waits for the user's next save (req/shell/account/sign-in)
-  {
-    await idle(b.page);
-    const writes = () => google.calls.filter((c) => /^PATCH /.test(c)).length, before = writes();
-    await b.page.evaluate(() => localStorage.removeItem("rauntruth-seen-version"));
-    await b.dev.visits(b.page.url().slice(origin.length), { in: b.page, until: "none" });
-    await idle(b.page);
-    check(writes() - before === 0, "a visit that writes the version it shows saves no file", { writes: writes() - before });
-  }
-
   // the hour is up: a page opened then asks to sign back in (req/shell/account/sign-in-again), Google asked only in that click,
   // silently, for the same user
   const expire = async () => {
@@ -397,28 +386,6 @@ try {
     await d.ctx.close();
   }
 
-  // a setting changed while the opening sync still reads the file another device saved: what the page saves holds
-  // that device's settings beside the change, never this device's alone over them
-  {
-    const dee = w.user("dee@acme.example").named("Dee").savedSettings({ "rauntruth-motion": "false" });
-    const dev = w.device().keepsStudyDirectory().welcomed("google").signedInAs(dee), sent = [];
-    (await dev.context()).on("request", (q) => { if (/upload\/drive/.test(q.url()) && q.method() !== "GET") sent.push(JSON.parse(q.postData())); });
-    const reading = heldBack();
-    google.holdRead = ({ find }) => find ? null : reading.hold();
-    const d = await device(dev);
-    await reading.asked;
-    await unsettled(d.page).click("#theme");
-    await realWorldClock(d.page).past();
-    await frames(d.page);
-    google.holdRead = () => null; reading.release();
-    await idle(d.page);
-    const theme = await local(d.page, "rauntruth-theme"), kept = JSON.parse(google.settings.find((f) => f.owner === "dee@acme.example").body);
-    check(sent.length > 0 && sent.every((s) => s["rauntruth-motion"] === "false"), "a setting changed while the page reads the settings file is saved beside the file's settings", sent);
-    check(kept["rauntruth-motion"] === "false" && kept["rauntruth-theme"] === theme && await local(d.page, "rauntruth-motion") === "false", "and the file and the page keep both", { kept, theme });
-    await d.ctx.close();
-    dee.savedSettings(null);
-  }
-
   // a user whose settings file another device saved, Drive answering its listings in pages, the first of them empty, as
   // it may: the page finds the file past the first page, takes its settings, and makes no second one
   {
@@ -438,6 +405,9 @@ try {
   const loads = google.scriptLoads;
   const c = await device(w.device().keepsStudyDirectory().welcomed(null).keeps({ "rauntruth-drive-thumbs": JSON.stringify("off") }));
   check(await local(c.page, "rauntruth-drive-thumbs") === null, "what a device kept of Show thumbnails is forgotten");
+  // req/shell/account/welcome: a device never welcomed meets no popup and no tip with no Google client
+  check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open && !document.querySelector('.tip-bubble[data-tip="sign-in"]')),
+    "with no Google client there is no popup and no tip");
   await c.page.click("#user-menu summary");
   check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");

@@ -126,7 +126,8 @@ try {
   // a first visit, no copy of the site kept yet, the network dropping as the study's own Python modules are fetched:
   // the status says what the network's going stops, never Python's traceback
   {
-    const fresh = await launch(pw), firstVisit = world(fresh, origin).device().keepsPython().withWorker().welcomed(null);
+    // a context of its own in the same browser: it shares no cache, storage or worker with the device's
+    const firstVisit = world(browser, origin).device().keepsPython().withWorker().welcomed(null);
     // the page's requests failing as the network drops
     await expecting(NETWORK_GONE, async () => {
       pyDown = true;
@@ -140,7 +141,7 @@ try {
       }, null, { timeout: FIRST_RUN }).then((h) => h.jsonValue(), () => ({ said: "", red: false, spin: true }));
       check(/not on this device/i.test(seen.said) && !/Traceback|Error/.test(seen.said) && !seen.red, "the network dropping while the study's modules load says so plainly, not as an error: " + seen.said.slice(-300));
       check(!seen.spin, "and the spinner stops: nothing is loading any more");
-      await fresh.close(); pyDown = false;
+      await firstVisit.close(); pyDown = false;
     });
   }
 

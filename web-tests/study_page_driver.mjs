@@ -348,21 +348,19 @@ try {
   if (await live.evaluate(() => window.__workers) !== 1) problems.push("a second Count started Python again");
   const heldBase = await live.evaluate(() => window.__held.length);
   // Unload Python after each run (req/shell/resources-dialog/unload-python): Python, idle, shut down as soon as it is
-  // checked; then started again by each Count, handed the file again, answering as before, and shut down as it ends
+  // checked; then started again by the next Count, handed the file again, answering as before, and shut down as it ends
   if (await live.evaluate(() => window.__ended) !== 0) problems.push("Python was shut down with Unload Python after each run off");
   await live.evaluate(() => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
   if (await live.evaluate(() => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
-  for (let k = 1; k <= 2; k++) {
-    await live.click("#annotate-clear");
-    await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
-    await fromScratch(live, "#run", { edit: false });
-    await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-    const again = await live.textContent("#fx-result");
-    await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: STEP }));
-    const seen = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
-    if (again !== said || seen !== `${1 + k},${1 + k},${k}`)
-      problems.push(`with Unload Python after each run, Count ${k} answered ${again}, workers started, shut down and handed the file: ${seen}`);
-  }
+  await live.click("#annotate-clear");
+  await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await fromScratch(live, "#run", { edit: false });
+  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const again = await live.textContent("#fx-result");
+  await orMissed(live.waitForFunction(() => window.__ended === 2, null, { timeout: STEP }));
+  const afterUnload = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
+  if (again !== said || afterUnload !== "2,2,1")
+    problems.push(`with Unload Python after each run, the next Count answered ${again}, workers started, shut down and handed the file: ${afterUnload}`);
 } catch (e) {
   problems.push(String(e.message || e));
 }

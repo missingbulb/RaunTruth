@@ -4,8 +4,7 @@
 // next visit, signed in or not, and there Continue anonymously signs out; ticked, signed in opens signed in with no
 // popup, and anonymously opens with no popup but a tip beside the avatar, until closed; signing out from the menu
 // brings the popup back; Escape changes nothing; Google's script loads only once the user reaches for its button;
-// offline, Sign in with Google is held and a line says it can wait for the network; with no Google client there is
-// no popup. And req/shell/account/consent-guide: signing in with no one signed in here first opens the guide to Google's
+// offline, Sign in with Google is held and a line says it can wait for the network. And req/shell/account/consent-guide: signing in with no one signed in here first opens the guide to Google's
 // screens, which asks Google only in its own button's click, asks nothing on Cancel, and closes once Google answers.
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -111,6 +110,15 @@ try {
   check(t && t.inside && t.below && t.under && t.arrow, "beside the avatar, inside the window, its arrow at the avatar: " + JSON.stringify(t));
   check(google.scriptLoads === 0, "an anonymous visit loads nothing from Google");
   await shot(a.page, "welcome_tip");
+  // the tip follows the avatar when the window is resized
+  await a.page.setViewportSize({ width: 700, height: 800 });
+  // the tip moves with the avatar once the page has laid the narrower window out
+  await orMissed(a.page.waitForFunction(() => {
+    const t = document.querySelector('.tip-bubble[data-tip="sign-in"]')?.getBoundingClientRect(), a = document.querySelector("#user-menu summary").getBoundingClientRect();
+    return t && t.right <= innerWidth && t.left < a.right && t.right > a.left;
+  }));
+  const moved = await signInTip(a.page);
+  check(moved && moved.inside && moved.under && moved.arrow, "the tip follows the avatar when the window narrows: " + JSON.stringify(moved));
   await a.page.click('.tip-bubble[data-tip="sign-in"] .x');
   await a.open();
   check(!(await popup(a.page)) && !(await signInTip(a.page)), "the tip, once closed, does not come back");
@@ -221,15 +229,12 @@ try {
     await throughGuide(f.page);
   });
   check(await popup(f.page) && await f.page.isVisible("#welcome-failed") && !(await signedIn(f.page)), "and so does a blocked one");
-  google.answer = "grant";
-  await f.page.click("#welcome-sign-in");
-  await throughGuide(f.page);
-  check(await f.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(f.page)), "trying again signs in and closes it");
 
   // trying again in the moment the popup says so, before the browser has told the page that the guide closed: the
   // guide opens again and its button still asks Google
-  const k = await device();
+  const k = f;
   google.answer = "deny";
+  const askedBefore = await k.page.evaluate(() => window.tokenClient?.asked.length ?? 0);
   await expecting(/no token/, async () => {
     await k.page.evaluate(() => {
       const said = document.querySelector("#welcome-failed");
@@ -239,24 +244,14 @@ try {
     await k.page.click("#welcome-sign-in");
     await throughGuide(k.page);
     // the guide of the second try, its button not pressed yet
-    await orMissed(k.page.waitForFunction(() => window.tokenClient?.asked.length === 1 && document.querySelector("#guide-dlg[open]:not(.waiting)")));
+    await orMissed(k.page.waitForFunction((n) => window.tokenClient?.asked.length === n + 1 && document.querySelector("#guide-dlg[open]:not(.waiting)"), askedBefore));
   });
   google.answer = "grant";
   const again = await guide(k.page);
   if (again) await k.page.click("#guide-go");
   check(!!again && await k.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(k.page)),
     "trying again as the first try fails signs in too" + (again ? "" : ": its guide did not open"));
-
-  // the tip follows the avatar when the window is resized
-  const g = await device({ on: w.device().welcomed("anonymous") });
-  await g.page.setViewportSize({ width: 700, height: 800 });
-  // the tip moves with the avatar once the page has laid the narrower window out
-  await orMissed(g.page.waitForFunction(() => {
-    const t = document.querySelector('.tip-bubble[data-tip="sign-in"]')?.getBoundingClientRect(), a = document.querySelector("#user-menu summary").getBoundingClientRect();
-    return t && t.right <= innerWidth && t.left < a.right && t.right > a.left;
-  }));
-  const moved = await signInTip(g.page);
-  check(moved && moved.inside && moved.under && moved.arrow, "the tip follows the avatar when the window narrows: " + JSON.stringify(moved));
+  check(await f.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(f.page)), "trying again signs in and closes it");
 
   // a remembered anonymous choice beside a signed-in record (another tab signed in): the popup asks
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
@@ -274,11 +269,6 @@ try {
   // back would be written by the click itself
   await h2.click("#theme");
   check(await h2.evaluate(() => localStorage.getItem("rauntruth-google-sign-in")) === null, "and a change in the other tab does not sign the user back in");
-
-  // no Google client
-  w.site.withoutGoogleClient();
-  const d = await device();
-  check(!(await popup(d.page)) && !(await signInTip(d.page)), "with no Google client there is no popup and no tip");
 } finally {
   await browser.close(); server.close();
 }

@@ -63,6 +63,9 @@ const permissionWrites = () => drive.writes.filter((w) => (w[0] === "share" || w
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
+// a case on a page already open: the sharing seeded as it needs, then changed by tweak(), and Check again pressed, which reads the
+// stage and the sharing anew
+const reseeded = async (page, seeds, tweak = () => {}) => { await idle(page); seed(seeds); tweak(); await recheck(page); };
 
 // a Develop root shared by link: one correction, naming the root; the pictures and the link to its sharing dialog with it
 let page = await opened({ root: "link" });
@@ -79,30 +82,24 @@ await check(s.corrections[0].pictureShown && s.corrections[0].height > 1.6 * s.c
 await clean(page, "a card unfolded");
 await page.click("#sharing-corrections .sharing-fix");
 await clean(page, "a card asking to confirm");
-await page.context().close();
+await page.click("#sharing-corrections .sharing-confirm-cancel");
+// the Develop cases that follow run on this page, each seeded and checked again
+const develop = page;
 
 // the index file not readable by link: one correction, naming it, linking to the file's sharing
-page = await opened({ others: "public" });
-indexFile.private();
-await recheck(page);
+await reseeded(page, { others: "public" }, () => indexFile.private());
 s = await shown(page);
 await check(s.corrections.length === 1 && /index file/i.test(s.corrections[0].item) && s.corrections[0].change === "Share it by link" && s.corrections[0].where === `https://drive.google.com/file/d/${indexFile.id}/view?usp=sharing`,
   "the index file not readable by link: one correction naming it, with the link to its sharing dialog", s);
-await page.context().close();
 
 // the Data folder not readable by link: one correction, naming it
-page = await opened({ others: "public" });
-dataFolder.private();
-await recheck(page);
+await reseeded(page, { others: "public" }, () => dataFolder.private());
 s = await shown(page);
 await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Share it by link" && s.corrections[0].where === link(DATA),
   "the Data folder not readable by link: one correction naming it, with the link to its sharing dialog", s);
-await page.context().close();
 
 // the settings file not readable by link, and the data folder written by no one: two corrections, the first with nothing the site can fix
-page = await opened({ writers: [] });
-study.private();
-await recheck(page);
+await reseeded(page, { writers: [] }, () => study.private());
 s = await shown(page);
 await check(s.corrections.length === 2 && /settings file/i.test(s.corrections[1].item) && s.corrections[1].where === `https://drive.google.com/file/d/${study.id}/view?usp=sharing`
   && /Data/.test(s.corrections[0].item) && !s.corrections[0].fix && s.corrections[0].where === link(DATA),
@@ -112,15 +109,13 @@ await check(s.corrections.every((c) => c.inSummary === 0), "and its link stands 
 await page.click("#sharing-corrections .sharing-correction summary .sharing-item");
 await clean(page, "a card with no Fix, unfolded");
 await check(!/Analysis/.test(JSON.stringify(s)), "no correction names an Analysis folder", s);
-await page.context().close();
 
 // everything right
-page = await opened();
+await reseeded(page, {});
 s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "everything right: Sharing is as this stage needs, and no correction", s);
 
 // Permissions: a table of people against the three levels, a mark where a person holds one; a part of the data folders a part of Submits models
-await page.context().close();
 seed({ members: [EMAIL, Z, Y], writers: [Y, Z], writersMore: [Y] });
 page = await open(true, { setup: true });
 await aspect(page, "permissions");
@@ -163,8 +158,9 @@ await check(permissionWrites().length === 0 && drive.shared.filter((x) => x[0] !
 await check(drive.calls.some((c) => /\/permissions/.test(c.url)) && drive.calls.filter((c) => /\/permissions/.test(c.url) && c.method !== "GET").length === drive.shared.filter((x) => x[0] === "RaunTruth-images.json").length, "only permission reads, bar the index file's own share", drive.calls.filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
 await page.context().close();
 
-// Fix, then Cancel: nothing is written
+// Fix, then Cancel: nothing is written. Drive's refusal, below, runs on this page too, seeded and checked again
 page = await opened({ stage: "Review" });
+const review = page;
 await page.click("#sharing-corrections .sharing-fix");
 const asks = await page.evaluate(() => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
 await check(/anyone with the link/i.test(asks), "Fix asks to confirm, saying what will change", asks);
@@ -180,10 +176,10 @@ await settled(page, n);
 s = await shown(page);
 await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && drive.shared.find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "and the correction clears", s);
-await page.context().close();
 
 // the same for a root to make members-only: the link permission is removed
-page = await opened({ root: "link" });
+page = develop;
+await reseeded(page, { root: "link" });
 const m = await checks(page);
 await page.click("#sharing-corrections .sharing-fix");
 await page.click("#sharing-corrections .sharing-confirm-go");
@@ -191,6 +187,21 @@ await settled(page, m);
 s = await shown(page);
 await check(JSON.stringify(drive.unshared) === JSON.stringify([["Study folder one", "anyoneWithLink"]]) && permissionWrites().length === 2, "Fix on a root shared by link removes that link permission, one write", drive.unshared);
 await check(s.corrections.length === 0, "and the correction clears", s);
+
+// anyone with the link may edit a data folder: a correction taking that off, not a writer; Fix removes that one permission, then a link that reads is offered
+await reseeded(page, { writers: [EMAIL] }, () => { dataFolder.public(); drive.linkEdit.add(DATA); });
+s = await shown(page);
+await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Take off the link's edit access" && s.corrections[0].fix,
+  "anyone with the link may edit the data folder: one correction, with a Fix", s);
+const q = await checks(page), wrote = permissionWrites().length;
+await page.click("#sharing-corrections .sharing-fix");
+await check(/no longer edit/i.test(await page.textContent("#sharing-corrections .sharing-confirm p")) && permissionWrites().length === wrote, "Fix asks to confirm, saying the link will no longer edit, and writes nothing yet");
+await page.click("#sharing-corrections .sharing-confirm-go");
+await settled(page, q);
+s = await shown(page);
+await check(JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", drive.unshared);
+await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
+dataFolder.public();
 await page.context().close();
 
 // a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
@@ -209,29 +220,9 @@ await check(JSON.stringify(permissionWrites().slice(wroteBefore)) === JSON.strin
 await check(s.corrections.length === 0, "and nothing is left to change", s);
 await page.context().close();
 
-// anyone with the link may edit a data folder: a correction taking that off, not a writer; Fix removes that one permission, then a link that reads is offered
-page = await opened({ writers: [EMAIL] });
-dataFolder.public();
-drive.linkEdit.add(DATA);
-await recheck(page);
-s = await shown(page);
-await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Take off the link's edit access" && s.corrections[0].fix,
-  "anyone with the link may edit the data folder: one correction, with a Fix", s);
-const q = await checks(page), wrote = permissionWrites().length;
-await page.click("#sharing-corrections .sharing-fix");
-await check(/no longer edit/i.test(await page.textContent("#sharing-corrections .sharing-confirm p")) && permissionWrites().length === wrote, "Fix asks to confirm, saying the link will no longer edit, and writes nothing yet");
-await page.click("#sharing-corrections .sharing-confirm-go");
-await settled(page, q);
-s = await shown(page);
-await check(JSON.stringify(drive.unshared.at(-1)) === JSON.stringify(["Data", "anyoneWithLink"]) && permissionWrites().length === wrote + 1, "Confirm: exactly one permission write, taking off that link permission", drive.unshared);
-await check(s.corrections.length === 1 && s.corrections[0].change === "Share it by link", "and the link that reads is offered next, as its own correction", s);
-dataFolder.public();
-await page.context().close();
-
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
-page = await opened({ stage: "Review" });
-dataFolder.private();
-await recheck(page);
+page = review;
+await reseeded(page, { stage: "Review" }, () => dataFolder.private());
 const before = permissionWrites().length;
 drive.refuseSharing = true;
 const k = await checks(page);
@@ -254,7 +245,8 @@ await check(!s.corrections[0].fix && /change it/i.test(s.corrections[0].refused 
 const again = await page.evaluate(() => ({ how: document.querySelector("#sharing-corrections details.sharing-how").open, status: document.querySelector("#status").textContent }));
 await check(again.how && /^Checked the study's sharing: 2 things to change\.$/.test(again.status), "Check again leaves an opened Show how open, and the status line says the check ran and what it found", again);
 // The store matrix's cells of the sharing panel (req/checks/store-matrix): one page, each change made behind it while it rests, or
-// the network cut under a request held for it, and the panel's next request meeting it
+// the network cut under a request held for it, and the panel's next request meeting it. A page of its own: one open a while
+// syncs the settings as the network comes back, which the roles' cell would hold
 await page.context().close();
 page = await opened({ stage: "Review", writersMore: [Y] });
 moreFolder.private();

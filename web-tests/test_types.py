@@ -24,40 +24,31 @@ PAGE_FILES = 150
 pytestmark = [pytest.mark.full, pytest.mark.every_loop]
 
 
-@pytest.fixture(scope='module')
-def checked():
-    """Each program's errors, and the declarations it wrote, by file."""
-    out = {}
-    for name, config in PROGRAMS.items():
-        run = subprocess.run([TSC, '-p', config, '--pretty', 'false'], cwd=ROOT, capture_output=True, text=True)
-        errors = [line for line in run.stdout.splitlines() if ': error TS' in line]
-        assert run.returncode == 0 or errors, run.stdout + run.stderr
-        folder = os.path.join(ROOT, '.pytest_cache', 'types', name)
-        declared = {}
-        for d, _, fs in os.walk(folder):
-            for f in fs:
-                if f.endswith('.d.ts'):
-                    path = os.path.join(d, f)
-                    declared[os.path.relpath(path, folder)] = open(path, encoding='utf-8').read()
-        out[name] = errors, declared
-    return out
+def checked(name):
+    """The program's errors, and the declarations it wrote, by file."""
+    run = subprocess.run([TSC, '-p', PROGRAMS[name], '--pretty', 'false'], cwd=ROOT, capture_output=True, text=True)
+    errors = [line for line in run.stdout.splitlines() if ': error TS' in line]
+    assert run.returncode == 0 or errors, run.stdout + run.stderr
+    folder = os.path.join(ROOT, '.pytest_cache', 'types', name)
+    declared = {}
+    for d, _, fs in os.walk(folder):
+        for f in fs:
+            if f.endswith('.d.ts'):
+                path = os.path.join(d, f)
+                declared[os.path.relpath(path, folder)] = open(path, encoding='utf-8').read()
+    return errors, declared
 
 
+# one case a program, so that each program is checked once a run, by one worker
 @pytest.mark.parametrize('program', PROGRAMS)
-def test_the_page_type_checks_under_strict(checked, program):
-    errors, _ = checked[program]
+def test_the_page_type_checks_under_strict_and_declares_no_any(program):
+    errors, declared = checked(program)
     assert not errors, f'{len(errors)} type errors:\n' + '\n'.join(errors[:SHOWN])
-
-
-@pytest.mark.parametrize('program', PROGRAMS)
-def test_no_signature_the_page_declares_holds_any(checked, program):
-    _, declared = checked[program]
     assert len(declared) >= (PAGE_FILES if program == 'page' else 2), f'{len(declared)} files declared'
     found = [f'{path}:{n}: {line.strip()}' for path, text in sorted(declared.items())
              for n, line in enumerate(COMMENT.sub(lambda m: '\n' * m.group().count('\n'), text).splitlines(), 1)
              if ANY.search(line)]
     assert not found, f'{len(found)} declared lines hold any:\n' + '\n'.join(found[:SHOWN])
-
 
 
 # req/checks/types/signatures: a type's words reach its declaration only from a block of its own: TypeScript hands the
@@ -217,11 +208,11 @@ def test_the_rollback_leaves_every_token_of_code_and_nothing_of_the_types(tmp_pa
             shutil.copy2(os.path.join(ROOT, rel), tmp_path / rel)
     page = [rel for rel in files if remove.page_file(rel)]
     assert len(page) >= PAGE_FILES, f'{len(page)} page files swept'
-    before = remove.scanned([open(os.path.join(ROOT, rel), encoding='utf-8').read() for rel in page])
-    remove.remove(str(tmp_path), files)
+    before = remove.remove(str(tmp_path), files)
+    assert sorted(before) == sorted(page)
     texts = [(tmp_path / rel).read_text(encoding='utf-8') for rel in page]
     after = remove.scanned(texts)
-    changed = [rel for rel, b, a in zip(page, before, after) if b['tokens'] != a['tokens']]
+    changed = [rel for rel, a in zip(page, after) if before[rel]['code'] != a['code']]
     assert not changed, 'the rollback changed code in:\n' + '\n'.join(changed[:SHOWN])
     left = [f'{rel}: {text[s:e][:60]}' for rel, text, a in zip(page, texts, after) for s, e in a['comments']
             if remove.TAG.search(text[s:e]) and text[s:e].startswith('/**') or remove.PRAGMA.match(text[s:e])]

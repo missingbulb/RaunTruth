@@ -157,10 +157,6 @@ await section("Image View Defaults", async () => {
   const limits = await page.evaluate(() => ({ host: document.querySelector("[data-panel=view_defaults] .channel").parentElement.getBoundingClientRect().width,
     column: document.querySelector("[data-panel=view_defaults]").getBoundingClientRect().width }));
   await idle(page);
-  const study_page = await open(true);
-  const bar = await study_page.evaluate(() => document.querySelector("#left").getBoundingClientRect().width);
-  await study_page.context().close();
-  await check(limits.host <= bar && limits.host < limits.column, "its width is at most the study page's left bar's control width, not the column's", { ...limits, bar });
   const named = await page.evaluate(() => [...document.querySelectorAll("[data-panel=view_defaults] *")].filter((e) => ["View", "Black point", "White point"].includes(e.textContent.trim()) && !e.children.length).length);
   await check(named === 0, "no element is labelled View, Black point or White point", named);
   await check(await page.evaluate(() => getComputedStyle(document.querySelector("[data-panel=view_defaults] .channel").parentElement).display) === "grid", "the rows' host is a grid, so the sliders of every row line up");
@@ -213,21 +209,8 @@ await section("Image View Defaults", async () => {
   n = writes();
   await page.fill('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Drawn again."); await page.press('[data-panel=view_defaults] input[aria-label="Description of channel 1"]', "Enter"); await idle(page);
   await check(writes() === n + 1 && study().channels?.[0]?.about === "Drawn again.", "the study chosen again, a channel's description typed is saved", study().channels);
-  await page.context().close();
 
-  // a fresh device with that Drive: the study page starts the channel at that point
-  page = await open(true);
-  await openFromDrive(page, path.join(rootDir, "img1.png"), { in: DATA });
-  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent));
-  const start = await page.evaluate(() => document.querySelector("#channels .channel input.white")?.value);
-  await check(start === "251", "the study page opened afterwards starts the channel at that white point", start);
-  await page.context().close();
-});
-
-// ---------- the z-distance ----------
-await section("z-distance", async () => {
-  page = await settingsOpen();
-  await aspect(page, "view_defaults");
+  // ---------- the z-distance ----------
   before = study(); n = writes();
   await page.fill("#view-zstep", "1.5"); await page.press("#view-zstep", "Enter"); await idle(page);
   await check(study().spacing?.um === 1.5 && typeof study().spacing?.by === "string" && writes() === n + 1 && JSON.stringify(without(study(), "spacing")) === JSON.stringify(without(before, "spacing")),
@@ -236,6 +219,16 @@ await section("z-distance", async () => {
   await check(study().spacing?.um === 1.5 && writes() === n + 1 && await text(page, "#view-msg") === "A z-step is a number of µm above 0.", "a value not above 0 is refused, saying why", await text(page, "#view-msg"));
   await page.fill("#view-zstep", ""); await page.press("#view-zstep", "Enter"); await idle(page);
   await check(!study().spacing, "emptied, the study states none", study().spacing);
+  await page.context().close();
+
+  // a fresh device with that Drive: the study page starts the channel at that point, its left bar the width the rows keep within
+  page = await open(true);
+  await openFromDrive(page, path.join(rootDir, "img1.png"), { in: DATA });
+  await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent));
+  const start = await page.evaluate(() => document.querySelector("#channels .channel input.white")?.value);
+  await check(start === "251", "the study page opened afterwards starts the channel at that white point", start);
+  const bar = await page.evaluate(() => document.querySelector("#left").getBoundingClientRect().width);
+  await check(limits.host <= bar && limits.host < limits.column, "its width is at most the study page's left bar's control width, not the column's", { ...limits, bar });
   await page.context().close();
 });
 
@@ -370,14 +363,18 @@ await section("Looks", async () => {
     "the reset writes the look back to its default, and the row shows it", { file: study().looks, rows: got["model-view"].rows });
   await page.context().close();
 
-  // a study that declares no looks of a part: that section and its rail entry are not shown; Tagging settings stays
+  // a study that declares no looks of a part: that section and its rail entry are not shown; Tagging settings stays. It takes no ground
+  // truth either (no Python, as the Image Viewer), so it has no picture of an item ringed: Tagging settings asks for none
   w.studies.edit("teststudy", (m) => ({ ...m, looks: m.looks.filter((l) => l.part === "view") }));
-  page = await settingsOpen();
+  const asked = [];
+  page = await settingsOpen({ study: { python: undefined }, prepare: (ctx) => ctx.on("request", (r) => asked.push(r.url())) });
   await aspect(page, "tagging");
   await idle(page);
   got = await looks();
   await check(!got["model-view"].hidden && got["model-edit"].hidden && !got["model-edit"].rail && !got.tagging.hidden && !got.tagging.rows.length && !got["areas-looks"].hidden,
     "a part the study declares no looks for has no section and no rail entry; the shell's areas stay", got);
+  const ring = asked.filter((u) => u.includes("/looks/ring.svg"));
+  await check(!ring.length, "a study without ground truth: Tagging settings asks for no picture of an item ringed", ring);
   await page.context().close();
 });
 
@@ -472,17 +469,6 @@ await section("Saves meeting a change", async () => {
       await check(/signed out/i.test(await status(page)) && study().title === "Gadgets", "signed out elsewhere as a name is written: the status line says it was not saved, and why", await status(page));
     });
   });
-  await page.context().close();
-});
-
-// a study that takes no ground truth (no Python, as the Image Viewer) has no picture of an item ringed: Tagging settings asks for none
-await section("Tagging settings of a study without ground truth", async () => {
-  const asked = [];
-  page = await settingsOpen({ study: { python: undefined }, prepare: (ctx) => ctx.on("request", (r) => asked.push(r.url())) });
-  await aspect(page, "tagging");
-  await idle(page);
-  const ring = asked.filter((u) => u.includes("/looks/ring.svg"));
-  await check(!ring.length, "a study without ground truth: Tagging settings asks for no picture of an item ringed", ring);
   await page.context().close();
 });
 

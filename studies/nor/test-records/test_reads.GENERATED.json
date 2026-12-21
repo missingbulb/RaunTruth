@@ -120,10 +120,6 @@
 "732edb21": [
 "studies/nor/web-tests/test_slow_machine_page.py"
 ],
-"77733aa8": [
-"studies/nor/web-tests/detached_nodes.mjs",
-"studies/nor/web-tests/memory_page_driver.mjs"
-],
 "7a0376ba": [
 "studies/nor/web-tests/test_gt_actions_page.py"
 ],
@@ -374,18 +370,11 @@
 "dfe3c585": [
 "dev/tools/build/drivers.py"
 ],
-"e3540b49": [
-"studies/nor/web-tests/memory_bridge_driver.mjs",
-"web/study/bridge.js"
-],
 "e36538e0": [
 "studies/nor/web-tests/test_page_layout.py"
 ],
 "e7a08f5c": [
 "studies/nor/web/channel-display/peek.js"
-],
-"ec35ae1f": [
-"studies/nor/web-tests/test_memory.py"
 ],
 "efa31cf9": [
 "studies/nor/web-tests/processing_box_driver.mjs"
@@ -442,7 +431,6 @@
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -467,7 +455,6 @@
 "d1013b67",
 "dfe3c585",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4071acf",
 "f4f3b01d",
@@ -493,54 +480,9 @@
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
-],
-"studies/nor/web-tests/test_memory.py::test_bridge_releases_what_it_hands_out": [
-"0648dd55",
-"06dee375",
-"40321344",
-"44e62065",
-"51733116",
-"dfe3c585",
-"e3540b49",
-"ec35ae1f",
-"f4f3b01d"
-],
-"studies/nor/web-tests/test_memory.py::test_page_holds_no_more_after_repeats": [
-"0648dd55",
-"06dee375",
-"141fad59",
-"3980f559",
-"3a23a2c0",
-"40321344",
-"44e62065",
-"51733116",
-"58ee3726",
-"5c3aae28",
-"63f81899",
-"77733aa8",
-"92f3cd9c",
-"97b83d76",
-"b6785689",
-"dfe3c585",
-"e7a08f5c",
-"ec35ae1f",
-"f3341eeb",
-"f4f3b01d",
-"ff522bba"
-],
-"studies/nor/web-tests/test_memory.py::test_session_holds_no_more_after_repeats": [
-"0648dd55",
-"06dee375",
-"40321344",
-"44e62065",
-"51733116",
-"dfe3c585",
-"ec35ae1f",
-"f4f3b01d"
 ],
 "studies/nor/web-tests/test_nor_model_js.py::test_model[test_mirrors_equal.mjs]": [
 "39780ef3",
@@ -592,7 +534,6 @@
 "dfe3c585",
 "e36538e0",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -665,7 +606,6 @@
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4071acf",
 "f4f3b01d",
@@ -693,7 +633,6 @@
 "b6785689",
 "dfe3c585",
 "e7a08f5c",
-"ec35ae1f",
 "f3341eeb",
 "f4f3b01d",
 "ff522bba"
@@ -1075,7 +1014,6 @@
 "d1013b67",
 "d795b97a",
 "e36538e0",
-"ec35ae1f",
 "f4f3b01d",
 "fcdda99c"
 ],
@@ -1308,33 +1246,6 @@
 ],
 "web-tests/test_storage_page.py::test_manage_storage": [
 "97b83d76"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[bbb]": [
-"97b83d76",
-"b6785689"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[microglia]": [
-"97b83d76",
-"b6785689"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[nor]": [
-"3980f559",
-"3a23a2c0",
-"58ee3726",
-"63f81899",
-"97b83d76",
-"b6785689",
-"e7a08f5c",
-"f3341eeb",
-"ff522bba"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[shelves]": [
-"97b83d76",
-"b6785689"
-],
-"web-tests/test_study_conformance_page.py::test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it[vascular]": [
-"97b83d76",
-"b6785689"
 ],
 "web-tests/test_study_directory_page.py::test_the_study_directory_is_read_by_the_page_and_kept_on_the_device": [
 "97b83d76"

@@ -627,7 +627,7 @@ def test_a_history_entry_holds_no_metric_against_locked_models(path):
 
 
 def test_every_format_a_study_accepts_has_a_drawn_sample():
-    # each kind of file a study opens is opened, drawn, by the conformance suite (test_study_conformance_page.py), or is
+    # each kind of file a study opens is opened, drawn, by test_every_format_page.py, or is
     # named undrawn with why: a new study or a new format cannot skip it
     import study_samples
     accepted = {e.strip().lower() for p in STUDIES for e in (manifest(p).get('files', {}).get('accept') or '').split(',') if e.strip()}

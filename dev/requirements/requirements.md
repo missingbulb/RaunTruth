@@ -2952,7 +2952,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  .
+  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
+  study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
 
 - `req/shell/offline/default` Offline by default: a page opened once online opens again with no connection, and runs whatever is already on this device.
@@ -3067,8 +3069,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/header`), keeps that margin only as far as what opened it does, so that its picture does not move. It is placed again as it opens, as its content changes, and as the
   window, the left bar or a scroll moves what opened it. The same placement holds in every engine the page supports
   (`req/shell/browsers/supported`): it is the page's own, not the browser's anchor positioning. Test:
-  `web-tests/test_popups_page.py`, opening every popup of every study's page and Study Setup's with what opened it
-  at each corner of a small window.
+  `web-tests/test_popups_page.py`, opening every popup of the study pages and Study Setup's, on the first page that
+  shows it, with what opened it at each corner of a small window.
   </details>
 
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
@@ -3225,6 +3227,15 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
   action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
   version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page.
+  </details>
+
+- `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
+  <details>
+
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
+  algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
+  TestStudy's. Test: `web-tests/test_study_imports.py`.
   </details>
 
 - `req/shell/rendering/no-rebuild` The page draws again only what changed: a part of the page it would put back as it was is left in place, so nothing on show blinks when the page learns something that leaves it the same.
@@ -4328,9 +4339,11 @@ nobody has decided: what the page does there is not a requirement yet.
   parts, a folder Data Management had open, an edit, the remote files dialog's listing, or a ground-truth line.
   What the browser keeps carries over as a reload would keep it (who is signed in, the theme, the
   user's choices, the images kept here), and so do the tab's own measures in the status bar. Test:
-  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the first path of each study and
-  root of the shell's states ends by going to another study and back, each compared with a fresh load of its address
-  (set by the owner on 2026-11-20, in place of every path: the other paths' last states add little the first does not).
+  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the longest path of the shell's
+  study and of each study whose `states.json` says why it `switch`es ends by going to another study and back, the
+  study back compared with a fresh load of its address (set by the owner on 2026-11-20, in place of every path: the
+  other paths' last states add little the first does not; narrowed to those studies, and to the study back, on
+  2026-12-21).
   </details>
 
 - `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
@@ -5523,21 +5536,23 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
-  the whole set on Chromium (`.github/workflows/tests.yml`), split across five runners side by side (three set by the owner on
-  2026-11-21, four on 2026-11-30, five on 2026-12-01), each running a group of the tests named for what it covers, the
-  groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
-  `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `long_test_durations.json`,
-  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
-starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
+  the whole set on Chromium (`.github/workflows/tests.yml`), split across runners side by side, each running the tests
+  of one area named for what it covers (named areas set by the owner on 2026-12-01; `dev/tools/test-image/groups.json`,
+  read by `shard.py`; test `dev/tools/test-image/test_shard.py`). Set by the owner on 2026-12-21, in place of five
+  groups evened out by hand by their time on the clock: the runners share the cores, so a test is weighed by the CPU
+  seconds it and its processes spend (`cpu_cost.py`, folded into `cpu_costs.json` by `cpu_costs.py`); seven runners
+  in all, each area one, then each one left to the area whose runners carry the most each; an area of more than one
+  runner is named `<area> i/n` and split between them by whole files, the costliest file first to the least loaded part. Each runner starts the longest
+  of its tests first on two workers per core (set by the owner on 2026-12-11). One workflow runs
   the tests (set by the owner on 2026-12-12, in place of a second Full tests workflow running the same set unsplit), on
   each push to a pull request and to main (set by the owner on 2026-12-16). Every run runs every test: the
-  Claudinite checks and the five groups on Chromium, no test left out for where it runs or how long it takes (set by the
+  Claudinite checks and the runners on Chromium, no test left out for where it runs or how long it takes (set by the
   owner on 2026-12-16, in place of the render-cost tests run on a pull request only where its change reached them, and
   of a test timed against a bound run nightly alone; a test bounds the work it counts, never the time it takes, so the
   machine's load cannot fail it). The workflow holds the build and the tests alone; a job of any other kind joins it
-  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time and what each
-  test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs every test in main's
-  Chromium image and lands both (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
+  only on the owner's explicit approval (set by the owner on 2026-12-16). Each test's time, its CPU
+  seconds and what each test read come from a run of their own: the weekly `test-balance` task (`nor-finder`) runs
+  every test in main's Chromium image and lands them (set by the owner on 2026-12-16, in place of the nightly Tests run recording them).
   Firefox and WebKit run in a workflow of their own, nightly (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
@@ -5723,11 +5738,13 @@ starting the longest of its tests first on two workers per core (set by the owne
   <details>
 
   Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). For each study a test plays a fixed set of actions
-  (a verdict, its undo, a selection, a drag, a run of verdicts, a zoom, a pan, standing idle, and what the study adds)
-  on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
-  and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
-  frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo, counted after a garbage collection in that scenario alone (the owner, 2026-12-17). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  (a verdict, its undo, a selection, a drag, a run of verdicts, standing idle, and what the study adds; the test study
+  adds the shell's zoom and pan, which a study's own adds only where it owns them) on a model of the usual size and
+  then on one ten times larger, one after the other, a drag being ten moves (the owner, 2026-12-21), in the 2D view and,
+  where the study has one, the 3D view, and counts: the draws of each watch, the changes to each region of the
+  page, the canvas and 3D drawing calls and frames, the browser's layouts and style recalculations, and the nodes
+  and listeners left after an edit and its undo, counted after a garbage collection in that scenario alone (the
+  owner, 2026-12-17), on the usual size alone (the owner, 2026-12-21). Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
   count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
   recorded as scaling, the counts are equal at both sizes, but for the Summary's text, held to each size's own record
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
@@ -5781,8 +5798,10 @@ starting the longest of its tests first on two workers per core (set by the owne
   against a stand-in Google and a stand-in Python answering what the study's own Python answers on loading and on
   opening the image, or the z-stack a path loads, and the study's own Python answering its calls once it takes its
   first step, signed in as an account the study is shown to, and at every state, the study's calls answered, reads each element as shown,
-  disabled, held offline, folded or gone. After its last state, back online first, the longest path of each study
-  (the first of the longest) goes to another study and back (once a study, set by the owner on 2026-12-20) (`req/shell/study/switch-in-place`), and the page in each must be what a fresh load of that address
+  disabled, held offline, folded or gone. After its last state, back online first, the longest path (the first of
+  the longest) of the shell's study and of each study whose own `states.json` says `switch` (vascular, whose 3D view
+  leaves with it, and the Image Viewer, of no stage; set on 2026-12-21, in place of every study) goes to another
+  study and back (`req/shell/study/switch-in-place`), and the page back must be what a fresh load of that address
   shows in the same browser: the whole page read element by element and the shell's own state, leaving out what
   changes between two readings of the same page (the status bar's measures of the tab, the browser's mark on what is
   scrolled out of view, an attribute left empty, the order of a class list); every difference is listed before it fails. Test: `web-tests/test_shell_states.py`,
@@ -5795,8 +5814,8 @@ starting the longest of its tests first on two workers per core (set by the owne
   Set by the owner on 2026-12-12 (#1451), restated 2026-12-14: a change confined to one study changes files only
   under that study's folder. `dev/tools/build/shell_states.py` computes the paths and elements of each study walking
   paths of its own apart from the shell's, which hold the shell's paths alone, on TestStudy. The gaps are still
-  judged over them all together. The browser test walks each study's
-  paths as a case of its own, beside the shell's shards, so a change reaching one study reaches only its case.
+  judged over them all together. The browser test walks the studies' paths together, in shards of their own
+  beside the shell's (set on 2026-12-21, in place of a case a study: one browser walks several studies' paths).
   Test: `web-tests/test_shell_states.py`, `web-tests/test_shell_states_page.py`.
   </details>
 

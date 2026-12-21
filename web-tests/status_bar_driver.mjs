@@ -30,8 +30,9 @@ const MB = 2 ** 20;
 const BIG = 6 * MB; // a download fast enough to flash the network
 
 // TestStudy's answers, each saying how much memory Python holds and how long it has worked as the real worker
-// does; memory: what Python holds in use after a collection. A count keeps Python working for `working` ms, told once
-// it is done, so the CPU rises in one step, and grows Python's memory by 10 MB. Where the CPU's flash is checked it works
+// does; memory: what Python holds in use after a collection. A count takes `working` ms, said as Python's working time
+// once it is done, so the CPU rises in one step, and grows Python's memory by 10 MB; the stand-in itself only waits, its
+// messages answered in turn. Where the CPU's flash is checked it works
 // FLASHED ms, longer than the page's reading looks back and a second more, so the reading before the rise holds none of
 // what the page did to start the count: on a slow machine that is long tasks enough to make the rise not a sharp one.
 const WORK = 1500, FLASHED = 4000;
@@ -41,14 +42,15 @@ const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 let ms = 0, heap = ${60 * MB};
 const mem = () => ({ heap, files: ${20 * MB}, busy: { ms, since: null } });
-const work = (n) => { postMessage({ type: "progress", text: "Counting…", ...mem() }); const t = Date.now(); while (Date.now() - t < n); ms += n; heap += ${10 * MB}; };
+const work = async (n) => { postMessage({ type: "progress", text: "Counting…", ...mem() }); await new Promise((ok) => setTimeout(ok, n)); ms += n; heap += ${10 * MB}; }; // waits on purpose (no event): the time Python takes to count
 const first = new URL(location.href).searchParams.get("study");
 if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first], ...mem() });
-onmessage = ({ data: m }) => {
+let answered = Promise.resolve();
+onmessage = ({ data: m }) => { answered = answered.then(async () => {
   if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id], ...mem() });
   else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images, ...mem() }, [images.buffer]); }
-  else if (m.type === "call") { work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
-};`;
+  else if (m.type === "call") { await work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
+}); };`;
 let stage = null; // TestStudy's stage as served; null: as committed
 const bytes = (n) => ({ type: "application/octet-stream", headers: { "cache-control": "no-store" }, body: Buffer.alloc(n) });
 const { origin, server } = await serveSite({
@@ -551,19 +553,16 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   }, { maybe: true });
   await ctx.close();
 }
-// a Hidden always kept from before the setting became one checkbox reads as auto-hiding
+// ---- req/shell/status-bar/online: a Wi-Fi icon online, crossed out in red offline, opening where offline is set up ----
 {
+  // on a visit keeping Hidden always from before the setting became one checkbox, which reads as auto-hiding
   const { ctx, page } = await open("teststudy", "hidden");
   await page.hover("#sb-res-icon");
   await page.waitForFunction(() => document.querySelector("#sb-res-items").getBoundingClientRect().width > 50);
   await page.click("#sb-res-icon");
   await mustHold(await page.isChecked("#res-mode"), "a kept Hidden always unfolds on hover and shows Autohide checked");
-  await ctx.close();
-}
-
-// ---- req/shell/status-bar/online: a Wi-Fi icon online, crossed out in red offline, opening where offline is set up ----
-{
-  const { ctx, page } = await open("teststudy");
+  await page.keyboard.press("Escape");
+  await page.mouse.move(700, 300);
   const icon = () => page.evaluate(() => {
     const b = document.querySelector("#sb-online"), seen = (sel) => { const e = b.querySelector(sel); return !!e && e.getBoundingClientRect().width > 0; };
     return { on: seen(".on"), off: seen(".off"), title: b.dataset.help, colour: getComputedStyle(b.querySelector(".off")).color };
