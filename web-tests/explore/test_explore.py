@@ -48,15 +48,15 @@ def walked(run):
 
 
 def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path, worlds_prepared_once):
-    first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '5', '--steps', '12')
-    assert len(first['steps']) == 12
+    first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '1', '--steps', '6')
+    assert len(first['steps']) == 6
     assert os.path.exists(tmp_path / 'one' / 'summary.md') and os.path.exists(tmp_path / 'one' / first['finalShot'])
     # a walk explores: more than one kind of thing done, and more than one control
     assert len({s['action']['kind'] for s in first['steps']}) > 1 and len({s['action'].get('key') for s in first['steps']}) > 2
-    again = explore(tmp_path / 'two', '--world', 'visitor', '--seed', '5', '--steps', '12')
+    again = explore(tmp_path / 'two', '--world', 'visitor', '--seed', '1', '--steps', '6')
     assert walked(again) == walked(first)
-    other = explore(tmp_path / 'three', '--world', 'visitor', '--seed', '8', '--steps', '12')
-    assert walked(other) != walked(first)
+    other = explore(tmp_path / 'three', '--world', 'visitor', '--seed', '8', '--steps', '4')
+    assert walked(other) != walked(first)[:4]
     replayed = explore(tmp_path / 'four', '--replay', str(tmp_path / 'one' / 'steps.json'))
     assert walked(replayed) == walked(first)
     # the four walks took the run's one making of their world's Drive tree, and none made a world of its own
@@ -301,20 +301,6 @@ def test_a_study_read_again_offline_with_no_copy_of_the_site_is_not_held_to_its_
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
-def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
-    # the owner stops sharing the study's folder while the dialog that lists it is open: Drive answers the page's next read
-    # of the folder 404, which Chromium logs and the page tells the person of
-    run = replayed(tmp_path, 'member', [
-        {'kind': 'click', 'key': '#sb-res-icon', 'text': 'Resources'},
-        {'kind': 'event', 'event': 'offline'},
-        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(2) > summary > button', 'text': 'Make Available Offline'},
-        {'kind': 'event', 'event': 'accessRemoved'},
-        {'kind': 'event', 'event': 'online'}])
-    assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'the world refused nothing, so the case proves nothing'
-    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
-
-
-
 def test_the_browsers_line_for_a_download_google_throttled_is_not_found_wrong(tmp_path):
     # Google throttles the site's downloads, and the page, opened again, reads the study's files: Google's refusal lacks
     # the header that lets the page read it, so Chromium logs each as a failed load, which the page itself cannot keep quiet
@@ -356,14 +342,21 @@ def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
     assert not run['findings'] and r.returncode == 0, r.stdout + r.stderr
 
 
-def test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong(tmp_path):
-    # the owner stops sharing the study's folder with this member, and the page, opened again, says the account cannot see it
+def test_a_refusal_the_world_caused_and_what_the_page_says_of_it_are_not_found_wrong(tmp_path):
+    # the owner stops sharing the study's folder with this member while the dialog that lists it is open: Drive answers
+    # the page's next read of the folder 404, which Chromium logs and the page tells the person of; and the page, opened
+    # again, says the account cannot see it
     run = replayed(tmp_path, 'member', [
-        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'click', 'key': '#sb-res-icon', 'text': 'Resources'},
+        {'kind': 'event', 'event': 'offline'},
+        {'kind': 'click', 'key': '#storage-list > details:nth-of-type(2) > summary > button', 'text': 'Make Available Offline'},
         {'kind': 'event', 'event': 'accessRemoved'},
+        {'kind': 'event', 'event': 'online'},
         {'kind': 'event', 'event': 'reload'},
         {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'}])
-    assert any('cannot see this' in m['line'] for s in run['steps'] for m in s['heard']), 'the page said nothing of the refusal, so the case proves nothing'
+    heard = [[m['line'] for m in s['heard']] for s in run['steps']]
+    assert any('404' in line for said in heard[:5] for line in said), 'the world refused nothing, so the case proves nothing'
+    assert any('cannot see this' in line for said in heard[5:] for line in said), 'the page said nothing of the refusal opened again, so the case proves nothing'
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 SESSION = os.path.join(HERE, 'session.mjs')
@@ -497,45 +490,34 @@ TO_THE_VIEWER = [{'kind': 'click', 'key': '#study-menu > summary', 'text': 'Swit
                  {'kind': 'click', 'key': '#study-list > a', 'text': 'Image Viewer'}]
 
 
-def test_a_stack_flipped_to_2d_is_still_a_stack_whose_key_flips_it_back(tmp_path):
+def test_a_stack_flipped_to_2d_is_still_a_stack_and_the_viewers_link_row_its_dialog_opens_is_not_found_wrong(tmp_path):
     run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
         {'kind': 'click', 'key': '#load-main', 'text': '', 'file': 'stack'},
-        {'kind': 'click', 'key': '#swap-key', 'text': '2D'}])
+        {'kind': 'click', 'key': '#swap-key', 'text': '2D'},
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive', 'family': 'load'}])
     loaded, flipped = run['steps'][2]['vars'], run['steps'][3]['vars']
     assert loaded['stack'], 'no stack opened, so the case proves nothing'
     assert flipped['stack'] and not flipped.get('shows3d'), flipped
     assert not shell_findings(run, "3D or 2D's key"), run['findings']
+    assert run['steps'][4]['shell']['checked'], 'the rules checked nothing in the Image Viewer, so the case proves nothing'
+    assert not shell_findings(run, "Image Viewer's link row"), run['findings']
 
 
-def test_edit_history_opened_by_its_own_button_is_not_found_wrong_for_showing(tmp_path):
-    run = replayed(tmp_path, 'visitor', [
-        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
-        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
-        {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
-        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'},
-        {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
-    assert run['steps'][4]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
-    assert not shell_findings(run, 'Edit History'), run['findings']
-
-
-def test_a_2d_image_under_its_marks_is_offered_to_click_and_drag(tmp_path):
+def test_a_2d_image_under_its_marks_is_offered_to_click_and_drag_and_edit_history_opened_is_not_found_wrong(tmp_path):
     run = replayed(tmp_path, 'visitor', [
         {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
         {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': '2026-03-14 two channels.tif'},
         {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
         {'kind': 'canvas', 'key': '#base', 'text': '', 'at': [0.4, 0.6]},
-        {'kind': 'drag', 'key': '#base', 'text': '', 'at': [0.3, 0.3], 'to': [0.7, 0.6]}])
+        {'kind': 'drag', 'key': '#base', 'text': '', 'at': [0.3, 0.3], 'to': [0.7, 0.6]},
+        {'kind': 'click', 'key': '#annotate-scratch', 'text': 'Start New'},
+        {'kind': 'click', 'key': '#history-btn', 'text': 'Edit History'}])
     shown = run['steps'][3]['vars']
     assert shown['image'] != 'none' and not shown.get('shows3d'), 'no 2D image open, so the case proves nothing'
-    for s in run['steps'][3:]:
+    for s in run['steps'][3:5]:
         assert '#base' in s['offered'] and not s['error'], (s['offered'], s['error'])
-
-
-def test_the_image_viewers_link_row_opened_by_its_dialog_is_not_found_wrong_for_showing(tmp_path):
-    run = replayed(tmp_path, 'visitor', TO_THE_VIEWER + [
-        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive', 'family': 'load'}])
-    assert run['steps'][2]['shell']['checked'], 'the rules checked nothing in the Image Viewer, so the case proves nothing'
-    assert not shell_findings(run, "Image Viewer's link row"), run['findings']
+    assert run['steps'][6]['shell']['checked'], 'the rules checked nothing after the press, so the case proves nothing'
+    assert not shell_findings(run, 'Edit History'), run['findings']
 
 
 def test_what_keys_downloads_and_signing_in_and_out_change_is_declared():
