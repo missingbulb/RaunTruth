@@ -83,7 +83,7 @@ export const scenarios = [
   // a verdict: the mark picked deleted
   { name: "verdict", before: async (page) => { await pick(page, "m1"); return centre(page, "#fx-del"); },
     act: (page, del) => tap(page, del), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await pick(page, "m1"); await tap(page, await centre(page, "#fx-del")); await idle(page); },
+  { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await centre(page, "#fx-del")); await idle(page); },
     act: (page) => page.keyboard.press("Control+z") },
   { name: "select", before: async (page) => { await pick(page, "m1"); return markAt(page, "m2"); }, act: (page, at) => tap(page, at) },
   { name: "drag", last: "drop", before: (page) => markAt(page, "m1"), act: (page, at, phase) => drag(page, at, [5, 4], phase), after: (page) => undo(page) },

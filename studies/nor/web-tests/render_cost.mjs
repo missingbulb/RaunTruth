@@ -88,7 +88,7 @@ const handle = (page) => centreOf(page, '#task-card .marks circle.handle:not(.r)
 const played = [
   // the walk's NoR approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another NoR picked on the image, which opens its step
   { name: "select", before: async (page) => { await home(page); return nodeAt(page, 7); }, act: (page, at) => tap(page, at) },
   // the open card's line end dragged

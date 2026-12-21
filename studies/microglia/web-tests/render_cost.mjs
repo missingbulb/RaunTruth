@@ -80,7 +80,7 @@ const home = async (page) => { await tap(page, await cellAt(page, 1)); await idl
 export const scenarios = [
   // the walk's cell approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another cell picked on the image, which opens its step
   { name: "select", before: async (page) => { await home(page); return cellAt(page, 7); }, act: (page, at) => tap(page, at) },
   { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },

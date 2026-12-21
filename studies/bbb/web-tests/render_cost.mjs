@@ -73,7 +73,7 @@ const home = async (page) => { await tap(page, await fragmentAt(page, 1)); await
 export const scenarios = [
   // the walk's fragment said to be a vessel with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
-  { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
+  { name: "undo", follows: "verdict", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
   // another fragment picked on the image, which opens its step
   { name: "select", before: async (page) => { await home(page); return fragmentAt(page, 7); }, act: (page, at) => tap(page, at) },
   { name: "sweep", before: home, act: (page) => presses(page, "KeyF", 20), after: (page) => undo(page, 20) },
