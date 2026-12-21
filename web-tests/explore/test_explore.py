@@ -431,25 +431,17 @@ def test_a_persona_says_what_it_expects_before_a_step_and_how_it_went_after(tmp_
     assert opened['happened']['motions'], opened['happened']
 
 
-@pytest.mark.chromium_only
-def test_a_hover_waits_for_the_help_it_opens_and_says_it(tmp_path):
-    """A control's help opens only once the pointer has rested on it: the step after a hover waits for it, and the look
-    says what the help box shows."""
-    s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
-    try:
-        code, said = s.page('hover', numbered(s.first, 'named "Report a problem"'), '--expect', 'it says what it does')
-        assert code == 0 and 'A help box shows: "Report a problem: opens a new GitHub issue' in said, said
-    finally:
-        s.page('end')
-
-
 def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
     """What the novice runs of the tips could not do: drag an edge and double-click it, hold a key, right-click, drag
-    holding a key, use a dialog opened over another, follow a control by one number from look to look."""
+    holding a key, use a dialog opened over another, follow a control by one number from look to look; and a hover waits
+    for the help it opens, which the look then says."""
     s = Session(tmp_path / 's', '--world', 'visitor', '--persona', 'user')
     judge = lambda: s.page('saw', '--as-expected', 'yes', 'it did')
     try:
         report = numbered(s.first, 'named "Report a problem"')
+        code, said = s.page('hover', report, '--expect', 'it says what it does')
+        assert code == 0 and 'A help box shows: "Report a problem: opens a new GitHub issue' in said, said
+        judge()
         edge = numbered(s.first, 'edge')
         code, said = s.page('act', edge, '--by', '80,0', '--expect', 'the left bar grows')
         assert code == 0 and 'dragged' in said and 'did not take it' not in said, said
@@ -491,10 +483,10 @@ def test_a_persona_can_do_what_a_tip_teaches_a_hand_to_do(tmp_path):
     finally:
         s.page('end')
     kinds = [step['action'] for step in log['steps']]
-    assert {'kind': 'edge', 'by': [80, 0]}.items() <= kinds[0].items(), kinds[0]
-    assert kinds[1]['kind'] == 'dblclick' and {'kind': 'key', 'press': '4', 'hold': 300}.items() <= kinds[2].items(), kinds[1:3]
+    assert {'kind': 'edge', 'by': [80, 0]}.items() <= kinds[1].items(), kinds[1]
+    assert kinds[2]['kind'] == 'dblclick' and {'kind': 'key', 'press': '4', 'hold': 300}.items() <= kinds[3].items(), kinds[2:4]
     # the left bar's width, which the edge's drag changes and its double-click puts back, is kept
-    assert [c for c in log['steps'][0]['happened']['changed'] if c.startswith('storage.')], log['steps'][0]['happened']
+    assert [c for c in log['steps'][1]['happened']['changed'] if c.startswith('storage.')], log['steps'][1]['happened']
     assert kinds[-1]['holding'] == 'Shift' and kinds[-1]['kind'] == 'drag', kinds[-1]
 
 
