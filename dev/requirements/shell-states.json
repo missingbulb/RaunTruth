@@ -44,6 +44,11 @@
     "Public, Study owner": {"stage": "Public", "signedIn": true, "maySave": true, "owns": true},
     "Review, Study owner": {"stage": "Review", "signedIn": true, "maySave": true, "owns": true}
   },
+  "switches": {
+    "teststudy": "the shell's own study, its paths walking every root",
+    "vascular": "a study whose 3D view leaves with it",
+    "viewer": "the Image Viewer, a study of no stage"
+  },
   "paths": [
     {"root": "Develop, signed out", "actions": ["load", "scratch", "count"]},
     {"root": "Develop, may not save", "actions": ["load", "scratch", "count"]},

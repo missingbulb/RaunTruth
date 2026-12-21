@@ -4329,9 +4329,11 @@ nobody has decided: what the page does there is not a requirement yet.
   parts, a folder Data Management had open, an edit, the remote files dialog's listing, or a ground-truth line.
   What the browser keeps carries over as a reload would keep it (who is signed in, the theme, the
   user's choices, the images kept here), and so do the tab's own measures in the status bar. Test:
-  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the first path of each study and
-  root of the shell's states ends by going to another study and back, each compared with a fresh load of its address
-  (set by the owner on 2026-11-20, in place of every path: the other paths' last states add little the first does not).
+  `web-tests/test_study_runs.py`; and `web-tests/test_shell_states_page.py`, where the longest path of the shell's
+  study and of each study `shell-states.json` names under `switches` ends by going to another study and back, the
+  study back compared with a fresh load of its address (set by the owner on 2026-11-20, in place of every path: the
+  other paths' last states add little the first does not; narrowed to those studies, and to the study back, on
+  2026-12-21).
   </details>
 
 - `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
@@ -5779,8 +5781,10 @@ nobody has decided: what the page does there is not a requirement yet.
   against a stand-in Google and a stand-in Python answering what the study's own Python answers on loading and on
   opening the image, or the z-stack a path loads, and the study's own Python answering its calls once it takes its
   first step, signed in as an account the study is shown to, and at every state, the study's calls answered, reads each element as shown,
-  disabled, held offline, folded or gone. After its last state, back online first, the longest path of each study
-  (the first of the longest) goes to another study and back (once a study, set by the owner on 2026-12-20) (`req/shell/study/switch-in-place`), and the page in each must be what a fresh load of that address
+  disabled, held offline, folded or gone. After its last state, back online first, the longest path (the first of
+  the longest) of the shell's study and of each study the rules name under `switches` (vascular, whose 3D view
+  leaves with it, and the Image Viewer, of no stage; set on 2026-12-21, in place of every study) goes to another
+  study and back (`req/shell/study/switch-in-place`), and the page back must be what a fresh load of that address
   shows in the same browser: the whole page read element by element and the shell's own state, leaving out what
   changes between two readings of the same page (the status bar's measures of the tab, the browser's mark on what is
   scrolled out of view, an attribute left empty, the order of a class list); every difference is listed before it fails. Test: `web-tests/test_shell_states.py`,

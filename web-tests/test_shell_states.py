@@ -26,6 +26,7 @@ PAGE = {
     'vars': {'stage': ['Develop'], 'signedIn': [True], 'annotating': [False, True], 'image': ['none', 'local'],
              'counted': [False, True], 'selected': ['nothing']},
     'roots': {'acme': {'stage': 'Develop', 'signedIn': True}},
+    'switches': {'acme': 'the shell'},
     'paths': [{'root': 'acme', 'actions': ['load', 'count', 'scratch']}],
     'tree': [
         {'name': 'Box', 'select': '#box', 'box': True, 'req': 'req/checks/shell-states',
@@ -363,13 +364,19 @@ def test_a_studys_own_paths_are_computed_apart_from_the_shells():
     assert set(both) == {'acme', 'other'} and set(alone) == {'acme'}
 
 
-def test_each_study_goes_away_and_back_once_after_its_longest_path():
-    """req/shell/study/switch-in-place, walked once a study: the first of its longest paths."""
+def test_each_study_the_rules_name_goes_away_and_back_once_after_its_longest_path():
+    """req/shell/study/switch-in-place, walked once in each study the rules name: the first of its longest paths;
+    a study they do not name, never."""
     two = {**OTHER, 'paths': [{'root': 'own root', 'actions': ['load']}, {'root': 'own root', 'actions': ['load', 'scratch']},
                               {'root': 'own root', 'actions': ['load', 'count']}]}
-    files, _ = shell_states.build(copy.deepcopy(PAGE), {'acme': ACME, 'other': two})
+    rules = {**copy.deepcopy(PAGE), 'switches': {'acme': 'the shell', 'other': 'a study'}}
+    files, _ = shell_states.build(rules, {'acme': ACME, 'other': two, 'third': {**two, 'study': {**ACME['study'], 'title': 'Third'}}})
     assert [p.get('switch', False) for p in files['other']['paths']] == [False, True, False]
     assert [p.get('switch', False) for p in files['acme']['paths']] == [True]
+    assert not any(p.get('switch') for p in files['third']['paths'])
+    # a study named that walks no paths is a mistake in the rules, not a switch quietly skipped
+    with pytest.raises(AssertionError, match='no paths to switch from'):
+        shell_states.build({**rules, 'switches': {**rules['switches'], 'fourth': 'none'}}, {'acme': ACME, 'other': two})
 
 
 def test_a_study_grafts_its_elements_where_it_names():
